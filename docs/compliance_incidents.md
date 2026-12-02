@@ -78,8 +78,14 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
   contact sheets, crops and overlays of MMBU datasets outside `/home/prachh/work/mmbu/`.
   - The list of deleted paths is in `scratch/coordinator/incident_s6/old_scratchpad_images_deleted_2026-12-01.txt`.
   - Symlinks, scripts, JSON, logs and papers were kept.
-  - Still open: the folder still holds 24 GB, including 9,132 array, volume and video files (.npy/.npz/.nii/.dcm/.mha/
-    .mp4/.avi; 13.9 GB), probably dataset-derived. Deleting the whole folder would end the data-locality breach.
+  - Closed 2026-12-01 evening: on the user's yes, the whole old session scratchpad (24 GB, including the 9,132 array,
+    volume and video files) was deleted by the user (the permission system refused the agent's rm). Its four registered
+    throwaway git worktrees (abandoned trial merges of branches already on registry-v1) were aborted and removed first.
+- **More clean-up the same evening.** 21 QA renders of the SARS-CoV-2 CT release from the 2026-11-30 build (likely
+  including test-list slices) were deleted from two agents' scratch folders
+  (`scratch/coordinator/incident_s6/sars_renders_deleted_2026-12-01.txt`); the rejected CholecInstanceSeg download was
+  deleted by the user (log and a REJECTED_DELETED marker kept); `~/.config/vllm/do_not_track` now stops vLLM usage
+  statistics for every new vLLM process of this account (the user's long-running server keeps sending until restarted).
 
 ### Appendix: tier-B and tier-C datasets whose images were sent (reads mapped by path)
 

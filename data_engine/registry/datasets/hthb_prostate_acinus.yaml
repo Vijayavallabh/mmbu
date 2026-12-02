@@ -15,8 +15,11 @@
 # 2026-12-01: README, models/baseline_model/Generating_masks_1.ipynb, Datasplitting_3.ipynb and RLE_from_mask_and_csvs_gen_2.ipynb,
 # utils/Count_number_of_ftu_in_mask.ipynb and Mask_conversion.ipynb); and the Croissant metadata of the organisers' 2025 Kaggle
 # copy of the same data (column names only). The user's copy of data.zip (jvv7/mmbu-user @ b5e5e930, uploaded as data_hthb.zip;
-# byte-identical: md5 = Zenodo's) was placed in raw/hthb/_downloads/data.zip on 2026-12-01; only the zip's central directory
-# was read. No image, annotation or metadata member has been read.
+# byte-identical: md5 = Zenodo's) was placed in raw/hthb/_downloads/data.zip on 2026-12-01; until the user's ledger stamp
+# (2026-12-01, commit 08a9571) only the zip's central directory was read. Built after the stamp the same day (notes): from the
+# zip, data/minimal_metadata.csv and the 76-byte annotation of the set-aside public lung image 38829_81799_A_2_4_lung were read
+# in memory, and the 388 listed training members were extracted; no test image and neither ground-truth CSV was extracted or
+# read.
 id: hthb_prostate_acinus
 name: "HuBMAP + HPA 'Hacking the Human Body' (Kaggle 2022, organisers' Zenodo deposit) - glandular acini in immunohistochemistry tissue microarray cores of human prostate (public training images)"
 version: "Zenodo record 7545745 (doi:10.5281/zenodo.7545745; concept doi:10.5281/zenodo.7545744, of which it is the only version;
@@ -75,14 +78,13 @@ license:
     (https://creativecommons.org/licenses/by/4.0/); images: the Human Protein Atlas, www.proteinatlas.org (Uhlén M et al.,
     Tissue-based map of the human proteome, Science 347, 1260419 (2015)); cores resized and outlines rasterized by us"
   generator: null                    # outlines drawn manually by 1-3 trained pathologists or anatomists per organ and verified by the organ's lead pathologist (paper Methods; only the kidney, not used here, started from a model); no generated text
-  needs_human: "Advisory, not a block (tier A, CC BY 4.0, commercial use allowed). (1) Stamp or reject the ledger row (user
-    approval 2026-11-27, registry batch 5 rank 45: 'Use the 351 training images only'; user decision 2026-12-01: lung, prostate
-    and spleen only, 194 images). (2) data.zip also holds the hidden test sets WITH ground truth (public test: 81 HPA images
-    and 209 HuBMAP tiles; private test: 239 HuBMAP tiles) in the same folders as the training images, so the archive is never
-    extracted whole: only the members of data_engine/fetch_lists/hthb_members.json are written, a list built after the stamp
-    from the archive's minimal_metadata.csv (data_type 'public'); extended_metadata_with_rle_gt_masks.csv (ground truth of all
-    880 images) is never extracted or read. (3) The user's copy was placed before the stamp as the hand-over step (only the
-    zip's central directory read); delete raw/hthb/_downloads/data.zip if the row is rejected."
+  needs_human: "Nothing open (tier A, CC BY 4.0, commercial use allowed). The user stamped the row on 2026-12-01 (decision
+    batch docs/ledger_decisions/2026-12-01c.json, commit 08a9571; user approval 2026-11-27, registry batch 5 rank 45: 'Use the
+    351 training images only'; user decision 2026-12-01: lung, prostate and spleen only, 194 images). data.zip also holds the
+    hidden test sets WITH ground truth (public test: 81 HPA images and 209 HuBMAP tiles; private test: 239 HuBMAP tiles) in the
+    same folders as the training images, so the archive is never extracted whole: only the 388 members of
+    data_engine/fetch_lists/hthb_members.json are written (built after the stamp from the archive's minimal_metadata.csv,
+    data_type 'public'); extended_metadata_with_rle_gt_masks.csv (ground truth of all 880 images) is never extracted or read."
   permission: null
 split:
   official:
@@ -101,12 +103,14 @@ split:
     uses them (user decision 2026-12-01, CTPelvic1K precedent); fetch_lists/hthb_members.json records their names
     (excluded_training). Group = the HPA patient (patient_id of the metadata; the HPA represents each tissue by cores of
     different individuals); the paper adds 'All donors in the private HPA dataset are present in the public HPA dataset' (test
-    cores of the same donors: never written). holdout_frac 0 (small set: 194 images of 24 donors; holdout policy 2026-11-29):
-    every record trains and there is no MSV-ID item. Cross-entry: no other registry entry holds HPA tissue microarray images
-    (hpa_public_subcellular and hpa_scc2021 are HPA Cell Atlas immunofluorescence images of cultured cells;
-    lysto_lymphocyte_count is CD3 or CD8 immunohistochemistry of cancer slides). Source overlap, recorded: the HuBMAP kidney TEST
-    tiles of this deposit come from other sections of some tissue blocks whose section-2 WSIs hubmap_htk_glomeruli trains on
-    (e.g. test tiles 'VAN0005-RK-8-11-PAS_FFPE_patch_*' in this archive's central directory and the HtK training WSI
+    cores of the same donors: never written). holdout_frac 0 (small set: 194 images of 24 distinct donors, 8 per organ, no
+    patient_id in two organs (metadata read 2026-12-01); holdout policy 2026-11-29): every record trains and there is no MSV-ID
+    item. Cross-entry: no other registry entry holds HPA tissue microarray images (hpa_public_subcellular and hpa_scc2021 are
+    HPA Cell Atlas immunofluorescence images of cultured cells; lysto_lymphocyte_count is CD3 or CD8 immunohistochemistry of
+    cancer slides); the hash check of 2026-12-01 (notes, step 5) finds no hthb core within 0.24 of any image of those caches or
+    of hubmap_htk_glomeruli, kpis2024 and nuinsseg. Source overlap, recorded: the HuBMAP kidney TEST tiles of this deposit come
+    from other sections of some tissue blocks whose section-2 WSIs hubmap_htk_glomeruli trains on (e.g. test tiles
+    'VAN0005-RK-8-11-PAS_FFPE_patch_*' in this archive's central directory and the HtK training WSI
     'VAN0005-RK-8-2-PAS_FFPE_pyr', data_engine/adapters/custom/hubmap_htk.py): different sections and scans, not the same
     images, and no hthb entry trains on kidney."
 tasks:
@@ -115,12 +119,15 @@ tasks:
       (the organisers' rule) is one glandular acinus instance; compact rasterizes the rings into an instance map"
   - type: grounded_box
     label_source: "derived, not native: the integer extent of one ring"
-  - type: detection
-    label_source: "derived, not native: one box per ring, at most 10 (the largest), as the task generator caps them. The paper's
-      Methods say only that 'Partial FTUs were accepted, provided a human expert can segment it with confidence'; that every
-      acinus was outlined is not stated;
-      to be confirmed on the tier-A contact sheets after the stamp: drop this task if acini are visibly left out"
-  # no counting: partial acini at the core edge were accepted, so a count is ill-defined
+  # No detection (dropped 2026-12-01 after the tier-A contact sheets, scratch/qa_tier_a/hthb_prostate_acinus/pages_512, every
+  # ring of every core drawn): glands with a lumen and epithelium like the outlined ones are visibly left unoutlined in at least
+  # 7 of the 27 cores reviewed (37649_74277, 37855_79451, 38310_101015, 38483_84100, 39454_85661, 40906_89276, 41524_88979;
+  # probably also 34798_71428, 35403_69851, 35662_74772, 37208_90536, 39348_84204). The paper's Methods say only that 'Partial
+  # FTUs were accepted, provided a human expert can segment it with confidence', and the paper adds that models 'also predict
+  # the glandular tubules of the prostatic gland while the ground truth only contains the glandular acini'; whether the left-out
+  # glands are tubules or omissions, boxes of the outlined units would teach a detector to miss glands. The grounded tasks
+  # only name an outlined unit, so they stay.
+  # No counting: partial acini at the core edge were accepted and not every gland is outlined, so a count is ill-defined
 labels:
   - native: "glandular acinus"
     target: glandular acinus
@@ -128,7 +135,10 @@ labels:
     synonyms: [prostate glandular acinus, prostatic acinus]
     field: "every polygon ring of the prostate annotation files; the files hold outlines only and the paper defines one
       functional tissue unit per organ, so every prostate outline is a glandular acinus (any class name the features carry is
-      counted by the adapter, stats feature_class:*). The glandular tubules are not outlined (paper)"
+      counted by the adapter; the real files carry no class name). Not every gland is outlined: the paper says the ground truth
+      holds the glandular acini and not the glandular tubules, and the tier-A contact sheets (2026-12-01) show glands with lumen
+      and epithelium left unoutlined in at least 7 of the 27 cores reviewed, whether tubules or omissions (hence no detection
+      task)"
     provenance: "doi:10.1038/s41467-023-40291-0 (PMC10400613) Results ('The HPA and HuBMAP datasets cover five FTUs in five organs,
       namely ... glandular acini in the prostate (prostate glandular acinus, UBERON:0004179)'; Fig. 2 'd Glandular acinus in the
       prostate'; 'they also predict the glandular tubules of the prostatic gland while the ground truth only contains the
@@ -156,36 +166,56 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/hthb.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-01, NOT BUILT: the ledger row awaits a person's stamp. data.zip is placed (raw/hthb/_downloads, md5 =
-    Zenodo's); nothing is extracted. The run order after the stamp is in notes"
+  status: "BUILT 2026-12-01 after the user's stamp (08a9571): member list built from minimal_metadata.csv (388 members), the
+    members extracted with data_engine.download --local, adapters.check, tier-A contact sheets reviewed (detection dropped),
+    compact and compact --verify (verified_counts; run log in notes)"
   organ: prostate
   label: "glandular acinus"
   members_list: "fetch_lists/hthb_members.json"   # include list + training table, built after the stamp (fetch_lists/hthb_members.py)
   expected_images: 93                # paper Table 1, public HPA prostate; the builder and the adapter refuse other counts
   expected_instances: 1097           # paper Table 1 prostate FTUs = rings of area >= 10 px (the organisers' counting notebook); the adapter refuses another total
   min_area: 10                       # px, area of the integer-truncated ring (the organisers' rule for masks and FTU counts)
-  bound_tol: 2                       # px a ring may reach beyond the image before the adapter raises
-  detection: true                    # completeness of outlining is not stated by the paper: confirm on the tier-A sheets after the stamp
-  holdout_frac: 0                    # small set (194 images of 24 donors): every record trains, no MSV-ID item (holdout policy 2026-11-29)
+  bound_tol: 16                      # px a ring may reach beyond the image before the adapter raises (measured 2026-12-01 on the 194 images: at most 10 px, prostate 41777_91000_A_2_5 of 2,416 px; spleen 5, lung 0; the part outside is clipped. A scale or orientation error would reach hundreds of px)
+  detection: false                   # tier-A sheets 2026-12-01: glands with lumen and epithelium visibly left unoutlined in at least 7 of the 27 cores reviewed (tasks)
+  holdout_frac: 0                    # small set (194 images of 24 distinct donors): every record trains, no MSV-ID item (holdout policy 2026-11-29)
+  verified_counts: {records: {train: 93}, instances: 1097, groups: 8, detection_ok: 0}   # adapters.check, compact and compact --verify 2026-12-01; groups = HPA patients
 size_gb: 12.181
-notes: "AWAITING THE LEDGER STAMP (2026-12-01): the row is pending; a person approves it with tools/stamp_ledger_rows.py, and
-  until then nothing is extracted, compacted or trained. data.zip (Zenodo 7545745; the user's copy from jvv7/mmbu-user @
-  b5e5e930, uploaded as data_hthb.zip, byte-identical: md5 = Zenodo's) was placed in raw/hthb/_downloads/data.zip on 2026-12-01
-  (raw/hthb/download_log.jsonl, hf_mirror_placement); only its central directory was read. After the stamp, from the repo root:
-  (1) uv run python -m data_engine.fetch_lists.hthb_members (ledger gate and md5, then reads only minimal_metadata.csv in
-  memory; writes the include list of 388 members, i.e. 194 TIFFs and their 194 JSONs; commit it); (2) uv run python -m
-  data_engine.download --local hthb_lung_alveolus (once for the whole group: bytes and md5 again, members list, the 388 members
-  written, about 5.2 GB); (3) uv run python -m data_engine.adapters.check <id> for each of the three ids (counts and stats; the
-  adapter refuses other image or FTU counts than the paper's) and, tier A only, contact sheets rendered into
-  scratch/qa_tier_a/<id>/ to check the outline orientation and, for prostate and spleen, that every unit is outlined; (4) uv run
-  python -m data_engine.compact hthb_lung_alveolus hthb_prostate_acinus hthb_spleen_white_pulp, then the same with --verify; (5)
-  the cross-entry hash check of the three caches against hubmap_htk_glomeruli, lysto_lymphocyte_count and the nuinsseg caches
-  (scratch/agents/intake_hthb/cross_entry_check_hthb.py; expected: no pair at or below 0.24); (6) delete data.zip after --verify
-  (raw budget; .done, .members.txt and the log are kept). The 93 prostate cores (8 male donors) of the HPA Tissue Atlas, stained
-  for one of many proteins (brown) with hematoxylin, about 3000 x 3000 px at 0.4 um/px; glandular acini outlined manually and
-  verified by the organ's lead pathologist, the glandular tubules left out ('the models trend towards over-segmenting as they
-  also predict the glandular tubules', paper). New label space: the registry's prostate histology entries grade or type tissue
-  or segment nuclei; none outlines glandular acini. MMBU-source evidence (round-4 vet, 2026-11-30): no candidates.csv row, no
-  match in GMAI-MMBench Table 4, SA-Med2D-20M, IMed-361M or Med-MAT; a large public Kaggle competition (1,175 teams) with an
-  organiser deposit, hence possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md
-  section 4)."
+notes: "BUILT 2026-12-01 after the user's ledger stamp (commit 08a9571). data.zip (Zenodo 7545745; the user's copy from
+  jvv7/mmbu-user @ b5e5e930, uploaded as data_hthb.zip, byte-identical: md5 = Zenodo's) had been placed in
+  raw/hthb/_downloads/data.zip earlier that day (raw/hthb/download_log.jsonl, hf_mirror_placement). Build log, from the worktree
+  root: (1) uv run python -m data_engine.fetch_lists.hthb_members: ledger gate and archive md5, then data/minimal_metadata.csv
+  read in memory (64,923 bytes, sha256 5a4d21a6b1fafdd79dad7c4dc36fb2f58f300b88cc64f68991a44f8725c5465c). It matches the paper's
+  Table 1 in every organ and split (public 99 / 58 / 49 / 93 / 53 for kidney / large intestine / lung / prostate / spleen,
+  private 19 / 18 / 14 / 18 / 12, hubmap 79 / 43 / 115 / 98 / 113; donors, sexes and age ranges of the public images too),
+  except one extra public lung image whose annotation holds no outline, 38829_81799_A_2_4_lung, which the list sets aside
+  (hthb_lung_alveolus split.official.train). The list, fetch_lists/hthb_members.json, names 388 members (48 lung, 93 prostate
+  and 53 spleen images with their annotations; sha256 of the names
+  f374a9714e5bc05e79c98d1083f2a5034adb87824762068264ec186c94ac035f; 24 distinct donors) and records the 157 excluded kidney and
+  large-intestine training images. (2) uv run python -m data_engine.download --local hthb_lung_alveolus: bytes, md5 and sha256
+  checked again; 388 of the 1,764 file members written (5,178,778,981 bytes; _downloads/data.zip.members.txt); the files on disk
+  equal the list. (3) uv run python -m data_engine.adapters.check <id> --sheet for the three ids: lung 48 records and 192 rings,
+  4 of them below 10 px, so 188 alveoli; prostate 93 and 1,097 glandular acini; spleen 53 and 167 white pulps: Table 1 exactly.
+  The rings reach at most 10 px beyond their image (adapter_args.bound_tol). The contact sheets (scratch/qa/<id>/sheet.png) and
+  the tier-A overlay pages (scratch/qa_tier_a/<id>/, every ring drawn on its core) were viewed: the outlines lie on the right
+  structures (x = column), and the detection decisions in tasks follow from them. The farthest overhang is 10 px
+  (41777_91000_A_2_5_prostate, a 2,416 px core); the part outside the image is clipped. (4) uv run python -m data_engine.compact
+  hthb_lung_alveolus hthb_prostate_acinus hthb_spleen_white_pulp --workers 3, then the same with --verify: 48 / 93 / 53 records,
+  0 errors, verified (adapter_args.verified_counts). (5) Cross-entry check (scratch/agents/build_hthb/cross_entry_check_hthb.py;
+  it imports data_engine from the main checkout /home/prachh/v/mmbu at 08a9571, not from a worktree; the 1023-bit long hash of
+  every cache image, 8 dihedral variants of each hthb image; result in cross_entry_hthb.json there): nearest distance from any
+  hthb image to hubmap_htk_glomeruli 0.413, kpis2024_glomeruli 0.422, kpis2024_mouse_model 0.422, hpa_public_subcellular 0.411,
+  lysto_lymphocyte_count 0.409, nuinsseg_human 0.424 and nuinsseg_organ 0.424; no pair at or below 0.24, so no hthb core copies
+  another entry's training or holdout image (no other entry holds HPA tissue microarray cores; hpa_scc2021 has no cache). Within
+  hthb: across organs at least 0.328; within lung 0.291 and prostate 0.258; within spleen one pair at 0.239, 41698_90341_B_7_4
+  and 42759_102927_B_7_4 (patients 1787 and 1714, different antibodies and slides): two round cores of similar size, not a copy
+  (their central halves lie 0.475 apart under all 8 variants, thumbnail MAD 45.5); with holdout_frac 0 no record can straddle
+  train and holdout. (6) data.zip stays in _downloads for the coordinator's raw release (.done, .members.txt and the log are
+  kept). The 93 prostate cores (8 male donors) of the HPA Tissue Atlas, stained for one of many proteins (brown) with
+  hematoxylin, about 3000 x 3000 px at 0.4 um/px; glandular acini outlined manually and verified by the organ's lead
+  pathologist. Not every gland is outlined: the paper says the ground truth leaves the glandular tubules out ('the models trend
+  towards over-segmenting as they also predict the glandular tubules'), and the tier-A sheets show glands left unoutlined in at
+  least 7 of the 27 cores reviewed (tasks), so there is no detection task. New label space: the registry's prostate histology
+  entries grade or type tissue or segment nuclei; none outlines glandular acini. MMBU-source evidence (round-4 vet, 2026-11-30):
+  no candidates.csv row, no match in GMAI-MMBench Table 4, SA-Med2D-20M, IMed-361M or Med-MAT; a large public Kaggle competition
+  (1,175 teams) with an organiser deposit, hence possible_source. Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4)."

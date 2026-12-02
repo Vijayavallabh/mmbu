@@ -18,6 +18,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 INSTRUCTION = ('\n\nRespond with a single JSON object whose keys are exactly the requested fields (snake_case) and whose '
                'values are concise strings. Output only the JSON object.')
 # the SFT-era container (fields plus a "rationale" key), for diagnosing prompt-format sensitivity

@@ -1,0 +1,559 @@
+"""Model card (README.md), dataset list (TRAINING_DATA.md) and licence files of a submission folder.
+
+Licence (MMBU_PLAN.md 12.4b item 8; docs/compliance.md section 5): the released models are licensed CC BY-NC-SA 4.0.
+The folder ships the CC BY-NC-SA 4.0 legal code as LICENSE (package/licenses/CC-BY-NC-SA-4.0.txt: the plain-text legal
+code published at https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt, sha256 pinned in LEGAL_CODE_SHA256)
+and keeps the base model's Apache-2.0 licence text, byte for byte, as LICENSE.base-model (Apache-2.0 section 4: a copy
+of the licence goes with every redistribution of a derivative work).
+
+The model card holds only the base model, the parameter counts, the licence and the data disclosure (compliance
+section 10, until results are released): no scores, no dev-set information, no private references (local paths, tokens,
+links to private Hugging Face repos: private_references). The data disclosure lists the datasets that are actually in
+the training data (the `dataset_id` of every row of the training JSONL's .meta.jsonl), each with
+- name and source (docs/training_data_inventory.csv), licence and tier (the licence ledger docs/license_ledger.csv: the
+  licence named by its ledger URL, family and link, not our free-text notes on the terms) and the ledger's full
+  attribution text;
+- its split phrase (split_phrase), derived from its registry entry (data_engine/registry/datasets/<id>.yaml), never
+  from a blanket sentence: whether the source defines an official training split (split.official), what
+  split.disclosure adds (the user's rulings of 2026-12-01: cross-validation folds that are all trained on, a paper's
+  unpublished split, the count of images outside the published split, evaluation material that the release includes
+  without marking it), the holdout
+  (adapter_args.holdout_frac, core's default when unset, per part when the entry has parts; 0 = no holdout) and its unit
+  (split.group_key), and the entry's training_exclude list;
+- for a tier C dataset (approved as an exception: written permission, or a ruling recorded in the ledger), the
+  permission basis from the ledger's permission text (permission_basis).
+Only datasets whose ledger row is approved (tier A, B, or C with a stated permission) are listed; any other stops the
+build. The full list goes to TRAINING_DATA.md in the same folder, which README.md links relatively.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+LEGAL_CODE = Path(__file__).resolve().parent / "licenses" / "CC-BY-NC-SA-4.0.txt"
+LEGAL_CODE_SHA256 = "e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd"
+LICENSE_ID = "cc-by-nc-sa-4.0"            # Hugging Face licence identifier
+LICENSE_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+BASE_LICENSE_NAME = "LICENSE.base-model"
+CARD_NAME = "README.md"
+DATA_LIST_NAME = "TRAINING_DATA.md"
+DEFAULT_INVENTORY = REPO / "docs" / "training_data_inventory.csv"
+DEFAULT_LEDGER = REPO / "docs" / "license_ledger.csv"
+DEFAULT_REGISTRY = REPO / "data_engine" / "registry" / "datasets"
+TIERS = {"A": "CC0, CC BY, MIT, Apache or similar permissive terms",
+         "B": "CC BY-NC, CC BY-NC-SA, or research terms that permit model training",
+         "C": "no licence stated, unclear terms, or terms that do not by themselves permit this use, such as no "
+              "derivatives or use only with approval; used only with the permission listed for it"}
+
+# ------------------------------------------------------------------------------------------------ private references
+# Hugging Face repos known to be private (an offline list: add every private repo of ours), and our own namespaces:
+# a link into them is private unless the repo is listed as public in PUBLIC_OWN_HF_REPOS.
+PRIVATE_HF_REPOS = ("jvv7/mmbu-user",)
+OWN_HF_NAMESPACES = ("jvv7",)
+PUBLIC_OWN_HF_REPOS: tuple[str, ...] = ()
+SECRET = re.compile(r"\bhf_[A-Za-z0-9]{20,}")
+URL = re.compile(r"\b(?:https?|ftp)://[^\s<>()\[\]`'\"|]+", re.I)
+FILE_URL = re.compile(r"\bfile://\S*", re.I)
+# local paths outside URLs: home directories, mount points and scratch / data roots, ~/..., Windows drives
+LOCAL_PATH = re.compile(r"(?<![\w.~/:-])(?:~/|/(?:home|Users|root|mnt|media|tmp|var|srv|opt|scratch|work|data|raid|"
+                        r"nfs|gpfs|lustre|usr|etc|run)/)|\b[A-Za-z]:\\\\?[\w.-]")
+HF_LINK = re.compile(r"(?:\bhttps?://)?(?:www\.)?\b(?:huggingface\.co|hf\.co)/(?:(?:datasets|spaces|models)/)?"
+                     r"(?P<repo>[\w.-]+/[\w.-]*[\w-])", re.I)
+
+
+def private_references(text: str) -> list[str]:
+    """Everything in text that must not reach a public file: tokens, local paths (file:// URLs, home directories, mount
+    points, ~/...), links to private Hugging Face repos (PRIVATE_HF_REPOS, or any repo in OWN_HF_NAMESPACES that is not
+    in PUBLIC_OWN_HF_REPOS) and bare mentions of a known private repo id."""
+    hits = [m.group(0) for m in SECRET.finditer(text)] + [m.group(0) for m in FILE_URL.finditer(text)]
+    hits += [m.group(0) for m in LOCAL_PATH.finditer(URL.sub(" ", text))]
+    private = {r.lower() for r in PRIVATE_HF_REPOS}
+    own = {n.lower() for n in OWN_HF_NAMESPACES}
+    public = {r.lower() for r in PUBLIC_OWN_HF_REPOS}
+    for m in HF_LINK.finditer(text):
+        repo = m.group("repo").lower()
+        if repo in private or (repo.split("/")[0] in own and repo not in public):
+            hits.append(m.group(0))
+    for r in PRIVATE_HF_REPOS:
+        hits += [m.group(0) for m in re.finditer(rf"(?<![\w.-]){re.escape(r)}(?![\w-])", text, re.I)]
+    return hits
+
+
+def assert_public(text: str, what: str) -> None:
+    hits = private_references(text)
+    if hits:
+        raise ValueError(f"{what}: private reference {hits[0]!r} must not be published")
+
+
+def legal_code() -> bytes:
+    """The CC BY-NC-SA 4.0 legal code, verified against the pinned sha256."""
+    data = LEGAL_CODE.read_bytes()
+    if hashlib.sha256(data).hexdigest() != LEGAL_CODE_SHA256:
+        raise SystemExit(f"{LEGAL_CODE} does not match the pinned CC BY-NC-SA 4.0 legal code (sha256)")
+    return data
+
+
+# ------------------------------------------------------------------------------------------------- data disclosure
+def dataset_rows(meta_paths: list[Path]) -> Counter:
+    """dataset_id -> number of training rows, from the training JSONL's .meta.jsonl file(s)."""
+    out: Counter = Counter()
+    for p in meta_paths:
+        with open(p) as f:
+            for line in f:
+                if line.strip():
+                    out[json.loads(line)["dataset_id"]] += 1
+    return out
+
+
+def load_registry(ids, directory: Path | None = None) -> dict[str, dict]:
+    """The registry entries of these dataset ids (data_engine/registry/datasets/<id>.yaml); missing ones are left out."""
+    import yaml
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    directory = Path(directory or DEFAULT_REGISTRY)
+    out = {}
+    for d in ids:
+        p = directory / f"{d}.yaml"
+        if p.is_file():
+            e = yaml.load(p.read_text(), Loader=loader)
+            if isinstance(e, dict) and e.get("id") == d:
+                out[d] = e
+    return out
+
+
+def licence_family(url: str, terms: str = "") -> str:
+    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, ...); dataset-specific terms otherwise."""
+    u = (url or "").lower()
+    m = re.search(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/(\d\.\d)", u)
+    if m:
+        kind, ver = m.groups()
+        return f"CC0 {ver}" if kind == "zero" else f"CC {kind.upper()} {ver}"
+    if "apache.org/licenses/license-2.0" in u or re.fullmatch(r"\s*apache(-| license )2\.0\s*", terms or "", re.I):
+        return "Apache-2.0"
+    if "opensource.org/licenses/mit" in u or re.fullmatch(r"\s*mit( license)?\s*", terms or "", re.I):
+        return "MIT"
+    return "dataset-specific terms"
+
+
+# --- the split phrase, from the registry entry --------------------------------------------------------------------
+NEGATED = re.compile(r"\s*(?:none|no|not|n/a)\b", re.I)          # 'none: ...', 'No official split: ...', 'none defined'
+CV_KEY = re.compile(r"(?:cv|fold|cross_val|other_folds|alt$)", re.I)
+SPLIT_ARGS = ("split_from", "split_map", "split_lists", "split_csv", "split_table", "split_sheets", "fold_split")
+SPLIT_TEXT = {"official": "official training split",
+              "none": "no official split",
+              "unpublished": "no official split; the paper's split is unpublished",
+              "cv_ours": "official cross-validation folds, training folds chosen by us",
+              "cv_all": "official cross-validation folds, all used for training (no held-out test split)",
+              "cv_all_test": "official cross-validation folds, all used for training (the official test sets are never "
+                             "used)"}
+UNITS = {"patient_id": "patient", "pid": "patient", "subject_id": "subject", "case_id": "case", "case_roi": "case ROI",
+         "video_id": "video", "clip_id": "clip", "slide_id": "slide", "study_id": "study", "specimen_id": "specimen",
+         "well_id": "well", "run_id": "run", "near_duplicate_cluster": "near-duplicate image cluster"}
+NO_HOLDOUT = "no holdout"
+EXCLUSION = "evaluation-overlap exclusion list applied"
+EVAL_OVERLAP = re.compile(r"\b(?:test|testing|validation)\b|_test\b", re.I)    # what a training_exclude reason names
+# split.disclosure states what the reading of split.official cannot (the user's rulings of 2026-12-01 on the
+# official-split audit):
+#   kind              replaces that reading: 'unpublished' (no split, and the paper's own split was never published),
+#                     'cv_all' (the only official partition is a set of cross-validation folds with no held-out test
+#                     split, and every fold is trained on) or 'cv_all_test' (the training data comes as official
+#                     cross-validation folds, every fold is trained on, and the separate official test sets are never used)
+#   outside_official  {records, unit}: labelled records that the source's published split does not cover, trained on as
+#                     data without an official split (the phrase adds '+ <records> <unit> in no official split')
+#   inseparable_eval  evaluation material that the trained release includes without marking it (stated in parentheses)
+#   since, ruling     when and why, for people (not part of the phrase)
+DISCLOSURE_KEYS = ("kind", "outside_official", "inseparable_eval", "since", "ruling")
+DISCLOSURE_KINDS = ("unpublished", "cv_all", "cv_all_test")
+OUTSIDE = "in no official split"
+
+
+def official_test(entry: dict) -> bool:
+    """Whether split.official names an official test set (a 'test' value that does not say none)."""
+    off = (entry.get("split") or {}).get("official")
+    return isinstance(off, dict) and "test" in off and not NEGATED.match(str(off["test"]))
+
+
+def split_disclosure(entry: dict) -> dict:
+    """The entry's split.disclosure ({} when absent), checked: only DISCLOSURE_KEYS; a kind of DISCLOSURE_KINDS, where
+    'cv_all' needs a split.official without and 'cv_all_test' one with an official test set; outside_official exactly
+    {records: <count above 0>, unit: <noun>}; inseparable_eval a non-empty text."""
+    eid = entry.get("id")
+    d = (entry.get("split") or {}).get("disclosure") or {}
+    if not isinstance(d, dict) or set(d) - set(DISCLOSURE_KEYS):
+        raise ValueError(f"{eid}: split.disclosure takes only {', '.join(DISCLOSURE_KEYS)}")
+    kind = d.get("kind")
+    if kind is not None and kind not in DISCLOSURE_KINDS:
+        raise ValueError(f"{eid}: split.disclosure.kind must be one of {', '.join(DISCLOSURE_KINDS)}, not {kind!r}")
+    if kind in ("cv_all", "cv_all_test") and (kind == "cv_all_test") != official_test(entry):
+        raise ValueError(f"{eid}: split.disclosure.kind {kind}, but split.official names "
+                         f"{'an' if official_test(entry) else 'no'} official test set")
+    out = d.get("outside_official")
+    if out is not None and not (isinstance(out, dict) and set(out) == {"records", "unit"}
+                                and type(out["records"]) is int and out["records"] > 0
+                                and isinstance(out["unit"], str) and out["unit"].strip()):
+        raise ValueError(f"{eid}: split.disclosure.outside_official must be {{records: <count>, unit: <noun>}}")
+    ev = d.get("inseparable_eval")
+    if ev is not None and not (isinstance(ev, str) and ev.strip()):
+        raise ValueError(f"{eid}: split.disclosure.inseparable_eval must be a non-empty text")
+    return d
+
+
+def source_split(entry: dict) -> str:
+    """How the source splits its data: split.disclosure.kind when set (DISCLOSURE_KINDS), else read from the registry's
+    split.official: 'official' (it defines a training split, and only that split or part of it is used), 'none' (no
+    split; the entry's text says none / no official split), 'cv_ours' (only cross-validation folds, and we train on
+    folds we chose) or, for only cross-validation folds that the adapter does not read (so every fold is trained on),
+    'cv_all' ('cv_all_test' when split.official also names an official test set)."""
+    kind = split_disclosure(entry).get("kind")
+    if kind:
+        return kind
+    off = (entry.get("split") or {}).get("official")
+    if off is None or isinstance(off, str):
+        return "none" if not (off or "").strip() or NEGATED.match(off) else "official"
+    if not isinstance(off, dict):
+        raise ValueError(f"{entry.get('id')}: split.official must be a string or a mapping")
+    if "train" in off:
+        train = str(off["train"])
+        if NEGATED.match(train):
+            return "none"
+        cv = any(CV_KEY.match(str(k)) for k in off)
+        return "cv_ours" if cv and re.search(r"\bour\b", train, re.I) else "official"
+    others = {k: str(v) for k, v in off.items() if k != "test"}
+    if others and all(NEGATED.match(v) for v in others.values()):
+        return "none"
+    if others and all(CV_KEY.match(str(k)) for k in others):
+        args = entry.get("adapter_args") or {}
+        if any(k in args for k in SPLIT_ARGS):
+            return "cv_ours"
+        return "cv_all_test" if official_test(entry) else "cv_all"
+    return "official"
+
+
+def holdout_fracs(entry: dict) -> list[float]:
+    """The holdout fraction of each part of the entry (adapter_args.holdout_frac, data_engine.adapters.core's default
+    when unset; a part's own holdout_frac overrides it)."""
+    from data_engine.adapters.core import DEFAULT_HOLDOUT_FRAC
+    args = entry.get("adapter_args") or {}
+    base = args.get("holdout_frac", DEFAULT_HOLDOUT_FRAC)
+    parts = [p for p in (args.get("parts") or []) if isinstance(p, dict)]
+    return [float(p.get("holdout_frac", base)) for p in parts] or [float(base)]
+
+
+def holdout_unit(entry: dict) -> str:
+    """The holdout unit, from split.group_key ('patient_id' -> 'patient'; a parenthesis is kept)."""
+    key = str((entry.get("split") or {}).get("group_key") or "group").strip()
+    base, sep, rest = key.partition(" (")
+    base = base.strip()
+    return UNITS.get(base, base.removesuffix("_id").replace("_", " ")) + (f" ({rest}" if sep else "")
+
+
+def split_phrase(entry: dict) -> str:
+    """'<split>; <holdout>[; evaluation-overlap exclusion list applied]' for TRAINING_DATA.md and the training-data
+    inventory, e.g. 'official training split; holdout by patient' or 'no official split; no holdout'. <split> is
+    SPLIT_TEXT[source_split(entry)], plus '+ <records> <unit> in no official split' for split.disclosure.outside_official
+    ('<records> <unit> in no official split' alone when no official split is used at all) and, in parentheses, the
+    evaluation material of split.disclosure.inseparable_eval. Evaluation-only entries (role msv_ood) are never trained
+    on and have no phrase."""
+    if entry.get("role", "train") != "train":
+        raise ValueError(f"{entry.get('id')}: role {entry.get('role')!r} is evaluation-only and has no training split")
+    fracs = holdout_fracs(entry)
+    if all(f >= 1 for f in fracs):
+        raise ValueError(f"{entry.get('id')}: holdout_frac {fracs} holds every unit out, yet the entry has training rows")
+    d = split_disclosure(entry)
+    kind = source_split(entry)
+    text = SPLIT_TEXT[kind]
+    out = d.get("outside_official")
+    if out:
+        n = f"{out['records']:,} {' '.join(out['unit'].split())} {OUTSIDE}"
+        text = n if kind == "none" else f"{text} + {n}"
+    if d.get("inseparable_eval"):
+        text += f" ({' '.join(d['inseparable_eval'].split())})"
+    parts = [text, NO_HOLDOUT if all(f == 0 for f in fracs) else f"holdout by {holdout_unit(entry)}"]
+    te = entry.get("training_exclude")
+    if te:
+        if not EVAL_OVERLAP.search(str(te.get("reason", ""))):
+            raise ValueError(f"{entry.get('id')}: training_exclude without a test-overlap reason; the card describes "
+                             "these lists as evaluation-overlap lists")
+        parts.append(EXCLUSION)
+    return "; ".join(parts)
+
+
+# --- tier C: the permission basis, from the ledger ------------------------------------------------------------------
+_WRITTEN = re.compile(r"(?P<what>Written (?:permission|[\w-]+ approval(?: for [\w -]+?)?)) from (?P<who>.+?), "
+                      r"received by the user\b[^.]*?\bon (?P<date>\d{4}-\d{2}-\d{2})")
+_CONFIRMED = re.compile(r"User-approved exception to the tier-C 'unclear terms' rule\b.*?\bwith the "
+                        r"(?P<who>[\w -]+?)' confirmation\b.*?\bon (?P<date>\d{4}-\d{2}-\d{2})")
+
+
+PUBLIC_PERMISSION = "written permission from the data owner (on file)"
+
+
+def permission_basis(dataset_id: str, ledger_row: dict) -> str:
+    """The public one-line basis of a tier C dataset's use. User decision 2026-12-01: the card says only
+    PUBLIC_PERMISSION and never names the people or organisations that granted a permission, nor dates or our internal
+    references; the ledger's permission text keeps who, what and when. The ledger text must still be in one of the
+    recognised forms (a written permission or approval, or the recorded confirmation of an approved exception); any
+    other form stops the build, so that a human checks it."""
+    text = " ".join((ledger_row.get("permission") or "").split())
+    if _WRITTEN.match(text) or _CONFIRMED.match(text):
+        return PUBLIC_PERMISSION
+    raise SystemExit(f"{dataset_id}: tier C, but the ledger's permission text states no written permission or "
+                     f"recorded confirmation in a form the card can state: {text[:200]!r}")
+
+
+def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, ledger: Path = DEFAULT_LEDGER,
+               registry: dict | Path | None = None) -> dict:
+    """The data disclosure of one model: per dataset its name, licence, tier, source, split phrase, permission (tier
+    C) and attribution, and the summaries by tier, licence, split and holdout. registry: entries by id, or the registry
+    directory (default data_engine/registry/datasets). Every dataset must be in the inventory, the ledger and the
+    registry with an approved ledger row of tier A, B or C (C with a permission basis)."""
+    inv = {r["dataset_id"]: r for r in csv.DictReader(open(inventory, newline=""))}
+    led = {r["dataset_id"]: r for r in csv.DictReader(open(ledger, newline=""))}
+    reg = registry if isinstance(registry, dict) else load_registry(rows_per_dataset, registry)
+    missing = sorted(d for d in rows_per_dataset if d not in inv or d not in led or d not in reg)
+    if missing:
+        raise SystemExit(f"datasets missing from the inventory, the ledger or the registry: {missing}")
+    bad = sorted(d for d in rows_per_dataset if led[d].get("status") != "approved" or led[d].get("tier") not in TIERS)
+    if bad:
+        raise SystemExit(f"datasets without an approved ledger row (tier A, B, or C with permission): {bad}")
+    datasets = []
+    for d in sorted(rows_per_dataset):
+        i, l, e = inv[d], led[d], reg[d]
+        sd = split_disclosure(e)
+        row = {"dataset_id": d, "name": i.get("name") or l.get("name") or d, "licence_url": l.get("license_url", ""),
+               "family": licence_family(l.get("license_url", ""), l.get("license_terms", "")),
+               "tier": l["tier"], "source": i.get("source_url") or l.get("source_url", ""),
+               "split": split_phrase(e), "source_split": source_split(e),
+               "outside": bool(sd.get("outside_official")), "inseparable": bool(sd.get("inseparable_eval")),
+               "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": bool(e.get("training_exclude")),
+               "permission": permission_basis(d, l) if l["tier"] == "C" else "",
+               "permission_noncommercial": bool(re.search(r"non-commercial", l.get("permission") or "", re.I)),
+               "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d]}
+        for k in ("name", "licence_url", "source", "attribution", "permission"):
+            assert_public(row[k], f"{d} {k}")
+        datasets.append(row)
+    tier_c = [r for r in datasets if r["tier"] == "C"]
+    return {"datasets": datasets, "n_datasets": len(datasets), "n_rows": sum(rows_per_dataset.values()),
+            "by_tier": dict(sorted(Counter(r["tier"] for r in datasets).items())),
+            "by_family": dict(Counter(r["family"] for r in datasets).most_common()),
+            "by_split": dict(Counter(r["source_split"] for r in datasets)),
+            "outside": [r["dataset_id"] for r in datasets if r["outside"]],
+            "inseparable": [r["dataset_id"] for r in datasets if r["inseparable"]],
+            "n_holdout": sum(r["holdout"] for r in datasets),
+            "no_holdout": [r["dataset_id"] for r in datasets if not r["holdout"]],
+            "n_excluded": sum(r["excluded"] for r in datasets),
+            "tier_c": [r["dataset_id"] for r in tier_c],
+            "tier_c_noncommercial": bool(tier_c) and all(r["permission_noncommercial"] for r in tier_c),
+            "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")]}
+
+
+def _cell(s: str) -> str:
+    return " ".join(str(s).split()).replace("|", "\\|")
+
+
+def _default_share() -> str:
+    from data_engine.adapters.core import DEFAULT_HOLDOUT_FRAC
+    return f"{DEFAULT_HOLDOUT_FRAC:.0%}"
+
+
+DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets and against official "
+              "validation or test images of several training datasets, and a match removed its whole unit")
+EXCLUSION_TEXT = ("units that overlap, or probably overlap, official validation or test material of this or another "
+                  "dataset were removed before training")
+SPLIT_HELP = {
+    "official": "the source defines a training split, and only that split (or part of it) was trained on",
+    "none": "the source defines no split",
+    "unpublished": "the source defines no split, and the split its paper used was never published",
+    "cv_ours": "the source defines only cross-validation folds; we trained on some folds and never on the others",
+    "cv_all": "the source defines only cross-validation folds and no held-out test split; every fold was trained on",
+    "cv_all_test": "the source's training data comes as cross-validation folds, every fold was trained on, and the "
+                   "source's separate official test sets were never used"}
+OUTSIDE_HELP = (f"'+ <n> <unit> {OUTSIDE}' (or '<n> <unit> {OUTSIDE}' alone): labelled images that the source's "
+                "published split does not list; they were trained on as data without an official split")
+INSEPARABLE_HELP = ("a parenthesis after the split names evaluation material that the release includes without marking "
+                    "it (for example a challenge's validation images); it could not be left out and was trained on")
+
+
+def never_trained_sentence(disc: dict, where: str) -> str:
+    """The sentence on official validation and test splits. Releases that include evaluation material without marking
+    it (split.disclosure.inseparable_eval) are the stated exception, named in the split column of `where`."""
+    k = len(disc.get("inseparable") or [])
+    if not k:
+        return "Official validation and test splits were never trained on."
+    return (f"Official validation and test splits were never trained on, except evaluation material that the "
+            f"release{'' if k == 1 else 's'} of {_n(k)} include{'s' if k == 1 else ''} without marking it (named in the "
+            f"split column of {where}).")
+
+
+def render_dataset_list(disc: dict, title: str) -> str:
+    tiers = [t for t in TIERS if t in disc["by_tier"]]
+    splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
+    lines = [f"# Training data of {title}", "",
+             f"{disc['n_datasets']} datasets, {disc['n_rows']:,} training examples. "
+             f"{never_trained_sentence(disc, 'the table below')}", "",
+             "How to read the table:",
+             "- Tier: " + "; ".join(f"{t} = {TIERS[t]}" for t in tiers) + ".",
+             "- Split used: " + "; ".join(f"'{SPLIT_TEXT[k]}': {SPLIT_HELP[k]}" for k in splits) + "."]
+    if disc.get("outside"):
+        lines.append(f"- {OUTSIDE_HELP}.")
+    if disc.get("inseparable"):
+        lines.append(f"- In the split column, {INSEPARABLE_HELP}.")
+    lines.append(f"- 'holdout by <unit>': whole units (patients, cases, videos, ...) selected by a fixed rule were kept "
+                 f"out of training for our internal validation. The rule is a hash of the unit's id that selects about "
+                 f"{_default_share()} of the units by default; some datasets use another share, a fixed list, or the "
+                 "units held out from a related dataset. The rule may select no unit of a dataset (for example of a "
+                 "small one): 'holdout by <unit>' states the rule, not that units were held out. "
+                 f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
+    if disc.get("n_excluded"):
+        lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
+    lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
+              "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
+    for r in disc["datasets"]:
+        licence = f"[{r['family']}]({r['licence_url']})" if r["licence_url"] else r["family"]
+        lines.append(f"| {_cell(r['name'])} (`{r['dataset_id']}`) | {_cell(licence)} | {r['tier']} | "
+                     f"{_cell(r['split'])} | {_cell(r['source'])} |")
+    permitted = [r for r in disc["datasets"] if r["tier"] == "C"]
+    if permitted:
+        lines += ["", "## Used with permission (tier C)", ""]
+        lines += [f"- `{r['dataset_id']}`: {_cell(r['permission'])}." for r in permitted]
+    attributed = [r for r in disc["datasets"] if r["attribution"].strip()]
+    if attributed:
+        lines += ["", "## Attribution", ""]
+        lines += [f"- `{r['dataset_id']}`: {_cell(r['attribution'])}" for r in attributed]
+    return "\n".join(lines) + "\n"
+
+
+# ------------------------------------------------------------------------------------------------------ model card
+def base_copyright(base_license: str) -> str | None:
+    """'Copyright 2026 Alibaba Cloud' from the appendix of the base model's Apache-2.0 licence text, if present."""
+    hits = re.findall(r"^\s*(Copyright (?:\(c\) )?\d{4}(?:-\d{4})? [^\n\[\]]+?)\s*$", base_license, re.MULTILINE)
+    return hits[-1] if hits else None
+
+
+def vocabulary_change(trim: dict, tokenizer_ids: int | None = None) -> str:
+    """The card's vocabulary sentence: embedding rows and tokenizer ids are different numbers in the base model (its
+    embedding matrix has padding rows), so each is named as what it is."""
+    rows = f"{trim['source_rows']:,} to {trim['kept']:,} embedding rows"
+    if trim.get("source_tokens") and tokenizer_ids:
+        return (f"the vocabulary was reduced from {trim['source_tokens']:,} to {tokenizer_ids:,} token ids and the "
+                f"embedding matrix from {rows} (tokens the model does not use were removed and the tokenizer was "
+                "rebuilt)")
+    return f"the embedding matrix was reduced from {rows} (rows of tokens the model does not use were removed and the " \
+           "tokenizer was rebuilt)"
+
+
+def _n(n: int, noun: str = "dataset") -> str:
+    return f"{n:,} {noun}" + ("" if n == 1 else "s")
+
+
+def _splits_line(disc: dict) -> str:
+    """The card's split summary. A dataset with images outside its published split (split.disclosure.outside_official)
+    is counted in its own clause only, whatever the reading of its split."""
+    outside = set(disc.get("outside") or [])
+    s = Counter(r["source_split"] for r in disc["datasets"] if r["dataset_id"] not in outside)
+    n_off, n_none, n_cv = s["official"], s["none"] + s["unpublished"], s["cv_ours"]
+    n_all = s["cv_all"] + s["cv_all_test"]
+    clauses = []
+    if n_off:
+        clauses.append(f"for {_n(n_off)} the source defines an official training split, and only that split (or "
+                       "part of it) was trained on")
+    if n_none:
+        clauses.append(f"for {_n(n_none)} the source defines no official split")
+    if n_cv:
+        clauses.append(f"for {_n(n_cv)} the source defines only cross-validation folds, of which we trained on "
+                       "some")
+    if n_all:
+        clauses.append(f"for {_n(n_all)} the source's training data comes only as cross-validation folds, all of which "
+                       "were trained on")
+    if outside:
+        clauses.append(f"for {_n(len(outside))} the source's published split leaves some labelled images out, and "
+                       f"those images were trained on as data without an official split (counts in {DATA_LIST_NAME})")
+    return "- Splits: " + "; ".join(clauses) + ". " + never_trained_sentence(disc, DATA_LIST_NAME)
+
+
+def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,
+                disc: dict | None, teacher: str | None, generators: list[str], base_license: str,
+                tokenizer_ids: int | None = None) -> str:
+    comp = params["by_component"]
+    total = params["total"]
+    parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
+    if comp.get("lm_head"):
+        parts.append(f"output projection (`lm_head`) {comp['lm_head']:,}")
+    parts.append(f"vision {comp.get('vision', 0):,}")
+    if comp.get("mtp"):
+        parts.append(f"MTP {comp['mtp']:,}")
+    counted = "tied embedding counted once" if tied else "untied: input embedding and output projection each counted"
+    changes = ["the weights were fine-tuned (supervised fine-tuning" +
+               (", then knowledge distillation; see Training data)" if teacher else ")")]
+    if not comp.get("mtp"):
+        changes.append("the multi-token-prediction head of the base checkpoint is not included")
+    if trim:
+        changes.append(vocabulary_change(trim, tokenizer_ids))
+    copyright_line = base_copyright(base_license)
+    front = ["---", f"license: {LICENSE_ID}", "base_model:", f"- {base}", "base_model_relation: finetune",
+             "pipeline_tag: image-text-to-text", "library_name: transformers", "language:", "- en", "---", ""]
+    lines = front + [
+        f"# MMBU Challenge Track {track} model (team {team_name})", "",
+        f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
+        f"(https://huggingface.co/{base}) for the MMBU Challenge, Track {track}.", "",
+        "## Base model", "",
+        f"- Base: `{base}` (Apache-2.0), same architecture.",
+        "- Changes: " + "; ".join(changes) + ".", "",
+        "## Parameters", "",
+        f"- {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.", "",
+        "## Licence", "",
+        "- This model is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International "
+        f"licence (CC BY-NC-SA 4.0; legal code in [`LICENSE`](LICENSE), {LICENSE_URL}). **Non-commercial use only.** "
+        "Give appropriate credit, and license adapted versions that you share under CC BY-NC-SA 4.0 as well.",
+        f"- The base model `{base}`" + (f" is {copyright_line} and is" if copyright_line else " is") +
+        " licensed under the Apache License, Version 2.0; its licence text is kept in "
+        f"[`{BASE_LICENSE_NAME}`]({BASE_LICENSE_NAME}). This model is a modified version of it (see Base model above)."]
+    if disc is None:
+        lines += ["", "## Training data", "", "- TODO: training data disclosure (package.submission --training-meta)."]
+        return "\n".join(lines) + "\n"
+    tiers = "; ".join(f"tier {t} ({TIERS[t]}): {_n(n)}" for t, n in disc["by_tier"].items())
+    fams = ", ".join(f"{f} {n}" for f, n in disc["by_family"].items())
+    reasons = []
+    if disc["by_tier"].get("B"):
+        reasons.append("part of the training data is licensed for non-commercial use only (tier B below)")
+    if disc.get("tier_c_noncommercial"):
+        reasons.append("the permissions for the tier C datasets were given for a release under a non-commercial "
+                       "licence")
+    if reasons:
+        lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
+    if disc["sharealike_only"]:
+        lines.append("- ShareAlike: datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"])
+                     + ") were used for training. If model weights were considered adapted material of those "
+                     "datasets, their ShareAlike terms would call for a CC BY-SA licence, which the non-commercial "
+                     "terms of other training datasets do not permit.")
+    n_no = len(disc["no_holdout"])
+    holdout = (f"- Holdout: for {_n(disc['n_holdout'])}, whole patients, cases, videos or other units selected by "
+               "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "
+               "dataset, for example of a small one)" +
+               (f"; {_n(n_no)} {'has' if n_no == 1 else 'have'} no holdout." if n_no else "."))
+    lines += ["", "## Training data", "",
+              f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels of {disc['n_datasets']} public "
+              "biomedical image datasets.",
+              _splits_line(disc), holdout]
+    excl = (f"- Exclusions: for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}; for every dataset, "
+            if disc["n_excluded"] else "- Exclusions: for every dataset, ")
+    lines += [excl + f"{DEDUP_TEXT}.",
+              f"- Licence summary by tier: {tiers}. By licence: {fams}."]
+    if disc["tier_c"]:
+        n_c = len(disc["tier_c"])
+        lines.append(f"- {'The tier C dataset is' if n_c == 1 else f'The {n_c:,} tier C datasets are'} used with the "
+                     "permission listed for each in "
+                     f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
+    lines.append(f"- Every dataset with its licence, tier, split, holdout, source and attribution: "
+                 f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
+    if teacher:
+        lines.append(f"- Distillation teacher: {teacher}.")
+    for g in generators:
+        lines.append(f"- Synthetic text: {g}.")
+    text = "\n".join(lines) + "\n"
+    assert_public(text, CARD_NAME)
+    return text

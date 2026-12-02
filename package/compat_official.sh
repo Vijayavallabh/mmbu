@@ -30,6 +30,7 @@
 # Never pass dev items (data_engine.guard refuses quarantined image paths). Nothing is downloaded or uploaded.
 set -u
 cd "$(dirname "$0")/.."
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 REPO=$(pwd)
 MODEL=$(readlink -f "$1"); shift
 ENVS=${*:-$(ls -d envs/compat-vllm* 2>/dev/null | xargs -n1 basename) train}
@@ -58,6 +59,8 @@ import os
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+os.environ["VLLM_NO_USAGE_STATS"] = "1"      # no vLLM usage statistics (stats.vllm.ai), before vLLM loads
+os.environ["DO_NOT_TRACK"] = "1"
 
 import argparse  # noqa: E402
 import importlib.metadata as md  # noqa: E402

@@ -173,6 +173,26 @@ TEST_SPLIT_SETS = {
     "corn_pro_test": ("images", "corn_pro_ccm_cells",
                       "/home/prachh/work/mmbu/raw/corn_pro/_reference_only/corn_pro_test",
                       "subsets_*/test/images_*/*.png"),
+    # SARS-CoV-2 CT-scan dataset official test images (docs/compliance.md section 4, user approval 2026-12-01): the 496
+    # files of the authors' test list imdsTest_SARS.mat (github.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan @ 54548dec,
+    # the preprint's 20% split: 250 COVID and 246 non-COVID slices; images only), copied from the approved Kaggle release
+    # (plameneduardo/sarscov2-ctscan-dataset version 2; archive sha256 in raw/sars_cov2_ct/download_log.jsonl) into this
+    # reference-only folder by `uv run python -m data_engine.fetch_lists.sars_cov2_ct_test_reference`, hashed, then
+    # deleted by hand (`... --confirm-deleted` checks it). The authors split slices, not patients, so the training list
+    # holds other slices of the test patients; build_shards drops the sars_cov2_ct near-duplicate groups that match this
+    # set, and sars_cov2_ct enters training only after that dedup. Measured 2026-12-01
+    # (data_engine/decontam/stage_sars_cov2_ct_test.py; counts only): 4,464 rows (raw, depad and the 7 dihedral rows of
+    # raw per image; no image is padded, so depad equals raw). The standard rule hits 127 of the 1,975 sars_cov2_ct
+    # training records (84 COVID, 43 non-COVID): 124 match a test image of their own class (long-hash distance 0.06 to
+    # 0.275, or the near-exact rule for 6), and 3 COVID records match non-COVID test images by the near-exact rule
+    # alone (necessarily other patients, so false positives, dropped all the same); no test image has a training copy
+    # below distance 0.025. build_shards therefore drops 108 of the 1,711 near-duplicate groups, i.e. 171 records (122
+    # COVID, 49 non-COVID), and keeps 1,804. The positive control, the 9 training-list files that the adapter drops unread
+    # as size twins of test images, hits once, at distance 0 (Covid 134, the byte copy of test image Covid 135). No hit in
+    # the 10 other cached chest CT entries (25,867 records, nearest distance 0.380) or in a 40-record sample of every
+    # compact cache (16,518 records of 414 caches, nearest distance 0.353). Installed 2026-12-01 (npz sha256 9fa9c309...).
+    "sars_cov2_ct_test": ("images", "sars_cov2_ct",
+                          "/home/prachh/work/mmbu/raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test", "*/*.png"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw
@@ -358,12 +378,14 @@ def _opaque(set_name: str, key: str) -> str:
     return hashlib.sha1(f"{set_name}::{key}".encode()).hexdigest()[:16]
 
 
-def _open(data: bytes) -> Image.Image | None:
+def _open(data: bytes, errors: Counter | None = None) -> Image.Image | None:
     try:
         im = Image.open(io.BytesIO(data))
         im.load()
         return im
-    except Exception:            # non-image payloads are skipped (counted by the caller)
+    except Exception as e:       # non-image payloads are skipped (counted by the caller; errors: by exception class)
+        if errors is not None:
+            errors[type(e).__name__] += 1
         return None
 
 
@@ -419,11 +441,12 @@ def table_schema(path: Path) -> list[str]:
     return [] if batch is None else [f"{f.name}: {f.type}" for f in batch.schema]
 
 
-def iter_images(path: Path) -> Iterator[tuple[str, Image.Image | None]]:
-    """(key, image) for every image inside one downloaded file."""
+def iter_images(path: Path, errors: Counter | None = None) -> Iterator[tuple[str, Image.Image | None]]:
+    """(key, image) for every image inside one downloaded file; image None when it cannot be decoded (errors, if
+    given, counts those by exception class: no content)."""
     suf = path.suffix.lower()
     if suf in IMG_EXT:
-        yield path.name, _open(path.read_bytes())
+        yield path.name, _open(path.read_bytes(), errors)
     elif suf == ".tsv":                                  # VLMEval format: base64 'image' column
         import csv
         csv.field_size_limit(sys.maxsize)
@@ -437,21 +460,21 @@ def iter_images(path: Path) -> Iterator[tuple[str, Image.Image | None]]:
                     import ast
                     payloads = ast.literal_eval(val)
                 for j, b64 in enumerate(payloads):
-                    yield f"{path.name}:{row.get('index', i)}:{j}", _open(base64.b64decode(b64))
+                    yield f"{path.name}:{row.get('index', i)}:{j}", _open(base64.b64decode(b64), errors)
     elif suf in (".parquet", ".arrow"):
         for col, row_i, j, data in _table_image_bytes(path):
-            yield f"{path.name}:{col}:{row_i}:{j}", _open(data)
+            yield f"{path.name}:{col}:{row_i}:{j}", _open(data, errors)
     elif suf in (".tar",) or path.name.endswith((".tar.gz", ".tgz")):
         import tarfile
         with tarfile.open(path) as t:
             for m in t.getmembers():
                 if m.isfile() and Path(m.name).suffix.lower() in IMG_EXT:
-                    yield f"{path.name}:{m.name}", _open(t.extractfile(m).read())
+                    yield f"{path.name}:{m.name}", _open(t.extractfile(m).read(), errors)
     elif suf == ".zip":
         with zipfile.ZipFile(path) as z:
             for name in sorted(z.namelist()):
                 if Path(name).suffix.lower() in IMG_EXT:
-                    yield f"{path.name}:{name}", _open(z.read(name))
+                    yield f"{path.name}:{name}", _open(z.read(name), errors)
 
 
 HASH_WORKERS = 12                    # worker processes for image hashing (each reference image: up to ~25 variants)
@@ -543,16 +566,24 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
 # keypoint windows, with the keypoints' position and size), matches them hash to hash, in this run, against a query file
 # of TRAINING-side features (e.g. data_engine/decontam/lizard_crop_check.py query), and returns only the training-side
 # result: per query region its best score and the number of images at or above the cutoff, the regions matched, and
-# image counts. No benchmark hash, opaque id, name, metadata or pixel is kept, and nothing is added to OUT_DIR (no new
-# reference set: build_shards' set list is unchanged, so no existing shard needs a rebuild). Every image of the set is
-# checked: the item metadata that would say which items come from which source is never read.
+# image counts (unreadable ones by exception class). No benchmark hash, opaque id, name, metadata or pixel is kept, and
+# nothing is added to OUT_DIR (no new reference set: build_shards' set list is unchanged, so no existing shard needs a
+# rebuild). Every image of the set is checked: the item metadata that would say which items come from which source is
+# never read.
 # The mode runs only when docs/compliance.md section 4 records the user's approval of this very check: the caller quotes
 # that line (--approval), and the run refuses before any download unless the quote (>= 40 characters) is in section 4,
 # says 'user approval' and names both 'crop-tolerant' and the training entry the query file was built for (its 'entry'),
 # so an approval line of another check never unlocks it.
+# Every image of the set must be read, or the check is incomplete (lizard_crop_check.apply refuses a result with
+# unreadable images; unreadable_reasons counts them by exception class, no content). Pillow refuses to open an image of
+# more than 2 x Image.MAX_IMAGE_PIXELS pixels (its decompression-bomb guard, about 179 megapixels by default), and a
+# pathology item can be one whole tissue image (DigestPath's average 5000 x 5000 px, larger ones beyond). The run reads
+# the files of the allowlisted reference repository with the limit raised to CROP_MATCH_MAX_PIXELS (decoded in the parent
+# process; the workers get decoded pixels) and restores it afterwards; over_pillow_limit counts the images that needed it.
 COMPLIANCE = Path(__file__).resolve().parents[2] / "docs" / "compliance.md"
 CROP_MATCH_WORKERS = 4                   # worker processes (shared node: at most 6 processes in all)
 CROP_MATCH_BATCH = 16                    # images in flight per batch (a benchmark image can be ~75 MB decoded)
+CROP_MATCH_MAX_PIXELS = 1_000_000_000    # largest image the run decodes (3 GB as RGB); larger ones stay unreadable
 _CQ: dict = {}
 
 
@@ -635,8 +666,12 @@ def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_
     scratch = scratch_root / f"refcrop_{set_name}"
     best = np.zeros(len(names), np.int32)
     matched_images = np.zeros(len(names), np.int64)
-    stats = {"files": 0, "images": 0, "unreadable": 0, "unprocessable": 0}
+    stats = {"files": 0, "images": 0, "unreadable": 0, "unprocessable": 0, "over_pillow_limit": 0}
+    reasons: Counter = Counter()
+    pillow_limit = Image.MAX_IMAGE_PIXELS
     try:
+        if pillow_limit is not None:                     # Pillow refuses above 2 x MAX_IMAGE_PIXELS (section comment)
+            Image.MAX_IMAGE_PIXELS = max(pillow_limit, CROP_MATCH_MAX_PIXELS // 2)
         local = Path(snapshot_download(repo, repo_type="dataset", allow_patterns=patterns, local_dir=scratch / "data",
                                        cache_dir=scratch / "cache"))
         files = sorted(p for p in local.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT)
@@ -644,11 +679,13 @@ def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_
 
         def images():
             for f in files:
-                for _key, im in iter_images(f):
+                for _key, im in iter_images(f, reasons):
                     if im is None:
                         stats["unreadable"] += 1
                         continue
                     stats["images"] += 1
+                    if pillow_limit is not None and im.width * im.height > 2 * pillow_limit:
+                        stats["over_pillow_limit"] += 1
                     yield im
 
         def take(scores) -> None:
@@ -676,9 +713,10 @@ def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_
                 if batch:
                     take(ex.map(_crop_one, batch, chunksize=2))
     finally:
+        Image.MAX_IMAGE_PIXELS = pillow_limit
         shutil.rmtree(scratch, ignore_errors=True)       # raw benchmark files never persist
     return {"set": set_name, "repo": repo, "date": dt.date.today().isoformat(), "entry": entry, "query_sha256": query_sha,
-            "cutoff": crop_match.MIN_INLIERS, "constants": now, **stats,
+            "cutoff": crop_match.MIN_INLIERS, "constants": now, **stats, "unreadable_reasons": dict(sorted(reasons.items())),
             "best_score": {n: int(s) for n, s in zip(names, best)},
             "images_matched": {n: int(c) for n, c in zip(names, matched_images) if c},
             "matched": [n for n, c in zip(names, matched_images) if c]}
@@ -702,7 +740,8 @@ def main(argv: list[str]) -> int:
         import json
         res = crop_match_hf(a.set, Path(a.crop_match), a.approval, workers=a.workers)
         Path(a.result).write_text(json.dumps(res, indent=1) + "\n")
-        print({k: res[k] for k in ("set", "files", "images", "unreadable", "unprocessable", "cutoff", "matched")})
+        print({k: res[k] for k in ("set", "files", "images", "unreadable", "unreadable_reasons", "over_pillow_limit",
+                                   "unprocessable", "cutoff", "matched")})
         return 0 if res["images"] else 1
     if a.set == "mmbu_dev":
         res = build_dev(out_dir=out)

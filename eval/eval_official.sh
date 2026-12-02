@@ -7,6 +7,7 @@
 # Usage: eval/eval_official.sh <run> <gpu> [model_dir]     (model_dir defaults to ckpt/<run>/export)
 set -o pipefail
 cd "$(dirname "$0")/.."
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 R=$1; G=$2; MODEL=${3:-/home/prachh/work/mmbu/ckpt/$R/export}
 [ -n "$R" ] && [ -n "$G" ] || { echo "usage: eval/eval_official.sh <run> <gpu> [model_dir]"; exit 2; }
 source envs/train/env.sh

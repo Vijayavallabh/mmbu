@@ -22,6 +22,8 @@ models were 'trained on 32 videos and tested on ... the remaining videos', no li
 group is the case id ('case_<id>', one surgery video); the train / holdout side is core's group hash of the case id under
 adapter_args.holdout_namespace (cataract1k, the download group) with adapter_args.holdout_frac. Both entries use the same key
 and fraction, so a case is held out in both or in neither (27 of the 30 segmentation videos are also phase videos).
+data_engine.adapters.custom.cataract1k_overlap checks the records of both entries together for near-duplicates between
+different cases and against the other cataract and ophthalmic-microscope caches (adapter_args.overlap_check).
 
 seg: every COCO category name maps through adapter_args.label_values to a registry native or to null (dropped; the
 annotation-tool classes 'cornea1' and 'pupil1', which the authors' mask scripts never draw). Category ids differ between the

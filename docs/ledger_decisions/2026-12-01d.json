@@ -1,0 +1,11 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-01",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "lizard"
+  ],
+  "note": "Lizard (CC BY-NC-SA 4.0, tier B) after the route change of 2026-11-30 (patch-level release from the CoNIC Data page, downloaded by the user); the user's crop-tolerant check against GMAI-MMBench VAL and TEST ran under the section 4 line the user approved verbatim (2 of 69 dpath regions matched and are dropped through training_exclude); DigestPath benchmark-source overlap disclosed (mmbu_source_risk confirmed_source); independently verified"
+ }
+}

@@ -107,6 +107,23 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
+  Added 2026-12-01 (user rulings on the official-split audit): (1) Labelled images that a dataset's published split does
+  not cover are kept as data without an official split and disclosed with exact per-entry counts (registry
+  split.disclosure, training-data inventory, model card): FracAtlas's 3,305 Non_fractured images (the authors' lists hold
+  only fractured images), GastroVision's 70 images of the five classes outside its 22-class split, Kvasir-Capsule's 76
+  frames in neither cross-validation fold, and all 430 UT-EndoMRI images (subjects outside the RAovSeg split, whose own
+  subjects are never used). (2) Releases whose only official partition is a set of cross-validation folds are trained on
+  every fold and disclosed as 'official cross-validation folds, all used for training (no held-out test split)': BUS-BRA
+  (3 entries), DeepFluoro, Kvasir-Capsule, Moccia NBI, NBI-InfFrames with IBSU-1432, NasalSeg and Cataract-1K
+  segmentation. PI-CAI (3 entries) and C-NMC 2019 are disclosed the same way, except that their separate official test
+  sets exist and are never used. ExoDisc (2 entries) is evaluation-only (MSV-OOD) and never trained. (3) The BraTS 2021
+  official validation-cohort cases inside UCSF-PDGM (36 patients, 4 entries) and UPENN-GBM (44 patients, 3 entries) are
+  excluded from training by case id (training_exclude; ids derived from TCIA's BraTS2021_MappingToTCIA.xlsx), as the
+  CTPelvic1K and RAM cases above. They gave 554 rows of the v9 and of the v9pre training data. (4) RIVA
+  (riva_pap_smear_cells) is kept, and its disclosure states that the release includes the 131 patches that participants
+  report the challenge's Kaggle copy uses for validation, which cannot be separated without that list. Splits that a
+  paper used but never published are disclosed as such: ImageTAAD (its training folder holds the paper's 20 validation
+  scans), Cataract-1K phase, ImageCHD and ImageTBAD. The user asks the organizers about (1), (2) and (4).
 - **On a hit:** drop the image, or the whole case for 3D data.
 - **Hit statistics never influence data weighting or prioritization.** They are logged only as counts.
 - **Dropped datasets (GMAI-heavy):** MIAS, PH2, TCB, JSIEC, GAMMA, AV-nicking, Corneal Nerve, MED-NODE, HRF, ACRIMA.

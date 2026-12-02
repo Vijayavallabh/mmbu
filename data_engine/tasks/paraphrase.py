@@ -20,6 +20,7 @@ from pathlib import Path
 from data_engine.guard import has_grader_directed_text
 from data_engine.registry.qa import MALIGNANCY
 from data_engine.tasks import templates as T
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 
 OUT = Path(__file__).resolve().parent / "stems_paraphrased.json"
 MODEL = "Qwen/Qwen3.5-35B-A3B-FP8"

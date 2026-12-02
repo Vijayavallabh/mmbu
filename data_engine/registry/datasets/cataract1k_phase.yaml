@@ -4,6 +4,10 @@
 # The segmentation set of the same release is cataract1k_seg (same download group and holdout namespace; its header lists
 # the sources). Registered 2026-12-01 with it (round 4, docs/manual_downloads_round4_2026-11-30.md sections B and E). Before
 # the ledger stamp only file listings, the phase tables and the video container headers were read; no frame was decoded.
+# The user stamped the row on 2026-12-01 (decision batch 2026-12-01c, commit 08a9571); built the same day (adapter_args.status;
+# content filter calibrated on the decoded frames: adapter_args.content_review; no burned-in overlay: adapter_args.overlay).
+# license.needs_human and the download refs' notes still describe the state before the stamp; they are not edited (the
+# licence block feeds the ledger row, the download refs the terms hash), and adapter_args and notes record the outcome.
 id: cataract1k_phase
 name: "Cataract-1K phase recognition set: 12 action phases of 56 cataract surgery videos (Klinikum Klagenfurt)"
 version: "Synapse project syn52540135 (doi:10.7303/syn52540135, DataCite issued 2024), folder Phase_recognition_dataset
@@ -69,7 +73,7 @@ license:
     doi:10.1038/s41597-024-03193-4; data: Cataract-1K, Synapse (2024), doi:10.7303/syn52540135, licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/); frames extracted from the videos by us"
   generator: null                    # phase boundaries annotated per frame by the authors (descriptor); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
+  needs_human: "(0) STAMPED by the user on 2026-12-01 (docs/ledger_decisions/2026-12-01c.json, 08a9571); built and verified the same day; the note before the stamp: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
     decoded, cached or sharded. Decisions recorded for that stamp: (1) Licence: CC BY 4.0, tier A (as cataract1k_seg). (2)
     Labels: the twelve action phases as named in the tables (typo and underscores cleaned: 'Capsule Pulishing', 'Viscoelastic_Suction',
     'Anterior_Chamber Flushing'); the idle time between phases is not a class and is never sampled. The descriptor merged
@@ -92,9 +96,16 @@ split:
     (phase_stride_s) and all on the video's side, so near-identical frames never straddle train and holdout; frames of the 27
     shared cases also appear in cataract1k_seg (one frame every 5 s there), on the same side. Sibling entries: no surgery is
     shared with cataracts_step / cataracts_tool, insegcat_2_cadis, sics155_phase or insegcat_1 (cataract1k_seg split.notes;
-    these phase videos are dated 2021-05-10 to 2021-07-16 in their _video.csv). After the stamp, the cross-entry hash check of
-    the decoded frames (adapter_args.overlap_check) confirms it. Organizer scope (2026-10-19): the released data minus our group
+    these phase videos are dated 2021-05-10 to 2021-07-16 in their _video.csv). The cross-entry hash check of the kept frames
+    after the stamp (adapter_args.overlap_check, 2026-12-01) confirms it: no near-duplicate pair between two cases of either
+    Cataract-1K entry and none with a sibling entry. Organizer scope (2026-10-19): the released data minus our group
     holdout counts as the training split"
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits): the descriptor trains on 32
+      videos and tests on clips of the remaining videos but publishes neither list, so the entry is disclosed as 'no
+      official split; the paper's split is unpublished'."
 tasks:
   - type: ungrounded_classification
     label_source: "annotations/case_<id>/case_<id>_annotations_phases.csv: one row per phase occurrence, 'caseId,comment,
@@ -132,9 +143,16 @@ metadata:
     microscope') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/cataract1k.py (module = download_group), mode phase; see the module docstring
 adapter_args:
-  status: "WRITTEN 2026-12-01, AWAITING THE LEDGER STAMP (tests/test_cataract1k_adapter.py on a synthetic release with
-    encoded test videos). Checked on the placed files without decoding a frame: every table (label_values_check, times) and
-    every video header (videos); expected_counts from the tables and the header durations"
+  status: "BUILT 2026-12-01 after the user's ledger stamp (decision batch 2026-12-01c, commit 08a9571): `data_engine.download
+    --local` hashed the group's 2,454 placed files (integrity: cataract1k_seg adapter_args.integrity); the 6,793 sampled
+    frames were decoded once (raw/cataract1k/_derived/frames/, 512 x 384 JPEG q95 4:4:4; 0 not decoded), the content filter
+    was calibrated on them (content_review) and the frames checked for burned-in overlays (overlay: none);
+    `data_engine.adapters.check cataract1k_phase --sheet` then gave verified_counts = expected_counts (6,793 records: train
+    6,162 / holdout 631, 52 / 4 videos, every phase and side; 1,837 near-boundary seconds skipped, 0 frames filtered, no
+    invalid record), and its tier-A sheet (scratch/qa/cataract1k_phase/sheet.png, viewed) shows the incision and
+    capsulorhexis frames it drew; the overlap check of both entries passed (overlap_check); compact and compact --verify:
+    notes. Before the stamp: every table (label_values_check, times) and every video header (videos) checked without decoding
+    a frame; expected_counts from the tables and the header durations"
   mode: phase
   manifest: "fetch_lists/cataract1k_files.json"   # as cataract1k_seg
   manifest_sha256: 0e86c81b507321bfa378a0c705dbd136e3f79e5de0786a2dbb274dea77be68bc   # sha256 of that file; the adapter checks it
@@ -146,16 +164,41 @@ adapter_args:
   jpeg_quality: 95
   decode_threads: 2
   workers: 4
-  content_filter: {min_lit: 0.3, min_edge: 0.5}   # label-independent dark / blank filter (sics155.uninformative_frames); cataracts_step's lenient values, to be reviewed on the decoded frames (notes)
+  content_filter: {min_lit: 0.2, min_edge: 5.0}   # label-independent dark / blank filter (sics155.uninformative_frames); calibrated on this release's frames 2026-12-01 (content_review); drops none of the 6,793 sampled frames
+  content_review: "Calibrated 2026-12-01 on real frames, replacing the values borrowed from cataracts_step (min_lit 0.3,
+    min_edge 0.5). Measures as the filter computes them (sics155.frame_measures at half resolution: lit = share of pixels whose
+    brightest channel exceeds 40, edge = mean absolute grey gradient of the central crop). (1) The 6,793 sampled frames,
+    decoded once with the filter off: edge 5.93-31.9 (1st percentile 7.73, median 12.97), lit 0.348-0.999. Tier-A contact
+    sheets (scratch/qa_tier_a/cataract1k_phase/: the 48 lowest-edge, 24 lowest-lit and 12 most saturated frames, 4 random
+    frames per phase, the first frame of every video) show the eye in every frame: 8 of the 9 lowest edges (5.93-6.51) are
+    case_4874's zoomed view (the eye fills the frame), the lowest lit values are dark-surround views during lens implantation
+    (0.348), and the most saturated frames (case_4899 s360, case_5314 s228) and one low-edge frame (case_4939 s200, 6.91) have
+    a glove or instrument out of focus in front of the objective with the eye still in view. (2) Negatives: 1,297 frames of the idle time (every other idle
+    second of all 56 videos, more than 0.5 s outside every phase row; decoded into scratch for this calibration only, never
+    sampled or cached, deleted afterwards). All 19 below edge 5.0 (2.79-4.98, 15 videos) are uninformative (defocused
+    microscope lights, dark blue or violet screens, the eye out of focus before the first phase in case_4709 s6-s12), while
+    edge 5.0-6.0 mixes such views (case_5300 s301, 5.52) with informative ones (case_4874's zoomed eye at s48 5.04 and s22
+    5.08, an overexposed eye at case_4687 s0 5.08), so min_edge 5.0 is the highest cut that drops no informative frame seen.
+    lit does not separate the two (eye views through a ring marker in the idle time reach 0.24; the blank views are bright
+    defocused lights), so min_lit 0.2 only catches black or dark dropouts, of which the release has none. Result: the filter
+    drops 0 of the 6,793 sampled frames (no skip:out_of_view_or_blank stat), so verified_counts = expected_counts"
+  overlay: "None (2026-12-01, all 6,793 sampled frames): per video, the per-pixel temporal mean and std of the grey frames at
+    full resolution show no static bright pixel (std < 3 and mean > 60) in any of the 56 videos; static pixels are the dark
+    periphery (mean grey <= 30.2), and the only static pixels with structure lie in column x = 511, a 1-px dark column at the
+    right edge (median grey 1.0, against 20.8 in x = 510) in 49 videos. The contact sheets (first frame of every video, 4
+    random frames per phase) show no text, logo, date or time. No crop is needed"
   holdout_namespace: cataract1k      # = cataract1k_seg
   holdout_frac: 0.05                 # = cataract1k_seg; holds out case_4852, case_4927, case_5334, case_5335
-  overlap_check: "PLANNED, after the stamp (needs the decoded frames): `uv run python -I
-    /home/prachh/work/mmbu/scratch/agents/intake_cataract1k/scripts/phase_hash_check.py
-    /home/prachh/work/mmbu/scratch/agents/intake_cataract1k/phase_hash_check.json` (run from the repo root; exit 1 on a pair
-    straddling train / holdout or any sibling pair): long hashes of the decoded frames against each other (pairs between
-    different cases), the cataract1k_seg frames (pairs between different cases; same-case pairs are expected for the 27 shared
-    videos) and the compact caches of insegcat_1, insegcat_2_cadis, cataracts_tool, cataracts_step and sics155_phase. The
-    segmentation frames of the same release had no such pair (cataract1k_seg adapter_args.neardup_check and overlap_check)"
+  overlap_check: "DONE 2026-12-01 after the stamp with the committed check `uv run python -m
+    data_engine.adapters.custom.cataract1k_overlap --out <report.json> --cache-dir <dir> [--workers 4]`, which replaces the
+    registration's scratch script (that script failed only on phase-phase pairs straddling the sides and on sibling pairs,
+    not on a phase frame matching a segmentation frame of another case). Long hashes of the kept phase frames and the
+    segmentation frames together, in their one case namespace: exit 1 on any pair within LONG_T 0.28 between two different
+    cases of either entry (whatever the sides; the straddling ones are listed again) or with an image of the sibling caches
+    (insegcat_1, insegcat_2_cadis, cataracts_tool, cataracts_step, sics155_phase and the three migs_goniotomy entries).
+    Result: exit 0 - same-case pairs only (phase-phase 3,904, phase-seg 2,005, seg-seg 452), 0 other-case and 0 straddling
+    pairs (nearest other-case distance of a phase frame 0.3089, 1st percentile 0.3343, median 0.3812), 0 sibling pairs
+    (nearest: insegcat_1 0.3187, every other sibling 0.38 or more); details in cataract1k_seg adapter_args.overlap_check"
   label_values_check: "DONE 2026-12-01 on the 56 tables (scratch phase_tables.json): 931 rows, exactly the 12 strings of
     label_values. Rows (videos; annotated seconds): Incision 112 (56; 454 s), Viscoelastic 113 (56; 651 s), Capsulorhexis 56
     (56; 1,735 s), Hydrodissection 63 (56; 1,221 s), Phacoemulsification 56 (56; 6,142 s), Irrigation/Aspiration 56 (56; 2,598
@@ -171,18 +214,21 @@ adapter_args:
     'done' is 0 in all 56 (not used); the 'physician' initials are never read into records"
   videos: "VERIFIED 2026-12-01 from the container headers only (no frame decoded): all 56 H.264, 512 x 384, square pixels, no
     audio; 59.94 fps (19), 60 fps (36), 60.22 fps (case_4863); 241-955 s (mean 389.7 s, the descriptor's 6.45 min); 1,309,139
-    frames in all. The descriptor's '1024 x 768 ... 30 fps' does not hold for this release. Burned-in overlays: not known until
-    frames are decoded (notes)"
+    frames in all. The descriptor's '1024 x 768 ... 30 fps' does not hold for this release. Burned-in overlays: none (overlay;
+    checked on the decoded frames 2026-12-01)"
   expected_counts: {records: {train: 6162, holdout: 631}, groups: {train: 52, holdout: 4}, "Incision": {train: 313, holdout: 31}, "Viscoelastic": {train: 483, holdout: 48}, "Capsulorhexis": {train: 505, holdout: 52}, "Hydrodissection": {train: 525, holdout: 56}, "Phacoemulsification": {train: 547, holdout: 63}, "Irrigation/Aspiration": {train: 585, holdout: 51}, "Capsule Polishing": {train: 595, holdout: 46}, "Lens Implantation": {train: 625, holdout: 74}, "Lens positioning": {train: 447, holdout: 81}, "Viscoelastic Suction": {train: 509, holdout: 46}, "Anterior Chamber Flushing": {train: 566, holdout: 51}, "Tonifying/Antibiotics": {train: 462, holdout: 32}}   # sampled seconds per phase and side BEFORE the content filter (pick_seconds over the tables and the header durations, 2026-12-01; 1,837 seconds skipped near a phase boundary); adapters.check after the stamp must give these minus the filter drops
+  verified_counts: {records: {train: 6162, holdout: 631}, groups: {train: 52, holdout: 4}, "Incision": {train: 313, holdout: 31}, "Viscoelastic": {train: 483, holdout: 48}, "Capsulorhexis": {train: 505, holdout: 52}, "Hydrodissection": {train: 525, holdout: 56}, "Phacoemulsification": {train: 547, holdout: 63}, "Irrigation/Aspiration": {train: 585, holdout: 51}, "Capsule Polishing": {train: 595, holdout: 46}, "Lens Implantation": {train: 625, holdout: 74}, "Lens positioning": {train: 447, holdout: 81}, "Viscoelastic Suction": {train: 509, holdout: 46}, "Anterior Chamber Flushing": {train: 566, holdout: 51}, "Tonifying/Antibiotics": {train: 462, holdout: 32}}   # adapters.check 2026-12-01 after the stamp, with the calibrated content filter (it drops none) = expected_counts; the cache test pins these
 size_gb: 4.158
-notes: "AWAITING THE LEDGER STAMP (row pending; tier A). After the stamp, in this order: (1) `uv run python -m
-  data_engine.download --local cataract1k_phase` (hashes and logs the placed files; the group's files were placed together);
-  (2) `uv run python -m data_engine.adapters.check cataract1k_phase --sheet` (decodes the sampled frames once into
-  raw/cataract1k/_derived/frames/, about 6,800 JPEGs; counts per phase should match adapter_args.expected_counts minus the
-  content filter's drops); review its stats skip:out_of_view_or_blank:<phase> (more than about 1% of a phase's frames means the
-  filter needs calibrating on the frames, as for sics155_phase) and view the sheet (tier A; scratch/qa/cataract1k_phase/) for
-  burned-in text or overlays (crop them as sics155 crop_top_px if present); (3) the cross-entry hash check of
-  adapter_args.overlap_check on the decoded frames; (4) `uv run python -m data_engine.compact cataract1k_phase` then
-  `--verify`; (5) build_shards in the next round (reference-set dedup there). Value: modest (vet 2026-11-30): a twelve-phase
+notes: "BUILT 2026-12-01 after the user's ledger stamp (row approved; tier A): `data_engine.download --local` (the group's files
+  hashed and logged together, cataract1k_seg adapter_args.integrity), the frames decoded once into
+  raw/cataract1k/_derived/frames/ (6,793 JPEGs), the content filter calibrated and the overlay check done on them
+  (adapter_args.content_review, overlay), `data_engine.adapters.check cataract1k_phase --sheet` (= verified_counts), the
+  overlap check of both entries (adapter_args.overlap_check), then `data_engine.compact cataract1k_phase --workers 1` (the
+  adapter's own pool runs 4 workers) and `data_engine.compact --verify cataract1k_phase` (results below). Next: build_shards
+  in the next round (reference-set dedup there); raw release (by the coordinator) after both caches verify. Value: modest (vet 2026-11-30): a twelve-phase
   vocabulary from a new centre, next to cataracts_step (CATARACTS2020 steps) and sics155_phase (manual small-incision
-  surgery). In no public list and no MMBU source evidence; public on Synapse since 2024, so possible_source."
+  surgery). In no public list and no MMBU source evidence; public on Synapse since 2024, so possible_source. Cache
+  (2026-12-01): `data_engine.compact cataract1k_phase --workers 1` stored 6,793 records (train 6,162 / holdout 631; the
+  512 x 384 JPEG frames), 0 errors, 433,613,066 bytes; `data_engine.compact --verify cataract1k_phase` ok (6,793 raw = 6,793
+  cached records, 0 problems). The cache test of tests/test_cataract1k_adapter.py pins verified_counts (every phase and side,
+  52 / 4 videos, the held-out cases)."

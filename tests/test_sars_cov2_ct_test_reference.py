@@ -6,7 +6,7 @@ must be the registered ones, the extraction the logged Kaggle fetch with its arc
 folder lying outside the adapter's paths, the 'images' kind of build_reference_hashes on that layout, the staging entry
 point (explicit spec, TEST_SPLIT_SETS untouched), the npz checks, the overlap attribution (which must agree with
 build_shards' Deduper), the size-twin positive control, build_shards' record path with this set only, and the registry
-entry's training_hold until the set is installed. No real image is read: the release is synthetic."""
+entry once the set is installed (registered, hold lifted). No real image is read: the release is synthetic."""
 import copy
 import hashlib
 import json
@@ -482,15 +482,14 @@ def test_summary_records_overlap_counts(tmp_path):
 
 # ---- the registry entry -----------------------------------------------------------------------------------------------
 def test_entry_trains_only_after_the_set_is_installed():
-    """sars_cov2_ct enters training only after the dedup against sars_cov2_ct_test (docs/compliance.md section 4): until
-    the set is registered, the entry carries a training_hold, which build_shards refuses."""
-    from data_engine.build_shards import MixConfig, build_dataset
+    """sars_cov2_ct enters training only after the dedup against sars_cov2_ct_test (docs/compliance.md section 4, user
+    approval 2026-12-01): the set is registered with the staged spec, so build_shards and train.prepare_data require it
+    of every shard folder, and the training_hold was lifted on 2026-12-01 only after the npz was installed and the
+    rebuilt cache verified (the dated comment that replaced it)."""
+    from data_engine.build_shards import required_reference_sets
     e = _registry()[0][F.ENTRY]
-    if S.SET_NAME in B.TEST_SPLIT_SETS:
-        pytest.skip("sars_cov2_ct_test is installed: the hold is the coordinator's to lift")
-    assert e.get("training_hold") and S.SET_NAME in e["training_hold"]["reason"]
-    with pytest.raises(SystemExit, match="training_hold"):
-        build_dataset(e, Path("/nonexistent"), Path("/nonexistent"), MixConfig())
+    assert B.TEST_SPLIT_SETS[S.SET_NAME] == S.SPEC and S.SET_NAME in required_reference_sets()
+    assert "training_hold" not in e
     for module in ("sars_cov2_ct_test_reference", "stage_sars_cov2_ct_test"):     # the run order names both steps
         assert module in e["notes"]
 

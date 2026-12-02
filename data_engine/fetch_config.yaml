@@ -2014,12 +2014,14 @@ hthb:
     # '163783_patch_0_0_spleen'). So include_from writes ONLY the members of fetch_lists/hthb_members.json, which
     # fetch_lists/hthb_members.py builds AFTER the ledger stamp from minimal_metadata.csv (data_type 'public' = the public
     # training set, per-organ counts checked against the paper's Table 1), limited to lung, prostate and spleen (user decision
-    # 2026-12-01): 194 images and their 194 annotations. Until that list exists, --local lists the archive and writes nothing.
+    # 2026-12-01): 194 images and their 194 annotations. Until that list exists, --local lists the archive and writes nothing
+    # (built 2026-12-01 after the stamp, 388 members; --local wrote exactly those, raw/hthb/_downloads/data.zip.done).
     # The globs are guards that hold whatever the list says: the kidney and large-intestine folders (user decision
     # 2026-12-01), both metadata CSVs, and the HuBMAP test tiles by their name shapes (a first character other than a digit,
     # '_patch_', or the '_0_0_' tile offsets; no HPA name has any of them). Checked against the central directory: exactly the
     # 478 HPA-named lung, prostate and spleen members pass the globs (239 images: the 194 public ones, the paper's 44 public-test
-    # HPA images and the one lung image beyond the paper's count), so a test member could only be written if it were in the
+    # HPA images and the one lung image beyond the paper's count, 38829_81799_A_2_4_lung: 'public' in the metadata but its
+    # annotation holds no outline, so the builder sets it aside), so a test member could only be written if it were in the
     # list, and the builder lists 'public' images only.
     # HuBMAP + HPA 'Hacking the Human Body' (registry hthb_lung_alveolus, hthb_prostate_acinus, hthb_spleen_white_pulp; registry
     # batch 5 rank 45): data.zip of Zenodo record 7545745 ONLY, never Team_1.zip or Team_2.zip (the winning teams' external data).
@@ -3255,16 +3257,17 @@ evisan:
 bagls_rt:
   extract:
     manual_reviewed: true
-    # BAGLS-RT (registry bagls_rt; batch 5b rank 51; round-4 check GO 2026-11-30: training.zip only, never test.zip). LEDGER ROW
-    # PENDING (registered 2026-12-01): nothing is placed or extracted before a person stamps it. Route after the stamp
-    # (registry source.download): training.zip (Zenodo 7113473, 1,807,990,421 bytes, md5 d47d04c1...) unwrapped from the user's
-    # upload BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930; a RAR 5.0 archive that STORES training.zip uncompressed, plus
-    # _readme.md) by scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py, which keeps it only on a size and md5 match; or
-    # downloaded from the record itself (zenodo.org answers this server again, 2026-12-01). Then --local checks bytes and md5
-    # and, with manual_reviewed true, extracts.
+    # BAGLS-RT (registry bagls_rt; batch 5b rank 51; round-4 check GO 2026-11-30: training.zip only, never test.zip). Registered
+    # 2026-12-01 with nothing placed before the stamp; LEDGER ROW STAMPED by the user on 2026-12-01 (08a9571). Route (registry
+    # source.download): training.zip (Zenodo 7113473, 1,807,990,421 bytes, md5 d47d04c1...) unwrapped from the user's upload
+    # BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930; a RAR 5.0 archive that STORES training.zip uncompressed, plus _readme.md) by
+    # scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py, which keeps it only on a size and md5 match; or downloaded from the
+    # record itself when zenodo.org answers this server. Then --local checks bytes and md5 and, with manual_reviewed true,
+    # extracts. DONE 2026-12-01: zenodo.org refused this server (HTTP 403, 18:36 CET); the placement matched size, CRC-32 and
+    # md5 (18:38 CET); --local's training.zip.members.txt (54,750 keep / 0 skip) equals the review below, names and sizes.
     # Member review 2026-12-01, BEFORE placement, on the central directory of training.zip read by HTTP range requests from
     # BOTH copies (Zenodo's file and the one stored in the upload: their last 5,533,033 bytes, the central directory and end
-    # record, are byte-identical, sha256 0f288e5f...; member data read only in the first 4 KiB, compared in memory). An md5-equal file has exactly these members, so
+    # record, are byte-identical, sha256 0f288e5f...; of the member data only the first 4 KiB were compared, about 1 MiB buffered in memory, nothing written). An md5-equal file has exactly these members, so
     # --local's own list (training.zip.members.txt) must match this review; if it does not, stop and re-review. 54,751
     # entries, no link, '..' path, readme or macOS / Windows metadata, all deflate:
     #   training/                                       the directory entry                               (directory)

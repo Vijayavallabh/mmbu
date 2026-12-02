@@ -27,6 +27,12 @@ split:
   use: [train, val]
   group_key: patient_id
   notes: "Use only the three training folds. val = one whole training fold (folds are subject-disjoint, README); alternatively re-split by subject ID parsed from the file name (UID_P_... for leukaemia subjects, UID_HS_... for healthy subjects). Do not use the preliminary-test images even though their labels were released: they are an official challenge test split. Implemented 2026-11-26: all three folds are official TRAINING data (organizer clarification 2026-10-19: train on the official training split), so every record is official_split 'train' and no fold is tagged 'val'; the MSV holdout is core's group-hash slice by subject (UID_<P> / UID_H<S>). Only /C-NMC_training_data/fold_0..2 were received (fetch_config c_nmc_2019.aspera.receive_dirs); the two test folders were never browsed below the package top level or received."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the official training data comes as three
+      subject-disjoint cross-validation folds, every one trained on; the preliminary and final test phases are never used.
+      Disclosed as 'official cross-validation folds, all used for training (the official test sets are never used)'."
 tasks:
   - {type: ungrounded_classification, label_source: "leaf folder name (all | hem) inside each training fold; the same tag ends every file name"}
 labels:

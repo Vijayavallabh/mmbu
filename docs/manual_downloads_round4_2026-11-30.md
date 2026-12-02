@@ -57,7 +57,8 @@ Sizes and md5 from the record JSON cached on 2026-11-27, before the block.
 | Intrapartum ultrasound video, biometry (94), *after the check* (overlap with JNU-IFM / PSFHS, same group) | 17655183 | `DatasetV3.zip` (1,084,176,447 B, md5 548cd5d52e3459521522a526d0d25b1b) | `intrapartum_us` |
 | Human bony labyrinth CT and micro-CT (83; RECEIVED) | 3355272 | All 23 files (0.69 GB in total; names and md5 in the record) | `bony_labyrinth` |
 
-**Tier B (about 52 GB), *after the check***
+**Batch-5 'tier B' list (about 52 GB), *after the check*.** Correction 2026-12-01: HtHB and BAGLS-RT turned out to be
+CC BY 4.0 (tier A, section E); ACOUSLIC-AI was skipped (section F).
 
 | Dataset (rank) | Record | Files, exactly | Folder |
 |---|---|---|---|
@@ -99,3 +100,11 @@ refresh before the internal freeze (about Dec 15).
 - EndoVis 2018 RSS: conservative holds kept (198 presumed 2017 test frames excluded, sequences 3-6 held).
 - SAGES CVS 2024: accepted as built (overlap with Endoscapes / Cholec80 test videos judged unlikely).
 - GynSurg: redistribution_ok corrected to false on all three entries; rows re-approved by the user's stamp.
+- ACOUSLIC-AI: skipped (user, 2026-12-01 evening: 38 GB for about 6,500 frames of one structure; not important).
+- Duke breast MRI (FGT and vessels, 3D): stays held; the user asked the authors for their 70/15/15 split lists (no reply
+  yet on 2026-12-01).
+- E-mails without a reply on 2026-12-01 evening: OCTA-500 password, 5K+ CT password, SUN colonoscopy (Mori Lab). A polite
+  reminder is drafted if nothing arrives by 2026-12-03; anything received by about 2026-12-07 can still make the
+  pre-freeze data refresh.
+- Model card: tier-C datasets are described as 'written permission from the data owner (on file)'; the people and
+  organisations who granted permissions are not named (package/model_card.py PUBLIC_PERMISSION).

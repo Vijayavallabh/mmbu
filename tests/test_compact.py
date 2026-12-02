@@ -245,6 +245,39 @@ def test_release_skips_out_of_scope_entries(tmp_path, croot, monkeypatch):
     assert json.loads((raw_root / "toy" / RAW_RELEASED).read_text())["out_of_scope"] == ["toy_val_only"]
 
 
+def test_release_refuses_a_group_while_an_entry_has_a_training_hold(tmp_path, croot, monkeypatch):
+    """A training_hold means a check is still pending, and its inputs can live in the group's raw folder (e.g.
+    raw/lizard/_derived/crop_check/query_features.npz, rebuilt from the release), so no entry of the group may be held
+    when its raw files are released, whatever the entry's ledger status or scope."""
+    raw_root = tmp_path / "raw"
+    _photo(raw_root / "toy" / "a" / "x.jpg", (64, 48))
+    (raw_root / "toy" / "download_log.jsonl").write_text(json.dumps({"deferred": [], "human_actions": []}) + "\n")
+    e = _entry(["a"], "imagefolder", {})
+    import data_engine.download as dl
+    monkeypatch.setattr(dl, "raw_dir", lambda entry, root=None: raw_root / entry["source"]["download_group"])
+    build(e, raw_root / "toy", workers=1)
+    assert verify(e, raw_root / "toy")["ok"]
+    query = raw_root / "toy" / "_derived" / "crop_check" / "query_features.npz"
+    query.parent.mkdir(parents=True)
+    query.write_bytes(b"input of a pending check")
+    hold = {"since": "2026-12-01", "reason": "crop-tolerant check pending"}
+    off = {**_entry(["a"], "imagefolder", {}, eid="toy_val_only"), "source": {"download_group": "toy"}}
+    off["split"] = {"use": [], "group_key": "image"}                        # out of scope: no cache, never released for
+    for entries, ledger in (({"toy": {**e, "training_hold": hold}}, {"toy": {"status": "approved"}}),
+                            ({"toy": e, "toy_val_only": {**off, "training_hold": hold}},
+                             {"toy": {"status": "approved"}, "toy_val_only": {"status": "approved"}}),
+                            ({"toy": e, "toy_rejected": {**off, "id": "toy_rejected", "training_hold": hold}},
+                             {"toy": {"status": "approved"}, "toy_rejected": {"status": "rejected"}})):
+        for dry_run in (True, False):
+            info = release_raw("toy", entries, ledger, raw_root, dry_run=dry_run)
+            assert any("training_hold" in r for r in info["refused"]), info
+            assert "freed_gb" not in info
+        assert query.read_bytes() == b"input of a pending check" and (raw_root / "toy" / "a" / "x.jpg").exists()
+        assert not (raw_root / "toy" / RAW_RELEASED).exists()
+    info = release_raw("toy", {"toy": e}, {"toy": {"status": "approved"}}, raw_root)    # hold lifted: released
+    assert not info["refused"] and not query.exists() and (raw_root / "toy" / RAW_RELEASED).exists()
+
+
 def test_usable_cache_follows_iter_dataset(tmp_path, croot, monkeypatch):
     from data_engine.compact import usable_cache
     raw_root = tmp_path / "raw"

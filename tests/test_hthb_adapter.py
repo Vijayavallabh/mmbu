@@ -54,6 +54,14 @@ def synthetic_listing():
     return names, rows
 
 
+def cd_of(names, **over) -> dict:
+    """{member: (bytes, crc32)} as the central directory gives them (no member read); over: member -> (bytes, crc32)."""
+    return {n: over.get(n, (8, "00000000")) for n in names if not n.endswith("/")}
+
+
+EMPTY_OUTLINE = (76, "6f24e7d8")        # a UTF-8 BOM and one Feature with an empty Polygon (the real lung annotation)
+
+
 def minimal_csv(rows) -> bytes:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=[""] + list(hm.COLUMNS))               # pandas-style index column first
@@ -80,11 +88,12 @@ def make_zip(path: Path, names, rows) -> Path:
 @pytest.fixture
 def paper(monkeypatch):
     monkeypatch.setattr(hm, "PAPER_PUBLIC", dict(PUBLIC))
+    monkeypatch.setattr(hm, "PUBLIC_WITHOUT_OUTLINE", {})
 
 
 def test_builder_selects_public_lung_prostate_spleen_only(paper):
     names, rows = synthetic_listing()
-    out = hm.select(names, rows)
+    out = hm.select(names, rows, cd_of(names))
     want = sorted(m for o in hm.KEEP for k in range(PUBLIC[o])
                   for m in (hm.image_member(o, hpa(o, k)), hm.annotation_member(o, hpa(o, k))))
     assert out["members"] == want and len(want) == 2 * (2 + 3 + 1)
@@ -94,6 +103,8 @@ def test_builder_selects_public_lung_prostate_spleen_only(paper):
     assert out["excluded_training"] == {"kidney": [hpa("kidney", 0), hpa("kidney", 1)],
                                         "largeintestine": [hpa("largeintestine", 0)]}
     assert out["counts"]["kept_images"] == {"lung": 2, "prostate": 3, "spleen": 1}
+    assert out["counts"]["kept_donors"] == {"lung": 2, "prostate": 2, "spleen": 1, "distinct": 2}
+    assert out["excluded_without_outline"] == {}
     assert out["counts"]["pairs_without_metadata"] == [f"lung/{hpa('lung', 77)}"]
     assert out["images"][f"lung/{hpa('lung', 1)}"] == {"organ": "lung", "patient_id": "101", "antibody_id": "1000",
                                                       "tmaslide_id": "5000"}
@@ -114,7 +125,31 @@ def test_builder_refuses(paper, change, match):
     names, rows = synthetic_listing()
     change(names, rows)
     with pytest.raises(ValueError, match=match):
-        hm.select(names, rows)
+        hm.select(names, rows, cd_of(names))
+
+
+def test_builder_sets_aside_public_rows_without_outline(paper, monkeypatch):
+    """The deposit marks 49 lung images 'public'; the paper's Table 1 counts 48. The 49th, 38829_81799_A_2_4_lung, has an
+    annotation holding no outline (76 bytes: a BOM and one Feature with an empty Polygon). It is set aside by name, pinned by
+    its central-directory size and CRC, and never listed."""
+    names, rows = synthetic_listing()
+    stem = hpa("lung", 60)
+    names += [hm.image_member("lung", stem), hm.annotation_member("lung", stem)]
+    rows.append({**rows[0], "tissue_name": "lung", "data_type": "public", "filename": stem})
+    cd = cd_of(names, **{hm.annotation_member("lung", stem): EMPTY_OUTLINE})
+    with pytest.raises(ValueError, match="paper Table 1"):                 # 3 public lung rows, the paper says 2
+        hm.select(names, rows, cd)
+    monkeypatch.setattr(hm, "PUBLIC_WITHOUT_OUTLINE", {"lung": {stem: EMPTY_OUTLINE}})
+    out = hm.select(names, rows, cd)
+    assert not any(stem in m for m in out["members"]) and len(out["members"]) == 12
+    assert out["excluded_without_outline"] == {"lung": [stem]}
+    assert out["counts"]["kept_images"] == {"lung": 2, "prostate": 3, "spleen": 1}
+    assert out["counts"]["metadata_rows"]["public"]["lung"] == 3
+    with pytest.raises(ValueError, match="central directory"):            # another annotation than the pinned one
+        hm.select(names, rows, cd_of(names, **{hm.annotation_member("lung", stem): (80, "6f24e7d8")}))
+    rows[-1] = {**rows[-1], "data_type": "private"}
+    with pytest.raises(ValueError, match="not a public lung image"):
+        hm.select(names, rows, cd)
 
 
 def test_builder_reads_only_the_minimal_metadata(paper, tmp_path, monkeypatch):
@@ -189,7 +224,8 @@ def make_raw(tmp: Path, organ="lung", extra=()):
 
 def entry(organ: str, lst: Path, **over):
     e = copy.deepcopy(ENTRIES[organ])
-    e["adapter_args"].update({"members_list": str(lst), "expected_images": 2, "expected_instances": 3, **over})
+    e["adapter_args"].update({"members_list": str(lst), "expected_images": 2, "expected_instances": 3,
+                              "detection_exclude": [], **over})
     return e
 
 
@@ -231,8 +267,20 @@ def test_compact_turns_the_rings_into_an_instance_map(tmp_path):
 
 def test_detection_flag_follows_the_entry(tmp_path):
     raw, lst = make_raw(tmp_path, organ="spleen")
-    recs, _ = run(raw, tmp_path, entry("spleen", lst))
+    recs, _ = run(raw, tmp_path, entry("spleen", lst, detection=True))       # the mechanism, with detection on
     assert recs and all(r["detection_ok"] is True and r["box_labels"][0] == "white pulp" for r in recs)
+    recs, st = run(raw, tmp_path, entry("spleen", lst, detection=True, detection_exclude=[hpa("spleen", 1)]))
+    assert [r["detection_ok"] for r in recs] == [True, False] and st["detection_excluded"] == 1
+    assert all(r["boxes"] and r["segments"] for r in recs)                  # the grounded tasks keep every core
+    praw, plst = make_raw(tmp_path / "p", organ="prostate")
+    precs, _ = run(praw, tmp_path / "p", entry("prostate", plst))
+    assert precs and not any(r["detection_ok"] for r in precs)          # prostate: detection dropped (tier-A sheets)
+    srecs, _ = run(raw, tmp_path / "s", entry("spleen", lst))
+    assert srecs and not any(r["detection_ok"] for r in srecs)          # spleen: detection dropped 2026-12-01
+    with pytest.raises(AdapterError, match="detection_exclude names"):
+        run(raw, tmp_path, entry("spleen", lst, detection=True, detection_exclude=["99_99_A_1_4_spleen"]))
+    with pytest.raises(AdapterError, match="detection_exclude needs detection"):
+        run(raw, tmp_path, entry("spleen", lst, detection=False, detection_exclude=[hpa("spleen", 1)]))
 
 
 @pytest.mark.parametrize("extra", [
@@ -257,8 +305,36 @@ def test_adapter_checks_counts_and_shapes(tmp_path):
         run(raw, tmp_path, entry("lung", lst, label="white pulp"))
     with pytest.raises(AdapterError, match="not built yet"):
         run(raw, tmp_path, entry("lung", tmp_path / "missing.json"))
-    (raw / hm.annotation_member("lung", hpa("lung", 1))).write_text(json.dumps([{"geometry": {"coordinates": [square(60, 0, 20)]}}]))
+    (raw / hm.annotation_member("lung", hpa("lung", 1))).write_text(json.dumps([{"geometry": {"coordinates": [square(60, 0, 40)]}}]))
     with pytest.raises(AdapterError, match="outside the 64 x 48 image"):
+        run(raw, tmp_path, entry("lung", lst))
+
+
+def test_adapter_clips_a_ring_within_the_registry_tolerance(tmp_path):
+    """The real annotations reach at most 10 px beyond their image (prostate 41777_91000_A_2_5); the YAML's bound_tol (16)
+    accepts that and the part outside is clipped. 17 px beyond raises."""
+    assert all(e["adapter_args"]["bound_tol"] == 16 for e in ENTRIES.values())
+    raw, lst = make_raw(tmp_path)
+    ann = raw / hm.annotation_member("lung", hpa("lung", 1))
+    ann.write_text(json.dumps([{"geometry": {"coordinates": [[[-10, -10], [73, -10], [73, 57], [-10, 57]]]}}]))
+    recs, _ = run(raw, tmp_path, entry("lung", lst))
+    assert recs[1]["boxes"] == [[0, 0, 64, 48]]
+    assert recs[1]["segments"][0]["segmentation"] == [[0.0, 0.0, 63.0, 0.0, 63.0, 47.0, 0.0, 47.0]]
+    ann.write_text(json.dumps([{"geometry": {"coordinates": [[[-17, 0], [10, 0], [10, 10], [-17, 10]]]}}]))
+    with pytest.raises(AdapterError, match="outside the 64 x 48 image"):
+        run(raw, tmp_path, entry("lung", lst))
+
+
+@pytest.mark.parametrize("ann", [
+    [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []}}],          # the real 76-byte lung file
+    [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[1, 1], [3, 1], [3, 3], [1, 3]]]}}],   # 4 px
+])
+def test_adapter_refuses_a_listed_image_without_outline(tmp_path, ann):
+    """Every listed image must yield a record: one without an outline of at least min_area px belongs in the builder's
+    PUBLIC_WITHOUT_OUTLINE, not in the list."""
+    raw, lst = make_raw(tmp_path)
+    (raw / hm.annotation_member("lung", hpa("lung", 1))).write_bytes(("\ufeff" + json.dumps(ann)).encode())
+    with pytest.raises(AdapterError, match="no outline"):
         run(raw, tmp_path, entry("lung", lst))
 
 
@@ -297,8 +373,12 @@ def test_fetch_config_guards():
 
 
 def test_registry_entries_agree_with_the_module():
-    want = {"lung": ("alveolus", 48, 188, False), "prostate": ("glandular acinus", 93, 1097, True),
-            "spleen": ("white pulp", 53, 167, True)}
+    """Detection after the tier-A sheets (2026-12-01): off for all three organs. Lung: alveoli are not all outlined;
+    prostate: glands with lumen and epithelium visibly left out; spleen: unoutlined candidate white pulp in more cores than
+    the first screen excluded, so completeness cannot be established per core."""
+    want = {"lung": ("alveolus", 48, 188, False), "prostate": ("glandular acinus", 93, 1097, False),
+            "spleen": ("white pulp", 53, 167, False)}
+    assert all("detection_exclude" not in ENTRIES[o]["adapter_args"] for o in ("lung", "prostate", "spleen"))
     refs = []
     for organ, e in ENTRIES.items():
         a, (label, n_img, n_inst, det) = e["adapter_args"], want[organ]
@@ -344,16 +424,37 @@ def test_real_member_list_when_built():
     cfg = _extract_cfg("hthb")
     assert data["n_members"] == len(data["members"]) == 388
     assert data["counts"]["kept_images"] == {"lung": 48, "prostate": 93, "spleen": 53}
+    assert data["counts"]["metadata_rows"]["public"] == {"kidney": 99, "largeintestine": 58, "lung": 49, "prostate": 93,
+                                                         "spleen": 53}
+    assert data["counts"]["pairs_without_metadata"] == []
+    assert data["excluded_without_outline"] == {"lung": ["38829_81799_A_2_4_lung"]}
+    assert not any("38829_81799_A_2_4_lung" in n for n in data["members"])
     assert not any(_excluded(n, cfg["exclude"]) for n in data["members"])
     assert sum(len(v) for v in data["excluded_training"].values()) == 157
+    assert data["counts"]["kept_donors"] == {"lung": 8, "prostate": 8, "spleen": 8, "distinct": 24}
 
 
 def test_real_caches_when_built():
+    """The compact caches (built 2026-12-01 after the stamp) against verified_counts and the member list: every listed image
+    is one train record, the paper's FTU counts, groups = HPA patients, detection only where the sheets allowed it, and no
+    record of an image outside the list (test images, kidney, large intestine, the image without an outline)."""
+    lst = json.loads(hm.OUT.read_text()) if hm.OUT.is_file() else None
     for organ, eid in IDS.items():
         path = compact_root() / eid / "records.jsonl"
-        if not path.is_file():
+        if not path.is_file() or lst is None:
             pytest.skip("caches are built after the ledger stamp")
         recs = [json.loads(x) for x in path.read_text().splitlines()]
         a = ENTRIES[organ]["adapter_args"]
-        assert len(recs) == a["expected_images"] and sum(len(r["boxes"]) for r in recs) == a["expected_instances"]
-        assert all(r["official_split"] == "train" and r["split"] == "train" for r in recs)
+        vc = a["verified_counts"]
+        assert len(recs) == a["expected_images"] == vc["records"]["train"]
+        assert sum(len(r["boxes"]) for r in recs) == a["expected_instances"] == vc["instances"]
+        assert all(r["official_split"] == "train" and r["split"] == "train" and r["box_labels"] == [a["label"]] * len(r["boxes"])
+                   and r["mask_labels"] == [a["label"]] and r["count"] is None for r in recs)
+        want = {f"{organ}/{k.split('/', 1)[1]}" for k, v in lst["images"].items() if v["organ"] == organ}
+        assert {f"{organ}/{Path(r['relpath']).stem}" for r in recs} == want
+        assert {r["group"] for r in recs} == {f"hpa_patient_{lst['images'][k]['patient_id']}" for k in want}
+        assert len({r["group"] for r in recs}) == vc["groups"]
+        off = {Path(r["relpath"]).stem for r in recs if not r["detection_ok"]}
+        assert sum(r["detection_ok"] for r in recs) == vc["detection_ok"]
+        assert off == (set(a.get("detection_exclude", [])) if a["detection"] else {Path(r["relpath"]).stem for r in recs})
+        assert not any("38829_81799_A_2_4_lung" in r["relpath"] for r in recs)

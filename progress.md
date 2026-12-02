@@ -1934,3 +1934,42 @@
   YAML) before anything was committed. Drop-folder test accepts raw-released groups.
   Running: mmbu-runs-1201c (Lizard check on GMAI-MMBench VAL+TEST; sars_cov2_ct_test build + rebuild; EndoVis 2017
   cleanup), mmbu-intake-r5, mmbu-pkg-tools-rc1b, fundus_cls (APTOS), KD replicate X5.
+- 2026-12-01 23:50 USER RULINGS on the official-split audit (workflow mmbu-official-split-audit; no hard violation: all
+  761,471 v9 rows trace to official-train records; official 'val' records are dropped by build_shards):
+  (1) images that a dataset's published split does not cover (fracatlas 3,305 non-fractured, gastrovision 70,
+  kvasir_capsule 76, ut_endomri_pelvic_organs 430) are KEPT as 'no official split' material, disclosed with exact counts,
+  and the organizers are asked; (2) CV-only releases (all folds trained) are KEPT and the organizers asked to confirm;
+  (3) BraTS 2021 validation-cohort cases inside ucsf_pdgm x4 / upenn_gbm x3 (554 v9 rows) are EXCLUDED by case id
+  (training_exclude, as for RAM and CTPelvic1K); (4) riva_pap_smear_cells is KEPT with disclosure that its release
+  includes the ISBI 2026 challenge's 131 validation patches. Registry work in workflow mmbu-1202-rulings-docs; the
+  docs/compliance.md paragraph is drafted for the user's verbatim approval (not written by agents).
+- 2026-12-02 00:20 USER APPROVAL (AskUserQuestion, verbatim choice 'Approve the rebuild'): re-run the reference-hash
+  builder on GMAI-MMBench VAL and TEST under compliance section 1's exception (fetch, hash, delete, hashes only) with the
+  raised Pillow limit, because the live gmai_val.npz / gmai_test.npz each lack one image the limit refused; previous files
+  kept until the v9.1 coverage round has run.
+- 2026-12-02 USER DECISIONS (evening of 12-01): 5a vLLM do_not_track created; old session scratchpad and the rejected
+  CholecInstanceSeg download deleted by the user; ACOUSLIC-AI skipped; model card tier-C wording 'written permission from
+  the data owner (on file)' (package/model_card.py); Duke breast 3D held (authors asked for split lists). Lizard stamp
+  batch docs/ledger_decisions/2026-12-01d.json awaits the user.
+- 2026-12-02 03:20 USER BATCH 2026-12-01d written by the user (2e823a1): lizard stamped. Built at once: compact 16,027
+  records, 0 errors; compact --verify ok (missing_in_cache 0); tests/test_lizard_adapter.py 30 passed. build_shards
+  drops its official-validation records and the 2 regions matched to GMAI-MMBench (dpath_18, dpath_42; 512 records).
+- 2026-12-02 04:30 USER APPROVAL (AskUserQuestion, verbatim choice 'Approve as written'): the docs/compliance.md section 4
+  paragraph 'Added 2026-12-01 (user rulings on the official-split audit)', placed after the 2026-10-19 training-splits
+  rule, word for word as shown to the user (checked by script). MERGED split-ruling (e5919fc, verifier pass): BraTS 2021
+  validation-cohort exclusion (36 UCSF-PDGM + 44 UPENN-GBM patients, ids file built from TCIA's mapping xlsx), registry
+  split.disclosure blocks, inventory split column from package.model_card.split_phrase. Consequence: kd_t3_08b_v9pre,
+  its replicate, sft_t2_9b_v9pre and the rc1/rc1b packages trained on those 554 rows, so both tracks need the v9.1
+  retrain. Open from the verifier (text only): RIVA YAML states the 131-patch origin as fact (the source does not say
+  who made the partition; compliance text says 'participants report'); inventory METHOD sentence 'Official validation
+  splits serve evaluation only' needs the inseparable-material exception; ImageTAAD phrase precision; model_card
+  disclosure reads the current registry, so a card regenerated for a v9/v9pre model would misstate the BraTS exclusion.
+- 2026-12-02 04:40 USER DECISIONS (AskUserQuestion) on the APTOS 2019 section 6 incident: Kaggle NOT notified (choice
+  "Don't notify"); APTOS kept and its 19 earlier contact sheets deleted (choice 'Keep APTOS, delete the sheets'; the
+  coordinator deleted the 19 image files in scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls, 0 left);
+  aptos2019's 2026-11-30 agent stamp still needs the user's ratification. RIM-ONE DL: the user said 'only include it if
+  it is important, else drop it'. Coordinator's assessment: drop. Glaucoma is thin in the registry (only FIVES's
+  glaucoma class), but RIM-ONE DL adds 485 images while its README tells users not to train on it together with other
+  databases; a reviewer reading that line literally would see a licence breach, which risks the whole team for a small
+  gain, and cleaner glaucoma sets can be checked instead. The row (on the APTOS branch) goes to the user for rejection.
+  HF repo jvv7/mmbu-user still public (anonymous HTTP 200 at 04:45).

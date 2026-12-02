@@ -9,6 +9,7 @@
 #   uv run python -m eval.pilot_report --items <items> --run base=<preds>,<verdicts> --run nosys=... ...
 set -eo pipefail
 cd "$(dirname "$0")/.."
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 RUN=$1; GPU=$2; ITEMS=$3; TAG=$4; shift 4
 VARIANTS=${*:-nosys json_ra json_far_nosys json_ar think cap1024}
 CK=/home/prachh/work/mmbu/ckpt/$RUN/export

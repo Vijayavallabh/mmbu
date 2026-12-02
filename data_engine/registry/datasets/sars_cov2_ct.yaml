@@ -18,7 +18,9 @@
 # Not registered before: the registry YAMLs and docs/license_ledger.csv were grepped for SARS-CoV-2, sarscov2, Soares and the
 # Kaggle slug (no match). Listed for the user on 2026-11-30 ('approve all' on the infectious-disease candidate list); the
 # 2026-11-30 ledger stamp was written by the builder's own script, and since 2026-12-01 the row is pending again (new
-# download refs: license.needs_human).
+# download refs: license.needs_human). The user stamped the row on 2026-12-01 (decision batch 2026-12-01b, commit
+# 5482ff5; terms_hash 87f58c02cfc4); the entry was built the same day in the run order of notes (adapter_args.status and
+# the comment that replaced training_hold).
 id: sars_cov2_ct
 name: "SARS-CoV-2 CT-scan dataset (Soares et al. 2020, Sao Paulo): COVID-19 vs non-COVID chest CT slices"
 version: "Kaggle dataset 615374 'plameneduardo/sarscov2-ctscan-dataset', version 2 (versionNotes 'v1.1', created
@@ -103,10 +105,11 @@ license:
     dataset: SARS-COV-2 Ct-Scan Dataset, Kaggle (2020), https://www.kaggle.com/datasets/plameneduardo/sarscov2-ctscan-dataset
     (CC BY-NC-SA 4.0)"
   generator: null                    # human labels: each patient's SARS-CoV-2 status as recorded by the hospital (no model-generated text)
-  needs_human: "Re-approval needed (2026-12-01): the row is pending because two download refs were added, the authors'
-    split lists on raw.githubusercontent.com (a new host); the licence terms are unchanged (tier B, CC BY-NC-SA 4.0,
-    nc_hidden_only). The 2026-11-30 stamp had been written by the builder's own script, not by a person with
-    tools/stamp_ledger_rows.py. Until a person stamps the row nothing is downloaded or compacted (run order: notes). The
+  needs_human: "Approval (2026-12-01): the user stamped the row with tools/stamp_ledger_rows.py (batch 2026-12-01b) after
+    the authors' split lists were added as download refs (raw.githubusercontent.com); the licence terms are unchanged
+    (tier B, CC BY-NC-SA 4.0, nc_hidden_only). Run that day: download, the reference set sars_cov2_ct_test (496 test-list
+    images hashed, then deleted), compact and verify; the training_hold is lifted (171 training records in 108 groups near
+    test images dropped). The
     cache of 2026-11-30 (2,479 records, 495 of them official test images), which no longer matched the adapter
     configuration and was never read after the split was found, was deleted on 2026-12-01
     (/home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). (1) ShareAlike: as for the other
@@ -133,9 +136,10 @@ split:
       among them, absent from the Kaggle record)"
     test: "the authors' datastore imdsTest_SARS.mat: 496 files (250 COVID, 246 non-COVID), the preprint's 20% evaluation
       split (its Table 1); never trained on. Reference set only (docs/compliance.md section 4, user approval 2026-12-01):
-      after the ledger stamp the 496 images are copied once into raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test/
-      (data_engine/fetch_lists/sars_cov2_ct_test_reference.py), hashed as the reference set sars_cov2_ct_test, then
-      deleted (run order: notes)"
+      after the ledger stamp the 496 images were copied once, on 2026-12-01, into
+      raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test/ (data_engine/fetch_lists/sars_cov2_ct_test_reference.py),
+      hashed as the reference set sars_cov2_ct_test, then deleted by hand (run order: notes; outcome: the comment that
+      replaced training_hold)"
   use: [train]
   group_key: patient_proxy
   notes: "The record holds only the two class folders, but the authors' code repository, which the Kaggle description and
@@ -188,16 +192,21 @@ metadata:
     CT reading (radiology). Vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/sars_cov2_ct.py (+ matlab_imds.py): the authors' split lists, folder labels, numbering checks, near-duplicate groups
 adapter_args:
-  status: "split lists added 2026-12-01; awaiting a person's stamp of the ledger row (pending since the new download refs).
-    The 2026-11-30 build (Kaggle v2 through data_engine.download -> fetchers.kaggle_fetch, fetched twice that day with the
-    same 2,481 files and bytes; cache of 2,479 records verified, raw files released) took the whole release as training
-    material, the 496 official test images included; that cache no longer matched this configuration
-    (compact_config_hash), was never read after 2026-12-01 and was deleted that day (record:
-    /home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). Rebuild after the stamp: the run order
-    in notes (download, adapters.check, the reference set sars_cov2_ct_test, compact). adapters.check is numbers only
-    (tier B) against expected_counts; write verified_counts and this status before compacting (adapter_args enter the
-    cache's config hash). Tests: tests/test_sars_cov2_ct_adapter.py, tests/test_matlab_imds.py and
-    tests/test_sars_cov2_ct_test_reference.py (synthetic releases and datastores)"
+  status: "rebuilt 2026-12-01 after the user stamped the ledger row (decision batch 2026-12-01b, commit 5482ff5; terms_hash
+    87f58c02cfc4), in the run order of notes. The 2026-11-30 RAW_RELEASED marker was moved aside
+    (/home/prachh/work/mmbu/logs/sars_cov2_ct_RAW_RELEASED_2026-11-30.json); data_engine.download sars_cov2_ct
+    --force-released fetched the two split lists (6,840 and 15,764 bytes, sha256 equal to the registered refs) and the
+    Kaggle archive of version 2 (241,684,146 bytes, sha256 1df9c4555fbae535fb2ca97132a94eefa88e7092f24a94d5f254ab97c0846c2a,
+    2,481 members, logged in raw/sars_cov2_ct/download_log.jsonl), extracted to 2,481 PNG files of 242,234,624 bytes (the
+    Kaggle listing total). adapters.check (numbers only, tier B) equals expected_counts (verified_counts). Then the 496
+    test-list images were received reference-only, hashed as the reference set sars_cov2_ct_test and deleted by hand, and
+    its npz was installed in reference_hashes/ before its TEST_SPLIT_SETS entry (counts: that entry's comment and the
+    comment that replaced training_hold); the cache was compacted after that (training list only). The 2026-11-30
+    build had taken the whole release as training material, the 496 official test images included; that cache no longer
+    matched this configuration (compact_config_hash), was never read after 2026-12-01 and was deleted that day (record:
+    /home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). Tests:
+    tests/test_sars_cov2_ct_adapter.py, tests/test_matlab_imds.py and tests/test_sars_cov2_ct_test_reference.py (synthetic
+    releases and datastores)"
   root: "_fetch/kaggle"              # <raw>/sars_cov2_ct/_fetch/kaggle/{COVID,non-COVID}/ + the fetcher's .done marker
   folder_labels: {"COVID": "COVID", "non-COVID": "non-COVID"}   # class folder -> native; any other folder or file raises
   expected_numbers: {"COVID": [1, 1252, []], "non-COVID": [1, 1230, [151]]}   # [first, last, missing] per folder, from the Kaggle listing = files on disk
@@ -218,7 +227,7 @@ adapter_args:
   holdout_frac: 0                    # holdout policy 2026-11-29 (memory rule): no patient ids, small set; the whole training list trains
   holdout_namespace: null            # no other registry entry holds these patients (HSPM Sao Paulo; no other COVID CT entry is registered)
   expected_counts: {records: 1975, "COVID": 995, "non-COVID": 980, skipped_split_test: 496, skip_size_twin_of_test: 9, skip_duplicate_image: 1, list_absent_on_disk: 1, groups: 1711, largest_group: 11, near_dup_pairs: 293}   # predicted 2026-12-01 from the decoded lists and the release's near-duplicate pairs; adapters.check confirms
-  verified_counts: null              # adapters.check after the rebuild (the 2026-11-30 counts, 2,479 records, covered the test images too)
+  verified_counts: {records: 1975, "COVID": 995, "non-COVID": 980, skipped_split_test: 496, skip_size_twin_of_test: 9, skip_duplicate_image: 1, list_absent_on_disk: 1, groups: 1711, largest_group: 11, near_dup_pairs: 293}   # adapters.check 2026-12-01 on the rebuilt release (numbers only): equal to expected_counts; image modes COVID RGB 330 / RGBA 665, non-COVID RGBA 980
   content_checks: "done 2026-11-30 on the whole release, test-list images included (figures (d)-(g) cover all 2,479
     records; scratchpad qa grids): 96 random images (48 per class), the 40 closest pairs and 36 samples of the 0.19-0.28
     distance bands viewed, 40 cached images at 380 px (20 per class) and the adapters.check
@@ -240,14 +249,28 @@ adapter_args:
     dominated by the liver, or dense consolidation), and the non-COVID slices are mostly mid-thoracic, so 'little aerated
     lung' is partly a COVID cue of the authors' selection, not an export artefact; no clean-up applied"
 size_gb: 0.242
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-01"
-  reason: "Official test patients (user decision 2026-12-01, license.needs_human (3)): the authors split slices, not
-    patients, so the training list holds other slices of the test-list images' patients. The user approved hashing the
-    496 test-list images as the reference-only set sars_cov2_ct_test (docs/compliance.md section 4), so that build_shards
-    drops the training near-duplicate groups that match them; sars_cov2_ct enters training only after that dedup. Lift
-    once sars_cov2_ct_test is installed (its npz in reference_hashes/ and its TEST_SPLIT_SETS entry) and the rebuilt
-    cache is verified (run order: notes)."
+# training_hold lifted 2026-12-01, after the dedup it waited for (user approval 2026-12-01 of the reference set
+# sars_cov2_ct_test, docs/compliance.md section 4; the user stamped the ledger row the same day, 5482ff5). The hold, since
+# 2026-12-01, stood because the authors split slices, not patients, so the training list holds other slices of the test
+# patients. The run order of notes ran on 2026-12-01: the 496 test-list images (250 COVID, 246 non-COVID; names_sha256
+# 3ceb1081...) were copied from the extraction into raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test/
+# (data_engine/fetch_lists/sars_cov2_ct_test_reference.py), hashed (4,464 rows; the re-hash of all 496 equal), then
+# deleted by hand by literal path (--confirm-deleted: 0 files left); the npz was installed in reference_hashes/ before
+# the TEST_SPLIT_SETS entry (npz sha256 9fa9c309...). Overlap with build_shards' rule (data_engine/decontam/
+# stage_sars_cov2_ct_test.py; counts only): 127 of the 1,975 training records hit the set (84 COVID, 43 non-COVID; 3 of
+# the COVID hits are on non-COVID test images by the near-exact rule alone, so other patients and false positives, dropped
+# all the same), so build_shards drops 108 of the 1,711 near-duplicate groups (the training clusters), i.e. 171 records
+# (122 COVID, 49 non-COVID), and keeps 1,804 records in 1,603 groups (stage_sars_cov2_ct_test left on the verified cache,
+# installed set only; license.needs_human (3) had predicted 173 records from the <= 0.28 clusters). No test image has a
+# training copy below distance 0.025; the size-twin control (the 9 training-list files the adapter drops unread) hits once,
+# at distance 0 (Covid 134, the byte copy of test image Covid 135). No hit in the 10 other cached chest CT entries
+# (25,867 records, nearest distance 0.380) or in a 40-record sample of every compact cache (16,518 records of 414
+# caches, nearest 0.353). The cache was compacted after the deletion (1,975 records) and verified (compact --verify:
+# 1,975 = 1,975, 0 errors). license.needs_human and the Kaggle ref's note still describe the state before the stamp; they
+# are not edited (the licence block feeds the ledger row, the download refs the terms hash), and this comment records the
+# outcome. Raw released 2026-12-01 16:15 after the dedup (data_engine.compact --release-raw sars_cov2_ct on the verified
+# cache; RAW_RELEASED, download_log.jsonl kept, 242,444,742 bytes freed): the extraction, which held the only other local
+# copy of the test images, is deleted, and every build reads the compact cache.
 notes: "2,482 chest CT slices (PNG) published by the authors from 120 patients of the Public Hospital of the Government
   Employees of Sao Paulo (HSPM), Brazil (preprint: 'hospitals of Sao Paulo'): 1,252 slices of 60 SARS-CoV-2 infected
   patients (32 male, 28 female) and 1,230 slices of 60 non-infected patients with other pulmonary diseases (30 male, 30

@@ -81,6 +81,12 @@ split:
     directory (203 entries) has no test or validation folder and no split file, and TBAD_ct_info.xlsx has only patient_index,
     xy_pixel_spacing and z_pixel_spacing (fetch_lists/imagetbad_members.py), so all 100 cases are official 'train'. Holdout
     (core group hash, 8%): 4 cases (TBAD_6, 29, 72, 76), 48 of 1,133 records."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits): the paper evaluates by
+      three-fold cross-validation and publishes no fold lists, so the entry is disclosed as 'no official split; the paper's
+      split is unpublished'."
 tasks:
   - type: grounded_mask
     label_source: "<N>_label.nii.gz: float64 label map on the image grid, 0 = background, 1 = TL, 2 = FL, 3 = FLT

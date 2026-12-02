@@ -31,6 +31,15 @@ split:
   use: [train, val]
   group_key: image
   notes: "The paper's 60:20:20 split is published in the GitHub Split folder (columns Filename,Class) and covers the 22 classes used in the experiments. The 70 images of the other 5 classes (Angiectasia 17, Erythema 15, Esophageal varices 7, Resection margins 25, Ulcer 6) are in no official split, so they are not test data: use them for train only, or carve a small val at image level. Filenames are random UUIDs and no patient or procedure IDs are released, so the official split cannot be checked for patient leakage. The paper says some images were relabeled from the HyperKvasir unlabeled pool ('we labeled some of the unlabeled images from the HyperKvasir dataset'): hash-dedup against hyperkvasir and resolve any shared image to a single split."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    outside_official: {records: 70, unit: images}
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 1: images of a dataset with a published split
+      that the split does not cover are kept as data without an official split and disclosed with exact counts; the user
+      asks the organizers. Here the 70 images of the 5 classes that the paper's 22-class Split lists leave out (Angiectasia
+      17, Erythema 15, Esophageal varices 7, Resection margins 25, Ulcer 6). Compact cache: 70 records, all official 'train'
+      through adapter_args.unsplit_split (64 on the training side, 6 in our holdout). In the v9 and v9pre training data they
+      gave 196 of the entry's 5,706 rows (183 classification, 13 metadata)."
 tasks:
   - {type: ungrounded_classification, label_source: "class folder names (paper Sec. 3.1: 'each class having a specific folder'); same strings as GastroVision_metadata.csv column 'Class' (27 classes, 8,000 rows)"}
 labels:
