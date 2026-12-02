@@ -1,0 +1,17 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-02",
+ "allow_tier_c": false,
+ "ratify": {
+  "ids": [
+   "aptos2019"
+  ],
+  "note": "APTOS 2019 Blindness Detection under the Kaggle competition rules the user accepted (7A non-commercial and academic research use; 7B no redistribution); ratified after the 2026-12-01 section 6 incident review: on 2026-12-02 the user decided to keep APTOS, not to notify Kaggle, and to delete the 19 earlier contact sheets (deleted); built with numeric QA only (3,486 records, cache verified); independently verified (6bd4e6e)"
+ },
+ "reject": {
+  "ids": [
+   "rimone_dl"
+  ],
+  "note": "RIM-ONE DL: the user's decision of 2026-12-02 was 'only include it if it is important, else drop it'; judged not important enough: 485 images, and its README asks users not to train it together with images from other databases, which our multi-dataset training would do; licence-clean glaucoma sets (Chaksu, HYGD, KEH, PAPILA) are registered instead; nothing was downloaded"
+ }
+}

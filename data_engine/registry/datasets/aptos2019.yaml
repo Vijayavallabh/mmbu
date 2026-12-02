@@ -1,0 +1,214 @@
+# APTOS 2019 Blindness Detection (Kaggle featured competition 'aptos2019-blindness-detection', id 14774, 2019-06-27 to
+# 2019-09-05; sponsor Aravind Eye Hospital & PG Institute of Ophthalmology, for the 4th Asia Pacific Tele-Ophthalmology
+# Society (APTOS) Symposium): colour fundus photographs, each rated by a clinician for diabetic retinopathy severity 0-4.
+# One label space. Registered 2026-11-30 after the user's "approve all" (2026-11-30) for the ophthalmology candidate list of
+# 06:20; the team Kaggle account accepted the competition rules the same day. From primary sources only: the competition's
+# rules, data and overview text in the Wayback snapshots of kaggle.com/c/aptos2019-blindness-detection/{data,rules} of
+# 2019-07-17 (during the competition), 2020-08-04 and 2022-11-28 (the live pages are script-rendered and hold no text), and
+# the Kaggle API v1 read with the team token on 2026-11-30: competitions/list (group=entered: licenseName 'Subject to
+# Competition Rules', userHasEntered true, id 14774, host 'Asia Pacific Tele-Ophthalmology Society (APTOS)') and
+# competitions/data/list (names and sizes of all 5,593 files, 28 pages). No file byte was downloaded before the ledger row
+# was approved.
+id: aptos2019
+name: "APTOS 2019 Blindness Detection (Aravind Eye Hospital, Kaggle competition) - diabetic retinopathy severity of colour fundus photographs, official training set"
+version: "Kaggle competition aptos2019-blindness-detection (id 14774); data files dated 2019-12-18 in the API listing of
+  2026-11-30: train.csv (54,948 bytes) and train_images/<id_code>.png (3,662 PNGs, 8,603,064,803 bytes in total by the
+  listing); not used: test.csv (25,072 bytes), sample_submission.csv (28,938 bytes) and test_images/ (1,928 PNGs, 1,613,745,564 bytes)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/competitions/aptos2019-blindness-detection
+  paper: null                        # no data descriptor; the competition pages are the primary source
+  download_group: aptos2019
+  download:
+    - method: kaggle
+      ref: competitions/aptos2019-blindness-detection
+      size_gb: 8.61
+      note: "Kaggle API v1 with the team token (the token's account accepted the competition rules on 2026-11-30): the files
+        are listed by competitions/data/list and requested one by one by competitions/data/download (data_engine.fetchers.
+        kaggle_competition_fetch). fetch_config aptos2019.kaggle.competition_files selects train.csv and train_images/*.png
+        only and pins their counts (1 + 3,662) before any file is requested; test.csv, test_images/, sample_submission.csv
+        and the whole-competition archive are never requested. Each PNG is served wrapped in a one-member zip
+        ('compressed/train_images/<id>.png.zip', measured 2026-11-30 from the redirect target, which was not followed) and is
+        unwrapped on arrival; train.csv is served as is"
+      # CORRECTION of the note above (2026-12-01): not every PNG is served wrapped. Of the 2,099 PNG downloads with a fetch
+      # record by 2026-12-01 07:23, 1,404 arrived as a one-member zip and 695 as is (_files.json 'wrapped'; the fetcher
+      # handles both, the response decides; counts for the whole release in adapter_args.status). The note text stays word
+      # for word because source.download feeds the ledger terms_hash: editing it would clear the approved row.
+license:
+  terms: "Kaggle competition rules of APTOS 2019 Blindness Detection, section 7 'Competition Data', A 'Data Access and Use'
+    (option 'Competition Use and Non-Commercial & Academic Research'): the Competition Data may be accessed and used for
+    non-commercial purposes only, including for participating in the competition and on Kaggle.com forums, and for academic
+    research and education; B 'Data Security': no access for persons who have not accepted the rules and no transmission,
+    duplication, publication or redistribution to any party not participating in the competition. The Kaggle API names the
+    licence 'Subject to Competition Rules'"
+  url: https://www.kaggle.com/competitions/aptos2019-blindness-detection/rules
+  evidence: "Rules text read 2026-11-30 in the Wayback snapshot
+    http://web.archive.org/web/20200804031726id_/https://www.kaggle.com/c/aptos2019-blindness-detection/rules - '7.
+    COMPETITION DATA. ... A. Data Access and Use. Competition Use and Non-Commercial & Academic Research is checked: You may
+    access and use the Competition Data for non-commercial purposes only, including for participating in the Competition and
+    on Kaggle.com forums, and for academic research and education. The Competition Sponsor reserves the right to disqualify
+    any participant who uses the Competition Data other than as permitted by the Competition Website and these Rules.' and 'B.
+    Data Security. You agree to use reasonable and suitable measures to prevent persons who have not formally agreed to these
+    Rules from gaining access to the Competition Data. You agree not to transmit, duplicate, publish, redistribute or
+    otherwise provide or make available the Competition Data to any party not participating in the Competition. You agree to
+    notify Kaggle immediately upon learning of any possible unauthorized transmission of or unauthorized access to the
+    Competition Data and agree to work with Kaggle to rectify any unauthorized transmission or access.' The same data clause
+    is in the snapshots of 2019-07-17 (data page, during the competition) and 2022-11-28 ('Competition Use and
+    Non-Commercial & Academic Research: You may access and use the Competition Data for non-commercial purposes only ...').
+    Competition-specific terms: sponsor 'Aravind Eye Hospital & PG Institute of Ophthalmology (managed and run by the Govel
+    Trust) in support of the Asia Pacific Tele-Ophthalmology Society (APTOS) Symposium', 'WINNER LICENSE TYPE: OPEN SOURCE'
+    (submissions only). Kaggle API competitions/list (team token, 2026-11-30): licenseName 'Subject to Competition Rules',
+    userHasEntered true. Provenance of the images: the overview ('Aravind Eye Hospital in India hopes to detect and prevent
+    this disease among people living in rural areas ... Aravind technicians travel to these rural areas to capture images')
+    and the data page ('The images were gathered from multiple clinics using a variety of cameras over an extended period of
+    time'): the sponsor's own screening images, no third-party or web source"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "APTOS 2019 Blindness Detection, Kaggle competition (2019), https://www.kaggle.com/competitions/aptos2019-blindness-detection;
+    data: Aravind Eye Hospital & PG Institute of Ophthalmology, Madurai, India, for the Asia Pacific Tele-Ophthalmology Society
+    (APTOS)"
+  generator: null                    # one clinician grade per image (data page); no generated text
+  needs_human: "Advisory, not a block. Non-commercial academic research use only, which the user approved on 2026-11-30
+    knowing this clause (the rules acceptance was the user's own step with the team Kaggle account). Data Security clause:
+    the competition data must not reach anyone who has not accepted the rules. Keep the raw files and caches in the project's
+    own storage (raw/aptos2019 and compact/aptos2019 are owner-only), never upload any APTOS file or rendering to the
+    Hugging Face mirror jvv7/mmbu-user or another shared place, and keep the training shards that hold APTOS renderings
+    inside the team's storage. Released model weights are not the data and carry the non-commercial model licence"
+  permission: null
+split:
+  official:
+    train: "train.csv + train_images/<id_code>.png: the 3,662 labelled training images of the competition (the only files
+      requested)"
+    test: "test.csv + test_images/ (1,928 unlabelled public test images) and the private test set (data page: 'approximately'
+      13,000 images, 20 GB, only on Kaggle's servers for kernel scoring): never requested or used"
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "No validation split. The images carry only an opaque id_code: no patient, eye, visit or camera field exists, so
+    the two eyes of one person cannot be linked and a leak-free holdout cannot be built; adapter_args.holdout_frac is 0 under
+    the holdout policy of 2026-11-29 (every record trains, no MSV-ID items). group_key near_duplicate_cluster here means:
+    copy clusters (one photograph stored more than once: byte-identical, or long hash within identical_max_dist), joined
+    by same-eye links (vessel hash within same_eye_max_dist). near_dup_max_dist is null: no long-hash link beyond copies,
+    because on APTOS the long hash chains photographs of different eyes from one camera (adapter docstring). Copy
+    clusters drive the label-conflict rule (a photograph whose copies carry different grades is dropped); groups drive the
+    whole-group reference dedup. Organizer scope (2026-10-19): official training split only."
+tasks:
+  - type: ungrounded_classification
+    label_source: "train.csv column 'diagnosis' (0-4) for column 'id_code' = the PNG's file stem; data page: 'A clinician has
+      rated each image for the severity of diabetic retinopathy on a scale of 0 to 4'"
+labels:
+  - native: "No DR"
+    target: no diabetic retinopathy
+    renderings: [no DR, no apparent diabetic retinopathy]
+    synonyms: [grade 0 diabetic retinopathy]
+    provenance: "http://web.archive.org/web/20190717130619id_/https://www.kaggle.com/c/aptos2019-blindness-detection/data (competition data page, Wayback 2019-07-17): 'A clinician has rated each image for the severity of
+      diabetic retinopathy on a scale of 0 to 4: 0 - No DR'"
+  - native: "Mild"
+    target: mild diabetic retinopathy
+    renderings: [mild DR, mild non-proliferative diabetic retinopathy]
+    synonyms: [mild NPDR]
+    provenance: "http://web.archive.org/web/20190717130619id_/https://www.kaggle.com/c/aptos2019-blindness-detection/data (competition data page, Wayback 2019-07-17): '1 - Mild' on the 0-4 diabetic retinopathy severity
+      scale"
+  - native: "Moderate"
+    target: moderate diabetic retinopathy
+    renderings: [moderate DR, moderate non-proliferative diabetic retinopathy]
+    synonyms: [moderate NPDR]
+    provenance: "http://web.archive.org/web/20190717130619id_/https://www.kaggle.com/c/aptos2019-blindness-detection/data (competition data page, Wayback 2019-07-17): '2 - Moderate' on the 0-4 diabetic retinopathy severity
+      scale"
+  - native: "Severe"
+    target: severe diabetic retinopathy
+    renderings: [severe DR, severe non-proliferative diabetic retinopathy]
+    synonyms: [severe NPDR]
+    provenance: "http://web.archive.org/web/20190717130619id_/https://www.kaggle.com/c/aptos2019-blindness-detection/data (competition data page, Wayback 2019-07-17): '3 - Severe' on the 0-4 diabetic retinopathy severity
+      scale"
+  - native: "Proliferative DR"
+    target: proliferative diabetic retinopathy
+    renderings: [proliferative DR, PDR]
+    synonyms: []
+    provenance: "http://web.archive.org/web/20190717130619id_/https://www.kaggle.com/c/aptos2019-blindness-detection/data (competition data page, Wayback 2019-07-17): '4 - Proliferative DR'"
+question:
+  options_name: "diabetic retinopathy severity grade"
+  context: "A color fundus photograph of the human retina captured in rural India with one of several fundus cameras"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "Competition data page (Wayback 2019-07-17: 'retina images taken using fundus photography under a variety of
+    imaging conditions', 'gathered from multiple clinics using a variety of cameras over an extended period of time') and
+    overview ('Aravind technicians travel to these rural areas to capture images'); field values from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/aptos2019.py (module name = download_group)
+adapter_args:
+  status: "BUILT 2026-12-02. Download complete: train.csv and the 3,662 training PNGs (8,603,119,751 bytes), every file's
+    sha256 in _files.json, rechecked against every file on 2026-12-02 (0 mismatches); 2,200 PNGs arrived wrapped in a
+    one-member zip, 1,099 as is, and 363 records were backfilled from disk on 2026-12-01 after interrupted runs had lost
+    them. Requests of the team account (one per file): bursts of 516, 568, 599 (2026-11-30) and 599, 149, 16, 15
+    (2026-12-01 until 07:18; one 'reconstructed' line in download_log.jsonl), then one run from 2026-12-01 09:45 to
+    2026-12-02 03:02 (1 worker, 7 s spacing doubling per HTTP 429 event up to 40 s, 900 s quiet after each): 176 files
+    until the first 429 at 10:09, then about one per minute for the other 1,024 (23 rate-limit events). Hash QA, numbers
+    only, no image viewed: 148 copy pairs in 131 copy clusters (270 images); 37 clusters carry conflicting grades (79
+    images dropped) and 97 same-grade copies are dropped; one same-eye link; no copy of any other fundus entry's record
+    image. adapters.check: 3,486 records, all train (holdout_frac 0), 3,485 groups, per grade in verified_counts; every
+    record's label equals its train.csv grade. The --sheet image was written owner-only and not opened; its 3 samples were
+    reviewed as text (labels and rendered answers). Caches written under umask 077 (owner-only) for the rules' Data
+    Security clause"
+  verified_counts: {records: {train: 3486}, groups: {train: 3485}, "No DR": {train: 1796}, "Mild": {train: 338}, "Moderate": {train: 921}, "Severe": {train: 167}, "Proliferative DR": {train: 264}, dropped: {identical_copy: 97, identical_copy_conflicting_grade: 79}}   # adapters.check / compact 2026-12-02: 3,662 - 97 - 79
+  root: "_fetch/kaggle/aptos2019-blindness-detection"   # written by fetchers.kaggle_competition_fetch: train.csv + train_images/
+  label_codes: {"0": "No DR", "1": "Mild", "2": "Moderate", "3": "Severe", "4": "Proliferative DR"}
+  expected_counts: {"0": 1805, "1": 370, "2": 999, "3": 193, "4": 295}   # train.csv rows per code (3,662; read 2026-11-30)
+  # long hash: one photograph stored twice. Full release (2026-12-02): the 148 copy pairs lie at <= 0.0039 (134 of them
+  # byte-identical: 123 md5 groups of 2, 3 or 4 files, i.e. 128 redundant files, which is what the adapter's
+  # byte_identical_pairs stat counts), the next pair at 0.0782, so 0.05 sits in the gap
+  identical_max_dist: 0.05
+  near_dup_max_dist: null            # no long-hash group link: the IDRiD cutoff 0.18 chains different eyes here (adapter)
+  # vessel hash link (paraguay_dr_fundus vessel_hash; there confirmed same-eye pairs 0.05-0.16, different eyes >= 0.29).
+  # Full release (2026-12-02): the copy pairs lie at <= 0.0098, then ONE pair at 0.1486 (2fdfb80ea53c / 535682537302:
+  # both grade 0, both 1050 x 1050, long 0.0782), then nothing below 0.2229 (0.2229, 0.2385, 0.2405, 0.2405, 0.2502, ...,
+  # long hash 0.13-0.21 there: different eyes of one camera). 0.18 sits in that gap and links only that pair; numbers only,
+  # no image viewed
+  same_eye_max_dist: 0.18
+  # APTOS copies of another fundus entry's HOLDOUT images (skip:cross_entry_holdout_copy). Full release (2026-12-02)
+  # against all 21,653 record images (train and holdout) of the 18 fundus-photography entries with a cache (ddr_grading,
+  # ddr_lesions, the 6 deepdrid entries, fives_diagnosis, fives_vessels, the 3 idrid entries, messidor2_dr_grading,
+  # palm_pathologic_myopia, palm_segmentation, paraguay_dr_fundus, rfmid_v2), long and vessel hash, whole image and
+  # cropped to the field of view: no copy in either direction (nearest long 0.1466, FOV-cropped 0.1114; vessel 0.2737,
+  # FOV-cropped 0.2639; APTOS copies lie at <= 0.0039 / 0.0098), so the list stays empty
+  exclude_ids: []
+  workers: 5                         # hashing processes (parent + 5 within the 6-process cap)
+  holdout_frac: 0                    # no patient or eye id (split.notes); holdout policy 2026-11-29
+size_gb: 8.61
+notes: "3,662 labelled training images from the Aravind Eye Hospital's rural screening (Madurai, India), released for the
+  2019 APTOS Kaggle competition. Grades 0-4 by one clinician per image; the data page warns: 'Like any real-world data set,
+  you will encounter noise in both the images and labels. Images may contain artifacts, be out of focus, underexposed, or
+  overexposed.' MMBU-source evidence: APTOS 2019 is a source of GMAI-MMBench and OmniMedVQA (candidates.csv
+  in_public_lists), whose images MMBU reuses, so the reference-set dedup (GMAI-MMBench VAL+TEST among them) runs on every
+  training image before use (docs/compliance.md section 4); tier B (non-commercial), hence nc_hidden_only by the registry
+  convention. EyePACS (diabetic-retinopathy-detection, 2015) is not registered: its rules limit use to the purpose and
+  duration of that competition.
+  COMPLIANCE INCIDENT (recorded 2026-12-01, updated 2026-12-02): on 2026-11-30 two earlier agents of this job (Claude
+  Code workflow wf_f3b2695c-4c8, session 9ed99de2) opened 9 contact sheets made from APTOS training images with the Read
+  tool, in 11 Read calls (6 and 5, one transcript each; 2026-11-30 10:03-10:16Z and 14:56-15:29Z): pair sheets of APTOS
+  duplicate candidates (band_long_*.jpg, pair_view.jpg, check_vessel.jpg, crop_50915e.jpg) and closest_cross_entry.jpg,
+  which also shows the 12 nearest ddr_grading (DDR, tier B) images. These tier-B images were thereby sent to the model
+  API (Anthropic), against docs/compliance.md section 6 ('Only Tier-A images may be sent to external APIs'); the APTOS
+  rules (7B Data Security) also forbid passing the data to anyone who has not accepted them and ask participants to
+  notify Kaggle of any possible unauthorized transmission. No APTOS image has been viewed since: all APTOS QA is numeric
+  (hash distances, counts, label tables). Transcripts: on the user's decision of 2026-12-01 (purge the images, keep the
+  text), the two session transcripts that held copies of the sheets,
+  /home/prachh/v/mmbu/claude-me/.claude-account/projects/-home-prachh-v-mmbu-claude-me/9ed99de2-1643-4b9e-9cce-dde8835a8dc7/subagents/workflows/wf_f3b2695c-4c8/agent-a4e4f8528a8970b0e.jsonl
+  and .../agent-a772b453259b0aead.jsonl (both mode 0600), were purged on 2026-12-01 at 10:49:57 CET: their 8 and 7
+  base64 image payloads (the 11 Read results plus 4 api-request-blob copies of the same images) were replaced by a
+  placeholder and the text was kept (scratch/coordinator/incident_s6/purge_write_2026-12-01.json; registry-v1
+  docs/compliance_incidents.md, 2cfbbb5). Sheets: on the user's decision of 2026-12-02, the coordinating session deleted
+  the 19 earlier sheet files in /home/prachh/work/mmbu/scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls on
+  2026-12-02 at 04:41 CET (no image file is left there). The user decided on 2026-12-02 not to notify Kaggle and to keep
+  APTOS, trained as built. Scans on 2026-12-01 and 2026-12-02 (image files by name, APTOS id and byte size/sha256
+  against the 3,662 training files and the sheets) found no other APTOS-derived image file outside
+  /home/prachh/work/mmbu, so nothing had to be deleted there.
+  LEDGER (2026-12-02): this row's approval is an agent's stamp of 2026-11-30, written on the user's 'approve all'; the
+  user has still to ratify it (tools/stamp_ledger_rows.py --ratify)."

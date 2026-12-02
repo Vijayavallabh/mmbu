@@ -6,7 +6,9 @@ The folder holds exactly what the MMBU Submission Guide asks for and nothing els
 - the licence and model card (package/model_card.py; MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10):
   LICENSE = the CC BY-NC-SA 4.0 legal code, LICENSE.base-model = the base model's Apache-2.0 LICENSE (the base
   snapshot's with --base-dir, else the export's), README.md = model card (front matter, base, parameter counts,
-  licence, data disclosure) and, with --training-meta, TRAINING_DATA.md = every training dataset with its licence;
+  licence, data disclosure) and, with --training-meta, TRAINING_DATA.md = every training dataset with its licence
+  (--shards: the shard build the training JSONL came from, so that each evaluation-overlap exclusion list is stated as
+  applied or not applied by that build; needed when a trained dataset has one);
 - mmbu_eval.yaml with only the Guide's keys, and MMBU_EVAL.md with the Guide's sections. Its numbers come only from
   package.dry_run results (--dry-run-json, plus --extra-dry-run-json for e.g. a lower gpu_memory_utilization, each with
   its own one-at-a-time latency and the memory fraction the engine resolved); with --base-dir it lists every key of
@@ -22,7 +24,8 @@ folder's yaml and licence files must be exactly what a full build with the same 
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
       --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
-      [--training-meta <sft jsonl>.meta.jsonl --kd-teacher "<teacher>" --text-generator "<generator and use>"]
+      [--training-meta <sft jsonl>.meta.jsonl --shards <its shard build> --kd-teacher "<teacher>" \\
+       --text-generator "<generator and use>"]
   # Track 2 (instruct base, untied lm_head, no vocabulary trimming)
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
       --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B> --training-meta ...
@@ -625,7 +628,7 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
     if card.get("meta"):
         disc = M.disclosure(M.dataset_rows([Path(p) for p in card["meta"]]),
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
-                            Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"))
+                            Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"), card.get("shards"))
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
     elif (out / M.DATA_LIST_NAME).exists():
         (out / M.DATA_LIST_NAME).unlink()
@@ -677,7 +680,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
     "inventory": training_data_inventory.csv, "ledger": license_ledger.csv, "registry": registry entries by id or the
-    registry directory} (package/model_card.py). text_only: regenerate only README.md, TRAINING_DATA.md and
+    registry directory, "shards": the shard build directory the training JSONL was assembled from, or its manifests by
+    dataset id (needed when a trained dataset has an evaluation-overlap exclusion list; model_card.disclosure)}
+    (package/model_card.py). text_only: regenerate only README.md, TRAINING_DATA.md and
     MMBU_EVAL.md of the existing submission folder `out` (weights, configuration, tokenizer, yaml and licence files are
     left untouched and must match what these arguments would write; see check_text_only_target)."""
     from package.param_count import census
@@ -778,12 +783,16 @@ def main(argv=None) -> int:
     ap.add_argument("--ledger", type=Path, default=None, help="license_ledger.csv (default: docs/)")
     ap.add_argument("--registry", type=Path, default=None,
                     help="registry directory of the dataset YAMLs (default: data_engine/registry/datasets)")
+    ap.add_argument("--shards", type=Path, default=None,
+                    help="the shard build the training JSONL was assembled from (e.g. <work>/v9/shards): the data list "
+                         "states per dataset whether that build applied its evaluation-overlap exclusion list, as the "
+                         "training-data inventory does; needed when a trained dataset has one")
     a = ap.parse_args(argv)
     if a.text_only and a.force:
         ap.error("--text-only keeps the folder; --force rebuilds it: pass one of them")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
-            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry}
+            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
               [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only)

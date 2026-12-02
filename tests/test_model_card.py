@@ -3,9 +3,10 @@
 Decided licence: CC BY-NC-SA 4.0 for both tracks (MMBU_PLAN.md 12.4b item 8). The card holds only the base model, the
 parameter counts, the licence and the data disclosure (docs/compliance.md section 10), with no private references.
 Every dataset's split phrase comes from its registry entry (official split, holdout_frac with core's default, group
-key, training_exclude), never from a blanket sentence; tier C datasets approved as exceptions are listed with their
-permission basis from the ledger. The tests marked "real" read the registry, the ledger and the v9pre / v9 training
-metadata of this machine and skip where those files are absent.
+key, training_exclude as the shard build of the training data applied it), never from a blanket sentence; tier C
+datasets approved as exceptions are listed with their permission basis from the ledger. The tests marked "real" read the
+registry, the ledger, the v9pre / v9 training metadata and the v9 shard manifests of this machine and skip where those
+files are absent.
 """
 from __future__ import annotations
 
@@ -308,11 +309,14 @@ RULING_PHRASES = {
     "gastrovision": "official training split + 70 images in no official split; holdout by image",
     "kvasir_capsule": f"{CV_ALL} + 76 frames in no official split; holdout by video",
     "ut_endomri_pelvic_organs": "430 slice images of 78 subjects in no official split; holdout by patient",
-    "riva_pap_smear_cells": "no official split (the release includes the ISBI 2026 challenge's 131 validation patches, "
-                            "not separable without the Kaggle list); holdout by slide",
+    # RIVA: the wording of docs/compliance.md section 4 (approved 2026-12-02): a participants' report, not a fact
+    "riva_pap_smear_cells": "no official split (the release includes the 131 patches that participants report the ISBI "
+                            "2026 challenge's Kaggle copy uses for validation, which cannot be separated without that "
+                            "list); holdout by slide",
     "insegcat_1": "no official split; holdout by video",
-    "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's split is "
-                 "unpublished); holdout by case",
+    # ImageTAAD: its 20 test scans are published (imagesTs); only the train/validation division of imagesTr is not
+    "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's train/validation "
+                 "division is unpublished); holdout by case",
     "cataract1k_phase": UNPUBLISHED, "imagechd_structures": UNPUBLISHED, "imagetbad": UNPUBLISHED,
     "bus_bra_birads": f"{CV_ALL}; holdout by patient", "bus_bra_histology": f"{CV_ALL}; holdout by patient",
     "bus_bra_pathology": f"{CV_ALL}; holdout by patient", "deepfluoro_hip_anatomy": f"{CV_ALL}; holdout by specimen",
@@ -368,10 +372,185 @@ def test_card_states_images_outside_the_split_and_inseparable_evaluation_materia
            "trained on" in data
     assert "- '+ <n> <unit> in no official split' (or '<n> <unit> in no official split' alone): labelled images" in data
     assert "- In the split column, a parenthesis after the split names evaluation material" in data
+    assert ("(for example a paper's validation scans inside the released training folder); it could not be left out "
+            "and was trained on.") in data
     assert "| official training split + 70 images in no official split; holdout by image |" in data
     plain = M.render_dataset_list(M.disclosure({"ds_sa": 1}, inv, led, reg), "t")
     assert "1 training examples. Official validation and test splits were never trained on.\n" in plain
     assert "in no official split" not in plain and "parenthesis" not in plain
+
+
+# ------------------------------------------------- exclusion lists, as the shard build of the training data has them
+EXCL = {"ids_file": "overlap.json", "pattern": "P\\d+", "since": "2026-12-02",
+        "reason": "official validation cases of another dataset"}
+OVERLAP = "the units that overlap, or probably overlap, official validation or test material"
+REAL_V9_SHARDS = Path("/home/prachh/work/mmbu/v9/shards")      # the build sft/v9 and sft/v9pre were assembled from
+BRATS_LISTED = ("ucsf_pdgm_diagnosis", "ucsf_pdgm_mgmt", "ucsf_pdgm_tumor_subregion", "ucsf_pdgm_who_grade",
+                "upenn_gbm_idh1", "upenn_gbm_mgmt", "upenn_gbm_tumor_subregion")   # lists added 2026-12-02, after v9
+
+
+def _manifests(**stats) -> dict:
+    """Shard manifests by dataset id, with the keys the card reads (samples; adapter_stats as build_shards writes
+    it)."""
+    return {d: {"dataset_id": d, "samples": 5, "adapter_stats": s} for d, s in stats.items()}
+
+
+def _real_shards() -> Path:
+    if not REAL_V9_SHARDS.is_dir():
+        pytest.skip(f"{REAL_V9_SHARDS} is not on this machine")
+    return REAL_V9_SHARDS
+
+
+def test_split_phrase_states_a_list_the_shard_build_did_not_apply():
+    e = _entry("a", exclude=EXCL)
+    assert M.NOT_APPLIED == "evaluation-overlap exclusion list added after this training data was built (not applied)"
+    assert M.split_phrase(e) == "official training split; holdout by patient; evaluation-overlap exclusion list applied"
+    assert M.split_phrase(e, applied=False) == f"official training split; holdout by patient; {M.NOT_APPLIED}"
+    counted = {"training_exclude:tcga_extra_test:groups": 0, "training_exclude:overlap.json:groups": 0}
+    assert M.exclusion_applied(e, {"adapter_stats": counted})               # applied, even where no group matched
+    assert not M.exclusion_applied(e, {"adapter_stats": {"training_exclude:tcga_extra_test:groups": 0}})
+    assert not M.exclusion_applied(e, {}) and not M.exclusion_applied(_entry("b"), {"adapter_stats": counted})
+    assert M.build_split_phrase(e, {"adapter_stats": counted}) == M.split_phrase(e)
+    assert M.build_split_phrase(e, {"adapter_stats": {}}) == M.split_phrase(e, applied=False)
+    assert M.build_split_phrase(_entry("b"), {}) == "official training split; holdout by patient"
+    with pytest.raises(ValueError, match="test-overlap reason"):            # the reason is checked either way
+        M.split_phrase(_entry("y", exclude={"ids_file": "x.json", "reason": "noisy labels"}), applied=False)
+
+
+def test_card_states_exclusion_lists_as_the_shard_build_applied_them(tmp_path):
+    """A card for a model trained on a shard build made before an exclusion list was added (the split-ruling verifier,
+    2026-12-02: sft/v9 and v9pre, built before the BraTS 2021 validation-cohort lists) states that list as not applied:
+    in the split column, the Exclusions line and the never-trained sentence, as the training-data inventory states it
+    for the same build. The shard build is given as its directory or as its manifests."""
+    rows = DATASETS[:4]
+    reg = {"ds_by": _entry("ds_by", exclude=EXCL), "ds_cc0": _entry("ds_cc0", official="none", exclude=EXCL),
+           "ds_ncsa": _disc(_entry("ds_ncsa", official={"zenodo": "none: no split file"}),
+                            inseparable_eval="the release includes a challenge's 131 validation patches"),
+           "ds_sa": _entry("ds_sa")}
+    inv, led = _tables(tmp_path / "t", rows)
+    counts = {"ds_by": 2, "ds_cc0": 1, "ds_ncsa": 1, "ds_sa": 1}
+    man = _manifests(ds_by={"training_exclude:overlap.json:groups": 3, "training_exclude:records": 40},
+                     ds_cc0={"training_exclude:tcga_extra_test:groups": 0, "training_exclude:records": 0}, ds_ncsa={},
+                     ds_sa={})
+    d = M.disclosure(counts, inv, led, reg, man)
+    split = {r["dataset_id"]: r["split"] for r in d["datasets"]}
+    assert split["ds_by"] == "official training split; holdout by patient; evaluation-overlap exclusion list applied"
+    assert split["ds_cc0"] == f"no official split; holdout by patient; {M.NOT_APPLIED}"
+    assert split["ds_sa"] == "official training split; holdout by patient"
+    assert d["n_excluded"] == 1 and d["not_applied"] == ["ds_cc0"] and d["inseparable"] == ["ds_ncsa"]
+    shards = tmp_path / "shards"                         # the same build as a directory, as build_shards writes it
+    for name, m in {**man, "ds_unused": {"dataset_id": "ds_unused", "samples": 0}}.items():
+        (shards / name).mkdir(parents=True)
+        (shards / name / "manifest.json").write_text(json.dumps(m))
+    (shards / "empty").mkdir()
+    assert M.shard_manifests(shards) == man
+    assert M.disclosure(counts, inv, led, reg, shards) == d
+    card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
+                         trim=None, disc=d, teacher=None, generators=[], base_license="")
+    assert ("Official validation and test splits were never trained on, except evaluation material that the release of "
+            f"1 dataset includes without marking it and, in 1 dataset, {OVERLAP}, whose exclusion list was added after "
+            "this model's training data was built (named in the split column of TRAINING_DATA.md).") in card
+    assert ("- Exclusions: for 1 dataset, units that overlap, or probably overlap, official validation or test "
+            "material of this or another dataset were removed before training; for 1 dataset, the list of units that "
+            "overlap, or probably overlap, official validation or test material was made after this model's training "
+            "data was built, so it was not applied (named in TRAINING_DATA.md); for every dataset, every training "
+            "image was hash-matched") in card
+    data = M.render_dataset_list(d, "t")
+    assert (f"- '{M.NOT_APPLIED}': the dataset's list of units that overlap, or probably overlap, official validation "
+            "or test material of this or another dataset was made after this model's training data was built, so it "
+            "was not applied to that data.") in data
+    assert f"| no official split; holdout by patient; {M.NOT_APPLIED} |" in data
+    late = M.disclosure({"ds_cc0": 1}, inv, led, reg, man)                    # the late list alone, and two of them
+    assert late["n_excluded"] == 0 and late["not_applied"] == ["ds_cc0"]
+    assert ("1 training examples. Official validation and test splits were never trained on, except, in 1 dataset, "
+            f"{OVERLAP}, whose exclusion list was added after this model's training data was built (named in the split "
+            "column of the table below).") in M.render_dataset_list(late, "t")
+    assert "- Exclusions: for 1 dataset, the list of units" in M.render_card(
+        base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True, trim=None, disc=late,
+        teacher=None, generators=[], base_license="")
+    man2 = _manifests(ds_by={}, ds_cc0={})
+    two = M.disclosure({"ds_by": 1, "ds_cc0": 1}, inv, led, reg, man2)
+    assert two["n_excluded"] == 0 and two["not_applied"] == ["ds_by", "ds_cc0"]
+    assert (f"except, in 2 datasets, {OVERLAP}, whose exclusion lists were added after this model's training data was "
+            "built") in M.never_trained_sentence(two, "x")
+    assert f"'{M.EXCLUSION}'" not in M.render_dataset_list(two, "t")
+
+
+def test_disclosure_needs_the_shard_build_for_exclusion_lists(tmp_path):
+    """Without the shard build the card cannot tell whether a list was applied, so a dataset with a list stops it; the
+    shard build must hold every trained dataset (a manifest with samples)."""
+    rows = DATASETS[:2]
+    reg = {"ds_by": _entry("ds_by", exclude=EXCL), "ds_cc0": _entry("ds_cc0", official="none")}
+    inv, led = _tables(tmp_path / "t", rows)
+    with pytest.raises(SystemExit, match=r"exclusion list .*\['ds_by'\].*shard build"):
+        M.disclosure({"ds_by": 1, "ds_cc0": 1}, inv, led, reg)
+    assert M.disclosure({"ds_cc0": 1}, inv, led, reg)["n_datasets"] == 1        # no list: no shard build needed
+    applied = {"training_exclude:overlap.json:groups": 0}
+    with pytest.raises(SystemExit, match=r"without a manifest with samples .*\['ds_cc0'\]"):
+        M.disclosure({"ds_by": 1, "ds_cc0": 1}, inv, led, reg, _manifests(ds_by=applied))
+    no_samples = {**_manifests(ds_by=applied), "ds_cc0": {"dataset_id": "ds_cc0", "samples": 0, "adapter_stats": {}}}
+    with pytest.raises(SystemExit, match=r"without a manifest with samples .*\['ds_cc0'\]"):
+        M.disclosure({"ds_by": 1, "ds_cc0": 1}, inv, led, reg, no_samples)
+    with pytest.raises(SystemExit, match="not a directory"):
+        M.disclosure({"ds_by": 1}, inv, led, reg, tmp_path / "no_such_build")
+
+
+def test_cli_states_exclusion_lists_for_the_given_shard_build(tmp_path, card_inputs):
+    exp = _export(tmp_path / "e")
+    reg = tmp_path / "registry"
+    reg.mkdir()
+    for d, e in dict(REGISTRY, ds_by=_entry("ds_by", exclude=EXCL)).items():
+        (reg / f"{d}.yaml").write_text(yaml.safe_dump(e))
+    shards = tmp_path / "shards"
+    for d in ("ds_by", "ds_cc0", "ds_ncsa", "ds_sa", "ds_custom"):
+        (shards / d).mkdir(parents=True)
+        (shards / d / "manifest.json").write_text(json.dumps({"dataset_id": d, "samples": 3, "adapter_stats": {}}))
+    args = ["--export", str(exp), "--base", "b", "--training-meta", str(card_inputs["meta"][0]), "--inventory",
+            str(card_inputs["inventory"]), "--ledger", str(card_inputs["ledger"]), "--registry", str(reg)]
+    with pytest.raises(SystemExit, match="shard build"):
+        S.main(args + ["--out", str(tmp_path / "s1")])
+    assert S.main(args + ["--out", str(tmp_path / "s2"), "--shards", str(shards)]) == 0
+    data = (tmp_path / "s2" / "TRAINING_DATA.md").read_text()
+    assert f"| official training split; holdout by patient; {M.NOT_APPLIED} |" in data
+    assert f"in 1 dataset, {OVERLAP}, whose exclusion list was added" in (tmp_path / "s2" / "README.md").read_text()
+
+
+def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
+    """sft/v9 was assembled from v9/shards, built before the BraTS 2021 validation-cohort lists of the user's ruling 3
+    (2026-12-01; 554 rows of v9 are such cases): its card states those 7 lists as not applied and names them in the
+    never-trained sentence; every other list the build counted reads applied. Without the shard build it refuses."""
+    rows = real_rows(REAL_V9)
+    shards = _real_shards()
+    with pytest.raises(SystemExit, match="shard build"):
+        M.disclosure(rows)
+    disc = M.disclosure(rows, shards=shards)
+    man = M.shard_manifests(shards)
+    reg = M.load_registry(rows)
+    listed = {d for d in rows if reg[d].get("training_exclude")}
+    assert set(BRATS_LISTED) <= set(disc["not_applied"])
+    assert set(disc["not_applied"]) == {d for d in listed if not M.exclusion_applied(reg[d], man[d])}
+    assert disc["n_excluded"] == len(listed) - len(disc["not_applied"]) > 0
+    split = {r["dataset_id"]: r["split"] for r in disc["datasets"]}
+    assert all(split[d].endswith(f"; {M.NOT_APPLIED}") for d in disc["not_applied"])
+    assert all(split[d].endswith(f"; {M.EXCLUSION}") for d in listed - set(disc["not_applied"]))
+    card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
+                         trim=None, disc=disc, teacher=None, generators=[], base_license="")
+    u = len(disc["not_applied"])
+    assert f"in {u} datasets, {OVERLAP}, whose exclusion lists were added after this model's training data" in card
+    assert "Official validation and test splits were never trained on." not in card
+
+
+def test_real_card_and_inventory_state_the_same_split_for_the_inventorys_shard_build():
+    """The committed training-data inventory names the shard build it was generated from; for that build the card's
+    split phrase equals the inventory's split column for every dataset (both use model_card.build_split_phrase)."""
+    md = M.DEFAULT_INVENTORY.with_suffix(".md").read_text()
+    shards = Path(re.search(r"shard manifests of `([^`]+)`", md).group(1))
+    if not shards.is_dir():
+        pytest.skip(f"{shards} is not on this machine")
+    with open(M.DEFAULT_INVENTORY, newline="") as f:
+        inv = {r["dataset_id"]: r["split_used_for_training"] for r in csv.DictReader(f)}
+    disc = M.disclosure(Counter(dict.fromkeys(inv, 1)), shards=shards)
+    assert {r["dataset_id"]: r["split"] for r in disc["datasets"]} == inv
 
 
 # ------------------------------------------------------------------------------------------------ the disclosure
@@ -453,7 +632,7 @@ def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     """sft/v9 holds 12 tier C datasets (2026-12-01): each is listed with its permission basis from the ledger. The pinned
     basis texts apply while the ledger keeps those rows in tier C."""
     rows = real_rows(REAL_V9)
-    disc = M.disclosure(rows)
+    disc = M.disclosure(rows, shards=_real_shards())
     tiers = _ledger_tiers()
     c = {r["dataset_id"]: r for r in disc["datasets"] if r["tier"] == "C"}
     assert set(c) == {d for d in rows if tiers[d] == "C"} and c and disc["tier_c_noncommercial"]
@@ -477,7 +656,7 @@ def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
 
 def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
     rows = real_rows(REAL_V9PRE)
-    disc = M.disclosure(rows)
+    disc = M.disclosure(rows, shards=_real_shards())     # v9pre came from the v9 shards before their extension
     tiers = _ledger_tiers()
     assert disc["n_datasets"] == 318 and disc["by_tier"] == dict(sorted(Counter(tiers[d] for d in rows).items()))
     assert set(VERIFIER_SIX) <= set(disc["no_holdout"])

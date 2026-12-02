@@ -19,7 +19,9 @@ the training data (the `dataset_id` of every row of the training JSONL's .meta.j
   unpublished split, the count of images outside the published split, evaluation material that the release includes
   without marking it), the holdout
   (adapter_args.holdout_frac, core's default when unset, per part when the entry has parts; 0 = no holdout) and its unit
-  (split.group_key), and the entry's training_exclude list;
+  (split.group_key), and the entry's training_exclude list, stated for the shard build the training data was assembled
+  from (shard_manifests: a list that the build's manifest does not count was added after the build and is stated as
+  NOT_APPLIED, as in the training-data inventory; without the shard build, a dataset with a list stops the build);
 - for a tier C dataset (approved as an exception: written permission, or a ruling recorded in the ledger), the
   permission basis from the ledger's permission text (permission_basis).
 Only datasets whose ledger row is approved (tier A, B, or C with a stated permission) are listed; any other stops the
@@ -155,6 +157,8 @@ UNITS = {"patient_id": "patient", "pid": "patient", "subject_id": "subject", "ca
          "well_id": "well", "run_id": "run", "near_duplicate_cluster": "near-duplicate image cluster"}
 NO_HOLDOUT = "no holdout"
 EXCLUSION = "evaluation-overlap exclusion list applied"
+# a training_exclude list that the shard build did not apply (no 'training_exclude:<ids_file>:groups' in its manifest)
+NOT_APPLIED ="evaluation-overlap exclusion list added after this training data was built (not applied)"
 EVAL_OVERLAP = re.compile(r"\b(?:test|testing|validation)\b|_test\b", re.I)    # what a training_exclude reason names
 # split.disclosure states what the reading of split.official cannot (the user's rulings of 2026-12-01 on the
 # official-split audit):
@@ -251,13 +255,14 @@ def holdout_unit(entry: dict) -> str:
     return UNITS.get(base, base.removesuffix("_id").replace("_", " ")) + (f" ({rest}" if sep else "")
 
 
-def split_phrase(entry: dict) -> str:
+def split_phrase(entry: dict, *, applied: bool = True) -> str:
     """'<split>; <holdout>[; evaluation-overlap exclusion list applied]' for TRAINING_DATA.md and the training-data
     inventory, e.g. 'official training split; holdout by patient' or 'no official split; no holdout'. <split> is
     SPLIT_TEXT[source_split(entry)], plus '+ <records> <unit> in no official split' for split.disclosure.outside_official
     ('<records> <unit> in no official split' alone when no official split is used at all) and, in parentheses, the
-    evaluation material of split.disclosure.inseparable_eval. Evaluation-only entries (role msv_ood) are never trained
-    on and have no phrase."""
+    evaluation material of split.disclosure.inseparable_eval. A training_exclude list ends the phrase with EXCLUSION, or
+    with NOT_APPLIED when applied is False (the shard build did not apply it: build_split_phrase). Evaluation-only
+    entries (role msv_ood) are never trained on and have no phrase."""
     if entry.get("role", "train") != "train":
         raise ValueError(f"{entry.get('id')}: role {entry.get('role')!r} is evaluation-only and has no training split")
     fracs = holdout_fracs(entry)
@@ -278,8 +283,40 @@ def split_phrase(entry: dict) -> str:
         if not EVAL_OVERLAP.search(str(te.get("reason", ""))):
             raise ValueError(f"{entry.get('id')}: training_exclude without a test-overlap reason; the card describes "
                              "these lists as evaluation-overlap lists")
-        parts.append(EXCLUSION)
+        parts.append(EXCLUSION if applied else NOT_APPLIED)
     return "; ".join(parts)
+
+
+# --- the shard build the training data was assembled from ---------------------------------------------------------
+def shard_manifests(shards: Path) -> dict[str, dict]:
+    """dataset_id -> manifest.json of a shard build (one directory per dataset, as data_engine.build_shards writes them,
+    e.g. <work>/v9/shards). Manifests without samples are left out, as the training-data inventory leaves them out."""
+    if not Path(shards).is_dir():
+        raise SystemExit(f"shard build {shards}: not a directory")
+    out = {}
+    for d in sorted(Path(shards).iterdir()):
+        mf = d / "manifest.json"
+        if mf.is_file():
+            m = json.loads(mf.read_text())
+            if m.get("samples"):
+                out[m["dataset_id"]] = m
+    return out
+
+
+def exclusion_applied(entry: dict, manifest: dict) -> bool:
+    """Whether the shard build of `manifest` applied the entry's training_exclude list: build_shards.apply_exclusions
+    counts every list it applies in the manifest's adapter_stats as 'training_exclude:<ids_file>:groups' (0 when no
+    group matched). A list added to the registry after the build is not counted there. False for an entry without a
+    list. Limit: the count shows that the list was applied, not that the list has not grown since."""
+    te = entry.get("training_exclude")
+    return bool(te) and f"training_exclude:{Path(te['ids_file']).name}:groups" in (manifest.get("adapter_stats") or {})
+
+
+def build_split_phrase(entry: dict, manifest: dict) -> str:
+    """The split phrase of the entry for the shard build of `manifest`: a training_exclude list that the build did not
+    apply is stated as NOT_APPLIED. The training-data inventory (tools/training_inventory.py) and the model card
+    (disclosure with the shard build) both state it so."""
+    return split_phrase(entry, applied=exclusion_applied(entry, manifest))
 
 
 # --- tier C: the permission basis, from the ledger ------------------------------------------------------------------
@@ -317,11 +354,16 @@ SHAREALIKE_IN_PART = {
 
 
 def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, ledger: Path = DEFAULT_LEDGER,
-               registry: dict | Path | None = None) -> dict:
+               registry: dict | Path | None = None, shards: dict | Path | None = None) -> dict:
     """The data disclosure of one model: per dataset its name, licence, tier, source, split phrase, permission (tier
     C) and attribution, and the summaries by tier, licence, split and holdout. registry: entries by id, or the registry
-    directory (default data_engine/registry/datasets). Every dataset must be in the inventory, the ledger and the
-    registry with an approved ledger row of tier A, B or C (C with a permission basis)."""
+    directory (default data_engine/registry/datasets). shards: the shard build the training data was assembled from
+    (its directory, or its manifests by dataset id: shard_manifests); every dataset must have a manifest with samples
+    there, and each split phrase is stated for that build (build_split_phrase: an exclusion list the build did not
+    apply reads NOT_APPLIED, as in the training-data inventory). Without it, a dataset whose registry entry has a
+    training_exclude list stops the build, because the card cannot tell whether the list was applied. Every dataset
+    must be in the inventory, the ledger and the registry with an approved ledger row of tier A, B or C (C with a
+    permission basis)."""
     inv = {r["dataset_id"]: r for r in csv.DictReader(open(inventory, newline=""))}
     led = {r["dataset_id"]: r for r in csv.DictReader(open(ledger, newline=""))}
     reg = registry if isinstance(registry, dict) else load_registry(rows_per_dataset, registry)
@@ -331,16 +373,32 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
     bad = sorted(d for d in rows_per_dataset if led[d].get("status") != "approved" or led[d].get("tier") not in TIERS)
     if bad:
         raise SystemExit(f"datasets without an approved ledger row (tier A, B, or C with permission): {bad}")
+    manifests = shards if shards is None or isinstance(shards, dict) else shard_manifests(shards)
+    if manifests is None:
+        with_list = sorted(d for d in rows_per_dataset if reg[d].get("training_exclude"))
+        if with_list:
+            raise SystemExit(f"datasets with an evaluation-overlap exclusion list (registry training_exclude): "
+                             f"{with_list}; give the shard build the training data was assembled from (shards, "
+                             "package.submission --shards), so that the card states whether the build applied each "
+                             "list")
+    else:
+        absent = sorted(d for d in rows_per_dataset if not (manifests.get(d) or {}).get("samples"))
+        if absent:
+            raise SystemExit(f"datasets of the training data without a manifest with samples in the shard build "
+                             f"{shards if not isinstance(shards, dict) else '(manifests given)'}: {absent}")
     datasets = []
     for d in sorted(rows_per_dataset):
         i, l, e = inv[d], led[d], reg[d]
         sd = split_disclosure(e)
+        listed = bool(e.get("training_exclude"))
+        applied = manifests is None or exclusion_applied(e, manifests[d])
         row = {"dataset_id": d, "name": i.get("name") or l.get("name") or d, "licence_url": l.get("license_url", ""),
                "family": licence_family(l.get("license_url", ""), l.get("license_terms", "")),
                "tier": l["tier"], "source": i.get("source_url") or l.get("source_url", ""),
-               "split": split_phrase(e), "source_split": source_split(e),
+               "split": split_phrase(e, applied=applied), "source_split": source_split(e),
                "outside": bool(sd.get("outside_official")), "inseparable": bool(sd.get("inseparable_eval")),
-               "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": bool(e.get("training_exclude")),
+               "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": listed and applied,
+               "not_applied": listed and not applied,
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
                "permission_noncommercial": bool(re.search(r"non-commercial", l.get("permission") or "", re.I)),
                "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d]}
@@ -357,6 +415,7 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
             "n_holdout": sum(r["holdout"] for r in datasets),
             "no_holdout": [r["dataset_id"] for r in datasets if not r["holdout"]],
             "n_excluded": sum(r["excluded"] for r in datasets),
+            "not_applied": [r["dataset_id"] for r in datasets if r["not_applied"]],
             "tier_c": [r["dataset_id"] for r in tier_c],
             "tier_c_noncommercial": bool(tier_c) and all(r["permission_noncommercial"] for r in tier_c),
             "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")],
@@ -375,8 +434,10 @@ def _default_share() -> str:
 
 DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets and against official "
               "validation or test images of several training datasets, and a match removed its whole unit")
-EXCLUSION_TEXT = ("units that overlap, or probably overlap, official validation or test material of this or another "
-                  "dataset were removed before training")
+OVERLAP_UNITS = "units that overlap, or probably overlap, official validation or test material"
+EXCLUSION_TEXT = f"{OVERLAP_UNITS} of this or another dataset were removed before training"
+NOT_APPLIED_HELP = (f"the dataset's list of {OVERLAP_UNITS} of this or another dataset was made after this model's "
+                    "training data was built, so it was not applied to that data")
 SPLIT_HELP = {
     "official": "the source defines a training split, and only that split (or part of it) was trained on",
     "none": "the source defines no split",
@@ -388,18 +449,30 @@ SPLIT_HELP = {
 OUTSIDE_HELP = (f"'+ <n> <unit> {OUTSIDE}' (or '<n> <unit> {OUTSIDE}' alone): labelled images that the source's "
                 "published split does not list; they were trained on as data without an official split")
 INSEPARABLE_HELP = ("a parenthesis after the split names evaluation material that the release includes without marking "
-                    "it (for example a challenge's validation images); it could not be left out and was trained on")
+                    "it (for example a paper's validation scans inside the released training folder); it could not be "
+                    "left out and was trained on")
 
 
 def never_trained_sentence(disc: dict, where: str) -> str:
-    """The sentence on official validation and test splits. Releases that include evaluation material without marking
-    it (split.disclosure.inseparable_eval) are the stated exception, named in the split column of `where`."""
+    """The sentence on official validation and test splits, with its stated exceptions, each named in the split column
+    of `where`: releases that include evaluation material without marking it (split.disclosure.inseparable_eval), and
+    datasets whose evaluation-overlap exclusion list was added after the training data was built (NOT_APPLIED)."""
     k = len(disc.get("inseparable") or [])
-    if not k:
+    u = len(disc.get("not_applied") or [])
+    if not k and not u:
         return "Official validation and test splits were never trained on."
-    return (f"Official validation and test splits were never trained on, except evaluation material that the "
-            f"release{'' if k == 1 else 's'} of {_n(k)} include{'s' if k == 1 else ''} without marking it (named in the "
-            f"split column of {where}).")
+    inseparable = (f"evaluation material that the release{'' if k == 1 else 's'} of {_n(k)} "
+                   f"include{'s' if k == 1 else ''} without marking it")
+    late = (f"in {_n(u)}, the {OVERLAP_UNITS}, whose exclusion list{' was' if u == 1 else 's were'} added after this "
+            "model's training data was built")
+    if k and u:
+        tail = f" {inseparable} and, {late}"
+    elif k:
+        tail = f" {inseparable}"
+    else:
+        tail = f", {late}"
+    return (f"Official validation and test splits were never trained on, except{tail} (named in the split column of "
+            f"{where}).")
 
 
 def render_dataset_list(disc: dict, title: str) -> str:
@@ -423,6 +496,8 @@ def render_dataset_list(disc: dict, title: str) -> str:
                  f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
     if disc.get("n_excluded"):
         lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
+    if disc.get("not_applied"):
+        lines.append(f"- '{NOT_APPLIED}': {NOT_APPLIED_HELP}.")
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
               "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
     for r in disc["datasets"]:
@@ -559,9 +634,12 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
               f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels of {disc['n_datasets']} public "
               "biomedical image datasets.",
               _splits_line(disc), holdout]
-    excl = (f"- Exclusions: for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}; for every dataset, "
-            if disc["n_excluded"] else "- Exclusions: for every dataset, ")
-    lines += [excl + f"{DEDUP_TEXT}.",
+    excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}"] if disc["n_excluded"] else []
+    u = len(disc.get("not_applied") or [])
+    if u:
+        excl.append(f"for {_n(u)}, the list of {OVERLAP_UNITS} was made after this model's training data was built, so "
+                    f"it was not applied (named in {DATA_LIST_NAME})")
+    lines += ["- Exclusions: " + "; ".join(excl + [f"for every dataset, {DEDUP_TEXT}"]) + ".",
               f"- Licence summary by tier: {tiers}. By licence: {fams}."]
     if disc["tier_c"]:
         n_c = len(disc["tier_c"])
