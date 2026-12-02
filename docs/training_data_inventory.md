@@ -10,19 +10,21 @@ Do not edit by hand.
 - **Scope we keep.**
   - Where a source defines an official training split, we train on it. Official validation splits serve evaluation
     only, and official test splits are never used: adapters skip them before reading any file, and they are not
-    downloaded where the source distributes them separately. Some sources ship unlabelled test images inside the same
-    archive as the training data (the Medical Segmentation Decathlon tasks, AMOS22, FLARE22); those archives were
-    downloaded and extracted whole, and their test images were never opened.
+    downloaded where the source distributes them separately. The exception is evaluation material that a release
+    includes without marking it (for example a paper's validation scans inside the released training folder): it
+    cannot be left out, so it is in the training data, and the split column names it in parentheses. Some sources ship
+    unlabelled test images inside the same archive as the training data (the Medical Segmentation Decathlon tasks,
+    AMOS22, FLARE22); those archives were downloaded and extracted whole, and their test images were never opened.
   - MMBU benchmark examples are never trained on.
   - Datasets without an official split contribute their released labelled data minus our group-hash holdout.
   - Rulings of 2026-12-01, stated per dataset in the split column: labelled images that a source's published split
     does not list are trained on as data without an official split, with their count ('+ <n> <unit> in no official
     split'); where a source's only official partition is a set of cross-validation folds, every fold is trained on;
-    evaluation material that a release includes without marking it is named in parentheses; a paper's unpublished
-    split is stated as unpublished.
+    evaluation material that a release includes without marking it is trained on and named in parentheses; a paper's
+    unpublished split is stated as unpublished.
   - Official validation or test cases of one dataset that another training dataset also holds are excluded from it by
-    case id ('evaluation-overlap exclusion list applied'; a list added after a shard build is stated as not applied to
-    that build's samples).
+    case id ('evaluation-overlap exclusion list applied'). A list added after this training data was built is stated
+    as not applied in the split column: its cases were not removed from this training data.
 
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): arcade_test, biomedica_eval, chestx_det_test, chile_ear_test, fpdb_test, gmai_test, gmai_val, idrid_test, microvqa, mmbu_dev, msd01_test, nih_cxr14_test, ram_test, ubench.
@@ -208,7 +210,7 @@ Do not edit by hand.
 | idrid_dr_grading | 2018 (IEEE DataPort doi:10.21227/H25W98; DataPort page last  | CC BY 4.0 (A) | possible_source | official training split; holdout by image | 448 | 379 (130) | 244 |
 | idrid_segmentation | 2018 (IEEE DataPort doi:10.21227/H25W98; DataPort page last  | CC BY 4.0 (A) | possible_source | official training split; holdout by image | 14 | 51 (2) | 49 |
 | imagechd_structures | Kaggle dataset xiaoweixumedicalai/imagechd, version 1 ('Init | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | no official split; the paper's split is unpublished; holdout by case | 3364 | 1612 (1612) | 0 |
-| imagetaad | Kaggle dataset 7176880 'xiaoweixumedicalai/imagetaad', versi | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split (it includes the paper's 20 validation scans; the paper's split is unpublished); holdout by case | 14876 | 3471 (3471) | 0 |
+| imagetaad | Kaggle dataset 7176880 'xiaoweixumedicalai/imagetaad', versi | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split (it includes the paper's 20 validation scans; the paper's train/validation division is unpublished); holdout by case | 14876 | 3471 (3471) | 0 |
 | imagetbad | Kaggle dataset xiaoweixumedicalai/imagetbad, version 10 (ver | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | no official split; the paper's split is unpublished; holdout by case | 1690 | 1085 (1085) | 0 |
 | insegcat_1 | v2.0 (October 2020; 843 images, 11 classes) | CC BY-NC 4.0 (plus research-only disclai (B) | nc_hidden_only | no official split; holdout by video | 5799 | 774 (774) | 0 |
 | insegcat_2_cadis | 2020 (4,738 images, 15 instrument classes) | CC BY-NC 4.0 (ITEC release, plus researc (B) | nc_hidden_only | official training split; holdout by video | 8190 | 3086 (3086) | 0 |
@@ -363,7 +365,7 @@ Do not edit by hand.
 | rhuh_gbm_tumor_subregion | TCIA Version 1 (updated 2023/06/09); DOI 10.7937/4545-c905;  | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by patient | 2070 | 5590 (3438) | 15 |
 | ribfrac_fracture | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by patient | 710 | 10291 (10125) | 4 |
 | ribfrac_fracture_type | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by patient | 3795 | 9445 (9241) | 4 |
-| riva_pap_smear_cells | 1.0: Zenodo record 17288879 (concept doi:10.5281/zenodo.1728 | CC BY-NC 4.0, applied as the stricter of (B) | nc_hidden_only | no official split (the release includes the ISBI 2026 challenge's 131 validation patches, not separable without the Kaggle list); holdout by slide | 4074 | 3875 (3875) | 0 |
+| riva_pap_smear_cells | 1.0: Zenodo record 17288879 (concept doi:10.5281/zenodo.1728 | CC BY-NC 4.0, applied as the stricter of (B) | nc_hidden_only | no official split (the release includes the 131 patches that participants report the ISBI 2026 challenge's Kaggle copy uses for validation, which cannot be separated without that list); holdout by slide | 4074 | 3875 (3875) | 0 |
 | rsna_bone_age_2017 | RSNA Pediatric Bone Age Challenge (2017) public release: 'Bo | RSNA Pediatric Bone Age Challenge Terms  (B) | nc_hidden_only | official training split; holdout by image | 3050 | 11591 (11585) | 6 |
 | rus_chn_grade_dip | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | no official split; no holdout | 2774 | 1226 (1201) | 23 |
 | rus_chn_grade_dipfirst | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | no official split; no holdout | 1722 | 606 (560) | 44 |
@@ -397,17 +399,17 @@ Do not edit by hand.
 | topcow_mra_vessels | Zenodo record 15692630 (DOI 10.5281/zenodo.15692630, concept | opendata.swiss terms of use 'Open use. M (B) | nc_hidden_only | official training split; holdout by patient | 6339 | 1428 (1368) | 5 |
 | totalsegmentator_ct | 3.0.0 (Zenodo 2026-09-10; concept DOI 10.5281/zenodo.6802613 | CC BY 4.0 (A) | possible_source | official training split; holdout by case | 31747 | 25352 (21392) | 231 |
 | totalsegmentator_mri | 3.0.0 (Zenodo 2026-09-10; concept DOI 10.5281/zenodo.1136700 | Conflicting statements; registered under (B) | nc_hidden_only | official training split; holdout by case | 29288 | 11871 (11679) | 16 |
-| ucsf_pdgm_diagnosis | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 1380 | 10986 (9714) | 53 |
-| ucsf_pdgm_mgmt | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 172 | 9238 (8206) | 43 |
-| ucsf_pdgm_tumor_subregion | TCIA Version 5 (updated 2025/05/30) | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 2070 | 21964 (18464) | 73 |
-| ucsf_pdgm_who_grade | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 1035 | 10986 (9714) | 53 |
+| ucsf_pdgm_diagnosis | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 1380 | 10986 (9714) | 53 |
+| ucsf_pdgm_mgmt | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 172 | 9238 (8206) | 43 |
+| ucsf_pdgm_tumor_subregion | TCIA Version 5 (updated 2025/05/30) | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 2070 | 21964 (18464) | 73 |
+| ucsf_pdgm_who_grade | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 1035 | 10986 (9714) | 53 |
 | uls23_bone_lesion | Zenodo record 10035161 'The ULS23 Challenge Public Training  | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by patient | 460 | 1885 (1885) | 0 |
 | uls23_deeplesion3d_lesion | Zenodo record 10035161 'The ULS23 Challenge Public Training  | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by patient | 460 | 1273 (1273) | 0 |
 | uls23_pancreas_lesion | Zenodo record 10035161 'The ULS23 Challenge Public Training  | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by patient | 460 | 319 (319) | 0 |
 | umd_uterine_myoma | figshare 10.6084/m9.figshare.23541312.v3 (published 2024-01- | CC BY 4.0 (Creative Commons Attribution  (A) | none | no official split; holdout by patient | 2821 | 1999 (1999) | 0 |
-| upenn_gbm_idh1 | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 690 | 3760 (3600) | 20 |
-| upenn_gbm_mgmt | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 172 | 1944 (1912) | 4 |
-| upenn_gbm_tumor_subregion | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this shard build (not applied to its samples) | 2070 | 6216 (5064) | 24 |
+| upenn_gbm_idh1 | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 690 | 3760 (3600) | 20 |
+| upenn_gbm_mgmt | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 172 | 1944 (1912) | 4 |
+| upenn_gbm_tumor_subregion | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list added after this training data was built (not applied) | 2070 | 6216 (5064) | 24 |
 | uti_urine_microscopy | Rodare record 2563 (doi:10.14278/rodare.2563; metadata versi | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by image | 2842 | 325 (317) | 3 |
 | verse_fracture_grade | VerSe-complete subject-based release (see verse_vertebrae.ve | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official training split; holdout by subject | 1040 | 1220 (1220) | 0 |
 | verse_vertebrae | VerSe-complete subject-based release at https://s3.bonescree | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official training split; holdout by subject | 4900 | 498 (498) | 0 |

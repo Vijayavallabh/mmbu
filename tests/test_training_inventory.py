@@ -56,6 +56,18 @@ def test_inventory_rows_and_files(tmp_path, monkeypatch):
     assert "1 datasets, 12 training samples" in md and (tmp_path / "inv.csv").exists()
     assert "| toy | v1 | CC BY 4.0 (A) | possible_source | official training split; holdout by patient | 12 |" in md
     assert "official train |" not in md and "Rulings of 2026-12-01, stated per dataset in the split column" in md
+    # the exceptions to 'official validation splits serve evaluation only', stated as the model card's never-trained
+    # sentence states them (split-ruling verifier, 2026-12-02)
+    flat = " ".join(md.split())
+    assert ("Official validation splits serve evaluation only, and official test splits are never used: adapters skip "
+            "them before reading any file, and they are not downloaded where the source distributes them separately. "
+            "The exception is evaluation material that a release includes without marking it (for example a paper's "
+            "validation scans inside the released training folder): it cannot be left out, so it is in the training "
+            "data, and the split column names it in parentheses.") in flat
+    assert "evaluation material that a release includes without marking it is trained on and named in parentheses" \
+        in flat
+    assert ("A list added after this training data was built is stated as not applied in the split column: its cases "
+            "were not removed from this training data.") in flat
 
 
 def test_split_column_is_the_model_card_phrase_for_this_build(tmp_path, monkeypatch):
@@ -93,8 +105,10 @@ def test_build_refuses_unknown_datasets_and_other_training_splits(tmp_path, monk
 def test_committed_inventory_states_the_split_rulings():
     """docs/training_data_inventory.csv (regenerated 2026-12-02 from the v9 shard manifests) says what the rulings of
     2026-12-01 require for the datasets in it: exact counts of images outside a published split, cross-validation folds
-    all trained, RIVA's challenge validation patches, ImageTAAD's unpublished split and insegcat_1's missing split; the
-    BraTS 2021 validation-cohort exclusion is stated as applied or, for shards built before it, as not applied."""
+    all trained, RIVA's patches that participants report as the challenge's validation set (the wording of
+    docs/compliance.md section 4), ImageTAAD's unpublished train/validation division (its test scans are published) and
+    insegcat_1's missing split; the BraTS 2021 validation-cohort exclusion is stated as applied or, for shards built
+    before it, as not applied."""
     with open(REPO / "docs" / "training_data_inventory.csv", newline="") as f:
         split = {r["dataset_id"]: r["split_used_for_training"] for r in csv.DictReader(f)}
     expect = {
@@ -102,11 +116,12 @@ def test_committed_inventory_states_the_split_rulings():
         "gastrovision": "official training split + 70 images in no official split; holdout by image",
         "kvasir_capsule": "official cross-validation folds, all used for training (no held-out test split) + 76 frames "
                           "in no official split; holdout by video",
-        "riva_pap_smear_cells": "no official split (the release includes the ISBI 2026 challenge's 131 validation "
-                                "patches, not separable without the Kaggle list); holdout by slide",
+        "riva_pap_smear_cells": "no official split (the release includes the 131 patches that participants report the "
+                                "ISBI 2026 challenge's Kaggle copy uses for validation, which cannot be separated "
+                                "without that list); holdout by slide",
         "insegcat_1": "no official split; holdout by video",
-        "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's split is "
-                     "unpublished); holdout by case",
+        "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's "
+                     "train/validation division is unpublished); holdout by case",
         "bus_bra_birads": "official cross-validation folds, all used for training (no held-out test split); holdout by "
                           "patient",
         "picai_case_cspca": "official cross-validation folds, all used for training (the official test sets are never "
