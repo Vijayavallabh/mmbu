@@ -1934,3 +1934,20 @@
   YAML) before anything was committed. Drop-folder test accepts raw-released groups.
   Running: mmbu-runs-1201c (Lizard check on GMAI-MMBench VAL+TEST; sars_cov2_ct_test build + rebuild; EndoVis 2017
   cleanup), mmbu-intake-r5, mmbu-pkg-tools-rc1b, fundus_cls (APTOS), KD replicate X5.
+- 2026-12-01 23:50 USER RULINGS on the official-split audit (workflow mmbu-official-split-audit; no hard violation: all
+  761,471 v9 rows trace to official-train records; official 'val' records are dropped by build_shards):
+  (1) images that a dataset's published split does not cover (fracatlas 3,305 non-fractured, gastrovision 70,
+  kvasir_capsule 76, ut_endomri_pelvic_organs 430) are KEPT as 'no official split' material, disclosed with exact counts,
+  and the organizers are asked; (2) CV-only releases (all folds trained) are KEPT and the organizers asked to confirm;
+  (3) BraTS 2021 validation-cohort cases inside ucsf_pdgm x4 / upenn_gbm x3 (554 v9 rows) are EXCLUDED by case id
+  (training_exclude, as for RAM and CTPelvic1K); (4) riva_pap_smear_cells is KEPT with disclosure that its release
+  includes the ISBI 2026 challenge's 131 validation patches. Registry work in workflow mmbu-1202-rulings-docs; the
+  docs/compliance.md paragraph is drafted for the user's verbatim approval (not written by agents).
+- 2026-12-02 00:20 USER APPROVAL (AskUserQuestion, verbatim choice 'Approve the rebuild'): re-run the reference-hash
+  builder on GMAI-MMBench VAL and TEST under compliance section 1's exception (fetch, hash, delete, hashes only) with the
+  raised Pillow limit, because the live gmai_val.npz / gmai_test.npz each lack one image the limit refused; previous files
+  kept until the v9.1 coverage round has run.
+- 2026-12-02 USER DECISIONS (evening of 12-01): 5a vLLM do_not_track created; old session scratchpad and the rejected
+  CholecInstanceSeg download deleted by the user; ACOUSLIC-AI skipped; model card tier-C wording 'written permission from
+  the data owner (on file)' (package/model_card.py); Duke breast 3D held (authors asked for split lists). Lizard stamp
+  batch docs/ledger_decisions/2026-12-01d.json awaits the user.
