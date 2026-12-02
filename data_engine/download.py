@@ -301,8 +301,19 @@ def _skip_reason(ref: dict) -> str | None:
     return None
 
 
+def _append_log_line(dest: Path, line: dict) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    with open(dest / "download_log.jsonl", "a") as f:
+        f.write(json.dumps(line) + "\n")
+
+
 def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, dry_run: bool = False,
                      keep_archives: bool = False, force_released: bool = False) -> dict:
+    """Fetch every download ref of an entry into raw/<group>/ and log the run in raw/<group>/download_log.jsonl. For an
+    approved entry a 'start' line (time, pid, refs) is appended before the first ref is fetched and an 'end' line (the
+    returned log, with 'error' when an exception ends the run) when the run ends, so a run that fails or is killed is
+    logged too: a killed run leaves its start line as the last line (compact.release_raw refuses after it). A refused
+    run of an entry that is not approved writes nothing (no raw folder is created)."""
     from data_engine.adapters.core import RAW_RELEASED
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
@@ -314,18 +325,32 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
         log["skipped"].append("raw released after compaction (data_engine/compact.py); use --force-released to refetch")
         return log
     refs = sorted(entry["source"].get("download", []), key=lambda r: float(r.get("size_gb") or 0))   # metadata first
-    for i, ref in enumerate(refs):
-        try:
-            _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
-        except BudgetError as e:                         # does not fit now: keep going with the other refs
-            log["deferred"].append(f"{ref.get('ref')}: {e}")
-        except ExtractStop as e:                         # a member list that matches nothing: stop, keep the archive
-            log["deferred"] += [f"{r.get('ref')}: not attempted ({e})" for r in refs[i + 1:]]
-            break
+    started = False
     if not dry_run:
-        dest.mkdir(parents=True, exist_ok=True)
-        with open(dest / "download_log.jsonl", "a") as f:
-            f.write(json.dumps(log) + "\n")
+        try:
+            assert_dataset_approved(ds_id, ledger, entries)
+        except ComplianceError:
+            pass                                         # every fetching ref refuses below; nothing is logged up front
+        else:
+            _append_log_line(dest, {"dataset_id": ds_id, "group": dest.name, "event": "start",
+                                    "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(),
+                                    "refs": [f"{r.get('method')}:{r.get('ref')}" for r in refs]})
+            started = True
+    try:
+        for i, ref in enumerate(refs):
+            try:
+                _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
+            except BudgetError as e:                     # does not fit now: keep going with the other refs
+                log["deferred"].append(f"{ref.get('ref')}: {e}")
+            except ExtractStop as e:                     # a member list that matches nothing: stop, keep the archive
+                log["deferred"] += [f"{r.get('ref')}: not attempted ({e})" for r in refs[i + 1:]]
+                break
+    except BaseException as e:                           # FetchError, ComplianceError, KeyboardInterrupt, ...
+        log["error"] = f"{type(e).__name__}: {str(e)[:1000]}"
+        raise
+    finally:
+        if not dry_run and (started or "error" not in log):
+            _append_log_line(dest, {**log, "event": "end", "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
     return log
 
 
@@ -467,11 +492,17 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["files"].append(rec)
             return
         if method == "kaggle":                         # needs the team's API token; competitions need rules acceptance
-            from data_engine.fetchers import kaggle_token
-            if target.startswith("competitions/") or not kaggle_token():
+            from data_engine.fetchers import kaggle_token, load_config
+            competition = target.startswith("competitions/")
+            kcfg = (load_config().get(dest.name) or {}).get("kaggle") or {}
+            # a competition is fetched only file by file through fetch_config <group>.kaggle.competition_files, after a
+            # human accepted its rules with the team account (fetchers.kaggle_competition_fetch); never as one archive
+            if not kaggle_token() or (competition and not kcfg.get("competition_files")):
                 log["human_actions"].append(f"kaggle: {target} (competition rules or API token needed)")
                 return
-            assert_download_allowed(ds_id, f"https://www.kaggle.com/datasets/{target}", ledger, entries)
+            page = (f"https://www.kaggle.com/competitions/{target.split('/', 1)[1]}" if competition
+                    else f"https://www.kaggle.com/datasets/{target}")
+            assert_download_allowed(ds_id, page, ledger, entries)
         if method == "aspera":                         # only TCIA's Faspex public links, and only with aspera-cli installed
             from data_engine.fetchers import ASCLI, SERVICE_HOSTS
             if urlparse(target).netloc.lower() not in SERVICE_HOSTS["aspera"] or not Path(ASCLI).exists():
@@ -485,7 +516,8 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             from data_engine.fetchers import run_fetcher
             size_gb = float(ref.get("size_gb") or entry.get("size_gb") or 1.0)
             budget = lambda gb: check_budget(gb, raw_root)                       # noqa: E731
-            if method not in ("tcia", "tcia_manifest"):  # TCIA checks the bytes still missing, so resumes fit
+            # TCIA and Kaggle competition files check only the bytes still missing (after listing), so resumes fit
+            if method not in ("tcia", "tcia_manifest") and not (method == "kaggle" and target.startswith("competitions/")):
                 budget(size_gb)
             log["files"].append(run_fetcher(method, target, dest.name, dest / "_fetch" / method, size_gb, budget))
             return

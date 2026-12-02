@@ -366,6 +366,8 @@ def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run
     last = json.loads(log.read_text().strip().splitlines()[-1]) if log.exists() and log.read_text().strip() else {}
     if last.get("deferred") or last.get("human_actions") or last.get("error"):
         refuse.append("last download has deferred refs, human actions or an error")
+    if last.get("event") == "start":            # data_engine.download: a run still going, or one that was killed
+        refuse.append("last download run has no end line (still running, or killed)")
     if not refuse:
         for eid in approved:
             state = cache_state(entries[eid], rd)

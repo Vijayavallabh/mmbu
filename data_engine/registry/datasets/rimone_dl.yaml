@@ -1,0 +1,173 @@
+# RIM-ONE DL (Fumero Batista et al., 'RIM-ONE DL: A Unified Retinal Image Database for Assessing Glaucoma Using Deep
+# Learning', Image Analysis & Stereology 39(3):161-167, 2020; University of La Laguna with Hospital Universitario de Canarias
+# (HUC), Hospital Universitario Miguel Servet (HUMS) and Hospital Clinico Universitario San Carlos (HCSC)): 485 colour
+# retinographies cropped square around the optic nerve head, 313 normal and 172 glaucoma, re-labelled by two experts (a third
+# decided disagreements), with expert optic disc and cup segmentations. This entry is the glaucoma/normal label space.
+# Registered 2026-11-30 after the user's "approve all" (2026-11-30) for the candidate list of 06:20, which named RIM-ONE DL as
+# 'research and educational purposes only' and asked for the user's decision on that limit. From primary sources only: the
+# GitHub repository miag-ull/rim-one-dl at commit 5f56b8c9957656282c2d00d40fc420a850bd1fe4 (2020-11-29, the latest; README.md
+# and LICENSE.txt read raw at that commit, re-read 2026-12-01; repository API: licence 'Other', no release; the tree holds
+# only .gitignore, LICENSE.txt, README.md, dcseg_to_binary_mask.py, generate_dir_binary_masks.py and requirements.txt), the
+# article page and PDF (https://www.ias-iss.org/ojs/IAS/article/view/2346 and .../download/2346/1128, doi:10.5566/ias.2346,
+# re-read 2026-12-01), header-only requests to the README's bit.ly links (301 to Google Drive files) and the Drive file
+# pages (file names). No image, mask or archive byte was downloaded.
+#
+# Registration final 2026-12-01; the ledger row is PENDING, for the user's rejection (license.needs_human): asked about
+# the README sentence quoted there, the user decided on 2026-12-02 'only include it if it is important, else drop it', and
+# the coordinator assessed it as not important enough. Nothing is requested unless the row is approved: data_engine.download
+# and fetch_lists/rimone_dl_members.py both check the ledger first.
+id: rimone_dl
+name: "RIM-ONE DL (University of La Laguna; HUC, HUMS, HCSC hospitals) - glaucoma or normal, optic-nerve-head crops of colour retinographies, images in the training sets of both official partitions"
+version: "GitHub miag-ull/rim-one-dl master at 5f56b8c9957656282c2d00d40fc420a850bd1fe4 (2020-11-29, 'Update RIM-ONE DL
+  reference'); images: RIM-ONE_DL_images.zip (Google Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4, the README's
+  https://bit.ly/rim-one-dl-images; size not readable without starting the download: the Drive host answers a header request
+  with its scan-warning page); reference segmentations: RIM-ONE_DL_reference_segmentations.zip (Drive file
+  1eb1V9V65TuwFNYmYsIzgdAgdWyD6o7bG, 1,608,386 bytes, last-modified 2020-11-29; not used by this entry)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/miag-ull/rim-one-dl
+  paper: https://doi.org/10.5566/ias.2346
+  download_group: rimone_dl
+  download:
+    - method: gdrive
+      ref: https://drive.google.com/file/d/1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4/view
+      filename: RIM-ONE_DL_images.zip
+      size_gb: 0.3
+      note: "The README's image link (https://bit.ly/rim-one-dl-images, 301 to this Drive file; Drive page title
+        'RIM-ONE_DL_images.zip - Google Drive'). README: 'This ZIP file contains the two variants of the dataset (partitioned
+        randomly and by hospital).' After the ledger row is approved, and only then: (1) `python -m
+        data_engine.fetch_lists.rimone_dl_members` reads the zip's end records and central directory by HTTP range requests
+        (names, sizes, CRC-32s; no member data) and writes fetch_lists/rimone_dl_members.json, one copy of every image that
+        is in the TRAINING set of BOTH partitions (split.official.train); (2) `data_engine.download rimone_dl` requests only
+        those members by HTTP range requests (fetch_config rimone_dl.gdrive.range_members -> fetchers.gdrive_zip_members),
+        so no byte of a test-set member, or of the second copy of a selected image, is transferred, and the zip is never
+        stored. size_gb is an upper estimate for the whole zip (485 PNG crops of 274-793 px, paper Table 1, stored twice);
+        the members fetched are about a quarter of it"
+license:
+  terms: "RIM-ONE DL licence, LICENSE.txt at commit 5f56b8c9 (the same sentences open the README's 'Using the database'):
+    'Data and software included in this database can only be used for research and educational purposes, free of charge
+    and without requesting permission to the authors. Copy, redistribution, and any unauthorized commercial use are
+    prohibited.' and 'If you use RIM-ONE DL in your work, please cite the following publication: FUMERO BATISTA, Francisco
+    José et al. RIM-ONE DL: A Unified Retinal Image Database for Assessing Glaucoma Using Deep Learning. Image Analysis &
+    Stereology, v. 39, n. 3, p. 161-167, nov. 2020.' The README (not LICENSE.txt) adds: 'In order to use this database and
+    have comparable results among different publications, please use the original partitions described below for training
+    and testing purposes. Moreover, use only the data included in RIM-ONE DL, do not add more images from different
+    databases to train your model or tune your algorithm.' (license.needs_human)"
+  url: https://github.com/miag-ull/rim-one-dl/blob/5f56b8c9957656282c2d00d40fc420a850bd1fe4/LICENSE.txt
+  evidence: "https://raw.githubusercontent.com/miag-ull/rim-one-dl/5f56b8c9957656282c2d00d40fc420a850bd1fe4/LICENSE.txt (read
+    2026-11-30 and 2026-12-01, 2,462 bytes): 'Copyright (c) 2020, Dpt. of Computers and Systems Engineering, University of
+    La Laguna / All rights reserved.' and 'Data and software included in this database can only be used for research and
+    educational purposes, free of charge and without requesting permission to the authors. Copy, redistribution, and any
+    unauthorized commercial use are prohibited.' followed by the citation request and an as-is warranty disclaimer.
+    https://raw.githubusercontent.com/miag-ull/rim-one-dl/5f56b8c9957656282c2d00d40fc420a850bd1fe4/README.md (read 2026-11-30
+    and 2026-12-01, 7,758 bytes), section 'Using the database': 'Data included in this database can only be used for research
+    and educational purposes, free of charge and without requesting permission to the authors. Copy, redistribution, and any
+    unauthorized commercial use are prohibited.' followed by 'In order to use this database and have comparable results among
+    different publications, please use the original partitions described below for training and testing purposes. Moreover,
+    **use only the data included in RIM-ONE DL**, do not add more images from different databases to train your model or tune
+    your algorithm.'; section 'Submit your own results to this page': 'Please note that to keep comparable results among
+    different methods, you should't use images from other databases to train your models or tune your algorithms.'
+    LICENSE.txt does not repeat the 'use only the data included in RIM-ONE DL' sentence. GitHub API (2026-11-30): licence
+    key 'other' (NOASSERTION). The article (CC BY-NC 4.0, which covers the paper, not the data) states the images 'were taken
+    in various Spanish hospitals' (HUC, HUMS, HCSC) by the authors' group: no third-party or web image source"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Fumero Batista FJ, Diaz-Aleman T, Sigut J, Alayon S, Arnay R, Angel-Pereira D. RIM-ONE DL: A Unified Retinal
+    Image Database for Assessing Glaucoma Using Deep Learning. Image Analysis & Stereology 39(3):161-167 (2020).
+    doi:10.5566/ias.2346; data https://github.com/miag-ull/rim-one-dl (Dpt. of Computers and Systems Engineering, University
+    of La Laguna)"
+  generator: null                    # expert diagnoses (two experts, a third for disagreements; paper Materials and Methods)
+  needs_human: "FOR THE USER'S REJECTION (registration final 2026-12-01; nothing downloaded). The row stays pending until the
+    user records the rejection (tools/stamp_ledger_rows.py --reject). Approved by the user on 2026-11-30: research and
+    educational use only, no copy or redistribution of the images (redistribution_ok false), non-commercial. Not part of the
+    candidate list that approval answered (found on the 2026-11-30 re-read): one sentence in the README's 'Using the
+    database' section, right after the licence sentence (LICENSE.txt does not contain it): 'In order to use this database
+    and have comparable results among different publications, please use the original partitions described below for
+    training and testing purposes. Moreover, use only the data included in RIM-ONE DL, do not add more images from
+    different databases to train your model or tune your algorithm.' (repeated in 'Submit your own results': 'to keep
+    comparable results among different methods, you should't use images from other databases'). Our use would train one
+    model on RIM-ONE DL together with about 360 other datasets and publish no RIM-ONE DL benchmark result. Asked on
+    2026-12-02 how to read that sentence (a request that keeps published benchmark results comparable, or a condition of
+    use), the user answered: 'only include it if it is important, else drop it'. The coordinator assessed it on 2026-12-02
+    as not important enough: it is a small set (485 images in the release, of which this entry would use only those in the
+    training sets of both partitions), and the README sentence asks users not to train it together with images from
+    other databases, which is what this use does. Hence the row goes to the user for rejection."
+  permission: null
+split:
+  official:
+    train: "Two official partitions, each with a training and a test set (README; paper Evaluation Framework): 'Partitioned
+      randomly' ('divided at random into training and testing images using a 70:30 ratio': 339 training / 146 test images,
+      the test count implied by the README's and paper's random-test-set accuracies and sensitivities: 52 glaucoma, 94
+      normal) and 'Partitioned by hospital' ('the images taken at the HUC were used for training (195 normal and 116
+      glaucoma), and the images taken at the two other hospitals were used for testing (118 normal and 56 glaucoma)'). This
+      entry uses ONLY the images that are in the training set of BOTH partitions, so no image of either official test set is
+      used. The two copies of an image are matched by file name and must agree on class, size and CRC-32
+      (fetch_lists/rimone_dl_members.py, which also checks the by-hospital counts against the paper and the version prefixes
+      against its Table 1). The exact count is read from the archive's names after the stamp; for a uniform random draw it is
+      about 217 (311 x 339 / 485)"
+    test: "the random partition's test set and the by-hospital partition's test set (HUMS + HCSC): never requested; their
+      members are read by name only (central directory) to exclude them, and their names are not stored"
+  use: [train]
+  group_key: image
+  notes: "The paper: 'The result is a single image per patient and eye.' The two eyes of one patient are not linked in the
+    release (no patient field), so the group is the image; the holdout policy of 2026-11-29 applies (holdout_frac 0 for this
+    small set, so nobody hunts holdout overlaps). Organizer scope (2026-10-19): official training split only; here the
+    stricter intersection of both partitions' training sets. Cross-entry: no other registry entry holds RIM-ONE images
+    (registry search 2026-12-01: no other glaucoma fundus or optic-disc entry)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder ('glaucoma' / 'normal' below each partition's training folder; the repository's
+      generate_dir_binary_masks.py names the folders 'RIM-ONE_DL_images/normal' and '.../glaucoma') of each image, recorded
+      per image in fetch_lists/rimone_dl_members.json; diagnoses re-assessed by two experts, a third deciding disagreements
+      (paper)"
+labels:
+  - native: "Glaucoma"
+    target: glaucoma
+    renderings: [glaucoma, glaucomatous optic nerve head]
+    synonyms: [glaucomatous eye]
+    provenance: "https://doi.org/10.5566/ias.2346 (paper: '313 retinographies from normal subjects and 172 retinographies from
+      patients with glaucoma'; the benchmark CNNs 'distinguish between the Normal and Glaucoma classes'); README
+      https://github.com/miag-ull/rim-one-dl ('Normal and Glaucoma classes')"
+  - native: "Normal"
+    target: normal
+    renderings: [normal, healthy optic nerve head]
+    synonyms: []
+    provenance: "https://doi.org/10.5566/ias.2346 (paper: '313 retinographies from normal subjects'; 'Normal and Glaucoma
+      classes'); README https://github.com/miag-ull/rim-one-dl"
+question:
+  options_name: "finding"
+  context: "A color fundus photograph of the human retina cropped square around the optic nerve head"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.5566/ias.2346 (paper: 'all the images were cropped squarely around the head of the optic
+    nerve using the same proportionality criterion'; Nidek AFC-210 non-mydriatic fundus camera with a Canon EOS 5D Mark II
+    body (v1, v2) and a Kowa WX 3D stereo fundus camera (v3); PNG); field values from data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/rimone_dl.py (module name = download_group)
+adapter_args:
+  status: "REGISTERED 2026-12-01 (final); not downloaded. Ledger row pending, for the user's rejection (license.needs_human,
+    decision of 2026-12-02); data_engine.download refuses it while the row is not approved. If the row were stamped instead:
+    python -m data_engine.fetch_lists.rimone_dl_members (central directory only), review its counts, then
+    data_engine.download rimone_dl, adapters.check --sheet rimone_dl and compact. Adapter, member selection and fetch route
+    tested on synthetic releases (tests/test_rimone_dl.py)"
+  root: "_fetch/gdrive"              # fetchers.gdrive_zip_members writes the listed members here at their archive paths
+  members_list: "fetch_lists/rimone_dl_members.json"   # = fetch_config rimone_dl.gdrive.include_from (built after the stamp)
+  label_values: {"glaucoma": "Glaucoma", "normal": "Normal"}   # class folder -> native
+  holdout_frac: 0                    # small set, no patient id (split.notes); holdout policy 2026-11-29
+size_gb: 0.3
+notes: "485 optic-nerve-head crops from three Spanish hospitals: the RIM-ONE v1 (2011), v2 (2014) and v3 (2015) images
+  without duplicates, test-retest pairs and same-patient repeats, re-labelled. File names start with r1, r2 or r3 for the
+  source version (paper: 'the file names are prefixed with r1, r2 or r3 according to the RIM-ONE version they were
+  extracted from'). The disc and cup segmentations (second Drive file, PNG and DCSeg TXT) would be a separate grounded_mask
+  entry and are not registered here. MMBU-source evidence: RIM-ONE DL is a GMAI-MMBench source (candidates.csv
+  in_public_lists; the GMAI-VL audit counted 339 RIM-ONE DL images, the size of the random partition's training set), whose
+  images MMBU reuses, so the reference-set dedup runs on every training image before use (docs/compliance.md section 4);
+  research-only licence (tier B), hence nc_hidden_only by the registry convention."

@@ -1,6 +1,7 @@
 """Tool-based fetchers for approved datasets that plain HTTP cannot reach (feat-014): OSF, public S3, Google
-Drive, TCIA (NBIA REST), TCIA Faspex public packages (IBM aspera-cli) and Kaggle datasets. Called by
-data_engine.download for refs with these methods.
+Drive, TCIA (NBIA REST), TCIA Faspex public packages (IBM aspera-cli), Kaggle datasets and the selected files of Kaggle
+competitions whose rules the team account accepted (kaggle_competition_fetch). Called by data_engine.download for refs
+with these methods.
 
 What to fetch from each source (e.g. HyperKvasir's labeled/segmented images but not its videos) lives in
 data_engine/fetch_config.yaml, kept apart from the registry download list so a scope change never touches the
@@ -1352,7 +1353,8 @@ def kaggle_token() -> str | None:
 def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | None = None, opener=None) -> list[Path]:
     """Download a Kaggle DATASET ('owner/slug' or 'owner/slug/<version>') as one archive and extract it to dest.
     The token goes only into an unredirected Authorization header, so it is never forwarded to the storage host Kaggle
-    redirects to. Competition data needs the rules accepted on kaggle.com (a human step) and is refused here."""
+    redirects to. Competition data is refused here: it needs the rules accepted on kaggle.com (a human step) and is
+    fetched file by file through kaggle_competition_fetch, never as one archive."""
     from data_engine.download import extract
     if ref.startswith("competitions/"):
         raise FetchError(f"{ref}: competition data needs rules acceptance on kaggle.com (human action)")
@@ -1401,6 +1403,333 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
     part.replace(marker)         # the record first, then the deletion it reports
     out.unlink()
     return [dest]
+
+
+# Competition files: listed by name, then requested ONE BY ONE (never the whole-competition archive, which holds the
+# test files). fetch_config <group>.kaggle.competition_files says which names may be requested.
+KAGGLE_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")
+KAGGLE_FILE_NAME = re.compile(r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*")
+TEST_NAME = re.compile(r"(?<![a-z])test")             # 'test.csv', 'test_images/...', 'Test'; not 'contest' or 'latest'
+
+
+def _kaggle_request(url: str, token: str) -> urllib.request.Request:
+    req = urllib.request.Request(url, headers={"User-Agent": "mmbu-data-engine"})
+    req.add_unredirected_header("Authorization", f"Bearer {token}")    # never forwarded on a redirect
+    return req
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class KagglePacer:
+    """Spaces the Kaggle API requests of all worker threads at least `interval` seconds apart. The API rate-limits per
+    account (HTTP 429 with Retry-After, e.g. 145 s after about 550 requests in 3 minutes, measured 2026-11-30): on a 429
+    every thread waits until Retry-After has passed (capped at 900 s; 60 s when absent) and the spacing doubles (up to
+    max_interval), so the request rate drops after each event. It does not keep the requests under the limit: the APTOS
+    2019 run that completed its download (2026-12-01 09:45 to 2026-12-02 03:02; 1 worker, 7 s doubling to max_interval
+    40 s, block_pause 900 s) still got 23 HTTP 429 responses and paused 900 s after each. The spacing doubles once per
+    rate-limit EVENT: the other 429s of requests that were already in flight when the pause began (up to one per worker)
+    only extend the pause, so six workers do not slow the rate 2**6-fold for one event (2026-11-30, APTOS 2019 with 6
+    workers: after one event the old per-429 doubling had taken 0.6 s to the 8 s cap, 11 files in 90 s). `events`
+    records each event (seconds since the pacer started, the wait, the new spacing) for the fetch record.
+    `block_pause` (fetch_config competition_files.block_pause, seconds) is the least pause after a rate-limit EVENT,
+    whatever Retry-After says: on 2026-12-01 the team account stayed blocked for more than 20 minutes while requests
+    kept coming every Retry-After (40 s), and was released after 11 quiet minutes, so retrying at Retry-After can
+    prolong a block. `max_interval` (fetch_config competition_files.max_interval) caps the doubling; it is never below
+    the starting spacing, so a rate-limit event can only slow the requests down (before 2026-12-01 a min_interval above
+    the fixed 8 s cap dropped to 8 s at the first event)."""
+
+    def __init__(self, interval: float = 0.5, max_interval: float = 8.0, pause=None, clock=None,
+                 block_pause: float = 0.0):
+        import threading
+        import time
+        self.interval = float(interval)
+        self.max_interval = max(float(max_interval), self.interval)
+        self.block_pause = float(block_pause or 0.0)
+        self.pause, self.clock = pause or time.sleep, clock or time.monotonic
+        self.lock, self.next_at, self.limited, self.paused_until = threading.Lock(), 0.0, 0, None
+        self.start, self.events = self.clock(), []
+
+    def wait(self) -> None:
+        with self.lock:
+            now = self.clock()
+            at = max(now, self.next_at)
+            self.next_at = at + self.interval
+        if at > now:
+            self.pause(at - now)
+
+    def rate_limited(self, retry_after: str | None) -> None:
+        try:
+            wait = min(900.0, max(1.0, float(retry_after)))
+        except (TypeError, ValueError):
+            wait = 60.0
+        with self.lock:
+            self.limited += 1
+            now = self.clock()
+            if self.paused_until is None or now >= self.paused_until:      # a new event, not an in-flight straggler
+                wait = max(wait, self.block_pause)
+                self.interval = min(self.max_interval, max(self.interval * 2, 0.25))
+                self.events.append({"t": round(now - self.start, 1), "wait": wait, "interval": self.interval})
+            self.paused_until = max(self.paused_until or now, now + wait)
+            self.next_at = max(self.next_at, self.paused_until)
+
+
+def _retry_after(e: BaseException) -> str | None:
+    """The Retry-After of a 429 (an HTTPError or a FetchError raised from one), else None."""
+    err = e if isinstance(e, urllib.error.HTTPError) else e.__cause__
+    if isinstance(err, urllib.error.HTTPError) and err.code == 429:
+        return err.headers.get("Retry-After") or "60"
+    return None
+
+
+def kaggle_competition_files(competition: str, token: str | None = None, opener=None, page_size: int = 200,
+                             max_pages: int = 1000, pacer: KagglePacer | None = None,
+                             max_rate_limited: int = 8) -> list[dict]:
+    """[{'name', 'bytes'}] of every file on a Kaggle competition's data page, from API v1
+    competitions/data/list/<slug> (names and sizes only, paged by nextPageToken; no file byte is transferred). The token
+    goes only to www.kaggle.com, in an unredirected header. The token's account must have accepted the competition rules
+    on kaggle.com (a human step); otherwise the API answers 403. A 429 waits as the pacer says and asks again."""
+    if not KAGGLE_SLUG.fullmatch(competition):
+        raise FetchError(f"bad Kaggle competition slug {competition!r}")
+    token = token or kaggle_token()
+    if not token:
+        raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
+    pacer = pacer or KagglePacer(0.0)
+    files, seen, page_token, limited = [], set(), None, 0
+    for _ in range(max_pages):
+        q = {"pageSize": page_size, **({"pageToken": page_token} if page_token else {})}
+        url = f"{KAGGLE_API}/competitions/data/list/{competition}?{urllib.parse.urlencode(q)}"
+        while True:
+            pacer.wait()
+            try:
+                with (opener or urllib.request.urlopen)(_kaggle_request(url, token), timeout=120) as r:
+                    body = json.loads(r.read().decode())
+                break
+            except urllib.error.HTTPError as e:
+                if _retry_after(e) is not None and limited < max_rate_limited:
+                    limited += 1
+                    pacer.rate_limited(_retry_after(e))
+                    continue
+                hint = " (accept the competition rules on kaggle.com with the token's account)" if e.code in (401, 403) else ""
+                raise FetchError(f"{competition}: file listing HTTP {e.code}{hint}") from e
+        batch = body.get("files") or []
+        for f in batch:
+            name = f.get("name") or f.get("nameNullable") or ""
+            if name in seen:
+                raise FetchError(f"{competition}: file {name!r} listed twice")
+            seen.add(name)
+            files.append({"name": name, "bytes": int(f.get("totalBytes") or 0)})
+        page_token = body.get("nextPageToken") or None
+        if not page_token or not batch:
+            return files
+    raise FetchError(f"{competition}: more than {max_pages} listing pages")
+
+
+def kaggle_competition_select(files: list[dict], cfg: dict) -> list[dict]:
+    """The files that fetch_config <group>.kaggle.competition_files allows: a name must match an `include` glob and no
+    `exclude` glob (fnmatchcase; '*' also matches '/'), and `expect` {glob: count} must describe the selection exactly
+    (every selected name matched by one expect glob, each glob's count equal), so a changed listing stops the fetch
+    before any file is requested. A selected name containing a 'test' word, an unsafe path or a zero size is refused."""
+    inc, exc, expect = cfg.get("include") or [], cfg.get("exclude") or [], cfg.get("expect") or {}
+    if not inc or not expect:
+        raise FetchError("competition_files needs include globs and expect counts")
+    sel = [f for f in files if any(fnmatch.fnmatchcase(f["name"], p) for p in inc)
+           and not any(fnmatch.fnmatchcase(f["name"], p) for p in exc)]
+    for f in sel:
+        name = f["name"]
+        if not KAGGLE_FILE_NAME.fullmatch(name) or ".." in name.split("/"):
+            raise FetchError(f"unsafe Kaggle file name {name!r}")
+        if any(TEST_NAME.search(part.lower()) for part in name.split("/")):
+            raise FetchError(f"selection holds a test-named file {name!r}: fix competition_files.exclude")
+        if f["bytes"] <= 0:
+            raise FetchError(f"{name}: listed with no size")
+    for f in sel:
+        if sum(fnmatch.fnmatchcase(f["name"], p) for p in expect) != 1:
+            raise FetchError(f"{f['name']}: selected but matched by {'no' if not any(fnmatch.fnmatchcase(f['name'], p) for p in expect) else 'several'} expect glob(s)")
+    for pat, n in expect.items():
+        got = sum(fnmatch.fnmatchcase(f["name"], pat) for f in sel)
+        if got != int(n):
+            raise FetchError(f"competition_files expects {n} file(s) matching {pat!r}, the listing selects {got}")
+    return sel
+
+
+def _kaggle_storage_url(competition: str, name: str, token: str, opener=None) -> str:
+    """The signed storage URL the API redirects one competition file download to; the redirect is NOT followed here, so
+    the token is sent to www.kaggle.com only. The file name is fully percent-encoded ('/' as %2F: the API answers 404
+    to a nested name with a literal slash, measured 2026-11-30)."""
+    api = f"{KAGGLE_API}/competitions/data/download/{competition}/{urllib.parse.quote(name, safe='')}"
+    try:
+        with (opener or urllib.request.build_opener(_NoRedirect).open)(_kaggle_request(api, token), timeout=120) as r:
+            raise FetchError(f"{competition}/{name}: expected a redirect to storage, got HTTP {r.status}")
+    except urllib.error.HTTPError as e:
+        if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
+            raise FetchError(f"{competition}/{name}: download HTTP {e.code}") from e
+        loc = e.headers["Location"]
+    u = urllib.parse.urlparse(loc)
+    if u.scheme != "https" or (u.hostname or "").lower() not in KAGGLE_STORAGE_HOSTS:
+        raise FetchError(f"{competition}/{name}: redirected to an unexpected host ({u.netloc})")
+    return loc
+
+
+def kaggle_competition_file(competition: str, name: str, size: int, out: Path, token: str, opener=None,
+                            storage_opener=None) -> dict:
+    """Download ONE competition file to out. The signed storage URL is fetched without the token and without following
+    any redirect. Kaggle serves some files as is and others wrapped in a one-member zip ('<file>.zip'), and the same
+    competition mixes both: of the APTOS 2019 PNGs fetched by 2026-12-01 with a record, about two thirds arrived
+    wrapped and one third as is (train.csv as is), so the response decides, not the name. A zip download of a file whose
+    name does not end in .zip must hold exactly one unencrypted member with the file's base name, which is unwrapped
+    (CRC-checked by zipfile). The written file must have the listed size; it appears under its name only once complete
+    (atomic rename). The record says whether the file came wrapped."""
+    import hashlib
+    import shutil
+    import zipfile
+    loc = _kaggle_storage_url(competition, name, token, opener)
+    part, unwrap = out.with_name(out.name + ".part"), out.with_name(out.name + ".unwrap")
+    req = urllib.request.Request(loc, headers={"User-Agent": "mmbu-data-engine"})
+    cap, got = 2 * size + (1 << 20), 0
+    with (storage_opener or urllib.request.build_opener(_NoRedirect).open)(req, timeout=300) as r, open(part, "wb") as f:
+        if r.status != 200:
+            raise FetchError(f"{competition}/{name}: storage answered HTTP {r.status}")
+        while chunk := r.read(1 << 20):
+            got += len(chunk)
+            if got > cap:
+                raise FetchError(f"{competition}/{name}: more than {cap} bytes for a {size}-byte file")
+            f.write(chunk)
+    wrapped = not name.lower().endswith(".zip") and zipfile.is_zipfile(part)
+    try:
+        if wrapped:
+            with zipfile.ZipFile(part) as z:
+                infos = [i for i in z.infolist() if not i.is_dir()]
+                if len(infos) != 1 or infos[0].filename.rsplit("/", 1)[-1] != name.rsplit("/", 1)[-1] \
+                        or infos[0].flag_bits & 1:
+                    raise FetchError(f"{competition}/{name}: not a one-member wrapper ({[i.filename for i in infos][:3]})")
+                if infos[0].file_size != size:
+                    raise FetchError(f"{competition}/{name}: wrapped member has {infos[0].file_size} bytes, listed {size}")
+                with z.open(infos[0]) as src, open(unwrap, "wb") as dst:
+                    shutil.copyfileobj(src, dst, 1 << 22)                # zipfile raises on a CRC mismatch at EOF
+            src_path = unwrap
+        else:
+            src_path = part
+        if src_path.stat().st_size != size:
+            raise FetchError(f"{competition}/{name}: {src_path.stat().st_size} bytes written, listed {size}")
+        h = hashlib.sha256()
+        with open(src_path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 22), b""):
+                h.update(chunk)
+        os.replace(src_path, out)
+    finally:
+        part.unlink(missing_ok=True)
+        unwrap.unlink(missing_ok=True)
+    return {"bytes": size, "sha256": h.hexdigest(), "wrapped": wrapped, "transferred": got}
+
+
+def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes: float = 20e9, token: str | None = None,
+                             opener=None, storage_opener=None, budget=None, attempts: int = 4, pause=None,
+                             max_rate_limited: int = 40, max_failures: int = 20) -> list[Path]:
+    """fetch_config <group>.kaggle.competition_files {include, exclude, expect, workers, min_interval, max_interval,
+    block_pause}: list the competition's files (kaggle_competition_files), select the allowed ones
+    (kaggle_competition_select; nothing is requested when the selection differs from `expect`), then download each
+    selected file on its own (kaggle_competition_file) into dest/<slug>/<name>, `workers` at a time (at most 6), the API
+    requests of all workers spaced by a KagglePacer (min_interval seconds, doubled per HTTP 429 event up to
+    max_interval, quiet for Retry-After or block_pause). The whole-competition archive and every unselected file (e.g.
+    the test images) are never requested. A file already on disk with its listed size is complete (files appear only by
+    atomic rename) and is not requested again. dest/<slug>/_files.json records each file's size, sha256, wrapping and
+    time; it is rewritten (atomically) after every file, so a killed run loses at most the record of a file whose
+    rename had just happened, and the next run records such a file from disk (sha256 of the file, marked
+    'backfilled'). After max_failures failed files the remaining ones are not attempted (rerun to resume).
+    dest/<slug>/_complete.json is written once every selected file is on disk."""
+    import hashlib
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    token = token or kaggle_token()
+    if not token:
+        raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
+    pacer = KagglePacer(float(cfg.get("min_interval", 0.5)), max_interval=float(cfg.get("max_interval") or 8.0),
+                        pause=pause, block_pause=float(cfg.get("block_pause") or 0.0))
+    listing = kaggle_competition_files(competition, token, opener, pacer=pacer)
+    sel = kaggle_competition_select(listing, cfg)
+    total = sum(f["bytes"] for f in sel)
+    if total > max_bytes:
+        raise FetchError(f"{competition}: the selected files hold {total / 1e9:.2f} GB, over the cap {max_bytes / 1e9:.1f} GB")
+    root = (dest / competition).resolve()
+    state_path = root / "_files.json"
+    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    paths = {}
+    for f in sel:
+        p = (root / f["name"]).resolve()
+        if not p.is_relative_to(root):
+            raise FetchError(f"{f['name']}: resolves outside {root}")
+        paths[f["name"]] = p
+    todo = [f for f in sel if not (paths[f["name"]].exists() and paths[f["name"]].stat().st_size == f["bytes"])]
+    pending = {f["name"] for f in todo}
+    recovered = [f for f in sel if f["name"] not in pending and f["name"] not in state]
+    if recovered:                                  # complete on disk, record lost by a run killed after the rename
+        for f in recovered:
+            h = hashlib.sha256()
+            with open(paths[f["name"]], "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 22), b""):
+                    h.update(chunk)
+            state[f["name"]] = {"bytes": f["bytes"], "sha256": h.hexdigest(),
+                                "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                "backfilled": "fetched by an earlier run that ended before writing this record; sha256 "
+                                              "of the file on disk when the next run started"}
+        _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
+    if budget is not None and todo:
+        budget(sum(f["bytes"] for f in todo) / 1e9)
+    lock, done, failed, skipped = threading.Lock(), [0], [], [0]
+
+    def one(f: dict) -> None:
+        out = paths[f["name"]]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tries = limited = 0
+        while True:
+            if len(failed) >= max_failures:
+                with lock:
+                    skipped[0] += 1
+                return
+            pacer.wait()
+            try:
+                rec = kaggle_competition_file(competition, f["name"], f["bytes"], out, token, opener, storage_opener)
+                break
+            except (urllib.error.URLError, OSError, FetchError) as e:
+                retry_after = _retry_after(e)
+                if retry_after is not None and limited < max_rate_limited:       # the API's rate limit: wait as told
+                    limited += 1
+                    pacer.rate_limited(retry_after)
+                    continue
+                transient = retry_after is None and (isinstance(e, (urllib.error.URLError, OSError)) or (
+                    isinstance(e.__cause__, urllib.error.HTTPError) and e.__cause__.code in (500, 502, 503, 504)))
+                tries += 1
+                if not transient or tries >= attempts:
+                    with lock:
+                        failed.append(f"{f['name']}: {type(e).__name__}: {str(e)[:120]}")
+                    return
+                (pause or time.sleep)(15 * tries)
+        with lock:                                 # every record reaches the disk with its file
+            state[f["name"]] = {**rec, "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            done[0] += 1
+            _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
+    workers = max(1, min(6, int(cfg.get("workers") or 4)))
+    with ThreadPoolExecutor(workers) as ex:
+        list(ex.map(one, todo))
+    if failed:
+        raise FetchError(f"{competition}: {len(failed)} file(s) failed, e.g. {failed[:2]}; {skipped[0]} not attempted; "
+                         f"{done[0]} fetched and {len(recovered)} record(s) recovered this run; {pacer.limited} "
+                         f"rate-limit wait(s), events {pacer.events[:5]} (rerun to resume)")
+    names = sorted(f["name"] for f in sel)
+    _write_atomic(root / "_complete.json", json.dumps({
+        "competition": competition, "files": len(sel), "bytes": total,
+        "names_sha256": hashlib.sha256("\n".join(names).encode()).hexdigest(), "listed_files": len(listing),
+        "requested_this_run": len(todo), "records_recovered_this_run": len(recovered),
+        "rate_limit_waits_this_run": pacer.limited,
+        "rate_limit_events_this_run": pacer.events, "min_interval": float(cfg.get("min_interval", 0.5)),
+        "max_interval": pacer.max_interval, "block_pause": pacer.block_pause,
+        "include": cfg.get("include"), "exclude": cfg.get("exclude"), "expect": cfg.get("expect"),
+        "time": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1).encode())
+    return [paths[f["name"]] for f in sel]
 
 
 def _ascli(args: list[str], timeout: int = 3600) -> str:
@@ -1846,6 +2175,11 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
                          cap, tiff_levels=cfg.get("tiff_levels"), include_keys=cfg.get("include_keys"), key_glob=glob)
     elif method == "gdrive" and cfg.get("range_members"):      # listed zip members only (no whole-file download)
         files = gdrive_zip_members(ref, dest, cfg, budget)
+    elif method == "kaggle" and ref.startswith("competitions/"):   # selected competition files only, one by one
+        if not cfg.get("competition_files"):
+            raise FetchError(f"{ref}: competition files are fetched only through fetch_config {group}.kaggle.competition_files")
+        files = kaggle_competition_fetch(ref.split("/", 1)[1], dest, cfg["competition_files"], max_bytes=cap,
+                                         budget=budget)
     elif method == "kaggle" and cfg.get("split_zip"):          # listed members of a split zip only
         files = kaggle_split_zip_members(ref, dest, cfg, budget)
     elif method == "gdrive":
