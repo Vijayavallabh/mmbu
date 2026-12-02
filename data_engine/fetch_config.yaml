@@ -3308,3 +3308,52 @@ cataract1k:
               "*Cataract_1K_videos*", "*Cataract-1K_videos*", "*Segmentation_dataset/videos*", "*Segmentation*videos*",
               "*Lens_irregularity*", "*Pupil_reaction*", "*manifest.csv", "*synapse_metadata_manifest.tsv",
               "*SYNAPSE_METADATA_MANIFEST.tsv", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+# ---- Glaucoma round (registered 2026-12-02, worktree glaucoma-r6; every ledger row pending, nothing downloaded) -------
+chaksu:
+  extract:
+    # Chákṣu IMAGE (registry chaksu_glaucoma): figshare 20123135 Train.zip (8,629,271,653 bytes, md5 116970c4...), the
+    # official TRAINING archive; Test.zip (the official test set) is not a ref and is never fetched. Central directory read
+    # 2026-12-02 (range requests, no member data): 49,241 entries, 172.7 GB uncompressed, almost all of it the experts'
+    # annotation images (folders 2.0 to 5.0, large TIFFs). range_members: only the include_from members
+    # (fetch_lists/chaksu_members.py, built after the ledger stamp through the ledger gate: the 1,009 photographs of
+    # Train/1.0_Original_Fundus_Images/{Bosch,Forus,Remidio}/ and the decision tables Train/6.0_Glaucoma_Decision/Majority/
+    # <device>.csv and Glaucoma_Decision_Comparison_<device>_majority.csv; about 1.2 GB compressed) are requested by HTTP
+    # range requests through figshare's signed storage redirect (fetchers.figshare_file_source), so the archive is never
+    # stored and no annotation image is transferred. Until the list exists the ref is deferred (download: include_from not
+    # built yet). exclude repeats, as a second guard on the whole-file route, the folders no registered entry uses, any
+    # Test folder and the macOS / R files the archive carries.
+    include_from: "fetch_lists/chaksu_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["Test", "*/Test/*", "Train/2.0_Doctors_Annotations", "Train/3.0_Doctors_Annotations_Binary_OD_OC",
+              "Train/4.0_OD_CO_Fusion_Images", "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE", "__MACOSX",
+              "*/.DS_Store", ".DS_Store", "*.Rhistory", "*/._*"]
+hygd:
+  extract:
+    # HYGD (registry hygd_gon): PhysioNet hillel-yaffe-glaucoma-dataset 1.1.0, the project zip (124,214,721 bytes) from the
+    # project page's get-zip link (302 to physionet-open.s3.amazonaws.com). Central directory read 2026-12-02 (range
+    # requests, no member data): 751 files under one top folder, Images/<patient>_<k>.jpg 747, Labels.csv, README.md,
+    # LICENSE.txt and SHA256SUMS.txt; no split, so no member is test material and the whole zip is extracted (the adapter
+    # then checks every file against SHA256SUMS.txt). Only OS metadata is never written.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+papila:
+  extract:
+    # PAPILA (registry papila_diagnosis): figshare 14798004 v2 PAPILA.zip (590,857,635 bytes, md5 7d73fc51...). Central
+    # directory read 2026-12-02 (range requests, no member data): 2,969 files under
+    # 'PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f/': FundusImages/ (488 photographs), ClinicalData/ (two
+    # workbooks), ExpertsSegmentations/Contours/ (contour text files, kept for a later optic disc / cup entry),
+    # ExpertsSegmentations/ImagesWithContours/ (copies of the photographs with both experts' contours burned in),
+    # HelpCode/kfold/ (the paper's fold indices, kept: the split disclosure cites them), HelpCode/Examples.ipynb,
+    # Examples.html and utils.py, README.md and .DS_Store files. No split folder: the release's only partition is the fold
+    # workbooks. Never written: the burned-in copies (never training images), the HelpCode programs (never run) and macOS
+    # files. The globs were checked against the real member names (tests/test_papila_adapter.py).
+    exclude: ["*/ExpertsSegmentations/ImagesWithContours", "*/HelpCode/*.ipynb", "*/HelpCode/*.html", "*/HelpCode/*.py",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+keh:
+  extract:
+    # KEH (registry keh_glaucoma): Harvard Dataverse doi:10.7910/DVN/1YRRAC processed_data.zip (123,981,705 bytes, md5
+    # 305f29a3...), fetched from the record's access URL (303 to the record's own S3 storage). Central directory read
+    # 2026-12-02 (range requests, no member data): data_description.txt and three class folders at the archive root,
+    # normal_control/ 788, early_glaucoma/ 289, advanced_glaucoma/ 467 (<n>.png); no split, so no member is test material
+    # and the whole zip is extracted into <raw>/keh/. Only OS metadata is never written.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]

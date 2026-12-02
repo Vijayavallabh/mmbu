@@ -1,0 +1,151 @@
+# KEH ('Machine learn for glaucoma', Kim's Eye Hospital, Seoul; Harvard Dataverse doi:10.7910/DVN/1YRRAC, CC0 1.0): 1,544
+# optic-nerve-head crops of colour fundus photographs labelled normal control, early glaucoma or advanced glaucoma, the data
+# of Ahn et al., PLoS ONE 13(11):e0207982 (2018). One label space: the clinical glaucoma stage.
+# Registered 2026-12-02 (glaucoma round, worktree glaucoma-r6; glaucoma was thin in the registry, only fives_diagnosis's
+# glaucoma class) from primary sources only: the Dataverse native API record of doi:10.7910/DVN/1YRRAC (licence, terms,
+# file id, size and md5; read 2026-12-02), the central directory of processed_data.zip and its member data_description.txt
+# (HTTP range requests on the record's own download, 2026-12-02; no image was read) and the paper (PMC6258525 and its
+# correction PMC6347158, through Paperclip).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: keh_glaucoma
+name: "KEH (Kim's Eye Hospital 'Machine learn for glaucoma') - optic nerve head crops of colour fundus photographs: normal control, early glaucoma or advanced glaucoma"
+version: "Harvard Dataverse doi:10.7910/DVN/1YRRAC, version 1.0 (released 2018-11-15, the only version): one file processed_data.zip
+  (datafile 3314942, doi:10.7910/DVN/1YRRAC/OGRSQO), 123,981,705 bytes, md5 305f29a31a7db2c9bd5536b9c077a09e (Dataverse
+  checksum)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.7910/DVN/1YRRAC
+  paper: https://doi.org/10.1371/journal.pone.0207982
+  download_group: keh
+  download:
+    - method: http
+      ref: "https://dataverse.harvard.edu/api/access/datafile/3314942"
+      filename: processed_data.zip
+      bytes: 123981705
+      md5: 305f29a31a7db2c9bd5536b9c077a09e
+      size_gb: 0.124
+      note: "The record's only file (Dataverse native API, read 2026-12-02: restricted false, fileAccessRequest false, no terms
+        of access). Open download without login: the access URL answers 303 with a signed link to the record's own storage
+        (dvn-cloud-iqss.s3.amazonaws.com), which serves byte ranges. Central directory (read 2026-12-02 by range requests,
+        106,367 bytes fetched, no member data): 1,548 entries = data_description.txt (407 bytes), three folder entries and
+        1,544 PNGs (123,784,561 bytes uncompressed in all): normal_control/ 788, early_glaucoma/ 289, advanced_glaucoma/ 467, named
+        <n>.png; no split, test or validation folder and no other file (fetch_config keh). The paper reports 786 normal
+        controls (1,542 photographs): the release holds 2 more normal crops than the paper's Table 1."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero v1.0 Universal, public domain dedication), the licence of the Dataverse record; no
+    terms of use or access are stated beyond it"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/1YRRAC (native API, read
+    2026-12-02) - latestVersion.license {'name': 'CC0 1.0', 'uri': 'http://creativecommons.org/publicdomain/zero/1.0',
+    'rightsIdentifier': 'CC0-1.0'}; termsOfUse empty, termsOfAccess null, fileAccessRequest false, the file restricted false;
+    versionState RELEASED, version 1.0, releaseTime 2018-11-15T07:21:36Z; title 'Machine learn for glaucoma', author and
+    contact Kim, Ungsoo (Kim's Eye Hospital). data_description.txt inside the archive (range read 2026-12-02) - 'Fundus
+    photographs in this folder are pre-processed version of raw_data', 'Scaled to have fixed size of 800 pixels', 'Cropped at
+    the region of Optic nerve with size of 240 pixels', 'These fundus photographs were colleceted from Kim's Eye Hospital'.
+    Paper (Ahn JM, Kim S, Ahn KS, Cho SH, Lee KB, Kim US, PLoS ONE 13(11):e0207982, 2018; PMC6258525): Methods, Data
+    preparation - 'Fundus photographs of normal and glaucoma patients were collected from Kim's Eye Hospital' with a
+    'non-mydriatic auto fundus camera (AFC-330, Nidek, Japan)'; 'The study was approved by the Institutional Review Board
+    of Kim's Eye Hospital'. The last author of the paper (Ungsoo Samuel Kim) is the depositor. No term restricts training
+    use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ahn JM, Kim S, Ahn KS, Cho SH, Lee KB, Kim US. A deep learning model for the detection of both advanced and
+    early glaucoma using fundus photography. PLoS ONE 13(11): e0207982 (2018), doi:10.1371/journal.pone.0207982; data: Kim U,
+    Machine learn for glaucoma, Harvard Dataverse, V1 (2018), doi:10.7910/DVN/1YRRAC (CC0 1.0)"
+  generator: null                    # labels = the clinical diagnosis by two specialists (paper, Data preparation); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
+    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
+    (1) Licence: CC0 1.0, tier A. (2) Content: 240 x 240 crops around the optic nerve head (data_description.txt), not whole
+    photographs, which suits a stage label read from the disc. (3) Not a source of the GMAI-MMBench benchmark (its source table,
+    arXiv 2408.03361, lists no Kim's Eye Hospital set) and not named in the MMBU paper; possible_source by the usual rule."
+  permission: null
+split:
+  official:
+    train: "none: the release has no split; the paper split its 1,542 photographs 754 / 324 / 464 (training / validation /
+      test, Table 1) without publishing which photograph went where"
+  use: [train]
+  group_key: image
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit: a split that a paper used but never published is
+      disclosed as such ('no official split; the paper's split is unpublished')."
+  notes: "No patient id is released. The paper counts 756 glaucoma photographs from 467 advanced and 289 early glaucoma
+    patients (one photograph per patient) and 786 photographs of normal patients without saying how many patients, so two
+    photographs of one control could sit on both sides of a hash holdout: holdout_frac 0 (holdout policy of 2026-11-29 for
+    small sets without patient ids, as fives_diagnosis); every record is train and MSV-ID takes nothing from KEH."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder of each crop in processed_data.zip (normal_control/, early_glaucoma/,
+      advanced_glaucoma/); one label per crop, the patient's clinical glaucoma stage"
+labels:
+  - native: "normal_control"
+    target: normal control
+    renderings: [normal control, normal, no glaucoma]
+    synonyms: [healthy, control]
+    field: "folder normal_control/ (label_values)"
+    provenance: "processed_data.zip central directory (folder names; range read 2026-12-02); PMC6258525
+      (doi:10.1371/journal.pone.0207982), Methods, Data preparation ('The normal patients exhibited normal findings on
+      red-free RNFL photography ..., OCT ... and visual field test')"
+  - native: "early_glaucoma"
+    target: early glaucoma
+    renderings: [early glaucoma, early-stage glaucoma]
+    synonyms: [early stage glaucoma, mild glaucoma]
+    field: "folder early_glaucoma/ (label_values)"
+    provenance: "processed_data.zip central directory; PMC6258525 (doi:10.1371/journal.pone.0207982), Methods, Data preparation
+      ('289 cases were early glaucoma (glaucomatous RNFL defects in red-free RNFL photography, without visual field
+      defects'; 'The classification of early glaucoma and advanced glaucoma was determined by agreement of two
+      specialists')"
+  - native: "advanced_glaucoma"
+    target: advanced glaucoma
+    renderings: [advanced glaucoma, advanced-stage glaucoma]
+    synonyms: [advanced stage glaucoma, severe glaucoma]
+    field: "folder advanced_glaucoma/ (label_values)"
+    provenance: "processed_data.zip central directory; PMC6258525 (doi:10.1371/journal.pone.0207982), Methods, Data preparation
+      ('467 cases were in advanced stage (near total cupping of the optic nerve, with or without severe visual field loss
+      within 10° of fixation)')"
+question:
+  options_name: "diagnosis"
+  context: "A 240 x 240 pixel crop around the optic nerve head from a colour fundus photograph of the human retina, taken with a
+    non-mydriatic automatic fundus camera and scaled to 800 pixels wide before cropping"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC6258525 (doi:10.1371/journal.pone.0207982) Methods, Data preparation ('Fundus photography was performed
+    using a non-mydriatic auto fundus camera (AFC-330, Nidek, Japan)'; 'scaled to have fixed width size of 800 pixels';
+    'cropped at the region of optic nerve with size of 240X240pixels'); data_description.txt in processed_data.zip;
+    field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/keh.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/keh.py, tests/test_keh_adapter.py on a synthetic release); NOT run on
+    the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of processed_data.zip"
+  root: "."                          # the archive has no top folder: <raw>/keh/<class folder>/<n>.png
+  label_values: {"normal_control": "normal_control", "early_glaucoma": "early_glaucoma", "advanced_glaucoma": "advanced_glaucoma"}   # folder -> native; any other folder raises
+  expected_counts: {"normal_control": 788, "early_glaucoma": 289, "advanced_glaucoma": 467}   # files per folder (central directory, 2026-12-02); any other count raises
+  expected_size: [240, 240]          # data_description.txt ('Cropped at the region of Optic nerve with size of 240 pixels'); any other size raises
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 0.124
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; nothing downloaded). After the stamp, in order: (1) `uv run python -m
+  data_engine.download keh_glaucoma` (http ref; bytes and md5 checked; processed_data.zip listed and extracted with fetch_config
+  keh.extract); (2) member review against the central directory recorded in source.download.note; (3) cross-entry check: the
+  crops, long-hashed in their 8 rotation / flip variants, against the compact images of the fundus entries (fives_diagnosis,
+  palm_pathologic_myopia, idrid_*, ddr_*, deepdrid_*, paraguay_dr_fundus, rfmid_v2, messidor2_dr_grading and the other
+  glaucoma entries of this round), numbers only (a crop is the disc region of a whole photograph, so a crop-tolerant match is
+  needed for whole-photograph entries; data_engine/decontam/crop_match.py); (4) `uv run python -m data_engine.adapters.check
+  keh_glaucoma --sheet` and a look at the sheet (tier A); (5) `uv run python -m data_engine.compact keh_glaucoma` and
+  `compact --verify keh_glaucoma`. Content: 1,544 crops of 240 x 240 px around the optic nerve head, cut from AFC-330
+  photographs of Korean patients scaled to 800 px wide (data_description.txt, paper). Labels are the clinical diagnosis: normal
+  controls had normal red-free RNFL photography, OCT and visual fields; glaucoma required typical visual field defects and/or
+  RNFL bundle defects on OCT or red-free photography; advanced = near total cupping with or without severe central field loss,
+  early = RNFL defects without visual field defects, by agreement of two specialists (paper, Data preparation). MMBU-source
+  evidence: public since 2018-11-15 (before the MMBU cutoff, 2026-06-04), listed in the public glaucoma catalogue of the SMDG
+  authors (github.com/TheBeastCoding/glaucoma-dataset-metadata, 'KEH'), not in GMAI-MMBench's source table and not named in
+  the MMBU paper; hence possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

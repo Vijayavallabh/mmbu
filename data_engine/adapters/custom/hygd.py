@@ -1,0 +1,140 @@
+"""HYGD adapter: Hillel Yaffe Glaucoma Dataset (PhysioNet hillel-yaffe-glaucoma-dataset, version 1.1.0, ODC-By 1.0);
+registry entry hygd_gon, download_group hygd.
+
+Layout (central directory of the project zip, read 2026-12-02 by HTTP range requests on PhysioNet's open S3 copy, no
+member data; the project's SHA256SUMS.txt listing): one top folder, adapter_args.root, with
+  Images/<patient>_<k>.jpg   747 colour fundus photographs, <patient> = patient id, <k> = image number of that patient
+  Labels.csv                 'Image Name', 'Patient', 'Label' (GON+ / GON-), 'Quality Score' (README.md, Labels File)
+  README.md, LICENSE.txt (ODC-By 1.0), SHA256SUMS.txt (sha256 of every other file)
+
+Checks before any record is yielded (scan):
+- SHA256SUMS.txt has the sha256 pinned in adapter_args.sha256sums_sha256 (that of version 1.1.0, read 2026-12-02), every
+  file it lists exists with its sha256 (each image is hashed before it is used), and no image outside the list exists;
+- Labels.csv has the four documented columns and exactly one row per image (no row without its image, no image without
+  its row); the patient id in the file name equals the 'Patient' column; 'Label' is a key of adapter_args.label_values;
+- per-class image counts equal adapter_args.expected_counts and the number of patients equals expected_patients;
+- a folder named like a test or validation split below <raw> raises (the release has no split).
+'Quality Score' comes from an algorithm (FundusQ-Net), not from a person: it is not a label of this entry and is not read.
+
+Group: the patient ('hygd_patient_<id>'), so every image of a patient lands on one side of the group-hash holdout.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import os
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Iterator
+
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, Context
+
+NAME = re.compile(r"^(?P<patient>\d+)_(?P<k>\d+)\.jpg$")
+SPLIT_DIR = re.compile(r"^(test|testing|val|valid|validation)$", re.I)
+COLUMNS = ("Image Name", "Patient", "Label", "Quality Score")
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_sums(path: Path) -> dict[str, str]:
+    """{relative path: sha256} of a PhysioNet SHA256SUMS.txt ('<sha256> <path>' per line)."""
+    out = {}
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        m = re.fullmatch(r"([0-9a-f]{64})\s+\*?(\S.*)", line.strip())
+        if not m:
+            raise AdapterError(f"hygd: unreadable SHA256SUMS line {line[:80]!r}")
+        if m.group(2) in out:
+            raise AdapterError(f"hygd: {m.group(2)} listed twice in SHA256SUMS.txt")
+        out[m.group(2)] = m.group(1)
+    return out
+
+
+def _guard_no_split_dirs(raw: Path) -> None:
+    for dirpath, dirnames, _ in os.walk(raw):
+        for d in dirnames:
+            if SPLIT_DIR.match(d):
+                raise AdapterError(f"hygd: {Path(dirpath, d)} is named like a test / validation split; the release "
+                                   "has none, so this is not the registered layout")
+
+
+def scan(ctx: Context) -> list[tuple[str, str, str]]:
+    """[(relpath, patient, native)] of every image, after the checks in the module docstring."""
+    a = ctx.args
+    root = ctx.raw / a.get("root", ".")
+    values = {str(k): v for k, v in (a.get("label_values") or {}).items()}
+    if not values:
+        raise AdapterError("hygd: adapter_args.label_values (Label value -> native) is required")
+    sums_path, labels_path, images = root / "SHA256SUMS.txt", root / "Labels.csv", root / "Images"
+    for p in (sums_path, labels_path, images):
+        if not p.exists():
+            raise AdapterError(f"hygd: {p} is missing (extract the project zip first)")
+    _guard_no_split_dirs(ctx.raw)
+    pinned = a.get("sha256sums_sha256")
+    if not pinned:
+        raise AdapterError("hygd: adapter_args.sha256sums_sha256 is required (the checksum list of the registered "
+                           "version)")
+    if sha256_file(sums_path) != pinned:
+        raise AdapterError("hygd: SHA256SUMS.txt is not the one of the registered version (sha256 differs)")
+    sums = read_sums(sums_path)
+    on_disk = {p.name for p in images.iterdir() if p.is_file()}
+    listed = {k.split("/", 1)[1] for k in sums if k.startswith("Images/")}
+    if on_disk != listed:
+        raise AdapterError(f"hygd: Images/ differs from SHA256SUMS.txt: {sorted(on_disk ^ listed)[:5]}")
+    for rel, digest in sorted(sums.items()):
+        p = root / rel
+        if not p.is_file() or sha256_file(p) != digest:
+            raise AdapterError(f"hygd: {rel} is missing or its sha256 differs from SHA256SUMS.txt")
+    with open(labels_path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        if tuple(c.strip() for c in reader.fieldnames or ()) != COLUMNS:
+            raise AdapterError(f"hygd: Labels.csv columns {reader.fieldnames} differ from {list(COLUMNS)}")
+        rows = [{k.strip(): (v or "").strip() for k, v in r.items()} for r in reader]
+    out, seen = [], set()
+    for r in rows:
+        name, patient, label = r["Image Name"], r["Patient"], r["Label"]
+        m = NAME.match(name)
+        if not m:
+            raise AdapterError(f"hygd: Labels.csv names {name!r}, expected <patient>_<k>.jpg")
+        if name in seen:
+            raise AdapterError(f"hygd: {name} has two rows in Labels.csv")
+        seen.add(name)
+        if name not in on_disk:
+            raise AdapterError(f"hygd: Labels.csv row {name} has no image")
+        if not re.fullmatch(r"\d+", patient) or int(patient) != int(m["patient"]):
+            raise AdapterError(f"hygd: {name}: Patient column {patient!r} differs from the file name")
+        if label not in values:
+            raise AdapterError(f"hygd: {name}: unknown Label {label!r} (registered: {sorted(values)})")
+        out.append((f"{(Path(a.get('root', '.')) / 'Images' / name).as_posix()}", str(int(patient)), values[label]))
+    if seen != on_disk:
+        raise AdapterError(f"hygd: images without a Labels.csv row: {sorted(on_disk - seen)[:5]}")
+    expected = a.get("expected_counts")
+    if expected:
+        got = Counter(native for _, _, native in out)
+        if dict(got) != {k: int(v) for k, v in expected.items()}:
+            raise AdapterError(f"hygd: per-class counts {dict(got)} differ from expected_counts {expected}")
+    if a.get("expected_patients") is not None and len({p for _, p, _ in out}) != int(a["expected_patients"]):
+        raise AdapterError(f"hygd: {len({p for _, p, _ in out})} patients, expected {a['expected_patients']}")
+    return sorted(out, key=lambda t: (int(t[1]), t[0]))
+
+
+def iter_records(ctx: Context) -> Iterator[dict]:
+    split = "train"                                       # no official split (registry split.official)
+    if not ctx.usable(split):                             # before scan, which hashes every file
+        return
+    for rel, patient, native in scan(ctx):
+        path = ctx.raw / rel
+        with Image.open(path) as im:
+            size = list(im.size)
+        ctx.stats[f"class:{native}"] += 1
+        yield ctx.record(path, rel, split, labels=[native], size=size, group_override=f"hygd_patient_{patient}")
