@@ -122,6 +122,13 @@ split:
     small-incision surgery) or insegcat_1 (Klinikum Klagenfurt too, but its Cataract-101 and dated recordings are from 2017-2019;
     the Cataract-1K phase tables date the surgeries 2021-05-10 to 2021-07-16). Organizer scope (2026-10-19): the released data
     minus our group holdout counts as the training split"
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the only partition is the descriptor's five
+      patient-wise cross-validation folds (and the GitHub four-fold lists), which rotate the test fold, with no held-out
+      test split; every fold is trained on, disclosed as 'official cross-validation folds, all used for training (no
+      held-out test split)'."
 tasks:
   - type: grounded_mask
     label_source: "COCO polygons (Coco-Annotations/case_<id>/annotations/instances.json, Supervisely's export of the

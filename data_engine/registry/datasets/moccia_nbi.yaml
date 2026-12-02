@@ -86,6 +86,12 @@ split:
     with laryngeal SCC, University of Genoa): some patches may be cut from frames of that set; both are training data without
     a test split, so this is source overlap only. Organizer scope (2026-10-19): official training material only (here: all of
     it)."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the only partition is the three
+      cross-validation folds FOLD 1 to FOLD 3 (patients 1-11, 12-22 and 23-33), with no held-out test split; every fold is
+      trained on, disclosed as 'official cross-validation folds, all used for training (no held-out test split)'."
 tasks:
   - type: ungrounded_classification
     label_source: "the class folder of the patch inside its fold folder (He, Hbv, Le, IPCL; Zenodo description); one label per

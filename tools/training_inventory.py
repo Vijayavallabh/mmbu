@@ -6,6 +6,12 @@ Writes <out>.csv (one row per dataset in the shard set) and <out>.md (method, de
 and the table). Every value comes from the registry YAML (name, version, source, licence, splits), the licence ledger
 (approval) and the shard manifest (records, deduplication counts, samples per task, reference sets). Nothing is
 hand-edited: regenerate after every shard build that feeds a submitted checkpoint.
+
+The split column (split_used_for_training, and 'split used' in the table) is the model card's split phrase
+(package.model_card.split_phrase: the registry's split.official and split.disclosure, the holdout and the
+training_exclude list), so the inventory and the card say the same. It describes the shard build: a training_exclude
+list that the build did not apply (its manifest counts no 'training_exclude:<ids_file>:groups') is stated as added
+after the build (NOT_APPLIED), not as applied.
 """
 from __future__ import annotations
 
@@ -33,23 +39,32 @@ def _official(entry: dict) -> str:
     return str(off)[:400]
 
 
-def _split_used(entry: dict, train_official: list[str]) -> str:
-    off = (entry.get("split") or {}).get("official")
-    if not off or off == "none":
-        return "no official split: released labelled data minus our group-hash holdout (held out for validation)"
-    return (f"official {' + '.join(train_official)} split(s) only, minus our group-hash holdout; official validation "
-            "split(s) used only for evaluation; official test split(s) never used (skipped before any file is read)")
+NOT_APPLIED = "evaluation-overlap exclusion list added after this shard build (not applied to its samples)"
+
+
+def _split_used(entry: dict, manifest: dict) -> str:
+    """The model card's split phrase of the entry, for this shard build (see the module docstring)."""
+    from package.model_card import split_phrase
+    te = entry.get("training_exclude")
+    if te and f"training_exclude:{Path(te['ids_file']).name}:groups" not in (manifest.get("adapter_stats") or {}):
+        return split_phrase({k: v for k, v in entry.items() if k != "training_exclude"}) + f"; {NOT_APPLIED}"
+    return split_phrase(entry)
 
 
 def build(shards: Path, train_official: list[str]) -> list[dict]:
     from data_engine.registry.ledger import load_entries, load_ledger
+    if list(train_official) != ["train"]:
+        raise SystemExit(f"--train-official {train_official}: the split phrase states training on official training "
+                         "splits only (build_shards' default); extend package.model_card.split_phrase first")
     entries, ledger = load_entries(), load_ledger()
     rows = []
     for d in sorted(p for p in shards.iterdir() if (p / "manifest.json").exists()):
         m = json.loads((d / "manifest.json").read_text())
         if not m.get("samples"):
             continue
-        e = entries.get(m["dataset_id"], {})
+        e = entries.get(m["dataset_id"])
+        if e is None:
+            raise SystemExit(f"{d}: dataset {m['dataset_id']!r} has shards but no registry entry")
         lic = e.get("license") or {}
         led = ledger.get(m["dataset_id"], {})
         dd = m.get("dedup") or {}
@@ -59,7 +74,7 @@ def build(shards: Path, train_official: list[str]) -> list[dict]:
             "licence": str(lic.get("terms", ""))[:300], "licence_tier": lic.get("tier", ""),
             "approved_by": led.get("approved_by", ""), "approved_date": led.get("approved_date", ""),
             "mmbu_source_risk": m.get("mmbu_source_risk", e.get("mmbu_source_risk", "")),
-            "official_splits": _official(e), "split_used_for_training": _split_used(e, train_official),
+            "official_splits": _official(e), "split_used_for_training": _split_used(e, m),
             "official_val_records_excluded": (m.get("adapter_stats") or {}).get("official_split_excluded", ""),
             "group_key": (e.get("split") or {}).get("group_key", ""),
             "tasks_used": "; ".join(f"{k} {v}" for k, v in sorted((m.get("by_task") or {}).items())),
@@ -82,13 +97,21 @@ Do not edit by hand.
   MMBU source datasets is acceptable with disclosure. The participant who asked also proposed deduplicating against
   the public MMBU dev set. This inventory is that disclosure. The organizer did not specify a format.
 - **Scope we keep.**
-  - We train only on official TRAINING splits. Official validation splits serve evaluation only, and official test
-    splits are never used: adapters skip them before reading any file, and they are not downloaded where the source
-    distributes them separately. Some sources ship unlabelled test images inside the same archive as the training
-    data (the Medical Segmentation Decathlon tasks, AMOS22, FLARE22); those archives were downloaded and extracted
-    whole, and their test images were never opened.
+  - Where a source defines an official training split, we train on it. Official validation splits serve evaluation
+    only, and official test splits are never used: adapters skip them before reading any file, and they are not
+    downloaded where the source distributes them separately. Some sources ship unlabelled test images inside the same
+    archive as the training data (the Medical Segmentation Decathlon tasks, AMOS22, FLARE22); those archives were
+    downloaded and extracted whole, and their test images were never opened.
   - MMBU benchmark examples are never trained on.
   - Datasets without an official split contribute their released labelled data minus our group-hash holdout.
+  - Rulings of 2026-12-01, stated per dataset in the split column: labelled images that a source's published split
+    does not list are trained on as data without an official split, with their count ('+ <n> <unit> in no official
+    split'); where a source's only official partition is a set of cross-validation folds, every fold is trained on;
+    evaluation material that a release includes without marking it is named in parentheses; a paper's unpublished
+    split is stated as unpublished.
+  - Official validation or test cases of one dataset that another training dataset also holds are excluded from it by
+    case id ('evaluation-overlap exclusion list applied'; a list added after a shard build is stated as not applied to
+    that build's samples).
 
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): {refs}.
@@ -173,7 +196,7 @@ def write(rows: list[dict], out: Path, shards: Path) -> None:
                "official-validation records excluded from training.")
     lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs())]
     for r in rows:
-        split = "official train" if not r["official_splits"] == "none" else "no official split"
+        split = r["split_used_for_training"].replace("|", "\\|")
         lines.append(f"| {r['dataset_id']} | {r['version'][:60]} | {r['licence'][:40]} ({r['licence_tier']}) | "
                      f"{r['mmbu_source_risk']} | {split} | {r['samples']} | {r['records_train_split']} "
                      f"({r['records_after_dedup']}) | {r['dedup_groups_dropped']} |")

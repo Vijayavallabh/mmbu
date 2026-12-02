@@ -58,7 +58,7 @@ adapter_args:
   brats_match_sha256: "77983b8eb0075aa3bbf579d56fb913039137c584cbaa85f004232697a7ccf6e0"   # rebuilt 2026-11-26 against crosswalk 19e36457...: 546 scans, xlsx_confirmed 371, xlsx_no_volume 44, no_match 131, pixel links 0, MSD Task01 links 86 (75 train, 11 holdout), UPENN-internal links 0; statuses, links and counts identical to the 2026-10-31 build against crosswalk c5363805...
   holdout_namespace: brats           # the crosswalk's namespace; patients without a BraTS case take the hash of 'brats::UPENN-GBM-<patient>' with the crosswalk's holdout frac 0.08 (= the default holdout_frac)
   superseded: ["UPENN-GBM-00260_11", "UPENN-GBM-00509_11"]   # their images_structural/<scan>/old/ folders hold superseded copies of the four sequences: listed, never read
-  exclude_brats21_task1_cohorts: []  # UPENN-GBM has no official split, so its released labels are all usable (organizer clarification 2026-10-19), also for scans that BraTS 2021 used as Task 1 validation cases (BraTS withheld their masks; UPENN-GBM released its own). ['Validation'] skips those scans unread, should that overlap be ruled out (the same open user decision as ucsf_pdgm_* brats_eval_cohorts)
+  exclude_brats21_task1_cohorts: []  # BraTS 2021 used some UPENN-GBM scans as Task 1 validation cases (BraTS withheld their masks; UPENN-GBM released its own). Decided by the user on 2026-12-01: those patients are excluded from training by training_exclude (data_engine/fetch_lists/brats21_validation_overlap.json). This switch stays [] because changing it changes the compact config hash and the raw files are released; ['Validation'] would skip those scans unread
   expected_scans: 262                # eligible baseline scans (a native label and a label map; checked on every run)
   label_col: "MGMT"
   skip_values: ["Indeterminate", "Not Available"]   # not classes: counted and skipped before any volume is read
@@ -76,5 +76,17 @@ adapter_args:
     T1GD: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"
   coverage: "Baseline (_11) scans, one per patient: Unmethylated 151, Methylated 111 = 262 eligible (slices picked from the expert-corrected map for 56, from the automated map for 206), Not Available 322 and Indeterminate 27 counted and skipped unread; values verbatim = the natives, any other value stops the run (2026-11-26)"
   layout_evidence: "CSV header read 2026-10-03: 'ID,Gender,Age_at_scan_years,Survival_from_surgery_days_UPDATED,Survival_Status,Survival_Censor,IDH1,MGMT,KPS,GTR_over90percent,Time_since_baseline_preop,PsP_TP_score'; baseline value counts re-read 2026-11-26 with the adapter's read_table; layout and volumes as in upenn_gbm_tumor_subregion adapter_args.layout / geometry"
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-12-02); the compact cache stays as it is
+  ids_file: brats21_validation_overlap.json
+  pattern: "(?<![A-Za-z0-9-])UPENN-GBM-\\d{5}(?!\\d)"
+  since: "2026-12-02"
+  reason: "User ruling of 2026-12-01 on the official-split audit, ruling 3, following the CTPelvic1K and RAM precedents of
+    docs/compliance.md section 4: the 44 UPENN-GBM patients whose baseline scans are BraTS 2021 official Task 1
+    validation-cohort cases (29 of them also Task 2; TCIA's BraTS2021_MappingToTCIA.xlsx) are excluded from training by case
+    id. Their record groups (whole patients) drop at shard build: in this cache 28 patients on the training side with 224
+    official-train records (1 more patient is in our holdout, which serves evaluation only); in the v9 and v9pre training
+    data they gave 22 of this entry's rows. List and derivation: data_engine/fetch_lists/brats21_validation_overlap.py (part
+    upenn_gbm). adapter_args.exclude_brats21_task1_cohorts stays [] so that the compact config hash and the cache stay valid
+    (the raw files are released)."
 size_gb: 69
 notes: "Baseline (_11) value counts: Methylated 111, Unmethylated 151, Indeterminate 27, Not Available 322 (all 671 rows: 121/170/32/348). These do not match the paper text (317 tested: 140 methylated, 177 not detected; the paper also defines 'low positive' and 'indeterminate' results). This entry uses the CSV as released, and the mismatch is recorded for review. MGMT promoter methylation is a molecular marker with weak, contested imaging correlates (BraTS 2021 Task 2 radiogenomic classification), so expect near-chance learnability. Consider a low sampling weight or MSV-only use. Slice selection may use the automated tumor maps, but the class label itself is from pathology. Size is shared with the other upenn_gbm_* entries (download_group upenn_gbm)."

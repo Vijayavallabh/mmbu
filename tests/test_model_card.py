@@ -61,6 +61,12 @@ def _entry(i: str, official=None, frac=None, group="patient_id", exclude=None, p
     return e
 
 
+def _disc(e: dict, **disclosure) -> dict:
+    """The entry with a split.disclosure (the user's rulings of 2026-12-01 on the official-split audit)."""
+    e["split"]["disclosure"] = disclosure
+    return e
+
+
 REGISTRY = {"ds_by": _entry("ds_by"), "ds_cc0": _entry("ds_cc0", official="none", frac=0),
             "ds_ncsa": _entry("ds_ncsa", group="video_id"), "ds_sa": _entry("ds_sa", frac=0.12, group="case_id"),
             "ds_custom": _entry("ds_custom", official={"train": "No official split: one folder"}, group="image"),
@@ -149,7 +155,10 @@ def test_licence_family(url, family):
     (_entry("f", official={"zenodo": "none: no split files", "test": "challenge test set, released separately"}),
      "no official split; holdout by patient"),
     (_entry("g", official={"cv_5fold": "5-fold-cv.csv", "cv_10fold": "10-fold-cv.csv"}),
-     "no official split (cross-validation folds only, not used); holdout by patient"),
+     "official cross-validation folds, all used for training (no held-out test split); holdout by patient"),
+    (_entry("g2", official={"cv_5fold": "5-fold-cv.csv", "test": "hidden challenge test set, never released"}),
+     "official cross-validation folds, all used for training (the official test sets are never used); holdout by "
+     "patient"),
     (_entry("h", official={"fold_0": "split csv index 0", "fold_1": "split csv index 1"}, group="image",
             args={"split_csv": "x.csv", "split_map": {"0": "train", "1": "val"}}),
      "official cross-validation folds, training folds chosen by us; holdout by image"),
@@ -167,6 +176,27 @@ def test_licence_family(url, family):
     (_entry("p", parts=[{"holdout_frac": 1.0}, {"holdout_frac": 0}]), "official training split; holdout by patient"),
     (_entry("o", exclude={"ids_file": "x.json", "reason": "probable official test images of another dataset"}),
      "official training split; holdout by patient; evaluation-overlap exclusion list applied"),
+    # split.disclosure (the user's rulings of 2026-12-01 on the official-split audit)
+    (_disc(_entry("q", group="image"), outside_official={"records": 3305, "unit": "images"}),
+     "official training split + 3,305 images in no official split; holdout by image"),
+    (_disc(_entry("r", official={"fold_0": "split_0.csv", "fold_1": "split_1.csv", "train": "No official train / test "
+                                 "partition: both folds are training material", "test": "none"}, group="video_id"),
+           kind="cv_all", outside_official={"records": 76, "unit": "frames"}),
+     "official cross-validation folds, all used for training (no held-out test split) + 76 frames in no official split; "
+     "holdout by video"),
+    (_disc(_entry("s", official={"train": "none for the subjects used", "test": "the published split's subjects"}),
+           outside_official={"records": 430, "unit": "slice images of 78  subjects"}),
+     "430 slice images of 78 subjects in no official split; holdout by patient"),
+    (_disc(_entry("t", official={"zenodo": "none: no split file", "test": "challenge test sets, never downloaded"},
+                  group="slide_id"),
+           inseparable_eval="the release includes a challenge's 131 validation\n patches"),
+     "no official split (the release includes a challenge's 131 validation patches); holdout by slide"),
+    (_disc(_entry("u", official={"train": "none: the release has no split"}, group="case_id"), kind="unpublished",
+           since="2026-12-02", ruling="the paper's three folds were never published"),
+     "no official split; the paper's split is unpublished; holdout by case"),
+    (_disc(_entry("v", official={"train": "five official folds", "test": "hidden cohorts, never released"}, frac=0),
+           kind="cv_all_test"),
+     "official cross-validation folds, all used for training (the official test sets are never used); no holdout"),
 ])
 def test_split_phrase_follows_the_registry_entry(entry, phrase):
     assert M.split_phrase(entry) == phrase
@@ -179,6 +209,27 @@ def test_split_phrase_refuses_entries_it_cannot_state():
         M.split_phrase(_entry("x", parts=[{"holdout_frac": 1}, {"holdout_frac": 1.0}]))
     with pytest.raises(ValueError, match="test-overlap reason"):
         M.split_phrase(_entry("y", exclude={"ids_file": "x.json", "reason": "noisy labels"}))
+    with pytest.raises(ValueError, match="evaluation-only"):
+        M.split_phrase({**_entry("z"), "role": "msv_ood"})
+
+
+@pytest.mark.parametrize("entry, match", [
+    (_disc(_entry("a"), note="free text"), "takes only"),
+    (_disc(_entry("b"), kind="official"), "kind must be one of"),
+    (_disc(_entry("c"), kind="cv_all"), "names an official test set"),                  # _entry has a test folder
+    (_disc(_entry("d", official={"cv_folds": "folds.csv"}), kind="cv_all_test"), "names no official test set"),
+    (_disc(_entry("e"), outside_official={"records": 0, "unit": "images"}), "outside_official"),
+    (_disc(_entry("f"), outside_official={"records": True, "unit": "images"}), "outside_official"),
+    (_disc(_entry("g"), outside_official={"records": 5}), "outside_official"),
+    (_disc(_entry("h"), outside_official={"records": 5, "unit": " "}), "outside_official"),
+    (_disc(_entry("i"), inseparable_eval=""), "inseparable_eval"),
+])
+def test_split_disclosure_refuses_what_the_phrase_cannot_state(entry, match):
+    """split.disclosure is checked wherever it is read: the phrase and the source_split summary refuse it alike."""
+    with pytest.raises(ValueError, match=match):
+        M.split_phrase(entry)
+    with pytest.raises(ValueError, match=match):
+        M.source_split(entry)
 
 
 def test_holdout_default_is_cores():
@@ -231,17 +282,95 @@ def test_real_datasets_without_holdout_hold_nothing_out_in_their_compact_caches(
     ("acdc_diagnosis", "official"), ("tiger_tissue", "official"), ("tcga_ut", "official"), ("cholec80_phase", "official"),
     ("cholect50_verb", "official"), ("bmcells49_cell_type", "official"), ("sicapv2", "official"),
     ("ct_kidney_islam2022", "none"), ("surgicalactions160", "none"), ("cadica_stenosis_grade", "none"),
-    ("fumpe", "none"), ("olives_irf", "none"), ("kvasir_capsule", "none"), ("deepfluoro_hip_anatomy", "none"),
-    ("riva_pap_smear_cells", "none"), ("rus_chn_joint", "none"),
-    ("hyperkvasir", "cv_ours"), ("figshare_brain_tumor_cheng", "cv_ours"), ("bus_bra_birads", "cv_unused"),
+    ("fumpe", "none"), ("olives_irf", "none"), ("riva_pap_smear_cells", "none"), ("rus_chn_joint", "none"),
+    ("insegcat_1", "none"), ("ut_endomri_pelvic_organs", "none"),
+    ("hyperkvasir", "cv_ours"), ("figshare_brain_tumor_cheng", "cv_ours"),
+    # the user's rulings of 2026-12-01 (split.disclosure.kind, or folds only that the adapter does not read)
+    ("bus_bra_birads", "cv_all"), ("kvasir_capsule", "cv_all"), ("deepfluoro_hip_anatomy", "cv_all"),
+    ("picai_case_cspca", "cv_all_test"), ("c_nmc_2019", "cv_all_test"), ("imagetbad", "unpublished"),
 ])
 def test_real_registry_source_split(dataset, kind):
     """Pinned readings of the registry's free-text split.official, including the shapes a blanket rule got wrong (a
-    'train' entry that says none, CV folds only, our own fold choice)."""
+    'train' entry that says none, CV folds only, our own fold choice), and of split.disclosure.kind."""
     reg = M.load_registry([dataset])
     if dataset not in reg:
         pytest.skip(f"{dataset} not in this registry")
     assert M.source_split(reg[dataset]) == kind
+
+
+# the user's rulings of 2026-12-01 on the official-split audit, as the inventory and the card state them
+CV_ALL = "official cross-validation folds, all used for training (no held-out test split)"
+CV_ALL_TEST = "official cross-validation folds, all used for training (the official test sets are never used)"
+UNPUBLISHED = "no official split; the paper's split is unpublished; holdout by case"
+RULING_PHRASES = {
+    "fracatlas": "official training split + 3,305 images in no official split; holdout by image",
+    "gastrovision": "official training split + 70 images in no official split; holdout by image",
+    "kvasir_capsule": f"{CV_ALL} + 76 frames in no official split; holdout by video",
+    "ut_endomri_pelvic_organs": "430 slice images of 78 subjects in no official split; holdout by patient",
+    "riva_pap_smear_cells": "no official split (the release includes the ISBI 2026 challenge's 131 validation patches, "
+                            "not separable without the Kaggle list); holdout by slide",
+    "insegcat_1": "no official split; holdout by video",
+    "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's split is "
+                 "unpublished); holdout by case",
+    "cataract1k_phase": UNPUBLISHED, "imagechd_structures": UNPUBLISHED, "imagetbad": UNPUBLISHED,
+    "bus_bra_birads": f"{CV_ALL}; holdout by patient", "bus_bra_histology": f"{CV_ALL}; holdout by patient",
+    "bus_bra_pathology": f"{CV_ALL}; holdout by patient", "deepfluoro_hip_anatomy": f"{CV_ALL}; holdout by specimen",
+    "moccia_nbi": f"{CV_ALL}; no holdout", "nbi_inframes_ibsu": f"{CV_ALL}; no holdout",
+    "nasalseg_ct": f"{CV_ALL}; holdout by patient", "cataract1k_seg": f"{CV_ALL}; holdout by case",
+    "picai_case_cspca": f"{CV_ALL_TEST}; holdout by patient", "picai_cspca_isup": f"{CV_ALL_TEST}; holdout by patient",
+    "picai_cspca_lesion": f"{CV_ALL_TEST}; holdout by patient", "c_nmc_2019": f"{CV_ALL_TEST}; holdout by patient",
+}
+
+
+def test_real_registry_states_the_split_rulings():
+    """Each entry the rulings name reads as ruled (counts as the compact caches hold them on 2026-12-02), and every
+    registry entry's split.disclosure is well-formed (the phrase of every trained entry can be stated)."""
+    from data_engine.registry.ledger import load_entries
+    reg = load_entries()
+    for d, phrase in RULING_PHRASES.items():
+        assert M.split_phrase(reg[d]) == phrase, d
+        assert d == "insegcat_1" or reg[d]["split"]["disclosure"]["since"] == "2026-12-02", d
+    for d, e in reg.items():
+        M.source_split(e)
+        if e.get("role", "train") == "train":
+            M.split_phrase(e)
+    assert not any("disclosure" in reg[d]["split"] for d in ("exodisc_anatomy", "exodisc_instruments"))  # msv_ood
+
+
+def test_card_states_images_outside_the_split_and_inseparable_evaluation_material(tmp_path):
+    """README and TRAINING_DATA.md explain the phrases of the rulings: images outside the published split in their own
+    clause, cross-validation folds all trained, and evaluation material inside a release as the stated exception."""
+    rows = DATASETS[:4]
+    reg = {"ds_by": _disc(_entry("ds_by", group="image"), outside_official={"records": 70, "unit": "images"}),
+           "ds_cc0": _disc(_entry("ds_cc0", official={"cv_5fold": "f.csv"}, frac=0), kind="cv_all"),
+           "ds_ncsa": _disc(_entry("ds_ncsa", official={"zenodo": "none: no split file"}),
+                            inseparable_eval="the release includes a challenge's 131 validation patches"),
+           "ds_sa": _entry("ds_sa")}
+    inv, led = _tables(tmp_path / "t", rows)
+    d = M.disclosure({"ds_by": 2, "ds_cc0": 1, "ds_ncsa": 1, "ds_sa": 1}, inv, led, reg)
+    assert d["outside"] == ["ds_by"] and d["inseparable"] == ["ds_ncsa"]
+    assert d["by_split"] == {"official": 2, "cv_all": 1, "none": 1}
+    card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
+                         trim=None, disc=d, teacher=None, generators=[], base_license="")
+    assert ("- Splits: for 1 dataset the source defines an official training split, and only that split (or part of "
+            "it) was trained on; for 1 dataset the source defines no official split; for 1 dataset the source's "
+            "training data comes only as cross-validation folds, all of which were trained on; for 1 dataset the "
+            "source's published split leaves some labelled images out, and those images were trained on as data "
+            "without an official split (counts in TRAINING_DATA.md). Official validation and test splits were never "
+            "trained on, except evaluation material that the release of 1 dataset includes without marking it (named "
+            "in the split column of TRAINING_DATA.md).") in card
+    data = M.render_dataset_list(d, "t")
+    assert "5 training examples. Official validation and test splits were never trained on, except evaluation " \
+           "material that the release of 1 dataset includes without marking it (named in the split column of the " \
+           "table below)." in data
+    assert f"'{CV_ALL}': the source defines only cross-validation folds and no held-out test split; every fold was " \
+           "trained on" in data
+    assert "- '+ <n> <unit> in no official split' (or '<n> <unit> in no official split' alone): labelled images" in data
+    assert "- In the split column, a parenthesis after the split names evaluation material" in data
+    assert "| official training split + 70 images in no official split; holdout by image |" in data
+    plain = M.render_dataset_list(M.disclosure({"ds_sa": 1}, inv, led, reg), "t")
+    assert "1 training examples. Official validation and test splits were never trained on.\n" in plain
+    assert "in no official split" not in plain and "parenthesis" not in plain
 
 
 # ------------------------------------------------------------------------------------------------ the disclosure

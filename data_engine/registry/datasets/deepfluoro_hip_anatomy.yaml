@@ -92,6 +92,12 @@ split:
     adapter holds out one whole specimen in that order with at most holdout_max_share (0.15) of the images and at least
     holdout_min_per_class (10) records of every class on both sides: 01 (111 images, 30%) is too large, so specimen 03
     (24 images, 6.6%; femur records 14 / 11) is the holdout. No record is tagged official_split val."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the only partition is the paper's
+      leave-one-specimen-out protocol (six folds, each specimen the test fold once), with no held-out test split; every fold
+      is trained on, disclosed as 'official cross-validation folds, all used for training (no held-out test split)'."
 tasks:
   - type: grounded_mask
     label_source: "segs array of the 2x HDF5 (per specimen N x R x C), label values 1-6 = Left Hemipelvis, Right Hemipelvis,

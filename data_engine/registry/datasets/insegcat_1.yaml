@@ -20,10 +20,17 @@ license:
   needs_human: null
   permission: null
 split:
-  official: {train: "training set shipped in insegcat-1-v2.zip (folder/JSON names to verify on ingest)", val: "validation set if shipped (verify on ingest)", test: "test set if shipped - never use"}
+  official:
+    train: "none: the v2.0 release (insegcat-1-v2.zip) ships no split: 843 frames and one COCO-annotator JSON, with no split
+      folder, list or field (adapter_args.layout_verified, 2026-10-04). The ITEC page says 'you will not find images of the
+      same video across the sets' but publishes no set or list for this dataset, so every frame is official 'train' here"
+    test: "none"
   use: [train, val]
   group_key: video_id
-  notes: "Page: 'you will not find images of the same video across the sets' (video-disjoint official sets). Use only the shipped train (and val) sets; if v2.0 ships no split, group by Cataract-101 video (one surgery per video) and never split frames of one video."
+  notes: "No official split (user ruling of 2026-12-01 on the official-split audit: the registration placeholder of
+    split.official replaced). Group by Cataract-101 video (one surgery per video) and never split frames of one video; the
+    internal holdout is core's per-video group hash. Compact cache: 843 records (774 on the training side, 69 in our
+    holdout); v9 and v9pre: 5,799 rows."
 tasks:
   - {type: detection, label_source: "COCO instance annotations (bbox) made manually with COCO-annotator"}
   - {type: grounded_box, label_source: "COCO instance bboxes"}

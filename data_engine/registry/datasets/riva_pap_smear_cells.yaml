@@ -27,6 +27,15 @@ split:
   use: [train, val]
   group_key: slide_id
   notes: "One slide per patient (paper: '959 image patches extracted from 115 anonymized Pap smear slides', 'sourced from 115 patients'). File names are 'sample-category_sample-number_mini-patch-number.png' and 'sample-number: a unique identifier for the slide within that category' (paper, Data Records), so slide_id = category + number (e.g. HSIL_LSIL_1_20.png -> HSIL_LSIL_1); HSIL_1, LSIL_1 and HSIL_LSIL_1 are different slides. The archive covers 111 slides (LSIL 57, HSIL 36, ASCUS 6, SCC 5, HSIL_LSIL 4, ASCH 2, NILM 1) with 2-36 patches each (median 5). val = group-hash holdout by slide under holdout_namespace riva_pap_smear (verified 2026-10-19: 10 of the 111 slides; per-class counts in adapter_args.holdout). No test material to skip inside the record."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    inseparable_eval: "the release includes the ISBI 2026 challenge's 131 validation patches, not separable without the
+      Kaggle list"
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 4: kept. The Zenodo record's 959 patches include
+      the 131 that the challenge's Kaggle copy uses as its validation set (arXiv:2604.13939: '828 training and 131
+      validation images'); the record does not mark them, so they cannot be separated without the Kaggle list, and the
+      disclosure says so. Compact cache: 4,125 records (3,875 on the training side, 250 in our holdout); v9 and v9pre: 4,074
+      rows."
 tasks:
   - {type: grounded_box, label_source: "annotations/annotations.json nucleus keypoints ('keypointlabels' = class; x, y in percent of the 1024-px side): one cell per keypoint on single-annotator patches, one consensus cell per keypoint cluster on multi-annotator patches (adapter_args.consensus); the box is a fixed-size square centred on the nucleus (adapter_args.point_box), drawn only to point at the cell to classify, and kept only when no other annotated nucleus of another class (or without a majority class) is centred inside it (adapter_args.box_pure); records carry detection_ok false and count null"}
   - {type: ungrounded_classification, label_source: "same consensus cells; nucleus-centred crops (adapter_args.crops), kept only when every other annotated nucleus inside the crop has the same class; at most max_crops_per_class per class and patch"}

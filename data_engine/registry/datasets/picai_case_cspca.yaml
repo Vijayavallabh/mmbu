@@ -80,6 +80,13 @@ split:
     val). Labels are per study: a patient with two studies can have one negative and one positive study (picai_labels README
     example 11054), so keep both in one split. ProstateX overlap and the shared-split rule for prostatex_* entries: see picai_cspca_lesion
     split.notes.'
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the Public Training and Development Dataset
+      comes as five official, patient-disjoint cross-validation folds, every one trained on; the challenge's Hidden Tuning
+      and Hidden Testing Cohorts were never released or used. Disclosed as 'official cross-validation folds, all used for
+      training (the official test sets are never used)'."
 tasks:
 - type: ungrounded_classification
   label_source: 'clinical_information/marksheet.csv column case_csPCa: ''NO'' -> ''Benign or indolent PCa'' (1,075 studies),
