@@ -144,28 +144,41 @@ metadata:
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/aptos2019.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-11-30; DOWNLOAD PAUSED by the Kaggle request limit (2026-12-01 07:22): 2,462 of 3,662 training
-    PNGs and train.csv on disk, every file with its sha256 in _files.json; data_engine.download aptos2019 resumes with the
-    1,200 missing files only. Download requests of the team account (one per file; file times on disk): 2026-11-30
-    07:06-07:09 516, 10:57-11:11 568, 16:14-16:26 599 (each after hours without requests); 2026-12-01 04:52-05:04 599, then
-    HTTP 429; after 56 quiet minutes 06:26-06:43 ~150, then 429; after 15 quiet minutes 06:58-07:00 16; after 12 quiet
-    minutes 07:16-07:18 15. So the competition download endpoint allows a burst of about 550-600 after some hours without
-    requests and then only about 1-3 per minute (the 28 listing calls of each run seem to count too). Resume with one run
-    after 4-5 hours without requests (about 550-600 files per run, so two or three runs), or one long run at about 25 s
-    per request (min_interval; about 9 hours), repeating the command when the raw staging budget or the limit defers it.
-    Adapter, counts and groups follow the complete download"
+  status: "BUILT 2026-12-02. Download complete: train.csv and the 3,662 training PNGs (8,603,119,751 bytes), every file's
+    sha256 in _files.json, rechecked against every file on 2026-12-02 (0 mismatches); 2,200 PNGs arrived wrapped in a
+    one-member zip, 1,099 as is, and 363 records were backfilled from disk on 2026-12-01 after interrupted runs had lost
+    them. Requests of the team account (one per file): bursts of 516, 568, 599 (2026-11-30) and 599, 149, 16, 15
+    (2026-12-01 until 07:18; one 'reconstructed' line in download_log.jsonl), then one run from 2026-12-01 09:45 to
+    2026-12-02 03:02 (1 worker, 7 s spacing doubling per HTTP 429 event up to 40 s, 900 s quiet after each): 176 files
+    until the first 429 at 10:09, then about one per minute for the other 1,024 (23 rate-limit events). Hash QA, numbers
+    only, no image viewed: 148 copy pairs in 131 copy clusters (270 images); 37 clusters carry conflicting grades (79
+    images dropped) and 97 same-grade copies are dropped; one same-eye link; no copy of any other fundus entry's record
+    image. adapters.check: 3,486 records, all train (holdout_frac 0), 3,485 groups, per grade in verified_counts; every
+    record's label equals its train.csv grade. The --sheet image was written owner-only and not opened; its 3 samples were
+    reviewed as text (labels and rendered answers). Caches written under umask 077 (owner-only) for the rules' Data
+    Security clause"
+  verified_counts: {records: {train: 3486}, groups: {train: 3485}, "No DR": {train: 1796}, "Mild": {train: 338}, "Moderate": {train: 921}, "Severe": {train: 167}, "Proliferative DR": {train: 264}, dropped: {identical_copy: 97, identical_copy_conflicting_grade: 79}}   # adapters.check / compact 2026-12-02: 3,662 - 97 - 79
   root: "_fetch/kaggle/aptos2019-blindness-detection"   # written by fetchers.kaggle_competition_fetch: train.csv + train_images/
   label_codes: {"0": "No DR", "1": "Mild", "2": "Moderate", "3": "Severe", "4": "Proliferative DR"}
   expected_counts: {"0": 1805, "1": 370, "2": 999, "3": 193, "4": 295}   # train.csv rows per code (3,662; read 2026-11-30)
-  identical_max_dist: 0.05           # long hash: one photograph stored twice (calibrated on the release, see status)
-  near_dup_max_dist: null            # no long-hash group link: the IDRiD cutoff 0.18 chains different eyes here (status)
-  same_eye_max_dist: null            # vessel hash link (paraguay_dr_fundus); calibrated on the release
-  # (on 2,462 of the 3,662 images, 2026-12-01: vessel nearest-neighbour distances are <= 0.008 for the 70 copy pairs, then
-  # one pair at 0.149 (long 0.078, the same under FOV cropping), then nothing below 0.22; confirm 0.18 on the full release)
-  exclude_ids: []                    # APTOS copies of another fundus entry's HOLDOUT images (cross-entry check)
-  # (on 2,462 images, 2026-12-01: no copy of any of the 17,916 record images of the 13 registered fundus entries, train or
-  # holdout, by long and vessel hash, whole image and FOV-cropped; nearest 0.111 / 0.274; re-run on the full release)
-  workers: 6                         # hashing processes (cap 6)
+  # long hash: one photograph stored twice. Full release (2026-12-02): the 148 copy pairs lie at <= 0.0039 (128 of them
+  # byte-identical), the next pair at 0.0782, so 0.05 sits in the gap
+  identical_max_dist: 0.05
+  near_dup_max_dist: null            # no long-hash group link: the IDRiD cutoff 0.18 chains different eyes here (adapter)
+  # vessel hash link (paraguay_dr_fundus vessel_hash; there confirmed same-eye pairs 0.05-0.16, different eyes >= 0.29).
+  # Full release (2026-12-02): the copy pairs lie at <= 0.0098, then ONE pair at 0.1486 (2fdfb80ea53c / 535682537302:
+  # both grade 0, both 1050 x 1050, long 0.0782), then nothing below 0.2229 (0.2229, 0.2385, 0.2405, 0.2405, 0.2502, ...,
+  # long hash 0.13-0.21 there: different eyes of one camera). 0.18 sits in that gap and links only that pair; numbers only,
+  # no image viewed
+  same_eye_max_dist: 0.18
+  # APTOS copies of another fundus entry's HOLDOUT images (skip:cross_entry_holdout_copy). Full release (2026-12-02)
+  # against all 21,653 record images (train and holdout) of the 18 fundus-photography entries with a cache (ddr_grading,
+  # ddr_lesions, the 6 deepdrid entries, fives_diagnosis, fives_vessels, the 3 idrid entries, messidor2_dr_grading,
+  # palm_pathologic_myopia, palm_segmentation, paraguay_dr_fundus, rfmid_v2), long and vessel hash, whole image and
+  # cropped to the field of view: no copy in either direction (nearest long 0.1466, FOV-cropped 0.1114; vessel 0.2737,
+  # FOV-cropped 0.2639; APTOS copies lie at <= 0.0039 / 0.0098), so the list stays empty
+  exclude_ids: []
+  workers: 5                         # hashing processes (parent + 5 within the 6-process cap)
   holdout_frac: 0                    # no patient or eye id (split.notes); holdout policy 2026-11-29
 size_gb: 8.61
 notes: "3,662 labelled training images from the Aravind Eye Hospital's rural screening (Madurai, India), released for the
@@ -188,5 +201,6 @@ notes: "3,662 labelled training images from the Aravind Eye Hospital's rural scr
   owner-only in /home/prachh/work/mmbu/scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls. The two session
   transcripts that embed base64 copies of the sheets are session logs and were not edited:
   /home/prachh/v/mmbu/claude-me/.claude-account/projects/-home-prachh-v-mmbu-claude-me/9ed99de2-1643-4b9e-9cce-dde8835a8dc7/subagents/workflows/wf_f3b2695c-4c8/agent-a4e4f8528a8970b0e.jsonl
-  (8 reads) and .../agent-a772b453259b0aead.jsonl (7 reads), both mode 0600. A scan on 2026-12-01 found no other
-  APTOS-derived image file outside /home/prachh/work/mmbu."
+  (8 reads) and .../agent-a772b453259b0aead.jsonl (7 reads), both mode 0600. Scans on 2026-12-01 and 2026-12-02 (image
+  files by name, APTOS id and byte size/sha256 against the 3,662 training files and the sheets) found no other
+  APTOS-derived image file outside /home/prachh/work/mmbu, so nothing had to be deleted there."

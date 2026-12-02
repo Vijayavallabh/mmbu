@@ -1,11 +1,12 @@
 """APTOS 2019 adapter (data_engine/adapters/custom/aptos2019.py) on a synthetic release laid out as
 fetchers.kaggle_competition_fetch writes it: layout guard (a test file on disk raises before anything is read), label codes
 and pinned counts, rows and images matched one to one, identical copies (byte-identical or re-encoded) collapsed or dropped
-when their grades differ, near-duplicate groups, exclude_ids and holdout_frac 0 (every record trains)."""
+when their grades differ, near-duplicate groups, exclude_ids and holdout_frac 0 (every record trains). The real cache, when
+built, must match adapter_args.verified_counts (numbers only: no image is opened)."""
 import copy
 import io
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.core import AdapterError, compact_root, iter_dataset
 from data_engine.adapters.custom import aptos2019 as A
 
 ROOT = "_fetch/kaggle/aptos2019-blindness-detection"
@@ -160,3 +161,24 @@ def test_registry_wiring():
     assert sel["include"] == ["train.csv", "train_images/*.png"] and sel["expect"] == {"train.csv": 1,
                                                                                        "train_images/*.png": 3662}
     assert int(sel["workers"]) <= 6
+
+
+@pytest.mark.skipif(not (compact_root() / "aptos2019" / "records.jsonl").is_file(), reason="APTOS 2019 cache not built")
+def test_real_cache_matches_verified_counts():
+    cache = compact_root() / "aptos2019"
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    a = ENTRY["adapter_args"]
+    vc = a["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == {"train": len(recs)}      # holdout_frac 0
+    groups, excluded = defaultdict(set), set(a.get("exclude_ids") or [])
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+        stem = Path(r["relpath"]).stem
+        assert r["official_split"] == "train" and r["relpath"] == f"{ROOT}/train_images/{stem}.png"
+        assert A.ID.fullmatch(stem) and stem not in excluded and len(r["labels"]) == 1
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    for native in a["label_codes"].values():
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [native])) == vc[native]
+    stats = json.loads((cache / "manifest.json").read_text())["adapter_stats"]
+    assert {k: stats.get(f"skip:{k}", 0) for k in vc["dropped"]} == vc["dropped"]
+    assert len(recs) + sum(vc["dropped"].values()) == sum(int(v) for v in a["expected_counts"].values())
