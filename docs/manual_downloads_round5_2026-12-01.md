@@ -2,10 +2,22 @@
 
 This answers the user's question "what other approvals/datasets/interventions do you need from me?". It comes from the
 round-5 sweep, which vetted 52 candidates against primary sources for the 49 rows of `docs/mmbu_source_coverage.csv`
-that are missing or blocked: 10 GO, 11 permission e-mails, 3 HOLD and 28 NO. It also re-checked seven blocked ledger
-rows: ATLAS, MMOTU (2 rows), PolypGen, TN3K (2 rows) and the Duke 3D breast set. Statements marked *checked 2026-12-01*
-were re-read at about 20:00 UTC that day. zenodo.org still answers the server with HTTP 403. figshare, EBI, EBRAINS, the
-Broad, GitHub and the Synapse API answer normally.
+that are missing or blocked: 10 GO, 9 permission e-mails, 3 HOLD and 30 NO. BACH and AIDA-E moved from e-mail to NO
+under your GMAI-heavy drop basis; their drafts stay in section C in case you override it. The sweep also re-checked six
+blocked ledger rows (ATLAS, MMOTU x2, PolypGen, TN3K x2) and the Duke 3D breast row, which is pending (held, tier B).
+Statements marked *checked 2026-12-01* were re-read at about 20:00 UTC that day; those marked *checked 2026-12-02* were
+re-read for this revision. zenodo.org still answers the server with HTTP 403. figshare, EBI, EBRAINS, the Broad, GitHub
+and the Synapse API answer normally.
+
+**Revised 2026-12-02** after a review of the first version (commit 5f07815):
+- PCST's data licence is CC BY-SA 4.0 (its README), not CC BY 4.0: still tier A, now a ShareAlike entry (R5).
+- No step asks you to accept terms that nobody has read. The PANDA Kaggle rules and the DigestPath and AIDA-E join forms
+  are read first, and you decide after.
+- BACH and AIDA-E fall under your GMAI-heavy drop basis and are not sent unless you override it.
+- Benchmark item counts are no longer given as reasons to get data; they appear only as contamination notes.
+- E-mail fixes: SLID (what the article and repository say), PolypGen (the for-profit sentence), SKM-TEA (training scans
+  only). C9 (Duke) is now a reminder. ACOUSLIC-AI is skipped (your decision, 2026-12-01).
+- B1 item 3 (BraTS-PEDs): the Synapse path, the terms text and what the set adds (masks, no diagnosis labels).
 
 **How to hand files over**
 - Keep the original file names and do not unzip.
@@ -45,22 +57,26 @@ Broad, GitHub and the Synapse API answer normally.
 - CoNSeP adds colorectal fibroblast, muscle and endothelial nuclei, which the Lizard, PanNuke and MoNuSAC label sets
   lack.
 - The e-mails could add more classes:
-  - histology from GMAI-MMBench sources: DigestPath, BACH;
-  - endomicroscopy: AIDA-E;
+  - histology: DigestPath (signet-ring cells; benign vs malignant colonoscopy tissue);
   - knee MRI and pediatric echo: SKM-TEA, EchoNet-Pediatric;
   - slit-lamp photographs: SLID, 14 classes;
   - ovarian ultrasound: MMOTU, 8 classes;
   - thyroid ultrasound: TN3K.
+- BACH (histology) and AIDA-E (endomicroscopy) are left out under your GMAI-heavy drop basis (C3, C4).
 
 **What I need from you, in order**
 1. **Now (2 minutes):** make `jvv7/mmbu-user` private. Rotating the server's HF token is still open from
    session-handoff.md.
-2. **Dec 2 morning (about 45 minutes): send e-mails C1-C10 (section C).**
-   - Before C2 and C4, join the two challenges with the team grand-challenge account.
+2. **Dec 2 morning (about 40 minutes): send e-mails C1, C2 and C5-C10 (section C).**
+   - Before C2, open the DigestPath join form without submitting it (section C2). Join only if it shows no terms, or
+     after its terms have been read here and found acceptable.
+   - C9 is a reminder: you asked Dr Lew for the split lists earlier and have had no reply.
+   - Not C3 (BACH) or C4 (AIDA-E): both fall under your GMAI-heavy drop basis. Send them only if you override it.
    - Before sending C10 (BBBC003), you can choose to make ruling R10 instead.
 3. **Dec 2 (about 20 minutes): three downloads (section B, items 1-3).**
    - PCST and the Bass set come from Zenodo, from a network other than the server's.
-   - The BraTS-PEDs training zip comes from Synapse after a self-sign terms acceptance.
+   - The BraTS-PEDs training zip comes from Synapse after you accept its self-sign terms, whose text was read and is
+     summarized in item 3.
    - Put all three in the private mirror.
 4. **Rulings R1-R16 (section B2).** Reply "defaults" to accept every default, or name the ones you change.
 5. **Stamp the batch** once the registrations are merged. You get one ready-to-run `tools/stamp_ledger_rows.py` command.
@@ -68,7 +84,7 @@ Broad, GitHub and the Synapse API answer normally.
    - SUN colonoscopy: Mori Lab's download path and zip password.
    - 5K+ CT: the SharePoint password from Santosh KC.
    - OCTA-500: send the password e-mail to chen2qiang@njust.edu.cn if it has not gone out (round-4 doc, section E).
-   - ACOUSLIC-AI (38 GB) stays optional.
+   - ACOUSLIC-AI: skipped (your decision, 2026-12-01).
 7. **If time allows:** e-mails C11-C13. C14-C16 are optional, and C16 (PadChest, 1.02 TB) is not worth it before the
    freeze.
 
@@ -87,9 +103,9 @@ server by about Dec 7.
 
 | # | Item (proposed folder) | What you do | Files, exactly | Licence (tier) | To the server | Dec 7 | Why |
 |---|---|---|---|---|---|---|---|
-| 1 | PCST synthetic cells, Burgess et al. (`pcst`) | From another network, open https://zenodo.org/records/7388245 and download the two files. Check the md5s. Skip `mefs.tar.gz` and `README_mefs.md`. | `README_PCST.md` (5,463 B, md5 8d7dd9fc71c55023bbd325be88cac179) and `PCST_subsets_processed.tar.gz` (2,469,499,015 B, md5 15ad15bb49c81dcfd25392bcd35376d8). Only if the intake finds no per-condition labels in the subset: `PCST.tar.gz` (21,830,490,054 B, md5 25a327c92c25b11a2a80cd26a0307f0c). *Checked 2026-12-01.* | CC BY 4.0 (Zenodo licence id `cc-by-4.0`) (A) | Private mirror or scp | yes | Probable source of MMBU's synthetic bucket: it comes from the same group as MMBU and Micro-Bench. It has 27 generator conditions (eccentricity x contour randomness x texture scale, 3 levels each) with cell and nucleus masks. Micro-Bench uses PCST, so the uBench hash dedup drops matching cells. The labels are generator parameters (disclosed), and the class names come from the README and paper only. The authors are MMBU authors, so no contact is needed or wanted. |
+| 1 | PCST synthetic cells, Burgess et al. (`pcst`) | From another network, open https://zenodo.org/records/7388245 and download the two files. Check the md5s. Skip `mefs.tar.gz` and `README_mefs.md`. | `README_PCST.md` (5,463 B, md5 8d7dd9fc71c55023bbd325be88cac179) and `PCST_subsets_processed.tar.gz` (2,469,499,015 B, md5 15ad15bb49c81dcfd25392bcd35376d8). Only if the intake finds no per-condition labels in the subset: `PCST.tar.gz` (21,830,490,054 B, md5 25a327c92c25b11a2a80cd26a0307f0c). *Checked 2026-12-01.* | README_PCST.md: "Synthetic data is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License" (the code: "released under the MIT license"). The record's licence field says `cc-by-4.0`. It is registered under the stricter one, CC BY-SA 4.0, as were ISLES 2022 and Red Lesion Endoscopy. The README's file tree lists a DATA_LICENSE file; the intake reads it before the stamp. (A, ShareAlike: R5) | Private mirror or scp | yes | Probable source of MMBU's synthetic bucket: it comes from the same group as MMBU and Micro-Bench. It has 27 generator conditions (eccentricity x contour randomness x texture scale, 3 levels each) with cell and nucleus masks. Micro-Bench uses PCST, so the uBench hash dedup drops matching cells. The labels are generator parameters (disclosed), and the class names come from the README and paper only. The authors are MMBU authors, so no contact is needed or wanted. |
 | 2 | Two-photon axonal boutons, Bass et al. 2017 (`bass_2p_boutons`) | From another network, download `Data.zip` from https://zenodo.org/records/215600 and check the md5. | `Data.zip` (584,872,065 B, md5 e15ab6244a85e8ebf744fb38c5906a51): 100 TIFFs at 512x512, split 80 train / 20 test. Only the 80 training images are used. *Checked 2026-12-01.* | CC BY 4.0 (A) | Private mirror or scp | yes | First multiphoton training data (MMBU Fig. 3b: about 120 multiphoton images, Neurology). Adds 'bouton' boxes for detection and box-grounded items. A plausible, unconfirmed source. |
-| 3 | BraTS-PEDs 2023, the public route to CBTN images (`brats_ped`) | Sign in to Synapse with the account you used for Cataract-1K. Open the BraTS 2023 project (syn51156910), then the BraTS-PED folder (syn51514108), then file syn51615054. Accept the post-challenge terms; Synapse lists one self-sign access requirement for it (id 9606684), and the API shows that neither certification nor a validated profile is required (*checked 2026-12-01*). Download only this file, and paste the accepted terms text into the session. Never download `ASNR-MICCAI-BraTS2023-PED-Challenge-ValidationData.zip` (syn51929861, no labels). | `ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip`: 99 cases with T1, T1CE, T2, FLAIR and segmentation, as NIfTI. The size shows only after you accept. It is probably about 1 GB, since the BraTS 2021 NIfTI release held about 12 GB for 1,470 cases (an estimate). | "CC-BY-NC License Restriction: The Data is subject to a CC-BY-NC license." (B, same terms as `brats2021`) | Private mirror or scp | yes | New pediatric high-grade glioma / DMG label space in MRI, the largest hidden modality. Probably the origin of the 'Cbtn' and 'Asnr' discovery tokens (weak evidence). No overlap with the adult BraTS entries. The direct CBTN routes (request form and DUA, or dbGaP) stay excluded as controlled access. |
+| 3 | BraTS-PEDs 2023, the public route to CBTN images (`brats_ped`) | Sign in to Synapse with the account you used for Cataract-1K. Open the BraTS 2023 project (syn51156910) > Data (syn64952532) > BraTS-PED (syn51514108) > file syn51615054 (*checked 2026-12-02*). Accept the self-sign access requirement 9606684, 'BraTS 2023 Post-Challenge Data Access'. It is attached to the Data folder, so it covers all BraTS 2023 data, and it needs neither certification nor a validated profile. Its text was read on 2026-12-01: the data are CC-BY-NC (non-commercial use only); publications must cite the BraTS papers and carry the attribution statement it gives; and you consent to Sage Bionetworks sharing your download activity, Synapse username and profile information with the organizers. It does not restrict training or the release of NC weights. If the text you see differs, stop and paste it into the session. Download only this file. Never download `ASNR-MICCAI-BraTS2023-PED-Challenge-ValidationData.zip` (syn51929861, no labels). | `ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip`: 99 cases with T1, T1CE, T2, FLAIR and segmentation, as NIfTI. The size shows only after you accept. It is probably about 1 GB, since the BraTS 2021 NIfTI release held about 12 GB for 1,470 cases (an estimate). | "CC-BY-NC License Restriction: The Data is subject to a CC-BY-NC license." (access requirement 9606684) (B, same terms as `brats2021`) | Private mirror or scp | yes | Pediatric brain-tumour sub-region masks in MRI, the largest hidden modality. The zip carries images and segmentations only, with no per-case diagnosis labels, so it adds masks, not diagnosis classes. Probably the origin of the 'Cbtn' and 'Asnr' discovery tokens (weak evidence). No overlap with the adult BraTS entries. The direct CBTN routes (request form and DUA, or dbGaP) stay excluded as controlled access. |
 | 4 | CoNSeP (`consep`) | First send e-mail C8, because the file is offline. When a link arrives, download `consep_dataset.zip` unchanged. Then make ruling R8. | `consep_dataset.zip`, about 800 MB (third-party figure). It holds Train (27 tiles) and Test (14 tiles), at 1000x1000 and 40x, with `.mat` labels. Only Train is used. | "Released under the Apache 2.0 license" (TIA HoVer-Net page, revision of 28 Oct 2022, Wayback capture 2023-03-30) (A) | Private mirror or scp | if TIA answers | 7 nuclear classes in colorectal adenocarcinoma. Fibroblast, muscle and endothelial are absent from the Lizard, PanNuke and MoNuSAC label sets. The test tiles also settle the open CoNSeP question in lizard / pannuke_colon. |
 | 5 | Caco-2 VirtualStaining, Trizna et al. 2023 | Stamp only. An agent fetches the file from figshare. | `2022-09-06 Dataset Update.zip` (505,793,307 B, md5 4231cc57b26b8bf8c4e6114fc28584ed). It holds 252 fields of view, each with a phase-contrast image and two fluorescence images. *Checked 2026-12-01.* | CC BY 4.0 (figshare 10.6084/m9.figshare.21971558.v1) (A) | Agent, direct | yes | The record itself uses the phrase "differential fluorescent microscopy", MMBU's submodality name (Fig. 3b: about 120 images, Biology). Labels: camptothecin vs control, two staining schemes, and dead vs all/viable cells per channel. Held out by field of view. |
 | 6 | Specular microscopy, Daniel et al. 2019 (Freiburg) | Ruling R2, then stamp. An agent fetches the file at the pinned commit. | `images_and_labels.zip` (3,088,191 B) from GitHub `daboe01/SREP-18-33533B` at commit 1f04db3691 (*checked 2026-12-01*). It holds 385 Topcon SP-3000 images from 385 patients with cell-centroid dots; 61 images are ungradable and 36 are flagged for multiple guttae. | README: "You may freely use these data for your research. However, you are obliged to cite our article if you publish anything that is based on this dataset." No LICENSE file. (B under R2) | Agent, direct | yes | The only open specular-microscopy set from before MMBU (Fig. 3b: about 60 images, Ophthalmology). Adds gradable vs ungradable labels, guttae flags if the zip carries them, and Pass-2 metadata. |
@@ -116,8 +132,11 @@ text before anything changes. Here a default only means "prepare it".
 - **R4. Mouse-embryo volumes (item 7).** Take the S-BSST401 zip (1.96 GB) if a member review shows that its files map
   one-to-one onto the S-BIAD686 split. Otherwise take the S-BIAD686 training files (18.8 GB). Use one copy only.
   [default]
-- **R5. PCST (item 1).** Take the subset and the README now, and the 21.8 GB archive only if per-condition labels are
-  missing. [default]
+- **R5. PCST (item 1).** Register it under CC BY-SA 4.0, the stricter of its two statements (README vs record), so it
+  joins the BY-SA group of your 2026-11-27 ShareAlike decision at tier A. PCST is then added to the BY-SA lists of
+  compliance section 5 and of the disclosure text in `docs/licence_compatibility_2026-11-27.md`; that text comes back
+  to you first. Take the subset and the README now, and the 21.8 GB archive only if per-condition labels are missing.
+  [default]
 - **R6. BBBC add-ons.** The optional extras are BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0).
   [default: BBBC005 only]
 - **R7. v7labs (item 10).** Use Kermany's official training images only; the test folder is dropped by file name.
@@ -128,9 +147,9 @@ text before anything changes. Here a default only means "prepare it".
   - This is a compliance section 4 addition, prepared only once the zip arrives.
   - It also answers lizard's open question of whether to keep its consep regions.
   - [recommended: yes]
-- **R9. GMAI-MMBench crop-tolerant check for DigestPath and BACH training images** (the Lizard procedure). It is needed
-  only if their data arrive (e-mails C2 and C3), because their benchmark items are probably crops. This is a compliance
-  section 4 addition. [recommended: yes]
+- **R9. GMAI-MMBench crop-tolerant check for DigestPath training images** (the Lizard procedure), and for BACH's only if
+  you override C3. It is needed only if the data arrive, because benchmark items cut from these sets are probably crops.
+  This is a compliance section 4 addition. [recommended: yes]
 - **R10. BBBC003.** The page's only licence sentence was copied from BBBC004 and names "The Synthetic 1 images ... by
   Pekka Ruusuvuori", so it does not name these images. Choose:
   - (a) send e-mail C10;
@@ -139,7 +158,8 @@ text before anything changes. Here a default only means "prepare it".
   - [default: (a); decide (b) on Dec 7 if no answer has come]
 - **R11. ATLAS split** (only if USC agrees, e-mail C11). R3.0 re-designates the 300 former R2.0 testing scans as
   training data. The registry excludes them for now. [default: keep them excluded]
-- **R12. PANDA** (section D1). [default: stays no]
+- **R12. PANDA** (section D1). If you re-decide, the Kaggle rules are read before anything is accepted.
+  [default: stays no]
 - **R13. BraTS-derived positive/negative box set** (section D1). [default: hold]
 - **R14. Denylist additions.**
   - SD-198 goes into `excluded_datasets`.
@@ -177,15 +197,15 @@ SD-198 (first author Sun).
 
 | # | Data owner | Datasets (registry ids) | To | Send | A yes unlocks |
 |---|---|---|---|---|---|
-| C1 | Stanford AIMI | EchoNet-Pediatric; SKM-TEA (`skm_tea_*`); MRNet (`mrnet_*`) as an optional line | aimicenter@stanford.edu, cc reddyc@stanford.edu, arjundd@stanford.edu, akshaysc@stanford.edu | Dec 2 | EchoNet-Pediatric: LV tracings on 4,424 PSAX and 3,176 A4C pediatric videos (likely source: a Fig. 2 thumbnail). SKM-TEA: 155 knee MRIs with 6 tissue masks and 16 pathology box types. MRNet: 3 exam labels. You download from Redivis. |
-| C2 | DigestPath 2019 organizers | DigestPath 2019 | support@digestpath-challenge.org, cc lijiahui@sensetime.com | Dec 2, after joining the challenge | Signet-ring-cell boxes; benign vs malignant colonoscopy tissue with lesion masks. GMAI-MMBench has 120 DigestPath items, so it is a probable hidden source. |
-| C3 | BACH (ICIAR 2018) organizers | BACH | iciar2018.histochallenge@gmail.com | Dec 2 | Normal / Benign / InSitu / Invasive (400 images) and WSI region masks. GMAI-MMBench has 266 BACH items. A 10.4 GB zip from Zenodo, which you download. |
-| C4 | AIDA-E organizer (Padova) | AIDA-E celiac and Barrett CLE sets | enrico.grisan@dei.unipd.it | Dec 2, after joining both sub-challenges | 7 confocal laser endomicroscopy classes (181 + 262 images). Fills the empty Endomicroscopy bucket. GMAI-MMBench has 187 items. |
+| C1 | Stanford AIMI | EchoNet-Pediatric; SKM-TEA (`skm_tea_*`); MRNet (`mrnet_*`) as an optional line | aimicenter@stanford.edu, cc reddyc@stanford.edu, arjundd@stanford.edu, akshaysc@stanford.edu | Dec 2 | EchoNet-Pediatric: LV tracings on 4,424 PSAX and 3,176 A4C pediatric videos (a possible source, inferred from a Fig. 2 thumbnail). SKM-TEA: 155 knee MRIs with 6 tissue masks and 16 pathology box types. MRNet: 3 exam labels. You download from Redivis. |
+| C2 | DigestPath 2019 organizers | DigestPath 2019 | support@digestpath-challenge.org, cc lijiahui@sensetime.com | Dec 2, after reading the join form (C2) | Signet-ring-cell boxes; benign vs malignant colonoscopy tissue with lesion masks. |
+| C3 | BACH (ICIAR 2018) organizers | BACH | iciar2018.histochallenge@gmail.com | not sent: GMAI-heavy drop basis, unless you override | Normal / Benign / InSitu / Invasive (400 images) and WSI region masks. A 10.4 GB zip from Zenodo, which you download. |
+| C4 | AIDA-E organizer (Padova) | AIDA-E celiac and Barrett CLE sets | enrico.grisan@dei.unipd.it | not sent: GMAI-heavy drop basis, unless you override | 7 confocal laser endomicroscopy classes (181 + 262 images). Fills the empty Endomicroscopy bucket. |
 | C5 | Zhejiang University (Eye Center) | SLID | xpf1900@zju.edu.cn, yejuan@zju.edu.cn | Dec 2 | 2,617 slit-lamp images in 14 classes with pupil, cornea and conjunctiva masks: a new label space. An agent fetches it from GitHub (720.9 MB). |
 | C6 | Beihang University / Beijing Shijitan Hospital | MMOTU (`mmotu_otu2d`, `mmotu_ceus`) | lyushuchang@buaa.edu.cn, chenlijiang@buaa.edu.cn, cc baiwp@bjsjth.cn | Dec 2 | 8 ovarian tumour categories with lesion masks on 1,000 + 70 training images. An agent fetches it (0.14 GB). |
 | C7 | Sun Yat-sen University / Zhujiang Hospital | TN3K (`tn3k_nodule`, `tn3k_diagnosis`) | haifangong@outlook.com, liguanbin@mail.sysu.edu.cn, cc chenghui_123@foxmail.com, gzchenfei@126.com | Dec 2 | Thyroid nodule masks and benign / malignant labels on 2,879 trainval images. An agent fetches it (0.14 GB). |
 | C8 | TIA Centre, Warwick | CoNSeP (access only, Apache 2.0) | tia@warwick.ac.uk | Dec 2 | Item 4 of section B1. |
-| C9 | Duke (Lew et al.) | `duke_breast_mri_breast_fgt_vessels_3d` (split lists only) | christopher.lew@duke.edu | Dec 2 | Breast, FGT and blood-vessel masks on the 70 training subjects. An agent fetches them from TCIA (CC BY-NC 4.0). |
+| C9 | Duke (Lew et al.) | `duke_breast_mri_breast_fgt_vessels_3d` (split lists only) | christopher.lew@duke.edu | Dec 2, as a reminder (no reply yet) | Breast, FGT and blood-vessel masks on the 70 training subjects. An agent fetches them from TCIA (CC BY-NC 4.0). |
 | C10 | Broad Bioimage Benchmark Collection | BBBC003 | imagingadmin@broadinstitute.org | Dec 2, or ruling R10 | 15 DIC mouse-embryo images with foreground masks (2.5 MB). The only match for a paper example. An agent fetches it. |
 | C11 | USC (ATLAS team) | `atlas_stroke_lesion` | sliew@usc.edu, cc npnl@usc.edu | if time | Stroke-lesion masks on 1,153 R3.0 training T1w MRIs (1,453 under ruling R11). Each person who accesses the data must apply; 8.2 GB. May miss Dec 7. |
 | C12 | VARPA, Universidade da Coruña | OCTAGON and VICAVR | joaquim.demoura@udc.es, noelia.barreira@udc.es | if time | OCTAGON: FAZ masks, healthy vs diabetic and plexus depth on 213 OCT-A images. VICAVR: artery vs vein on 58 fundus images. |
@@ -197,8 +217,8 @@ SD-198 (first author Sun).
 ### C1. Stanford AIMI: EchoNet-Pediatric and SKM-TEA (and optionally MRNet)
 
 **Why:**
-- EchoNet-Pediatric is a likely MMBU source: a Fig. 2 Cardiology segmentation thumbnail shows a 112x112 PSAX frame with
-  an LV mask.
+- EchoNet-Pediatric is a possible MMBU source (inferred, medium-weak evidence): a Fig. 2 Cardiology segmentation
+  thumbnail shows a 112x112 PSAX frame with an LV mask.
 - We train no knee MRI at all: every registered knee-MRI entry (SKM-TEA, MRNet, fastMRI+, OAIZIB-CM) is blocked, and
   MRI is the largest hidden modality. SKM-TEA has 6 tissue masks and 16 pathology box types.
 - MRNet (registered, blocked) has the same owner and the same agreement, so it costs one optional line.
@@ -217,8 +237,8 @@ Subject: Permission request: EchoNet-Pediatric and SKM-TEA for a non-commercial 
 > the Stanford MMBU biomedical benchmark challenge, which requires the trained weights to be published on Hugging Face.
 > We would like to train it on two Stanford AIMI datasets:
 > - EchoNet-Pediatric: the A4C and PSAX videos with their left-ventricle tracings;
-> - SKM-TEA: the training and validation scans with their tissue segmentations and pathology boxes (never the test
->   scans).
+> - SKM-TEA: the training scans with their tissue segmentations and pathology boxes; the validation scans only to
+>   evaluate the model, and never the test scans.
 > [Optional, delete if not wanted: - MRNet: the training exams with their abnormal / ACL tear / meniscal tear labels.]
 >
 > The research use agreements allow personal, non-commercial research and do not allow derivative works, so we are
@@ -235,22 +255,27 @@ Subject: Permission request: EchoNet-Pediatric and SKM-TEA for a non-commercial 
 > [name]
 > [affiliation, e-mail]
 
-Only if permission is granted: register on Redivis, accept the agreements, and download the EchoNet-Pediatric A4C and
-PSAX folders with their CSVs and the SKM-TEA training and validation data. Hand them over by scp only; the agreements
-forbid redistribution.
+Only if permission is granted: register on Redivis and accept the agreements (if one says more than the terms quoted
+above, paste it into the session first). Download the EchoNet-Pediatric A4C and PSAX folders with their CSVs and the
+SKM-TEA training data (its validation data only for evaluation). Hand them over by scp only; the agreements forbid
+redistribution.
 
 ### C2. DigestPath 2019: data use agreement and permission
 
 **Why:**
-- DigestPath is a probable hidden source: GMAI-MMBench lists DigestPath 2019 (Seg, 60) and DigestPath 2020 (Cls, 60),
-  and MMBU reuses GMAI-MMBench images.
 - It adds new label spaces: signet ring cells, and benign vs malignant colonoscopy tissue with lesion masks.
+- MMBU evidence is context only (coverage CSV): the paper's Fig. 1 names it among about 20 datasets commonly used in
+  existing VLM evaluation sets and does not say MMBU uses it.
 - No licence is published. The organizers' own page says "please contact ... and signature the agreement".
 
 **Before sending:**
-1. Join https://digestpath2019.grand-challenge.org/participants/registration/create/ with the team grand-challenge
-   account.
-2. If the Download page then shows terms, paste them into the session. Do not download yet.
+1. Sign in with the team grand-challenge account and open
+   https://digestpath2019.grand-challenge.org/participants/registration/create/. Joining can itself accept terms. If the
+   form shows terms or a consent checkbox, do not submit it: paste the text into the session and stop there. Never
+   accept terms that restrict use to the challenge or forbid training or releasing models.
+2. If the form shows no terms, request to join. Once you are in, paste any terms on the Download page into the session.
+   Do not download yet.
+3. The e-mail can go out either way: it asks for the agreement itself.
 
 **Addresses:**
 - To: support@digestpath-challenge.org. The organizers' own site is offline, so this address may bounce.
@@ -282,13 +307,17 @@ Subject: DigestPath 2019 training data: data use agreement and permission for a 
 Paste the agreement into the session before signing it, so the tier can be set. If you sign, ruling R9 applies. Hand the
 data over by scp only until the terms are known.
 
-### C3. BACH (ICIAR 2018): permission under CC BY-NC-ND
+### C3. BACH (ICIAR 2018): not sent unless you override the GMAI-heavy drop basis
 
-**Why:**
-- BACH is a probable hidden source: GMAI-MMBench lists ICIAR 2018 (Cls 28, Seg 238) and OmniMedVQA lists BACH2018.
-- Its labels are distinct breast-histology classes.
-- The Zenodo record says: "YOU CANNOT CHANGE THEM IN ANY WAY OR USE THEM COMMERCIALLY" (CC BY-NC-ND 4.0), so training
-  needs written consent.
+**Why not by default:**
+- BACH is small and benchmark-heavy, your GMAI-heavy drop basis: 266 GMAI-MMBench items come from it (ICIAR 2018:
+  Cls 28, Seg 238), against 400 images and 30 WSIs, and OmniMedVQA uses it too. On 2026-10-31 you rejected
+  `biomeditech_rpe` on this basis ("small and benchmark-heavy", `docs/registry_batch_2026-10-31.md`), the basis of the
+  compliance section 4 drops.
+- MMBU evidence is weak: one discovery-pool token, 'Bach' (coverage CSV).
+- Its labels are distinct breast-histology classes, but the Zenodo record says: "YOU CANNOT CHANGE THEM IN ANY WAY OR
+  USE THEM COMMERCIALLY" (CC BY-NC-ND 4.0), so training would need written consent.
+- Send the draft below only if you override the drop basis; ruling R9 then applies too.
 
 **Addresses:**
 - To: iciar2018.histochallenge@gmail.com
@@ -324,17 +353,23 @@ If permission is granted:
 2. Hand it over by scp only.
 3. Ruling R9 applies.
 
-### C4. AIDA-E (ISBI 2016) confocal laser endomicroscopy sets: access and terms
+### C4. AIDA-E (ISBI 2016) CLE sets: not sent unless you override the GMAI-heavy drop basis
 
-**Why:**
-- AIDA-E is the only labelled CLE set found, and probably MMBU's Endomicroscopy source: GMAI-MMBench lists AIDA-E 2016
-  (Endoscopy, Cls 187).
-- The celiac set has NR, VA, CH and VACH; the Barrett set has GMP, BAR and NPL.
-- No terms are published.
+**Why not by default:**
+- AIDA-E is small and benchmark-heavy, the same basis as C3: GMAI-MMBench lists 187 AIDA-E classification items,
+  against 181 + 262 images in the two CLE sets.
+- It is the only labelled CLE set found and would fill the empty Endomicroscopy bucket. The celiac set has NR, VA, CH
+  and VACH; the Barrett set has GMP, BAR and NPL.
+- Its terms are referenced but unread. Both home pages say "Please read first the challenge terms and conditions", but
+  the link leads back to the home page (the Barrett one is a dead clecbarrett URL), and the Data page answers 403 to
+  anonymous requests (*checked 2026-12-01*).
 
-**Before sending:** request to join https://aidasub-cleceliachy.grand-challenge.org/participants/registration/create/
-and https://aidasub-clebarrett.grand-challenge.org/participants/registration/create/. If you are accepted, paste the
-terms on the Data page into the session; do not download yet.
+**Only if you override:** with the team grand-challenge account, open
+https://aidasub-cleceliachy.grand-challenge.org/participants/registration/create/ and
+https://aidasub-clebarrett.grand-challenge.org/participants/registration/create/. If a form shows terms or a consent
+checkbox, do not submit it: paste the text into the session and stop there. Never accept terms that restrict use to the
+challenge or forbid training or releasing models. Otherwise request to join, paste the Data-page terms into the session
+once you are in, and do not download yet. The e-mail below asks for the terms in any case.
 
 **Address:** To: enrico.grisan@dei.unipd.it. This is the address on the organizers page; it may be stale.
 
@@ -347,8 +382,8 @@ Subject: AIDA-E (ISBI 2016) celiac and Barrett CLE training sets: access and ter
 > We would like to use the training sets of the AIDA-E sub-challenges on celiac disease and Barrett's oesophagus
 > (confocal laser endomicroscopy).
 >
-> We have requested to join both sub-challenges on grand-challenge.org. Could you tell us how to obtain the two training
-> sets and under which terms they may be used? We would use them for:
+> Both challenge pages ask participants to read the challenge terms and conditions first, but the link leads back to the
+> home page. Could you send us the terms, and tell us how to obtain the two training sets? We would use them for:
 > - training the model on the official training images and their class labels only (never the test sets);
 > - releasing the trained weights under CC BY-NC-SA 4.0, for non-commercial use, without ever redistributing the
 >   images themselves;
@@ -361,15 +396,17 @@ Subject: AIDA-E (ISBI 2016) celiac and Barrett CLE training sets: access and ter
 > [name]
 > [affiliation, e-mail]
 
-If you get the data, hand it over by scp only until the terms are known. Fallback if no answer comes: the Edinburgh FLIM
-set in section D1.
+If you get the data, hand it over by scp only until the terms are known. Without AIDA-E, the only endomicroscopy option
+is the Edinburgh FLIM set in section D1, a weak match.
 
 ### C5. SLID slit-lamp images (Zhejiang University): permission
 
 **Why:**
 - SLID has a cataract class and an anterior-segment label space that we lack: 13 lesion classes plus normal, and pupil,
   cornea and conjunctiva masks.
-- The GitHub repository has no licence (*checked 2026-12-01*), and the article's CC BY covers only the article.
+- The article (Data description) says the dataset is publicly accessible on GitHub but names no licence for the data;
+  its CC BY covers the article. The repository holds only Annotations.csv and the image zip (720.9 MB, Git LFS), with
+  no README or LICENSE (*checked 2026-12-02*).
 - The addresses are the article's correspondence addresses (Europe PMC full text, PMC12832839).
 
 **Addresses:** To: xpf1900@zju.edu.cn, yejuan@zju.edu.cn
@@ -382,8 +419,8 @@ Subject: Permission to use the SLID slit-lamp image dataset for training a resea
 > the Stanford MMBU biomedical benchmark challenge, which requires the trained weights to be published on Hugging Face.
 > We would like to train it on your SLID slit-lamp image dataset (Frontiers in Digital Health, 2026).
 >
-> The GitHub repository states that the data are publicly accessible but names no licence, so we would like to confirm
-> that this use is acceptable:
+> Your article says the dataset is publicly accessible on GitHub, but neither the article nor the repository names a
+> licence for the data, so we would like to confirm that this use is acceptable:
 > - training the model on the images, the lesion classes and the region masks in Annotations.csv;
 > - releasing the trained weights under CC BY-NC-SA 4.0, for non-commercial use, without ever redistributing the
 >   images themselves;
@@ -497,31 +534,34 @@ Subject: CoNSeP dataset: current download link
 > [name]
 > [affiliation, e-mail]
 
-### C9. Duke 3D breast / FGT / vessel segmentations: split lists
+### C9. Duke 3D breast / FGT / vessel segmentations: split lists (reminder)
 
 **Why:**
-- The licence is fine: TCIA, CC BY-NC 4.0, tier B. The row `duke_breast_mri_breast_fgt_vessels_3d` is held only because
-  Lew et al. 2024 state "The 100 patients were randomly split into training, validation, and test sets with a
-  70%/15%/15% split" but published no subject lists.
+- You asked Dr Lew for the subject lists earlier and have had no reply, so this is a short reminder.
+- The licence is fine: TCIA, CC BY-NC 4.0, tier B. The ledger row `duke_breast_mri_breast_fgt_vessels_3d` is pending
+  (held) only because Lew et al. 2024 state "The 100 patients were randomly split into training, validation, and test
+  sets with a 70%/15%/15% split" but published no subject lists.
 - The code repository is unchanged since 2024-04-02 (*checked 2026-12-01*).
 - The notes of the low-weight 2D FGT entry already prefer this 3D set once it is usable, and it adds the breast and
   blood-vessel labels. When the lists arrive, the 15 test subjects are also dropped from every other Duke entry (ledger
   note).
-- The address is the first author's, from the article's affiliation (Europe PMC full text of PMC10915139).
+- The article gives only this address (Europe PMC full text of PMC10915139, *checked 2026-12-02*).
 
-**Address:** To: christopher.lew@duke.edu
+**Address:** To: christopher.lew@duke.edu. If you can, reply in the thread of your first e-mail.
 
-Subject: Subject lists of the 70/15/15 split in your breast, FGT and vessel segmentation paper (Sci Rep 2024)
+Subject: Reminder: subject lists of the 70/15/15 split in your breast, FGT and vessel segmentation paper (Sci Rep 2024)
 
 > Dear Dr Lew,
 >
-> I am [name], [role] at [affiliation, including the company]. We would like to use the "3D Breast and FGT MRI
-> Segmentations" supplemental data of the Duke Breast Cancer MRI collection on TCIA (CC BY-NC 4.0) to train a research
-> vision-language model for the Stanford MMBU biomedical benchmark challenge. The weights will be released under CC
-> BY-NC-SA 4.0, without redistributing the data, and your paper and the dataset will be cited.
+> I am writing again about my e-mail of [date of your first e-mail]. I am [name], [role] at [affiliation, including the
+> company]. We would like to use the "3D Breast and FGT MRI Segmentations" supplemental data of the Duke Breast Cancer
+> MRI collection on TCIA (CC BY-NC 4.0) to train a research vision-language model for the Stanford MMBU biomedical
+> benchmark challenge. The weights will be released under CC BY-NC-SA 4.0, without redistributing the data, and your
+> paper and the dataset will be cited.
 >
 > Your paper splits the 100 annotated patients randomly 70/15/15 into training, validation and test sets. To make sure
-> we never train on your test patients, could you share the patient IDs of the three sets?
+> we never train on your test patients, could you share the patient IDs of the three sets? A plain list of the IDs would
+> be enough.
 >
 > Our team has a for-profit affiliation; the use is non-commercial research.
 >
@@ -636,7 +676,9 @@ Put the passwords in a private 0600 file on the server.
   required to fill this form for any usage", linking https://forms.gle/6vjcZvh8BpJhUJ2i6.
 - Both addresses are on the same page (corresponding author; lead contact).
 
-**Before sending:** fill in that form truthfully: a company affiliation and non-commercial research.
+**Before sending:** fill in that form truthfully: a company affiliation and non-commercial research. The form was read
+on 2026-12-01 and contains no terms. It asks for the company, a main contact, the purpose, whether and how the data
+serve model development, and the citation, and asks that the answers be kept up to date as models are trained.
 
 **Addresses:**
 - To: s.s.ali@leeds.ac.uk
@@ -657,7 +699,8 @@ Subject: PolypGen: permission to train a research model and release non-commerci
 >   images or any derived dataset;
 > - citing all three papers, as your page requires, and listing the dataset in our public data disclosure.
 >
-> If you would prefer that we not use the data this way, we will not use it.
+> Our team has a for-profit affiliation; the use is non-commercial research. If you would prefer that we not use the
+> data this way, we will not use it.
 >
 > Thank you very much,
 > [name]
@@ -771,9 +814,9 @@ Subject: PadChest: approval of a non-academic research use under clause 1
 | Source | Why it is held | What would unblock it |
 |---|---|---|
 | BraTS-derived positive / negative box set (probably the Kaggle "Brain Tumor Object Detection Datasets": MGMT-labelled boxes on RSNA-MICCAI T1wCE slices; RF100 'axial-mri' re-host) | The original's own licence is unread, and the CC BY claim comes from a re-host. The images are the BraTS 2021 MGMT patients that `brats2021` / `brats2021_mgmt` already train on, and 'positive' / 'negative' is the MGMT label we train as methylated / unmethylated. | You paste the Kaggle page (owner, licence field, files), then choose: (a) register it at tier B, train on its train folder only, and rule on excluding its test patients from the BraTS entries (a compliance section 4 addition that works only if the file names carry BraTS IDs), or (b) only add 'positive' / 'negative' as documented synonyms in `brats2021_mgmt`, citing the original page. [R13: hold] |
-| PANDA prostate grading (Kaggle competition data) | Licence is fine: "CC BY-SA-NC 4.0" (Nature Medicine 2022 and the official page), tier B. GMAI-MMBench has 139 PANDA items (a new fact since you declined it in batch 5 on 2026-11-27). But the full set is about 347 GB; a stratified 1,000-1,500-slide subset with masks is 35-55 GB. Slide-level grades are hard to see at 512 px, your reason for rejecting PAR. | Your re-decision. Then accept the Kaggle rules with the team account and paste the data clause, and stamp the row. An agent fetches the subset through the Kaggle API. [R12: stays no] |
-| Edinburgh FLIM lung endomicroscopy (DataShare 10283/4199) | CC BY 4.0, 2.08 GB, and an agent can fetch it. But the data are per-patient lifetime arrays in CSV, not CLE images, and they match MMBU's endomicroscopy items only weakly. | Only if AIDA-E (C4) fails and time remains: stamp the row. |
-| `duke_breast_mri_breast_fgt_vessels_3d` | The authors' 70/15/15 split lists are unpublished, so the set cannot be used without risking training on its test subjects. | E-mail C9. |
+| PANDA prostate grading (Kaggle competition data) | You declined it in batch 5 (2026-11-27); MMBU evidence is one discovery-pool token, 'Panda' (weak). The official page says "please take the license (CC BY-SA-NC 4.0) into account" (as does Nature Medicine 2022). That would be tier B, but only if the Kaggle rules do not narrow it. The page says the dataset is "currently available from the Kaggle website", so Kaggle is the only route, and its Rules tab cannot be read without signing in. The ledger treats such clauses as blockers: EyePACS was dropped for "use the Data solely for the purpose and duration of the Competition", and `hpa_scc2021` is tier C for "Competition Use and Non-Commercial & Academic Research". The full set is about 347 GB; a stratified 1,000-1,500-slide subset with masks is 35-55 GB. Slide-level grades are hard to see at 512 px, your reason for rejecting PAR. | Only if you re-decide: sign in to Kaggle with the team account, open the competition's Rules tab without accepting, and paste its data access and use section into the session. Do not accept if it limits use to the competition or to academic research. Only if it does not: accept, stamp the row, and an agent fetches the subset through the Kaggle API. [R12: stays no] |
+| Edinburgh FLIM lung endomicroscopy (DataShare 10283/4199) | CC BY 4.0, 2.08 GB, and an agent can fetch it. But the data are per-patient lifetime arrays in CSV, not CLE images, and they match MMBU's endomicroscopy items only weakly. | AIDA-E is not pursued by default (C4). If you want this weak match anyway and time remains, an agent registers it and you stamp the row. |
+| `duke_breast_mri_breast_fgt_vessels_3d` (ledger: pending, held; tier B) | The authors' 70/15/15 split lists are unpublished, so the set cannot be used without risking training on its test subjects. | The lists from the authors: reminder C9 (your first request has had no reply). |
 
 ### D2. NO
 
@@ -804,6 +847,8 @@ Subject: PadChest: approval of a non-academic research use under clause 1
 | PEIR digital library | "Insubstantial portions" only, no derivatives; no labels; teaching-derived. |
 | PathVQA | Copyrighted textbook and PEIR images; the official repository is gone. |
 | SD-198 | Every image is DermQuest content under Galderma's all-rights-reserved copyright. The first author is an MMBU author: do not contact her. Its denylist entries go to R14. |
+| BACH (ICIAR 2018) | Your GMAI-heavy drop basis (small and benchmark-heavy); also CC BY-NC-ND. Draft C3 is kept in case you override. |
+| AIDA-E (ISBI 2016) CLE sets | Your GMAI-heavy drop basis (small and benchmark-heavy); challenge terms unread. Draft C4 is kept in case you override. |
 | GMAI-MMBench image subset | Denylisted (compliance section 1). Its images are already removed from training by the gmai_val / gmai_test dedup. |
 
 ### D3. Other blocked ledger rows (no e-mail drafted this round)
