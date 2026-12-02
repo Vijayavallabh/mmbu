@@ -305,6 +305,17 @@ def permission_basis(dataset_id: str, ledger_row: dict) -> str:
                      f"recorded confirmation in a form the card can state: {text[:200]!r}")
 
 
+# --- ShareAlike (docs/compliance.md section 5, user decision 2026-11-27) ---------------------------------------------
+# The card's ShareAlike line names every training dataset whose ledger licence URL is CC BY-SA, and the datasets below:
+# their ledger rows apply another licence, but their own texts state that the images trained on are CC BY-SA material
+# of another source (dataset id -> that source, as the card names it). tests/test_model_card.py checks every approved
+# ledger row that states CC BY-SA against this table.
+SHAREALIKE_IN_PART = {
+    "ctpelvic1k_pelvic_bones": "the Medical Segmentation Decathlon",   # MSD Task10 scans; masks keep the source licence
+    "flare22": "the Medical Segmentation Decathlon",                   # MSD Task07 scans
+}
+
+
 def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, ledger: Path = DEFAULT_LEDGER,
                registry: dict | Path | None = None) -> dict:
     """The data disclosure of one model: per dataset its name, licence, tier, source, split phrase, permission (tier
@@ -348,7 +359,9 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
             "n_excluded": sum(r["excluded"] for r in datasets),
             "tier_c": [r["dataset_id"] for r in tier_c],
             "tier_c_noncommercial": bool(tier_c) and all(r["permission_noncommercial"] for r in tier_c),
-            "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")]}
+            "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")],
+            "sharealike_in_part": [r["dataset_id"] for r in datasets if r["dataset_id"] in SHAREALIKE_IN_PART
+                                   and not r["family"].startswith("CC BY-SA")]}
 
 
 def _cell(s: str) -> str:
@@ -525,11 +538,18 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                        "licence")
     if reasons:
         lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
+    named = []
     if disc["sharealike_only"]:
-        lines.append("- ShareAlike: datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"])
-                     + ") were used for training. If model weights were considered adapted material of those "
-                     "datasets, their ShareAlike terms would call for a CC BY-SA licence, which the non-commercial "
-                     "terms of other training datasets do not permit.")
+        named.append("datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"]) + ")")
+    by_source: dict[str, list[str]] = {}
+    for d in disc.get("sharealike_in_part") or []:
+        by_source.setdefault(SHAREALIKE_IN_PART[d], []).append(d)
+    named += [f"datasets that contain CC BY-SA images of {src} (" + ", ".join(f"`{d}`" for d in ids) + ")"
+              for src, ids in by_source.items()]
+    if named:
+        lines.append("- ShareAlike: " + " and ".join(named) + " were used for training. If model weights were "
+                     "considered adapted material of those datasets, their ShareAlike terms would call for a CC BY-SA "
+                     "licence, which the non-commercial terms of other training datasets do not permit.")
     n_no = len(disc["no_holdout"])
     holdout = (f"- Holdout: for {_n(disc['n_holdout'])}, whole patients, cases, videos or other units selected by "
                "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "

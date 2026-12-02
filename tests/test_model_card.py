@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -484,6 +485,90 @@ def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
                          disc=disc, teacher=None, generators=[], base_license="")
     assert "minus a held-out group split" not in card and "a held-out group split excluded" not in card
     assert f"; {len(disc['no_holdout'])} datasets have no holdout." in card and len(disc["no_holdout"]) > 1
+
+
+# --- ShareAlike: every CC BY-SA dataset, and every dataset with CC BY-SA images of another source, is named --------
+SA_TAIL = ("were used for training. If model weights were considered adapted material of those datasets, their "
+           "ShareAlike terms would call for a CC BY-SA licence, which the non-commercial terms of other training "
+           "datasets do not permit.")
+
+
+def _card(disc: dict) -> str:
+    return M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
+                         trim=None, disc=disc, teacher=None, generators=[], base_license="")
+
+
+def test_card_names_datasets_with_cc_by_sa_images_of_another_source(tmp_path, monkeypatch):
+    """A dataset registered under another licence whose images are CC BY-SA material of another source
+    (SHAREALIKE_IN_PART) is named in the ShareAlike line with the CC BY-SA datasets (docs/compliance.md section 5)."""
+    inv, led = _tables(tmp_path / "t")
+    monkeypatch.setattr(M, "SHAREALIKE_IN_PART", {"ds_custom": "the Example Decathlon",
+                                                  "ds_sa": "the Example Decathlon"})
+    both = M.disclosure({"ds_sa": 1, "ds_custom": 2, "ds_by": 1}, inv, led, REGISTRY)
+    assert both["sharealike_only"] == ["ds_sa"] and both["sharealike_in_part"] == ["ds_custom"]   # ds_sa named once
+    assert ("- ShareAlike: datasets licensed CC BY-SA (`ds_sa`) and datasets that contain CC BY-SA images of the "
+            f"Example Decathlon (`ds_custom`) {SA_TAIL}") in _card(both)
+    part = M.disclosure({"ds_custom": 1, "ds_by": 1}, inv, led, REGISTRY)
+    assert part["sharealike_only"] == [] and part["sharealike_in_part"] == ["ds_custom"]
+    assert f"- ShareAlike: datasets that contain CC BY-SA images of the Example Decathlon (`ds_custom`) {SA_TAIL}" \
+        in _card(part)
+    none = M.disclosure({"ds_by": 1, "ds_ncsa": 1}, inv, led, REGISTRY)
+    assert none["sharealike_in_part"] == [] and "ShareAlike:" not in _card(none)
+    monkeypatch.setattr(M, "SHAREALIKE_IN_PART", {})
+    assert f"- ShareAlike: datasets licensed CC BY-SA (`ds_sa`) {SA_TAIL}" in _card(
+        M.disclosure({"ds_sa": 1, "ds_custom": 1}, inv, led, REGISTRY))
+
+
+SA_TERMS = re.compile(r"BY-SA|Attribution-ShareAlike")      # never part of 'BY-NC-SA' or 'NonCommercial-ShareAlike'
+# Approved ledger rows whose terms quote a CC BY-SA statement while the ledger applies another licence, and why the card
+# does not name them (reviewed 2026-12-02; the user's BY-SA list of 2026-11-27 leaves them out too).
+SA_READ_OTHERWISE = {
+    "dentex_diagnosis": "CC BY-NC-SA 4.0 applied; only the HierarchicalDet README says CC BY-SA 4.0",
+    "dentex_enumeration": "CC BY-NC-SA 4.0 applied; only the HierarchicalDet README says CC BY-SA 4.0",
+    "dentex_quadrant": "CC BY-NC-SA 4.0 applied; only the HierarchicalDet README says CC BY-SA 4.0",
+    "msd_task03_liver": "CC BY-NC-SA 4.0 applied, the licence of the LiTS data owners (MSD states CC BY-SA 4.0)",
+}
+
+
+def _real_ledger() -> dict:
+    return {r["dataset_id"]: r for r in csv.DictReader(open(M.DEFAULT_LEDGER, newline="", encoding="utf-8"))}
+
+
+def test_real_ledger_every_cc_by_sa_statement_is_named_or_read_otherwise():
+    """Every approved row whose terms state CC BY-SA is named by the card: by its licence URL (family CC BY-SA), as a
+    dataset with CC BY-SA images of another source (SHAREALIKE_IN_PART), or it is listed in SA_READ_OTHERWISE. A new
+    registration that states CC BY-SA under another licence URL stops here until someone classifies it."""
+    led = _real_ledger()
+    unclassified = []
+    for d, r in led.items():
+        if r["status"] != "approved" or not SA_TERMS.search(r["license_terms"]):
+            continue
+        fam = M.licence_family(r["license_url"], r["license_terms"])
+        if not (fam.startswith("CC BY-SA") or d in M.SHAREALIKE_IN_PART or d in SA_READ_OTHERWISE):
+            unclassified.append((d, fam))
+    assert not unclassified
+    for d in M.SHAREALIKE_IN_PART:          # each is an approved row whose own texts state the CC BY-SA images
+        r = led[d]
+        text = " ".join((r["license_terms"], r["license_evidence"], r["attribution_text"]))
+        assert r["status"] == "approved" and not M.licence_family(r["license_url"]).startswith("CC BY-SA"), d
+        assert re.search(r"CC[- ]BY-SA 4\.0", text) and "Decathlon" in M.SHAREALIKE_IN_PART[d], d
+    for d in SA_READ_OTHERWISE:
+        assert M.licence_family(led[d]["license_url"]) == "CC BY-NC-SA 4.0", d
+
+
+def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
+    """sft/v9 (2026-11-30): 20 CC BY-SA datasets (VerSe included) and FLARE22 and CTPelvic1K, whose CT images come
+    from the Medical Segmentation Decathlon (CC BY-SA 4.0)."""
+    rows = real_rows(REAL_V9)
+    disc = M.disclosure(rows)
+    led = _real_ledger()
+    by_sa = sorted(d for d in rows if M.licence_family(led[d]["license_url"]).startswith("CC BY-SA"))
+    assert disc["sharealike_only"] == by_sa and len(by_sa) == 20
+    assert {"verse_vertebrae", "verse_fracture_grade", "isles2022", "opencell", "red_lesion_endoscopy"} <= set(by_sa)
+    assert disc["sharealike_in_part"] == ["ctpelvic1k_pelvic_bones", "flare22"]
+    line = next(x for x in _card(disc).splitlines() if x.startswith("- ShareAlike:"))
+    assert all(f"`{d}`" in line for d in by_sa + disc["sharealike_in_part"])
+    assert "images of the Medical Segmentation Decathlon (`ctpelvic1k_pelvic_bones`, `flare22`)" in line
 
 
 # ------------------------------------------------------------------------------------------- folder and the card

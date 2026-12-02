@@ -11,18 +11,34 @@ and the Synapse API answer normally.
 
 **Revised 2026-12-02** after a review of the first version (commit 5f07815):
 - PCST's data licence is CC BY-SA 4.0 (its README), not CC BY 4.0: still tier A, now a ShareAlike entry (R5).
-- No step asks you to accept terms that nobody has read. The PANDA Kaggle rules and the DigestPath and AIDA-E join forms
-  are read first, and you decide after.
+- No step asks you to accept terms that nobody has read: the DigestPath and AIDA-E join forms are read first, and you
+  decide after. PANDA's Kaggle rules are the ones you pasted on 2026-11-27 (D1).
 - BACH and AIDA-E fall under your GMAI-heavy drop basis and are not sent unless you override it.
 - Benchmark item counts are no longer given as reasons to get data; they appear only as contamination notes.
 - E-mail fixes: SLID (what the article and repository say), PolypGen (the for-profit sentence), SKM-TEA (training scans
   only). C9 (Duke) is now a reminder. ACOUSLIC-AI is skipped (your decision, 2026-12-01).
 - B1 item 3 (BraTS-PEDs): the Synapse path, the terms text and what the set adds (masks, no diagnosis labels).
 
+**Revised again 2026-12-02**, after verification of the second version (commit f1643ae), on the current registry
+(integ-1202):
+- PANDA (D1, R12) quotes the rules you pasted on 2026-11-27 and no longer asks you to paste them. If you re-decide, the
+  tier reading comes first (the `hpa_scc2021` precedent).
+- The EyePACS drop is attributed to the round-4 doc; the ledger has no EyePACS row.
+- C4 says which terms link fails and how. C5 lists every file of the SLID repository. C9 and section A say that you
+  asked "the authors", as the records do.
+- New ruling R17: compliance section 5's BY-SA list lacks three approved CC BY-SA rows (VerSe x2, the cystoscopy videos),
+  and two more entries train on CC BY-SA MSD images. Exact text is ready for you.
+- Status refreshed: lizard stamped (your batch 2026-12-01d) and built; your official-split rulings of 2026-12-01 are
+  applied and in compliance section 4; vLLM do_not_track is done. The HF repo is still public, and no round-4 file has
+  arrived (*checked 2026-12-02*, 04:04 UTC).
+- `docs/mmbu_source_coverage.csv` was regenerated with its tool (column `checked_2026_12_02`). No status changed (34
+  missing, 15 blocked); four rows got new notes (DigestPath, CoNSeP, synthetic fluorescent, specular).
+
 **How to hand files over**
 - Keep the original file names and do not unzip.
-- The Hugging Face repo `jvv7/mmbu-user` was **still public** at 20:00 UTC (an anonymous API request got HTTP 200).
-  Make it private before you upload anything from this round. Until then use scp only.
+- The Hugging Face repo `jvv7/mmbu-user` was **still public** at 04:04 UTC on 2026-12-02 (an anonymous API request got
+  HTTP 200, as at 20:00 UTC the day before). Make it private before you upload anything from this round. Until then use
+  scp only.
 - Data whose terms forbid redistribution go by scp only, even after the repo is private. The tables below say which.
 - Order of steps:
   1. An agent registers the dataset (YAML plus a pending ledger row).
@@ -70,7 +86,7 @@ and the Synapse API answer normally.
 2. **Dec 2 morning (about 40 minutes): send e-mails C1, C2 and C5-C10 (section C).**
    - Before C2, open the DigestPath join form without submitting it (section C2). Join only if it shows no terms, or
      after its terms have been read here and found acceptable.
-   - C9 is a reminder: you asked Dr Lew for the split lists earlier and have had no reply.
+   - C9 is a reminder: you asked the authors for the split lists earlier and have had no reply.
    - Not C3 (BACH) or C4 (AIDA-E): both fall under your GMAI-heavy drop basis. Send them only if you override it.
    - Before sending C10 (BBBC003), you can choose to make ruling R10 instead.
 3. **Dec 2 (about 20 minutes): three downloads (section B, items 1-3).**
@@ -78,9 +94,11 @@ and the Synapse API answer normally.
    - The BraTS-PEDs training zip comes from Synapse after you accept its self-sign terms, whose text was read and is
      summarized in item 3.
    - Put all three in the private mirror.
-4. **Rulings R1-R16 (section B2).** Reply "defaults" to accept every default, or name the ones you change.
+4. **Rulings R1-R17 (section B2).** Reply "defaults" to accept every default, or name the ones you change. R17 (the
+   ShareAlike text of compliance section 5) needs your approval of exact wording.
 5. **Stamp the batch** once the registrations are merged. You get one ready-to-run `tools/stamp_ledger_rows.py` command.
-6. **Round-4 items still missing** (none was on the server on the evening of 2026-12-01):
+6. **Round-4 items still missing** (the drop folders `sun_colonoscopy`, `fractured_limbs_ct` and `octa500` were still
+   empty at 04:04 UTC on 2026-12-02):
    - SUN colonoscopy: Mori Lab's download path and zip password.
    - 5K+ CT: the SharePoint password from Santosh KC.
    - OCTA-500: send the password e-mail to chen2qiang@njust.edu.cn if it has not gone out (round-4 doc, section E).
@@ -88,9 +106,8 @@ and the Synapse API answer normally.
 7. **If time allows:** e-mails C11-C13. C14-C16 are optional, and C16 (PadChest, 1.02 TB) is not worth it before the
    freeze.
 
-**Outside this document** (session-handoff.md, 2026-12-01 16:30):
+**Outside this document** (session-handoff.md, 2026-12-01 16:30, minus what progress.md records as done by 2026-12-02):
 - send the team note `scratch/coordinator/incident_s6/team_note_2026-12-01.md`;
-- decide `~/.config/vllm/do_not_track`;
 - set the team name for packaging;
 - fill in the Step-1 form by Dec 10 (POC account).
 
@@ -133,10 +150,10 @@ text before anything changes. Here a default only means "prepare it".
   one-to-one onto the S-BIAD686 split. Otherwise take the S-BIAD686 training files (18.8 GB). Use one copy only.
   [default]
 - **R5. PCST (item 1).** Register it under CC BY-SA 4.0, the stricter of its two statements (README vs record), so it
-  joins the BY-SA group of your 2026-11-27 ShareAlike decision at tier A. PCST is then added to the BY-SA lists of
-  compliance section 5 and of the disclosure text in `docs/licence_compatibility_2026-11-27.md`; that text comes back
-  to you first. Take the subset and the README now, and the 21.8 GB archive only if per-condition labels are missing.
-  [default]
+  joins the BY-SA group of your 2026-11-27 ShareAlike decision at tier A. With the CC BY-SA licence URL in its ledger
+  row, the model card's ShareAlike line names it without further change. Compliance section 5 needs no new text if you
+  choose option A of R17; under option B, PCST is added to that list, and the text comes back to you first. Take the
+  subset and the README now, and the 21.8 GB archive only if per-condition labels are missing. [default]
 - **R6. BBBC add-ons.** The optional extras are BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0).
   [default: BBBC005 only]
 - **R7. v7labs (item 10).** Use Kermany's official training images only; the test folder is dropped by file name.
@@ -145,7 +162,8 @@ text before anything changes. Here a default only means "prepare it".
   crop-tolerant check against pannuke_colon and lizard, because PanNuke cut CoNSeP tiles into patches and lizard's 16
   consep regions are whole CoNSeP tiles.
   - This is a compliance section 4 addition, prepared only once the zip arrives.
-  - It also answers lizard's open question of whether to keep its consep regions.
+  - It also answers lizard's open question of whether to keep its consep regions. lizard was stamped (your batch
+    2026-12-01d) and built on 2026-12-02 with its dpath regions only; its consep regions stay excluded until then.
   - [recommended: yes]
 - **R9. GMAI-MMBench crop-tolerant check for DigestPath training images** (the Lizard procedure), and for BACH's only if
   you override C3. It is needed only if the data arrive, because benchmark items cut from these sets are probably crops.
@@ -158,8 +176,10 @@ text before anything changes. Here a default only means "prepare it".
   - [default: (a); decide (b) on Dec 7 if no answer has come]
 - **R11. ATLAS split** (only if USC agrees, e-mail C11). R3.0 re-designates the 300 former R2.0 testing scans as
   training data. The registry excludes them for now. [default: keep them excluded]
-- **R12. PANDA** (section D1). If you re-decide, the Kaggle rules are read before anything is accepted.
-  [default: stays no]
+- **R12. PANDA** (section D1). Your decision of 2026-11-27 stands: you pasted its Kaggle rules that day, recorded the
+  licence blocker as cleared, and kept PANDA out under the defaults (size, 512 px grading). If you re-decide, settle
+  the tier first: the ledger put `hpa_scc2021`, whose Kaggle rules have similar 7A (non-commercial use) and 7B (no
+  redistribution) clauses, in tier C. [default: stays no]
 - **R13. BraTS-derived positive/negative box set** (section D1). [default: hold]
 - **R14. Denylist additions.**
   - SD-198 goes into `excluded_datasets`.
@@ -177,6 +197,21 @@ text before anything changes. Here a default only means "prepare it".
   `docs/ledger_decisions/<date>.json` and dry-runs it. You then run
   `uv run python tools/stamp_ledger_rows.py --batch docs/ledger_decisions/<date>.json --write`. Permission-based rows
   join later batches as replies arrive.
+- **R17. ShareAlike list of compliance section 5, and ledger notes** (found 2026-12-02; it does not depend on this
+  round's data).
+  - Section 5 names the BY-SA entries of 2026-11-27 only. It lacks three approved CC BY-SA 4.0 rows:
+    `verse_vertebrae` and `verse_fracture_grade` (approved 2026-11-27, trained in v9) and `cystoscopy_videos_lesions`
+    (approved 2026-11-30). None of the three carries the 2026-11-27 ShareAlike note in the ledger.
+  - `flare22` and `ctpelvic1k_pelvic_bones` are registered under other licences but train on Medical Segmentation
+    Decathlon CT images (CC BY-SA 4.0).
+  - Already done, as no approval was needed: the model card's ShareAlike line names each of the five that a model was
+    trained on (`package/model_card.py`; for v9 that is all but the cystoscopy videos), and
+    `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22 CC BY-SA rows, 20 of them in v9).
+  - For you: the exact section 5 text, in two options (A states the rule for later entries; B only adds the three
+    names), and the note texts for the five rows. They are in
+    `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_sharealike_draft.md`, with three reading
+    questions (MSD Task03, WORD's GPL-3.0, DENTEX) that change nothing by default.
+  - [recommended: option A and the notes]
 
 ## C. Permission and access e-mails
 
@@ -361,8 +396,9 @@ If permission is granted:
 - It is the only labelled CLE set found and would fill the empty Endomicroscopy bucket. The celiac set has NR, VA, CH
   and VACH; the Barrett set has GMP, BAR and NPL.
 - Its terms are referenced but unread. Both home pages say "Please read first the challenge terms and conditions", but
-  the link leads back to the home page (the Barrett one is a dead clecbarrett URL), and the Data page answers 403 to
-  anonymous requests (*checked 2026-12-01*).
+  neither link reaches them. On the celiac page the link leads back to the home page. On the Barrett page it points to
+  the misspelled host aidasub-clecbarrett.grand-challenge.org, which answers 404, while the challenge itself is at
+  aidasub-clebarrett. Both Data pages answer 403 to anonymous requests (*checked 2026-12-02*).
 
 **Only if you override:** with the team grand-challenge account, open
 https://aidasub-cleceliachy.grand-challenge.org/participants/registration/create/ and
@@ -382,8 +418,10 @@ Subject: AIDA-E (ISBI 2016) celiac and Barrett CLE training sets: access and ter
 > We would like to use the training sets of the AIDA-E sub-challenges on celiac disease and Barrett's oesophagus
 > (confocal laser endomicroscopy).
 >
-> Both challenge pages ask participants to read the challenge terms and conditions first, but the link leads back to the
-> home page. Could you send us the terms, and tell us how to obtain the two training sets? We would use them for:
+> Both challenge pages ask participants to read the challenge terms and conditions first, but on the celiac page the
+> link leads back to the home page, and on the Barrett page it points to an address that does not exist
+> (aidasub-clecbarrett.grand-challenge.org). Could you send us the terms, and tell us how to obtain the two training
+> sets? We would use them for:
 > - training the model on the official training images and their class labels only (never the test sets);
 > - releasing the trained weights under CC BY-NC-SA 4.0, for non-commercial use, without ever redistributing the
 >   images themselves;
@@ -405,8 +443,8 @@ is the Edinburgh FLIM set in section D1, a weak match.
 - SLID has a cataract class and an anterior-segment label space that we lack: 13 lesion classes plus normal, and pupil,
   cornea and conjunctiva masks.
 - The article (Data description) says the dataset is publicly accessible on GitHub but names no licence for the data;
-  its CC BY covers the article. The repository holds only Annotations.csv and the image zip (720.9 MB, Git LFS), with
-  no README or LICENSE (*checked 2026-12-02*).
+  its CC BY covers the article. The repository holds Annotations.csv, the image zip (720.9 MB, Git LFS) and two git
+  configuration files (.gitattributes, .gitignore), with no README or LICENSE (*checked 2026-12-02*).
 - The addresses are the article's correspondence addresses (Europe PMC full text, PMC12832839).
 
 **Addresses:** To: xpf1900@zju.edu.cn, yejuan@zju.edu.cn
@@ -537,7 +575,9 @@ Subject: CoNSeP dataset: current download link
 ### C9. Duke 3D breast / FGT / vessel segmentations: split lists (reminder)
 
 **Why:**
-- You asked Dr Lew for the subject lists earlier and have had no reply, so this is a short reminder.
+- You asked the authors for the subject lists earlier and have had no reply, so this is a short reminder. The records
+  (round-4 doc; progress.md, 2026-12-02) say only that the authors were asked, not to whom or when the e-mail went, so
+  the draft below leaves both to you.
 - The licence is fine: TCIA, CC BY-NC 4.0, tier B. The ledger row `duke_breast_mri_breast_fgt_vessels_3d` is pending
   (held) only because Lew et al. 2024 state "The 100 patients were randomly split into training, validation, and test
   sets with a 70%/15%/15% split" but published no subject lists.
@@ -547,13 +587,15 @@ Subject: CoNSeP dataset: current download link
   note).
 - The article gives only this address (Europe PMC full text of PMC10915139, *checked 2026-12-02*).
 
-**Address:** To: christopher.lew@duke.edu. If you can, reply in the thread of your first e-mail.
+**Address:** To: christopher.lew@duke.edu, the only address in the article. If your first e-mail went to him, reply in
+its thread. If it went to another author, keep that author in cc.
 
 Subject: Reminder: subject lists of the 70/15/15 split in your breast, FGT and vessel segmentation paper (Sci Rep 2024)
 
 > Dear Dr Lew,
 >
-> I am writing again about my e-mail of [date of your first e-mail]. I am [name], [role] at [affiliation, including the
+> I am writing again about our earlier request for the patient lists of your paper's data split ([date of your first
+> e-mail; if it went to a co-author, add: "sent to Dr [name]"]). I am [name], [role] at [affiliation, including the
 > company]. We would like to use the "3D Breast and FGT MRI Segmentations" supplemental data of the Duke Breast Cancer
 > MRI collection on TCIA (CC BY-NC 4.0) to train a research vision-language model for the Stanford MMBU biomedical
 > benchmark challenge. The weights will be released under CC BY-NC-SA 4.0, without redistributing the data, and your
@@ -813,8 +855,8 @@ Subject: PadChest: approval of a non-academic research use under clause 1
 
 | Source | Why it is held | What would unblock it |
 |---|---|---|
-| BraTS-derived positive / negative box set (probably the Kaggle "Brain Tumor Object Detection Datasets": MGMT-labelled boxes on RSNA-MICCAI T1wCE slices; RF100 'axial-mri' re-host) | The original's own licence is unread, and the CC BY claim comes from a re-host. The images are the BraTS 2021 MGMT patients that `brats2021` / `brats2021_mgmt` already train on, and 'positive' / 'negative' is the MGMT label we train as methylated / unmethylated. | You paste the Kaggle page (owner, licence field, files), then choose: (a) register it at tier B, train on its train folder only, and rule on excluding its test patients from the BraTS entries (a compliance section 4 addition that works only if the file names carry BraTS IDs), or (b) only add 'positive' / 'negative' as documented synonyms in `brats2021_mgmt`, citing the original page. [R13: hold] |
-| PANDA prostate grading (Kaggle competition data) | You declined it in batch 5 (2026-11-27); MMBU evidence is one discovery-pool token, 'Panda' (weak). The official page says "please take the license (CC BY-SA-NC 4.0) into account" (as does Nature Medicine 2022). That would be tier B, but only if the Kaggle rules do not narrow it. The page says the dataset is "currently available from the Kaggle website", so Kaggle is the only route, and its Rules tab cannot be read without signing in. The ledger treats such clauses as blockers: EyePACS was dropped for "use the Data solely for the purpose and duration of the Competition", and `hpa_scc2021` is tier C for "Competition Use and Non-Commercial & Academic Research". The full set is about 347 GB; a stratified 1,000-1,500-slide subset with masks is 35-55 GB. Slide-level grades are hard to see at 512 px, your reason for rejecting PAR. | Only if you re-decide: sign in to Kaggle with the team account, open the competition's Rules tab without accepting, and paste its data access and use section into the session. Do not accept if it limits use to the competition or to academic research. Only if it does not: accept, stamp the row, and an agent fetches the subset through the Kaggle API. [R12: stays no] |
+| BraTS-derived positive / negative box set (probably the Kaggle "Brain Tumor Object Detection Datasets": MGMT-labelled boxes on RSNA-MICCAI T1wCE slices; RF100 'axial-mri' re-host) | The original's own licence is unread, and the CC BY claim comes from a re-host. The images are the BraTS 2021 MGMT patients that `brats2021` / `brats2021_mgmt` already train on, and 'positive' / 'negative' is the MGMT label we train as methylated / unmethylated. | You paste the Kaggle page (owner, licence field, files), then choose: (a) register it at tier B, train on its train folder only, and rule on excluding its test patients from the BraTS entries (a compliance section 4 addition that works only if the file names carry BraTS IDs; it would use the same case-id `training_exclude` as your 2026-12-01 ruling that excludes the BraTS 2021 validation-cohort cases from UCSF-PDGM and UPENN-GBM), or (b) only add 'positive' / 'negative' as documented synonyms in `brats2021_mgmt`, citing the original page. [R13: hold] |
+| PANDA prostate grading (Kaggle competition data) | You declined it in batch 5 (2026-11-27). The same day you pasted its Kaggle rules: "DATA ACCESS AND USE: Competition Use, Academic Use, and Non-commercial Use - CC BY-SA-NC 4.0 license"; section 7A non-commercial use only; 7B no redistribution (progress.md, '2026-11-27 10:40 USER decisions'). You recorded the licence blocker as cleared and kept PANDA out under the defaults (size, 512 px grading). The official page agrees: "please take the license (CC BY-SA-NC 4.0) into account" (as does Nature Medicine 2022), and the dataset is "currently available from the Kaggle website", the only route. MMBU evidence is one discovery-pool token, 'Panda' (weak). The full set is about 347 GB; a stratified 1,000-1,500-slide subset with masks is 35-55 GB. Slide-level grades are hard to see at 512 px, your reason for rejecting PAR. | Only if you re-decide: (1) settle the tier first. Your 2026-11-27 reading (licence blocker cleared) means tier B, as for other CC BY-NC-SA data. But the ledger put `hpa_scc2021` in tier C for similar Kaggle clauses (7.A "Competition Use and Non-Commercial & Academic Research"; 7.B no passing the data to non-participants), reading 7.B as the no-redistribution class of compliance section 5. Say whether PANDA's 7B is read the same way or, as for Messidor-2's redistribution ban (tier B), as not covering released weights. EyePACS differs: it was dropped on 2026-11-30 (`docs/manual_downloads_round4_2026-11-30.md`) because its rules allow use "solely for the purpose and duration of the Competition". (2) An agent registers the subset with a pending ledger row; you accept the rules with the team Kaggle account and stamp the row; the agent then fetches the subset through the Kaggle API. [R12: stays no] |
 | Edinburgh FLIM lung endomicroscopy (DataShare 10283/4199) | CC BY 4.0, 2.08 GB, and an agent can fetch it. But the data are per-patient lifetime arrays in CSV, not CLE images, and they match MMBU's endomicroscopy items only weakly. | AIDA-E is not pursued by default (C4). If you want this weak match anyway and time remains, an agent registers it and you stamp the row. |
 | `duke_breast_mri_breast_fgt_vessels_3d` (ledger: pending, held; tier B) | The authors' 70/15/15 split lists are unpublished, so the set cannot be used without risking training on its test subjects. | The lists from the authors: reminder C9 (your first request has had no reply). |
 
@@ -839,7 +881,7 @@ Subject: PadChest: approval of a non-academic research use under clause 1
 | BTCV abdomen | Unclear terms would need a new exception; no organ class we lack. |
 | MosMedData | CC BY-NC-ND 3.0; no live primary host. |
 | MicroVQA | A denylisted benchmark. |
-| EyePACS (Kaggle DR 2015) | Competition-only data use; dropped on 2026-11-30. |
+| EyePACS (Kaggle DR 2015) | Competition-only data use; dropped on 2026-11-30 (`docs/manual_downloads_round4_2026-11-30.md`; no ledger row). |
 | MIAS / mini-MIAS | On the GMAI-heavy drop list. |
 | G1020 | No primary host and no licence; rejected in registry batch 4. For its optic-cup labels see R15 (Chakshu, CC BY 4.0). |
 | FGADR | Agreement forbids derivative works and allows personal use only; IIAI legal would have to waive it, unlikely before the freeze. Its Kaggle re-uploads go to R14. |
