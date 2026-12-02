@@ -1987,3 +1987,12 @@
   v91-ext3 with the GMAI merge: new entries, BraTS re-render, coverage for corn_pro_test, sars_cov2_ct_test and the
   rebuilt GMAI sets, MSV, V9_READY; umask 077), mmbu-fix-1202b (glaucoma duplicates, round-5 doc and section 5 draft).
   Both tracks need the v9.1 retrain (the v9pre checkpoints trained on the 554 excluded BraTS rows).
+- 2026-12-02 14:20 USER DECISIONS (AskUserQuestion): (1) MSD Task03 Liver (msd_task03_liver, 131 LiTS scans, 1,380 v9
+  rows) KEPT, choice "Keep it (MSD's CC BY-SA)": MSD's CC BY-SA 4.0 re-release is treated as the operative licence for
+  these scans; the LiTS owners' CodaLab page statement 'CC BY-NC-ND 4.0' (found by the round-5 verifier, read live
+  2026-12-02 08:42 UTC) is not treated as binding for the MSD copy. The CT-ORG rejection of 2026-10-19 is not revisited.
+  The ledger row keeps its terms (conflicting statements, applied as CC BY-NC-SA 4.0, tier B), so its approval stands;
+  the decision goes into the row's notes through the user's next batch (ratify). (2) PAPILA's GPL-3.0-or-later bullet
+  APPROVED VERBATIM ('Approve as written'). Both approved section 5 texts (the ODC-By tier-A line of 07:10 and the GPL
+  bullet) are written into docs/compliance.md word for word (checked by script) with the merge of glaucoma-r6 (7e3eac2,
+  verifier pass): chaksu_glaucoma, hygd_gon, keh_glaucoma, papila_diagnosis registered, rows pending the user's stamps.

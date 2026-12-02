@@ -134,7 +134,8 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 ## 5. Licenses
 - **The ledger is a hard gate.** `docs/license_ledger.csv` records primary-source terms, attribution text, pinned revision and generator for every dataset. No adapter may download a dataset without an approved ledger row.
 - **Tiers:**
-  - A: CC0 / CC-BY / MIT / Apache. Use.
+  - A: CC0 / CC-BY / MIT / Apache, and other attribution-only licences such as ODC-By 1.0 (user decision 2026-12-02,
+    hygd_gon: PhysioNet open access, not credentialed). Use.
   - B: CC-BY-NC / NC-SA or a research-only license that permits model training. Use.
   - C: excluded unless written permission exists. Covers no-derivatives, no-redistribution, academic-institution-only, unclear terms, competition-only without research permission, and credentialed (PhysioNet) data.
 - Excluded outright: Fitzpatrick17k (URL-only, third-party copyright) and RadImageNet. RadImageNet was abandoned by the user on 2026-11-26 (no data-use agreement will be signed; it stays excluded and is not pursued further).
@@ -144,6 +145,10 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
     accepted that risk.
   - The released models are licensed CC BY-NC-SA 4.0, matching the non-commercial majority of the data. The tension is
     disclosed in the data disclosure (`docs/licence_compatibility_2026-11-27.md`).
+- **GPL-3.0-or-later data (user decision 2026-12-02):** a dataset released under GPL 3.0+ (papila_diagnosis) is tier A and
+  is treated like the CC BY-SA entries above: copyleft, trained on, and named next to them in the data disclosure. If
+  trained weights counted as a work based on it, GPL-3.0 would ask for GPL licensing, which the non-commercial data does
+  not permit; the user accepted that risk when including PAPILA, extending the ShareAlike decision of 2026-11-27.
 - **BTCV-Cervix exception (user ruling 2026-11-28):** the cervix part of the MICCAI 2015 challenge "Multi-Atlas Labeling
   Beyond the Cranial Vault" (Synapse syn3193805, folder syn3378972; planning CTs from Erasmus MC) is trained on although
   no licence is stated.
