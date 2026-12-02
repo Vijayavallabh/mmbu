@@ -65,6 +65,12 @@ split:
   group_key: patient_id
   notes: "One scan per patient ('130 head CT scans collected from 130 independent patients'), so the case is the group.
     No official test material exists; core's group-hash holdout keeps whole cases out for MSV-ID."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the only partition is the descriptor's five
+      pre-defined cross-validation folds over all 130 cases, with no held-out test split; every fold is trained on,
+      disclosed as 'official cross-validation folds, all used for training (no held-out test split)'."
 tasks:
   - {type: grounded_mask, label_source: "labels/ NRRD label map of the case (descriptor Data Records: 'pixels labeled 0 to 5'), resliced to axial and coronal 2D slices (adapter_args.axes)"}
   - {type: grounded_box, label_source: "box around one connected piece of a single structure on the rendered axial or coronal slice, derived from the label map"}

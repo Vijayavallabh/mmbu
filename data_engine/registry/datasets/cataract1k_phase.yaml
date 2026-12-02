@@ -100,6 +100,12 @@ split:
     after the stamp (adapter_args.overlap_check, 2026-12-01) confirms it: no near-duplicate pair between two cases of either
     Cataract-1K entry and none with a sibling entry. Organizer scope (2026-10-19): the released data minus our group
     holdout counts as the training split"
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits): the descriptor trains on 32
+      videos and tests on clips of the remaining videos but publishes neither list, so the entry is disclosed as 'no
+      official split; the paper's split is unpublished'."
 tasks:
   - type: ungrounded_classification
     label_source: "annotations/case_<id>/case_<id>_annotations_phases.csv: one row per phase occurrence, 'caseId,comment,

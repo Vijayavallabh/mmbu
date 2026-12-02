@@ -41,6 +41,12 @@ split:
     flags are image-level (about 210 two-image cases are split between train and validation per fold). Group by the bus_data.csv
     ''Case'' column (1,064 cases = 1,064 patients); never split on valid_k. Suggested internal val = images with kFold ==
     1 in 5-fold-cv.csv.'
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the release's only official partitions are the
+      cross-validation files 5-fold-cv.csv and 10-fold-cv.csv, with no held-out test split; every fold is trained on,
+      disclosed as 'official cross-validation folds, all used for training (no held-out test split)'."
 tasks:
 - type: ungrounded_classification
   label_source: bus_data.csv column 'Histology' (28 histopathology types)

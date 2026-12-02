@@ -14,7 +14,10 @@ the training data (the `dataset_id` of every row of the training JSONL's .meta.j
   licence named by its ledger URL, family and link, not our free-text notes on the terms) and the ledger's full
   attribution text;
 - its split phrase (split_phrase), derived from its registry entry (data_engine/registry/datasets/<id>.yaml), never
-  from a blanket sentence: whether the source defines an official training split (split.official), the holdout
+  from a blanket sentence: whether the source defines an official training split (split.official), what
+  split.disclosure adds (the user's rulings of 2026-12-01: cross-validation folds that are all trained on, a paper's
+  unpublished split, the count of images outside the published split, evaluation material that the release includes
+  without marking it), the holdout
   (adapter_args.holdout_frac, core's default when unset, per part when the entry has parts; 0 = no holdout) and its unit
   (split.group_key), and the entry's training_exclude list;
 - for a tier C dataset (approved as an exception: written permission, or a ruling recorded in the ledger), the
@@ -142,21 +145,72 @@ CV_KEY = re.compile(r"(?:cv|fold|cross_val|other_folds|alt$)", re.I)
 SPLIT_ARGS = ("split_from", "split_map", "split_lists", "split_csv", "split_table", "split_sheets", "fold_split")
 SPLIT_TEXT = {"official": "official training split",
               "none": "no official split",
+              "unpublished": "no official split; the paper's split is unpublished",
               "cv_ours": "official cross-validation folds, training folds chosen by us",
-              "cv_unused": "no official split (cross-validation folds only, not used)"}
+              "cv_all": "official cross-validation folds, all used for training (no held-out test split)",
+              "cv_all_test": "official cross-validation folds, all used for training (the official test sets are never "
+                             "used)"}
 UNITS = {"patient_id": "patient", "pid": "patient", "subject_id": "subject", "case_id": "case", "case_roi": "case ROI",
          "video_id": "video", "clip_id": "clip", "slide_id": "slide", "study_id": "study", "specimen_id": "specimen",
          "well_id": "well", "run_id": "run", "near_duplicate_cluster": "near-duplicate image cluster"}
 NO_HOLDOUT = "no holdout"
 EXCLUSION = "evaluation-overlap exclusion list applied"
 EVAL_OVERLAP = re.compile(r"\b(?:test|testing|validation)\b|_test\b", re.I)    # what a training_exclude reason names
+# split.disclosure states what the reading of split.official cannot (the user's rulings of 2026-12-01 on the
+# official-split audit):
+#   kind              replaces that reading: 'unpublished' (no split, and the paper's own split was never published),
+#                     'cv_all' (the only official partition is a set of cross-validation folds with no held-out test
+#                     split, and every fold is trained on) or 'cv_all_test' (the training data comes as official
+#                     cross-validation folds, every fold is trained on, and the separate official test sets are never used)
+#   outside_official  {records, unit}: labelled records that the source's published split does not cover, trained on as
+#                     data without an official split (the phrase adds '+ <records> <unit> in no official split')
+#   inseparable_eval  evaluation material that the trained release includes without marking it (stated in parentheses)
+#   since, ruling     when and why, for people (not part of the phrase)
+DISCLOSURE_KEYS = ("kind", "outside_official", "inseparable_eval", "since", "ruling")
+DISCLOSURE_KINDS = ("unpublished", "cv_all", "cv_all_test")
+OUTSIDE = "in no official split"
+
+
+def official_test(entry: dict) -> bool:
+    """Whether split.official names an official test set (a 'test' value that does not say none)."""
+    off = (entry.get("split") or {}).get("official")
+    return isinstance(off, dict) and "test" in off and not NEGATED.match(str(off["test"]))
+
+
+def split_disclosure(entry: dict) -> dict:
+    """The entry's split.disclosure ({} when absent), checked: only DISCLOSURE_KEYS; a kind of DISCLOSURE_KINDS, where
+    'cv_all' needs a split.official without and 'cv_all_test' one with an official test set; outside_official exactly
+    {records: <count above 0>, unit: <noun>}; inseparable_eval a non-empty text."""
+    eid = entry.get("id")
+    d = (entry.get("split") or {}).get("disclosure") or {}
+    if not isinstance(d, dict) or set(d) - set(DISCLOSURE_KEYS):
+        raise ValueError(f"{eid}: split.disclosure takes only {', '.join(DISCLOSURE_KEYS)}")
+    kind = d.get("kind")
+    if kind is not None and kind not in DISCLOSURE_KINDS:
+        raise ValueError(f"{eid}: split.disclosure.kind must be one of {', '.join(DISCLOSURE_KINDS)}, not {kind!r}")
+    if kind in ("cv_all", "cv_all_test") and (kind == "cv_all_test") != official_test(entry):
+        raise ValueError(f"{eid}: split.disclosure.kind {kind}, but split.official names "
+                         f"{'an' if official_test(entry) else 'no'} official test set")
+    out = d.get("outside_official")
+    if out is not None and not (isinstance(out, dict) and set(out) == {"records", "unit"}
+                                and type(out["records"]) is int and out["records"] > 0
+                                and isinstance(out["unit"], str) and out["unit"].strip()):
+        raise ValueError(f"{eid}: split.disclosure.outside_official must be {{records: <count>, unit: <noun>}}")
+    ev = d.get("inseparable_eval")
+    if ev is not None and not (isinstance(ev, str) and ev.strip()):
+        raise ValueError(f"{eid}: split.disclosure.inseparable_eval must be a non-empty text")
+    return d
 
 
 def source_split(entry: dict) -> str:
-    """How the source splits its data, from the registry's split.official: 'official' (it defines a training split,
-    and only that split or part of it is used), 'none' (no split; the entry's text says none / no official split),
-    'cv_ours' (only cross-validation folds, and we train on folds we chose) or 'cv_unused' (only cross-validation
-    folds, which the adapter does not read)."""
+    """How the source splits its data: split.disclosure.kind when set (DISCLOSURE_KINDS), else read from the registry's
+    split.official: 'official' (it defines a training split, and only that split or part of it is used), 'none' (no
+    split; the entry's text says none / no official split), 'cv_ours' (only cross-validation folds, and we train on
+    folds we chose) or, for only cross-validation folds that the adapter does not read (so every fold is trained on),
+    'cv_all' ('cv_all_test' when split.official also names an official test set)."""
+    kind = split_disclosure(entry).get("kind")
+    if kind:
+        return kind
     off = (entry.get("split") or {}).get("official")
     if off is None or isinstance(off, str):
         return "none" if not (off or "").strip() or NEGATED.match(off) else "official"
@@ -173,7 +227,9 @@ def source_split(entry: dict) -> str:
         return "none"
     if others and all(CV_KEY.match(str(k)) for k in others):
         args = entry.get("adapter_args") or {}
-        return "cv_ours" if any(k in args for k in SPLIT_ARGS) else "cv_unused"
+        if any(k in args for k in SPLIT_ARGS):
+            return "cv_ours"
+        return "cv_all_test" if official_test(entry) else "cv_all"
     return "official"
 
 
@@ -196,13 +252,27 @@ def holdout_unit(entry: dict) -> str:
 
 
 def split_phrase(entry: dict) -> str:
-    """'<split>; <holdout>[; evaluation-overlap exclusion list applied]' for TRAINING_DATA.md, e.g. 'official training
-    split; holdout by patient' or 'no official split; no holdout'."""
+    """'<split>; <holdout>[; evaluation-overlap exclusion list applied]' for TRAINING_DATA.md and the training-data
+    inventory, e.g. 'official training split; holdout by patient' or 'no official split; no holdout'. <split> is
+    SPLIT_TEXT[source_split(entry)], plus '+ <records> <unit> in no official split' for split.disclosure.outside_official
+    ('<records> <unit> in no official split' alone when no official split is used at all) and, in parentheses, the
+    evaluation material of split.disclosure.inseparable_eval. Evaluation-only entries (role msv_ood) are never trained
+    on and have no phrase."""
+    if entry.get("role", "train") != "train":
+        raise ValueError(f"{entry.get('id')}: role {entry.get('role')!r} is evaluation-only and has no training split")
     fracs = holdout_fracs(entry)
     if all(f >= 1 for f in fracs):
         raise ValueError(f"{entry.get('id')}: holdout_frac {fracs} holds every unit out, yet the entry has training rows")
-    parts = [SPLIT_TEXT[source_split(entry)],
-             NO_HOLDOUT if all(f == 0 for f in fracs) else f"holdout by {holdout_unit(entry)}"]
+    d = split_disclosure(entry)
+    kind = source_split(entry)
+    text = SPLIT_TEXT[kind]
+    out = d.get("outside_official")
+    if out:
+        n = f"{out['records']:,} {' '.join(out['unit'].split())} {OUTSIDE}"
+        text = n if kind == "none" else f"{text} + {n}"
+    if d.get("inseparable_eval"):
+        text += f" ({' '.join(d['inseparable_eval'].split())})"
+    parts = [text, NO_HOLDOUT if all(f == 0 for f in fracs) else f"holdout by {holdout_unit(entry)}"]
     te = entry.get("training_exclude")
     if te:
         if not EVAL_OVERLAP.search(str(te.get("reason", ""))):
@@ -253,10 +323,12 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
     datasets = []
     for d in sorted(rows_per_dataset):
         i, l, e = inv[d], led[d], reg[d]
+        sd = split_disclosure(e)
         row = {"dataset_id": d, "name": i.get("name") or l.get("name") or d, "licence_url": l.get("license_url", ""),
                "family": licence_family(l.get("license_url", ""), l.get("license_terms", "")),
                "tier": l["tier"], "source": i.get("source_url") or l.get("source_url", ""),
                "split": split_phrase(e), "source_split": source_split(e),
+               "outside": bool(sd.get("outside_official")), "inseparable": bool(sd.get("inseparable_eval")),
                "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": bool(e.get("training_exclude")),
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
                "permission_noncommercial": bool(re.search(r"non-commercial", l.get("permission") or "", re.I)),
@@ -269,6 +341,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
             "by_tier": dict(sorted(Counter(r["tier"] for r in datasets).items())),
             "by_family": dict(Counter(r["family"] for r in datasets).most_common()),
             "by_split": dict(Counter(r["source_split"] for r in datasets)),
+            "outside": [r["dataset_id"] for r in datasets if r["outside"]],
+            "inseparable": [r["dataset_id"] for r in datasets if r["inseparable"]],
             "n_holdout": sum(r["holdout"] for r in datasets),
             "no_holdout": [r["dataset_id"] for r in datasets if not r["holdout"]],
             "n_excluded": sum(r["excluded"] for r in datasets),
@@ -290,28 +364,50 @@ DEDUP_TEXT = ("every training image was hash-matched against public benchmark im
               "validation or test images of several training datasets, and a match removed its whole unit")
 EXCLUSION_TEXT = ("units that overlap, or probably overlap, official validation or test material of this or another "
                   "dataset were removed before training")
+SPLIT_HELP = {
+    "official": "the source defines a training split, and only that split (or part of it) was trained on",
+    "none": "the source defines no split",
+    "unpublished": "the source defines no split, and the split its paper used was never published",
+    "cv_ours": "the source defines only cross-validation folds; we trained on some folds and never on the others",
+    "cv_all": "the source defines only cross-validation folds and no held-out test split; every fold was trained on",
+    "cv_all_test": "the source's training data comes as cross-validation folds, every fold was trained on, and the "
+                   "source's separate official test sets were never used"}
+OUTSIDE_HELP = (f"'+ <n> <unit> {OUTSIDE}' (or '<n> <unit> {OUTSIDE}' alone): labelled images that the source's "
+                "published split does not list; they were trained on as data without an official split")
+INSEPARABLE_HELP = ("a parenthesis after the split names evaluation material that the release includes without marking "
+                    "it (for example a challenge's validation images); it could not be left out and was trained on")
+
+
+def never_trained_sentence(disc: dict, where: str) -> str:
+    """The sentence on official validation and test splits. Releases that include evaluation material without marking
+    it (split.disclosure.inseparable_eval) are the stated exception, named in the split column of `where`."""
+    k = len(disc.get("inseparable") or [])
+    if not k:
+        return "Official validation and test splits were never trained on."
+    return (f"Official validation and test splits were never trained on, except evaluation material that the "
+            f"release{'' if k == 1 else 's'} of {_n(k)} include{'s' if k == 1 else ''} without marking it (named in the "
+            f"split column of {where}).")
 
 
 def render_dataset_list(disc: dict, title: str) -> str:
     tiers = [t for t in TIERS if t in disc["by_tier"]]
     splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
-    split_help = {
-        "official": "the source defines a training split, and only that split (or part of it) was trained on",
-        "none": "the source defines no split",
-        "cv_ours": "the source defines only cross-validation folds; we trained on some folds and never on the others",
-        "cv_unused": "the source defines only cross-validation folds, and we did not use them"}
     lines = [f"# Training data of {title}", "",
-             f"{disc['n_datasets']} datasets, {disc['n_rows']:,} training examples. Official validation and test "
-             "splits were never trained on.", "",
+             f"{disc['n_datasets']} datasets, {disc['n_rows']:,} training examples. "
+             f"{never_trained_sentence(disc, 'the table below')}", "",
              "How to read the table:",
              "- Tier: " + "; ".join(f"{t} = {TIERS[t]}" for t in tiers) + ".",
-             "- Split used: " + "; ".join(f"'{SPLIT_TEXT[k]}': {split_help[k]}" for k in splits) + ".",
-             f"- 'holdout by <unit>': whole units (patients, cases, videos, ...) selected by a fixed rule were kept out "
-             f"of training for our internal validation. The rule is a hash of the unit's id that selects about "
-             f"{_default_share()} of the units by default; some datasets use another share, a fixed list, or the "
-             "units held out from a related dataset. The rule may select no unit of a dataset (for example of a small "
-             "one): 'holdout by <unit>' states the rule, not that units were held out. "
-             f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out."]
+             "- Split used: " + "; ".join(f"'{SPLIT_TEXT[k]}': {SPLIT_HELP[k]}" for k in splits) + "."]
+    if disc.get("outside"):
+        lines.append(f"- {OUTSIDE_HELP}.")
+    if disc.get("inseparable"):
+        lines.append(f"- In the split column, {INSEPARABLE_HELP}.")
+    lines.append(f"- 'holdout by <unit>': whole units (patients, cases, videos, ...) selected by a fixed rule were kept "
+                 f"out of training for our internal validation. The rule is a hash of the unit's id that selects about "
+                 f"{_default_share()} of the units by default; some datasets use another share, a fixed list, or the "
+                 "units held out from a related dataset. The rule may select no unit of a dataset (for example of a "
+                 "small one): 'holdout by <unit>' states the rule, not that units were held out. "
+                 f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
     if disc.get("n_excluded"):
         lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
@@ -355,8 +451,12 @@ def _n(n: int, noun: str = "dataset") -> str:
 
 
 def _splits_line(disc: dict) -> str:
-    s = disc["by_split"]
-    n_off, n_none, n_cv = s.get("official", 0), s.get("none", 0) + s.get("cv_unused", 0), s.get("cv_ours", 0)
+    """The card's split summary. A dataset with images outside its published split (split.disclosure.outside_official)
+    is counted in its own clause only, whatever the reading of its split."""
+    outside = set(disc.get("outside") or [])
+    s = Counter(r["source_split"] for r in disc["datasets"] if r["dataset_id"] not in outside)
+    n_off, n_none, n_cv = s["official"], s["none"] + s["unpublished"], s["cv_ours"]
+    n_all = s["cv_all"] + s["cv_all_test"]
     clauses = []
     if n_off:
         clauses.append(f"for {_n(n_off)} the source defines an official training split, and only that split (or "
@@ -366,7 +466,13 @@ def _splits_line(disc: dict) -> str:
     if n_cv:
         clauses.append(f"for {_n(n_cv)} the source defines only cross-validation folds, of which we trained on "
                        "some")
-    return "- Splits: " + "; ".join(clauses) + ". Official validation and test splits were never trained on."
+    if n_all:
+        clauses.append(f"for {_n(n_all)} the source's training data comes only as cross-validation folds, all of which "
+                       "were trained on")
+    if outside:
+        clauses.append(f"for {_n(len(outside))} the source's published split leaves some labelled images out, and "
+                       f"those images were trained on as data without an official split (counts in {DATA_LIST_NAME})")
+    return "- Splits: " + "; ".join(clauses) + ". " + never_trained_sentence(disc, DATA_LIST_NAME)
 
 
 def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,

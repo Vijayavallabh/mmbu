@@ -93,6 +93,13 @@ split:
     so these studies are official PI-CAI training data. The picai_labels README asks users to use PI-CAI ''exclusively, and
     not in addition to the ProstateX dataset''. If any prostatex_* entry is also used, map ProstateX IDs to PI-CAI patient_id
     with that mapping file and give both entries one shared patient-level split.'
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the Public Training and Development Dataset
+      comes as five official, patient-disjoint cross-validation folds, every one trained on; the challenge's Hidden Tuning
+      and Hidden Testing Cohorts were never released or used. Disclosed as 'official cross-validation folds, all used for
+      training (the official test sets are never used)'."
 tasks:
 - type: grounded_mask
   label_source: csPCa_lesion_delineations/human_expert/resampled/<patient_id>_<study_id>.nii.gz (220 positive studies, blob

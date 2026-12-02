@@ -158,6 +158,13 @@ split:
     folder name and case number before opening a file, so a test id is never opened, and imagesTs/ and labelsTs/ are absent from
     disk (extract.exclude). The authors stratified the split by rare classes ('we have split the dataset based on the proportion
     of specific categories, such as tears and different false lumen')."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    inseparable_eval: "it includes the paper's 20 validation scans; the paper's split is unpublished"
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits): imagesTr, the release's
+      training folder, holds the paper's 80 training and 20 validation scans, and neither the release nor the authors' code
+      names the 20 (checked on download 2026-11-26, adapter_args.val_ids), so all 100 are trained on and the disclosure says
+      so. Compact cache: 3,788 records (3,471 on the training side, 317 in our holdout); v9 and v9pre: 14,876 rows."
 tasks:
   - type: grounded_mask
     label_source: "labelsTr/TAAD_N.nii.gz: one label map per case on the image grid. Values: 0 = background, 1-35 = the classes of

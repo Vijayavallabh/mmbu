@@ -70,6 +70,12 @@ split:
     (CHD types per case; per-case DICOM header values) names a split or fold (fetch_lists/imagechd_members.py), so every
     case is official 'train'. CHD_1170 is excluded (adapter_args.exclude_cases). Holdout (core group hash, 8%): 7 cases
     (CHD_1017, 1075, 1081, 1099, 1103, 1140, 1150), 110 of 1,722 records."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits): the paper evaluates by
+      three-fold cross-validation and publishes no fold lists, so the entry is disclosed as 'no official split; the paper's
+      split is unpublished'."
 tasks:
   - type: grounded_mask
     label_source: "per-case label volume, values 1-7 = left ventricle, right ventricle, left atrium, right atrium, myocardium,

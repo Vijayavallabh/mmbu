@@ -80,6 +80,13 @@ split:
     cohort and are official PI-CAI training data) and the shared-split rule for prostatex_* entries: see picai_cspca_lesion
     split.notes. prostatex_gleason_grade_group grades lesions of the same patients with ProstateX-2 biopsy labels; a lesion
     can carry different grades in the two sources, so keep a patient in one split across both.'
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: the Public Training and Development Dataset
+      comes as five official, patient-disjoint cross-validation folds, every one trained on; the challenge's Hidden Tuning
+      and Hidden Testing Cohorts were never released or used. Disclosed as 'official cross-validation folds, all used for
+      training (the official test sets are never used)'."
 tasks:
 - type: grounded_mask
   label_source: csPCa_lesion_delineations/human_expert/resampled/<patient_id>_<study_id>.nii.gz blob values 2, 3, 4, 5 = ISUP

@@ -106,6 +106,15 @@ split:
     holdout keyed by download_group ut_endomri at holdout_frac 0.08 (whole subjects; counts in notes). Dataset 1 and Dataset 2 come
     from different institutions and years (data article), no member is byte-identical across subjects, and the near-duplicate
     check of the rendered slices across subjects found no pair (notes), so the subject is the patient key."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    outside_official: {records: 430, unit: slice images of 78 subjects}
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 1: images of a dataset with a published split
+      that the split does not cover are kept as data without an official split and disclosed with exact counts; the user
+      asks the organizers. The only published split is RAovSeg's (D2-000 to D2-037), whose subjects are never used; every
+      record comes from a subject outside it (Dataset 1: 38 subjects; Dataset 2: 40 subjects, D2-038 to D2-080). Compact
+      cache: 430 records (408 on the training side, 22 in our holdout). Not in the v9 or v9pre training data; the v9.1
+      extension would add it."
 tasks:
   - type: grounded_mask
     label_source: "D<d>-<nnn>_<structure>[_r<rater>].nii.gz binary masks per structure (record description, naming conventions;

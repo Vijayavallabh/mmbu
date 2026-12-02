@@ -40,6 +40,16 @@ split:
     given arbitrary IMG####### names during de-identification), so group_key falls back to image. Exclude the 61 test.csv
     images from every task, classification included. v7 replaced the archive in 2026-06: re-check the split CSVs inside the
     zip against the GitHub copies at ingest.'
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    outside_official: {records: 3305, unit: images}
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 1: images of a dataset with a published split
+      that the split does not cover are kept as data without an official split and disclosed with exact counts; the user
+      asks the organizers. Here the Non_fractured images: the authors' Fracture Split lists (574 train, 82 valid and 63 test
+      names in the v7 zip) hold only fractured images. Compact cache: 3,305 Non_fractured records, all official 'train'
+      through adapter_args.split_default (3,060 on the training side, 245 in our holdout): the 3,364 Non_fractured images
+      outside the test list minus 59 truncated JPEGs. In the v9 and v9pre training data they gave 460 of the entry's 1,380
+      rows (300 classification, 160 metadata)."
 tasks:
 - type: ungrounded_classification
   label_source: leaf folder name under images/ ('Fractured' / 'Non_fractured'); equivalently dataset.csv column 'fractured'
