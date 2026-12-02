@@ -1,0 +1,20 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-02",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "chaksu_glaucoma",
+   "hygd_gon",
+   "keh_glaucoma",
+   "papila_diagnosis"
+  ],
+  "note": "Glaucoma round 2026-12-02 (licence-first check of 25 public glaucoma sets; the user chose these four): Chaksu CC BY 4.0 (official Train only, Test.zip never fetched), HYGD ODC-By 1.0 (PhysioNet open access, not credentialed; tier-A ODC-By line approved verbatim), KEH CC0 1.0, PAPILA GPL 3.0+ (GPL bullet approved verbatim, compliance section 5); identical-file rules recorded (KEH cross-class pairs dropped whole; HYGD and Chaksu keep one copy when labels agree, drop both otherwise; HYGD patients linked by identical images merged for the holdout); independently verified (7e3eac2)"
+ },
+ "ratify": {
+  "ids": [
+   "msd_task03_liver"
+  ],
+  "note": "User decision 2026-12-02: kept, with MSD's CC BY-SA 4.0 re-release treated as the operative licence for these LiTS scans; the LiTS owners' CodaLab page statement 'CC BY-NC-ND 4.0' (read 2026-12-02) is not treated as binding for the MSD copy; the CT-ORG rejection of 2026-10-19 is not revisited; terms unchanged (conflicting statements, applied as CC BY-NC-SA 4.0)"
+ }
+}
