@@ -39,19 +39,33 @@ from `docs/training_data_inventory.csv` (v7 on 2026-11-27, v9 on 2026-12-02).
 - **Two entries have conflicting statements and were registered under the stricter BY-SA reading.**
   - `isles2022`: Zenodo record and Sci Data paper say CC BY 4.0; the organizers' GitHub README says CC BY-SA 4.0.
   - `red_lesion_endoscopy`: DataCite says CC BY 4.0; the publisher's record page says CC BY-SA.
-- **Two entries hold CC BY-SA images under another licence (added 2026-12-02).** Their ledger rows apply another
-  licence, but the CT images they train on are Medical Segmentation Decathlon scans (CC BY-SA 4.0):
-  - `flare22` (tier B, research-only reading): MSD Task07 scans; its terms say "the images stay ShareAlike whatever the
-    record tag says".
-  - `ctpelvic1k_pelvic_bones` (tier B, CC BY-NC-SA 4.0): its MSD Task10 cases, whose masks keep the source's licence.
-  - Both are in v9 (7,628 samples, 1.0%). From 2026-12-02 the model card names them in its ShareAlike line
-    (`SHAREALIKE_IN_PART` in `package/model_card.py`).
+- **One entry holds CC BY-SA images under another licence (added 2026-12-02).** `flare22` (tier B, research-only
+  reading): its ledger row applies another licence, but the CT images it trains on are Medical Segmentation Decathlon
+  Task07 scans (CC BY-SA 4.0); its terms say "the images stay ShareAlike whatever the record tag says". It is in v9
+  (5,486 samples, 0.7%) and in v9pre. From 2026-12-02 the model card names it in its ShareAlike line
+  (`SHAREALIKE_IN_PART` in `package/model_card.py`).
 - **Not counted as BY-SA (the ledger applies another licence):**
+  - `ctpelvic1k_pelvic_bones` (tier B, CC BY-NC-SA 4.0): its dataset 3 re-annotates MSD Task10 scans, but the entry
+    reads only its CLINIC source (`adapter_args.sources`), so it trains on its 61 CLINIC training cases and on no MSD
+    image. The v9 shard manifest records `cases_sliced` 61 and `unused_masks:msd_task10` 61, and all 2,142 v9 rows
+    come from CLINIC volumes. Its ledger texts still credit the MSD Task10 images (CC BY-SA 4.0). It would count as
+    BY-SA as soon as it reads those cases.
   - `msd_task03_liver`: MSD states CC BY-SA 4.0 for every task; the LiTS data owners' CC BY-NC-SA is applied.
   - `dentex_diagnosis`, `dentex_enumeration`, `dentex_quadrant`: CC BY-NC-SA 4.0 applied; only the HierarchicalDet README
     says CC BY-SA 4.0.
+  - `hthb_lung_alveolus`, `hthb_prostate_acinus`, `hthb_spleen_white_pulp` (built after v9): CC BY 4.0 applied. The
+    Human Protein Atlas's own investigators deposited the set under CC BY 4.0, which is also the HPA's licence today;
+    the evidence records that the HPA licence was CC BY-SA 3.0 when the images were curated (2022) and CC BY-SA 4.0 from
+    November 2024.
+  - `hushem_head_shape`: CC BY 4.0 applied (the origin's record); only a Kaggle re-upload, which is not used, shows CC
+    BY-SA 4.0.
   - `word_organs`: the README licenses the data GPL-3.0, a copyleft licence that Creative Commons lists as BY-SA
     compatible; the same owner limits the data to research, and that reading (tier B) is applied.
+- **GPL-3.0-or-later (added 2026-12-02).** `papila_diagnosis` (PAPILA, GPL 3.0+, registered 2026-12-02, its ledger row
+  pending the user's stamp): on 2026-12-02 the user chose to include it after the GPL/NC caveat. GPL-3.0 is copyleft
+  like BY-SA (Creative Commons declared GPLv3 a one-way BY-SA-compatible licence for version 4.0 on 8 October 2015): if
+  trained weights counted as a work based on it, GPL licensing would be required, which the non-commercial data does
+  not permit. It is in no shard build yet. The compliance.md text for it awaits the user's approval.
 - **CC BY-NC-SA, 64 entries in v7** (26.8% of samples), e.g. ACDC, AMOS22, CAMUS, CHAOS, Cholec80, DDR, EMIDEC, KiTS23,
   Lizard, MoNuSAC, MoNuSeg, PanNuke, SARAS, TotalSegmentator (NC-SA parts), ULS23. **88 entries in v9** (25.1% of
   samples).
@@ -73,17 +87,31 @@ So the released models need a non-commercial licence in any case, and the BY-SA 
    > licensed CC BY-SA 4.0 (Medical Segmentation Decathlon tasks, DeepDRiD, ISLES 2022, OpenCell, Red Lesion Endoscopy)
    > were used for training; if model weights were considered adapted material of those datasets, their ShareAlike terms
    > would call for a CC BY-SA licence, which the non-commercial terms of other training datasets do not permit."
-   - Update 2026-12-02: the list in this text predates VerSe and the cystoscopy videos. With the entries of 2026-12-02
-     it reads "(Medical Segmentation Decathlon tasks, DeepDRiD, ISLES 2022, OpenCell, Red Lesion Endoscopy, VerSe,
-     Sechenov cystoscopy videos; and the Medical Segmentation Decathlon images in FLARE22 and CTPelvic1K)". Name the
-     cystoscopy videos only once they are in a shard build.
+   - Update 2026-12-02: the list in this text predates VerSe, the cystoscopy videos and FLARE22's MSD images. With the
+     entries of 2026-12-02 it reads "(Medical Segmentation Decathlon tasks, DeepDRiD, ISLES 2022, OpenCell, Red Lesion
+     Endoscopy, VerSe, Sechenov cystoscopy videos; and the Medical Segmentation Decathlon images in FLARE22)". Name the
+     cystoscopy videos only once they are in a shard build. Once PAPILA is stamped and trained on, the text names it as
+     a dataset licensed GPL-3.0-or-later, and its last sentence names both the ShareAlike and the copyleft terms, as the
+     card does.
    - The model card does not copy this list: `package/model_card.py` builds its ShareAlike line from the ledger for each
-     model. It names every dataset in that model's training data whose ledger licence URL is CC BY-SA, plus the
-     entries of `SHAREALIKE_IN_PART` (FLARE22, CTPelvic1K). `tests/test_model_card.py` fails when an approved ledger
-     row states CC BY-SA without being named that way or listed there with a reason.
+     model. It names every dataset in that model's training data whose ledger licence URL is CC BY-SA, the entries of
+     `SHAREALIKE_IN_PART` (FLARE22), and every dataset whose ledger licence URL is the GNU GPL 3.0 (licence family
+     GPL-3.0 or GPL-3.0-or-later; the line then reads "ShareAlike and copyleft").
+   - `tests/test_model_card.py` checks this against the ledger. It fails when an approved row has "BY-SA" or
+     "Attribution-ShareAlike", in any case, in its licence terms, licence URL, licence evidence or attribution text,
+     unless the card names the row that way or the test lists it, with the licence the ledger applies and a reason, in
+     `SA_READ_OTHERWISE` (the rows under "Not counted as BY-SA" above, except `word_organs`). It also fails when an
+     approved row has "GPL" or "GNU General Public" in its licence terms or licence URL, unless its licence URL is the
+     GNU GPL 3.0 or the test lists it in `GPL_READ_OTHERWISE` (`word_organs`, and `deepfluoro_hip_anatomy`, whose GPLv3
+     covers only code that is not used). An entry of these lists or of `SHAREALIKE_IN_PART` that no longer matches its
+     row fails it too. CTPelvic1K must be in `SHAREALIKE_IN_PART` exactly when its registry entry reads its MSD Task10
+     cases, and, where the v9 shard build is on the machine, its v9 shard must hold CLINIC rows only.
+   - The release candidates rc1b (`rc1b_t3_08b`, `rc1b_t2_9b`) were packaged from v9pre before the line named FLARE22.
+     Their README ShareAlike lines name the 18 CC BY-SA datasets of v9pre and omit FLARE22, the only dataset missing
+     (v9pre has no CTPelvic1K). The rc1 folders have no README.
 3. **Ledger:** the 19 BY-SA rows of 2026-11-27 carry a note of this decision. Their tiers, approvals and terms hashes are
    unchanged. As of 2026-12-02, the three later rows (`verse_vertebrae`, `verse_fracture_grade`,
-   `cystoscopy_videos_lesions`) and the two rows with CC BY-SA images (`flare22`, `ctpelvic1k_pelvic_bones`) do not
-   carry the note yet. Only the user writes ledger notes (`tools/stamp_ledger_rows.py --ratify`).
+   `cystoscopy_videos_lesions`) and `flare22`, whose CT images are CC BY-SA, do not carry the note yet. Only the user
+   writes ledger notes (`tools/stamp_ledger_rows.py --ratify`).
 4. **New BY-SA datasets** may still be approved under the usual ledger gate. This decision covers the mixing question for
    them as well, unless the user decides otherwise.

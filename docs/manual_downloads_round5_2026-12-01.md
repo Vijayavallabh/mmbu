@@ -27,12 +27,22 @@ and the Synapse API answer normally.
 - C4 says which terms link fails and how. C5 lists every file of the SLID repository. C9 and section A say that you
   asked "the authors", as the records do.
 - New ruling R17: compliance section 5's BY-SA list lacks three approved CC BY-SA rows (VerSe x2, the cystoscopy videos),
-  and two more entries train on CC BY-SA MSD images. Exact text is ready for you.
+  and FLARE22 trains on CC BY-SA MSD images under another licence. Exact text is ready for you.
 - Status refreshed: lizard stamped (your batch 2026-12-01d) and built; your official-split rulings of 2026-12-01 are
   applied and in compliance section 4; vLLM do_not_track is done. The HF repo is still public, and no round-4 file has
   arrived (*checked 2026-12-02*, 04:04 UTC).
 - `docs/mmbu_source_coverage.csv` was regenerated with its tool (column `checked_2026_12_02`). No status changed (34
   missing, 15 blocked); four rows got new notes (DigestPath, CoNSeP, synthetic fluorescent, specular).
+
+**Revised a third time 2026-12-02**, after verification of the third version (commit 7f84054), on registry-v1
+(b1b233b):
+- CTPelvic1K is not a ShareAlike entry. Its dataset 3 re-annotates MSD Task10 scans, but it trains on its 61 CLINIC
+  cases only (the v9 shard records the 61 MSD Task10 masks as unused). Only FLARE22 trains on CC BY-SA MSD images under
+  another licence. R17, the model card and the licence-compatibility record now say so.
+- R17 is one exact text for compliance section 5: the ShareAlike list, a GPL-3.0-or-later bullet for PAPILA (you chose
+  on 2026-12-02 to include it) and, shown in place and unchanged, the ODC-By tier-A line you approved on 2026-12-02. The
+  model card now names GPL datasets next to the ShareAlike ones. R17 lists four reading questions (HtHB is the fourth),
+  and R5 refers to R17's single text.
 
 **How to hand files over**
 - Keep the original file names and do not unzip.
@@ -95,7 +105,8 @@ and the Synapse API answer normally.
      summarized in item 3.
    - Put all three in the private mirror.
 4. **Rulings R1-R17 (section B2).** Reply "defaults" to accept every default, or name the ones you change. R17 (the
-   ShareAlike text of compliance section 5) needs your approval of exact wording.
+   compliance section 5 text: the ShareAlike list and PAPILA's GPL-3.0-or-later bullet) needs your approval of exact
+   wording.
 5. **Stamp the batch** once the registrations are merged. You get one ready-to-run `tools/stamp_ledger_rows.py` command.
 6. **Round-4 items still missing** (the drop folders `sun_colonoscopy`, `fractured_limbs_ct` and `octa500` were still
    empty at 04:04 UTC on 2026-12-02):
@@ -151,9 +162,9 @@ text before anything changes. Here a default only means "prepare it".
   [default]
 - **R5. PCST (item 1).** Register it under CC BY-SA 4.0, the stricter of its two statements (README vs record), so it
   joins the BY-SA group of your 2026-11-27 ShareAlike decision at tier A. With the CC BY-SA licence URL in its ledger
-  row, the model card's ShareAlike line names it without further change. Compliance section 5 needs no new text if you
-  choose option A of R17; under option B, PCST is added to that list, and the text comes back to you first. Take the
-  subset and the README now, and the 21.8 GB archive only if per-condition labels are missing. [default]
+  row, the model card's ShareAlike line names it without further change. Compliance section 5 needs no new text for it:
+  under R17's text, later CC BY-SA approvals join the group through the ledger gate. Take the subset and the README
+  now, and the 21.8 GB archive only if per-condition labels are missing. [default]
 - **R6. BBBC add-ons.** The optional extras are BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0).
   [default: BBBC005 only]
 - **R7. v7labs (item 10).** Use Kermany's official training images only; the test folder is dropped by file name.
@@ -197,21 +208,29 @@ text before anything changes. Here a default only means "prepare it".
   `docs/ledger_decisions/<date>.json` and dry-runs it. You then run
   `uv run python tools/stamp_ledger_rows.py --batch docs/ledger_decisions/<date>.json --write`. Permission-based rows
   join later batches as replies arrive.
-- **R17. ShareAlike list of compliance section 5, and ledger notes** (found 2026-12-02; it does not depend on this
-  round's data).
+- **R17. Compliance section 5: the ShareAlike list, PAPILA's GPL-3.0-or-later bullet, and ledger notes** (found
+  2026-12-02; it does not depend on this round's data).
   - Section 5 names the BY-SA entries of 2026-11-27 only. It lacks three approved CC BY-SA 4.0 rows:
     `verse_vertebrae` and `verse_fracture_grade` (approved 2026-11-27, trained in v9) and `cystoscopy_videos_lesions`
     (approved 2026-11-30). None of the three carries the 2026-11-27 ShareAlike note in the ledger.
-  - `flare22` and `ctpelvic1k_pelvic_bones` are registered under other licences but train on Medical Segmentation
-    Decathlon CT images (CC BY-SA 4.0).
-  - Already done, as no approval was needed: the model card's ShareAlike line names each of the five that a model was
-    trained on (`package/model_card.py`; for v9 that is all but the cystoscopy videos), and
-    `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22 CC BY-SA rows, 20 of them in v9).
-  - For you: the exact section 5 text, in two options (A states the rule for later entries; B only adds the three
-    names), and the note texts for the five rows. They are in
-    `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_sharealike_draft.md`, with three reading
-    questions (MSD Task03, WORD's GPL-3.0, DENTEX) that change nothing by default.
-  - [recommended: option A and the notes]
+  - `flare22` is registered under research-only terms, but the CT images it trains on are Medical Segmentation
+    Decathlon Task07 scans (CC BY-SA 4.0). It lacks the note too.
+  - `ctpelvic1k_pelvic_bones` is not a ShareAlike entry. Its dataset 3 re-annotates MSD Task10 scans, but it trains on
+    its 61 CLINIC cases only.
+  - PAPILA (GPL 3.0+): you chose on 2026-12-02 to include it. Its section 5 bullet still needs your approval word for
+    word.
+  - Already done, as no approval was needed: the model card's ShareAlike line names each CC BY-SA dataset that a model
+    was trained on, FLARE22 too, and every dataset whose ledger licence is the GNU GPL 3.0 (`package/model_card.py`; for
+    v9, the 20 CC BY-SA datasets and FLARE22). `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22
+    CC BY-SA rows, 20 of them in v9) and records PAPILA.
+  - For you, in `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_final.md`:
+    - one exact text for section 5: the ShareAlike list; the PAPILA bullet, from the glaucoma round's draft with the
+      date 2026-12-02 filled in; and the ODC-By tier-A line you approved on 2026-12-02, shown in place and unchanged;
+    - the note texts for your ratification batch (`verse_vertebrae`, `verse_fracture_grade`,
+      `cystoscopy_videos_lesions`, `flare22`), and an optional correction note for `shiraz_petct_lung`, whose note
+      says "kept in training" although it is evaluation-only;
+    - four reading questions (MSD Task03, WORD's GPL-3.0, DENTEX, HtHB) that change nothing by default.
+  - [recommended: approve the text and the notes]
 
 ## C. Permission and access e-mails
 

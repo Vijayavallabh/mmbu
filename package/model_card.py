@@ -128,12 +128,17 @@ def load_registry(ids, directory: Path | None = None) -> dict[str, dict]:
 
 
 def licence_family(url: str, terms: str = "") -> str:
-    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, ...); dataset-specific terms otherwise."""
+    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, GPL-3.0, ...); dataset-specific terms
+    otherwise. The GNU GPL 3.0 is 'GPL-3.0-or-later' when the URL or the terms say 'or later' or '3.0+' (PAPILA: 'GPL
+    3.0+'); a GPL statement in the terms alone, under another licence URL, does not make a row GPL."""
     u = (url or "").lower()
     m = re.search(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/(\d\.\d)", u)
     if m:
         kind, ver = m.groups()
         return f"CC0 {ver}" if kind == "zero" else f"CC {kind.upper()} {ver}"
+    if re.search(r"(?:gnu|opensource|spdx)\.org/licenses/gpl-3\.0", u):
+        later = re.search(r"3\.0\s*\+|\bor[- ](?:any[- ])?later\b", f"{u} {terms or ''}", re.I)
+        return "GPL-3.0-or-later" if later else "GPL-3.0"
     if "apache.org/licenses/license-2.0" in u or re.fullmatch(r"\s*apache(-| license )2\.0\s*", terms or "", re.I):
         return "Apache-2.0"
     if "opensource.org/licenses/mit" in u or re.fullmatch(r"\s*mit( license)?\s*", terms or "", re.I):
@@ -342,13 +347,16 @@ def permission_basis(dataset_id: str, ledger_row: dict) -> str:
                      f"recorded confirmation in a form the card can state: {text[:200]!r}")
 
 
-# --- ShareAlike (docs/compliance.md section 5, user decision 2026-11-27) ---------------------------------------------
-# The card's ShareAlike line names every training dataset whose ledger licence URL is CC BY-SA, and the datasets below:
-# their ledger rows apply another licence, but their own texts state that the images trained on are CC BY-SA material
-# of another source (dataset id -> that source, as the card names it). tests/test_model_card.py checks every approved
-# ledger row that states CC BY-SA against this table.
+# --- ShareAlike and copyleft (docs/compliance.md section 5: the user's decisions of 2026-11-27 and 2026-12-02) --------
+# The card's ShareAlike line names every training dataset whose ledger licence URL is CC BY-SA, the datasets below, and
+# every training dataset whose ledger licence URL is the GNU GPL 3.0 (licence family GPL-*: copyleft like ShareAlike,
+# e.g. papila_diagnosis, GPL 3.0+). The datasets below are registered under another licence, but their own texts state
+# that the images they train on are CC BY-SA material of another source (dataset id -> that source, as the card names
+# it). tests/test_model_card.py checks every approved ledger row that mentions CC BY-SA or the GPL against these rules.
+# Not listed: ctpelvic1k_pelvic_bones. Its dataset 3 re-annotates MSD Task10 scans (CC BY-SA 4.0), but the entry reads
+# only its CLINIC source (adapter_args.sources; the v9 shard records the 61 MSD Task10 masks as unused), so none of its
+# training images is CC BY-SA. It belongs here as soon as it reads those cases (the test checks the registry).
 SHAREALIKE_IN_PART = {
-    "ctpelvic1k_pelvic_bones": "the Medical Segmentation Decathlon",   # MSD Task10 scans; masks keep the source licence
     "flare22": "the Medical Segmentation Decathlon",                   # MSD Task07 scans
 }
 
@@ -420,7 +428,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
             "tier_c_noncommercial": bool(tier_c) and all(r["permission_noncommercial"] for r in tier_c),
             "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")],
             "sharealike_in_part": [r["dataset_id"] for r in datasets if r["dataset_id"] in SHAREALIKE_IN_PART
-                                   and not r["family"].startswith("CC BY-SA")]}
+                                   and not r["family"].startswith("CC BY-SA")],
+            "copyleft": [r["dataset_id"] for r in datasets if r["family"].startswith("GPL")]}
 
 
 def _cell(s: str) -> str:
@@ -538,6 +547,42 @@ def _n(n: int, noun: str = "dataset") -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+def _sharealike_line(disc: dict) -> str | None:
+    """The card's ShareAlike line (docs/compliance.md section 5): the training datasets licensed CC BY-SA, those that
+    contain CC BY-SA images of another source (SHAREALIKE_IN_PART) and those licensed GPL-3.0 (copyleft), with the
+    tension each licence raises. None when the training data holds none of them."""
+    def ids(ds) -> str:
+        return ", ".join(f"`{d}`" for d in ds)
+    groups = []
+    if disc["sharealike_only"]:
+        groups.append(f"datasets licensed CC BY-SA ({ids(disc['sharealike_only'])})")
+    by_source: dict[str, list[str]] = {}
+    for d in disc.get("sharealike_in_part") or []:
+        by_source.setdefault(SHAREALIKE_IN_PART[d], []).append(d)
+    groups += [f"datasets that contain CC BY-SA images of {src} ({ids(ds)})" for src, ds in by_source.items()]
+    sa = bool(groups)
+    by_family: dict[str, list[str]] = {}
+    fam = {r["dataset_id"]: r["family"] for r in disc["datasets"]}
+    for d in disc.get("copyleft") or []:
+        by_family.setdefault(fam[d], []).append(d)
+    groups += [f"datasets licensed {f} ({ids(ds)})" for f, ds in by_family.items()]
+    if not groups:
+        return None
+    named = groups[0] if len(groups) == 1 else ", ".join(groups[:-1]) + " and " + groups[-1]
+    if not by_family:
+        label, tail = "ShareAlike", ("If model weights were considered adapted material of those datasets, their "
+                                     "ShareAlike terms would call for a CC BY-SA licence")
+    elif not sa:
+        label, tail = "Copyleft", ("If model weights were considered a work based on those datasets, their copyleft "
+                                   "terms would call for a GPL licence")
+    else:
+        label, tail = "ShareAlike and copyleft", ("If model weights were considered adapted material of those datasets "
+                                                  "(for the GPL, a work based on them), their ShareAlike and copyleft "
+                                                  "terms would call for a CC BY-SA or GPL licence")
+    return (f"- {label}: {named} were used for training. {tail}, which the non-commercial terms of other training "
+            "datasets do not permit.")
+
+
 def _splits_line(disc: dict) -> str:
     """The card's split summary. A dataset with images outside its published split (split.disclosure.outside_official)
     is counted in its own clause only, whatever the reading of its split."""
@@ -613,18 +658,9 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                        "licence")
     if reasons:
         lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
-    named = []
-    if disc["sharealike_only"]:
-        named.append("datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"]) + ")")
-    by_source: dict[str, list[str]] = {}
-    for d in disc.get("sharealike_in_part") or []:
-        by_source.setdefault(SHAREALIKE_IN_PART[d], []).append(d)
-    named += [f"datasets that contain CC BY-SA images of {src} (" + ", ".join(f"`{d}`" for d in ids) + ")"
-              for src, ids in by_source.items()]
-    if named:
-        lines.append("- ShareAlike: " + " and ".join(named) + " were used for training. If model weights were "
-                     "considered adapted material of those datasets, their ShareAlike terms would call for a CC BY-SA "
-                     "licence, which the non-commercial terms of other training datasets do not permit.")
+    sharealike = _sharealike_line(disc)
+    if sharealike:
+        lines.append(sharealike)
     n_no = len(disc["no_holdout"])
     holdout = (f"- Holdout: for {_n(disc['n_holdout'])}, whole patients, cases, videos or other units selected by "
                "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "
