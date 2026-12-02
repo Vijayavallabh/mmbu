@@ -14,12 +14,16 @@ dedup hashes only). Official test splits of training datasets (TEST_SPLIT_SETS) 
 'volumes' kind reads test volumes that data_engine.download received into a reference-only folder, and the 'images'
 kind reads 2D test images that a fetch-list module received into one; the folder is deleted by hand (literal paths)
 once the .npz is written and checked. build_test_split_spec builds a test-split set from an explicit spec into any
-out_dir without registering it (staging, e.g. data_engine/decontam/stage_arcade_test.py).
+out_dir without registering it (staging, e.g. data_engine/decontam/stage_arcade_test.py). A rebuild of an installed
+set goes to a staging --out-dir, is compared with the live file and installed by hand, the live file kept as
+<set>.npz.prev_<date> (not matched by the '*.npz' globs that load the reference sets); --workers sets the hashing
+processes. Images are decoded with Pillow's decompression-bomb limit raised for the run only (HASH_MAX_PIXELS comment).
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import io
 import shutil
@@ -311,8 +315,9 @@ def hash_volumes(set_name: str, files: list[Path], workers: int | None = None) -
     return rows, {"files": len(files), "images": st["images"], "unreadable": st["unreadable"]}
 
 
-def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR) -> dict:
-    return build_test_split_spec(set_name, TEST_SPLIT_SETS[set_name], scratch_root, out_dir)
+def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR,
+                     workers: int | None = None) -> dict:
+    return build_test_split_spec(set_name, TEST_SPLIT_SETS[set_name], scratch_root, out_dir, workers=workers)
 
 
 def build_test_split_spec(set_name: str, spec: tuple, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR,
@@ -479,6 +484,35 @@ def iter_images(path: Path, errors: Counter | None = None) -> Iterator[tuple[str
 
 HASH_WORKERS = 12                    # worker processes for image hashing (each reference image: up to ~25 variants)
 HASH_BATCH = 384
+# Pillow refuses to open, and to crop, an image of more than 2 x Image.MAX_IMAGE_PIXELS pixels (its decompression-bomb
+# guard, about 179 megapixels by default), and a benchmark item can be one whole tissue image: the 2026-11-26 builds of
+# gmai_val and gmai_test each counted one such image unreadable and hashed neither (the 2026-12-01 crop-match run read
+# both under its raised limit). hash_files, the whole-image build of every set, therefore decodes and hashes with the
+# limit raised to HASH_MAX_PIXELS, the crop-match run's limit, for its run only: raised_pillow_limit restores it
+# afterwards, also on an error, and the hashing workers get the same limit (hashing.depad crops every reference image,
+# and a worker started by forkserver would import Pillow with its default). over_pillow_limit counts the images above
+# the limit in force before the run (the ones it refuses); unreadable_reasons counts unreadable images by exception
+# class (no content).
+HASH_MAX_PIXELS = 1_000_000_000      # largest image a run decodes (3 GB as RGB); larger ones stay unreadable
+
+
+@contextlib.contextmanager
+def raised_pillow_limit(max_pixels: int) -> Iterator[int | None]:
+    """Pillow's decompression-bomb limit raised for the block only, so that images of up to max_pixels pixels open
+    (Pillow refuses above 2 x Image.MAX_IMAGE_PIXELS); a higher limit, or none (None), is kept. Restored afterwards,
+    also on an error. Yields the limit in force before the block."""
+    before = Image.MAX_IMAGE_PIXELS
+    try:
+        if before is not None:
+            Image.MAX_IMAGE_PIXELS = max(before, max_pixels // 2)
+        yield before
+    finally:
+        Image.MAX_IMAGE_PIXELS = before
+
+
+def _set_pillow_limit(limit: int | None) -> None:
+    """Hashing-worker initializer: the run's raised limit (a worker started by forkserver imports Pillow afresh)."""
+    Image.MAX_IMAGE_PIXELS = limit
 
 
 def _hash_ref(job: tuple[str, Image.Image]) -> tuple[str, list[tuple]]:
@@ -489,15 +523,17 @@ def _hash_ref(job: tuple[str, Image.Image]) -> tuple[str, list[tuple]]:
 def hash_files(set_name: str, files: list[Path], workers: int | None = None, root: Path | None = None
                ) -> tuple[list[tuple], dict]:
     """Hash rows (all reference variants) of every image inside `files`, in file / member order (deterministic);
-    images are decoded here and hashed in a process pool. root: an image FILE is keyed (opaque id) by its path below
-    root instead of its name, so equal names in two folders are both hashed (by name, the second would be skipped)."""
+    images are decoded here and hashed in a process pool, under Pillow's limit raised to HASH_MAX_PIXELS for this run
+    only (comment above). root: an image FILE is keyed (opaque id) by its path below root instead of its name, so equal
+    names in two folders are both hashed (by name, the second would be skipped)."""
     workers = HASH_WORKERS if workers is None else workers
-    rows, stats = [], {"files": len(files), "images": 0, "unreadable": 0}
+    rows, stats = [], {"files": len(files), "images": 0, "unreadable": 0, "over_pillow_limit": 0}
+    reasons: Counter = Counter()
     seen = set()
 
-    def jobs():
+    def jobs(before: int | None):
         for f in sorted(files):
-            for key, im in iter_images(f):
+            for key, im in iter_images(f, reasons):
                 if root is not None and Path(f).suffix.lower() in IMG_EXT:
                     key = Path(f).relative_to(root).as_posix()
                 if im is None:
@@ -508,29 +544,34 @@ def hash_files(set_name: str, files: list[Path], workers: int | None = None, roo
                     continue
                 seen.add(rid)
                 stats["images"] += 1
+                if before is not None and im.width * im.height > 2 * before:
+                    stats["over_pillow_limit"] += 1
                 yield rid, im
 
     def emit(results):
         for rid, hashed in results:
             rows.extend((set_name, rid, variant, ph, dh, lh) for variant, ph, dh, lh in hashed)
 
-    if workers <= 1:
-        emit(_hash_ref(j) for j in jobs())
-        return rows, stats
-    from data_engine.adapters.custom.brats2021 import mp_context      # fork, or forkserver beside other threads
-    with ProcessPoolExecutor(workers, mp_context=mp_context()) as ex:
-        batch = []
-        for job in jobs():
-            batch.append(job)
-            if len(batch) >= HASH_BATCH:
-                emit(ex.map(_hash_ref, batch, chunksize=8))
+    with raised_pillow_limit(HASH_MAX_PIXELS) as before:
+        if workers <= 1:
+            emit(_hash_ref(j) for j in jobs(before))
+        else:
+            from data_engine.adapters.custom.brats2021 import mp_context      # fork, or forkserver beside other threads
+            with ProcessPoolExecutor(workers, mp_context=mp_context(), initializer=_set_pillow_limit,
+                                     initargs=(Image.MAX_IMAGE_PIXELS,)) as ex:
                 batch = []
-        if batch:
-            emit(ex.map(_hash_ref, batch, chunksize=8))
+                for job in jobs(before):
+                    batch.append(job)
+                    if len(batch) >= HASH_BATCH:
+                        emit(ex.map(_hash_ref, batch, chunksize=8))
+                        batch = []
+                if batch:
+                    emit(ex.map(_hash_ref, batch, chunksize=8))
+    stats["unreadable_reasons"] = dict(sorted(reasons.items()))
     return rows, stats
 
 
-def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR) -> dict:
+def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR, workers: int | None = None) -> dict:
     from huggingface_hub import snapshot_download
     repo, patterns = REFERENCE_SETS[set_name]
     assert_allowed_hf_repo(repo, purpose="reference")
@@ -539,7 +580,7 @@ def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DI
         local = Path(snapshot_download(repo, repo_type="dataset", allow_patterns=patterns, local_dir=scratch / "data",
                                        cache_dir=scratch / "cache"))
         files = [p for p in local.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT]
-        rows, stats = hash_files(set_name, files)
+        rows, stats = hash_files(set_name, files, workers=workers)
         if stats["images"] == 0:                     # diagnostics: file types and column schemas only, no content
             stats["file_types"] = sorted({p.suffix.lower() or p.name for p in local.rglob("*") if p.is_file()})
             stats["schemas"] = {p.name: table_schema(p) for p in files if p.suffix.lower() in (".parquet", ".arrow")}
@@ -549,10 +590,10 @@ def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DI
     return {"set": set_name, "repo": repo, "rows": len(rows), **stats}
 
 
-def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
+def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR, workers: int | None = None) -> dict:
     assert_not_quarantined(dev_dir)                      # allowed for this module; logged to dev_access.log
     files = [p for p in dev_dir.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT]
-    rows, stats = hash_files("mmbu_dev", files)
+    rows, stats = hash_files("mmbu_dev", files, workers=workers)
     RefIndex.from_rows(rows).save(out_dir / "mmbu_dev.npz")
     return {"set": "mmbu_dev", "rows": len(rows), **stats}
 
@@ -583,7 +624,7 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
 COMPLIANCE = Path(__file__).resolve().parents[2] / "docs" / "compliance.md"
 CROP_MATCH_WORKERS = 4                   # worker processes (shared node: at most 6 processes in all)
 CROP_MATCH_BATCH = 16                    # images in flight per batch (a benchmark image can be ~75 MB decoded)
-CROP_MATCH_MAX_PIXELS = 1_000_000_000    # largest image the run decodes (3 GB as RGB); larger ones stay unreadable
+CROP_MATCH_MAX_PIXELS = HASH_MAX_PIXELS  # largest image the run decodes (the whole-image build's limit, 1 Gpx)
 _CQ: dict = {}
 
 
@@ -731,24 +772,27 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--approval", help="crop-match mode: the docs/compliance.md section 4 line recording the user's "
                     "approval of the check, quoted")
     ap.add_argument("--result", help="crop-match mode: result JSON path")
-    ap.add_argument("--workers", type=int, default=CROP_MATCH_WORKERS)
+    ap.add_argument("--workers", type=int, default=None,
+                    help=f"worker processes (default: {CROP_MATCH_WORKERS} in crop-match mode; HASH_WORKERS "
+                         f"({HASH_WORKERS}), or VOLUME_WORKERS ({VOLUME_WORKERS}) for a 'volumes' set, in a build)")
     a = ap.parse_args(argv)
     out = Path(a.out_dir)
     if a.crop_match:
         if a.set not in REFERENCE_SETS or not a.result:
             raise SystemExit("--crop-match needs a REFERENCE_SETS --set and --result")
         import json
-        res = crop_match_hf(a.set, Path(a.crop_match), a.approval, workers=a.workers)
+        res = crop_match_hf(a.set, Path(a.crop_match), a.approval,
+                            workers=CROP_MATCH_WORKERS if a.workers is None else a.workers)
         Path(a.result).write_text(json.dumps(res, indent=1) + "\n")
         print({k: res[k] for k in ("set", "files", "images", "unreadable", "unreadable_reasons", "over_pillow_limit",
                                    "unprocessable", "cutoff", "matched")})
         return 0 if res["images"] else 1
     if a.set == "mmbu_dev":
-        res = build_dev(out_dir=out)
+        res = build_dev(out_dir=out, workers=a.workers)
     elif a.set in TEST_SPLIT_SETS:
-        res = build_test_split(a.set, out_dir=out)
+        res = build_test_split(a.set, out_dir=out, workers=a.workers)
     else:
-        res = build_hf(a.set, out_dir=out)
+        res = build_hf(a.set, out_dir=out, workers=a.workers)
     print(res)
     if res["images"] == 0:
         print("warning: no images hashed - check the repo layout / allow_patterns")
