@@ -2563,16 +2563,18 @@ aptos2019:
       # events (registry aptos2019 adapter_args.status)
       min_interval: 7.0
       # cap of that doubling (7, 14, 28, 40 s): after the burst the run settles near the endpoint's sustained rate of
-      # about 1-3 requests per minute instead of returning to 8 s and running into the limit every few minutes
+      # about 1-3 requests per minute instead of returning to 8 s. It does not stay under the limit: the run that
+      # completed the download got 23 HTTP 429 responses in about 17 hours and paused 900 s after each (block_pause)
       max_interval: 40
       # after a 429 event, stay quiet at least this long whatever Retry-After says (fetchers.KagglePacer.block_pause):
       # retrying every 40 s kept the account blocked on 2026-12-01, 11 quiet minutes released it
       block_pause: 900
 rimone_dl:
-  # RIM-ONE DL (registry rimone_dl; ledger row PENDING the user's stamp, registration final 2026-12-01: data_engine.download
-  # refuses until the row is approved). RIM-ONE_DL_images.zip (Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4) packs both
-  # official partitions (random and by hospital), each with a training and a test set. range_members: only the include_from
-  # members are requested by HTTP range requests on drive.usercontent.google.com (fetchers.gdrive_zip_members ->
+  # RIM-ONE DL (registry rimone_dl; registration final 2026-12-01; ledger row pending, for the user's rejection after the
+  # user's decision of 2026-12-02, registry license.needs_human: data_engine.download refuses unless the row is approved).
+  # RIM-ONE_DL_images.zip (Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4) packs both official partitions (random and by
+  # hospital), each with a training and a test set. range_members: only the include_from members are requested by HTTP
+  # range requests on drive.usercontent.google.com (fetchers.gdrive_zip_members ->
   # remote_zip_members); the list (fetch_lists/rimone_dl_members.py, built from the zip's central directory after the stamp)
   # holds one copy of each image that is in the TRAINING sets of BOTH partitions, so no byte of a test-set member is
   # transferred and the zip is never stored. Build the list before the download (the download needs it).

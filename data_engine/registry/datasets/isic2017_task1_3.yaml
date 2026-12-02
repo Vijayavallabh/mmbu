@@ -253,4 +253,15 @@ notes: "ISIC 2017 challenge (ISBI 2017; training data released 2016-12-09): 2,00
   3)' and #91 'ISIC 2017' (https://huggingface.co/datasets/FreedomIntelligence/Med-MAT README), SA-Med2D-20M 'ISIC17' (arXiv
   2311.11969); candidates.csv also names GMAI-MMBench (ISIC) and IMed-361M. It is a classic public benchmark, so possible_source,
   like isic2016_* and isic2018_task1_2. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4).
-  The training metadata CSV (image_id, age_approximate, sex) is not used."
+  The training metadata CSV (image_id, age_approximate, sex) is not used.
+  RAW FILES RELEASED WHILE HELD (recorded 2026-12-02): raw/isic2017, the downloaded training files of the three
+  source.download refs (5,802,751,248 bytes), was deleted on 2026-12-01 at 09:32:50 CET by compact's raw release, which the
+  fix:fundus_cls agent of workflow wf_0f3d2153-02e ran under the user's standing raw-release OK of 2026-10-11 to make room in
+  the raw budget for the APTOS 2019 download. This entry has carried a training_hold since 2026-11-26 (the pending ISIC 2016
+  test-overlap check, training_hold.reason); the release_raw that ran did not check holds. registry-v1 06ead33 (2026-12-01
+  16:06) makes release_raw refuse a group while any of its entries has a training_hold, because a pending check may still
+  need the raw files. Kept: raw/isic2017/download_log.jsonl, the RAW_RELEASED marker and the verified 2,000-record compact
+  cache. The training_hold stays. If the pending check needs the original files, they are public (CC0) on
+  isic-archive.s3.amazonaws.com: `uv run python -m data_engine.download isic2017_task1_3 --force-released` fetches the three
+  training refs again (6.24 GB, counted against the 400 GB raw staging budget), and the RAW_RELEASED marker is then moved
+  aside, because data_engine.adapters.core.raw_available treats a raw folder that holds it as released."

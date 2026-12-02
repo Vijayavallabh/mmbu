@@ -1410,11 +1410,13 @@ class KagglePacer:
     """Spaces the Kaggle API requests of all worker threads at least `interval` seconds apart. The API rate-limits per
     account (HTTP 429 with Retry-After, e.g. 145 s after about 550 requests in 3 minutes, measured 2026-11-30): on a 429
     every thread waits until Retry-After has passed (capped at 900 s; 60 s when absent) and the spacing doubles (up to
-    max_interval), so the request rate settles below the limit. The spacing doubles once per rate-limit EVENT: the other
-    429s of requests that were already in flight when the pause began (up to one per worker) only extend the pause, so
-    six workers do not slow the rate 2**6-fold for one event (2026-11-30, APTOS 2019 with 6 workers: after one event the
-    old per-429 doubling had taken 0.6 s to the 8 s cap, 11 files in 90 s). `events` records each event (seconds since
-    the pacer started, the wait, the new spacing) for the fetch record.
+    max_interval), so the request rate drops after each event. It does not keep the requests under the limit: the APTOS
+    2019 run that completed its download (2026-12-01 09:45 to 2026-12-02 03:02; 1 worker, 7 s doubling to max_interval
+    40 s, block_pause 900 s) still got 23 HTTP 429 responses and paused 900 s after each. The spacing doubles once per
+    rate-limit EVENT: the other 429s of requests that were already in flight when the pause began (up to one per worker)
+    only extend the pause, so six workers do not slow the rate 2**6-fold for one event (2026-11-30, APTOS 2019 with 6
+    workers: after one event the old per-429 doubling had taken 0.6 s to the 8 s cap, 11 files in 90 s). `events`
+    records each event (seconds since the pacer started, the wait, the new spacing) for the fetch record.
     `block_pause` (fetch_config competition_files.block_pause, seconds) is the least pause after a rate-limit EVENT,
     whatever Retry-After says: on 2026-12-01 the team account stayed blocked for more than 20 minutes while requests
     kept coming every Retry-After (40 s), and was released after 11 quiet minutes, so retrying at Retry-After can

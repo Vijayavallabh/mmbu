@@ -161,8 +161,9 @@ adapter_args:
   root: "_fetch/kaggle/aptos2019-blindness-detection"   # written by fetchers.kaggle_competition_fetch: train.csv + train_images/
   label_codes: {"0": "No DR", "1": "Mild", "2": "Moderate", "3": "Severe", "4": "Proliferative DR"}
   expected_counts: {"0": 1805, "1": 370, "2": 999, "3": 193, "4": 295}   # train.csv rows per code (3,662; read 2026-11-30)
-  # long hash: one photograph stored twice. Full release (2026-12-02): the 148 copy pairs lie at <= 0.0039 (128 of them
-  # byte-identical), the next pair at 0.0782, so 0.05 sits in the gap
+  # long hash: one photograph stored twice. Full release (2026-12-02): the 148 copy pairs lie at <= 0.0039 (134 of them
+  # byte-identical: 123 md5 groups of 2, 3 or 4 files, i.e. 128 redundant files, which is what the adapter's
+  # byte_identical_pairs stat counts), the next pair at 0.0782, so 0.05 sits in the gap
   identical_max_dist: 0.05
   near_dup_max_dist: null            # no long-hash group link: the IDRiD cutoff 0.18 chains different eyes here (adapter)
   # vessel hash link (paraguay_dr_fundus vessel_hash; there confirmed same-eye pairs 0.05-0.16, different eyes >= 0.29).
@@ -189,18 +190,25 @@ notes: "3,662 labelled training images from the Aravind Eye Hospital's rural scr
   training image before use (docs/compliance.md section 4); tier B (non-commercial), hence nc_hidden_only by the registry
   convention. EyePACS (diabetic-retinopathy-detection, 2015) is not registered: its rules limit use to the purpose and
   duration of that competition.
-  COMPLIANCE INCIDENT (recorded 2026-12-01): on 2026-11-30 two earlier agents of this job (Claude Code workflow
-  wf_f3b2695c-4c8, session 9ed99de2) opened 9 contact sheets made from APTOS training images with the Read tool, 15 image
-  reads in all (2026-11-30 10:03-10:16Z and 14:56-15:29Z): pair sheets of APTOS duplicate candidates (band_long_*.jpg,
-  pair_view.jpg, check_vessel.jpg, crop_50915e.jpg) and closest_cross_entry.jpg, which also shows the 12 nearest
-  ddr_grading (DDR, tier B) images. These tier-B images were thereby sent to the model API (Anthropic), against
-  docs/compliance.md section 6 ('Only Tier-A images may be sent to external APIs'); the APTOS rules (7B Data Security)
-  also forbid passing the data to anyone who has not accepted them and ask participants to notify Kaggle of any possible
-  unauthorized transmission. No APTOS image has been viewed since: all APTOS QA is numeric (hash distances, counts,
-  label tables). For the user to decide: notifying Kaggle, keeping APTOS, and deleting the sheets, which stay
-  owner-only in /home/prachh/work/mmbu/scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls. The two session
-  transcripts that embed base64 copies of the sheets are session logs and were not edited:
+  COMPLIANCE INCIDENT (recorded 2026-12-01, updated 2026-12-02): on 2026-11-30 two earlier agents of this job (Claude
+  Code workflow wf_f3b2695c-4c8, session 9ed99de2) opened 9 contact sheets made from APTOS training images with the Read
+  tool, in 11 Read calls (6 and 5, one transcript each; 2026-11-30 10:03-10:16Z and 14:56-15:29Z): pair sheets of APTOS
+  duplicate candidates (band_long_*.jpg, pair_view.jpg, check_vessel.jpg, crop_50915e.jpg) and closest_cross_entry.jpg,
+  which also shows the 12 nearest ddr_grading (DDR, tier B) images. These tier-B images were thereby sent to the model
+  API (Anthropic), against docs/compliance.md section 6 ('Only Tier-A images may be sent to external APIs'); the APTOS
+  rules (7B Data Security) also forbid passing the data to anyone who has not accepted them and ask participants to
+  notify Kaggle of any possible unauthorized transmission. No APTOS image has been viewed since: all APTOS QA is numeric
+  (hash distances, counts, label tables). Transcripts: on the user's decision of 2026-12-01 (purge the images, keep the
+  text), the two session transcripts that held copies of the sheets,
   /home/prachh/v/mmbu/claude-me/.claude-account/projects/-home-prachh-v-mmbu-claude-me/9ed99de2-1643-4b9e-9cce-dde8835a8dc7/subagents/workflows/wf_f3b2695c-4c8/agent-a4e4f8528a8970b0e.jsonl
-  (8 reads) and .../agent-a772b453259b0aead.jsonl (7 reads), both mode 0600. Scans on 2026-12-01 and 2026-12-02 (image
-  files by name, APTOS id and byte size/sha256 against the 3,662 training files and the sheets) found no other
-  APTOS-derived image file outside /home/prachh/work/mmbu, so nothing had to be deleted there."
+  and .../agent-a772b453259b0aead.jsonl (both mode 0600), were purged on 2026-12-01 at 10:49:57 CET: their 8 and 7
+  base64 image payloads (the 11 Read results plus 4 api-request-blob copies of the same images) were replaced by a
+  placeholder and the text was kept (scratch/coordinator/incident_s6/purge_write_2026-12-01.json; registry-v1
+  docs/compliance_incidents.md, 2cfbbb5). Sheets: on the user's decision of 2026-12-02, the coordinating session deleted
+  the 19 earlier sheet files in /home/prachh/work/mmbu/scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls on
+  2026-12-02 at 04:41 CET (no image file is left there). The user decided on 2026-12-02 not to notify Kaggle and to keep
+  APTOS, trained as built. Scans on 2026-12-01 and 2026-12-02 (image files by name, APTOS id and byte size/sha256
+  against the 3,662 training files and the sheets) found no other APTOS-derived image file outside
+  /home/prachh/work/mmbu, so nothing had to be deleted there.
+  LEDGER (2026-12-02): this row's approval is an agent's stamp of 2026-11-30, written on the user's 'approve all'; the
+  user has still to ratify it (tools/stamp_ledger_rows.py --ratify)."

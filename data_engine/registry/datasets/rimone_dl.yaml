@@ -12,9 +12,10 @@
 # re-read 2026-12-01), header-only requests to the README's bit.ly links (301 to Google Drive files) and the Drive file
 # pages (file names). No image, mask or archive byte was downloaded.
 #
-# Registration final 2026-12-01; the ledger row is PENDING the user's stamp (ledger approvals are a human gate since
-# 2026-12-01). The stamp also decides the README sentence in license.needs_human. Nothing is requested before the row is
-# approved: data_engine.download and fetch_lists/rimone_dl_members.py both check the ledger first.
+# Registration final 2026-12-01; the ledger row is PENDING, for the user's rejection (license.needs_human): asked about
+# the README sentence quoted there, the user decided on 2026-12-02 'only include it if it is important, else drop it', and
+# the coordinator assessed it as not important enough. Nothing is requested unless the row is approved: data_engine.download
+# and fetch_lists/rimone_dl_members.py both check the ledger first.
 id: rimone_dl
 name: "RIM-ONE DL (University of La Laguna; HUC, HUMS, HCSC hospitals) - glaucoma or normal, optic-nerve-head crops of colour retinographies, images in the training sets of both official partitions"
 version: "GitHub miag-ull/rim-one-dl master at 5f56b8c9957656282c2d00d40fc420a850bd1fe4 (2020-11-29, 'Update RIM-ONE DL
@@ -78,19 +79,21 @@ license:
     doi:10.5566/ias.2346; data https://github.com/miag-ull/rim-one-dl (Dpt. of Computers and Systems Engineering, University
     of La Laguna)"
   generator: null                    # expert diagnoses (two experts, a third for disagreements; paper Materials and Methods)
-  needs_human: "FOR THE USER'S STAMP (registration final 2026-12-01; nothing downloaded). Approved by the user on 2026-11-30:
-    research and educational use only, no copy or redistribution of the images (redistribution_ok false), non-commercial.
-    Not part of the candidate list that approval answered (found on the 2026-11-30 re-read, open since): one sentence in the
-    README's 'Using the database' section, right after the licence sentence (LICENSE.txt does not contain it): 'In order to
-    use this database and have comparable results among different publications, please use the original partitions
-    described below for training and testing purposes. Moreover, use only the data included in RIM-ONE DL, do not add more
-    images from different databases to train your model or tune your algorithm.' (repeated in 'Submit your own results':
-    'to keep comparable results among different methods, you should't use images from other databases'). Our use trains
-    one model on RIM-ONE DL together with about 360 other datasets and publishes no RIM-ONE DL benchmark result. Two
-    readings: (a) a request that makes published benchmark results comparable (the sentence opens with 'to have comparable
-    results'; the paper's own benchmark networks start from ImageNet weights), under which our use fits: stamp the row
-    (tools/stamp_ledger_rows.py) and the entry is fetched and built as source.download describes; (b) a condition of use:
-    reject the row (status rejected), or ask the authors first (ffumerob@ull.edu.es / jfsigut@ull.edu.es)."
+  needs_human: "FOR THE USER'S REJECTION (registration final 2026-12-01; nothing downloaded). The row stays pending until the
+    user records the rejection (tools/stamp_ledger_rows.py --reject). Approved by the user on 2026-11-30: research and
+    educational use only, no copy or redistribution of the images (redistribution_ok false), non-commercial. Not part of the
+    candidate list that approval answered (found on the 2026-11-30 re-read): one sentence in the README's 'Using the
+    database' section, right after the licence sentence (LICENSE.txt does not contain it): 'In order to use this database
+    and have comparable results among different publications, please use the original partitions described below for
+    training and testing purposes. Moreover, use only the data included in RIM-ONE DL, do not add more images from
+    different databases to train your model or tune your algorithm.' (repeated in 'Submit your own results': 'to keep
+    comparable results among different methods, you should't use images from other databases'). Our use would train one
+    model on RIM-ONE DL together with about 360 other datasets and publish no RIM-ONE DL benchmark result. Asked on
+    2026-12-02 how to read that sentence (a request that keeps published benchmark results comparable, or a condition of
+    use), the user answered: 'only include it if it is important, else drop it'. The coordinator assessed it on 2026-12-02
+    as not important enough: it is a small set (485 images in the release, of which this entry would use only those in the
+    training sets of both partitions), and the README sentence asks users not to train it together with images from
+    other databases, which is what this use does. Hence the row goes to the user for rejection."
   permission: null
 split:
   official:
@@ -150,10 +153,11 @@ metadata:
     (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/rimone_dl.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-01 (final), ledger row pending the user's stamp; not downloaded. After the stamp: python -m
-    data_engine.fetch_lists.rimone_dl_members (central directory only), review its counts, then data_engine.download
-    rimone_dl, adapters.check --sheet rimone_dl and compact. Adapter, member selection and fetch route tested on synthetic
-    releases (tests/test_rimone_dl.py)"
+  status: "REGISTERED 2026-12-01 (final); not downloaded. Ledger row pending, for the user's rejection (license.needs_human,
+    decision of 2026-12-02); data_engine.download refuses it while the row is not approved. If the row were stamped instead:
+    python -m data_engine.fetch_lists.rimone_dl_members (central directory only), review its counts, then
+    data_engine.download rimone_dl, adapters.check --sheet rimone_dl and compact. Adapter, member selection and fetch route
+    tested on synthetic releases (tests/test_rimone_dl.py)"
   root: "_fetch/gdrive"              # fetchers.gdrive_zip_members writes the listed members here at their archive paths
   members_list: "fetch_lists/rimone_dl_members.json"   # = fetch_config rimone_dl.gdrive.include_from (built after the stamp)
   label_values: {"glaucoma": "Glaucoma", "normal": "Normal"}   # class folder -> native

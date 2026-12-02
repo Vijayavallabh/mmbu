@@ -2,8 +2,9 @@
 
   uv run python -m data_engine.fetch_lists.rimone_dl_members     # writes rimone_dl_members.json beside it
 
-Not run yet: the ledger row of rimone_dl awaits the user's stamp (registered 2026-12-01). build() checks the row first
-(registry.ledger.assert_dataset_approved) and refuses before any request while it is not approved.
+Not run: the ledger row of rimone_dl is pending, for the user's rejection (registered 2026-12-01; user decision of
+2026-12-02, registry license.needs_human). build() checks the row first (registry.ledger.assert_dataset_approved) and
+refuses before any request while it is not approved.
 
 Read: only the end records and the central directory of RIM-ONE_DL_images.zip (the Drive file of the registry entry's
 source.download), by HTTP range requests on drive.usercontent.google.com (fetchers.gdrive_file_source): member names,
