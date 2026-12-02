@@ -18,8 +18,17 @@ Checks before any record is yielded (scan): each device folder holds exactly ada
 (.jpg / .jpeg / .png, any case) with unique case-insensitive stems; each device's table has the two configured columns,
 one row per photograph of that device (matched on the case-insensitive stem, so 'IMG_1.JPG', 'img_1.jpg' and 'IMG_1'
 are the same photograph), no row without its photograph, and only values of label_values; per-class counts equal
-adapter_args.expected_counts when set; a folder named like a test or validation split below <raw> raises (only the
-training archive is ever placed).
+adapter_args.expected_counts when set (all 1,009 photographs, copies included); a folder named like a test or validation
+split below <raw> raises (only the training archive is ever placed).
+
+Identical files (keep_distinct, after the split check; the rule is in identical_files.py): every photograph is hashed
+(sha256) and the groups of byte-identical photographs must equal adapter_args.identical_groups (keys
+'<device>/<file name>'). The central directory shows 6 pairs, all in Bosch (Image102 = Image120, 107 = 128, 108 = 144,
+109 = 145, 156 = 157, 168 = 169: equal size, compressed size and CRC-32; 1,003 distinct photographs). The experts
+outlined the two copies of each pair separately (their annotation files differ), so their decisions may differ too: a
+pair whose two majority decisions agree keeps its first photograph (natural order) and drops the other; a pair whose
+decisions differ is dropped whole. adapter_args.expected_kept_counts, when set at the member review, checks the counts
+after the rule.
 
 Group: the photograph (no subject id is released; split.notes); holdout_frac 0.
 """
@@ -35,6 +44,7 @@ from typing import Iterator
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.custom.identical_files import apply_rule, sha256_file
 
 IMG_EXT = {".jpg", ".jpeg", ".png"}
 SPLIT_DIR = re.compile(r"^(test|testing|val|valid|validation)$", re.I)
@@ -129,11 +139,21 @@ def scan(ctx: Context) -> list[tuple[str, str, str]]:
     return out
 
 
+def keep_distinct(ctx: Context, items: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """The items that the identical-file rule keeps (module docstring); every photograph is hashed."""
+    a = ctx.args
+    images = ctx.raw / a.get("root", "Train") / a.get("images_dir", "1.0_Original_Fundus_Images")
+    keys = {rel: (ctx.raw / rel).relative_to(images).as_posix() for rel, _, _ in items}
+    digests = {keys[rel]: sha256_file(ctx.raw / rel) for rel, _, _ in items}
+    kept, _ = apply_rule(ctx, "chaksu", digests, {keys[rel]: (native,) for rel, _, native in items})
+    return [item for item in items if keys[item[0]] in kept]
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     split = "train"                                       # only the official training archive is ever placed
-    if not ctx.usable(split):
+    if not ctx.usable(split):                             # before keep_distinct, which reads every photograph
         return
-    for rel, device, native in scan(ctx):
+    for rel, device, native in keep_distinct(ctx, scan(ctx)):
         path = ctx.raw / rel
         with Image.open(path) as im:
             size = list(im.size)

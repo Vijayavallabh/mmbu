@@ -9,7 +9,11 @@
 # 20123135 and its versions (licence, files, md5), the DataCite records of versions 1 and 2 (rights), the record's Readme
 # PDF (documentation, md5 = the record's), the data descriptor (PMC9898274 through Paperclip; volume and article number from
 # PubMed) and the central directory of Train.zip (HTTP range requests, 2026-12-02; no member data).
+# Duplicate-file fix of 2026-12-02 (the verifier's finding, rechecked on the same central directory): 6 byte-identical
+# photograph pairs in Train/Bosch. The adapter hashes every photograph at build time, keeps one copy of a pair whose two
+# majority decisions agree and drops both when they differ (adapter_args.identical_groups; needs_human 5).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# The user decided on 2026-12-02 to include this set (needs_human 0); the stamp follows the merge of these fixes.
 id: chaksu_glaucoma
 name: "Chákṣu IMAGE (IISc-MAHE Glaucoma Evaluation database) - majority glaucoma decision of five ophthalmologists on colour fundus photographs from three cameras (official training set)"
 version: "figshare article 20123135, version 2 (doi:10.6084/m9.figshare.20123135.v2, published 2023-02-03; version 1 of
@@ -68,12 +72,23 @@ license:
   generator: null                    # decisions by five ophthalmologists, fused by majority vote (descriptor); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
     tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
-    (1) Licence: CC BY 4.0, tier A. (2) Route: member-wise range reads of Train.zip (source.download.note); Test.zip is never
-    fetched. (3) The majority-decision tables were not opened before the stamp, so their column names and value strings are
-    unknown: the member review after the stamp sets adapter_args.decision_columns and label_values (and renames the two
-    natives if the tables use other words); until then the adapter refuses to run. (4) Not a source of the GMAI-MMBench
-    benchmark (its source table, arXiv 2408.03361, has no Chákṣu) and not named in the MMBU paper; possible_source by the
-    usual rule."
+    User decision of 2026-12-02 (AskUserQuestion): include Chaksu, with HYGD, KEH and PAPILA, the four sets that passed the
+    licence check; the user stamps the row after these duplicate-file fixes are merged. (1) Licence: CC BY 4.0, tier A.
+    (2) Route: member-wise range reads of Train.zip (source.download.note); Test.zip is never fetched. (3) The
+    majority-decision tables were not opened before the stamp, so their column names and value strings are unknown: the
+    member review after the stamp sets adapter_args.decision_columns and label_values (and renames the two natives if the
+    tables use other words); until then the adapter refuses to run. (4) Not a source of the GMAI-MMBench benchmark (its
+    source table, arXiv 2408.03361, has no Chákṣu) and not named in the MMBU paper; possible_source by the usual rule.
+    (5) Identical photographs (central directory of Train.zip: equal size, compressed size and CRC-32; found by the verifier
+    of 2026-12-02 and rechecked): 6 pairs, all in Train/1.0_Original_Fundus_Images/Bosch (Image102 = Image120, 107 = 128,
+    108 = 144, 109 = 145, 156 = 157, 168 = 169), so the 1,009 training photographs are 1,003 distinct files; no other two
+    share size and CRC-32. The experts outlined the two copies of each pair separately (the annotation files of the two
+    names differ: 37 of 37 for five pairs, 32 of 37 for 168/169), so their glaucoma decisions may differ too. The adapter
+    hashes every photograph (sha256) at build time, stops unless it finds exactly these 6 pairs, keeps the first copy of a
+    pair whose two majority decisions agree and drops both copies when they differ (adapter_args.identical_groups): 1,003
+    records if every pair agrees, one fewer for each pair that disagrees; the member review records the counts
+    (adapter_args.expected_kept_counts). The verifier's comparison of the Test.zip central directory (names, sizes and
+    CRC-32 only, 2026-12-02) found no training photograph byte-identical to a test photograph."
   permission: null
 split:
   official:
@@ -87,7 +102,8 @@ split:
     approximately in the ratio of 3:1'); only Train is used (organizer clarification 2026-10-19). No subject id is released
     (some Bosch names carry a P<k>_ prefix, which may number subjects, but the descriptor does not say so) and a subject may
     have been photographed with more than one camera or in both eyes, so a hash holdout could split one eye's photographs:
-    holdout_frac 0 (holdout policy of 2026-11-29); every record is train and MSV-ID takes nothing from Chákṣu."
+    holdout_frac 0 (holdout policy of 2026-11-29); every record is train and MSV-ID takes nothing from Chákṣu. Of the 6
+    byte-identical Bosch pairs at most one copy is used (adapter_args.identical_groups)."
 tasks:
   - type: ungrounded_classification
     label_source: "Train/6.0_Glaucoma_Decision/Majority/<device>.csv, the majority vote of the five experts' decisions for
@@ -131,23 +147,41 @@ adapter: custom                      # data_engine/adapters/custom/chaksu.py (mo
 adapter_args:
   status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/chaksu.py, tests/test_chaksu_adapter.py on a synthetic release); NOT
     run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of Train.zip;
-    decision_columns and label_values are set at the member review after the stamp (the adapter refuses to run until then)"
+    decision_columns and label_values are set at the member review after the stamp (the adapter refuses to run until then).
+    Identical-file rule added 2026-12-02 (data_engine/adapters/custom/identical_files.py): every photograph is hashed at build
+    time"
   root: Train                        # <raw>/chaksu/Train/, written by data_engine.download (range members)
   images_dir: "1.0_Original_Fundus_Images"
-  devices: {"Bosch": 104, "Forus": 95, "Remidio": 810}   # photographs per device folder (central directory, 2026-12-02 = descriptor Table 2); any other count raises
+  devices: {"Bosch": 104, "Forus": 95, "Remidio": 810}   # photographs per device folder, copies included (central directory, 2026-12-02 = descriptor Table 2); any other count raises
   decision_files: {"Bosch": "6.0_Glaucoma_Decision/Majority/Bosch.csv", "Forus": "6.0_Glaucoma_Decision/Majority/Forus.csv", "Remidio": "6.0_Glaucoma_Decision/Majority/Remidio.csv"}   # relative to root (central directory, 2026-12-02)
   decision_columns: null             # {image: <header>, decision: <header>}: set at the member review after the stamp
   label_values: null                 # {raw decision value: native}: set at the member review after the stamp
-  expected_counts: null              # class counts: recorded at the member review (not published per split)
+  expected_counts: null              # class counts of all 1,009 photographs, copies included: recorded at the member review (not published per split)
+  # identical_groups: byte-identical photographs (keys '<device>/<file name>' below images_dir): equal size, compressed
+  # size and CRC-32 in the central directory of Train.zip (read 2026-12-02; 1,003 distinct among the 1,009, none outside
+  # Bosch). The adapter hashes every photograph (sha256) and stops unless it finds exactly these groups; it keeps the first
+  # copy (natural order) when the two majority decisions agree and drops both when they differ.
+  identical_groups:
+    - ["Bosch/Image102.JPG", "Bosch/Image120.JPG"]   # 1,124,816 bytes, CRC-32 1a5560b7
+    - ["Bosch/Image107.JPG", "Bosch/Image128.JPG"]   # 1,126,832 bytes, CRC-32 3e93add8
+    - ["Bosch/Image108.JPG", "Bosch/Image144.JPG"]   # 1,102,208 bytes, CRC-32 d8e007f6
+    - ["Bosch/Image109.JPG", "Bosch/Image145.JPG"]   # 1,126,656 bytes, CRC-32 ea655ee6
+    - ["Bosch/Image156.JPG", "Bosch/Image157.JPG"]   # 1,038,720 bytes, CRC-32 3e7ca0db
+    - ["Bosch/Image168.JPG", "Bosch/Image169.JPG"]   # 992,544 bytes, CRC-32 5fb57b76
+  expected_kept_counts: null         # {Glaucoma: n, Normal: n} after the rule: recorded at the member review (1,003 records if every pair's decisions agree)
   holdout_frac: 0
   holdout_namespace: null
 size_gb: 1.162
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; nothing downloaded). After the stamp, in order: (1) `uv run python -m
-  data_engine.fetch_lists.chaksu_members` (central directory through the ledger gate; refuses a size other than the
-  registered bytes; writes fetch_lists/chaksu_members.json); (2) `uv run python -m data_engine.download chaksu_glaucoma`
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; nothing downloaded).
+  After the stamp, in order: (1) `uv run python -m data_engine.fetch_lists.chaksu_members` (central directory through the
+  ledger gate; refuses a size other than the registered bytes; writes fetch_lists/chaksu_members.json); (2) `uv run python
+  -m data_engine.download chaksu_glaucoma`
   (range_members: only the listed members are requested, each CRC-checked); (3) member review: open the three Majority
   tables and the comparison tables, set adapter_args.decision_columns, label_values and expected_counts, and rename the
-  natives if the tables use other words (registry text only; terms_hash unchanged); (4) a check for burned-in text or
+  natives if the tables use other words (registry text only; terms_hash unchanged); the adapter then hashes every
+  photograph, finds the 6 identical Bosch pairs of adapter_args.identical_groups and keeps one copy of each pair whose two
+  majority decisions agree, neither when they differ: record the decisions of the 6 pairs and the counts it reports
+  (adapter_args.expected_kept_counts); (4) a check for burned-in text or
   device overlays on the photographs (numeric, as fives_diagnosis), a near-duplicate check inside the release (one subject
   may appear in several photographs) and a cross-entry check against the compact images of the fundus entries and the
   other glaucoma entries of this round (numbers only); (5) `uv run python -m data_engine.adapters.check chaksu_glaucoma

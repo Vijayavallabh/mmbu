@@ -1,8 +1,9 @@
 """Chákṣu adapter (chaksu_glaucoma) and its member-list builder: the adapter refuses to run until the member review has
 set the decision columns and values; with them, photographs join their majority decision on the case-insensitive stem;
-the layout checks; the builder keeps only the photographs and the six decision tables of the training archive (checked
-on the real member names), refuses a Test folder or count drift, and stops at the ledger gate before any request; the
-registry entry and the fetch_config rules."""
+the layout checks; the identical-photograph rule (photographs hashed at build time; one copy kept when the two decisions
+agree, none when they differ; the groups must match the registry's record); the builder keeps only the photographs and
+the six decision tables of the training archive (checked on the real member names), refuses a Test folder or count
+drift, and stops at the ledger gate before any request; the registry entry and the fetch_config rules."""
 import copy
 import csv
 from collections import Counter
@@ -13,7 +14,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
 from data_engine.adapters.custom import chaksu as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.fetch_lists import chaksu_members as cm
@@ -37,14 +38,18 @@ def write_table(path: Path, rows, header=("Images", "Expert 1", "Majority Decisi
             w.writerow([name, dec, dec])
 
 
-def make_raw(tmp: Path, photos=PHOTOS, decisions=DECISIONS) -> Path:
+def make_raw(tmp: Path, photos=PHOTOS, decisions=DECISIONS, copies=None) -> Path:
+    """Distinct photographs per device and name; copies {'<device>/<name>': '<device>/<name>'} then copies the bytes."""
     raw = tmp / "raw"
-    for dev, names in photos.items():
-        d = raw / "Train" / "1.0_Original_Fundus_Images" / dev
+    images = raw / "Train" / "1.0_Original_Fundus_Images"
+    for k, (dev, names) in enumerate(photos.items()):
+        d = images / dev
         d.mkdir(parents=True)
         for i, n in enumerate(names):
-            Image.fromarray(np.full((5, 7, 3), 30 * (i + 1), np.uint8)).save(d / n, format="PNG" if n.endswith("png")
-                                                                              else "JPEG")
+            Image.fromarray(np.full((5, 7, 3), 30 * (i + 1) + 7 * k, np.uint8)).save(
+                d / n, format="PNG" if n.endswith("png") else "JPEG")
+    for dst, src in (copies or {}).items():
+        (images / dst).write_bytes((images / src).read_bytes())
     for dev, rows in decisions.items():
         write_table(raw / "Train" / "6.0_Glaucoma_Decision" / "Majority" / f"{dev}.csv", rows)
     return raw
@@ -53,7 +58,7 @@ def make_raw(tmp: Path, photos=PHOTOS, decisions=DECISIONS) -> Path:
 def entry(**over) -> dict:
     e = copy.deepcopy(E)
     e["adapter_args"].update({"devices": {k: len(v) for k, v in PHOTOS.items()}, "decision_columns": COLS,
-                              "label_values": VALUES, **over})
+                              "label_values": VALUES, "identical_groups": [], "expected_kept_counts": None, **over})
     return e
 
 
@@ -122,7 +127,47 @@ def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
     e = entry()
     e["split"]["use"] = ["val"]
     monkeypatch.setattr(m, "read_decisions", lambda *a: pytest.fail("a decision table was read"))
+    monkeypatch.setattr(m, "sha256_file", lambda p: pytest.fail("a photograph was hashed"))
     assert list(iter_dataset(e, raw, tmp_path / "work", Counter(), source="raw")) == []
+
+
+# Two identical Bosch pairs as in the release: Image102 = Image120 with equal decisions (one copy kept) and
+# Image107 = Image128 with different decisions (both dropped).
+DUP_PHOTOS = {"Bosch": ["Image102.JPG", "Image120.JPG", "Image107.JPG", "Image128.JPG", "Image5.JPG"],
+              "Forus": ["13.png"], "Remidio": ["IMG_2459.JPG"]}
+DUP_DECISIONS = {"Bosch": [("Image102", "NORMAL"), ("Image120", "NORMAL"), ("Image107", "NORMAL"),
+                           ("Image128", "GLAUCOMA SUSPECT"), ("Image5", "GLAUCOMA SUSPECT")],
+                 "Forus": [("13.png", "NORMAL")], "Remidio": [("IMG_2459.JPG", "GLAUCOMA SUSPECT")]}
+DUP_COPIES = {"Bosch/Image120.JPG": "Bosch/Image102.JPG", "Bosch/Image128.JPG": "Bosch/Image107.JPG"}
+DUP_GROUPS = [["Bosch/Image102.JPG", "Bosch/Image120.JPG"], ["Bosch/Image107.JPG", "Bosch/Image128.JPG"]]
+DUP_ARGS = {"devices": {k: len(v) for k, v in DUP_PHOTOS.items()}, "identical_groups": DUP_GROUPS,
+            "expected_counts": {"Glaucoma": 3, "Normal": 4}}
+
+
+def test_identical_photographs_keep_one_copy_when_the_decisions_agree(tmp_path):
+    raw = make_raw(tmp_path, DUP_PHOTOS, DUP_DECISIONS, DUP_COPIES)
+    recs, st = run(raw, **DUP_ARGS, expected_kept_counts={"Glaucoma": 2, "Normal": 2})
+    got = {r["relpath"].split("/", 2)[2]: r["labels"][0] for r in recs}
+    assert got == {"Bosch/Image102.JPG": "Normal", "Bosch/Image5.JPG": "Glaucoma", "Forus/13.png": "Normal",
+                   "Remidio/IMG_2459.JPG": "Glaucoma"}
+    assert st["identical_groups"] == 2 and st["identical_label_conflict_groups"] == 1
+    assert st["drop:identical_copy"] == 1 and st["drop:identical_label_conflict"] == 2 and st["device:Bosch"] == 2
+
+
+@pytest.mark.parametrize("problem", ["unrecorded", "not_found", "missing_record", "kept_counts"])
+def test_identical_photographs_must_match_the_record(tmp_path, problem):
+    raw = make_raw(tmp_path, DUP_PHOTOS, DUP_DECISIONS, DUP_COPIES)
+    over = dict(DUP_ARGS)
+    if problem == "unrecorded":
+        over["identical_groups"] = DUP_GROUPS[:1]
+    elif problem == "not_found":
+        over["identical_groups"] = DUP_GROUPS + [["Bosch/Image5.JPG", "Forus/13.png"]]
+    elif problem == "missing_record":
+        over["identical_groups"] = None
+    else:
+        over["expected_kept_counts"] = {"Glaucoma": 3, "Normal": 2}
+    with pytest.raises(AdapterError):
+        run(raw, **over)
 
 
 # ---- the member list -------------------------------------------------------------------------------------------------
@@ -221,6 +266,10 @@ def test_registry_entry_and_fetch_config():
     cfg = _extract_cfg("chaksu")
     assert cfg["range_members"] is True and cfg["include_from"] == "fetch_lists/chaksu_members.json"
     assert {lab["native"] for lab in E["labels"]} == {"Glaucoma", "Normal"}
+    # the 6 byte-identical pairs of the central directory, all in Bosch; kept counts follow the decisions (member review)
+    pairs = [(102, 120), (107, 128), (108, 144), (109, 145), (156, 157), (168, 169)]
+    assert a["identical_groups"] == [[f"Bosch/Image{x}.JPG", f"Bosch/Image{y}.JPG"] for x, y in pairs]
+    assert a["expected_kept_counts"] is None and a["expected_counts"] is None
 
 
 RAW = raw_dir(E)
@@ -230,6 +279,8 @@ RAW = raw_dir(E)
 def test_real_layout():
     if not E["adapter_args"].get("decision_columns"):
         pytest.skip("decision columns not set yet (member review)")
-    ctx = type("C", (), {})()
-    ctx.raw, ctx.args = RAW, E["adapter_args"]
-    assert len(m.scan(ctx)) == 1009
+    ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
+    items = m.scan(ctx)
+    assert len(items) == 1009
+    kept = m.keep_distinct(ctx, items)                                     # raises unless exactly the 6 pairs are found
+    assert ctx.stats["identical_groups"] == 6 and len(kept) == 1003 - ctx.stats["identical_label_conflict_groups"]

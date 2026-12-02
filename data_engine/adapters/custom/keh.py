@@ -12,8 +12,16 @@ size of 800 pixels. 2) Cropped at the region of Optic nerve with size of 240 pix
 
 Checks before any record is yielded (scan): only the registered class folders (adapter_args.label_values) hold files,
 apart from data_description.txt and macOS / Windows metadata; every file is '<n>.png'; per-class counts equal
-adapter_args.expected_counts; a folder named like a test or validation split anywhere below <raw> raises. The release has
-no split: every record is 'train'. Each image is opened once to check its size against adapter_args.expected_size.
+adapter_args.expected_counts (the files per folder, copies included); a folder named like a test or validation split
+anywhere below <raw> raises. The release has no split: every record is 'train'. Each image is opened once to check its
+size against adapter_args.expected_size.
+
+Identical files (keep_distinct, after the split check; rule in identical_files.py): every crop is hashed (sha256) and
+the groups of byte-identical crops must equal adapter_args.identical_groups (keys '<class folder>/<n>.png'). The central
+directory shows 4 pairs, each filed under two classes (early_glaucoma/193, 194, 271 and 272.png = normal_control/706,
+707, 781 and 782.png: equal size, compressed size and CRC-32). The release gives two answers for each of these crops, so
+both copies of every pair are dropped; a group inside one class would keep its first crop. The kept counts must equal
+adapter_args.expected_kept_counts (normal_control 784, early_glaucoma 285, advanced_glaucoma 467: 1,536 crops).
 
 Group: the image (no patient id is released; the paper counts one photograph per glaucoma patient but not for the
 controls); holdout_frac 0 (registry split.notes).
@@ -29,6 +37,7 @@ from typing import Iterator
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.custom.identical_files import apply_rule, sha256_file
 
 NAME = re.compile(r"^(?P<n>\d+)\.png$")
 SPLIT_DIR = re.compile(r"^(test|testing|val|valid|validation)$", re.I)
@@ -75,14 +84,23 @@ def scan(ctx: Context) -> list[tuple[str, str]]:
     return out
 
 
+def keep_distinct(ctx: Context, items: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The items that the identical-file rule keeps (module docstring); every crop is hashed."""
+    base = ctx.raw / ctx.args.get("root", ".")
+    keys = {rel: (ctx.raw / rel).relative_to(base).as_posix() for rel, _ in items}
+    digests = {keys[rel]: sha256_file(ctx.raw / rel) for rel, _ in items}
+    kept, _ = apply_rule(ctx, "keh", digests, {keys[rel]: (native,) for rel, native in items})
+    return [(rel, native) for rel, native in items if keys[rel] in kept]
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     items = scan(ctx)
     split = "train"                                       # no official split (registry split.official)
-    if not ctx.usable(split):
+    if not ctx.usable(split):                             # before keep_distinct, which reads every crop
         return
     want = tuple(a["expected_size"]) if a.get("expected_size") else None
-    for rel, native in items:
+    for rel, native in keep_distinct(ctx, items):
         path = ctx.raw / rel
         with Image.open(path) as im:
             size = im.size

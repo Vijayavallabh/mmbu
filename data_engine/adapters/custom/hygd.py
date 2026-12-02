@@ -12,16 +12,27 @@ Checks before any record is yielded (scan):
   file it lists exists with its sha256 (each image is hashed before it is used), and no image outside the list exists;
 - Labels.csv has the four documented columns and exactly one row per image (no row without its image, no image without
   its row); the patient id in the file name equals the 'Patient' column; 'Label' is a key of adapter_args.label_values;
-- per-class image counts equal adapter_args.expected_counts and the number of patients equals expected_patients;
+- per-class image counts equal adapter_args.expected_counts (README.md's counts: all 747 images, copies included) and the
+  number of patients equals expected_patients;
 - a folder named like a test or validation split below <raw> raises (the release has no split).
 'Quality Score' comes from an algorithm (FundusQ-Net), not from a person: it is not a label of this entry and is not read.
 
-Group: the patient ('hygd_patient_<id>'), so every image of a patient lands on one side of the group-hash holdout.
+Identical files (select; the rule is in identical_files.py): the sha256 of every image (hashed in scan and equal to its
+SHA256SUMS.txt line) groups the byte-identical images, and the groups must equal adapter_args.identical_groups (keys:
+the file names under Images/). SHA256SUMS.txt of 1.1.0 lists 10 identical pairs (737 distinct images among 747): 4 inside
+one patient (56_0 = 56_1, 86_0 = 86_1, 94_0 = 94_1, 148_0 = 148_1) and 6 across patient ids (65_5 = 110_0, 81_0 = 110_2,
+81_1 = 110_1, 81_2 = 180_2, 187_0 = 197_0, 239_0 = 257_0); the central directory agrees (equal sizes and CRC-32). A pair
+whose two Labels.csv rows carry the same Label keeps its first image (natural order) and drops the other; a pair whose
+Labels differ is dropped whole. adapter_args.expected_kept_counts, when set, checks the counts after the rule.
+
+Group: the patient ('hygd_patient_<id>'), except that patients who share an identical image form one group
+('hygd_patient_<id>+<id>...': 65+81+110+180, 187+197 and 239+257), whatever their labels, so one photograph filed under
+two patient ids cannot sit on both sides of the group-hash holdout. The number of groups over all patients must equal
+adapter_args.expected_holdout_groups (283 for the 288 patients).
 """
 from __future__ import annotations
 
 import csv
-import hashlib
 import os
 import re
 from collections import Counter
@@ -31,18 +42,11 @@ from typing import Iterator
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.custom.identical_files import apply_rule, components, sha256_file
 
 NAME = re.compile(r"^(?P<patient>\d+)_(?P<k>\d+)\.jpg$")
 SPLIT_DIR = re.compile(r"^(test|testing|val|valid|validation)$", re.I)
 COLUMNS = ("Image Name", "Patient", "Label", "Quality Score")
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def read_sums(path: Path) -> dict[str, str]:
@@ -68,8 +72,9 @@ def _guard_no_split_dirs(raw: Path) -> None:
                                    "has none, so this is not the registered layout")
 
 
-def scan(ctx: Context) -> list[tuple[str, str, str]]:
-    """[(relpath, patient, native)] of every image, after the checks in the module docstring."""
+def scan(ctx: Context) -> list[tuple[str, str, str, str]]:
+    """[(relpath, patient, native, sha256)] of every image, copies included, after the checks in the module docstring
+    (the sha256 is the file's, checked against its SHA256SUMS.txt line)."""
     a = ctx.args
     root = ctx.raw / a.get("root", ".")
     values = {str(k): v for k, v in (a.get("label_values") or {}).items()}
@@ -115,26 +120,45 @@ def scan(ctx: Context) -> list[tuple[str, str, str]]:
             raise AdapterError(f"hygd: {name}: Patient column {patient!r} differs from the file name")
         if label not in values:
             raise AdapterError(f"hygd: {name}: unknown Label {label!r} (registered: {sorted(values)})")
-        out.append((f"{(Path(a.get('root', '.')) / 'Images' / name).as_posix()}", str(int(patient)), values[label]))
+        out.append((f"{(Path(a.get('root', '.')) / 'Images' / name).as_posix()}", str(int(patient)), values[label],
+                    sums[f"Images/{name}"]))
     if seen != on_disk:
         raise AdapterError(f"hygd: images without a Labels.csv row: {sorted(on_disk - seen)[:5]}")
     expected = a.get("expected_counts")
     if expected:
-        got = Counter(native for _, _, native in out)
+        got = Counter(native for _, _, native, _ in out)
         if dict(got) != {k: int(v) for k, v in expected.items()}:
             raise AdapterError(f"hygd: per-class counts {dict(got)} differ from expected_counts {expected}")
-    if a.get("expected_patients") is not None and len({p for _, p, _ in out}) != int(a["expected_patients"]):
-        raise AdapterError(f"hygd: {len({p for _, p, _ in out})} patients, expected {a['expected_patients']}")
+    if a.get("expected_patients") is not None and len({p for _, p, _, _ in out}) != int(a["expected_patients"]):
+        raise AdapterError(f"hygd: {len({p for _, p, _, _ in out})} patients, expected {a['expected_patients']}")
     return sorted(out, key=lambda t: (int(t[1]), t[0]))
+
+
+def select(ctx: Context, items: list[tuple[str, str, str, str]]) -> list[tuple[str, str, str]]:
+    """[(relpath, native, holdout group)] of the images that the identical-file rule keeps, with the patients that share
+    an identical image merged into one group (module docstring)."""
+    name = {rel: Path(rel).name for rel, _, _, _ in items}
+    kept, groups = apply_rule(ctx, "hygd", {name[rel]: digest for rel, _, _, digest in items},
+                              {name[rel]: (native,) for rel, _, native, _ in items})
+    linked = components({name[rel]: patient for rel, patient, _, _ in items}, groups)
+    n_groups = len(set(linked.values()))
+    want = ctx.args.get("expected_holdout_groups")
+    if want is not None and n_groups != int(want):
+        raise AdapterError(f"hygd: {n_groups} holdout groups after merging the patients that share an identical image, "
+                           f"expected {want}")
+    ctx.stats["holdout_groups"] += n_groups
+    ctx.stats["holdout_groups_merged"] += sum(1 for c in set(linked.values()) if len(c) > 1)
+    return [(rel, native, "hygd_patient_" + "+".join(linked[patient]))
+            for rel, patient, native, _ in items if name[rel] in kept]
 
 
 def iter_records(ctx: Context) -> Iterator[dict]:
     split = "train"                                       # no official split (registry split.official)
     if not ctx.usable(split):                             # before scan, which hashes every file
         return
-    for rel, patient, native in scan(ctx):
+    for rel, native, group in select(ctx, scan(ctx)):
         path = ctx.raw / rel
         with Image.open(path) as im:
             size = list(im.size)
         ctx.stats[f"class:{native}"] += 1
-        yield ctx.record(path, rel, split, labels=[native], size=size, group_override=f"hygd_patient_{patient}")
+        yield ctx.record(path, rel, split, labels=[native], size=size, group_override=group)

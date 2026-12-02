@@ -23,6 +23,12 @@ diagnosis is a key of adapter_args.label_values; every patient has both photogra
 the per-eye class counts equal adapter_args.expected_counts (descriptor Table 4: OD healthy 170 / glaucoma 40 / suspect
 34, OS 163 / 47 / 34); a folder named like a test or validation split below <raw> raises.
 
+Identical files (keep_distinct, after the split check; the rule is in identical_files.py): every photograph is hashed
+(sha256) and the groups of byte-identical photographs must equal adapter_args.identical_groups (keys: the file names
+under FundusImages/). The central directory shows none (no two of the 488 photographs share size and CRC-32, and no two
+non-empty files of the whole archive do), so the registry records [] and any identical pair found at build time stops
+the build.
+
 Group: the patient ('papila_patient_<nnn>'), so both eyes land on one side of the group-hash holdout.
 """
 from __future__ import annotations
@@ -38,6 +44,7 @@ from typing import Iterator
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.custom.identical_files import apply_rule, components, sha256_file
 
 IMAGE = re.compile(r"^RET(?P<n>\d{3})(?P<eye>OD|OS)\.jpg$")
 PATIENT = re.compile(r"^#?(?P<n>\d{1,3})$")
@@ -163,14 +170,25 @@ def scan(ctx: Context) -> list[tuple[str, int, str, str]]:
     return out
 
 
+def keep_distinct(ctx: Context, items: list[tuple[str, int, str, str]]) -> list[tuple[str, str, str, str]]:
+    """[(relpath, eye, native, holdout group)] of the photographs that the identical-file rule keeps (module docstring);
+    every photograph is hashed. Patients that shared an identical photograph would form one group, as in hygd.py."""
+    name = {rel: Path(rel).name for rel, _, _, _ in items}
+    digests = {name[rel]: sha256_file(ctx.raw / rel) for rel, _, _, _ in items}
+    kept, groups = apply_rule(ctx, "papila", digests, {name[rel]: (native,) for rel, _, _, native in items})
+    linked = components({name[rel]: f"{n:03d}" for rel, n, _, _ in items}, groups)
+    return [(rel, eye, native, "papila_patient_" + "+".join(linked[f"{n:03d}"]))
+            for rel, n, eye, native in items if name[rel] in kept]
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     split = "train"                                       # cross-validation folds only, all trained on (registry split)
-    if not ctx.usable(split):
+    if not ctx.usable(split):                             # before keep_distinct, which reads every photograph
         return
-    for rel, n, eye, native in scan(ctx):
+    for rel, eye, native, group in keep_distinct(ctx, scan(ctx)):
         path = ctx.raw / rel
         with Image.open(path) as im:
             size = list(im.size)
         ctx.stats[f"class:{native}"] += 1
         ctx.stats[f"eye:{eye}"] += 1
-        yield ctx.record(path, rel, split, labels=[native], size=size, group_override=f"papila_patient_{n:03d}")
+        yield ctx.record(path, rel, split, labels=[native], size=size, group_override=group)

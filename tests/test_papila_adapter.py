@@ -1,7 +1,8 @@
 """PAPILA adapter (papila_diagnosis): the two clinical workbooks (read with the standard library, in the layout the
-authors' HelpCode/utils.py reads) -> per-eye diagnosis labels, patient groups, the layout and count checks, the registry
-entry and the fetch_config rules (checked against real member names of PAPILA.zip), on a synthetic release; a real-data
-check when the extracted release is on disk."""
+authors' HelpCode/utils.py reads) -> per-eye diagnosis labels, patient groups, the layout and count checks, the
+identical-photograph check (every photograph hashed at build time; the release shows none, so any identical pair stops
+the build unless the registry records it), the registry entry and the fetch_config rules (checked against real member
+names of PAPILA.zip), on a synthetic release; a real-data check when the extracted release is on disk."""
 import copy
 import zipfile
 from collections import Counter
@@ -13,14 +14,14 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
 from data_engine.adapters.custom import papila as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS
 
 E = yaml.safe_load((DATASETS / "papila_diagnosis.yaml").read_text())
 TOP = E["adapter_args"]["root"]
-# patient -> (OD code, OS code); numbering with gaps, as in the release (RET numbers up to 292 for 244 patients)
+# patient -> (OD code, OS code); numbering with gaps, as in the release (RET numbers 002 to 293 for 244 patients)
 DIAG = {2: ("0", "0"), 5: ("1", "2"), 73: ("2", "1"), 292: ("0", "1")}
 COUNTS = {"OD": {"Healthy": 2, "Glaucoma": 1, "Suspect": 1}, "OS": {"Healthy": 1, "Glaucoma": 2, "Suspect": 1}}
 
@@ -80,14 +81,18 @@ def workbook_rows(eye: int, diag=DIAG) -> list[list]:
     return rows
 
 
-def make_raw(tmp: Path, diag=DIAG, shared=True) -> Path:
+def make_raw(tmp: Path, diag=DIAG, shared=True, copies=None) -> Path:
+    """Distinct photographs per patient and eye; copies {name: source name} then copies the bytes."""
     raw = tmp / "raw"
     root = raw / TOP
     (root / "FundusImages").mkdir(parents=True)
     (root / "ClinicalData").mkdir()
     for n in diag:
-        for eye in ("OD", "OS"):
-            Image.fromarray(np.full((6, 8, 3), n % 250, np.uint8)).save(root / "FundusImages" / f"RET{n:03d}{eye}.jpg")
+        for k, eye in enumerate(("OD", "OS")):
+            Image.fromarray(np.full((6, 8, 3), (n % 250, 40 + 100 * k, 90), np.uint8)).save(
+                root / "FundusImages" / f"RET{n:03d}{eye}.jpg")
+    for dst, src in (copies or {}).items():
+        (root / "FundusImages" / dst).write_bytes((root / "FundusImages" / src).read_bytes())
     write_xlsx(root / "ClinicalData" / "patient_data_od.xlsx", workbook_rows(0, diag), shared)
     write_xlsx(root / "ClinicalData" / "patient_data_os.xlsx", workbook_rows(1, diag), shared)
     (root / "README.md").write_text("# PAPILAv1.1\n")
@@ -165,7 +170,28 @@ def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
     e = entry()
     e["split"]["use"] = ["val"]
     monkeypatch.setattr(m, "read_rows", lambda p: pytest.fail("a workbook was read"))
+    monkeypatch.setattr(m, "sha256_file", lambda p: pytest.fail("a photograph was hashed"))
     assert list(iter_dataset(e, raw, tmp_path / "work", Counter(), source="raw")) == []
+
+
+# RET073OD.jpg (patient 73, Suspect) made a byte copy of RET005OS.jpg (patient 5, Suspect)
+COPY = {"RET073OD.jpg": "RET005OS.jpg"}
+
+
+def test_an_identical_pair_stops_the_build_unless_recorded(tmp_path):
+    raw = make_raw(tmp_path, copies=COPY)
+    with pytest.raises(AdapterError, match="identical"):                   # the registry records none ([])
+        run(raw)
+    recs, st = run(raw, identical_groups=[["RET005OS.jpg", "RET073OD.jpg"]])   # recorded: equal labels, one copy kept
+    names = {Path(r["relpath"]).name: r["group"] for r in recs}
+    assert "RET073OD.jpg" not in names and len(recs) == 7 and st["drop:identical_copy"] == 1
+    assert names["RET005OS.jpg"] == names["RET073OS.jpg"] == names["RET005OD.jpg"] == "papila_patient_005+073"
+    assert names["RET002OD.jpg"] == "papila_patient_002"
+
+
+def test_registry_records_no_identical_photographs():
+    assert E["adapter_args"]["identical_groups"] == []
+    assert "no two of the 488 photographs share size and CRC-32" in E["license"]["needs_human"]
 
 
 def test_registry_entry():
@@ -204,7 +230,7 @@ RAW = raw_dir(E)
 
 @pytest.mark.skipif(not raw_available(RAW) or not (RAW / TOP).is_dir(), reason="PAPILA raw not on disk")
 def test_real_layout():
-    ctx = type("C", (), {})()
-    ctx.raw, ctx.args = RAW, E["adapter_args"]
+    ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
     items = m.scan(ctx)
     assert len(items) == 488 and len({n for _, n, _, _ in items}) == 244
+    assert len(m.keep_distinct(ctx, items)) == 488                         # hashes every photograph; none is identical

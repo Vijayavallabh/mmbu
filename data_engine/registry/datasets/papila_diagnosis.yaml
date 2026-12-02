@@ -8,7 +8,12 @@
 # 14798004 and its versions (licence, files, md5), the DataCite record of doi:10.6084/m9.figshare.14798004.v2 (rights), the
 # data descriptor (PMC9184612 through Paperclip) and the central directory of PAPILA.zip plus its members README.md and
 # HelpCode/utils.py (HTTP range requests, 2026-12-02; no photograph, workbook or contour was read).
+# Duplicate-file check of 2026-12-02 (as for the other glaucoma entries): the central directory shows no identical
+# photographs; the adapter hashes every photograph at build time and stops on any identical pair (adapter_args.identical_groups
+# = []; needs_human 4).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# The user decided on 2026-12-02 to include this set; its GPL-3.0+ text for docs/compliance.md still needs the user's verbatim
+# approval (needs_human 0, 1).
 id: papila_diagnosis
 name: "PAPILA - colour fundus photographs of both eyes of the same patient with the per-eye glaucoma diagnosis from clinical data: healthy, glaucoma or suspect"
 version: "figshare article 14798004, version 2 (doi:10.6084/m9.figshare.14798004.v2, published 2022-05-06, modified 2022-05-31;
@@ -65,6 +70,10 @@ license:
   generator: null                    # labels = the diagnosis from the clinical data, assigned by ophthalmologists (descriptor); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
     tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
+    User decision of 2026-12-02 (AskUserQuestion): include PAPILA, with Chaksu, HYGD and KEH, the four sets that passed the
+    licence check (the user chose PAPILA after the GPL / non-commercial caveat); the user stamps the row after these
+    duplicate-file fixes are merged. The docs/compliance.md section 5 text for GPL-3.0+ data still needs the user's verbatim
+    approval (the exact draft is scratch/agents/glaucoma/compliance_draft.md; agents do not edit compliance.md).
     (1) Licence: GPL 3.0+, registered as tier A (it permits commercial use, modification and redistribution) with a copyleft
     condition like CC BY-SA. docs/licence_compatibility_2026-11-27.md records the user's ShareAlike decision of 2026-11-27
     for CC BY-SA and names GPLv3 among the BY-SA compatible licences: if trained weights counted as a work based on PAPILA,
@@ -76,7 +85,13 @@ license:
     paper's 5-fold cross-validation indices (HelpCode/kfold); every fold is trained on, disclosed as 'official
     cross-validation folds, all used for training (no held-out test split)' (the user's ruling 2 of 2026-12-01).
     (3) Not a source of the GMAI-MMBench benchmark (its source table, arXiv 2408.03361, has no PAPILA) and not named in the
-    MMBU paper; possible_source by the usual rule."
+    MMBU paper; possible_source by the usual rule. (4) Identical files (checked 2026-12-02 on the central directory of
+    PAPILA.zip, as for the other glaucoma entries): no two of the 488 photographs share size and CRC-32, and no two non-empty
+    files of the whole archive do; the 488 names are RET<nnn>OD.jpg and RET<nnn>OS.jpg for 244 patient numbers (002 to 293
+    with gaps), both eyes for every patient, which matches the descriptor's 244 patients and Table 4 (OD 170 + 40 + 34 = OS
+    163 + 47 + 34 = 244; the workbooks are first read after the stamp, and the adapter checks them against both). The
+    adapter hashes every photograph (sha256) at build time and stops on any identical pair (adapter_args.identical_groups
+    = [])."
   permission: null
 split:
   official:
@@ -145,7 +160,8 @@ adapter: custom                      # data_engine/adapters/custom/papila.py (mo
 adapter_args:
   status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/papila.py, tests/test_papila_adapter.py on a synthetic release); NOT
     run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of PAPILA.zip;
-    the workbook reading from the authors' HelpCode/utils.py"
+    the workbook reading from the authors' HelpCode/utils.py. Identical-file check added 2026-12-02
+    (data_engine/adapters/custom/identical_files.py): every photograph is hashed at build time"
   root: "PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f"   # the zip's top folder (central directory, 2026-12-02)
   diagnosis_col: 3                   # column D of both workbooks: ID, age, gender, diagnosis (descriptor, Data Records; HelpCode/utils.py df.iloc[:, 2] with the ID as index)
   label_values: {"0": "Healthy", "1": "Glaucoma", "2": "Suspect"}   # diagnosis codes (descriptor, Data Records); any other value raises
@@ -153,13 +169,18 @@ adapter_args:
     OD: {"Healthy": 170, "Glaucoma": 40, "Suspect": 34}
     OS: {"Healthy": 163, "Glaucoma": 47, "Suspect": 34}
   expected_patients: 244             # descriptor, Data Records ('records of 244 patients'); 488 photographs
+  # identical_groups: none. No two of the 488 photographs share size and CRC-32 in the central directory (read
+  # 2026-12-02). The adapter hashes every photograph (sha256) and stops on any identical group.
+  identical_groups: []
   holdout_frac: 0.08
   holdout_namespace: null
 size_gb: 0.591
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; nothing downloaded). After the stamp, in order: (1) `uv run python -m
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; its GPL-3.0+
+  compliance text awaits the user's verbatim approval; nothing downloaded). After the stamp, in order: (1) `uv run python -m
   data_engine.download papila_diagnosis` (http ref; bytes and md5 checked; the zip extracted under fetch_config papila.extract,
   which never writes ExpertsSegmentations/ImagesWithContours/, the HelpCode programs or macOS files); (2) member review against
-  the central directory in source.download.note; (3) near-duplicate check inside the release and a cross-entry check against
+  the central directory in source.download.note; the adapter hashes every photograph and stops on any identical pair (the
+  central directory shows none); (3) near-duplicate check inside the release and a cross-entry check against
   the compact images of the fundus entries and the other glaucoma entries of this round (numbers only); (4) `uv run python -m
   data_engine.adapters.check papila_diagnosis --sheet` and a look at the sheet (tier A); (5) `uv run python -m
   data_engine.compact papila_diagnosis` and `compact --verify papila_diagnosis`. Content: 488 photographs (Topcon TRC-NW400,
