@@ -2089,3 +2089,8 @@
   (wf_e8e33315-b93) with a resume note: OCTA-500 build (first attempt placed 174 MB and finished ingest, review and
   adapters.check) and msvfix fix 3. Training: sft_t2_9b_v91 trained and exported; kd_t3_08b_v91 running on GPU 0 since
   16:56 (teacher = the new 9B export), ETA ~02:00; GPUs 1, 2, 7 idle until the final data.
+- 2026-12-03 22:03 MERGED to registry-v1 (integ-1203c, init green): the three round-5 registration branches (r5-other3 41fe2f1,
+  r5-micro3 e1d0586, r5-mirror3 7d2fcdd; all verifier pass): 16 pending rows (Caco-2 x2, MiniVess x2, BBBC005 x3,
+  Freiburg specular, mouse-embryo HFU, v7labs lungs, PCST x4, Bass two-photon, BraTS-PEDs). fetch_config conflicts were
+  append-only and resolved as ours+theirs (scratch/coordinator/keep_both_hunks.py). Stamp batches
+  docs/ledger_decisions/2026-12-03i/j/k.json (dry runs validated) await the user. HF mirror still public at 21:55.
