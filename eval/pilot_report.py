@@ -1,7 +1,10 @@
 """Per-item correctness and paired run comparisons on MSV items (feat-018 pilot, MMBU_PLAN.md section 8).
 
-  uv run python -m eval.pilot_report --items /home/prachh/work/mmbu/msv/v0/items.jsonl \
+  uv run python -m eval.pilot_report --items /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl \
       --run base=<preds.jsonl>[,<verdicts.jsonl>] --run instruct=<preds.jsonl>[,<verdicts.jsonl>] [--boot 2000]
+
+--items is read through eval.msv.resolve: an MSV set only as its filtered file (<stem>_f2.jsonl), refused without one
+(docs/compliance.md section 1); predictions of items outside the filtered file are not scored.
 
 Correctness per item, as eval.harness_replica.score decides it, plus the judge:
   detection         max IoU >= 0.5 against the GT boxes (scoring.detection_correct)
@@ -22,6 +25,7 @@ from eval.harness_replica.parsers import parse_boxes
 from eval.harness_replica.prompts import TaskKind, route_task
 from eval.harness_replica.score import _norm, extract
 from eval.harness_replica.scoring import detection_correct
+from eval.msv import read_items
 
 
 def item_correct(item: dict, pred: dict, verdict: int | None) -> tuple[bool, bool]:
@@ -85,7 +89,7 @@ def main(argv=None) -> int:
     ap.add_argument("--run", action="append", required=True, help="name=preds.jsonl[,verdicts.jsonl]")
     ap.add_argument("--boot", type=int, default=2000)
     a = ap.parse_args(argv)
-    items = {r["id"]: r for r in map(json.loads, open(a.items))}
+    items = {r["id"]: r for r in read_items(a.items)}
     runs = {}
     for spec in a.run:
         name, paths = spec.split("=", 1)

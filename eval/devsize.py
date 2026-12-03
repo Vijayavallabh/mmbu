@@ -22,6 +22,12 @@ MSV item file, <root>/<set>_<px>/ gets:
     text_states_size, sha256 of the stored file.
 <set>_<px>/manifest.json records the counts, the source file's hash and the library versions.
 
+Filtered items only (docs/compliance.md section 1; eval.msv): a set is built only from a FILTERED MSV file (an item
+file given by its raw name is read as its <stem>_f2.jsonl copy; a file without one is refused), and
+<set>_<px>/msv_source.json records that source and its sha256 (eval.msv.write_provenance). verify, plan and score refuse
+a set without that record or whose source changed since (e.g. the sets built from v1cu items_f before 2026-12-03); the
+runner (eval.harness_replica.run_official) checks the same record. The v1cu set is v1cu_f2 (v1cu items_f_f2).
+
 Caveats:
   - Overlays (box outlines, mask fills and contours of the grounded items) stay as rendered at the original size and are
     downscaled with the image, so strokes thin. A 512 px original's 1-4 px box stroke (data_engine.overlay) becomes 0.58
@@ -42,13 +48,14 @@ their original-size accuracy reproduces eval_official.sh's strict report). Promp
 size: accuracy overall, per modality (registry card), per task (and per dataset, without intervals); paired against the
 same run at the original size (all items, and resized items only); with --vs, against another run at every size, plus
 the interaction (size effect of --run minus that of --vs). The original-size predictions are eval/eval_official.sh's
-official_v1cu_f for v1cu_f, else <eval>/<run>/devsize/<set>_orig/. 95% intervals: cluster bootstrap over
-dataset/group (whole patients or cases resampled).
+official_v1cu_f for v1cu_f2, else <eval>/<run>/devsize/<set>_orig/; original-size predictions may also hold items that
+the filtered source dropped (eval_official.sh runs before 2026-12-03 read v1cu items_f): those are not scored. 95%
+intervals: cluster bootstrap over dataset/group (whole patients or cases resampled).
 
-  uv run python -m eval.devsize build [--sets v1cu_f new_v8 ...] [--px 299 224]     # or --items <file> --name <set>
-  uv run python -m eval.devsize verify [--sets v1cu_f] [--px 299 224]
+  uv run python -m eval.devsize build [--sets v1cu_f2 new_v8 ...] [--px 299 224]    # or --items <file> --name <set>
+  uv run python -m eval.devsize verify [--sets v1cu_f2] [--px 299 224]
   eval/eval_devsize.sh <run> <gpu> [gpu_mem]                                        # predictions, judge, report
-  uv run python -m eval.devsize score --run <run> [--vs <run>] [--sets v1cu_f] [--px 299 224]
+  uv run python -m eval.devsize score --run <run> [--vs <run>] [--sets v1cu_f2] [--px 299 224]
 """
 from __future__ import annotations
 
@@ -63,6 +70,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from data_engine.guard import assert_not_quarantined
+from eval.msv import UnfilteredMSVError, is_filtered, require_derived, resolve, write_provenance
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MSV = Path("/home/prachh/work/mmbu/msv")
@@ -71,12 +79,14 @@ EVAL = Path("/home/prachh/work/mmbu/eval")
 DEFAULT_PX = (299, 224)
 JPEG_QUALITY = 75
 SUFFIX = "@px"
-SETS = {"v1cu_f": MSV / "v1cu" / "items_f.jsonl",
+SETS = {"v1cu_f2": MSV / "v1cu" / "items_f_f2.jsonl",
         "new_v8": MSV / "new_v8" / "items_f2.jsonl",
         "new_v8_ext1": MSV / "new_v8_ext1" / "items_f2.jsonl",
         "new_v8_ext2": MSV / "new_v8_ext2" / "items_f2.jsonl"}
-# Original-size Pass-1 predictions that eval/eval_official.sh already writes per run (same runner, same items file).
-OFFICIAL_ORIG = {"v1cu_f": "official_v1cu_f"}
+DEFAULT_SET = "v1cu_f2"
+# Original-size Pass-1 predictions that eval/eval_official.sh already writes per run (same runner, the filtered items
+# file since 2026-12-03; a superset of it before).
+OFFICIAL_ORIG = {"v1cu_f2": "official_v1cu_f"}
 SIZE_BASIS = ("public-dev aggregate image-size design statistic (docs/compliance.md section 2 (a); feature_list.json "
               "feat-011): longest side median 512 px, 25th percentile 299 px")
 STATED_SIZE = re.compile(r"\b(\d{2,4})\s*(?:x|×|by)\s*(\d{2,4})\s*-?\s*(?:pixels?|px)\b", re.IGNORECASE)
@@ -175,13 +185,18 @@ def set_dir(root: Path, name: str, px: int) -> Path:
 # --- build ------------------------------------------------------------------------------------------------------------
 def build_set(items_path: Path, name: str, px: int, root: Path = ROOT, quality: int = JPEG_QUALITY,
               force: bool = False) -> dict:
-    """Write <root>/<name>_<px>/{items.jsonl, manifest.json, images/} (module docstring); returns the manifest."""
+    """Write <root>/<name>_<px>/{items.jsonl, manifest.json, msv_source.json, images/} (module docstring) from the
+    filtered file of `items_path`; returns the manifest."""
     import PIL
     from PIL import Image, features
 
     from eval.harness_replica.images import to_rgb_like_qwen_vl_utils
-    items_path = Path(items_path)
+    assert_not_quarantined(Path(items_path))
+    items_path = resolve(Path(items_path))            # a raw MSV file -> its filtered copy; refused without one
     assert_not_quarantined(items_path)
+    if not is_filtered(items_path):
+        raise UnfilteredMSVError(f"{items_path}: dev-size sets are built only from a filtered MSV file "
+                                 "(<stem>_f2.jsonl; docs/compliance.md section 1)")
     if px < 16:
         raise ValueError(f"px={px}: too small")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
@@ -256,6 +271,7 @@ def build_set(items_path: Path, name: str, px: int, root: Path = ROOT, quality: 
         "builder": "eval.devsize.build_set",
     }
     (tmp / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
+    write_provenance(tmp, {"items.jsonl": items_path}, "eval.devsize.build_set")      # eval.msv: the filtered source
     if out.exists():                                   # --force: swap in the new build, then drop the old one
         old = out.with_name(f".{out.name}.old")
         if old.exists():
@@ -275,13 +291,26 @@ def load_manifest(root: Path, name: str, px: int) -> dict:
     return json.loads(p.read_text())
 
 
+def filtered_source(out: Path) -> Path:
+    """The filtered MSV file a built set comes from: its msv_source.json record must hold (eval.msv.require_derived:
+    a filtered source with the recorded sha256) and name the manifest's source_items; UnfilteredMSVError otherwise."""
+    out = Path(out)
+    src = require_derived(out / "items.jsonl")
+    man = json.loads((out / "manifest.json").read_text())
+    if Path(man["source_items"]) != src:
+        raise UnfilteredMSVError(f"{out}: msv_source.json names {src}, the manifest {man['source_items']}")
+    return src
+
+
 def verify_set(out: Path) -> dict:
-    """Re-check a built set against its manifest and source items: image present with the recorded hash and size;
-    nothing above px; a resized image is a JPEG at the recorded quality with its longest side exactly px; an image
-    larger than px is never left unchanged; a kept image is byte-identical to its source; text fields unchanged; boxes
-    equal the exact scaling of the source boxes."""
+    """Re-check a built set against its manifest and source items: built from a filtered MSV file that is unchanged
+    (filtered_source; refused otherwise); image present with the recorded hash and size; nothing above px; a resized
+    image is a JPEG at the recorded quality with its longest side exactly px; an image larger than px is never left
+    unchanged; a kept image is byte-identical to its source; text fields unchanged; boxes equal the exact scaling of
+    the source boxes."""
     from PIL import Image
     out = Path(out).absolute()
+    filtered_source(out)
     man = json.loads((out / "manifest.json").read_text())
     px = man["px"]
     rows = _read_jsonl(out / "items.jsonl")
@@ -343,10 +372,13 @@ def px_preds(run: str, name: str, px: int, eval_root: Path = EVAL) -> Path:
 
 
 def plan(run: str, sets, pxs, root: Path = ROOT, eval_root: Path = EVAL) -> list[tuple[str, str]]:
-    """(items file, predictions file) of every Pass-1 job `run` still needs; the GPU script runs them in order."""
+    """(items file, predictions file) of every Pass-1 job `run` still needs; the GPU script runs them in order. Every
+    set must come from an unchanged filtered MSV file (filtered_source; refused otherwise)."""
     jobs = []
     for name in sets:
-        sources = {load_manifest(root, name, px)["source_items"] for px in pxs}
+        for px in pxs:
+            load_manifest(root, name, px)                  # 'not built' before the filter check
+        sources = {str(filtered_source(set_dir(root, name, px))) for px in pxs}
         if len(sources) != 1:
             raise SystemExit(f"{name}: the {list(pxs)} px sets come from different source files {sorted(sources)}")
         if orig_preds(run, name, eval_root) is None:
@@ -380,14 +412,20 @@ def build_cache(extra, out: Path, eval_root: Path = EVAL, runs=()):
     return cache
 
 
-def score_preds(items: dict, items_path: Path, preds_path: Path, cache, pending: dict) -> tuple[dict, dict]:
+def score_preds(items: dict, items_path: Path, preds_path: Path, cache, pending: dict,
+                extra_ok: bool = False) -> tuple[dict, dict]:
     """({base id: 0 / 1 / None (verdict pending)}, info) for one predictions file. Refuses predictions whose ids differ
-    from the items or whose items.sha256 (written by eval/eval_devsize.sh) names another version of the items file."""
+    from the items or whose items.sha256 (written by eval/eval_devsize.sh) names another version of the items file.
+    extra_ok (original-size predictions): predictions of items that the filtered source dropped are left out first
+    (eval_official.sh runs before 2026-12-03 predicted v1cu items_f, a superset of items_f_f2)."""
     from eval.harness_replica.official_parse import parse_pass1
     from eval.harness_replica.prompts import PASS1_ANSWER_KEY
     from eval.rotation_probe import score_rows
     assert_not_quarantined(preds_path)
     preds = _read_jsonl(preds_path)
+    n_read = len(preds)
+    if extra_ok:
+        preds = [p for p in preds if p["id"] in items]
     got = [p["id"] for p in preds]
     if len(set(got)) != len(got) or set(got) != set(items):
         raise SystemExit(f"{preds_path}: predictions do not match {items_path} ({len(set(got) - set(items))} unknown "
@@ -401,7 +439,7 @@ def score_preds(items: dict, items_path: Path, preds_path: Path, cache, pending:
                              "delete the stale predictions and re-run eval/eval_devsize.sh")
         check = "verified"
     corr = score_rows(items, preds, cache, pending)
-    info = {"preds": str(preds_path), "items_check": check, "n": len(preds),
+    info = {"preds": str(preds_path), "items_check": check, "n": len(preds), "not_in_items": n_read - len(preds),
             "pending": sum(v is None for v in corr.values()),
             "parse_fail": sum(not parse_pass1(p["raw"], PASS1_ANSWER_KEY, bool(p.get("opened_think"))).ok
                               for p in preds),
@@ -513,11 +551,16 @@ def set_report(run: str, vs: str | None, pxs, meta: dict, corr: dict, info: dict
     return rep
 
 
-def score(run: str, sets=("v1cu_f",), pxs=DEFAULT_PX, vs: str | None = None, extra=(), n_boot: int = 2000,
+def score(run: str, sets=(DEFAULT_SET,), pxs=DEFAULT_PX, vs: str | None = None, extra=(), n_boot: int = 2000,
           root: Path = ROOT, eval_root: Path = EVAL) -> dict:
     """Strict scores of `run` (and `vs`) on the dev-size sets; writes <eval>/<run>/devsize/pending.jsonl and
-    report[_vs_<vs>].{json,txt}; returns the report."""
+    report[_vs_<vs>].{json,txt}; returns the report. Every set must come from an unchanged filtered MSV file
+    (filtered_source; refused otherwise)."""
     pxs = [int(p) for p in pxs]
+    for name in sets:                                   # refuse before anything is written
+        for px in pxs:
+            load_manifest(root, name, px)
+            filtered_source(set_dir(root, name, px))
     out = eval_root / run / "devsize"
     out.mkdir(parents=True, exist_ok=True)
     runs = [run] + ([vs] if vs else [])
@@ -551,7 +594,8 @@ def score(run: str, sets=("v1cu_f",), pxs=DEFAULT_PX, vs: str | None = None, ext
             if p is None:
                 missing.append(f"{r} original size")
             else:
-                corr[(r, "orig")], info[(r, "orig")] = score_preds(orig_items, source, p, cache, pending)
+                corr[(r, "orig")], info[(r, "orig")] = score_preds(orig_items, source, p, cache, pending,
+                                                                   extra_ok=True)
             for px in pxs:
                 p = px_preds(r, name, px, eval_root)
                 if p.is_file() and p.stat().st_size > 0:
@@ -653,22 +697,23 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="write the low-resolution item sets (CPU)")
     b.add_argument("--sets", nargs="+", choices=sorted(SETS), default=None,
-                   help="known MSV item files (default v1cu_f)")
-    b.add_argument("--items", type=Path, default=None, help="any other MSV Pass-1 item file (needs --name)")
+                   help=f"known filtered MSV item files (default {DEFAULT_SET})")
+    b.add_argument("--items", type=Path, default=None,
+                   help="any other MSV Pass-1 item file, read as its filtered file (needs --name)")
     b.add_argument("--name", default=None)
     b.add_argument("--px", nargs="+", type=int, default=list(DEFAULT_PX))
     b.add_argument("--quality", type=int, default=JPEG_QUALITY)
     b.add_argument("--root", type=Path, default=ROOT)
     b.add_argument("--force", action="store_true", help="rebuild existing sets")
     v = sub.add_parser("verify", help="re-check built sets")
-    v.add_argument("--sets", nargs="+", default=["v1cu_f"])
+    v.add_argument("--sets", nargs="+", default=[DEFAULT_SET])
     v.add_argument("--px", nargs="+", type=int, default=list(DEFAULT_PX))
     v.add_argument("--root", type=Path, default=ROOT)
     for cmd, hlp in (("plan", "list the Pass-1 jobs a run still needs (TSV: items, predictions)"),
                      ("score", "strict scores and paired comparisons of a run")):
         p = sub.add_parser(cmd, help=hlp)
         p.add_argument("--run", required=True)
-        p.add_argument("--sets", nargs="+", default=["v1cu_f"])
+        p.add_argument("--sets", nargs="+", default=[DEFAULT_SET])
         p.add_argument("--px", nargs="+", type=int, default=list(DEFAULT_PX))
         p.add_argument("--root", type=Path, default=ROOT)
         p.add_argument("--eval-root", type=Path, default=EVAL)
@@ -683,7 +728,7 @@ def main(argv=None) -> int:
                 ap.error("--items needs --name and excludes --sets")
             todo = [(a.name, a.items)]
         else:
-            todo = [(s, SETS[s]) for s in (a.sets or ["v1cu_f"])]
+            todo = [(s, SETS[s]) for s in (a.sets or [DEFAULT_SET])]
         for name, items in todo:
             for px in a.px:
                 m = build_set(items, name, px, a.root, a.quality, a.force)

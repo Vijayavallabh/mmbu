@@ -356,6 +356,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.pad and a.no_pad:
         ap.error("--pad and --no-pad contradict each other")
+    from eval.msv import resolve                    # MSV items: filtered files only (refused otherwise)
+    a.p1, a.p2 = resolve(a.p1), resolve(a.p2)
     r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, a.pad, a.gdn_prefill_backend)
     print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential",
                                         "truncated", "deviations", "images")}, indent=2))

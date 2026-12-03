@@ -56,7 +56,8 @@ def _write_items(path: Path, items: list[dict]) -> Path:
 @pytest.fixture
 def msv(tmp_path):
     """Synthetic MSV Pass-1 items: 512 px items of every task kind (one with its box target drawn in white), natively
-    small items (256 and 224 px), one just above 299 px, and texts that state a pixel size."""
+    small items (256 and 224 px), one just above 299 px, and texts that state a pixel size. Written as a filtered file
+    (items_f2.jsonl): dev-size sets are built only from filtered MSV files (eval.msv)."""
     src = tmp_path / "msv"
     items = [
         _item(src, 0, "chestx_det", "object detection", (512, 384), rect=(100, 50, 160, 120), answer="", options=[],
@@ -79,7 +80,7 @@ def msv(tmp_path):
         _item(src, 7, "chestx_det", "object detection", (300, 200), rect=(10, 20, 30, 40), answer="", options=[],
               question="Locate the effusion.", gt_boxes=[[10, 20, 30, 40]]),
     ]
-    return _write_items(src / "items.jsonl", items), items
+    return _write_items(src / "items_f2.jsonl", items), items
 
 
 def _rows(root: Path, name: str, px: int) -> list[dict]:
@@ -190,7 +191,7 @@ def test_no_image_above_the_cap_is_left_unchanged(msv, tmp_path):
     big = [_item(tmp_path / "big", i, "chestx_det", "classification", s) for i, s in
            enumerate([(512, 512), (512, 300), (300, 512)])]
     for px in (299, 224):
-        man = DS.build_set(_write_items(tmp_path / "big" / "items.jsonl", big), "big", px, root)
+        man = DS.build_set(_write_items(tmp_path / "big" / "items_f2.jsonl", big), "big", px, root)
         assert man["n_kept"] == 0 and man["longest_side"]["min"] == px == man["longest_side"]["max"]
     # a 512 px item put back unchanged (bytes and record) is caught by verify
     d = DS.set_dir(root, "syn", 299)
@@ -210,7 +211,7 @@ def test_rebuild_is_byte_identical(msv, tmp_path):
     root = tmp_path / "ds"
     DS.build_set(f, "syn", 299, root)
     first = _snapshot(DS.set_dir(root, "syn", 299))
-    assert len(first) == len(items) + 2                                        # images + items.jsonl + manifest
+    assert len(first) == len(items) + 3                       # images + items.jsonl + manifest + msv_source.json
     with pytest.raises(FileExistsError):
         DS.build_set(f, "syn", 299, root)
     DS.build_set(f, "syn", 299, root, force=True)
@@ -237,7 +238,7 @@ def test_firewall_and_storage_guards(msv, tmp_path, monkeypatch):
     q = tmp_path / "quarantine"                         # a stand-in quarantine: the real one is never even stat'ed
     real = guard.rules()
     monkeypatch.setattr(guard, "rules", lambda: {**real, "quarantined_paths": [str(q)]})
-    bad = _write_items(tmp_path / "bad.jsonl", [{"id": "x-1", "dataset_id": "x", "group": "g", "msv_split": "id",
+    bad = _write_items(tmp_path / "bad_f2.jsonl", [{"id": "x-1", "dataset_id": "x", "group": "g", "msv_split": "id",
                                                  "task": "classification | x", "answer": "a", "options": [],
                                                  "question": "q", "image": f"{q}/images/0.jpg"}])
     with pytest.raises(ComplianceError):
@@ -409,6 +410,57 @@ def test_cli_build_verify_plan(msv, tmp_path, capsys):
                     "--eval-root", str(ev)]) == 0
     assert [line.split("\t")[1] for line in capsys.readouterr().out.splitlines()] == [
         str(ev / "A" / "devsize" / "syn_orig" / "preds.jsonl"), str(ev / "A" / "devsize" / "syn_256" / "preds.jsonl")]
+
+
+def test_sets_come_only_from_filtered_msv_files(msv, tmp_path, monkeypatch):
+    """eval.msv (docs/compliance.md section 1): a raw MSV file is read as its <stem>_f2.jsonl copy and a file without
+    one is refused; every set records its filtered source (msv_source.json), and verify, plan and score refuse a set
+    without that record (as built before 2026-12-03) or whose source changed after the build."""
+    import eval.msv as MSVF
+    f, items = msv
+    root, ev = tmp_path / "ds", tmp_path / "eval"
+    ev.mkdir()
+    extra = _item(f.parent, 9, "chestx_det", "classification", (512, 512))         # an item the filter dropped
+    raw = _write_items(f.with_name("items.jsonl"), items + [extra])
+    man = DS.build_set(raw, "syn", 299, root)
+    assert man["source_items"] == str(f) and man["n_items"] == len(items)
+    rec = json.loads((DS.set_dir(root, "syn", 299) / "msv_source.json").read_text())["files"]["items.jsonl"]
+    assert rec["source"] == str(f) and rec["builder"] == "eval.devsize.build_set"
+    assert DS.SETS[DS.DEFAULT_SET].name == "items_f_f2.jsonl" and all(MSVF.is_filtered(p) for p in DS.SETS.values())
+    (tmp_path / "lone").mkdir()
+    lone = _write_items(tmp_path / "lone" / "items.jsonl", items)
+    with pytest.raises(MSVF.UnfilteredMSVError, match="only from a filtered MSV file"):
+        DS.build_set(lone, "lone", 299, root)
+    monkeypatch.setattr(MSVF, "MSV_ROOT", tmp_path)                      # under the MSV root: refused by resolve
+    with pytest.raises(MSVF.UnfilteredMSVError, match="without its filtered file"):
+        DS.build_set(lone, "lone", 299, root)
+    assert not DS.set_dir(root, "lone", 299).exists()
+    (DS.set_dir(root, "syn", 299) / "msv_source.json").unlink()
+    for call in (lambda: DS.verify_set(DS.set_dir(root, "syn", 299)), lambda: DS.plan("A", ["syn"], [299], root, ev),
+                 lambda: DS.score("A", ["syn"], [299], root=root, eval_root=ev, n_boot=10)):
+        with pytest.raises(MSVF.UnfilteredMSVError, match="msv_source.json"):
+            call()
+    assert not (ev / "A").exists()                                       # score refused before writing anything
+    DS.build_set(f, "syn", 299, root, force=True)
+    assert DS.verify_set(DS.set_dir(root, "syn", 299))["n_problems"] == 0
+    _write_items(f, items[:-1])                                          # the source is re-filtered
+    with pytest.raises(MSVF.UnfilteredMSVError, match="changed after the set was built"):
+        DS.plan("A", ["syn"], [299], root, ev)
+
+
+def test_original_size_predictions_may_hold_items_the_filter_dropped(built):
+    """eval_official.sh runs before 2026-12-03 predicted v1cu items_f, a superset of items_f_f2: the original-size
+    predictions of dropped items are left out (counted), every set item still needs one; px predictions stay exact."""
+    _, items, sets, root, ev = built
+    _preds(ev / "A" / "devsize" / "syn_orig" / "preds.jsonl", _run_preds(items, "", {}) + [("gone-99", _raw("x"))])
+    _preds(ev / "A" / "devsize" / "syn_299" / "preds.jsonl", [(r["id"], _right(r)) for r in sets[299].values()])
+    rep = DS.score("A", ["syn"], [299], root=root, eval_root=ev, n_boot=20)
+    orig = rep["sets"]["syn"]["runs"]["A"]["orig"]
+    assert orig["n"] == len(items) and orig["not_in_items"] == 1 and orig["acc"] == 1.0
+    _preds(ev / "A" / "devsize" / "syn_299" / "preds.jsonl",
+           [(r["id"], _right(r)) for r in sets[299].values()] + [("gone-99@px299", _raw("x"))])
+    with pytest.raises(SystemExit, match="unknown ids"):
+        DS.score("A", ["syn"], [299], root=root, eval_root=ev, n_boot=20)
 
 
 def test_cluster_bootstrap_matches_the_rotation_probe():

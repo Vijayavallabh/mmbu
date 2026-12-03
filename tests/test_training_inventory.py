@@ -93,6 +93,43 @@ def test_split_column_is_the_model_card_phrase_for_this_build(tmp_path, monkeypa
     assert all(rows[d] == split_phrase(entries[d]) for d in ("outside", "folds", "applied"))
 
 
+def test_method_describes_the_test_split_sets_and_the_lizard_crop_check(tmp_path, monkeypatch):
+    """The method paragraph names corn_pro_test and sars_cov2_ct_test among the test-split sets and describes the
+    Lizard crop-tolerant check (docs/compliance.md section 4, 2026-12-01) with the counts of its record and of the
+    build's lizard manifest; a build without lizard, or one built before the list, says so."""
+    _patch(monkeypatch, {"toy": _entry(), "lizard": _entry()})
+    shards = _shards(tmp_path, {"toy": {}, "lizard": {"training_exclude:lizard_crop_drop.json:groups": 2,
+                                                       "training_exclude:records": 512}})
+    T.write(T.build(shards, ["train"]), tmp_path / "inv", shards)
+    flat = " ".join((tmp_path / "inv.md").read_text().split())
+    assert "the CORN-Pro (CORN-4) official test images of both subsets (`corn_pro_test`;" in flat
+    assert "the SARS-CoV-2 CT-scan dataset's official test images (`sars_cov2_ct_test`;" in flat
+    assert "the authors split slices, not patients" in flat
+    rec = json.loads(T.CROP_DROP.read_text())
+    assert ("**Crop-tolerant check (Lizard).** Whole-image hashes cannot find a crop inside the image it was cut from, "
+            f"so Lizard's kept source regions ({rec['regions_checked']} DigestPath regions") in flat
+    assert (f"`gmai_test` {rec['per_set']['gmai_test']['images']:,} images, `gmai_val` "
+            f"{rec['per_set']['gmai_val']['images']:,} images") in flat
+    assert "no benchmark hash or identifier was kept and no reference set was added" in flat
+    assert f"{len(rec['ids'])} regions matched ({', '.join(rec['ids'])})" in flat
+    assert ("In this build the list removed 2 regions, and Lizard's exclusion lists removed 512 training records in "
+            "all.") in flat
+    assert "wherever no crop-tolerant check runs" in flat
+    def check(s):
+        return " ".join(T._crop_check(s).split())
+    assert check(tmp_path / "none").endswith("Lizard is not in this build.")
+    (shards / "lizard" / "manifest.json").write_text(json.dumps({"dataset_id": "lizard", "adapter_stats": {}}))
+    assert check(shards).endswith("The list was added after this build and is not applied in it.")
+
+
+def test_committed_inventory_describes_the_reference_sets_and_the_crop_check():
+    """docs/training_data_inventory.md, regenerated 2026-12-03 from the v9.1 shard manifests (16 reference sets)."""
+    flat = " ".join((REPO / "docs" / "training_data_inventory.md").read_text().split())
+    for s in ("corn_pro_test", "sars_cov2_ct_test", "gmai_val", "gmai_test", "mmbu_dev"):
+        assert f"`{s}`" in flat or f" {s}," in flat or f" {s}." in flat, s
+    assert "**Crop-tolerant check (Lizard).**" in flat and "In this build the list removed 2 regions" in flat
+
+
 def test_build_refuses_unknown_datasets_and_other_training_splits(tmp_path, monkeypatch):
     _patch(monkeypatch, {"toy": _entry()})
     shards = _shards(tmp_path, {"toy": {}, "stranger": {}})

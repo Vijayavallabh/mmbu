@@ -2,9 +2,12 @@
 
   # generate (Env A, one GPU)
   uv run --project envs/train --no-sync python -m eval.metadata_eval run --model <export> \
-      --items /home/prachh/work/mmbu/msv/v1cu/metadata_items.jsonl --out preds_meta.jsonl
+      --items /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl --out preds_meta.jsonl
   # score (any env)
-  uv run python -m eval.metadata_eval score --items .../metadata_items.jsonl --preds preds_meta.jsonl
+  uv run python -m eval.metadata_eval score --items .../metadata_items_f2.jsonl --preds preds_meta.jsonl
+
+Item files go through eval.msv.resolve: an MSV set is read only as its filtered file (<stem>_f2.jsonl) and refused
+without one (docs/compliance.md section 1); score counts the filtered file's items only.
 
 The prompt is the item's question plus a JSON answer instruction (the official Pass-2 schema is unknown; the SFT data
 used several JSON containers). Scoring per field reuses the deterministic RL reward's matching (train.rewards):
@@ -19,6 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+from eval.msv import read_items
 
 INSTRUCTION = ('\n\nRespond with a single JSON object whose keys are exactly the requested fields (snake_case) and whose '
                'values are concise strings. Output only the JSON object.')
@@ -89,7 +93,7 @@ def score_one(raw: str, gt: dict) -> dict:
 
 
 def score(items_path: Path, preds_path: Path) -> dict:
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(items_path)}
+    items = {r["id"]: r for r in read_items(items_path)}
     preds = {json.loads(l)["id"]: json.loads(l) for l in open(preds_path)}
     n = parsed = lenient = allc = 0
     credit = 0.0
@@ -119,7 +123,7 @@ def run(model: str, items_path: Path, out: Path, max_tokens: int = 512, gpu_mem:
     from data_engine.guard import assert_not_quarantined
     from eval.gpu_mem import fit_gpu_mem
     from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
-    rows = [json.loads(l) for l in open(items_path)]
+    rows = read_items(items_path)
     gpu_mem = fit_gpu_mem(gpu_mem)
     try:
         llm = LLM(model=model, dtype="bfloat16", max_model_len=8192, gpu_memory_utilization=gpu_mem,

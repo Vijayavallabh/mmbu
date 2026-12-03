@@ -5,12 +5,15 @@
 # Outputs under /home/prachh/work/mmbu/eval/<run_name>/[<tag>/]: preds.jsonl, score.json, judge_requests.jsonl,
 # verdicts.jsonl (give each item set its own tag, e.g. 'unseen').
 # Compare runs with: uv run python -m eval.pilot_report --items <items> --run a=<preds>,<verdicts> --run b=...
+# MSV items are read only as their filtered file (eval.msv; default v1cu items_f_f2); a set without one stops the script
+# before the export.
 set -eo pipefail
 cd "$(dirname "$0")/.."
 export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
-RUN=$1; GPU=$2; ITEMS=${3:-/home/prachh/work/mmbu/msv/v0/items.jsonl}; SIBLING=${4:-Qwen/Qwen3.5-2B}
+RUN=$1; GPU=$2; ITEMS=${3:-/home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl}; SIBLING=${4:-Qwen/Qwen3.5-2B}
 CK=/home/prachh/work/mmbu/ckpt/$RUN
 OUT=/home/prachh/work/mmbu/eval/$RUN${5:+/$5}
+uv run python -m eval.msv resolve "$ITEMS" > /dev/null
 mkdir -p "$OUT"
 if [ ! -d "$CK/export" ]; then
   LAST=$(ls -d "$CK"/v*/checkpoint-* | sort -V | tail -1)
