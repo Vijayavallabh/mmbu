@@ -124,6 +124,11 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   report the challenge's Kaggle copy uses for validation, which cannot be separated without that list. Splits that a
   paper used but never published are disclosed as such: ImageTAAD (its training folder holds the paper's 20 validation
   scans), Cataract-1K phase, ImageCHD and ImageTBAD. The user asks the organizers about (1), (2) and (4).
+  Added 2026-12-03: the organizers answered the e-mail of 2026-12-03: "In general only train on specifically released
+  training sets released (especially if you plan on release or publishing the model). Even if there is no released test
+  set with folds you should keep some part of the dataset held out to test on." The user decided on 2026-12-03 to keep
+  (1) and (2) as ruled above, disclosed. For (4), the 131 RIVA validation patches are identified from the challenge's
+  Kaggle copy and excluded, so RIVA trains on its 828 training patches.
 - **On a hit:** drop the image, or the whole case for 3D data.
 - **Hit statistics never influence data weighting or prioritization.** They are logged only as counts.
 - **Dropped datasets (GMAI-heavy):** MIAS, PH2, TCB, JSIEC, GAMMA, AV-nicking, Corneal Nerve, MED-NODE, HRF, ACRIMA.

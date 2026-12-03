@@ -2067,3 +2067,8 @@
   pastes its data-use rules, then an agent reads only the competition's train/validation file list (names, sizes) to
   exclude the 131 validation patches; the final-evaluation competitions (test data) are never joined or read.
   compliance.md section 4 addendum drafted for the user's verbatim approval.
+- 2026-12-03 15:03 USER APPROVAL ('I approve for the compliance'): the docs/compliance.md section 4 addendum recording the organizers'
+  reply and the user's decisions, added verbatim (checked by script). RIVA: the user joined the Kaggle competition
+  riva-cervical-cytology-challenge-isbi-2026 and pasted its Dataset tab ('The full dataset is openly available on Zenodo
+  and mirrored for convenient access in this competition'); the Rules tab's data-use section is not on file yet (asked).
+  An agent lists only the competition's file names and sizes to identify the 131 validation patches (no images read).
