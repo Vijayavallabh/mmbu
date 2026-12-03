@@ -1,0 +1,11 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "ratify": {
+  "ids": [
+   "shiraz_petct_lung"
+  ],
+  "note": "correction to the 2026-11-27 ShareAlike note of this row: it is evaluation-only (MSV-OOD), so no model is trained on it and 'kept in training' does not apply; its MSV renders are adapted material, and any render shared outside the team must carry CC BY-SA 4.0 and the attribution (needs_human 1)"
+ }
+}
