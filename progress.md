@@ -2072,3 +2072,6 @@
   riva-cervical-cytology-challenge-isbi-2026 and pasted its Dataset tab ('The full dataset is openly available on Zenodo
   and mirrored for convenient access in this competition'); the Rules tab's data-use section is not on file yet (asked).
   An agent lists only the competition's file names and sizes to identify the 131 validation patches (no images read).
+- 2026-12-03 15:06 RIVA Kaggle rules: the user reports that the Rules tab of riva-cervical-cytology-challenge-isbi-2026 has no data-use
+  section; its Dataset tab states the data are the openly available Zenodo release, mirrored. Basis for the agent's
+  file-name listing (names and sizes only); to be written into riva_pap_smear_cells.yaml notes at the merge.
