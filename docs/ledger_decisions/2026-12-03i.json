@@ -1,0 +1,17 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "caco2_vs_treatment",
+   "caco2_vs_staining",
+   "minivess_vessels_mouse",
+   "minivess_vessels_rat",
+   "bbbc005_stain",
+   "bbbc005_focus",
+   "bbbc005_cells"
+  ],
+  "note": "Round 5 (2026-12-03): Caco-2 VirtualStaining (figshare 21971558, CC BY 4.0, tier A); MiniVess (EBRAINS, CC BY-NC-SA 4.0 under ruling R3, tier B, KG training recordings only); BBBC005 (Broad, CC0 1.0, tier A; R6: BBBC005 only); rulings confirmed by the user's 'defaults' answer of 2026-12-03 14:43; agents fetch from the primary hosts after this stamp; independently verified (e1d0586)"
+ }
+}

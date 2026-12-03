@@ -1,0 +1,16 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "pcst_eccentricity",
+   "pcst_contour_randomness",
+   "pcst_texture_scale",
+   "pcst_cell_nucleus",
+   "bass_2p_boutons",
+   "brats_ped_subregion"
+  ],
+  "note": "Round 5 (2026-12-03): PCST synthetic cells (Zenodo 7388245; README 'CC BY-SA 4.0', record field CC BY 4.0; registered under the stricter CC BY-SA 4.0, tier A, ShareAlike group, R5; processed subset + README only; its DATA_LICENSE lies in the full archive, which is not fetched); Bass two-photon boutons (Zenodo 215600, CC BY 4.0, tier A, the 80 official training stacks); BraTS-PEDs 2023 (Synapse syn51615054, CC BY-NC 4.0 under access requirement 9606684 accepted by the user, tier B, training zip only); placed from the user's upload jvv7/mmbu-user @ 53ae8fa5ab7b with md5 checks; rulings confirmed by the user's 'defaults' answer of 2026-12-03 14:43; independently verified (7d2fcdd)"
+ }
+}
