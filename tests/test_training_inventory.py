@@ -103,12 +103,12 @@ def test_build_refuses_unknown_datasets_and_other_training_splits(tmp_path, monk
 
 
 def test_committed_inventory_states_the_split_rulings():
-    """docs/training_data_inventory.csv (regenerated 2026-12-02 from the v9 shard manifests) says what the rulings of
+    """docs/training_data_inventory.csv (regenerated 2026-12-03 from the v9 shard manifests) says what the rulings of
     2026-12-01 require for the datasets in it: exact counts of images outside a published split, cross-validation folds
-    all trained, RIVA's patches that participants report as the challenge's validation set (the wording of
-    docs/compliance.md section 4), ImageTAAD's unpublished train/validation division (its test scans are published) and
-    insegcat_1's missing split; the BraTS 2021 validation-cohort exclusion is stated as applied or, for shards built
-    before it, as not applied."""
+    all trained, ImageTAAD's unpublished train/validation division (its test scans are published) and insegcat_1's
+    missing split; the BraTS 2021 validation-cohort exclusion and RIVA's exclusion of the challenge's validation patches
+    (ruling 4 as decided on 2026-12-03, docs/compliance.md section 4; RIVA then trains on the challenge's training split)
+    are stated as applied or, for shards built before them, as not applied."""
     with open(REPO / "docs" / "training_data_inventory.csv", newline="") as f:
         split = {r["dataset_id"]: r["split_used_for_training"] for r in csv.DictReader(f)}
     expect = {
@@ -116,9 +116,6 @@ def test_committed_inventory_states_the_split_rulings():
         "gastrovision": "official training split + 70 images in no official split; holdout by image",
         "kvasir_capsule": "official cross-validation folds, all used for training (no held-out test split) + 76 frames "
                           "in no official split; holdout by video",
-        "riva_pap_smear_cells": "no official split (the release includes the 131 patches that participants report the "
-                                "ISBI 2026 challenge's Kaggle copy uses for validation, which cannot be separated "
-                                "without that list); holdout by slide",
         "insegcat_1": "no official split; holdout by video",
         "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's "
                      "train/validation division is unpublished); holdout by case",
@@ -134,4 +131,7 @@ def test_committed_inventory_states_the_split_rulings():
               "upenn_gbm_idh1", "upenn_gbm_mgmt", "upenn_gbm_tumor_subregion"):
         assert split[d] in ("no official split; holdout by patient; evaluation-overlap exclusion list applied",
                             f"no official split; holdout by patient; {T.NOT_APPLIED}"), d
+    assert split["riva_pap_smear_cells"] in (
+        "official training split; holdout by slide; evaluation-overlap exclusion list applied",
+        f"official training split; holdout by slide; {T.NOT_APPLIED}")
     assert not any(s.startswith("official train split(s) only") for s in split.values())

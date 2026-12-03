@@ -307,8 +307,10 @@ def test_real_datasets_without_holdout_hold_nothing_out_in_their_compact_caches(
 @pytest.mark.parametrize("dataset,kind", [
     ("acdc_diagnosis", "official"), ("tiger_tissue", "official"), ("tcga_ut", "official"), ("cholec80_phase", "official"),
     ("cholect50_verb", "official"), ("bmcells49_cell_type", "official"), ("sicapv2", "official"),
+    # RIVA since 2026-12-03: the challenge's training split of its Kaggle copy (split.official.train)
+    ("riva_pap_smear_cells", "official"),
     ("ct_kidney_islam2022", "none"), ("surgicalactions160", "none"), ("cadica_stenosis_grade", "none"),
-    ("fumpe", "none"), ("olives_irf", "none"), ("riva_pap_smear_cells", "none"), ("rus_chn_joint", "none"),
+    ("fumpe", "none"), ("olives_irf", "none"), ("rus_chn_joint", "none"),
     ("insegcat_1", "none"), ("ut_endomri_pelvic_organs", "none"),
     ("hyperkvasir", "cv_ours"), ("figshare_brain_tumor_cheng", "cv_ours"),
     # the user's rulings of 2026-12-01 (split.disclosure.kind, or folds only that the adapter does not read)
@@ -333,10 +335,9 @@ RULING_PHRASES = {
     "gastrovision": "official training split + 70 images in no official split; holdout by image",
     "kvasir_capsule": f"{CV_ALL} + 76 frames in no official split; holdout by video",
     "ut_endomri_pelvic_organs": "430 slice images of 78 subjects in no official split; holdout by patient",
-    # RIVA: the wording of docs/compliance.md section 4 (approved 2026-12-02): a participants' report, not a fact
-    "riva_pap_smear_cells": "no official split (the release includes the 131 patches that participants report the ISBI "
-                            "2026 challenge's Kaggle copy uses for validation, which cannot be separated without that "
-                            "list); holdout by slide",
+    # RIVA: ruling 4 as decided on 2026-12-03 (docs/compliance.md section 4): the 131 validation patches, identified
+    # from the challenge's Kaggle copy, are excluded (training_exclude), so it trains on the challenge's training split
+    "riva_pap_smear_cells": "official training split; holdout by slide; evaluation-overlap exclusion list applied",
     "insegcat_1": "no official split; holdout by video",
     # ImageTAAD: its 20 test scans are published (imagesTs); only the train/validation division of imagesTr is not
     "imagetaad": "official training split (it includes the paper's 20 validation scans; the paper's train/validation "
@@ -352,13 +353,15 @@ RULING_PHRASES = {
 
 
 def test_real_registry_states_the_split_rulings():
-    """Each entry the rulings name reads as ruled (counts as the compact caches hold them on 2026-12-02), and every
-    registry entry's split.disclosure is well-formed (the phrase of every trained entry can be stated)."""
+    """Each entry the rulings name reads as ruled (counts as the compact caches hold them on 2026-12-02; RIVA as decided
+    on 2026-12-03), and every registry entry's split.disclosure is well-formed (the phrase of every trained entry can be
+    stated)."""
     from data_engine.registry.ledger import load_entries
     reg = load_entries()
+    since = {"riva_pap_smear_cells": "2026-12-03"}
     for d, phrase in RULING_PHRASES.items():
         assert M.split_phrase(reg[d]) == phrase, d
-        assert d == "insegcat_1" or reg[d]["split"]["disclosure"]["since"] == "2026-12-02", d
+        assert d == "insegcat_1" or reg[d]["split"]["disclosure"]["since"] == since.get(d, "2026-12-02"), d
     for d, e in reg.items():
         M.source_split(e)
         if e.get("role", "train") == "train":
@@ -542,9 +545,10 @@ def test_cli_states_exclusion_lists_for_the_given_shard_build(tmp_path, card_inp
 def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
     """sft/v9 is assembled from v9/shards. Since the v9.1 data round (v9 extension 3, 2026-12-02) that build applies the
     BraTS 2021 validation-cohort lists of the user's ruling 3 (2026-12-01): the card states those 7 lists as applied,
-    every list the build counted reads applied, and none reads 'not applied'. (The build before v9.1, which the earlier
-    sft/v9 and sft/v9pre came from, had not applied them: 554 of its rows were such cases; a card for a model trained on
-    those files cannot be generated from today's v9/shards.) Without the shard build it refuses."""
+    every list the build counted reads applied, and every other list reads 'not applied' (RIVA's validation-patch list
+    of 2026-12-03 came after that build). (The build before v9.1, which the earlier sft/v9 and sft/v9pre came from, had
+    not applied the BraTS lists: 554 of its rows were such cases; a card for a model trained on those files cannot be
+    generated from today's v9/shards.) Without the shard build it refuses."""
     rows = real_rows(REAL_V9)
     shards = _real_shards()
     with pytest.raises(SystemExit, match="shard build"):
