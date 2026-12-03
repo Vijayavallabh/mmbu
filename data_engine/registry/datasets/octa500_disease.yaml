@@ -34,7 +34,7 @@ source:
         Password'). The user downloaded Label.zip, OCTA_3mm_part3.zip, OCTA_6mm_part7.zip and OCTA_6mm_part8.zip (the
         round-4 check's list), extracted them and uploaded the folders Label/ (4,000 files), OCTA_3mm/ (62,001) and OCTA_6mm/ (121,801)
         to the user's Hugging Face dataset repo jvv7/mmbu-user, revision 39cae9b4619d82ed37c7e42e5229bf1b7daa9d2e (commits of
-        2026-12-02 16:09-16:16 UTC; the repo was public and this revision its head on 2026-12-03). `uv run python -m
+        2026-12-02 14:18-16:16 UTC in 192 commits; the repo was public and this revision its head on 2026-12-03). `uv run python -m
         data_engine.fetch_lists.octa500_files place` (ledger gate per entry; guards assert_dataset_not_excluded,
         assert_allowed_hf_repo, assert_not_quarantined, check_budget) fetches from that revision only the files of
         data_engine/fetch_lists/octa500_files.json whose entries have an approved row (1,282 files, 168,366,291 bytes, for

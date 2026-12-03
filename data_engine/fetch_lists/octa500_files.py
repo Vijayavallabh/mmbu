@@ -8,7 +8,7 @@ placement from the user's Hugging Face upload, which runs only AFTER the ledger 
 Release: IEEE DataPort 'OCTA-500' (open access, CC BY 4.0; registry octa500_disease and octa500_artery_vein_faz,
 download_group octa500). Every archive of the release is password-protected. The user downloaded Label.zip,
 OCTA_3mm_part3.zip, OCTA_6mm_part7.zip and OCTA_6mm_part8.zip, extracted them and uploaded the folders Label/, OCTA_3mm/
-and OCTA_6mm/ to the user's HF dataset repo (REPO at REVISION, 2026-12-02 16:09-16:16 UTC: 187,802 files, no OCT
+and OCTA_6mm/ to the user's HF dataset repo (REPO at REVISION, 2026-12-02 14:18-16:16 UTC in 192 commits: 187,802 files, no OCT
 volume, which those four archives do not hold).
 
 Selection (user decision 2026-12-01, docs/manual_downloads_round4_2026-11-30.md section F): only the subjects that are
