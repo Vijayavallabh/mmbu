@@ -18,6 +18,13 @@ yield (sha256 of the file bytes) and calls apply_rule():
      is first read after the stamp, it is recorded at the member review.
 components() merges holdout units (patients) that share an identical group into one holdout group, so one photograph
 cannot sit on both sides of the holdout under two ids.
+
+Pixel copies (near_copies(), added 2026-12-03 after the near-duplicate check of the build): files that are not
+byte-identical but decode to the same picture (a re-saved copy) are recorded as adapter_args.near_copies, a list of groups
+of keys found by that check, with adapter_args.near_copy_max_abs, the largest per-channel pixel difference allowed
+inside a group. At build time every recorded group is decoded and must have one size and differences within that
+bound (otherwise the record or the release changed, and the adapter raises); the rule of step 3 then applies to it
+(stats near_copy_groups, drop:near_copy, drop:near_copy_label_conflict), and apply_rule's kept counts include it.
 """
 from __future__ import annotations
 
@@ -25,6 +32,9 @@ import hashlib
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+
+import numpy as np
+from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
 
@@ -81,9 +91,40 @@ def resolve(groups: list[list[str]], labels: dict[str, tuple]) -> dict[str, str]
     return drop
 
 
-def apply_rule(ctx: Context, who: str, digests: dict[str, str],
-               labels: dict[str, tuple]) -> tuple[set[str], list[list[str]]]:
-    """Steps 1-4 of the module docstring for one release: (kept keys, identical groups found). Stats go to ctx.stats."""
+def near_copies(ctx: Context, who: str, paths: dict[str, Path], labels: dict[str, tuple]) -> dict[str, str]:
+    """{dropped key: reason} for the recorded pixel copies (module docstring, 'Pixel copies'); every recorded group is
+    decoded and checked first. paths maps each key to its file."""
+    groups = ctx.args.get("near_copies") or []
+    tol = int(ctx.args.get("near_copy_max_abs") or 0)
+    drop: dict[str, str] = {}
+    seen: set[str] = set()
+    for g in groups:
+        keys = sorted({str(k) for k in g}, key=natural_key)
+        if len(keys) < 2 or len(keys) != len(g) or seen & set(keys):
+            raise AdapterError(f"{who}: adapter_args.near_copies group {g} is malformed (two or more keys, each once)")
+        seen |= set(keys)
+        missing = [k for k in keys if k not in paths]
+        if missing:
+            raise AdapterError(f"{who}: adapter_args.near_copies names files that are not in the release: {missing}")
+        arrays = []
+        for k in keys:
+            with Image.open(paths[k]) as im:
+                arrays.append(np.asarray(im.convert("RGB"), np.int16))
+        if any(a.shape != arrays[0].shape or int(np.abs(a - arrays[0]).max()) > tol for a in arrays[1:]):
+            raise AdapterError(f"{who}: adapter_args.near_copies group {keys} is not a pixel copy (sizes differ or a "
+                               f"pixel differs by more than near_copy_max_abs {tol})")
+        if len({tuple(labels[k]) for k in keys}) == 1:
+            drop.update({k: "near_copy" for k in keys[1:]})
+        else:
+            drop.update({k: "near_copy_label_conflict" for k in keys})
+    ctx.stats["near_copy_groups"] += len(groups)
+    return drop
+
+
+def apply_rule(ctx: Context, who: str, digests: dict[str, str], labels: dict[str, tuple],
+               near_drop: dict[str, str] | None = None) -> tuple[set[str], list[list[str]]]:
+    """Steps 1-4 of the module docstring for one release: (kept keys, identical groups found). near_drop (from
+    near_copies()) is dropped as well, before the kept counts are checked. Stats go to ctx.stats."""
     if set(digests) != set(labels):
         raise AdapterError(f"{who}: every hashed file needs its labels: {sorted(set(digests) ^ set(labels))[:5]}")
     groups = identical_groups(digests)
@@ -92,6 +133,10 @@ def apply_rule(ctx: Context, who: str, digests: dict[str, str],
     ctx.stats["identical_groups"] += len(groups)
     ctx.stats["identical_files"] += sum(len(g) for g in groups)
     ctx.stats["identical_label_conflict_groups"] += sum(1 for g in groups if drop.get(g[0]) == "identical_label_conflict")
+    clash = sorted({k for g in groups for k in g} & set(near_drop or {}))
+    if clash:
+        raise AdapterError(f"{who}: files in both identical_groups and near_copies: {clash[:5]}")
+    drop.update(near_drop or {})
     for reason in drop.values():
         ctx.stats[f"drop:{reason}"] += 1
     kept = set(digests) - set(drop)

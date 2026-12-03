@@ -3,7 +3,8 @@ guard), the identical-file rule (crops hashed at build time; a pair under two cl
 class keeps its first crop; the groups and kept counts must match the registry's record), the registry entry and the
 fetch_config rules, on a synthetic release; a real-data check when the extracted release is on disk."""
 import copy
-from collections import Counter
+import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import keh as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS
@@ -39,7 +40,7 @@ def make_raw(tmp: Path, counts=COUNTS, copies=None) -> Path:
 def entry(**over) -> dict:
     e = copy.deepcopy(E)
     e["adapter_args"].update({"expected_counts": COUNTS, "expected_size": [S, S], "identical_groups": [],
-                              "expected_kept_counts": None, **over})
+                              "expected_kept_counts": None, "size_exceptions": None, "near_copies": None, **over})
     return e
 
 
@@ -79,6 +80,31 @@ def test_layout_drift_raises(tmp_path, problem):
         over = {"label_values": {}}
     with pytest.raises(AdapterError):
         run(raw, **over)
+
+
+def test_size_exceptions_pin_the_other_sizes(tmp_path):
+    raw = make_raw(tmp_path)
+    Image.fromarray(np.full((S, S - 3, 3), 99, np.uint8)).save(raw / "normal_control" / "2.png")   # S - 3 wide
+    recs, st = run(raw, size_exceptions={"normal_control/2.png": [S - 3, S]})
+    assert {r["relpath"]: r["size"] for r in recs}["normal_control/2.png"] == [S - 3, S]
+    assert st["size_exception"] == 1 and st["records"] == 6
+    for over in ({"size_exceptions": None},                                # not listed: the crop's size raises
+                 {"size_exceptions": {"normal_control/2.png": [S - 2, S]}},   # listed with another size
+                 {"size_exceptions": {"normal_control/2.png": [S - 3, S], "normal_control/9.png": [S, S]}}):  # stale
+        with pytest.raises(AdapterError):
+            run(raw, **over)
+
+
+def test_a_recorded_pixel_copy_is_dropped(tmp_path):
+    raw = make_raw(tmp_path)
+    a = np.asarray(Image.open(raw / "normal_control" / "1.png")).copy()
+    a[0, 0, 0] += 1                                                        # one pixel value differs by 1
+    Image.fromarray(a).save(raw / "normal_control" / "3.png")
+    recs, st = run(raw, near_copies=[["normal_control/1.png", "normal_control/3.png"]], near_copy_max_abs=2,
+                   expected_kept_counts={"normal_control": 2, "early_glaucoma": 1, "advanced_glaucoma": 2})
+    assert "normal_control/3.png" not in {r["relpath"] for r in recs} and st["drop:near_copy"] == 1
+    with pytest.raises(AdapterError):                                      # a recorded pair that is not a copy
+        run(raw, near_copies=[["normal_control/1.png", "normal_control/2.png"]], near_copy_max_abs=2)
 
 
 def test_metadata_files_are_ignored(tmp_path):
@@ -137,18 +163,21 @@ def test_registry_entry():
     assert a["holdout_frac"] == 0 and E["split"]["group_key"] == "image" and a["root"] == "."
     assert a["expected_counts"] == {"normal_control": 788, "early_glaucoma": 289, "advanced_glaucoma": 467}
     assert a["expected_size"] == [240, 240]
+    assert a["size_exceptions"] == {"normal_control/584.png": [237, 240], "normal_control/732.png": [227, 240]}
     # the 4 byte-identical pairs of the central directory, each under two classes: both copies go
     assert a["identical_groups"] == [[f"early_glaucoma/{e}.png", f"normal_control/{n}.png"]
                                      for e, n in ((193, 706), (194, 707), (271, 781), (272, 782))]
     dropped = Counter(key.split("/")[0] for g in a["identical_groups"] for key in g)
+    dropped.update(key.split("/")[0] for g in a["near_copies"] for key in g[1:])   # the pixel copy (build, 2026-12-03)
+    assert a["near_copies"] == [["early_glaucoma/123.png", "early_glaucoma/289.png"]] and a["near_copy_max_abs"] == 2
     assert a["expected_kept_counts"] == {k: v - dropped[k] for k, v in a["expected_counts"].items()} == \
-        {"normal_control": 784, "early_glaucoma": 285, "advanced_glaucoma": 467}
+        {"normal_control": 784, "early_glaucoma": 284, "advanced_glaucoma": 467}
     assert {lab["native"] for lab in E["labels"]} == set(a["label_values"].values()) == set(a["label_values"])
     (ref,) = E["source"]["download"]
     assert ref["ref"] == "https://dataverse.harvard.edu/api/access/datafile/3314942" and ref["bytes"] == 123981705
     assert ref["md5"] == "305f29a31a7db2c9bd5536b9c077a09e"
     assert E["license"]["tier"] == "A" and "CC0" in E["license"]["terms"]
-    assert E["license"]["needs_human"].startswith("(0) LEDGER STAMP PENDING")
+    assert E["license"]["needs_human"].startswith("(0) STAMPED by the user on 2026-12-02")
     assert E["split"]["disclosure"]["kind"] == "unpublished"
 
 
@@ -170,3 +199,38 @@ def test_real_layout():
     assert Counter(n for _, n in items) == Counter(E["adapter_args"]["expected_counts"])
     kept = m.keep_distinct(ctx, items)                                     # hashes every crop; raises on any drift
     assert Counter(n for _, n in kept) == Counter(E["adapter_args"]["expected_kept_counts"])
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) ---------------------------------------------------
+CACHE = compact_root() / E["id"]
+
+
+def cached_records() -> list[dict]:
+    return [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+
+
+def check_verified_counts(recs: list[dict]) -> dict:
+    """The cache against adapter_args.verified_counts: records, groups and classes per split; returns the manifest's
+    adapter stats."""
+    vc = E["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    assert not set.intersection(*groups.values()) if len(groups) > 1 else True   # a group sits on one side only
+    for lab in E["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    assert {r["official_split"] for r in recs} == {"train"} and all(len(r["labels"]) == 1 for r in recs)
+    return json.loads((CACHE / "manifest.json").read_text())["adapter_stats"]
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="KEH cache not built")
+def test_real_cache_matches_verified_counts():
+    recs = cached_records()
+    stats = check_verified_counts(recs)
+    a = E["adapter_args"]
+    assert stats["drop:identical_label_conflict"] == 8 and stats["drop:near_copy"] == 1 and stats["size_exception"] == 2
+    used = {r["relpath"] for r in recs}
+    assert not used & {k for g in a["identical_groups"] for k in g} and "early_glaucoma/289.png" not in used
+    assert {r["relpath"]: r["size"] for r in recs if r["size"] != [240, 240]} == a["size_exceptions"]

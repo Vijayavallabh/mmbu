@@ -1,10 +1,13 @@
 """The identical-file rule shared by the glaucoma adapters (data_engine/adapters/custom/identical_files.py): natural order,
 groups of equal digests, the check against the registry's record, keep-one / drop-all by label agreement, the kept-count
-check and the merging of holdout units (patients) that share an identical file."""
+check, the merging of holdout units (patients) that share an identical file, and the recorded pixel copies (decoded and
+checked, then the same keep-one / drop-all rule, counted with the kept counts)."""
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import pytest
+from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
 import data_engine.adapters.custom.identical_files as m
@@ -78,3 +81,48 @@ def test_components_merge_units_through_chains_whatever_the_labels():
     linked = m.components(unit_of, groups)
     assert linked["65"] == linked["81"] == linked["110"] == linked["180"] == ("65", "81", "110", "180")
     assert linked["7"] == ("7",) and linked["56"] == ("56",) and len(set(linked.values())) == 3
+
+
+def _png(path: Path, value: int, bump: tuple | None = None) -> Path:
+    a = np.full((6, 8, 3), value, np.uint8)
+    if bump:
+        a[bump[0], bump[1]] += bump[2]
+    Image.fromarray(a).save(path)
+    return path
+
+
+def test_near_copies_are_decoded_checked_and_resolved(tmp_path):
+    paths = {"a/1.png": _png(tmp_path / "1.png", 100), "a/2.png": _png(tmp_path / "2.png", 100, (2, 3, 1)),
+             "b/3.png": _png(tmp_path / "3.png", 40), "b/4.png": _png(tmp_path / "4.png", 40, (0, 0, 2)),
+             "a/5.png": _png(tmp_path / "5.png", 7)}
+    labels = {"a/1.png": ("x",), "a/2.png": ("x",), "b/3.png": ("y",), "b/4.png": ("x",), "a/5.png": ("x",)}
+    c = ctx(near_copies=[["a/2.png", "a/1.png"], ["b/3.png", "b/4.png"]], near_copy_max_abs=2,
+            identical_groups=[], expected_kept_counts={"x": 2})
+    near = m.near_copies(c, "toy", paths, labels)
+    assert near == {"a/2.png": "near_copy", "b/3.png": "near_copy_label_conflict", "b/4.png": "near_copy_label_conflict"}
+    digests = {k: str(i) for i, k in enumerate(paths)}                      # no byte-identical files
+    kept, _ = m.apply_rule(c, "toy", digests, labels, near_drop=near)
+    assert kept == {"a/1.png", "a/5.png"} and c.stats["near_copy_groups"] == 2
+    assert c.stats["drop:near_copy"] == 1 and c.stats["drop:near_copy_label_conflict"] == 2
+
+
+@pytest.mark.parametrize("problem", ["too_different", "size", "missing", "one_member", "twice"])
+def test_near_copies_record_must_hold(tmp_path, problem):
+    paths = {"1.png": _png(tmp_path / "1.png", 100), "2.png": _png(tmp_path / "2.png", 100, (1, 1, 3)),
+             "3.png": _png(tmp_path / "3.png", 50), "4.png": _png(tmp_path / "4.png", 100, (0, 0, 1))}
+    groups = {"too_different": [["1.png", "2.png"]], "size": [["1.png", "3.png"]], "missing": [["1.png", "9.png"]],
+              "one_member": [["1.png"]], "twice": [["1.png", "4.png"], ["4.png", "1.png"]]}[problem]   # 4 = a copy of 1
+    if problem == "size":
+        Image.fromarray(np.full((6, 9, 3), 100, np.uint8)).save(paths["3.png"])
+    labels = {k: ("x",) for k in paths}
+    with pytest.raises(AdapterError):
+        m.near_copies(ctx(near_copies=groups, near_copy_max_abs=2), "toy", paths, labels)
+    assert m.near_copies(ctx(near_copies=[["1.png", "4.png"]], near_copy_max_abs=2), "toy", paths, labels) == \
+        {"4.png": "near_copy"}                                              # the same record without the problem passes
+
+
+def test_a_file_cannot_be_in_an_identical_group_and_a_near_copy_group():
+    c = ctx(identical_groups=[["k1", "k2"]])
+    with pytest.raises(AdapterError, match="both"):
+        m.apply_rule(c, "toy", {"k1": "d", "k2": "d", "k3": "e"}, {k: ("x",) for k in ("k1", "k2", "k3")},
+                     near_drop={"k2": "near_copy"})

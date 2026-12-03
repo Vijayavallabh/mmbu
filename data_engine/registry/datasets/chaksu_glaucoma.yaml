@@ -12,8 +12,8 @@
 # Duplicate-file fix of 2026-12-02 (the verifier's finding, rechecked on the same central directory): 6 byte-identical
 # photograph pairs in Train/Bosch. The adapter hashes every photograph at build time, keeps one copy of a pair whose two
 # majority decisions agree and drops both when they differ (adapter_args.identical_groups; needs_human 5).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
-# The user decided on 2026-12-02 to include this set (needs_human 0); the stamp follows the merge of these fixes.
+# STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by the user in 6e0802f).
+# Downloaded and built 2026-12-03 (worktree glaucoma-build): adapter_args.status and verified_counts record the outcome.
 id: chaksu_glaucoma
 name: "Chákṣu IMAGE (IISc-MAHE Glaucoma Evaluation database) - majority glaucoma decision of five ophthalmologists on colour fundus photographs from three cameras (official training set)"
 version: "figshare article 20123135, version 2 (doi:10.6084/m9.figshare.20123135.v2, published 2023-02-03; version 1 of
@@ -70,14 +70,17 @@ license:
     glaucoma specific fundus image database. Sci Data 10, 70 (2023), doi:10.1038/s41597-023-01943-4; data: figshare
     doi:10.6084/m9.figshare.20123135 (CC BY 4.0)"
   generator: null                    # decisions by five ophthalmologists, fused by majority vote (descriptor); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
-    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
-    User decision of 2026-12-02 (AskUserQuestion): include Chaksu, with HYGD, KEH and PAPILA, the four sets that passed the
-    licence check; the user stamps the row after these duplicate-file fixes are merged. (1) Licence: CC BY 4.0, tier A.
-    (2) Route: member-wise range reads of Train.zip (source.download.note); Test.zip is never fetched. (3) The
-    majority-decision tables were not opened before the stamp, so their column names and value strings are unknown: the
-    member review after the stamp sets adapter_args.decision_columns and label_values (and renames the two natives if the
-    tables use other words); until then the adapter refuses to run. (4) Not a source of the GMAI-MMBench benchmark (its
+  needs_human: "(0) STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by
+    the user in 6e0802f); downloaded, member-reviewed and built 2026-12-03 (adapter_args.status). User decision of
+    2026-12-02 (AskUserQuestion): include Chaksu, with HYGD, KEH and PAPILA, the four sets that passed the licence check;
+    the stamp followed the merge of the duplicate-file fixes. (1) Licence: CC BY 4.0, tier A.
+    (2) Route: member-wise range reads of Train.zip (source.download.note); Test.zip is never fetched. (3) Member review
+    of 2026-12-03 (the decision tables were first opened then): the label source is the comparison tables' 'Majority
+    Decision' column (equal to the five experts' majority for all 1,009 training photographs), whose values are 'NORMAL'
+    and 'GLAUCOMA SUSPECT', so the natives are 'Normal' and 'Glaucoma suspect' (registry text only; terms_hash unchanged);
+    the Bosch tables also name 41 photographs that are not in the training archive, skipped unread
+    (adapter_args.rows_outside_training); burned-in identifiers and laterality text are blacked out
+    (adapter_args.text_blackout). (4) Not a source of the GMAI-MMBench benchmark (its
     source table, arXiv 2408.03361, has no Chákṣu) and not named in the MMBU paper; possible_source by the usual rule.
     (5) Identical photographs (central directory of Train.zip: equal size, compressed size and CRC-32; found by the verifier
     of 2026-12-02 and rechecked): 6 pairs, all in Train/1.0_Original_Fundus_Images/Bosch (Image102 = Image120, 107 = 128,
@@ -85,9 +88,9 @@ license:
     share size and CRC-32. The experts outlined the two copies of each pair separately (the annotation files of the two
     names differ: 37 of 37 for five pairs, 32 of 37 for 168/169), so their glaucoma decisions may differ too. The adapter
     hashes every photograph (sha256) at build time, stops unless it finds exactly these 6 pairs, keeps the first copy of a
-    pair whose two majority decisions agree and drops both copies when they differ (adapter_args.identical_groups): 1,003
-    records if every pair agrees, one fewer for each pair that disagrees; the member review records the counts
-    (adapter_args.expected_kept_counts). The verifier's comparison of the Test.zip central directory (names, sizes and
+    pair whose two majority decisions agree and drops both copies when they differ (adapter_args.identical_groups). At the
+    member review all 6 pairs' majority decisions agreed, so 1,003 records are kept (adapter_args.expected_kept_counts;
+    the build of 2026-12-03 found exactly these 6 pairs). The verifier's comparison of the Test.zip central directory (names, sizes and
     CRC-32 only, 2026-12-02) found no training photograph byte-identical to a test photograph."
   permission: null
 split:
@@ -103,29 +106,42 @@ split:
     (some Bosch names carry a P<k>_ prefix, which may number subjects, but the descriptor does not say so) and a subject may
     have been photographed with more than one camera or in both eyes, so a hash holdout could split one eye's photographs:
     holdout_frac 0 (holdout policy of 2026-11-29); every record is train and MSV-ID takes nothing from Chákṣu. Of the 6
-    byte-identical Bosch pairs at most one copy is used (adapter_args.identical_groups)."
+    byte-identical Bosch pairs at most one copy is used (adapter_args.identical_groups). The build's crop-tolerant check
+    (2026-12-03) found 29 pairs of training photographs that show one eye twice, among them P1 to P8 (P<k>_Image1 and
+    P<k>_Image2; P9 did not reach the cutoff); P10_Image1 is a training photograph while the table row of P10_Image2 names
+    no training photograph (one of the 41 such Bosch rows, as many as the official Bosch test photographs), so the official
+    split is by photograph, not by eye (the descriptor does not say otherwise). Only official training photographs are
+    used; Test.zip is never fetched, so no test photograph is compared."
 tasks:
   - type: ungrounded_classification
-    label_source: "Train/6.0_Glaucoma_Decision/Majority/<device>.csv, the majority vote of the five experts' decisions for
-      each photograph of Train/1.0_Original_Fundus_Images/<device>/ (descriptor: 'the experts also provide binary
+    label_source: "Train/6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_<device>_majority.csv, column 'Majority
+      Decision': the majority vote of the five experts' decisions (columns 'Expert.1' to 'Expert.5') for each photograph
+      of Train/1.0_Original_Fundus_Images/<device>/ (descriptor: 'the experts also provide binary
       glaucomatous/nonglaucomatous decisions, which are decided by a majority vote to arrive at a single decision per
-      image'); columns and value strings set at the member review (adapter_args.decision_columns, label_values)"
+      image'). Member review of 2026-12-03 (adapter_args.decision_files, decision_columns, expert_columns, label_values):
+      the decision values are 'NORMAL' and 'GLAUCOMA SUSPECT', and 'Majority Decision' equals the majority of the five
+      experts' columns for all 1,009 training photographs. Majority/<device>.csv holds the fused outlines' disc / cup
+      measurements; only Majority/Remidio.csv adds a 'Glaucoma Decision' column, which differs from the experts' majority
+      for 24 photographs, so it is not used"
 labels:
-  - native: "Glaucoma"
-    target: glaucoma
-    renderings: [glaucoma, glaucomatous]
-    synonyms: [glaucomatous optic disc]
-    field: "majority decision 'glaucomatous' (adapter_args.label_values, set at the member review)"
-    provenance: "PMC9898274 (doi:10.1038/s41597-023-01943-4) abstract ('a decision of normal versus glaucomatous by five
-      expert ophthalmologists'; 'Image-wise glaucoma decisions are also provided based on majority voting among the
-      experts'); figshare record 20123135 description ('a decision on whether the subject is glaucoma suspect or not')"
+  - native: "Glaucoma suspect"
+    target: glaucoma suspect
+    renderings: [glaucoma suspect, suspected glaucoma, suspicious for glaucoma]
+    synonyms: [glaucoma-suspect, suspect glaucoma]
+    field: "'Majority Decision' value 'GLAUCOMA SUSPECT' (adapter_args.label_values; the experts' columns also spell it
+      'GLAUCOMA  SUSUPECT')"
+    provenance: "Train/6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_<device>_majority.csv of figshare 20123135 Train.zip
+      (value strings read at the member review, 2026-12-03); figshare record 20123135 description ('a decision on whether
+      the subject is glaucoma suspect or not'); PMC9898274 (doi:10.1038/s41597-023-01943-4) abstract ('Image-wise glaucoma
+      decisions are also provided based on majority voting among the experts')"
   - native: "Normal"
     target: normal
     renderings: [normal, non-glaucomatous, no glaucoma]
     synonyms: [healthy, nonglaucomatous]
-    field: "majority decision 'normal' (adapter_args.label_values, set at the member review)"
-    provenance: "PMC9898274 (doi:10.1038/s41597-023-01943-4) abstract ('a decision of normal versus glaucomatous'); Expert
-      annotations ('binary glaucomatous/nonglaucomatous decisions')"
+    field: "'Majority Decision' value 'NORMAL' (adapter_args.label_values)"
+    provenance: "Train/6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_<device>_majority.csv of figshare 20123135 Train.zip
+      (value strings read at the member review, 2026-12-03); PMC9898274 (doi:10.1038/s41597-023-01943-4) abstract ('a
+      decision of normal versus glaucomatous'); Expert annotations ('binary glaucomatous/nonglaucomatous decisions')"
 question:
   options_name: "diagnosis"
   context: "A colour fundus photograph of the human retina, roughly centred on the optic disc, taken without pupil dilation
@@ -145,18 +161,66 @@ metadata:
     images)') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/chaksu.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/chaksu.py, tests/test_chaksu_adapter.py on a synthetic release); NOT
-    run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of Train.zip;
-    decision_columns and label_values are set at the member review after the stamp (the adapter refuses to run until then).
-    Identical-file rule added 2026-12-02 (data_engine/adapters/custom/identical_files.py): every photograph is hashed at build
-    time"
+  status: "BUILT 2026-12-03 (worktree glaucoma-build), after the user's stamp of 2026-12-02. Member list:
+    fetch_lists/chaksu_members.py through the ledger gate (archive 8,629,271,653 bytes, 49,241 entries; 1,015 members:
+    the 1,009 photographs and the 6 decision tables; sha256 of the names cf766d3eabae...). Download: those 1,015 members
+    range-read from Train.zip, 1,150,479,838 bytes, each CRC-checked while streaming (_downloads/Train.zip.members.json);
+    Test.zip never requested. Their sizes, CRC-32 and sha256 were listed after the download (all equal to the stream's
+    records; scratch/agents/glaucoma-build/chaksu_members_sha256.tsv, sha256 63fcd6662dbc...). Member review: the
+    comparison tables are the label source (adapter_args decision_files to rows_outside_training; tasks.label_source); 'Majority
+    Decision' is the five experts' majority in every training row; the 6 identical Bosch pairs were found exactly as
+    recorded and their majority decisions agree, so the second copy of each is dropped (Image120, 128, 144, 145, 157 and 169).
+    Burned-in text: the capture app's 'Id / Date / MRN' lines and 'OD' / 'OS' on all 810 Remidio photographs and an
+    'OD' / 'OS' badge on 25 Bosch ones, measured on all 1,009 and blacked out on all 908 Remidio and Bosch photographs
+    that are kept (adapter_args.text_blackout; tier-A sheets viewed before and after). Near-duplicate check inside the
+    release (long and vessel hash in the 8 rotation / flip variants, on the blacked-out copies; the crop-tolerant fundus
+    matcher of cross_entry_check, every photograph against every other): no copy (closest long hash 0.127); 29 pairs are
+    one eye photographed twice (6 to 163 inliers at scale 1.0 with shifts; the P<k>_Image1 / P<k>_Image2 names of Bosch
+    are such pairs, as are neighbouring Forus numbers). In 6 of them the two majority decisions differ (Bosch P1_Image1
+    Normal / P1_Image2 Glaucoma suspect, Image159 / Image175; Forus 5 / 6, 84 / 86, 85 / 87; Remidio IMG_2742 / IMG_3507;
+    tier-A pairs viewed: one eye each). Both photographs of each pair are kept: the experts decided per photograph, and
+    holdout_frac is 0, so no eye can sit on both sides of a holdout. adapters.check: 1,003 records, all train
+    (Bosch 98, Forus 95, Remidio 810), per class in verified_counts; the tier-A contact sheet
+    (scratch/qa_tier_a/chaksu_glaucoma/sheet.png) viewed: blacked-out copies, renderings and labels as registered"
+  verified_counts: {records: {train: 1003}, groups: {train: 1003}, "Glaucoma suspect": {train: 136}, "Normal": {train: 867}, dropped: {identical_copy: 6}, devices: {Bosch: 98, Forus: 95, Remidio: 810}, text_blackout_images: 908, text_blackout_text_images: 835, decision_rows_outside_training: 41}   # adapters.check / compact 2026-12-03: 1,009 - 6
+  cross_entry_check: "done 2026-12-03 (scratch analysis, numbers only, on the blacked-out copies; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/glaucoma-build/). Every kept photograph against every compact image of the
+    fundus-photography entries (fives_diagnosis, fives_vessels, palm_pathologic_myopia, palm_segmentation,
+    idrid_dr_grading, idrid_dme_grading, idrid_segmentation, the regular DeepDRiD entries, deepdrid_uwf_dr_grading,
+    paraguay_dr_fundus, rfmid_v2, messidor2_dr_grading, aptos2019, ddr_grading, ddr_lesions; train and holdout) and every
+    kept image of hygd_gon, keh_glaucoma and papila_diagnosis. (1) Whole-image hashes in the 8 rotation / flip variants
+    (long hash of the photograph and of its field-of-view crop, vessel hash of paraguay_dr_fundus): nearest long hash 0.133
+    (field-of-view crops: Bosch Image190, a look-alike near many DDR and DeepDRiD photographs), nearest vessel hash 0.221
+    (DDR); copies lie below about 0.01. (2) Crop-tolerant matching (data_engine.decontam.crop_match on a
+    contrast-normalised green channel, keypoints inside the field of view; calibrated on tier-A photographs: true crops
+    matched with 10 or more inliers, other pairs at most 2): no pair reaches 6 inliers against any of the 19,825 images of
+    the other fundus entries (highest 3, 51 pairs); HYGD's and PAPILA's photographs and KEH's crops were matched against
+    Chákṣu's in their own checks (none). No copy in either direction, so no exclusion."
   root: Train                        # <raw>/chaksu/Train/, written by data_engine.download (range members)
   images_dir: "1.0_Original_Fundus_Images"
   devices: {"Bosch": 104, "Forus": 95, "Remidio": 810}   # photographs per device folder, copies included (central directory, 2026-12-02 = descriptor Table 2); any other count raises
-  decision_files: {"Bosch": "6.0_Glaucoma_Decision/Majority/Bosch.csv", "Forus": "6.0_Glaucoma_Decision/Majority/Forus.csv", "Remidio": "6.0_Glaucoma_Decision/Majority/Remidio.csv"}   # relative to root (central directory, 2026-12-02)
-  decision_columns: null             # {image: <header>, decision: <header>}: set at the member review after the stamp
-  label_values: null                 # {raw decision value: native}: set at the member review after the stamp
-  expected_counts: null              # class counts of all 1,009 photographs, copies included: recorded at the member review (not published per split)
+  # member review of 2026-12-03 (the tables were first opened then): the comparison tables hold the five experts' decisions
+  # and their majority for every photograph of a device; Majority/<device>.csv holds disc / cup measurements (and, for
+  # Remidio only, a 'Glaucoma Decision' column that differs from the experts' majority for 24 photographs), so it is not read
+  decision_files: {"Bosch": "6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_Bosch_majority.csv", "Forus": "6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_Forus_majority.csv", "Remidio": "6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_Remidio_majority.csv"}   # relative to root
+  decision_columns: {"image": "Images", "decision": "Majority Decision"}
+  expert_columns: ["Expert.1", "Expert.2", "Expert.3", "Expert.4", "Expert.5"]   # 'Majority Decision' must be their strict majority (it is, for all 1,009 training photographs)
+  image_name_pattern: "(?P<stem>[^.]+)\\.(?P<ext>[A-Za-z]+)-(?P=stem)-1\\.(?P=ext)"   # a row names a photograph as '<stem>.<ext>-<stem>-1.<ext>' ('Image101.jpg-Image101-1.jpg', 'IMG_3706.tif-IMG_3706-1.tif'); the stem joins it to the photograph
+  label_values: {"NORMAL": "Normal", "GLAUCOMA SUSPECT": "Glaucoma suspect", "GLAUCOMA  SUSUPECT": "Glaucoma suspect"}   # the second spelling occurs only in the experts' columns (Expert.4, Expert.5); any other value raises
+  rows_outside_training: {"Bosch": 41}   # Bosch tables also name 41 photographs that are not in the training archive (P<k>_Image<n>; the official Bosch test set has 41): skipped before their decision is read; any other number raises
+  expected_counts: {"Glaucoma suspect": 137, "Normal": 872}   # all 1,009 training photographs, copies included (member review 2026-12-03: Bosch 19 / 85, Forus 16 / 79, Remidio 102 / 708); any other count raises
+  # burned-in text (measured 2026-12-03 on all 1,009 training photographs, numbers; the tier-A sheets confirmed it): every
+  # Remidio frame (2448 x 3264) shows 'Id: <n>', 'Date: <yyyy/mm/dd hh:mm:ss>' and 'MRN: <n>' at the top left (text box
+  # x 14-542, y 41-178) and 'OD' / 'OS' below it (809 of 810; x 35-160, y 587-661); 25 Bosch frames (1920 x 1440) show an
+  # 'OD' / 'OS' badge at the bottom left (x 0-90, y 1377-1440); Forus frames none (at most 12 lit pixels outside the field
+  # of view). After the black-out no pixel with max channel > 80 remains outside any photograph's field of view (Remidio 0,
+  # Bosch at most 6). Closest field of view to a rectangle: Remidio 209.2 px (text) / 89.7 px (laterality), Bosch 374.8 px
+  text_blackout:
+    frames:
+      Remidio: {"2448x3264": [[0, 0, 600, 220], [0, 560, 200, 700]]}
+      Bosch: {"1920x1440": [[0, 1350, 120, 1440]]}
+    guard_px: 48                     # the field of view must stay this far from every rectangle; closer raises
+    jpeg_quality: 95
   # identical_groups: byte-identical photographs (keys '<device>/<file name>' below images_dir): equal size, compressed
   # size and CRC-32 in the central directory of Train.zip (read 2026-12-02; 1,003 distinct among the 1,009, none outside
   # Bosch). The adapter hashes every photograph (sha256) and stops unless it finds exactly these groups; it keeps the first
@@ -168,28 +232,21 @@ adapter_args:
     - ["Bosch/Image109.JPG", "Bosch/Image145.JPG"]   # 1,126,656 bytes, CRC-32 ea655ee6
     - ["Bosch/Image156.JPG", "Bosch/Image157.JPG"]   # 1,038,720 bytes, CRC-32 3e7ca0db
     - ["Bosch/Image168.JPG", "Bosch/Image169.JPG"]   # 992,544 bytes, CRC-32 5fb57b76
-  expected_kept_counts: null         # {Glaucoma: n, Normal: n} after the rule: recorded at the member review (1,003 records if every pair's decisions agree)
+  # the 6 pairs' majority decisions (member review 2026-12-03): 107 = 128 'GLAUCOMA SUSPECT' twice, the other five
+  # 'NORMAL' twice; all agree, so the first copy of each pair is kept (the experts' single votes differ between the copies
+  # of 102 / 120, 107 / 128 and 156 / 157, not their majorities)
+  expected_kept_counts: {"Glaucoma suspect": 136, "Normal": 867}   # after the rule: 1,003 records (137 - 1, 872 - 5); any other count raises
   holdout_frac: 0
   holdout_namespace: null
 size_gb: 1.162
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; nothing downloaded).
-  After the stamp, in order: (1) `uv run python -m data_engine.fetch_lists.chaksu_members` (central directory through the
-  ledger gate; refuses a size other than the registered bytes; writes fetch_lists/chaksu_members.json); (2) `uv run python
-  -m data_engine.download chaksu_glaucoma`
-  (range_members: only the listed members are requested, each CRC-checked); (3) member review: open the three Majority
-  tables and the comparison tables, set adapter_args.decision_columns, label_values and expected_counts, and rename the
-  natives if the tables use other words (registry text only; terms_hash unchanged); the adapter then hashes every
-  photograph, finds the 6 identical Bosch pairs of adapter_args.identical_groups and keeps one copy of each pair whose two
-  majority decisions agree, neither when they differ: record the decisions of the 6 pairs and the counts it reports
-  (adapter_args.expected_kept_counts); (4) a check for burned-in text or
-  device overlays on the photographs (numeric, as fives_diagnosis), a near-duplicate check inside the release (one subject
-  may appear in several photographs) and a cross-entry check against the compact images of the fundus entries and the
-  other glaucoma entries of this round (numbers only); (5) `uv run python -m data_engine.adapters.check chaksu_glaucoma
-  --sheet` and a look at the sheet (tier A); (6) `uv run python -m data_engine.compact chaksu_glaucoma` and `compact --verify
-  chaksu_glaucoma`. Content: 1,345 approximately disc-centred photographs of Indian subjects aged 18-76 taken without
+notes: "BUILT 2026-12-03 after the user's stamp of 2026-12-02: member list built through the ledger gate, training members
+  range-read, member-reviewed, burned-in text blacked out, checked for near-duplicates and against the other fundus
+  entries, compacted and verified (adapter_args.status, verified_counts and cross_entry_check; the build steps that this
+  note listed before the stamp were run in that order). Content: 1,345 approximately disc-centred photographs of Indian subjects aged 18-76 taken without
   dilation over two years at Kasturba Medical College and Manipal Institute of Technology (MAHE, Manipal), with three
   camera brands (Remidio Fundus-on-Phone, Forus 3Nethra Classic, Bosch handheld); five ophthalmologists (three glaucoma
-  specialists, 5-15 years of experience) outlined the disc and cup and gave a binary decision; the majority vote is the
+  specialists, 5-15 years of experience) outlined the disc and cup and gave a binary decision ('NORMAL' or 'GLAUCOMA
+  SUSPECT' in the tables); the majority vote is the
   single decision per image (descriptor). The decision comes from the annotating experts together with their outlines;
   the descriptor does not describe it as a clinical diagnosis with other tests. size_gb is the listed members (1.16 GB written), not Train.zip. MMBU-source evidence:
   public since 2023-01-25 (before the MMBU cutoff, 2026-06-04), listed in the SMDG authors' public glaucoma catalogue, not in
