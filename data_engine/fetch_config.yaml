@@ -3407,3 +3407,29 @@ keh:
     # normal_control/ 788, early_glaucoma/ 289, advanced_glaucoma/ 467 (<n>.png); no split, so no member is test material
     # and the whole zip is extracted into <raw>/keh/. Only OS metadata is never written.
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+# ---- OCTA-500 (registered 2026-12-03, worktree octa; both ledger rows pending, nothing placed) --------------------------
+octa500:
+  extract:
+    manual_reviewed: true
+    # OCTA-500 (registry octa500_disease, octa500_artery_vein_faz; round 4, docs/manual_downloads_round4_2026-11-30.md
+    # sections B, E and F). No archive is placed: the user extracted the release's password-protected zips (Label.zip,
+    # OCTA_3mm_part3.zip, OCTA_6mm_part7.zip, OCTA_6mm_part8.zip) and uploaded the folders to jvv7/mmbu-user (revision
+    # 39cae9b4619d82ed37c7e42e5229bf1b7daa9d2e). AFTER the ledger stamp, `python -m data_engine.fetch_lists.octa500_files
+    # place` puts exactly the files of fetch_lists/octa500_files.json (1,282 files, 168,366,291 bytes, each with bytes and
+    # sha256 or git blob sha1) into raw/octa500/_downloads/<repo path>, as plain files:
+    #   OCTA_6mm/Projection Maps/OCTA(ILM_OPL)/<id>.bmp   ids 10001-10180   180
+    #   OCTA_3mm/Projection Maps/OCTA(ILM_OPL)/<id>.bmp   ids 10301-10440   140
+    #   Label/GT_Artery|GT_Vein|GT_FAZ/<id>.bmp           the same 320 ids  960
+    #   OCTA_6mm/Text labels.xlsx, OCTA_3mm/Text labels.xlsx                 2
+    # `data_engine.download --local <entry>` then hashes and logs them (nothing to extract; manual_reviewed matters only for
+    # archives). The globs stop the group, unread, if anything else lies in _downloads: a file of a validation or test
+    # subject (OCTA_6mm 10181-10300, OCTA_3mm 10441-10500), the OCTA volumes (<subset>/OCTA/<id>/), OCT volumes, the other
+    # five projection maps, the label folders no entry uses, .mat labels, an archive or OS metadata. Checked 2026-12-03
+    # against the upload's listing at that revision (187,802 OCTA-500 paths): no allow-listed file matches a glob and every
+    # other path matches one (tests/test_octa500_adapter.py repeats the check on the allow-list and sample paths).
+    exclude: ["*/1018[1-9].*", "*/1019[0-9].*", "*/102[0-9][0-9].*", "*/10300.*", "*/1044[1-9].*", "*/104[5-9][0-9].*",
+              "*/10500.*", "*/OCTA/*", "*/OCT/*", "*/Projection Maps/OCT(*", "*/Projection Maps/OCTA(FULL)*",
+              "*/Projection Maps/OCTA(OPL_BM)*", "Label/GT_Capillary*", "Label/GT_LargeVessel*", "Label/GT_CAVF*",
+              "Label/GT_FAZ3D*", "Label/GT_Layers*", "*.mat", "*.zip", "*.rar", "*.7z", "*.tar", "*.tar.gz", "*test*",
+              "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
