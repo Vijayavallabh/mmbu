@@ -220,13 +220,14 @@ def test_recorded_env_keeps_behaviour_variables_and_no_paths(monkeypatch):
 
 def test_pad_and_no_pad_together_are_refused(tmp_path, monkeypatch, capsys):
     """rc1-t3's guard: --no-pad (the default, kept for old scripts) and --pad contradict each other; the dry run must
-    stop instead of letting the last flag win. Nothing runs (run() is replaced)."""
+    stop instead of letting the last flag win. Nothing runs (run() is replaced); the item files are not MSV files, so
+    the flag parsing is a smoke use (eval.msv: --non-selection)."""
     pads = []
     keys = ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential", "truncated", "deviations",
             "images")
     monkeypatch.setattr(D, "run", lambda *a, **k: pads.append(a[7]) or dict.fromkeys(keys))
     base = ["--repo", str(tmp_path), "--p1", "p1.jsonl", "--p2", "p2.jsonl", "--out", str(tmp_path / "o"),
-            "--gpu-index", "0"]
+            "--gpu-index", "0", "--non-selection", "smoke"]
     for flags in (["--pad", "--no-pad"], ["--no-pad", "--pad"]):
         with pytest.raises(SystemExit) as e:
             D.main(base + flags)

@@ -54,11 +54,14 @@ def _write_items(path: Path, items: list[dict]) -> Path:
 
 
 @pytest.fixture
-def msv(tmp_path):
+def msv(tmp_path, monkeypatch):
     """Synthetic MSV Pass-1 items: 512 px items of every task kind (one with its box target drawn in white), natively
     small items (256 and 224 px), one just above 299 px, and texts that state a pixel size. Written as a filtered file
-    (items_f2.jsonl): dev-size sets are built only from filtered MSV files (eval.msv)."""
+    (items_f2.jsonl) under the MSV root (pointed at tmp_path/msv): dev-size sets are built only from filtered MSV files
+    (eval.msv)."""
+    import eval.msv as MSVF
     src = tmp_path / "msv"
+    monkeypatch.setattr(MSVF, "MSV_ROOT", src)
     items = [
         _item(src, 0, "chestx_det", "object detection", (512, 384), rect=(100, 50, 160, 120), answer="", options=[],
               question="Locate the nodule.", gt_boxes=[[100, 50, 160, 120], [300, 200, 40, 30]]),
@@ -188,10 +191,10 @@ def test_no_image_above_the_cap_is_left_unchanged(msv, tmp_path):
                 assert r.get("gt_boxes") == it.get("gt_boxes")
         assert DS.verify_set(DS.set_dir(root, "syn", px))["n_problems"] == 0
     # an all-512 px source keeps nothing
-    big = [_item(tmp_path / "big", i, "chestx_det", "classification", s) for i, s in
+    big = [_item(f.parent / "big", i, "chestx_det", "classification", s) for i, s in
            enumerate([(512, 512), (512, 300), (300, 512)])]
     for px in (299, 224):
-        man = DS.build_set(_write_items(tmp_path / "big" / "items_f2.jsonl", big), "big", px, root)
+        man = DS.build_set(_write_items(f.parent / "big" / "items_f2.jsonl", big), "big", px, root)
         assert man["n_kept"] == 0 and man["longest_side"]["min"] == px == man["longest_side"]["max"]
     # a 512 px item put back unchanged (bytes and record) is caught by verify
     d = DS.set_dir(root, "syn", 299)
@@ -238,7 +241,7 @@ def test_firewall_and_storage_guards(msv, tmp_path, monkeypatch):
     q = tmp_path / "quarantine"                         # a stand-in quarantine: the real one is never even stat'ed
     real = guard.rules()
     monkeypatch.setattr(guard, "rules", lambda: {**real, "quarantined_paths": [str(q)]})
-    bad = _write_items(tmp_path / "bad_f2.jsonl", [{"id": "x-1", "dataset_id": "x", "group": "g", "msv_split": "id",
+    bad = _write_items(f.parent / "bad_f2.jsonl", [{"id": "x-1", "dataset_id": "x", "group": "g", "msv_split": "id",
                                                  "task": "classification | x", "answer": "a", "options": [],
                                                  "question": "q", "image": f"{q}/images/0.jpg"}])
     with pytest.raises(ComplianceError):
@@ -429,12 +432,14 @@ def test_sets_come_only_from_filtered_msv_files(msv, tmp_path, monkeypatch):
     assert DS.SETS[DS.DEFAULT_SET].name == "items_f_f2.jsonl" and all(MSVF.is_filtered(p) for p in DS.SETS.values())
     (tmp_path / "lone").mkdir()
     lone = _write_items(tmp_path / "lone" / "items.jsonl", items)
-    with pytest.raises(MSVF.UnfilteredMSVError, match="only from a filtered MSV file"):
+    with pytest.raises(MSVF.UnfilteredMSVError, match="without provenance"):    # outside the root, no record
         DS.build_set(lone, "lone", 299, root)
+    with pytest.raises(MSVF.UnfilteredMSVError, match="only from a filtered MSV file"):   # a derived set is not one
+        DS.build_set(DS.set_dir(root, "syn", 299) / "items.jsonl", "again", 299, root)
     monkeypatch.setattr(MSVF, "MSV_ROOT", tmp_path)                      # under the MSV root: refused by resolve
     with pytest.raises(MSVF.UnfilteredMSVError, match="without its filtered file"):
         DS.build_set(lone, "lone", 299, root)
-    assert not DS.set_dir(root, "lone", 299).exists()
+    assert not DS.set_dir(root, "lone", 299).exists() and not DS.set_dir(root, "again", 299).exists()
     (DS.set_dir(root, "syn", 299) / "msv_source.json").unlink()
     for call in (lambda: DS.verify_set(DS.set_dir(root, "syn", 299)), lambda: DS.plan("A", ["syn"], [299], root, ev),
                  lambda: DS.score("A", ["syn"], [299], root=root, eval_root=ev, n_boot=10)):

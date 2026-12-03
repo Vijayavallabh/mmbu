@@ -4,7 +4,8 @@
       --run base=<preds.jsonl>[,<verdicts.jsonl>] --run instruct=<preds.jsonl>[,<verdicts.jsonl>] [--boot 2000]
 
 --items is read through eval.msv.resolve: an MSV set only as its filtered file (<stem>_f2.jsonl), refused without one
-(docs/compliance.md section 1); predictions of items outside the filtered file are not scored.
+(docs/compliance.md section 1); predictions of items outside the filtered file are not scored. An item file without MSV
+provenance is refused unless --non-selection compat|smoke is given (recorded in the report).
 
 Correctness per item, as eval.harness_replica.score decides it, plus the judge:
   detection         max IoU >= 0.5 against the GT boxes (scoring.detection_correct)
@@ -25,7 +26,7 @@ from eval.harness_replica.parsers import parse_boxes
 from eval.harness_replica.prompts import TaskKind, route_task
 from eval.harness_replica.score import _norm, extract
 from eval.harness_replica.scoring import detection_correct
-from eval.msv import read_items
+from eval.msv import add_non_selection_arg, read_items
 
 
 def item_correct(item: dict, pred: dict, verdict: int | None) -> tuple[bool, bool]:
@@ -88,8 +89,9 @@ def main(argv=None) -> int:
     ap.add_argument("--items", required=True)
     ap.add_argument("--run", action="append", required=True, help="name=preds.jsonl[,verdicts.jsonl]")
     ap.add_argument("--boot", type=int, default=2000)
+    add_non_selection_arg(ap)
     a = ap.parse_args(argv)
-    items = {r["id"]: r for r in read_items(a.items)}
+    items = {r["id"]: r for r in read_items(a.items, non_selection=a.non_selection)}
     runs = {}
     for spec in a.run:
         name, paths = spec.split("=", 1)
@@ -98,6 +100,8 @@ def main(argv=None) -> int:
     names = list(runs)
     report = {"runs": {n: summary(r) for n, r in runs.items()},
               "paired_vs_" + names[0]: {n: paired_diff(runs[names[0]], runs[n], a.boot) for n in names[1:]}}
+    if a.non_selection:
+        report["non_selection"] = a.non_selection                  # a compat or smoke report: never for selection
     print(json.dumps(report, indent=1))
     return 0
 

@@ -1,7 +1,8 @@
 """Variant V: vLLM harness (temperature 0, max_tokens 2048 by default), images pad_to_512.
 
 Run in Env A:  uv run --project envs/train --no-sync python -m eval.harness_replica.run_vllm --model ... --items items.jsonl --out preds.jsonl
-MSV item files are read only as their filtered file (eval.msv.resolve; a set without one is refused).
+MSV item files are read only as their filtered file (eval.msv.resolve; a set without one is refused), and an item file
+without MSV provenance only with --non-selection compat|smoke.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from data_engine.guard import assert_not_quarantined
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
 from eval.harness_replica.prompts import build_messages, size_line
-from eval.msv import read_items
+from eval.msv import add_non_selection_arg, read_items
 
 
 def main():
@@ -39,8 +40,9 @@ def main():
     # vLLM 0.19.1 'auto' picks flashinfer's GDN prefill on Hopper, which crashed here ("run failed",
     # flashinfer 0.6.6, 2026-10-03). Default to vLLM's Triton GDN kernels; test 'flashinfer'/'auto' in the compat matrix.
     ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "auto"], default="triton")
+    add_non_selection_arg(ap)
     a = ap.parse_args()
-    rows = read_items(a.items)                       # filtered MSV files only, before vLLM loads
+    rows = read_items(a.items, non_selection=a.non_selection)    # filtered MSV files only, before vLLM loads
 
     from vllm import LLM, SamplingParams
 

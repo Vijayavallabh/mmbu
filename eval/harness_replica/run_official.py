@@ -12,7 +12,8 @@ Score with eval.strict_rescore (official_parse: strict, no fallback).
 Prediction rows: {"id", "raw", "n_tokens", "truncated", "container", "opened_think", "max_new_tokens"}.
 Never pass dev items here (data_engine.guard refuses quarantined paths); dev scoring lives in sanity/dev_score.py.
 Item files go through eval.msv.resolve: an MSV set is read only as its filtered file (<stem>_f2.jsonl, or a set derived
-from one), and a set without it is refused before the model loads (docs/compliance.md section 1).
+from one), and a set without it is refused before the model loads (docs/compliance.md section 1); so is an item file
+without MSV provenance, unless --non-selection compat|smoke is given.
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM
 from eval.harness_replica.images import to_rgb_like_qwen_vl_utils
 from eval.harness_replica.official_parse import PASS2_FIELDS
 from eval.harness_replica.prompts import PASS1_CONTAINER, pass1_messages, pass2_messages, size_line
-from eval.msv import read_items
+from eval.msv import add_non_selection_arg, read_items
 
 MAX_NEW_TOKENS = 4096
 MAX_MODEL_LEN = 16384
@@ -116,9 +117,11 @@ def main():
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--size-line", action="store_true",
                     help="Pass 1 only: add the original image size after the image (custom-processor test; not official)")
+    add_non_selection_arg(ap)
     a = ap.parse_args()
-    p1_rows = read_items(a.items) if a.items else []              # filtered MSV files only, before the model loads
-    p2_rows = read_items(a.meta_items) if a.meta_items else []
+    ns = a.non_selection                                          # filtered MSV files only, before the model loads
+    p1_rows = read_items(a.items, non_selection=ns) if a.items else []
+    p2_rows = read_items(a.meta_items, non_selection=ns) if a.meta_items else []
     llm = load_llm(a.model, a.gpu_mem)
     timing = {}
     if a.items:

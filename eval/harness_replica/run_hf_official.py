@@ -23,7 +23,8 @@ What it mirrors (Submission Guide, "Required repo files" / "Inference settings" 
 path, i.e. what an organizer image without those packages would run.
 
 Never pass dev items here (data_engine.guard refuses quarantined paths). MSV item files are read only as their filtered
-file (eval.msv.resolve; a set without one is refused).
+file (eval.msv.resolve; a set without one is refused), and an item file without MSV provenance only with
+--non-selection compat|smoke.
 """
 from __future__ import annotations
 
@@ -242,6 +243,8 @@ def main(argv=None) -> int:
     ap.add_argument("--block-fast-kernels", action="store_true",
                     help="diagnostic: make `import fla` / `import causal_conv1d` fail, so transformers takes its "
                          "reference PyTorch GatedDeltaNet path even where the fast kernels are installed")
+    from eval.msv import add_non_selection_arg, read_items  # MSV items: filtered files only (refused otherwise)
+    add_non_selection_arg(ap)
     a = ap.parse_args(argv)
     if a.block_fast_kernels:                              # before any transformers import
         import sys
@@ -266,10 +269,9 @@ def main(argv=None) -> int:
     if a.enable_thinking != "yaml":
         cfg["enable_thinking"] = a.enable_thinking == "true"
 
-    from eval.msv import read_items                       # MSV items: filtered files only (refused otherwise)
     from package.dry_run import GpuPoller
-    p1_rows = read_items(a.p1)[:a.n] if a.p1 else []
-    p2_rows = read_items(a.p2)[:a.n] if a.p2 else []
+    p1_rows = read_items(a.p1, non_selection=a.non_selection)[:a.n] if a.p1 else []
+    p2_rows = read_items(a.p2, non_selection=a.non_selection)[:a.n] if a.p2 else []
     c1, c2 = conversations(p1_rows, p2_rows)
     im1 = [load_image(r["image"]) for r in p1_rows]
     im2 = [load_image(r["image"]) for r in p2_rows]
