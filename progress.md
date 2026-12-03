@@ -2075,3 +2075,11 @@
 - 2026-12-03 15:06 RIVA Kaggle rules: the user reports that the Rules tab of riva-cervical-cytology-challenge-isbi-2026 has no data-use
   section; its Dataset tab states the data are the openly available Zenodo release, mirrored. Basis for the agent's
   file-name listing (names and sizes only); to be written into riva_pap_smear_cells.yaml notes at the merge.
+- 2026-12-03 17:16 MERGED to registry-v1 (integration integ-1203b, init 3,931 passed / 102 skipped, green again): glaucoma-build
+  7fdeb01 (chaksu 1,003 / hygd 737 / keh 1,535 / papila 488 records; HYGD adapter fix), octa 878250f (OCTA-500 x2
+  registered, pending), riva-kaggle 013f028 (828 train / 131 val from the Kaggle copy's file listing; the 131 excluded by
+  training_exclude, 11 whole slides; Kaggle licence field CC BY 4.0; terms and config hashes unchanged), round5-sweep
+  ed1d7da (round-5 doc, model-card test design). Text fixes at merge: OCTA-500 upload window, RIVA needs_human item 3.
+  Batch docs/ledger_decisions/2026-12-03h.json (stamp OCTA-500 x2) and 2026-12-03g (OCELOT note) await the user.
+  msvfix fix 2 (bca8ca2) FAILED verification (MHSMA sibling-dataset leak, compat_matrix.sh regression, close() race):
+  fix 3 queued for the next usage window; it must land before any selection on MSV.
