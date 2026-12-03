@@ -2048,3 +2048,13 @@
   Coordinator decisions: keep Chaksu's 6 same-eye pairs with differing expert decisions (per-photograph labels,
   holdout 0); Chaksu text_blackout of the Remidio Id/Date/MRN overlays and OD/OS badges follows the DeepDRiD/FIVES
   precedent of 2026-10-24. Round-5 registrations re-run after these (workflow mmbu-1203c-resume, staged for the limit).
+- 2026-12-03 14:43 USER DECISIONS (in session): round-5 rulings 'defaults' (R2 Freiburg tier B under the Messidor-2 reading, yes;
+  R3 MiniVess CC BY-NC-SA; R4 S-BSST401 zip if it maps; R5 PCST CC BY-SA, subset + README only; R6 BBBC005 only; R7
+  Kermany training images only; R8 and R9 yes once CoNSeP / DigestPath arrive, their compliance section 4 texts come
+  back for verbatim approval; R10 (a) e-mail C10, decide (b) on Dec 7; R11 ATLAS test scans excluded; R12 PANDA stays
+  out; R13 hold) and R15 YES (Chaksu optic disc and cup masks as separate targets). R14 denylist lines APPROVED
+  VERBATIM ('Approve as written') and added to configs/denylist.yaml: SD-198 in excluded_datasets; four forbidden
+  mirrors (two SD-198 HF re-hosts, two FGADR Kaggle re-uploads); guard tests 40 passed. ORGANIZER REPLY relayed by the
+  user: FracAtlas's 3,305 non-fractured images stay in the final training (docs/office_hours_log.md; full text to be
+  filed). Next: R15 registration (chaksu disc/cup, plus PAPILA's disc/cup contours for the user's stamp) after the
+  running workflow mmbu-1203c-resume.

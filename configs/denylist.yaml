@@ -30,6 +30,10 @@ forbidden_mirrors:
   - "VQA-DeepLearning/radimagenet-vqa-500-test"
   - "raidium/RadImageNet-VQA"   # RadImageNet abandoned by the user on 2026-11-26
   - "kaggle:blackfox20092006/radimg"
+  - "resyhgerwshshgdfghsdfgh/SD-198"   # unlicensed SD-198 re-host (R14)
+  - "Agarwalmehul/SD-198"   # unlicensed SD-198 re-host (R14)
+  - "kaggle:nabilhezil/yamlfgadr5"   # unauthorised FGADR re-upload; FGADR's agreement forbids derivative works (R14)
+  - "kaggle:yr809634157/ddrfgadr-2513"   # unauthorised FGADR re-upload (R14)
 
 # Allowed ONLY inside data_engine/decontam/build_reference_hashes.py (hash, then delete raw files)
 # and eval/harness_replica/sanity (dev set format checks).
@@ -86,3 +90,4 @@ excluded_datasets:
   - "PadChest"           # no-redistribution RUA (revisit only with explicit permission)
   - "Brain Tumor MRI Images 44 Classes"   # Kaggle fernando2rad: ~94% Radiopaedia images (third-party CC BY-NC-SA 3.0, ML use needs Radiopaedia permission); user decision 2026-10-03
   - "brain-tumor-mri-images-44c"
+  - "SD-198"   # DermQuest images under Galderma's all-rights-reserved copyright (round 5, R14, user approval 2026-12-03)
