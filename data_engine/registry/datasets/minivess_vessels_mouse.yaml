@@ -1,0 +1,350 @@
+# MiniVess (Poon, Teikari, Rachmadi, Skibbe, Hynynen; 'A dataset of rodent cerebrovasculature from in vivo multiphoton
+# fluorescence microscopy imaging', Sci Data 10, 141 (2023), doi:10.1038/s41597-023-02048-8 = PMC10023658; data: EBRAINS
+# doi:10.25493/HPBE-YHK): 70 two-photon fluorescence microscopy volumes (512 x 512 pixels per section; the 55 training
+# volumes hold 5-110 sections) of the cortical vasculature of anaesthetized mice and rats, imaged in vivo through a cranial
+# window after an intravenous Texas Red dextran, each with a vessel mask. Label space: the blood-vessel mask of one optical section. This entry: the mouse
+# recordings that the dataset's metadata marks as training data; the rat recordings are minivess_vessels_rat (download_group
+# minivess, the specimen differs, so the metadata card does too, as for livecell_human_cells / livecell_mouse_cells).
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 8, ruling R3 at its default;
+# worktree r5-micro3) from primary sources only: the EBRAINS KG search document of the dataset version
+# (bf268b89-1420-476b-b428-b85a913eb523: licence, subjects, the per-recording use), the DataCite record of
+# doi:10.25493/HPBE-YHK, the public bucket listing (data-proxy API: names, bytes, md5), the bucket's licence PDF, the NIfTI
+# headers of the training files (HTTP range reads of each file's first bytes, 2026-12-03, 112,640 bytes for 110 files; no
+# voxel data kept), the descriptor (PMC10023658 through PubMed) and the authors' GitHub README (ctpn/minivess @ 06864a2).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: minivess_vessels_mouse
+name: "MiniVess - blood vessels in in vivo two-photon fluorescence microscopy sections of the mouse cerebral cortex (the dataset's training recordings)"
+version: "EBRAINS dataset version 'MiniVess: A dataset of rodent cerebrovasculature from in vivo multiphoton fluorescence
+  microscopy imaging (v1)' (KG instance bf268b89-1420-476b-b428-b85a913eb523, doi:10.25493/HPBE-YHK, released 2022-12-31);
+  bucket d-bf268b89-1420-476b-b428-b85a913eb523 as listed 2026-12-03: 211 objects, 984,676,438 bytes, all last modified
+  2025-01-27 (an upload date: the storage's x-amz-meta-mtime of raw/mv01.nii.gz is 2022-07-14). This entry's refs: the 49 mouse training recordings
+  (image, mask and sidecar each; 147 files, 704,868,285 bytes) and the licence PDF, each pinned by the listing's md5"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.25493/HPBE-YHK
+  paper: https://doi.org/10.1038/s41597-023-02048-8
+  download_group: minivess
+  download:
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/Licence%20(CCBY-NC-SA).pdf", filename: "Licence_CCBY-NC-SA.pdf", bytes: 143466, md5: "368857ff4d0e4b14c745d94db7f7d3ff", size_gb: 0.0001, note: "the bucket's licence document (CC BY-NC-SA 4.0 deed text; read 2026-12-03, md5 = the listing's hash)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv01.nii.gz", filename: "mv01.nii.gz", bytes: 7635569, md5: "6a5eb374911a0195ec51e7d347b1a859", size_gb: 0.007636, note: "mv01 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv01_y.nii.gz", filename: "mv01_y.nii.gz", bytes: 224074, md5: "6ec12af8b69dbee45e63406618336e55", size_gb: 0.000224, note: "mv01 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv01.json", filename: "mv01.json", bytes: 438, md5: "b375ddd7c18533e293394057b5d571f0", size_gb: 0.000001, note: "mv01 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv02.nii.gz", filename: "mv02.nii.gz", bytes: 21690241, md5: "380618699cf5f988652b69eec1312e29", size_gb: 0.021690, note: "mv02 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv02_y.nii.gz", filename: "mv02_y.nii.gz", bytes: 447323, md5: "773f2be39e90e79231fecbcdb5d1fd6c", size_gb: 0.000447, note: "mv02 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv02.json", filename: "mv02.json", bytes: 438, md5: "a45669cb803b586a8f40939f17dfee01", size_gb: 0.000001, note: "mv02 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv03.nii.gz", filename: "mv03.nii.gz", bytes: 19980308, md5: "31a2b98b956e05f2418270f062106f13", size_gb: 0.019980, note: "mv03 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv03_y.nii.gz", filename: "mv03_y.nii.gz", bytes: 401820, md5: "57ebcde59d8d1946ab0523cfe1929696", size_gb: 0.000402, note: "mv03 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv03.json", filename: "mv03.json", bytes: 438, md5: "caa463d50de896a11efa1f9bb237d34f", size_gb: 0.000001, note: "mv03 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv05.nii.gz", filename: "mv05.nii.gz", bytes: 20690430, md5: "9d2d625a6c924918dc379e9401ac63ee", size_gb: 0.020690, note: "mv05 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv05_y.nii.gz", filename: "mv05_y.nii.gz", bytes: 371560, md5: "b0e3305f3a54c3f080572cbb122db71c", size_gb: 0.000372, note: "mv05 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv05.json", filename: "mv05.json", bytes: 438, md5: "c111b3db14d1677c696e295f76ad48dd", size_gb: 0.000001, note: "mv05 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv07.nii.gz", filename: "mv07.nii.gz", bytes: 23367373, md5: "b8d1f7e393acee99cc5fbe0667d35cc4", size_gb: 0.023367, note: "mv07 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv07_y.nii.gz", filename: "mv07_y.nii.gz", bytes: 428396, md5: "391514f8211dabc8eb6eddb18592d38b", size_gb: 0.000428, note: "mv07 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv07.json", filename: "mv07.json", bytes: 438, md5: "62d53ca607cd81b97ad799a19e5e89c4", size_gb: 0.000001, note: "mv07 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv08.nii.gz", filename: "mv08.nii.gz", bytes: 16194287, md5: "88b3ed2cd73c7bfd5b0676a3b52f1192", size_gb: 0.016194, note: "mv08 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv08_y.nii.gz", filename: "mv08_y.nii.gz", bytes: 209467, md5: "6239d8ca2d9915b48774038b6709dbac", size_gb: 0.000209, note: "mv08 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv08.json", filename: "mv08.json", bytes: 438, md5: "8de244c177ceaf1551e9249aff18127c", size_gb: 0.000001, note: "mv08 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv09.nii.gz", filename: "mv09.nii.gz", bytes: 22275566, md5: "7965da075b4f92e3e942087bfa4363c0", size_gb: 0.022276, note: "mv09 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv09_y.nii.gz", filename: "mv09_y.nii.gz", bytes: 570660, md5: "497528fcaa399bdcda771df5fdf6e673", size_gb: 0.000571, note: "mv09 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv09.json", filename: "mv09.json", bytes: 438, md5: "ac4ced0e87b3c8676bf02079914829b6", size_gb: 0.000001, note: "mv09 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv11.nii.gz", filename: "mv11.nii.gz", bytes: 20739670, md5: "49c4b43f34ad7e59bbf492dd9c962f1c", size_gb: 0.020740, note: "mv11 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv11_y.nii.gz", filename: "mv11_y.nii.gz", bytes: 398972, md5: "16e791d7de6238bad06e4752e686fa08", size_gb: 0.000399, note: "mv11 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv11.json", filename: "mv11.json", bytes: 438, md5: "c65cb8ddb14008c652c2dde83f4e56fe", size_gb: 0.000001, note: "mv11 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv12.nii.gz", filename: "mv12.nii.gz", bytes: 7083161, md5: "bc965d585f3624e684c960e683def274", size_gb: 0.007083, note: "mv12 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv12_y.nii.gz", filename: "mv12_y.nii.gz", bytes: 114759, md5: "4c06c1847b248d7e7d331166cd089e3f", size_gb: 0.000115, note: "mv12 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv12.json", filename: "mv12.json", bytes: 439, md5: "db7602c4f1acf6302a61a46b4a06816d", size_gb: 0.000001, note: "mv12 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv13.nii.gz", filename: "mv13.nii.gz", bytes: 10787491, md5: "47937c9050eeec9ca806bec2f805c676", size_gb: 0.010787, note: "mv13 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv13_y.nii.gz", filename: "mv13_y.nii.gz", bytes: 147416, md5: "dce52ec8d195a4302edf30370cdec160", size_gb: 0.000147, note: "mv13 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv13.json", filename: "mv13.json", bytes: 438, md5: "a0624578038af4b346c109fc69a198a7", size_gb: 0.000001, note: "mv13 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv16.nii.gz", filename: "mv16.nii.gz", bytes: 12951723, md5: "43e043610e44aeed60626122cdcf2035", size_gb: 0.012952, note: "mv16 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv16_y.nii.gz", filename: "mv16_y.nii.gz", bytes: 138084, md5: "ce194e31989406a984f6d584d6467dc4", size_gb: 0.000138, note: "mv16 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv16.json", filename: "mv16.json", bytes: 438, md5: "781a50fffb8808daba56b093a0af0aab", size_gb: 0.000001, note: "mv16 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv17.nii.gz", filename: "mv17.nii.gz", bytes: 10151376, md5: "1e7889a623bbb1c5acb528d1066ee364", size_gb: 0.010151, note: "mv17 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv17_y.nii.gz", filename: "mv17_y.nii.gz", bytes: 132590, md5: "7c3672b98ae99d0b38f317271543a8a9", size_gb: 0.000133, note: "mv17 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv17.json", filename: "mv17.json", bytes: 438, md5: "7ee5d596f937bd6e44ccb762afeb4640", size_gb: 0.000001, note: "mv17 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv19.nii.gz", filename: "mv19.nii.gz", bytes: 10474410, md5: "6e7f07632bd490d3c9f7a9923b7a663c", size_gb: 0.010474, note: "mv19 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv19_y.nii.gz", filename: "mv19_y.nii.gz", bytes: 176124, md5: "52936fe86ed0412bfbaf407c43330eb2", size_gb: 0.000176, note: "mv19 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv19.json", filename: "mv19.json", bytes: 438, md5: "ce42936a2a9b4340a9ef19dc2ad83194", size_gb: 0.000001, note: "mv19 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv20.nii.gz", filename: "mv20.nii.gz", bytes: 10795035, md5: "e17ca6414d41edaede6ad06549b11777", size_gb: 0.010795, note: "mv20 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv20_y.nii.gz", filename: "mv20_y.nii.gz", bytes: 185904, md5: "10a018bc7214f55ffceeb8abb0b3d2f8", size_gb: 0.000186, note: "mv20 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv20.json", filename: "mv20.json", bytes: 438, md5: "ee8123fa14a0e80fda8df477369b5712", size_gb: 0.000001, note: "mv20 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv21.nii.gz", filename: "mv21.nii.gz", bytes: 10187536, md5: "78ebbe754538a5d84709185b285d8793", size_gb: 0.010188, note: "mv21 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv21_y.nii.gz", filename: "mv21_y.nii.gz", bytes: 220117, md5: "7015eee13773fd24cb6b22316d4544cf", size_gb: 0.000220, note: "mv21 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv21.json", filename: "mv21.json", bytes: 438, md5: "b937367051455ac988fe4b4cbb1fa38e", size_gb: 0.000001, note: "mv21 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv22.nii.gz", filename: "mv22.nii.gz", bytes: 19849077, md5: "2d4b784b805159cb24bad3aa222333ef", size_gb: 0.019849, note: "mv22 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv22_y.nii.gz", filename: "mv22_y.nii.gz", bytes: 437077, md5: "bf2ee4e573728b227f95a92393f24cc0", size_gb: 0.000437, note: "mv22 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv22.json", filename: "mv22.json", bytes: 438, md5: "7067c99e72a7c19c2e90e8c6ebbc139b", size_gb: 0.000001, note: "mv22 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv23.nii.gz", filename: "mv23.nii.gz", bytes: 19144345, md5: "18ab1d6c44c404916ede7ec33842d8a8", size_gb: 0.019144, note: "mv23 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv23_y.nii.gz", filename: "mv23_y.nii.gz", bytes: 363638, md5: "a853ebb53664a482edf422a0c1332550", size_gb: 0.000364, note: "mv23 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv23.json", filename: "mv23.json", bytes: 438, md5: "0c16630c1c820c569350493d4a3842d9", size_gb: 0.000001, note: "mv23 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv24.nii.gz", filename: "mv24.nii.gz", bytes: 33755393, md5: "64b4dc40d010b82d4da508860fc50b47", size_gb: 0.033755, note: "mv24 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv24_y.nii.gz", filename: "mv24_y.nii.gz", bytes: 734861, md5: "aa695360b1e2964aa2b7d3f2c98b1dc8", size_gb: 0.000735, note: "mv24 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv24.json", filename: "mv24.json", bytes: 439, md5: "c61071bce2712a54c626f07928436166", size_gb: 0.000001, note: "mv24 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv25.nii.gz", filename: "mv25.nii.gz", bytes: 17424278, md5: "dd8d1cd11c5149530f543eb0a6de1b27", size_gb: 0.017424, note: "mv25 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv25_y.nii.gz", filename: "mv25_y.nii.gz", bytes: 244288, md5: "a45f2a0a18b9a0e3541ae4ce1d6aea03", size_gb: 0.000244, note: "mv25 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv25.json", filename: "mv25.json", bytes: 436, md5: "764c3eb317d16e2f6d5b7798c7018cf5", size_gb: 0.000001, note: "mv25 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv26.nii.gz", filename: "mv26.nii.gz", bytes: 16882348, md5: "e36c5ffad4d0be29dc63ee018e3f8a6d", size_gb: 0.016882, note: "mv26 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv26_y.nii.gz", filename: "mv26_y.nii.gz", bytes: 241596, md5: "59cd2670f0f588b5b068b0f43d7326a8", size_gb: 0.000242, note: "mv26 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv26.json", filename: "mv26.json", bytes: 438, md5: "8ab928dd0e77662e668157e4ae3d5dc0", size_gb: 0.000001, note: "mv26 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv27.nii.gz", filename: "mv27.nii.gz", bytes: 24539601, md5: "dfdd2f1cb440913682d9d97b078a42e8", size_gb: 0.024540, note: "mv27 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv27_y.nii.gz", filename: "mv27_y.nii.gz", bytes: 439630, md5: "f98ade03b75baccf07939c8d9973da82", size_gb: 0.000440, note: "mv27 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv27.json", filename: "mv27.json", bytes: 438, md5: "207a1c1caa53f1a0b57e240bea769d20", size_gb: 0.000001, note: "mv27 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv30.nii.gz", filename: "mv30.nii.gz", bytes: 8762274, md5: "cd833a390b7299630b9b8eb899794550", size_gb: 0.008762, note: "mv30 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv30_y.nii.gz", filename: "mv30_y.nii.gz", bytes: 177891, md5: "1e44a6493a7624fbaa6e922835ecca18", size_gb: 0.000178, note: "mv30 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv30.json", filename: "mv30.json", bytes: 438, md5: "8b002168e0c1fb697345ca143bf9b735", size_gb: 0.000001, note: "mv30 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv31.nii.gz", filename: "mv31.nii.gz", bytes: 6532778, md5: "32cfdd5eaa6411ad3b9ebcfda6d48bbd", size_gb: 0.006533, note: "mv31 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv31_y.nii.gz", filename: "mv31_y.nii.gz", bytes: 99151, md5: "3ecfc0bba6738227854bfa09c8d7ce80", size_gb: 0.000099, note: "mv31 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv31.json", filename: "mv31.json", bytes: 439, md5: "e07dc8526d34780130955551a2e7018b", size_gb: 0.000001, note: "mv31 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv33.nii.gz", filename: "mv33.nii.gz", bytes: 14118860, md5: "fbcbcbf2eefe91bae9fa085390427156", size_gb: 0.014119, note: "mv33 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv33_y.nii.gz", filename: "mv33_y.nii.gz", bytes: 248184, md5: "bead615a78c99812546d7a0553ea7d00", size_gb: 0.000248, note: "mv33 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv33.json", filename: "mv33.json", bytes: 438, md5: "cff71915296401e2b67dfbc384a6da8c", size_gb: 0.000001, note: "mv33 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv34.nii.gz", filename: "mv34.nii.gz", bytes: 32147175, md5: "365c2aca5b05097e9dea6b496b91f502", size_gb: 0.032147, note: "mv34 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv34_y.nii.gz", filename: "mv34_y.nii.gz", bytes: 606796, md5: "64b7b81294e316bf7793f9c612c725e8", size_gb: 0.000607, note: "mv34 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv34.json", filename: "mv34.json", bytes: 439, md5: "b6232009659c88550344f2e4dc12d157", size_gb: 0.000001, note: "mv34 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv37.nii.gz", filename: "mv37.nii.gz", bytes: 4826280, md5: "8c32ff40e72922911adc31c8763d1099", size_gb: 0.004826, note: "mv37 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv37_y.nii.gz", filename: "mv37_y.nii.gz", bytes: 169117, md5: "18ae163d278c459e1743216c7fe15f4f", size_gb: 0.000169, note: "mv37 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv37.json", filename: "mv37.json", bytes: 438, md5: "a5679367e5972823bd8f150df90ac427", size_gb: 0.000001, note: "mv37 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv39.nii.gz", filename: "mv39.nii.gz", bytes: 1636489, md5: "ccc08adc936bea171e6683aed1be1b1d", size_gb: 0.001636, note: "mv39 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv39_y.nii.gz", filename: "mv39_y.nii.gz", bytes: 51356, md5: "353239f32494e0960d9a900f23a70e36", size_gb: 0.000051, note: "mv39 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv39.json", filename: "mv39.json", bytes: 437, md5: "ff23b25dc685f7b93a0e2c3f477dec82", size_gb: 0.000001, note: "mv39 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv41.nii.gz", filename: "mv41.nii.gz", bytes: 21788654, md5: "97b9674096dec71545bc42ce8b02544f", size_gb: 0.021789, note: "mv41 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv41_y.nii.gz", filename: "mv41_y.nii.gz", bytes: 425755, md5: "8a851e4212cee56c469d3987971bf983", size_gb: 0.000426, note: "mv41 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv41.json", filename: "mv41.json", bytes: 438, md5: "da84fe301ed8d35d265c0fc62a8271d5", size_gb: 0.000001, note: "mv41 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv42.nii.gz", filename: "mv42.nii.gz", bytes: 11637108, md5: "23edbd407b49af2424d649da478babd9", size_gb: 0.011637, note: "mv42 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv42_y.nii.gz", filename: "mv42_y.nii.gz", bytes: 219289, md5: "7cb65aa075910ad1e1328720ec05c200", size_gb: 0.000219, note: "mv42 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv42.json", filename: "mv42.json", bytes: 438, md5: "817462f266fbdc8545feda291eca88b9", size_gb: 0.000001, note: "mv42 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv43.nii.gz", filename: "mv43.nii.gz", bytes: 14466157, md5: "4f3a25a64dfe8f74ed0db81d84ddacb6", size_gb: 0.014466, note: "mv43 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv43_y.nii.gz", filename: "mv43_y.nii.gz", bytes: 339858, md5: "3746a95668e135e3657e3603390f98bd", size_gb: 0.000340, note: "mv43 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv43.json", filename: "mv43.json", bytes: 438, md5: "14fa2daa07f3b5cebbb3aba2421712d6", size_gb: 0.000001, note: "mv43 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv45.nii.gz", filename: "mv45.nii.gz", bytes: 26553895, md5: "52aebc98d3f602ee032304362a72c218", size_gb: 0.026554, note: "mv45 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv45_y.nii.gz", filename: "mv45_y.nii.gz", bytes: 804366, md5: "9f9ceeb60a17bfd395cd75543213af15", size_gb: 0.000804, note: "mv45 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv45.json", filename: "mv45.json", bytes: 438, md5: "91572bad6a89fc4bb7d2cf997d7e3fd6", size_gb: 0.000001, note: "mv45 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv46.nii.gz", filename: "mv46.nii.gz", bytes: 12600589, md5: "bfa431a7e43002674235c4b9f8b256c3", size_gb: 0.012601, note: "mv46 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv46_y.nii.gz", filename: "mv46_y.nii.gz", bytes: 233181, md5: "0c233928cd6eaf59b4858acfce5013e2", size_gb: 0.000233, note: "mv46 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv46.json", filename: "mv46.json", bytes: 438, md5: "327e811ef4606716fc5feb66cb041cb6", size_gb: 0.000001, note: "mv46 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv47.nii.gz", filename: "mv47.nii.gz", bytes: 5892831, md5: "c9a9fc62deb91306c1c8a3ce1729d474", size_gb: 0.005893, note: "mv47 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv47_y.nii.gz", filename: "mv47_y.nii.gz", bytes: 178793, md5: "3b5ab1b3d0133c82bea1f8b26ade50f8", size_gb: 0.000179, note: "mv47 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv47.json", filename: "mv47.json", bytes: 438, md5: "7e722c59e97a5b7d67530fe8090ffbb7", size_gb: 0.000001, note: "mv47 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv49.nii.gz", filename: "mv49.nii.gz", bytes: 9435635, md5: "e05519204e5713991ff13fe2cc747298", size_gb: 0.009436, note: "mv49 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv49_y.nii.gz", filename: "mv49_y.nii.gz", bytes: 230375, md5: "a65db526bd8da3c6e2d2cf16af108723", size_gb: 0.000230, note: "mv49 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv49.json", filename: "mv49.json", bytes: 439, md5: "1e195abf74306440adc0d78e27c57800", size_gb: 0.000001, note: "mv49 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv50.nii.gz", filename: "mv50.nii.gz", bytes: 7914239, md5: "d6514409c835f597ee76499778940f96", size_gb: 0.007914, note: "mv50 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv50_y.nii.gz", filename: "mv50_y.nii.gz", bytes: 224573, md5: "6d273cc2270f7fe0de7daf0e5de0c66c", size_gb: 0.000225, note: "mv50 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv50.json", filename: "mv50.json", bytes: 439, md5: "e1aa3e0370ac0caff2eefc267266d5c5", size_gb: 0.000001, note: "mv50 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv51.nii.gz", filename: "mv51.nii.gz", bytes: 9924945, md5: "ac00b3833d15cd1c9e38fedd2151b8ff", size_gb: 0.009925, note: "mv51 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv51_y.nii.gz", filename: "mv51_y.nii.gz", bytes: 279577, md5: "2fa310b7f020627282119ae8c7c5ccd5", size_gb: 0.000280, note: "mv51 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv51.json", filename: "mv51.json", bytes: 439, md5: "52642ec05f079edcee29981b397e2272", size_gb: 0.000001, note: "mv51 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv52.nii.gz", filename: "mv52.nii.gz", bytes: 7286050, md5: "0c122881d810b7f529ee5c416dac29e2", size_gb: 0.007286, note: "mv52 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv52_y.nii.gz", filename: "mv52_y.nii.gz", bytes: 212328, md5: "c6d8548ae7af0ef40dd38cfe6c6ddae5", size_gb: 0.000212, note: "mv52 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv52.json", filename: "mv52.json", bytes: 439, md5: "e6b9527a1b89915c11f76bb2b58186f1", size_gb: 0.000001, note: "mv52 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv53.nii.gz", filename: "mv53.nii.gz", bytes: 13075238, md5: "71a284df382287c687c7d9ff84a20aca", size_gb: 0.013075, note: "mv53 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv53_y.nii.gz", filename: "mv53_y.nii.gz", bytes: 212128, md5: "a7d348524cd20f6aab8566b210c39059", size_gb: 0.000212, note: "mv53 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv53.json", filename: "mv53.json", bytes: 438, md5: "31f32695d1698579c2dce533d99ceb53", size_gb: 0.000001, note: "mv53 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv54.nii.gz", filename: "mv54.nii.gz", bytes: 9257988, md5: "5a4991f63106edec4ef3b05f15cb6182", size_gb: 0.009258, note: "mv54 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv54_y.nii.gz", filename: "mv54_y.nii.gz", bytes: 112325, md5: "dfe0a977d59cf7e300805923b99ab5b5", size_gb: 0.000112, note: "mv54 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv54.json", filename: "mv54.json", bytes: 438, md5: "b17402c2e49f1ab53077e35226ef3e4c", size_gb: 0.000001, note: "mv54 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv55.nii.gz", filename: "mv55.nii.gz", bytes: 6920457, md5: "386b59de4c89b67fc9e5712030effb29", size_gb: 0.006920, note: "mv55 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv55_y.nii.gz", filename: "mv55_y.nii.gz", bytes: 217939, md5: "8bc893c57ed40209e600e387b19a17e0", size_gb: 0.000218, note: "mv55 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv55.json", filename: "mv55.json", bytes: 438, md5: "a48c69b54bb7d8789a6cb3c405ea02d6", size_gb: 0.000001, note: "mv55 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv62.nii.gz", filename: "mv62.nii.gz", bytes: 17957669, md5: "9a6119a3f26f31d8bf8cb16a7b7819d8", size_gb: 0.017958, note: "mv62 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv62_y.nii.gz", filename: "mv62_y.nii.gz", bytes: 398300, md5: "f45ea368c3fb34d2e0a2f01b7c0c3fa0", size_gb: 0.000398, note: "mv62 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv62.json", filename: "mv62.json", bytes: 438, md5: "b6926584ffc43d6330c74b15d0a327d4", size_gb: 0.000001, note: "mv62 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv63.nii.gz", filename: "mv63.nii.gz", bytes: 18592486, md5: "41b3736017688effeccd11fd37d8625f", size_gb: 0.018592, note: "mv63 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv63_y.nii.gz", filename: "mv63_y.nii.gz", bytes: 322688, md5: "a0334b5bec519ae3b49eef305d5a69e9", size_gb: 0.000323, note: "mv63 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv63.json", filename: "mv63.json", bytes: 438, md5: "220144a495e843c191d0e12d39663397", size_gb: 0.000001, note: "mv63 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv64.nii.gz", filename: "mv64.nii.gz", bytes: 11596489, md5: "87b09863659aa50010d854701c79b4e9", size_gb: 0.011596, note: "mv64 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv64_y.nii.gz", filename: "mv64_y.nii.gz", bytes: 280633, md5: "e097890a4d5e46d2e6fad55015901f18", size_gb: 0.000281, note: "mv64 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv64.json", filename: "mv64.json", bytes: 438, md5: "cf728f7453dbf306428a80782e32d5a7", size_gb: 0.000001, note: "mv64 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv65.nii.gz", filename: "mv65.nii.gz", bytes: 10227452, md5: "67d10095acea850906395bea3a811da6", size_gb: 0.010227, note: "mv65 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv65_y.nii.gz", filename: "mv65_y.nii.gz", bytes: 200296, md5: "97870dbeb7644a8f93ff58c0e723715a", size_gb: 0.000200, note: "mv65 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv65.json", filename: "mv65.json", bytes: 438, md5: "9014b94c9ffdd2e4e534646913ac1e13", size_gb: 0.000001, note: "mv65 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv66.nii.gz", filename: "mv66.nii.gz", bytes: 943159, md5: "28cc9ba0c23233543e55b91bf69f29f0", size_gb: 0.000943, note: "mv66 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv66_y.nii.gz", filename: "mv66_y.nii.gz", bytes: 79826, md5: "1ae3f2c5d32d83dbcdf36d0ff6dff706", size_gb: 0.000080, note: "mv66 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv66.json", filename: "mv66.json", bytes: 438, md5: "67985f186c897d1b34da4234dca1225b", size_gb: 0.000001, note: "mv66 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv67.nii.gz", filename: "mv67.nii.gz", bytes: 1606067, md5: "55eea6d9f685a25c22ff10f250f85707", size_gb: 0.001606, note: "mv67 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv67_y.nii.gz", filename: "mv67_y.nii.gz", bytes: 70256, md5: "deb405cbaed67678ec25f036ceecc1ac", size_gb: 0.000070, note: "mv67 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv67.json", filename: "mv67.json", bytes: 437, md5: "9b35fcba7f3093288afd55d4639addbd", size_gb: 0.000001, note: "mv67 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv68.nii.gz", filename: "mv68.nii.gz", bytes: 31398146, md5: "35413e343d53e6868616246bbaa98cd5", size_gb: 0.031398, note: "mv68 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv68_y.nii.gz", filename: "mv68_y.nii.gz", bytes: 921331, md5: "1e261b6b66843b73049fbefe5c8c4efd", size_gb: 0.000921, note: "mv68 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv68.json", filename: "mv68.json", bytes: 439, md5: "2304b7e6853d5b35887068964fd13d98", size_gb: 0.000001, note: "mv68 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv69.nii.gz", filename: "mv69.nii.gz", bytes: 11635333, md5: "e2bc35e87d89aec345c523db36b23ec0", size_gb: 0.011635, note: "mv69 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv69_y.nii.gz", filename: "mv69_y.nii.gz", bytes: 218468, md5: "c232e52126829c4cb58fcaab0844b40c", size_gb: 0.000218, note: "mv69 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv69.json", filename: "mv69.json", bytes: 438, md5: "846778361a6c24b5f88a39d36f3b1360", size_gb: 0.000001, note: "mv69 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv70.nii.gz", filename: "mv70.nii.gz", bytes: 5259634, md5: "ce768c497c7c66ece4a2d340fe975ba7", size_gb: 0.005260, note: "mv70 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv70_y.nii.gz", filename: "mv70_y.nii.gz", bytes: 90387, md5: "90b855d79b7c97d9dcfc7f6f70ed1192", size_gb: 0.000090, note: "mv70 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv70.json", filename: "mv70.json", bytes: 438, md5: "3e54135c1788ce5de87652311311d7a6", size_gb: 0.000001, note: "mv70 metadata sidecar (read at the member review only)"}
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International): attribution,
+    non-commercial use only, adaptations shared under the same licence. Registered under the stricter of the two primary
+    statements (ruling R3 at its default): DataCite and the bucket's licence document state CC BY-NC-SA 4.0, the EBRAINS KG
+    page states CC BY 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "DataCite doi:10.25493/HPBE-YHK (read 2026-12-03) - rightsList [{'rights': 'Creative Commons Attribution Non
+    Commercial Share Alike 4.0 International', 'rightsIdentifier': 'cc-by-nc-sa-4.0'}], url
+    https://search.kg.ebrains.eu/instances/bf268b89-1420-476b-b428-b85a913eb523, dates Issued 2022-08-24, Available
+    2022-12-31. Bucket object 'Licence (CCBY-NC-SA).pdf' (143,466 bytes, md5 368857ff4d0e4b14c745d94db7f7d3ff = the
+    listing's hash; read 2026-12-03) - the CC BY-NC-SA 4.0 deed ('NonCommercial - You may not use the material for
+    commercial purposes. ShareAlike - If you remix, transform, or build upon the material, you must distribute your
+    contributions under the same license as the original'; 'Go to https://creativecommons.org/licenses/by-nc-sa/4.0/').
+    EBRAINS KG search document https://search.kg.ebrains.eu/api/groups/public/documents/bf268b89-1420-476b-b428-b85a913eb523
+    (read 2026-12-03) - license_info 'Creative Commons Attribution 4.0 International', accessibility 'free access',
+    custodian Poon, C., technique 'two-photon excitation fluorescence microscopy', preparation 'in vivo', species
+    Mus musculus; subject groups minivess_wildtype-mice (40, strains CD-1 and C57BL/6) and minivess_Alzheimer-mice (11; KG strain 'Alzheimer's disease model strain (CD-1 background)' / '(C57BL/6 background)'). Descriptor PMC10023658 (doi:10.1038/s41597-023-02048-8), Methods - 'All animal procedures were approved and
+    conducted in compliance with the Animal Care Committee guidelines at Sunnybrook Research Institute, Canada'; Data Records
+    - 'The data is stored in the EBRAINS repository in compressed NiFTi format'. No term restricts training use; the use is
+    non-commercial research."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Poon C, Teikari P, Rachmadi MF, Skibbe H, Hynynen K. A dataset of rodent cerebrovasculature from in vivo
+    multiphoton fluorescence microscopy imaging. Sci Data 10, 141 (2023), doi:10.1038/s41597-023-02048-8; data: Poon C,
+    Teikari P, Rachmadi MF, Skibbe H, Hynynen K. MiniVess (v1), EBRAINS (2022), doi:10.25493/HPBE-YHK (CC BY-NC-SA 4.0)"
+  generator: null                    # masks from thresholding, a 2D U-Net and manual proofreading (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 8): a person stamps the row with
+    tools/stamp_ledger_rows.py, together with minivess_vessels_rat (same bucket). Until then nothing is downloaded, placed or extracted
+    and build_shards refuses the entry; after the stamp an agent fetches the refs from the public bucket (no login, no manual
+    step). (1) Licence: ruling R3 applied at its DEFAULT, pending the user's confirmation at stamp time: registered under CC
+    BY-NC-SA 4.0 (DataCite and the bucket's licence PDF), the stricter of the two primary statements (the KG page says CC BY
+    4.0); tier B, ShareAlike as the other CC BY-NC-SA rows. (2) Split, a change from the round-5 doc (which counted all 70
+    recordings): the KG subject metadata marks every recording 'used as training data', 'validation data' or 'test data'
+    for the related machine learning model (55 / 7 / 7: the descriptor's 80/10/10 split of its annotation U-Net), so only
+    the training recordings are refs (organizer clarification 2026-10-19; organizers' reply 2026-12-03: train only on
+    released training sets). Validation mv06, mv28, mv35, mv38, mv44, mv48, mv58 and test mv04, mv14, mv15, mv18, mv29, mv32, mv36 are never
+    fetched. mv10 is named by no subject (minivess_mouse10's remark names mv01, which minivess_mouse01 names too; with mv10
+    as a training recording the counts would be the descriptor's 56/7/7), so mv10 is not fetched unless the user rules
+    otherwise. (3) Masks are semi-automatic: thresholding, a 2D U-Net and five rounds of manual proofreading by one
+    annotator, confirmed by two others (descriptor, Technical Validation); disclosed. Seven mice have recordings on both sides of the authors' split: minivess_mouse15 (mv16, mv17; test mv18), minivess_mouse23 (mv27; validation mv28), minivess_mouse29 (mv34; validation mv35), minivess_mouse30 (mv37; test mv36), minivess_mouse31 (mv39; validation mv38), minivess_mouse35 (mv45; validation mv44) and minivess_mouse37 (mv47; validation mv48); each recording is a different field of view (descriptor, Data Records), and the validation and test recordings are never fetched; disclosed. The KG files 11 mice under the pathology 'Alzheimer's disease model' (subject group minivess_Alzheimer-mice), while the descriptor calls them non-transgenic TgCRND8 animals, which do not show the pathology; no label uses the genotype, and the question context names no disease. (4) Not a source of the
+    GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no two-photon set), not in the GMAI-VL-5.5M
+    audit and not named in the MMBU paper; MMBU's multiphoton bucket (about 120 images, filed under Neurology) names no
+    source. NC licence, so nc_hidden_only."
+  permission: null
+split:
+  official:
+    train: "the recordings that the EBRAINS KG subject metadata marks '(used as training data for the related machine
+      learning model)': 55 of 70 (49 mouse recordings in this entry, adapter_args.volumes)"
+    val: "7 recordings marked validation data (mv06, mv28, mv35, mv38, mv44, mv48, mv58): not refs,
+      never fetched"
+    test: "7 recordings marked test data (mv04, mv14, mv15, mv18, mv29, mv32, mv36): not refs, never fetched; a
+      file of any of them, or of the unassigned mv10, below <raw> stops the adapter"
+  use: [train]
+  group_key: subject
+  notes: "The KG remark of each subject names its recordings and their use, e.g. minivess_mouse15: 'recording file name(s):
+    mv16, mv17 (used as training data ...) & mv18 (used as test data ...)'; minivess_mouse37's remark lists mv47 and mv48
+    once without a use and then 'mv47 (training data) & mv48 (validation data)', read as such. The holdout group (MSV-ID) is
+    the KG subject, so every recording of one animal sits on the same side (49 recordings of 44 mice in this
+    entry); mv01, named by minivess_mouse01 and minivess_mouse10, is grouped under minivess_mouse01 (minivess_mouse10 has no
+    other recording here). The authors' split is by recording, not by animal; no recording of the validation or test split is
+    ever read."
+tasks:
+  - type: grounded_mask
+    label_source: "seg/mvNN_y.nii.gz, the segmented equivalent of raw/mvNN.nii.gz ('Each raw image stack has an annotated
+      equivalent, designated by a ‘y’ in the file name', descriptor Data Records): foreground = blood vessel, read per
+      optical section; one class. The vessel network is one branching structure per section, so no box task is registered"
+labels:
+  - native: "blood vessel"
+    target: blood vessels
+    renderings: [blood vessels, cerebral blood vessels, vasculature]
+    synonyms: [vessels, cerebrovasculature, cortical vessels, microvessels]
+    field: "non-zero voxels of mvNN_y.nii.gz (binarized by the adapter; mask_values {1: 'blood vessel'})"
+    provenance: "PMC10023658 (doi:10.1038/s41597-023-02048-8) Background ('By creating a segmentation, or a mask, that
+      separates vascular from non-vascular pixels'), Methods, Ground-truth annotation, Data Records; EBRAINS KG keywords
+      'blood vessel segmentation', 'vasculature'"
+question:
+  options_name: "anatomical structure"
+  context: "A single optical section from an in vivo two-photon fluorescence microscopy z-stack of the cerebral cortex of an
+    anaesthetized mouse, imaged through a cranial window after intravenous injection of a red fluorescent dextran (Texas
+    Red, 70 kDa)"
+metadata:
+  medical_domain: [neurology]
+  modality: fluorescence microscopy
+  submodality: multiphoton
+  specimen: mus musculus
+  body_part: brain
+  stain: "Texas Red dextran (70 kDa)"
+  per_class_overrides: {}
+  provenance: "PMC10023658 (doi:10.1038/s41597-023-02048-8) Methods, Animal preparation ('2PFM images of the cortical
+    vasculature in adult male and female mice from the C57BL/6 and CD1 strains (20–30 g), and EGFP Wistar rats'; 'To
+    visualize vasculature, Texas Red 70 kDa dextran ... was injected through a tail vein catheter'); Imaging ('FV1000MPE
+    multiphoton laser scanning microscope'; '512 × 512 images with a lateral resolution of 0.621–0.994 μm/pixel'); EBRAINS
+    KG (technique 'two-photon excitation fluorescence microscopy', studied brain region 'brain', species). Submodality
+    'multiphoton' (fluorescence microscopy, synonym 'two-photon microscopy'), domain 'neurology' (MMBU Fig. 9 files
+    multiphoton microscopy under Neurology) and body part 'brain' from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696); specimen 'mus musculus' (KG species)"
+adapter: custom                      # data_engine/adapters/custom/minivess.py (module name = download_group), shared with minivess_vessels_rat
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/minivess.py, tests/test_minivess_adapter.py on synthetic volumes);
+    NOT run on the release: the ledger row is pending and nothing is downloaded. Volume list and section counts from the KG
+    metadata and the NIfTI headers (raw uint16 and mask uint8, 512 x 512 x slices, equal shapes and voxel sizes per pair)"
+  # volumes: this entry's training recordings -> KG subject (holdout group), sections (NIfTI dim 3) and voxel size in um
+  # (pixdim; mv02's 4.971 um is the header's value). Any shape other than 512 x 512 x slices raises.
+  volumes:
+    mv01: {subject: minivess_mouse01, slices: 22, pixdim_um: [0.994, 0.994, 1]}
+    mv02: {subject: minivess_mouse02, slices: 61, pixdim_um: [4.971, 4.971, 5]}
+    mv03: {subject: minivess_mouse03, slices: 64, pixdim_um: [0.994, 0.994, 5]}
+    mv05: {subject: minivess_mouse05, slices: 71, pixdim_um: [0.994, 0.994, 5]}
+    mv07: {subject: minivess_mouse07, slices: 71, pixdim_um: [0.994, 0.994, 5]}
+    mv08: {subject: minivess_mouse08, slices: 51, pixdim_um: [0.994, 0.994, 5]}
+    mv09: {subject: minivess_mouse09, slices: 75, pixdim_um: [0.994, 0.994, 5]}
+    mv11: {subject: minivess_mouse11, slices: 67, pixdim_um: [0.621, 0.621, 5]}
+    mv12: {subject: minivess_mouse12, slices: 23, pixdim_um: [0.621, 0.621, 10]}
+    mv13: {subject: minivess_mouse12, slices: 37, pixdim_um: [0.621, 0.621, 5]}
+    mv16: {subject: minivess_mouse15, slices: 39, pixdim_um: [0.621, 0.621, 5]}
+    mv17: {subject: minivess_mouse15, slices: 35, pixdim_um: [0.621, 0.621, 5]}
+    mv19: {subject: minivess_mouse16, slices: 33, pixdim_um: [0.621, 0.621, 5]}
+    mv20: {subject: minivess_mouse17, slices: 31, pixdim_um: [0.621, 0.621, 5]}
+    mv21: {subject: minivess_mouse18, slices: 31, pixdim_um: [0.621, 0.621, 2]}
+    mv22: {subject: minivess_mouse19, slices: 61, pixdim_um: [0.621, 0.621, 5]}
+    mv23: {subject: minivess_mouse19, slices: 61, pixdim_um: [0.621, 0.621, 5]}
+    mv24: {subject: minivess_mouse20, slices: 101, pixdim_um: [0.994, 0.994, 5]}
+    mv25: {subject: minivess_mouse21, slices: 53, pixdim_um: [0.31, 0.31, 5]}
+    mv26: {subject: minivess_mouse22, slices: 52, pixdim_um: [0.621, 0.621, 5]}
+    mv27: {subject: minivess_mouse23, slices: 81, pixdim_um: [0.621, 0.621, 5]}
+    mv30: {subject: minivess_mouse25, slices: 27, pixdim_um: [0.621, 0.621, 5]}
+    mv31: {subject: minivess_mouse26, slices: 21, pixdim_um: [0.621, 0.621, 10]}
+    mv33: {subject: minivess_mouse28, slices: 43, pixdim_um: [0.994, 0.994, 5]}
+    mv34: {subject: minivess_mouse29, slices: 110, pixdim_um: [0.994, 0.994, 5]}
+    mv37: {subject: minivess_mouse30, slices: 15, pixdim_um: [0.994, 0.994, 5]}
+    mv39: {subject: minivess_mouse31, slices: 5, pixdim_um: [0.994, 0.994, 5]}
+    mv41: {subject: minivess_mouse32, slices: 80, pixdim_um: [0.621, 0.621, 5]}
+    mv42: {subject: minivess_mouse33, slices: 31, pixdim_um: [0.994, 0.994, 2]}
+    mv43: {subject: minivess_mouse34, slices: 47, pixdim_um: [0.994, 0.994, 5]}
+    mv45: {subject: minivess_mouse35, slices: 78, pixdim_um: [0.994, 0.994, 5]}
+    mv46: {subject: minivess_mouse36, slices: 41, pixdim_um: [0.621, 0.621, 5]}
+    mv47: {subject: minivess_mouse37, slices: 17, pixdim_um: [0.994, 0.994, 2]}
+    mv49: {subject: minivess_mouse38, slices: 27, pixdim_um: [0.994, 0.994, 10]}
+    mv50: {subject: minivess_mouse39, slices: 24, pixdim_um: [0.621, 0.621, 10]}
+    mv51: {subject: minivess_mouse40, slices: 28, pixdim_um: [0.621, 0.621, 10]}
+    mv52: {subject: minivess_mouse40, slices: 23, pixdim_um: [0.621, 0.621, 10]}
+    mv53: {subject: minivess_mouse41, slices: 40, pixdim_um: [0.621, 0.621, 5]}
+    mv54: {subject: minivess_mouse42, slices: 30, pixdim_um: [0.621, 0.621, 5]}
+    mv55: {subject: minivess_mouse43, slices: 18, pixdim_um: [0.994, 0.994, 5]}
+    mv62: {subject: minivess_mouse44, slices: 58, pixdim_um: [0.994, 0.994, 5]}
+    mv63: {subject: minivess_mouse45, slices: 54, pixdim_um: [0.994, 0.994, 5]}
+    mv64: {subject: minivess_mouse46, slices: 30, pixdim_um: [0.994, 0.994, 5]}
+    mv65: {subject: minivess_mouse47, slices: 31, pixdim_um: [0.994, 0.994, 5]}
+    mv66: {subject: minivess_mouse48, slices: 10, pixdim_um: [0.994, 0.994, 5]}
+    mv67: {subject: minivess_mouse48, slices: 9, pixdim_um: [0.994, 0.994, 5]}
+    mv68: {subject: minivess_mouse49, slices: 106, pixdim_um: [0.994, 0.994, 2]}
+    mv69: {subject: minivess_mouse50, slices: 37, pixdim_um: [0.994, 0.994, 5]}
+    mv70: {subject: minivess_mouse51, slices: 15, pixdim_um: [0.994, 0.994, 5]}
+  excluded_volumes:                  # never fetched (KG validation / test data; mv10 unassigned): any file of these below <raw> raises
+    validation: [mv06, mv28, mv35, mv38, mv44, mv48, mv58]
+    test: [mv04, mv14, mv15, mv18, mv29, mv32, mv36]
+    unassigned: [mv10]
+  expected_xy: [512, 512]
+  max_slices: 12                     # sections per volume, evenly spaced among the qualifying ones (2,175 sections in the 49 volumes)
+  min_vessel_px: 500                 # vessel pixels for a section to qualify (0.19 % of 512 x 512); tune at the member review, numbers only (tier B)
+  window_percentiles: [0.5, 99.5]    # per-volume intensity window to 8 bits (12-bit data stored as uint16)
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by KG subject
+size_gb: 0.705
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download minivess_vessels_mouse minivess_vessels_rat`
+  (http refs on the EBRAINS data proxy, which answers each with a redirect to the bucket's storage at rgw.cscs.ch; md5 of
+  every file checked; nothing to extract: the files stay in raw/minivess/_downloads/); (2) member review: the sidecars'
+  fields against the NIfTI headers (voxel size, sections), the mask values (0 and one foreground value), and the
+  per-section vessel-pixel distribution behind adapter_args.min_vessel_px (numbers only: tier B, no image is viewed); (3)
+  `uv run python -m data_engine.adapters.check minivess_vessels_mouse` without a sheet (tier B: numeric checks only,
+  docs/compliance.md section 6); (4) `uv run python -m data_engine.compact minivess_vessels_mouse` and `compact --verify
+  minivess_vessels_mouse`. Content: 49 recordings of 44 mice, 2,175 sections in all, at most
+  588 records (12 per volume). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

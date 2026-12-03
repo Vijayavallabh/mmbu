@@ -1,0 +1,162 @@
+# BBBC005 (Broad Bioimage Benchmark Collection, accession BBBC005, version 1, 'Synthetic cells'): 19,200 simulated
+# fluorescence microscopy images (696 x 520, 8-bit TIF) of cell populations made with the SIMCEP simulator (Lehmussola et
+# al., IEEE TMI 2007; P. IEEE 2008), 9,600 fields each as a cell-body stain and a nuclei stain image, at 24 cell counts
+# (1-100) x 16 levels of simulated focus blur x 25 samples, with foreground masks for the 1,200 in-focus (F1) images.
+# Label space: the focus of an image, in focus (F1, no blur) or out of focus (F4-F48, simulated Gaussian focus blur).
+# The three BBBC005 entries (bbbc005_stain, bbbc005_focus, bbbc005_cells) share download_group bbbc005 (size counted once).
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 9, ruling R6 at its default;
+# worktree r5-micro3) from primary sources only: the BBBC005 page (read 2026-12-03), HTTP HEAD of both zips and their
+# central directories (HTTP range requests, 2026-12-03: 2,146,205 + 282,294 bytes fetched; no image or mask was read).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: bbbc005_focus
+name: "BBBC005 synthetic cells - focus of synthetic fluorescence microscopy images: in focus or out of focus (simulated focus blur)"
+version: "BBBC005v1 (BBBC005 page: 'Accession number BBBC005 · Version 1'): BBBC005_v1_images.zip 1,882,973,059 bytes
+  (Last-Modified 2012-05-21 18:17:01 GMT, ETag 703be383-4c08fe8941539) and BBBC005_v1_ground_truth.zip 12,158,428 bytes
+  (Last-Modified 2012-05-21 22:14:00 GMT, ETag b985dc-4c0933819f85a), HTTP HEAD 2026-12-03. The Broad publishes no checksum
+  (its ETags are Apache inode-size-mtime tags, not digests): the release is pinned by these sizes and dates and by the
+  central-directory digests of adapter_args.members_digest, which the adapter checks on the extracted files"
+mmbu_source_risk: possible_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC005
+  paper: https://doi.org/10.1109/TMI.2007.896925
+  download_group: bbbc005
+  download:
+    - method: http
+      ref: https://data.broadinstitute.org/bbbc/BBBC005/BBBC005_v1_images.zip
+      filename: BBBC005_v1_images.zip
+      bytes: 1882973059
+      size_gb: 1.883
+      note: "The page's image download (open, no login; the server answers HEAD and byte ranges). Central directory (read
+        2026-12-03 by range requests, 2,146,205 bytes fetched, no member data): 19,202 entries = the folder
+        BBBC005_v1_images/, its .htaccess (17 bytes) and 19,200 TIFs (3,463,494,222 bytes uncompressed), named
+        SIMCEPImages_<row><col>_C<cells>_F<blur>_s<sample>_w<stain>.TIF over the full grid: rows A-P = blur F1, 4, 7, 10, 14,
+        17, 20, 23, 26, 29, 32, 35, 39, 42, 45, 48; columns 01-24 = cells C1, 5, 10, 14, 18, 23, 27, 31, 35, 40, 44, 48, 53,
+        57, 61, 66, 70, 74, 78, 83, 87, 91, 96, 100; samples s01-s25; stains w1, w2 (50 images per count and blur level). No
+        two TIFs share size and CRC-32. No split, test or validation folder. md5: none published (see version)."
+    - method: http
+      ref: https://data.broadinstitute.org/bbbc/BBBC005/BBBC005_v1_ground_truth.zip
+      filename: BBBC005_v1_ground_truth.zip
+      bytes: 12158428
+      size_gb: 0.012
+      note: "The page's ground-truth download. Central directory (read 2026-12-03, 282,294 bytes fetched, no member data):
+        2,404 entries = two folders, BBBC005_v1_ground_truth/ and synthetic_2_ground_truth/, each with a .htaccess and the
+        same 1,200 TIF masks (equal names, sizes and CRC-32 in both folders), named exactly as the 1,200 F1 images (24 counts
+        x 25 samples x 2 stains). fetch_config bbbc005.extract never writes the synthetic_2_ground_truth/ copy or the
+        .htaccess files."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero v1.0 Universal, public domain dedication): 'To the extent possible under law, Anne
+    Carpenter has waived all copyright and related or neighboring rights to blurred synthetic images and ground truth'"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://bbbc.broadinstitute.org/BBBC005 (read 2026-12-03) - Copyright: 'To the extent possible under law, Anne
+    Carpenter has waived all copyright and related or neighboring rights to blurred synthetic images and ground truth. This
+    work is published from: United States.', linked to http://creativecommons.org/publicdomain/zero/1.0/; Images: 'Simulated
+    HCS images were generated with the SIMCEP simulating platform for fluorescent cell population images (Lehmussola et al.,
+    IEEE T. Med. Imaging, 2007 and Lehmussola et al., P. IEEE, 2008)'; Recommended citation: 'We used the image set BBBC005v1
+    from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods, 2012].' The page states no other licence. The
+    CC BY-NC-SA 3.0 sentence of the BBBC004 page ('The Synthetic 1 images ... by Pekka Ruusuvuori') names other images and
+    is not on this page (ruling R10 concerns BBBC003 only). Simulated images: no human or animal subject."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "We used the image set BBBC005v1 from the Broad Bioimage Benchmark Collection [Ljosa V, Sokolnicki KL,
+    Carpenter AE. Annotated high-throughput microscopy image sets for validation. Nature Methods 9:637 (2012),
+    doi:10.1038/nmeth.2083]; simulated with SIMCEP (Lehmussola A, Ruusuvuori P, Selinummi J, Huttunen H, Yli-Harja O. IEEE
+    Trans Med Imaging 26(7):1010-1016 (2007), doi:10.1109/TMI.2007.896925; Lehmussola A, Ruusuvuori P, Selinummi J, Rajala
+    T, Yli-Harja O. Proc IEEE 96(8):1348-1360 (2008), doi:10.1109/JPROC.2008.925490) (CC0 1.0)"
+  generator: null                    # synthetic images with labels from the simulation parameters; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 9): a person stamps the row with
+    tools/stamp_ledger_rows.py, together with bbbc005_stain, bbbc005_cells (the same two files). Until then nothing is downloaded, placed or
+    extracted and build_shards refuses the entry; after the stamp an agent fetches both zips from data.broadinstitute.org (no
+    manual step). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, pending the user's confirmation at stamp
+    time: BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
+    (3) Synthetic images: the labels are the simulation's own parameters in the file names (stain, blur, cell count) and the
+    simulated foreground, not human annotation; disclosed as synthetic. (4) The Broad publishes no checksum, so the files are
+    pinned by bytes, Last-Modified and the central-directory digests that the adapter checks (adapter_args.members_digest).
+    (5) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no BBBC set), not
+    in the GMAI-VL-5.5M audit and not named in the MMBU paper; public since 2012; possible_source by the usual rule (MMBU's
+    synthetic-fluorescent bucket, about 540 images, names no source; docs/mmbu_source_coverage.csv lists BBBC005 as a
+    candidate). (6) The lightest blur levels (F4: a Gaussian of diameter 4, sigma 1 pixel) are subtle; the label is the page's own definition (F1 in focus, any applied blur out of focus), recorded as such."
+  permission: null
+split:
+  official:
+    train: "none: the release defines no split (BBBC005 page); the published results of Bray et al. 2011 count the nuclei
+      of all 9,600 fields"
+  use: [train]
+  group_key: simulated field
+  notes: "Group (holdout and dedup): the simulated field C<cells>_s<sample>, which holds both stains and all 16 blur levels
+    of sample s at count C: if the blurred images are filtered copies of one simulated population per count and sample (the
+    page: blur 'simulated by applying Gaussian filters to the images'), no blurred copy of a held-out field trains; if they
+    are independent simulations, the group is only coarser than needed. 600 groups, the same in all three BBBC005 entries
+    (shared download group)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the blur field of the file name: F1 = in focus ('The images with F1 in the filename are classified as
+      fully in-focus for ground truth'), F4-F48 = out of focus (Gaussian focus blur of increasing diameter); all 19,200
+      images, one label per image"
+labels:
+  - native: "in focus"
+    target: in focus
+    renderings: [in focus, in-focus, sharp]
+    synonyms: [focused, well focused]
+    field: "file name field F1"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('The images with F1 in the filename are classified as fully in-focus
+      for ground truth'; example images 'In focus')"
+  - native: "out of focus"
+    target: out of focus
+    renderings: [out of focus, out-of-focus, blurred]
+    synonyms: [defocused, blurry]
+    field: "file name fields F4 to F48"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('This image set provides examples of in- and out-of-focus synthetic
+      images'; 'Focus blur was simulated by applying Gaussian filters to the images'; 'The amount of focus blur applied
+      (1-48)'; example images 'Out of focus')"
+question:
+  options_name: "focus quality"
+  context: "A computer-simulated fluorescence microscopy image of a population of cultured cells, made with a simulator of
+    high-content screening images, 696 x 520 pixels, one channel (a stain of the cell bodies or of the nuclei)"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: synthetic fluorescent
+  specimen: none
+  body_part: cells
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://bbbc.broadinstitute.org/BBBC005 (read 2026-12-03): 'Simulated HCS images were generated with the
+    SIMCEP simulating platform for fluorescent cell population images'; 'Each image is 696 x 520 pixels in 8-bit TIF format,
+    with the nuclei and cell areas were matched to the average nuclei and cell areas from the BBBC006 (Human U2OS cells (out of
+    focus)) image set'; 'stain 1 = cell body stain, 2 = nuclei stain'. Submodality 'synthetic fluorescent' (fluorescence
+    microscopy) and domain 'biology' from data_engine/registry/taxonomy.yaml (arXiv 2606.06696; Fig. 9 files synthetic
+    fluorescent microscopy under Biology); specimen 'none' (simulated, no organism: taxonomy example 'none', as
+    cbs_colocalization); body part 'cells' (simulated cell populations; taxonomy example 'cells'); stain null (no physical
+    stain: simulated fluorescence)"
+adapter: custom                      # data_engine/adapters/custom/bbbc005.py (module name = download_group), shared by the three BBBC005 entries
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bbbc005.py, tests/test_bbbc005_adapter.py on a synthetic
+    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and digests from the
+    central directories of both zips (2026-12-03)"
+  mode: focus
+  images_dir: BBBC005_v1_images
+  ground_truth_dir: BBBC005_v1_ground_truth
+  rows_to_blur: {"A": 1, "B": 4, "C": 7, "D": 10, "E": 14, "F": 17, "G": 20, "H": 23, "I": 26, "J": 29, "K": 32, "L": 35, "M": 39, "N": 42, "O": 45, "P": 48}   # plate row -> F (page: 'row represents a given amount of blur'); central directory 2026-12-03
+  cols_to_count: {"1": 1, "2": 5, "3": 10, "4": 14, "5": 18, "6": 23, "7": 27, "8": 31, "9": 35, "10": 40, "11": 44, "12": 48, "13": 53, "14": 57, "15": 61, "16": 66, "17": 70, "18": 74, "19": 78, "20": 83, "21": 87, "22": 91, "23": 96, "24": 100}   # plate column -> C ('the columns are a given cell count')
+  samples: 25
+  expected_size: [696, 520]          # page: 'Each image is 696 x 520 pixels in 8-bit TIF format'
+  # members_digest: sha256 of the sorted '<member>\t<bytes>\t<crc32>' lines of the central directories (2026-12-03):
+  # images_all = the 19,200 TIFs, images_f1 = the 1,200 F1 TIFs, ground_truth = the 1,200 masks of BBBC005_v1_ground_truth/.
+  # The adapter recomputes it from the extracted files it reads (CRC-32 and size of each) and stops on any difference.
+  members_digest:
+    images_all: 2c17fdf376ccc38c5ccc657f7fef0720c68e23d459f711fa3cce65717534c78f
+    images_f1: 45e0ab8b82f63fafdc5429ffc4520997cfaa6e85c3fb52b506e06338cfa51184
+    ground_truth: 4200b15cb3292f9eaa3a8135ae1077bbc0fc27683763e6f19572e5aac8961f8a
+size_gb: 1.895
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download bbbc005_focus` (http refs; the server publishes no md5, so the download log's sha256 of each zip
+  is the first record of the bytes; both zips extracted with fetch_config bbbc005.extract, then deleted); (2) member review:
+  the extracted names against the central directories recorded in source.download.note (the adapter checks the grid, the
+  ground-truth names and the members_digest of every file it reads); (3) `uv run python -m data_engine.adapters.check
+  bbbc005_focus --sheet` and a look at the sheet (tier A, rendered into scratch/qa_tier_a/bbbc005_focus/); (4) `uv run
+  python -m data_engine.compact bbbc005_focus` and `compact --verify bbbc005_focus`. Records: all 19,200 images, in focus 1,200 (F1) and out of focus 18,000 (F4-F48). MMBU-source evidence:
+  public since 2012 (before the MMBU cutoff, 2026-06-04), a candidate for MMBU's synthetic-fluorescent bucket
+  (docs/mmbu_source_coverage.csv), not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets
+  before use (docs/compliance.md section 4)."

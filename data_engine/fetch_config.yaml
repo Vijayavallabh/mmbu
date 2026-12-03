@@ -3470,3 +3470,36 @@ mouse_embryo_hfu:
     range_workers: 1
     exclude: ["*nii_test*", "*/Classification_dataset", "*/Classification_dataset/*", "__MACOSX", "*/._*", "._*",
               "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+# ---- Round 5, items 5, 8 and 9 (registered 2026-12-03, worktree r5-micro3; every ledger row pending, nothing downloaded) -
+caco2_vs:
+  extract:
+    # Caco-2 VirtualStaining (registry caco2_vs_treatment, caco2_vs_staining): figshare 21971558 '2022-09-06 Dataset
+    # Update.zip' (505,793,307 bytes, md5 4231cc57...). Central directory read 2026-12-03 (range requests, no member data):
+    # 764 entries, the eight series folders Set_<n>_<Cam|Ctrl>_<AO_PI|Dio_PI|DIO_PI>_<date>/ and their 756 JPEGs
+    # <k>.<0|1|2>.jpg (all stored); no split, so no member is test material and the whole zip is extracted into
+    # <raw>/caco2_vs/. Only OS metadata is never written (the archive holds none). The globs were checked against the real
+    # member names (tests/test_caco2_vs_adapter.py).
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+minivess:
+  extract:
+    # MiniVess (registry minivess_vessels_mouse, minivess_vessels_rat): plain files from the EBRAINS bucket
+    # d-bf268b89-1420-476b-b428-b85a913eb523 (data-proxy refs, answered by a redirect to rgw.cscs.ch), each pinned by the
+    # listing's md5; no archive, so nothing is extracted. The refs are only the 55 recordings that the KG subject metadata
+    # marks as training data. These globs name the recordings that are never fetched (validation mv06, 28, 35, 38, 44, 48,
+    # 58; test mv04, 14, 15, 18, 29, 32, 36; unassigned mv10): a file of theirs placed in _downloads/ stops the group unread
+    # (--local), and the adapter refuses them too (adapter_args.excluded_volumes).
+    exclude: ["mv04[._]*", "mv06[._]*", "mv10[._]*", "mv14[._]*", "mv15[._]*", "mv18[._]*", "mv28[._]*", "mv29[._]*",
+              "mv32[._]*", "mv35[._]*", "mv36[._]*", "mv38[._]*", "mv44[._]*", "mv48[._]*", "mv58[._]*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+bbbc005:
+  extract:
+    # BBBC005 (registry bbbc005_stain, bbbc005_focus, bbbc005_cells): BBBC005_v1_images.zip (1,882,973,059 bytes) and
+    # BBBC005_v1_ground_truth.zip (12,158,428 bytes) from data.broadinstitute.org, which publishes no checksum (the adapter
+    # checks adapter_args.members_digest on the extracted files). Central directories read 2026-12-03 (range requests, no
+    # member data): BBBC005_v1_images/ holds the 19,200 TIFs and a .htaccess; the ground-truth zip holds
+    # BBBC005_v1_ground_truth/ and synthetic_2_ground_truth/, the same 1,200 masks twice (equal names, sizes and CRC-32),
+    # each folder with a .htaccess. No split, so no member is test material. Never written: the duplicate folder, the
+    # server's .htaccess files and OS metadata. The globs were checked against the real member names
+    # (tests/test_bbbc005_adapter.py).
+    exclude: ["synthetic_2_ground_truth", "*/.htaccess", ".htaccess", "__MACOSX", "*/.DS_Store", ".DS_Store",
+              "*/Thumbs.db", "Thumbs.db"]
