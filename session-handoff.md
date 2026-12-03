@@ -7,7 +7,38 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## GATE before any v9.1 shard or SFT build (2026-12-01 21:00)
+## State on 2026-12-03 05:45 (read this first; older sections below)
+
+- registry-v1 at 8df0fa3 (pushed). Training data v9.1 merged (8ee7eba; init 3,790 passed): V9_READY = V9_TRAIN_GO =
+  836,312 rows from 406 datasets (v9 extension 3). The gate below is resolved: the user's split rulings are applied
+  (compliance.md section 4 paragraph, approved verbatim), the GMAI reference sets were rebuilt, and coverage for
+  corn_pro_test, sars_cov2_ct_test and the rebuilt GMAI sets ran on every shard.
+- Both tracks must be retrained on v9.1: the v9pre checkpoints (kd_t3_08b_v9pre, its replicate, sft_t2_9b_v9pre, the
+  rc1/rc1b packages) trained on 554 rows of excluded BraTS 2021 validation-cohort cases. sft/v9pre is also broken now
+  (1,030 otitismediakpj rows without images): do not train on it.
+- Running workflows (merge each by its VERIFIED commit through an integration worktree + ./init.sh; ledger conflicts
+  with scratch/coordinator/ledger_merge3.py):
+  - mmbu-1203b-train-msv-octa-glaucoma (wf_31425329-5d5, 05:39; relaunch after the previous account's weekly limit):
+    train = frozen copy sft/v91, then sft_t2_9b_v91 and sft_t3_08b_v91 in parallel, then kd_t3_08b_v91 with the new 9B
+    teacher, GPUs 0,1,2,7, driver writes ckpt/v91_chain.DONE or .FAILED; msvfix = the 14 GMAI-matching items of
+    msv/v1cu/metadata_items.jsonl filtered, scorers read filtered files only; octa = OCTA-500 registration from the
+    user's HF upload (rev 39cae9b4), pending stamp; glaucoma = download and build of chaksu_glaucoma, hygd_gon,
+    keh_glaucoma, papila_diagnosis (stamped 2026-12-03). Worktrees v91-train, msvfix, octa, glaucoma-build.
+  - mmbu-round5-r4 (wf_d74b6bff-c18): round-5 doc and model-card test fixes (worktree round5-sweep).
+- Next: (1) merge verified branches; (2) OCTA-500 stamp by the user, then placement from the pinned HF revision and
+  build; (3) extension 4 per v9/EXTENSION_PROCEDURE.txt: glaucoma x4 (+ OCTA-500 if built), fives_diagnosis and
+  palm_pathologic_myopia at scale 0.5 (v8 shortcut rule), while training reads only the frozen sft/v91 copy; (4) final
+  chain on the extension-4 data; eval (dev via the sanctioned harness path, MSV filtered files only); rule T3-data bars
+  KD dev > 0.3066 and MSV >= 0.6819, SFT dev > 0.3057 and MSV >= 0.6709 (the v9pre models are out: if v9.1 misses a bar,
+  decide with the user); (5) packaging with cards generated per shard build; Step-1 form Dec 10; freeze ~Dec 15.
+- User actions open: make HF repo jvv7/mmbu-user private (still public 2026-12-03 02:00, now with OCTA-500) and rotate
+  the server token; send the organizer e-mail (split questions, FP32, eval image, Track 2; draft
+  scratch/agents/split_ruling/organizer_question.md) and log it in docs/office_hours_log.md; Step-1 form fields and team
+  name; GPUs 3-6 for Dec 3-8; reminders for 5K+ CT and SUN if no reply; OCTA-500 stamp once registered; optional: ISIC
+  2016 test-overlap check for isic2017_task1_3, OCELOT 'same license' confirmation before any public release, WORD GPL
+  reading (default no change).
+
+## (Resolved 2026-12-02) GATE before any v9.1 shard or SFT build (2026-12-01 21:00)
 
 - OFFICIAL-SPLIT QUESTION OPEN: some datasets with a published official split also train images the split does not cover
   (FracAtlas about 3,300 non-fractured images, about 85% of its training records; GastroVision 70; the audit workflow
