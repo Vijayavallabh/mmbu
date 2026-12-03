@@ -9,8 +9,8 @@
 # Duplicate-file fix of 2026-12-02 (the verifier's finding, rechecked on the same central directory): 4 crops are filed under
 # two classes (byte-identical pairs); the adapter hashes every crop at build time and drops both copies of each pair
 # (adapter_args.identical_groups, expected_kept_counts; needs_human 4).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
-# The user decided on 2026-12-02 to include this set (needs_human 0); the stamp follows the merge of these fixes.
+# STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by the user in 6e0802f).
+# Downloaded and built 2026-12-03 (worktree glaucoma-build): adapter_args.status and verified_counts record the outcome.
 id: keh_glaucoma
 name: "KEH (Kim's Eye Hospital 'Machine learn for glaucoma') - optic nerve head crops of colour fundus photographs: normal control, early glaucoma or advanced glaucoma"
 version: "Harvard Dataverse doi:10.7910/DVN/1YRRAC, version 1.0 (released 2018-11-15, the only version): one file processed_data.zip
@@ -59,19 +59,21 @@ license:
     early glaucoma using fundus photography. PLoS ONE 13(11): e0207982 (2018), doi:10.1371/journal.pone.0207982; data: Kim U,
     Machine learn for glaucoma, Harvard Dataverse, V1 (2018), doi:10.7910/DVN/1YRRAC (CC0 1.0)"
   generator: null                    # labels = the clinical diagnosis by two specialists (paper, Data preparation); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
-    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
-    User decision of 2026-12-02 (AskUserQuestion): include KEH, with Chaksu, HYGD and PAPILA, the four sets that passed the
-    licence check; the user stamps the row after these duplicate-file fixes are merged. (1) Licence: CC0 1.0, tier A.
+  needs_human: "(0) STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by
+    the user in 6e0802f); downloaded and built 2026-12-03 (adapter_args.status). User decision of 2026-12-02
+    (AskUserQuestion): include KEH, with Chaksu, HYGD and PAPILA, the four sets that passed the licence check; the stamp
+    followed the merge of the duplicate-file fixes. (1) Licence: CC0 1.0, tier A.
     (2) Content: 240 x 240 crops around the optic nerve head (data_description.txt), not whole photographs, which suits a
     stage label read from the disc. (3) Not a source of the GMAI-MMBench benchmark (its source table, arXiv 2408.03361, lists
     no Kim's Eye Hospital set) and not named in the MMBU paper; possible_source by the usual rule. (4) Identical files
     (central directory of processed_data.zip: equal size, compressed size and CRC-32; found by the verifier of 2026-12-02 and
     rechecked): 4 crops are filed under two classes, early_glaucoma/193, 194, 271 and 272.png = normal_control/706, 707, 781
-    and 782.png. The release gives two answers for each, so both copies of every pair are dropped: 1,536 crops are used,
-    normal control 784, early glaucoma 285 and advanced glaucoma 467. The adapter hashes every crop (sha256) at build time
-    and stops unless it finds exactly these 4 pairs and these counts (adapter_args.identical_groups, expected_kept_counts).
-    No other two crops of the release are identical."
+    and 782.png. The release gives two answers for each, so both copies of every pair are dropped. The adapter hashes every
+    crop (sha256) at build time and stops unless it finds exactly these 4 pairs (adapter_args.identical_groups); the build
+    of 2026-12-03 found exactly these. No other two crops of the release are byte-identical. (5) Pixel copy (near-duplicate
+    check of the build, 2026-12-03): early_glaucoma/123.png and 289.png are one crop saved twice (same size, a few pixel
+    values differ by 1; one class), so 289.png is dropped too (adapter_args.near_copies). 1,535 crops are used: normal
+    control 784, early glaucoma 284 and advanced glaucoma 467 (adapter_args.expected_kept_counts)."
   permission: null
 split:
   official:
@@ -138,13 +140,41 @@ metadata:
     field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/keh.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/keh.py, tests/test_keh_adapter.py on a synthetic release); NOT run on
-    the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of processed_data.zip.
-    Identical-file rule added 2026-12-02 (data_engine/adapters/custom/identical_files.py): every crop is hashed at build time"
+  status: "BUILT 2026-12-03 (worktree glaucoma-build), after the user's stamp of 2026-12-02. Download: processed_data.zip,
+    123,981,705 bytes, md5 305f29a31a7db2c9bd5536b9c077a09e checked, sha256
+    9c2aef052e619c86964d20e87d4602a3ee3066eb36799dd45ef1b210c6179780 (download_log.jsonl), extracted under fetch_config
+    keh.extract and deleted. Member review: the layout of the central directory (data_description.txt and 1,544 PNGs:
+    normal_control 788, early_glaucoma 289, advanced_glaucoma 467); all RGB, 1,542 of 240 x 240 px and two narrower ones
+    (adapter_args.size_exceptions); the 4 cross-class byte-identical pairs found exactly as recorded and dropped whole (8
+    crops). Near-duplicate check inside the release (long and vessel hash in the 8 rotation / flip variants, and the
+    crop-tolerant fundus matcher of cross_entry_check, every crop against every other): one pixel copy within
+    early_glaucoma (123 / 289: dropped, adapter_args.near_copies) and 6 eyes photographed twice, each pair under one class
+    (normal_control 28 / 30, 29 / 31, 180 / 181 and 239 / 241, advanced_glaucoma 326 / 328 and 327 / 329: 17 to 52
+    inliers, viewed as tier-A pairs; two photographs each, kept, holdout_frac 0); no near-duplicate across classes (every
+    other pair scores at most 5 inliers). Burned-in text and drawn marks: none (crops inside the field of view; the
+    saturated-primary flags are vessel and fundus colour: tier-A sheet of 24 flagged crops viewed). adapters.check: 1,535 records, all train, per class in
+    verified_counts; the tier-A contact sheet (scratch/qa_tier_a/keh_glaucoma/sheet.png) viewed: renderings and labels as
+    registered"
+  verified_counts: {records: {train: 1535}, groups: {train: 1535}, "normal_control": {train: 784}, "early_glaucoma": {train: 284}, "advanced_glaucoma": {train: 467}, dropped: {identical_label_conflict: 8, near_copy: 1}, size_exceptions: 2}   # adapters.check / compact 2026-12-03: 1,544 - 8 - 1
+  cross_entry_check: "done 2026-12-03 (scratch analysis, numbers only; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/glaucoma-build/). A KEH crop is the optic nerve head of a whole photograph scaled
+    to 800 px, so whole-image hashes cannot meet its source: every crop (all 1,544) was matched crop-tolerantly
+    (data_engine.decontam.crop_match on a contrast-normalised green channel, keypoints inside the field of view, any scale
+    and position; scratch tools fundus_crop_match.py and fcm_run.py) against every compact image of the fundus-photography
+    entries (fives_diagnosis = fives_vessels, palm_pathologic_myopia, palm_segmentation, idrid_dr_grading,
+    idrid_dme_grading, idrid_segmentation, deepdrid_overall_quality = the other regular DeepDRiD entries,
+    deepdrid_uwf_dr_grading, paraguay_dr_fundus, rfmid_v2, messidor2_dr_grading, aptos2019, ddr_grading, ddr_lesions; train
+    and holdout) and every kept photograph of chaksu_glaucoma, hygd_gon and papila_diagnosis: 22,053 images. Calibration on
+    tier-A photographs only: KEH-like disc crops (800 px wide, 240 px around the brightest region) against their own
+    photographs matched 60 of 60 with 10 or more inliers (57 of 60 in a second sample), every other pair scored at most 2
+    except one DeepDRiD eye photographed twice (7 and 11). Result: no KEH crop reaches 6 inliers against any image (highest
+    4, two crops against DDR images; 3 for 65 other pairs), so no KEH crop copies another entry's image and nothing is excluded. Inside
+    KEH: see status (one pixel copy, near_copies; six eyes photographed twice, each under one class)."
   root: "."                          # the archive has no top folder: <raw>/keh/<class folder>/<n>.png
   label_values: {"normal_control": "normal_control", "early_glaucoma": "early_glaucoma", "advanced_glaucoma": "advanced_glaucoma"}   # folder -> native; any other folder raises
   expected_counts: {"normal_control": 788, "early_glaucoma": 289, "advanced_glaucoma": 467}   # files per folder, copies included (central directory, 2026-12-02); any other count raises
-  expected_size: [240, 240]          # data_description.txt ('Cropped at the region of Optic nerve with size of 240 pixels'); any other size raises
+  expected_size: [240, 240]          # data_description.txt ('Cropped at the region of Optic nerve with size of 240 pixels'); any other size raises, except:
+  size_exceptions: {"normal_control/584.png": [237, 240], "normal_control/732.png": [227, 240]}   # the release's only crops of another size (all 1,544 measured 2026-12-03); both are optic nerve head crops like the others, only narrower (viewed as tier-A QA)
   # identical_groups: byte-identical crops (central directory read 2026-12-02: equal size, compressed size and CRC-32; no
   # other two of the 1,544 PNGs share size and CRC-32). The adapter hashes every crop (sha256) and stops unless it finds
   # exactly these groups. Each pair is filed under two classes, so both copies are dropped.
@@ -153,23 +183,20 @@ adapter_args:
     - ["early_glaucoma/194.png", "normal_control/707.png"]   # 80,640 bytes, CRC-32 97d073bd
     - ["early_glaucoma/271.png", "normal_control/781.png"]   # 71,082 bytes, CRC-32 b589bd1a
     - ["early_glaucoma/272.png", "normal_control/782.png"]   # 69,917 bytes, CRC-32 c8aae280
-  expected_kept_counts: {"normal_control": 784, "early_glaucoma": 285, "advanced_glaucoma": 467}   # after the rule: expected_counts minus the 8 crops of the 4 cross-class pairs (1,536 crops); any other count raises
+  # near_copies: crops that are not byte-identical but decode to the same picture (near-duplicate check of the build,
+  # 2026-12-03: long hash 0.002, vessel hash 0, crop-tolerant match 786 inliers at scale 1.0 and shift 0; decoded, 0.03 %
+  # of the pixel values differ, by 1 at most). The adapter decodes each group and raises unless it is such a copy; one
+  # class, so the first crop is kept
+  near_copies:
+    - ["early_glaucoma/123.png", "early_glaucoma/289.png"]
+  near_copy_max_abs: 2
+  expected_kept_counts: {"normal_control": 784, "early_glaucoma": 284, "advanced_glaucoma": 467}   # after the rules: expected_counts minus the 8 crops of the 4 cross-class pairs and the pixel copy early_glaucoma/289.png (1,535 crops); any other count raises
   holdout_frac: 0
   holdout_namespace: null
 size_gb: 0.124
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; nothing downloaded).
-  After the stamp, in order: (1) `uv run python -m data_engine.download keh_glaucoma` (http ref; bytes and md5 checked;
-  processed_data.zip listed and extracted with fetch_config keh.extract); (2) member review against the central directory
-  recorded in source.download.note; the adapter hashes every crop and drops both copies of the 4 cross-class identical pairs
-  (adapter_args.identical_groups; 1,536 crops kept: normal control 784, early glaucoma 285, advanced glaucoma 467), and any
-  other identical group or count stops it; then a near-duplicate check inside the release (long hash, 8 rotation / flip
-  variants; numbers only), because re-encoded or re-cropped copies under two classes would not be byte-identical; (3)
-  cross-entry check: the crops, long-hashed in their 8 rotation / flip variants, against the compact images of the fundus entries (fives_diagnosis,
-  palm_pathologic_myopia, idrid_*, ddr_*, deepdrid_*, paraguay_dr_fundus, rfmid_v2, messidor2_dr_grading and the other
-  glaucoma entries of this round), numbers only (a crop is the disc region of a whole photograph, so a crop-tolerant match is
-  needed for whole-photograph entries; data_engine/decontam/crop_match.py); (4) `uv run python -m data_engine.adapters.check
-  keh_glaucoma --sheet` and a look at the sheet (tier A); (5) `uv run python -m data_engine.compact keh_glaucoma` and
-  `compact --verify keh_glaucoma`. Content: 1,544 crops of 240 x 240 px around the optic nerve head, cut from AFC-330
+notes: "BUILT 2026-12-03 after the user's stamp of 2026-12-02: downloaded, member-reviewed, checked for near-duplicates and
+  against the other fundus entries, compacted and verified (adapter_args.status, verified_counts and cross_entry_check;
+  the build steps that this note listed before the stamp were run in that order). Content: 1,544 crops of 240 x 240 px (two narrower: size_exceptions) around the optic nerve head, cut from AFC-330
   photographs of Korean patients scaled to 800 px wide (data_description.txt, paper). Labels are the clinical diagnosis: normal
   controls had normal red-free RNFL photography, OCT and visual fields; glaucoma required typical visual field defects and/or
   RNFL bundle defects on OCT or red-free photography; advanced = near total cupping with or without severe central field loss,

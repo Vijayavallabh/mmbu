@@ -7,8 +7,12 @@ archive; Test.zip is not a ref and is never read. Its central directory (read at
 holds 49,241 entries under Train/ and __MACOSX/:
   Train/1.0_Original_Fundus_Images/<device>/<photograph>   Bosch 104, Forus 95, Remidio 810 (.JPG / .jpg / .png)
   Train/2.0_ ... 5.0_<...>/                                 the experts' outlines and fused masks (large TIFF / PNG files)
-  Train/6.0_Glaucoma_Decision/Majority/<device>.csv          the majority decision per photograph
+  Train/6.0_Glaucoma_Decision/Majority/<device>.csv          disc / cup measurements of the fused majority outlines (the
+                                                            member review of 2026-12-03 found no decision column for
+                                                            Bosch and Forus; adapters/custom/chaksu.py)
   Train/6.0_Glaucoma_Decision/Glaucoma_Decision_Comparison_<device>_majority.csv
+                                                            the five experts' decisions and their majority (the label
+                                                            source)
   Train/6.0_Glaucoma_Decision/{Expert <k>,Mean,Median}/     per-expert decisions and comparison tables (not listed)
 The list holds the 1,009 photographs and the six majority / comparison tables, nothing else. Only the end records and the
 central directory are read here: HTTP range requests through figshare's storage redirect, after the ledger gate

@@ -4,9 +4,10 @@ one copy is kept when the labels agree, none when they differ; the groups must m
 registry entry and the fetch_config rules, on a synthetic release; a real-data check when the extracted release is on
 disk."""
 import copy
+import json
 import csv
 import hashlib
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +15,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import hygd as m
 from data_engine.adapters.custom.identical_files import components
 from data_engine.download import _excluded, _extract_cfg, raw_dir
@@ -136,6 +137,41 @@ def test_identical_images_must_match_the_record(tmp_path, problem):
         run(raw, pinned, **over)
 
 
+def write_release_labels(root: Path, rows=ROWS, last=lambda i: "", header_tail=("",)) -> str:
+    """Labels.csv as 1.1.0 writes it (read 2026-12-03): CRLF lines that all end with a comma, the header too; returns
+    the new pinned sha256 of SHA256SUMS.txt."""
+    lines = [",".join(("Image Name", "Patient", "Label", "Quality Score") + tuple(header_tail))]
+    lines += [f"{name},{patient},{label},5.9,{last(i)}" for i, (name, patient, label) in enumerate(rows)]
+    (root / "Labels.csv").write_bytes(("\r\n".join(lines) + "\r\n").encode())
+    return write_sums(root)
+
+
+def test_the_release_layout_with_a_trailing_comma_on_every_line(tmp_path):
+    raw, _ = make_raw(tmp_path)
+    pinned = write_release_labels(raw / TOP)
+    recs, st = run(raw, pinned)
+    assert Counter(r["labels"][0] for r in recs) == {"GON+": 4, "GON-": 2} and st["records"] == 6
+
+
+@pytest.mark.parametrize("problem", ["value_in_last_column", "two_unnamed_columns", "named_last_column", "short_row"])
+def test_the_trailing_column_must_stay_empty(tmp_path, problem):
+    raw, _ = make_raw(tmp_path)
+    root = raw / TOP
+    if problem == "value_in_last_column":
+        pinned = write_release_labels(root, last=lambda i: "x" if i == 3 else "")
+    elif problem == "two_unnamed_columns":
+        pinned = write_release_labels(root, last=lambda i: ",", header_tail=("", ""))
+    elif problem == "named_last_column":
+        pinned = write_release_labels(root, header_tail=("Notes",))
+    else:
+        pinned = write_release_labels(root)
+        text = (root / "Labels.csv").read_text().replace("7_1.jpg,7,GON+,5.9,", "7_1.jpg,7,GON+")
+        (root / "Labels.csv").write_text(text)
+        pinned = write_sums(root)
+    with pytest.raises(AdapterError):
+        run(raw, pinned)
+
+
 @pytest.mark.parametrize("problem", ["tampered", "pinned", "unlisted", "missing_row", "extra_row", "patient", "label",
                                      "columns", "counts", "patients", "testdir", "duplicate"])
 def test_drift_raises(tmp_path, problem):
@@ -197,7 +233,7 @@ def test_registry_entry():
     assert ref["bytes"] == 124214721
     lic = E["license"]
     assert lic["tier"] == "A" and "ODC-By 1.0" in lic["terms"] and lic["url"].startswith("https://opendatacommons.org/")
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING")
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-02")
     assert ("other attribution-only licences such as ODC-By 1.0 (user decision 2026-12-02, hygd_gon: PhysioNet open "
             "access, not credentialed). Use.") in lic["needs_human"]               # the line the user approved verbatim
 
@@ -215,7 +251,9 @@ def test_registry_identical_groups_and_merged_patients():
     merged = sorted({c for c in linked.values() if len(c) > 1})
     assert merged == [("187", "197"), ("239", "257"), ("65", "81", "110", "180")]
     assert a["expected_holdout_groups"] == a["expected_patients"] - sum(len(c) - 1 for c in merged) == 283
-    assert a["expected_kept_counts"] is None                               # recorded when Labels.csv is first read
+    # member review 2026-12-03 (Labels.csv first read): both labels of every pair agree, so one copy of each is kept
+    assert a["expected_kept_counts"] == {"GON+": 540, "GON-": 197}
+    assert sum(a["expected_kept_counts"].values()) == sum(a["expected_counts"].values()) - len(groups) == 737
 
 
 def test_fetch_config_keeps_every_real_member():
@@ -237,3 +275,38 @@ def test_real_layout():
     kept = m.select(ctx, items)                                            # raises unless the 10 pairs and 283 groups hold
     assert ctx.stats["identical_groups"] == 10 and len({g for _, _, g in kept}) <= 283
     assert 727 <= len(kept) == 747 - 10 - ctx.stats["identical_label_conflict_groups"] <= 737
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) ---------------------------------------------------
+CACHE = compact_root() / E["id"]
+
+
+def cached_records() -> list[dict]:
+    return [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+
+
+def check_verified_counts(recs: list[dict]) -> dict:
+    """The cache against adapter_args.verified_counts: records, groups and classes per split; returns the manifest's
+    adapter stats."""
+    vc = E["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    assert not set.intersection(*groups.values()) if len(groups) > 1 else True   # a group sits on one side only
+    for lab in E["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    assert {r["official_split"] for r in recs} == {"train"} and all(len(r["labels"]) == 1 for r in recs)
+    return json.loads((CACHE / "manifest.json").read_text())["adapter_stats"]
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="HYGD cache not built")
+def test_real_cache_matches_verified_counts():
+    recs = cached_records()
+    stats = check_verified_counts(recs)
+    assert stats["drop:identical_copy"] == 10 and stats["holdout_groups"] == 283 and stats["holdout_groups_merged"] == 3
+    names = {r["relpath"].split("/")[-1] for r in recs}
+    assert len(names) == 737 and not names & {g[1] for g in E["adapter_args"]["identical_groups"]}
+    merged = {r["group"] for r in recs if "+" in r["group"]}
+    assert merged == {"hygd_patient_65+81+110+180", "hygd_patient_187+197", "hygd_patient_239+257"}

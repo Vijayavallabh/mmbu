@@ -2019,3 +2019,67 @@
   previous account's weekly limit (no training started, no data copied; worktrees msvfix, octa, v91-train left at
   8ee7eba); after the user's re-login relaunched as mmbu-1203b-train-msv-octa-glaucoma (v9.1 retrain chain on GPUs
   0,1,2,7 from a frozen copy sft/v91; MSV GMAI filter; OCTA-500 registration; glaucoma download and build).
+- 2026-12-03 06:11 USER DECISIONS: (1) OCELOT (12 ocelot_* entries, ~6,600 rows) KEPT: the Terms' 'shared under the same license'
+  condition is treated like the 2026-11-27 ShareAlike tension; disclose the term, the credit to the creators and Lunit and
+  the citation in the model card (packaging follow-up: package/model_card.py does not name it yet); ledger note batch
+  docs/ledger_decisions/2026-12-03g.json (dry run validated) for the user. (2) GPUs 0,1,2,7 only (GPUs 3-6 stay with the
+  user's jobs): the final chain runs after the v9.1 chain. (3) The user asked for the round-5 download links (B1 items
+  1-3: PCST, Bass two-photon boutons, BraTS-PEDs 2023), given with md5s; the files go unchanged into the HF mirror after
+  it is made private, and are placed on the server only after the stamps.
+- 2026-12-03 08:16 HF mirror check (user request): jvv7/mmbu-user STILL PUBLIC (anonymous HTTP 200; private False). New revision
+  53ae8fa5ab7b (2026-12-03 07:11 UTC) adds, at the repo root, the user's round-5 downloads: PCST_subsets_processed.tar.gz
+  (2,469,499,015 B) and README_PCST.md (5,463 B), both equal to the Zenodo 7388245 sizes; Data_two_photon.zip
+  (584,872,065 B = Bass et al. Data.zip, Zenodo 215600); ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip
+  (2,007,935,213 B, equal to the user's Synapse manifest, md5 ba476f92ebf3517a52d9b501c8e2f195), plus that manifest.
+  Metadata only (sizes, LFS sha256); md5s are checked at placement after the stamps. BraTS-PEDs is now publicly
+  downloadable from the mirror until it is made private. Round-5 doc (round5-sweep ed1d7da) verified pass; its merge
+  waits for the glaucoma build (raw/hygd's Labels.csv breaks tests/test_hygd_adapter.py::test_real_layout on registry-v1
+  until that adapter fix merges). Launched mmbu-round5-registrations (B1 items 1-3 from the mirror; 5-10 direct after
+  the stamp; rulings at their defaults, pending the user's confirmation at stamp time).
+- 2026-12-03 14:23 STATUS after the new account's 5-hour limit (reset 10:30): v9.1 retrain chain running (verifier pass): frozen
+  copy sft/v91 (836,312 rows, 39.88 GB from v8/processed + v9/processed, sha256-checked, owner-only); driver
+  scratch/agents/v91-train/chain/chain_v91.sh from a git-archive snapshot of 8df0fa3; configs equal to v9pre except the
+  data path and run names; sft_t3_08b_v91 finished 13:20 and exported; sft_t2_9b_v91 on GPUs 1,2,7 (12,092 steps,
+  ~3.25 s/it, ETA ~17:00), then kd_t3_08b_v91 on the first free GPU of 0,1,2,7; markers in logs/chain_v91.log, end
+  marker ckpt/v91_chain.DONE/.FAILED. msvfix 7123655 verified pass but with a cross-file group-closure gap (13
+  v1cu/metadata_items_f2 rows of 4 GMAI-linked cases): fix 2 running. octa 878250f verified pass (doc nit: the upload
+  ran 14:18-16:16 UTC, 192 commits). glaucoma-build 7fdeb01: chaksu 1,003 / hygd 737 / keh 1,535 / papila 488 records,
+  HYGD adapter fixed (init green there, 3,824 passed); its verifier was cut off by the limit and is re-running.
+  Coordinator decisions: keep Chaksu's 6 same-eye pairs with differing expert decisions (per-photograph labels,
+  holdout 0); Chaksu text_blackout of the Remidio Id/Date/MRN overlays and OD/OS badges follows the DeepDRiD/FIVES
+  precedent of 2026-10-24. Round-5 registrations re-run after these (workflow mmbu-1203c-resume, staged for the limit).
+- 2026-12-03 14:43 USER DECISIONS (in session): round-5 rulings 'defaults' (R2 Freiburg tier B under the Messidor-2 reading, yes;
+  R3 MiniVess CC BY-NC-SA; R4 S-BSST401 zip if it maps; R5 PCST CC BY-SA, subset + README only; R6 BBBC005 only; R7
+  Kermany training images only; R8 and R9 yes once CoNSeP / DigestPath arrive, their compliance section 4 texts come
+  back for verbatim approval; R10 (a) e-mail C10, decide (b) on Dec 7; R11 ATLAS test scans excluded; R12 PANDA stays
+  out; R13 hold) and R15 YES (Chaksu optic disc and cup masks as separate targets). R14 denylist lines APPROVED
+  VERBATIM ('Approve as written') and added to configs/denylist.yaml: SD-198 in excluded_datasets; four forbidden
+  mirrors (two SD-198 HF re-hosts, two FGADR Kaggle re-uploads); guard tests 40 passed. ORGANIZER REPLY relayed by the
+  user: FracAtlas's 3,305 non-fractured images stay in the final training (docs/office_hours_log.md; full text to be
+  filed). Next: R15 registration (chaksu disc/cup, plus PAPILA's disc/cup contours for the user's stamp) after the
+  running workflow mmbu-1203c-resume.
+- 2026-12-03 14:57 ORGANIZER REPLY (pasted by the user; replaces the one-line relay logged earlier today): "In general only train on
+  specifically released training sets released (especially if you plan on release or publishing the model). Even if
+  there is no released test set with folds you should keep some part of the dataset held out to test on." USER
+  DECISIONS (AskUserQuestion): (1) "don't drop them. Keep them": the images outside a published split (FracAtlas 3,305,
+  GastroVision 70, Kvasir-Capsule 76, UT-EndoMRI 430) and the 2026-12-01 fold rulings stay as ruled, disclosed; (2)
+  RIVA: "Get the Kaggle list": the user joins the RIVA Kaggle competition (riva-cervical-cytology-challenge-isbi-2026),
+  pastes its data-use rules, then an agent reads only the competition's train/validation file list (names, sizes) to
+  exclude the 131 validation patches; the final-evaluation competitions (test data) are never joined or read.
+  compliance.md section 4 addendum drafted for the user's verbatim approval.
+- 2026-12-03 15:03 USER APPROVAL ('I approve for the compliance'): the docs/compliance.md section 4 addendum recording the organizers'
+  reply and the user's decisions, added verbatim (checked by script). RIVA: the user joined the Kaggle competition
+  riva-cervical-cytology-challenge-isbi-2026 and pasted its Dataset tab ('The full dataset is openly available on Zenodo
+  and mirrored for convenient access in this competition'); the Rules tab's data-use section is not on file yet (asked).
+  An agent lists only the competition's file names and sizes to identify the 131 validation patches (no images read).
+- 2026-12-03 15:06 RIVA Kaggle rules: the user reports that the Rules tab of riva-cervical-cytology-challenge-isbi-2026 has no data-use
+  section; its Dataset tab states the data are the openly available Zenodo release, mirrored. Basis for the agent's
+  file-name listing (names and sizes only); to be written into riva_pap_smear_cells.yaml notes at the merge.
+- 2026-12-03 17:16 MERGED to registry-v1 (integration integ-1203b, init 3,931 passed / 102 skipped, green again): glaucoma-build
+  7fdeb01 (chaksu 1,003 / hygd 737 / keh 1,535 / papila 488 records; HYGD adapter fix), octa 878250f (OCTA-500 x2
+  registered, pending), riva-kaggle 013f028 (828 train / 131 val from the Kaggle copy's file listing; the 131 excluded by
+  training_exclude, 11 whole slides; Kaggle licence field CC BY 4.0; terms and config hashes unchanged), round5-sweep
+  ed1d7da (round-5 doc, model-card test design). Text fixes at merge: OCTA-500 upload window, RIVA needs_human item 3.
+  Batch docs/ledger_decisions/2026-12-03h.json (stamp OCTA-500 x2) and 2026-12-03g (OCELOT note) await the user.
+  msvfix fix 2 (bca8ca2) FAILED verification (MHSMA sibling-dataset leak, compat_matrix.sh regression, close() race):
+  fix 3 queued for the next usage window; it must land before any selection on MSV.

@@ -4,8 +4,9 @@ identical-photograph check (every photograph hashed at build time; the release s
 the build unless the registry records it), the registry entry and the fetch_config rules (checked against real member
 names of PAPILA.zip), on a synthetic release; a real-data check when the extracted release is on disk."""
 import copy
+import json
 import zipfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -14,7 +15,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import papila as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS
@@ -207,7 +208,7 @@ def test_registry_entry():
     assert ref["ref"] == "https://ndownloader.figshare.com/files/35013982" and ref["bytes"] == 590857635
     assert ref["md5"] == "7d73fc5157d44b221a62ed5a4baf3779"
     lic = E["license"]
-    assert lic["tier"] == "A" and lic["terms"].startswith("GPL 3.0+") and lic["needs_human"].startswith("(0) LEDGER")
+    assert lic["tier"] == "A" and lic["terms"].startswith("GPL 3.0+") and lic["needs_human"].startswith("(0) STAMPED by the user")
     assert E["split"]["disclosure"]["kind"] == "cv_all" and "test" not in E["split"]["official"]
 
 
@@ -234,3 +235,35 @@ def test_real_layout():
     items = m.scan(ctx)
     assert len(items) == 488 and len({n for _, n, _, _ in items}) == 244
     assert len(m.keep_distinct(ctx, items)) == 488                         # hashes every photograph; none is identical
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) ---------------------------------------------------
+CACHE = compact_root() / E["id"]
+
+
+def cached_records() -> list[dict]:
+    return [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+
+
+def check_verified_counts(recs: list[dict]) -> dict:
+    """The cache against adapter_args.verified_counts: records, groups and classes per split; returns the manifest's
+    adapter stats."""
+    vc = E["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    assert not set.intersection(*groups.values()) if len(groups) > 1 else True   # a group sits on one side only
+    for lab in E["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    assert {r["official_split"] for r in recs} == {"train"} and all(len(r["labels"]) == 1 for r in recs)
+    return json.loads((CACHE / "manifest.json").read_text())["adapter_stats"]
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="PAPILA cache not built")
+def test_real_cache_matches_verified_counts():
+    recs = cached_records()
+    stats = check_verified_counts(recs)
+    assert stats["eye:OD"] == stats["eye:OS"] == 244 and stats["identical_groups"] == 0
+    assert len({r["group"] for r in recs}) == 244 and all(r["group"].startswith("papila_patient_") for r in recs)

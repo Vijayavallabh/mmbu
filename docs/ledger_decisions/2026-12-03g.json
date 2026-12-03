@@ -1,0 +1,22 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "ratify": {
+  "ids": [
+   "ocelot_cell_bladder",
+   "ocelot_cell_endometrium",
+   "ocelot_cell_headneck",
+   "ocelot_cell_kidney",
+   "ocelot_cell_prostate",
+   "ocelot_cell_stomach",
+   "ocelot_tissue_bladder",
+   "ocelot_tissue_endometrium",
+   "ocelot_tissue_headneck",
+   "ocelot_tissue_kidney",
+   "ocelot_tissue_prostate",
+   "ocelot_tissue_stomach"
+  ],
+  "note": "user decision 2026-12-03: kept in training; the OCELOT Terms' 'shared under the same license' condition (section 2) is treated like the ShareAlike tension the user accepted on 2026-11-27 (models released under CC BY-NC-SA 4.0); the term, the credit to the dataset creators and Lunit and the OCELOT citation are disclosed in the model card"
+ }
+}

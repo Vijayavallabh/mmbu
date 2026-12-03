@@ -1,0 +1,12 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "octa500_disease",
+   "octa500_artery_vein_faz"
+  ],
+  "note": "OCTA-500 (IEEE DataPort open access, CC BY 4.0, tier A): only the 320 subjects that are training data in both published splits (10001-10180, 10301-10440); route: the user upload jvv7/mmbu-user @ 39cae9b4 placed by fetch_lists/octa500_files.py; independently verified (878250f)"
+ }
+}

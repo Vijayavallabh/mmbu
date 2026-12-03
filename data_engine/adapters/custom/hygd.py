@@ -11,7 +11,9 @@ Checks before any record is yielded (scan):
 - SHA256SUMS.txt has the sha256 pinned in adapter_args.sha256sums_sha256 (that of version 1.1.0, read 2026-12-02), every
   file it lists exists with its sha256 (each image is hashed before it is used), and no image outside the list exists;
 - Labels.csv has the four documented columns and exactly one row per image (no row without its image, no image without
-  its row); the patient id in the file name equals the 'Patient' column; 'Label' is a key of adapter_args.label_values;
+  its row); the patient id in the file name equals the 'Patient' column; 'Label' is a key of adapter_args.label_values.
+  In 1.1.0 every line, the header too, ends with a comma (read 2026-12-03): the unnamed fifth column this makes must be
+  empty in every row, and any other column layout raises;
 - per-class image counts equal adapter_args.expected_counts (README.md's counts: all 747 images, copies included) and the
   number of patients equals expected_patients;
 - a folder named like a test or validation split below <raw> raises (the release has no split).
@@ -102,9 +104,18 @@ def scan(ctx: Context) -> list[tuple[str, str, str, str]]:
             raise AdapterError(f"hygd: {rel} is missing or its sha256 differs from SHA256SUMS.txt")
     with open(labels_path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
-        if tuple(c.strip() for c in reader.fieldnames or ()) != COLUMNS:
+        fields = tuple(c.strip() for c in reader.fieldnames or ())
+        # 1.1.0 ends every line, the header too, with a comma (read 2026-12-03): one unnamed column, empty in every row
+        if fields not in (COLUMNS, COLUMNS + ("",)):
             raise AdapterError(f"hygd: Labels.csv columns {reader.fieldnames} differ from {list(COLUMNS)}")
-        rows = [{k.strip(): (v or "").strip() for k, v in r.items()} for r in reader]
+        rows = []
+        for r in reader:
+            if None in r or None in r.values():                       # more or fewer cells than the header
+                raise AdapterError(f"hygd: Labels.csv row {r} does not have the header's {len(fields)} cells")
+            row = {k.strip(): (v or "").strip() for k, v in r.items()}
+            if row.pop("", ""):
+                raise AdapterError(f"hygd: Labels.csv row {row} has a value in the unnamed last column")
+            rows.append(row)
     out, seen = [], set()
     for r in rows:
         name, patient, label = r["Image Name"], r["Patient"], r["Label"]
