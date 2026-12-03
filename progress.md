@@ -2036,3 +2036,15 @@
   waits for the glaucoma build (raw/hygd's Labels.csv breaks tests/test_hygd_adapter.py::test_real_layout on registry-v1
   until that adapter fix merges). Launched mmbu-round5-registrations (B1 items 1-3 from the mirror; 5-10 direct after
   the stamp; rulings at their defaults, pending the user's confirmation at stamp time).
+- 2026-12-03 14:23 STATUS after the new account's 5-hour limit (reset 10:30): v9.1 retrain chain running (verifier pass): frozen
+  copy sft/v91 (836,312 rows, 39.88 GB from v8/processed + v9/processed, sha256-checked, owner-only); driver
+  scratch/agents/v91-train/chain/chain_v91.sh from a git-archive snapshot of 8df0fa3; configs equal to v9pre except the
+  data path and run names; sft_t3_08b_v91 finished 13:20 and exported; sft_t2_9b_v91 on GPUs 1,2,7 (12,092 steps,
+  ~3.25 s/it, ETA ~17:00), then kd_t3_08b_v91 on the first free GPU of 0,1,2,7; markers in logs/chain_v91.log, end
+  marker ckpt/v91_chain.DONE/.FAILED. msvfix 7123655 verified pass but with a cross-file group-closure gap (13
+  v1cu/metadata_items_f2 rows of 4 GMAI-linked cases): fix 2 running. octa 878250f verified pass (doc nit: the upload
+  ran 14:18-16:16 UTC, 192 commits). glaucoma-build 7fdeb01: chaksu 1,003 / hygd 737 / keh 1,535 / papila 488 records,
+  HYGD adapter fixed (init green there, 3,824 passed); its verifier was cut off by the limit and is re-running.
+  Coordinator decisions: keep Chaksu's 6 same-eye pairs with differing expert decisions (per-photograph labels,
+  holdout 0); Chaksu text_blackout of the Remidio Id/Date/MRN overlays and OD/OS badges follows the DeepDRiD/FIVES
+  precedent of 2026-10-24. Round-5 registrations re-run after these (workflow mmbu-1203c-resume, staged for the limit).
