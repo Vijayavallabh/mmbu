@@ -1,10 +1,12 @@
 """MSV selection hygiene (eval.msv; docs/compliance.md sections 1 and 4): every MSV scorer, runner and report reads an
 MSV set only as its filtered file (<stem>_f2.jsonl, made by msv_filter.py against the reference hash sets) or as a set
-derived from one, and refuses a set without it; a group (patient or case) dropped from one filtered file is dropped
-from every filtered file (group closure), and an item file without provenance is read only for a declared
-non-selection use. Everything lives under tmp_path; the MSV root is pointed there where a test needs 'under the root'
-behaviour. No GPU: the runners' model loaders are replaced and must never be reached. The mutation check at the end
-runs the closure scenario against mutated copies of eval/msv/__init__.py (in memory) and requires each to fail."""
+derived from one, and refuses a set without it; a case dropped from one filtered file is dropped as a SOURCE SAMPLE from
+every filtered file and from every dataset built from the same source (group closure; the identity is the data engine's
+holdout key, read from the registry); close replaces a file only while it still has the bytes it read (compare and
+swap); an item file without provenance is read only for a declared non-selection use, and every shell caller states
+its use. Everything lives under tmp_path (a synthetic registry and MSV root); the real registry is only read. No GPU:
+the runners' model loaders are replaced and must never be reached. The mutation check at the end runs the closure
+scenario against mutated copies of eval/msv/__init__.py (in memory) and requires each to fail."""
 from __future__ import annotations
 
 import hashlib
@@ -17,11 +19,13 @@ import types
 from pathlib import Path
 
 import pytest
+import yaml
 
 import eval.msv as M
 from data_engine.guard import ComplianceError
 
 REPO = Path(__file__).resolve().parents[1]
+REAL_REGISTRY = REPO / "data_engine" / "registry" / "datasets"
 ITEMS = [{"id": "c1", "dataset_id": "toy", "group": "g1", "task": "classification | toy", "answer": "PDR",
           "synonyms": [], "options": ["A) PDR", "B) NPDR"], "question": "Which grade?", "image": "/nonexistent/1.png"},
          {"id": "c2", "dataset_id": "toy", "group": "g2", "task": "classification | toy", "answer": "NPDR",
@@ -30,6 +34,49 @@ META = [{"id": "m1", "dataset_id": "toy", "group": "g1", "image": "/nonexistent/
          "metadata_gt": {"modality": "mri"}},
         {"id": "m2", "dataset_id": "toy", "group": "g2", "image": "/nonexistent/2.png", "question": "q",
          "metadata_gt": {"modality": "ct"}}]
+CLS, DET = "classification | toy", "object detection | toy"
+
+
+def _entry(i: str, group: str | None = None, **adapter_args) -> dict:
+    e: dict = {"id": i}
+    if group:
+        e["source"] = {"download_group": group}
+    if adapter_args:
+        e["adapter_args"] = adapter_args
+    return e
+
+
+# A registry in the shape of the real one: the toy sets, three label spaces of one sperm-image source (download group
+# 'sperm', like the four mhsma_* entries) and an unrelated set whose group strings happen to be the same ('lab2'), a
+# FLARE22-like entry whose cases are scans of another entry ('flare' -> 'msd', adapter_args.holdout_from), and
+# fetal-like entries that name a source entry's patient as '<namespace>:<patient>' (adapter_args.sources /
+# source_entries).
+TEST_ENTRIES = [
+    _entry("toy", "toyset"), _entry("toy2"),
+    _entry("sperm_head", "sperm"), _entry("sperm_tail", "sperm"), _entry("sperm_acrosome", "sperm"),
+    _entry("lab2", "lab2"),
+    _entry("msd", "msd", group_from="image"),
+    _entry("flare", "flare", holdout_from={"entry": "msd", "image": "Task07/imagesTr/{case}.nii.gz",
+                                            "cases": {"F_0002": "p_004", "F_0043": "p_300"}}),
+    _entry("fpdb_plane", "fpdb"),
+    _entry("fhb", "fhb", sources={"fpdb": {"holdout_namespace": "fpdb"}, "hc": {"holdout_namespace": "hc"}}),
+    _entry("focus", "focus", holdout_namespace="fpdb", source_entries=["fpdb_plane"]),
+]
+
+
+def _write_registry(d: Path) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    for e in TEST_ENTRIES:
+        (d / f"{e['id']}.yaml").write_text(yaml.safe_dump(e, sort_keys=False))
+    return d
+
+
+@pytest.fixture(autouse=True)
+def registry(tmp_path, monkeypatch):
+    """Every test reads the synthetic registry unless it points eval.msv at the real one itself."""
+    reg = _write_registry(tmp_path / "registry")
+    monkeypatch.setattr(M, "REGISTRY", reg)
+    return reg
 
 
 def _write(path: Path, rows: list[dict]) -> Path:
@@ -172,39 +219,97 @@ def _row(i: str, group: str, ds: str = "toy", **kw) -> dict:
             **kw}
 
 
-def _closure_root(r: Path) -> None:
-    """Two sets as msv_filter.py leaves them. In 'v1cu' an image of case g2 matched in items.jsonl, so items_f2 dropped
-    g2's rows, but metadata_items_f2 (filtered on its own: other images) kept m2 (a cross-file leak). Case g3 lost one
-    row for an unreadable image (i3b): a partial drop, not a group drop. 'other' holds case g2 of the same dataset in
-    its own filtered file (a cross-set leak); 'new_v5' is a set in the root itself."""
-    rows = {"v1cu/items.jsonl": [_row("i1", "g1"), _row("i2", "g2"), _row("i3", "g3"), _row("i3b", "g3")],
-            "v1cu/items_f2.jsonl": [_row("i1", "g1"), _row("i3", "g3")],
-            "v1cu/metadata_items.jsonl": [_row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")],
-            "v1cu/metadata_items_f2.jsonl": [_row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")],
-            "other/items.jsonl": [_row("o1", "g2"), _row("o4", "g4")],
-            "other/items_f2.jsonl": [_row("o1", "g2"), _row("o4", "g4")],
-            "new_v5.jsonl": [_row("n1", "g7", "toy2"), _row("n2", "g8", "toy2")],
-            "new_v5_f2.jsonl": [_row("n1", "g7", "toy2")]}
+def _put(r: Path, rows: dict) -> None:
     for rel, rs in rows.items():
         (r / rel).parent.mkdir(parents=True, exist_ok=True)
         (r / rel).write_text("".join(_line(x) for x in rs), encoding="utf-8")
 
 
-def _independent_leaks(r: Path) -> int:
-    """Rows of every *_f2.jsonl under r whose (dataset_id, group) some <stem>.jsonl lost entirely in its
-    <stem>_f2.jsonl: computed here from the files alone, without eval.msv."""
-    def keys(p):
-        return {(x["dataset_id"], x["group"]) for x in map(json.loads, p.read_text().splitlines()) if x}
+def _closure_root(r: Path) -> None:
+    """Two sets as msv_filter.py leaves them. In 'v1cu' an image of case g2 matched in items.jsonl, so items_f2 dropped
+    g2's rows of both tasks, but metadata_items_f2 (filtered on its own: other images; metadata rows carry no task) kept
+    m2 (a cross-file leak). Case g3 lost its detection row for an unreadable image (i3b): a partial drop, not a group
+    drop, although no detection row of g3 is left. 'other' holds case g2 of the same dataset in its own filtered file
+    (a cross-set leak) and g3's detection item o3 (kept); 'new_v5' is a set in the root itself."""
+    _put(r, {"v1cu/items.jsonl": [_row("i1", "g1", task=CLS), _row("i2", "g2", task=CLS), _row("i2d", "g2", task=DET),
+                                  _row("i3", "g3", task=CLS), _row("i3b", "g3", task=DET)],
+             "v1cu/items_f2.jsonl": [_row("i1", "g1", task=CLS), _row("i3", "g3", task=CLS)],
+             "v1cu/metadata_items.jsonl": [_row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")],
+             "v1cu/metadata_items_f2.jsonl": [_row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")],
+             "other/items.jsonl": [_row("o1", "g2", task=CLS), _row("o3", "g3", task=DET), _row("o4", "g4", task=CLS)],
+             "other/items_f2.jsonl": [_row("o1", "g2", task=CLS), _row("o3", "g3", task=DET),
+                                      _row("o4", "g4", task=CLS)],
+             "new_v5.jsonl": [_row("n1", "g7", "toy2"), _row("n2", "g8", "toy2")],
+             "new_v5_f2.jsonl": [_row("n1", "g7", "toy2")]})
+
+
+def _sibling_root(r: Path) -> None:
+    """Sibling datasets of one source, as msv_filter.py leaves them (it drops a group only under the matched item's
+    dataset id). 'sib': one sperm image s7 in three label spaces (the MHSMA case of new_v9_ext2): its acrosome item
+    matched in items.jsonl, its head metadata item in metadata_items.jsonl, and its tail metadata item mt stayed; lab2
+    l1 is an unrelated image whose group string is also 's7'. 'ct': flare case F_0002 is msd scan p_004, whose item
+    matched; the flare item of F_0043 (= msd p_300) matched (the FLARE22 / MSD Task07 case of v1cu). 'fetal': fhb and
+    focus name the fpdb_plane patient 899 as 'fpdb:899'; the fpdb_plane item of 899 matched; 'hc:899' is another
+    source's case."""
+    p4, p300, p5 = (f"Task07/imagesTr/{c}.nii.gz" for c in ("p_004", "p_300", "p_005"))
+    a1, h1, x1, l1 = (_row("a1", "s7", "sperm_acrosome", task=CLS), _row("h1", "s7", "sperm_head", task=CLS),
+                      _row("x1", "s9", "sperm_head", task=CLS), _row("l1", "s7", "lab2", task=CLS))
+    mh, mt, mx = _row("mh", "s7", "sperm_head"), _row("mt", "s7", "sperm_tail"), _row("mx", "s9", "sperm_tail")
+    c4, f2a, f2b, f43 = (_row("c4", p4, "msd"), _row("f2a", "F_0002", "flare"),
+                         _row("f2b", "F_0002", "flare", task=DET), _row("f43", "F_0043", "flare"))
+    c300, c5 = _row("c300", p300, "msd"), _row("c5", p5, "msd")
+    p1, p2 = _row("p1", "899", "fpdb_plane"), _row("p2", "900", "fpdb_plane")
+    b1, b2, q1, q2 = (_row("b1", "fpdb:899", "fhb"), _row("b2", "hc:899", "fhb"), _row("q1", "fpdb:899", "focus"),
+                      _row("q2", "focus:001", "focus"))
+    _put(r, {"sib/items.jsonl": [a1, h1, x1, l1], "sib/items_f2.jsonl": [h1, x1, l1],
+             "sib/metadata_items.jsonl": [mh, mt, mx], "sib/metadata_items_f2.jsonl": [mt, mx],
+             "ct/items.jsonl": [c4, f2a, f2b, f43, c300, c5], "ct/items_f2.jsonl": [f2a, f2b, c300, c5],
+             "fetal/items.jsonl": [p1, p2, b1, b2, q1, q2], "fetal/items_f2.jsonl": [p2, b1, b2, q1, q2]})
+
+
+SIBLINGS_AFTER = {"sib/items_f2.jsonl": ["x1", "l1"], "sib/metadata_items_f2.jsonl": ["mx"],
+                  "ct/items_f2.jsonl": ["c5"], "fetal/items_f2.jsonl": ["p2", "b2", "q2"]}
+
+
+def _scored(r: Path) -> list[Path]:
+    out = sorted(r.rglob("*_f2.jsonl"))
+    for rec in r.rglob("msv_source.json"):
+        out += [rec.parent / name for name in json.loads(rec.read_text())["files"] if (rec.parent / name).is_file()]
+    return out
+
+
+def _independent_leaks(r: Path, reg: Path) -> int:
+    """Rows of the scored files under r (every *_f2.jsonl and every file an msv_source.json lists) whose source
+    identity is that of a (dataset_id, group) that some <stem>.jsonl lost entirely in its <stem>_f2.jsonl: computed
+    here from the files and the registry YAML alone, without eval.msv."""
+    ents = {e["id"]: e for e in (yaml.safe_load(p.read_text()) for p in reg.glob("*.yaml"))}
+
+    def ident(d, g):
+        a = ents.get(d, {}).get("adapter_args") or {}
+        hf = a.get("holdout_from")
+        if hf and g in hf["cases"]:                         # the other entry groups by image (relpath) here
+            return ident(hf["entry"], hf["image"].format(case=hf["cases"][g]))
+        pre = {v["holdout_namespace"] for v in (a.get("sources") or {}).values()}
+        if a.get("source_entries"):
+            pre.add(a["holdout_namespace"])
+        for ns in pre:
+            if str(g).startswith(ns + ":"):
+                return (ns, str(g)[len(ns) + 1:])
+        return (a.get("holdout_namespace") or (ents.get(d, {}).get("source") or {}).get("download_group") or d, g)
+
+    def rows(p):
+        return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
     dropped = set()
     for f in r.rglob("*_f2.jsonl"):
         raw = f.with_name(f.name[: -len("_f2.jsonl")] + ".jsonl")
         if raw.is_file():
-            dropped |= keys(raw) - keys(f)
-    return sum(1 for f in r.rglob("*_f2.jsonl") for x in map(json.loads, f.read_text().splitlines())
-               if (x["dataset_id"], x["group"]) in dropped)
+            kept = {(y["dataset_id"], y["group"]) for y in rows(f)}
+            dropped |= {ident(x["dataset_id"], x["group"]) for x in rows(raw)
+                        if (x["dataset_id"], x["group"]) not in kept}
+    return sum(1 for f in _scored(r) for x in rows(f) if ident(x["dataset_id"], x["group"]) in dropped)
 
 
-def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_path, monkeypatch, capsys):
+def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_path, monkeypatch, capsys, registry):
     r = tmp_path / "msv"
     _closure_root(r)
     monkeypatch.setattr(M, "MSV_ROOT", r)
@@ -212,7 +317,8 @@ def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_pat
     os.chmod(meta_f2, 0o640)
     raw_sha = {p: _sha(p) for p in r.rglob("*.jsonl") if not p.name.endswith("_f2.jsonl")}
     # before: the leaky files are refused, with the reason
-    with pytest.raises(M.UnfilteredMSVError, match=r"holds 1 rows of 1 groups \{'toy': 1\}.*set\(s\) v1cu.*close"):
+    with pytest.raises(M.UnfilteredMSVError,
+                       match=r"holds 1 rows of 1 source samples \{'toy': 1\}.*set\(s\) v1cu\)\. .*close"):
         M.resolve(r / "v1cu" / "metadata_items.jsonl")                              # raw name -> the leaky copy
     assert M.decide(other_f2).code == "closure"                                       # cross-set
     assert M.resolve(r / "v1cu" / "items_f2.jsonl") == r / "v1cu" / "items_f2.jsonl"  # g3's partial drop is no leak
@@ -220,11 +326,12 @@ def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_pat
         "v1cu/metadata_items.jsonl": "closure", "v1cu/metadata_items_f2.jsonl": "closure",
         "other/items.jsonl": "closure", "other/items_f2.jsonl": "closure"}
     rep = M.leaks(r)
-    assert not rep["ok"] and rep["leak_rows"] == 2 == _independent_leaks(r)
-    assert (rep["cross_file_leak_rows"], rep["cross_set_leak_rows"]) == (1, 1)
-    assert rep["dropped_groups"] == 2 and rep["dropped_by_set"] == {"v1cu": 1, "new_v5": 1}
+    assert not rep["ok"] and rep["leak_rows"] == 2 == _independent_leaks(r, registry)
+    assert (rep["cross_file_leak_rows"], rep["cross_set_leak_rows"], rep["sibling_leak_rows"]) == (1, 1, 0)
+    assert rep["dropped_groups"] == 2 == rep["dropped_samples"] and rep["dropped_by_set"] == {"v1cu": 1, "new_v5": 1}
+    assert rep["unknown_datasets"] == {} and rep["registry_problems"] == []
     sp = rep["spans"]
-    assert sp["groups_in_several_sets"] == 1 and sp["dropped_groups_in_other_sets_scored_files"] == 1
+    assert sp["samples_in_several_sets"] == 2 and sp["dropped_samples_in_other_sets_scored_files"] == 1
     # a dry run writes nothing
     before = {p: _sha(p) for p in r.rglob("*.jsonl")}
     dry = M.close(r, dry_run=True)
@@ -235,36 +342,204 @@ def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_pat
     files = {f["file"]: f for f in rep["files"]}
     assert (files["v1cu/metadata_items_f2.jsonl"]["rows_before"], files["v1cu/metadata_items_f2.jsonl"]["rows_after"],
             files["v1cu/metadata_items_f2.jsonl"]["removed_cross_file"]) == (3, 2, 1)
-    assert (files["other/items_f2.jsonl"]["rows_after"], files["other/items_f2.jsonl"]["removed_cross_set"]) == (1, 1)
+    assert (files["other/items_f2.jsonl"]["rows_after"], files["other/items_f2.jsonl"]["removed_cross_set"]) == (2, 1)
     assert not files["v1cu/items_f2.jsonl"]["written"] and not files["new_v5_f2.jsonl"]["removed"]
-    assert (rep["rows_before"], rep["rows_after"], rep["leaks_after"], rep["leaks_ok"]) == (8, 6, 0, True)
+    assert (rep["rows_before"], rep["rows_after"], rep["leaks_after"], rep["leaks_ok"]) == (9, 7, 0, True)
     assert meta_f2.read_text(encoding="utf-8").splitlines(keepends=True) == kept_lines
-    assert _ids(meta_f2) == ["m1", "m3"] and _ids(other_f2) == ["o4"] and _ids(r / "v1cu" / "items_f2.jsonl") == [
-        "i1", "i3"]
+    assert _ids(meta_f2) == ["m1", "m3"] and _ids(other_f2) == ["o3", "o4"]
+    assert _ids(r / "v1cu" / "items_f2.jsonl") == ["i1", "i3"]                   # g3 (partial drop) stays everywhere
     assert (os.stat(meta_f2).st_mode & 0o777) == 0o640 and not list(r.rglob("*.tmp"))
     assert {p: _sha(p) for p in raw_sha} == raw_sha
-    assert _independent_leaks(r) == 0 and M.leaks(r)["ok"]
+    assert _independent_leaks(r, registry) == 0 and M.leaks(r)["ok"]
     assert M.resolve(r / "v1cu" / "metadata_items.jsonl") == meta_f2 and M.resolve(other_f2) == other_f2
     # idempotent
     after = {p: _sha(p) for p in r.rglob("*.jsonl")}
     assert M.close(r)["files_changed"] == 0 and {p: _sha(p) for p in r.rglob("*.jsonl")} == after
     out = M.format_close(rep)
-    assert "v1cu/metadata_items_f2.jsonl" in out and "-1 (1 / 0) {'toy': 1}" in out and "-1 (0 / 1)" in out
+    assert "v1cu/metadata_items_f2.jsonl" in out and "-1 (1 / 0; 0) {'toy': 1}" in out and "-1 (0 / 1; 0)" in out
 
 
-def test_close_refuses_inconsistent_pairs(tmp_path, monkeypatch):
+def test_a_case_is_dropped_from_every_dataset_built_from_its_source(tmp_path, monkeypatch, registry):
+    """A sibling dataset of the same source (same download group, a holdout_from scan, a source entry's patient named
+    '<namespace>:<patient>') loses the case too; an equal group string of another source does not."""
+    r = tmp_path / "msv"
+    _sibling_root(r)
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    src = M.sources()
+    assert src.identity("sperm_tail", "s7") == src.identity("sperm_head", "s7") == ("sperm", "s7")
+    assert src.identity("lab2", "s7") == ("lab2", "s7")
+    assert src.identity("flare", "F_0002") == src.identity("msd", "Task07/imagesTr/p_004.nii.gz") == (
+        "msd", "Task07/imagesTr/p_004.nii.gz")
+    assert src.identity("fhb", "fpdb:899") == src.identity("focus", "fpdb:899") == src.identity("fpdb_plane", "899")
+    assert src.identity("fhb", "hc:899") == ("hc", "899")
+    assert src.identity("focus", "focus:001") == ("fpdb", "focus:001")
+    for f in SIBLINGS_AFTER:
+        assert M.decide(r / f).code == "closure", f
+    with pytest.raises(M.UnfilteredMSVError, match=r"holds 1 rows of 1 source samples \{'sperm_tail': 1\}.*1 of them "
+                                                   r"through a sibling dataset built from the same source"):
+        M.resolve(r / "sib" / "metadata_items_f2.jsonl")
+    rep = M.leaks(r)
+    assert not rep["ok"] and rep["leak_rows"] == 7 == _independent_leaks(r, registry)
+    assert rep["sibling_leak_rows"] == 6 and rep["dropped_groups"] == 5 and rep["dropped_samples"] == 4
+    several = {tuple(x["source"]): x for x in rep["dropped_samples_in_several_datasets"]}
+    assert several[("sperm", "s7")]["datasets"] == ["sperm_acrosome", "sperm_head", "sperm_tail"]
+    assert several[("sperm", "s7")]["dropped_as"] == ["sperm_acrosome:s7", "sperm_head:s7"]
+    rep = M.close(r)
+    assert rep["leaks_ok"] and _independent_leaks(r, registry) == 0
+    assert {f: _ids(r / f) for f in SIBLINGS_AFTER} == SIBLINGS_AFTER
+    files = {f["file"]: f for f in rep["files"]}
+    assert files["ct/items_f2.jsonl"]["removed_by_dataset"] == {"flare": 2, "msd": 1}
+    assert files["ct/items_f2.jsonl"]["removed_sibling"] == 3 and files["sib/items_f2.jsonl"]["removed_sibling"] == 0
+    for f in SIBLINGS_AFTER:
+        assert M.resolve(r / f) == r / f
+    assert M.close(r)["files_changed"] == 0
+
+
+def test_the_source_identity_is_the_holdout_key_of_the_real_registry(monkeypatch):
+    """On the real registry: the MHSMA, FLARE22 / MSD Task07 and fetal sibling rows that leaked into scored files on
+    2026-12-03 share their dropped case's identity; equal strings of unrelated sources do not; and for every entry
+    whose adapter keeps core's own key, core.Context.assign puts a group on the side that sha1('<namespace>::<group>')
+    gives, i.e. the namespace is the key the data engine holds patients out by."""
+    from data_engine.adapters.core import Context
+    monkeypatch.setattr(M, "REGISTRY", REAL_REGISTRY)
+    src = M.sources()
+    assert src.problems == ()
+    ident = src.identity
+    g = "_downloads/x_128_train.npy#0358"
+    assert ident("mhsma_tail", g) == ident("mhsma_head", g) == ident("mhsma_acrosome", g) == ("mhsma", g)
+    assert ident("flare22", "FLARE22_Tr_0002") == ident("msd_task07_pancreas",
+                                                        "Task07_Pancreas/imagesTr/pancreas_004.nii.gz")
+    assert ident("flare22", "FLARE22_Tr_0043") == ident("msd_task07_pancreas",
+                                                        "Task07_Pancreas/imagesTr/pancreas_300.nii.gz")
+    assert ident("fetal_head_biometry", "fetal_planes_db:899") == ident("focus_fetal_heart", "fetal_planes_db:899") \
+        == ident("fetal_planes_db_plane", "899")
+    assert ident("fetal_head_biometry", "hc18:018") == ident("hc18_fetal_head", "018")
+    assert ident("isic2019", "ISIC_0000001") == ident("isic2018_task3", "ISIC_0000001")
+    assert ident("amos22_ct", "patient-01acbca8b29a") == ident("amos22_mri", "patient-01acbca8b29a")
+    assert ident("totalsegmentator_ct", "s0653") != ident("totalsegmentator_mri", "s0653")
+    assert ident("huncrc_patch", "111") != ident("nih_chestxray14", "111")
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    groups = [f"case-{i:04d}" for i in range(40)]
+    checked = 0
+    for p in sorted(REAL_REGISTRY.glob("*.yaml")):
+        e = yaml.load(p.read_text(), Loader=loader)
+        if (e.get("adapter_args") or {}).get("holdout_namespace"):
+            continue                                           # custom adapters hash under that namespace themselves
+        ctx = Context(e, Path("."), Path("."), {"holdout_frac": 0.5})
+        ns = src.namespace[e["id"]]
+        for grp in groups:
+            h = int(hashlib.sha1(f"{ns}::{grp}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+            assert ctx.assign(grp) == ("holdout" if h < 0.5 else "train"), (e["id"], grp)
+        checked += 1
+    assert checked > 200
+
+
+def test_group_of_is_cores_group():
+    """eval.msv restates core.Context.group for a file without a table row (holdout_from scans), so that it needs no
+    image libraries: both give the same group for every spec, and for every holdout_from case of the real registry."""
+    from data_engine.adapters.core import AdapterError, Context
+    rel = "Task07_Pancreas/imagesTr/pancreas_004.nii.gz"
+    for args in ({}, {"group_from": "image"}, {"group_from": "parent"},
+                 {"group_from": r"re:(?P<g>pancreas_\d+)"}, {"group_from": r"re:imagesTr/[a-z]+"}):
+        assert M.group_of({"adapter_args": args}, rel) == Context({"id": "x"}, Path("."), Path("."), args).group(rel)
+    with pytest.raises(ValueError, match="did not match"):
+        M.group_of({"adapter_args": {"group_from": r"re:(?P<g>liver_\d+)"}}, rel)
+    with pytest.raises(AdapterError):
+        Context({"id": "x"}, Path("."), Path("."), {"group_from": r"re:(?P<g>liver_\d+)"}).group(rel)
+    with pytest.raises(ValueError, match="needs a table row"):
+        M.group_of({"adapter_args": {"group_from": "col:patient"}}, rel)
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    ents = {e["id"]: e for e in (yaml.load(p.read_text(), Loader=loader) for p in REAL_REGISTRY.glob("*.yaml"))}
+    n = 0
+    for e in ents.values():
+        hf = (e.get("adapter_args") or {}).get("holdout_from")
+        if hf:
+            other = ents[hf["entry"]]
+            ctx = Context(other, Path("."), Path("."), dict(other.get("adapter_args") or {}))
+            for case in hf["cases"].values():
+                img = hf["image"].format(case=case)
+                assert M.group_of(other, img) == ctx.group(img)
+                n += 1
+    assert n >= 50
+
+
+def test_eval_msv_needs_no_image_libraries(tmp_path, registry):
+    """The compat environments have no scipy (and a runner may have no numpy or Pillow at hand), and every runner reads
+    its items through eval.msv: the source identity, the closure, close and leaks run with those imports blocked."""
+    r = tmp_path / "msv"
+    _sibling_root(r)
+    code = f"""
+import sys
+from pathlib import Path
+for name in ("numpy", "scipy", "PIL", "torch", "data_engine.adapters", "data_engine.adapters.core"):
+    sys.modules[name] = None
+import eval.msv as M
+src = M.sources()
+assert src.problems == () and len(src.mapped["flare22"][1]) == 50, src.problems
+M.REGISTRY = Path({str(registry)!r})
+M.MSV_ROOT = Path({str(r)!r})
+assert M.decide({str(r / "sib" / "metadata_items_f2.jsonl")!r}).code == "closure"
+assert M.close({str(r)!r})["leaks_ok"] and M.leaks({str(r)!r})["ok"]
+print("NO-IMAGE-LIBS-OK")
+"""
+    res = subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True)
+    assert res.returncode == 0 and "NO-IMAGE-LIBS-OK" in res.stdout, res.stderr
+
+
+def test_leaks_fails_for_a_dataset_the_registry_lacks(tmp_path, monkeypatch, registry, capsys):
+    r = tmp_path / "msv"
+    _closure_root(r)
+    M.close(r)
+    assert M.leaks(r)["ok"]
+    _put(r, {"other/items.jsonl": [_row("o1", "g2", task=CLS), _row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
+                                   _row("u1", "g1", "unregistered")],
+             "other/items_f2.jsonl": [_row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
+                                      _row("u1", "g1", "unregistered")]})
+    rep = M.leaks(r)
+    assert not rep["ok"] and rep["leak_rows"] == 0 and rep["unknown_datasets"] == {"unregistered": 2}
+    assert M.main(["leaks", "--root", str(r)]) == 1
+    assert "siblings cannot be followed): {'unregistered': 2}" in capsys.readouterr().out
+    assert M.main(["leaks", "--root", str(r), "--registry", str(REAL_REGISTRY)]) == 1     # the real one lacks toy
+    assert M.REGISTRY == registry                                                         # --registry is per call
+
+
+def test_leaks_counts_a_derived_set_that_holds_a_dropped_sample(tmp_path, monkeypatch):
+    """A derived set under the root is scored as it is, so the proof counts its rows: one whose record still matches
+    its clean source but whose own rows hold a dropped case (built by hand, or from an older version) fails it."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    M.close(r)
+    src = r / "v1cu" / "items_f2.jsonl"
+    d = r / "devsize" / "v1cu_f2_299"
+    _write(d / "items.jsonl", [_row("i1@px299", "g1", task=CLS)])
+    M.write_provenance(d, {"items.jsonl": src}, "test")
+    rep = M.leaks(r)
+    assert rep["ok"] and {f["file"]: f["kind"] for f in rep["files"]}["devsize/v1cu_f2_299/items.jsonl"] == "derived"
+    _write(d / "items.jsonl", [_row("i1@px299", "g1", task=CLS), _row("i2@px299", "g2", task=CLS)])
+    rep = M.leaks(r)
+    leak = {f["file"]: f for f in rep["files"]}["devsize/v1cu_f2_299/items.jsonl"]
+    assert not rep["ok"] and rep["leak_rows"] == 1 == leak["leak_rows"] == leak["cross_file_rows"]
+    with pytest.raises(M.UnfilteredMSVError, match="holds 1 rows of source samples that the closure drops"):
+        M.resolve(d / "items.jsonl")
+    src.write_bytes(src.read_bytes() + b"\n")                   # the source changes (same rows): the set is stale
+    rep = M.leaks(r)
+    assert rep["ok"] and rep["stale_derived_files"] == ["devsize/v1cu_f2_299/items.jsonl"]
+
+
+def test_close_refuses_inconsistent_pairs(tmp_path, monkeypatch, registry):
     """A filtered file holding a row its raw file lacks means the raw file changed after filtering: the groups read off
     the pair are not the filter's, so close refuses and writes nothing."""
     r = tmp_path / "msv"
     _closure_root(r)
     monkeypatch.setattr(M, "MSV_ROOT", r)
-    _write(r / "other" / "items.jsonl", [_row("o4", "g4")])                             # o1 now only in the f2 file
+    _write(r / "other" / "items.jsonl", [_row("o4", "g4", task=CLS)])                  # o1, o3 now only in the f2 file
     before = {p: _sha(p) for p in r.rglob("*.jsonl")}
     with pytest.raises(M.UnfilteredMSVError, match="inconsistent raw/filtered pairs"):
         M.close(r)
     assert {p: _sha(p) for p in r.rglob("*.jsonl")} == before
     rep = M.leaks(r)
-    assert not rep["ok"] and rep["inconsistent_pairs"][0]["rows_not_in_raw"] == 1
+    assert not rep["ok"] and rep["inconsistent_pairs"][0]["rows_not_in_raw"] == 2
 
 
 def test_close_never_undoes_a_write_made_while_it_runs(tmp_path, monkeypatch):
@@ -276,9 +551,7 @@ def test_close_never_undoes_a_write_made_while_it_runs(tmp_path, monkeypatch):
 
     def copymode_then_concurrent_write(src, dst):           # runs between close's read and its replace
         if Path(src) == meta_f2:
-            for p in (r / "v1cu" / "metadata_items.jsonl", meta_f2):     # as a filter run would: raw and filtered
-                with open(p, "a", encoding="utf-8") as f:
-                    f.write(_line(_row("m9", "g9")))
+            _concurrent_write(r, meta_f2)
         real(src, dst)
     monkeypatch.setattr(M.shutil, "copymode", copymode_then_concurrent_write)
     with pytest.raises(M.UnfilteredMSVError, match="changed while close was running"):
@@ -286,6 +559,49 @@ def test_close_never_undoes_a_write_made_while_it_runs(tmp_path, monkeypatch):
     assert _ids(meta_f2) == ["m1", "m2", "m3", "m9"] and not list(r.rglob("*.tmp"))   # the write survives
     monkeypatch.setattr(M.shutil, "copymode", real)
     assert M.close(r)["leaks_ok"] and _ids(meta_f2) == ["m1", "m3", "m9"]
+
+
+def _concurrent_write(r: Path, target: Path) -> None:
+    for p in (r / "v1cu" / "metadata_items.jsonl", target):     # as a filter run would: a kept row m9, raw and filtered
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(_line(_row("m9", "g9")))
+
+
+@pytest.mark.parametrize("when", ["after the read, while close parses", "just before close hashes the file"])
+def test_close_replaces_a_file_only_while_it_has_the_bytes_close_read(when, tmp_path, monkeypatch):
+    """Compare and swap: close takes the hash of the very bytes it parses, before computing anything, and replaces a
+    file only if its sha256 is still that hash. A write landing at any point after the read (here: while the bytes are
+    parsed, or inside the hash check itself, the window bca8ca2 left open by hashing after parsing) is never lost, and
+    the next close keeps the new row."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    meta_f2 = r / "v1cu" / "metadata_items_f2.jsonl"
+    original = meta_f2.read_bytes()
+    state = {"done": False}
+    real_parse, real_sha = M._parse, M.sha256
+
+    def parse(data):
+        if data == original and not state["done"]:
+            state["done"] = True
+            _concurrent_write(r, meta_f2)
+        return real_parse(data)
+
+    def sha(p):
+        if Path(p) == meta_f2 and not state["done"]:
+            state["done"] = True
+            _concurrent_write(r, meta_f2)
+        return real_sha(p)
+    if when.startswith("after"):
+        monkeypatch.setattr(M, "_parse", parse)
+    else:
+        monkeypatch.setattr(M, "sha256", sha)
+    with pytest.raises(M.UnfilteredMSVError, match="changed while close was running"):
+        M.close(r)
+    assert state["done"] and _ids(meta_f2) == ["m1", "m2", "m3", "m9"] and not list(r.rglob("*.tmp"))
+    monkeypatch.setattr(M, "_parse", real_parse)
+    monkeypatch.setattr(M, "sha256", real_sha)
+    rep = M.close(r)
+    assert rep["leaks_ok"] and _ids(meta_f2) == ["m1", "m3", "m9"] and rep["dropped_groups"] == 2   # g9 is no drop
 
 
 def test_a_derived_set_follows_its_source_through_the_closure(tmp_path, monkeypatch):
@@ -299,37 +615,37 @@ def test_a_derived_set_follows_its_source_through_the_closure(tmp_path, monkeypa
     with pytest.raises(M.UnfilteredMSVError, match="not an existing filtered MSV file"):   # a leaky source
         M.write_provenance(probe, {"meta.jsonl": r / "v1cu" / "metadata_items_f2.jsonl"}, "test")
     assert M.resolve(probe / "items_both.jsonl") == probe / "items_both.jsonl"
-    # another file of the set drops case g1 (re-filtered): the unchanged source now holds a dropped group
+    # another file of the set drops case g1 (re-filtered): the unchanged source now holds a dropped source sample
     _write(r / "v1cu" / "metadata_items_f2.jsonl", [_row("m3", "g3")])
-    with pytest.raises(M.UnfilteredMSVError, match="built from a filtered file that holds groups dropped elsewhere"):
+    with pytest.raises(M.UnfilteredMSVError, match="built from a filtered file that holds source samples dropped"):
         M.resolve(probe / "items_both.jsonl")
     M.close(r)                                                                            # the source changes
     with pytest.raises(M.UnfilteredMSVError, match="changed after the set was built"):
         M.resolve(probe / "items_both.jsonl")
     M.write_provenance(probe, {"items_both.jsonl": src}, "test")                        # re-recorded, rows kept
-    with pytest.raises(M.UnfilteredMSVError, match="holds 1 rows of groups that the closure drops"):
+    with pytest.raises(M.UnfilteredMSVError, match="holds 1 rows of source samples that the closure drops"):
         M.resolve(probe / "items_both.jsonl")
     _write(probe / "items_both.jsonl", [_row("i3", "g3")])                               # rebuilt
     assert M.resolve(probe / "items_both.jsonl") == probe / "items_both.jsonl"
 
 
-def test_leaks_and_close_command_lines(tmp_path, monkeypatch, capsys):
+def test_leaks_and_close_command_lines(tmp_path, monkeypatch, capsys, registry):
     r = tmp_path / "msv"
     _closure_root(r)
     out = tmp_path / "leaks.json"
     assert M.main(["leaks", "--root", str(r), "--json", str(out)]) == 1
     text = capsys.readouterr().out
-    assert "MSV-LEAKS-FOUND" in text and "cross-file 1, cross-set 1" in text
+    assert "MSV-LEAKS-FOUND" in text and "cross-file 1, cross-set 1; through a sibling dataset 0" in text
     assert json.loads(out.read_text())["leak_rows"] == 2
     before = {p: _sha(p) for p in r.rglob("*.jsonl")}
     assert M.main(["close", "--root", str(r), "--dry-run"]) == 0
-    assert "2 to change; rows 8 -> 6" in capsys.readouterr().out and {p: _sha(p) for p in r.rglob("*.jsonl")} == before
+    assert "2 to change; rows 9 -> 7" in capsys.readouterr().out and {p: _sha(p) for p in r.rglob("*.jsonl")} == before
     assert M.main(["close", "--root", str(r), "--json", str(tmp_path / "close.json")]) == 0
-    assert "2 changed; rows 8 -> 6" in capsys.readouterr().out
+    assert "2 changed; rows 9 -> 7" in capsys.readouterr().out
     assert json.loads((tmp_path / "close.json").read_text())["leaks_ok"] is True
     assert M.main(["leaks", "--root", str(r)]) == 0 and "MSV-LEAKS-OK" in capsys.readouterr().out
-    rc = subprocess.run([sys.executable, "-m", "eval.msv", "leaks", "--root", str(r)], cwd=REPO, capture_output=True,
-                        text=True)
+    rc = subprocess.run([sys.executable, "-m", "eval.msv", "leaks", "--root", str(r), "--registry", str(registry)],
+                        cwd=REPO, capture_output=True, text=True)
     assert rc.returncode == 0 and "MSV-LEAKS-OK" in rc.stdout
 
 
@@ -558,7 +874,143 @@ def test_eval_scripts_name_only_filtered_msv_files():
     assert 'SETS=${DEVSIZE_SETS:-v1cu_f2}' in (REPO / "eval" / "eval_devsize.sh").read_text()
     for s in ("eval_official.sh", "eval_checkpoint.sh", "robustness.sh", "eval_devsize.sh"):
         assert subprocess.run(["bash", "-n", str(REPO / "eval" / s)], capture_output=True).returncode == 0, s
-    assert subprocess.run(["bash", "-n", str(REPO / "package" / "compat_official.sh")]).returncode == 0
+    for s in ("compat_official.sh", "compat_matrix.sh"):
+        assert subprocess.run(["bash", "-n", str(REPO / "package" / s)]).returncode == 0, s
+
+
+# a run of a module that reads MSV item files through eval.msv: `python -m <module>`, the scripts' gpu/cpu wrappers
+# around it, or compat_matrix.sh's `python -m $mod`
+CALL = re.compile(r"(?:\bpython -m|(?<![\w$-])(?:gpu|cpu))\s+(?:\$mod\b|eval\.harness_replica\."
+                  r"(?:run_hf_official|run_hf|run_official|run_vllm|score)\b|eval\.metadata_eval\b|"
+                  r"eval\.pilot_report\b|package\.dry_run\b|eval\.msv resolve\b)")
+NON_SELECTION_SCRIPTS = {"package/compat_matrix.sh": "compat"}       # scripts whose results select nothing
+
+
+def _shell_calls(text: str) -> list[str]:
+    """Logical lines (backslash continuations joined) that run a module reading MSV item files through eval.msv."""
+    lines = text.replace("\\\n", " ").splitlines()
+    return [ln for ln in lines if not ln.lstrip().startswith("#") and CALL.search(ln)]
+
+
+def test_every_shell_caller_of_an_msv_reader_states_its_use():
+    """Every shell script that runs an MSV runner, scorer or report: a non-selection script (the compat matrix, whose
+    default items are a smoke copy without MSV provenance) passes --non-selection on every such call; a selection script
+    (eval_official, eval_checkpoint, robustness, eval_devsize, ...) never passes it and defaults only to MSV files."""
+    found = {}
+    for top in ("eval", "package", "train", "tools", "data_engine"):
+        for p in sorted((REPO / top).rglob("*.sh")):
+            calls = _shell_calls(p.read_text())
+            if calls:
+                found[p.relative_to(REPO).as_posix()] = calls
+    assert set(found) == set(NON_SELECTION_SCRIPTS) | {"eval/eval_checkpoint.sh", "eval/robustness.sh",
+                                                       "eval/eval_official.sh", "eval/eval_devsize.sh"}, sorted(found)
+    assert len(found["package/compat_matrix.sh"]) == 3 and len(found["eval/eval_official.sh"]) == 3, found
+    for rel, calls in found.items():
+        text = (REPO / rel).read_text()
+        if rel in NON_SELECTION_SCRIPTS:
+            assert f'NS="--non-selection {NON_SELECTION_SCRIPTS[rel]}"' in text, rel
+            for ln in calls:
+                assert re.search(r"\$NS\b", ln), (rel, ln)
+            assert "python3" not in text, rel                      # uv only
+            continue
+        assert "--non-selection" not in text and "$NS" not in text, rel
+        for default in re.findall(r"/home/prachh/work/mmbu/[^\s\"'}]*\.jsonl", text):
+            assert default.startswith(f"{M.MSV_ROOT}/") and M.is_filtered(default), (rel, default)
+
+
+FAKE_UV = r"""#!/bin/bash
+# a stand-in for uv (tests/test_msv_filtered.py): record the call, then run its python part with the test's interpreter
+printf '%s\n' "$*" >> "$UV_LOG"
+while [ $# -gt 0 ] && [ "$1" != python ]; do shift; done
+shift
+case " $* " in
+  *" -m eval.harness_replica.run_hf "*|*" -m eval.harness_replica.run_vllm "*) exec "$REAL_PY" "$FAKE_RUNNER" "$@" ;;
+esac
+exec "$REAL_PY" "$@"
+"""
+
+FAKE_RUNNER = r'''"""Run a runner as `python -m <module> args` with its model libraries missing: arguments are parsed
+and the item file is read through eval.msv exactly as in the GPU env, and the run stops where the model would load;
+then one prediction per item is written. Exit 3: the item file was refused."""
+import json
+import os
+import runpy
+import sys
+import types
+
+sys.path.insert(0, os.getcwd())                       # the repo root (package/compat_matrix.sh cd's there)
+mod, args = sys.argv[2], sys.argv[3:]
+sys.modules["torch"] = types.ModuleType("torch")      # run_hf imports torch at module level
+for name in ("transformers", "vllm", "qwen_vl_utils"):
+    sys.modules[name] = None                          # the model stage: ImportError
+from eval.msv import UnfilteredMSVError               # noqa: E402
+
+sys.argv = [mod, *args]
+try:
+    runpy.run_module(mod, run_name="__main__", alter_sys=True)
+except UnfilteredMSVError as e:
+    print(f"REFUSED {e}", file=sys.stderr)
+    sys.exit(3)
+except ImportError:
+    pass                                              # read; the model would load here
+else:
+    sys.exit(4)
+items, out = args[args.index("--items") + 1], args[args.index("--out") + 1]
+with open(items) as f, open(out, "w") as w:
+    for line in f:
+        if line.strip():
+            w.write(json.dumps({"id": json.loads(line)["id"], "raw": "<answer>PDR</answer>"}) + "\n")
+'''
+
+
+def _compat_env(tmp_path: Path) -> tuple[dict, Path, Path]:
+    fake = tmp_path / "bin" / "uv"
+    fake.parent.mkdir(exist_ok=True)
+    fake.write_text(FAKE_UV)
+    fake.chmod(0o755)
+    runner = tmp_path / "fake_runner.py"
+    runner.write_text(FAKE_RUNNER)
+    log = tmp_path / "uv.log"
+    env = {k: v for k, v in os.environ.items() if k not in ("ONLY", "OUT", "VIRTUAL_ENV")}
+    env.update(PATH=f"{fake.parent}:{os.environ['PATH']}", UV_LOG=str(log), REAL_PY=sys.executable,
+               FAKE_RUNNER=str(runner), OUT=str(tmp_path / "out"), HF_TOKEN="test-token", CUDA_VISIBLE_DEVICES="")
+    return env, runner, log
+
+
+def test_compat_matrix_runs_every_engine_on_items_without_provenance(tmp_path):
+    """package/compat_matrix.sh (regression of bca8ca2: every row FAILED) on its kind of default items, a smoke copy
+    outside the MSV root that still holds an item the filter dropped: the real runners (argument parsing and the
+    eval.msv read, with the model libraries missing) and the real scorer run for every environment row, each with
+    --non-selection compat, and every row reports a parse rate. Nothing GPU-side runs: uv is replaced by a recorder."""
+    items = _write(tmp_path / "smoke" / "items.jsonl", ITEMS)
+    env, runner, log = _compat_env(tmp_path)
+    script = str(REPO / "package" / "compat_matrix.sh")
+    res = subprocess.run(["bash", script, str(tmp_path / "model"), "0", str(items)], env=env, capture_output=True,
+                         text=True, timeout=900)
+    assert res.returncode == 0, res.stdout + res.stderr
+    rows = [ln for ln in res.stdout.splitlines() if " rc=" in ln]
+    assert len(rows) == 7 and all("rc=0" in ln and "parse=1.000" in ln for ln in rows), res.stdout
+    calls = log.read_text().splitlines()
+    runs = [c for c in calls if "-m eval.harness_replica.run_" in c]
+    scores = [c for c in calls if "-m eval.harness_replica.score" in c]
+    assert len(runs) == 7 and len(scores) == 7 and sum("run_hf " in c for c in runs) == 3
+    assert all("--non-selection compat" in c for c in runs + scores)
+    assert calls[0].endswith(f"-m eval.msv resolve --non-selection compat {items}")      # checked once, first
+    assert not any(" python3 " in f" {c} " for c in calls)
+    for tag in ("train_H", "compat-vllm030_V_gdnauto"):
+        assert _ids(tmp_path / "out" / f"preds_{tag}.jsonl") == ["c1", "c2"]
+    # the harness exercises the real gate: without the flag the same runner refuses the items
+    r = subprocess.run([sys.executable, str(runner), "-m", "eval.harness_replica.run_vllm", "--model", "x", "--items",
+                        str(items), "--out", str(tmp_path / "x.jsonl")], cwd=REPO, capture_output=True, text=True)
+    assert r.returncode == 3 and "without provenance" in r.stderr
+    # a raw MSV name without its filtered copy (never on disk: only stat calls touch the real root) stops the script
+    # before any environment runs
+    log.unlink()
+    raw = str(M.MSV_ROOT / "x_no_such_set" / "items.jsonl")
+    res = subprocess.run(["bash", script, str(tmp_path / "model"), "0", raw], env=env, capture_output=True, text=True,
+                         timeout=300)
+    assert res.returncode == 1 and "REFUSED" in res.stdout and "without its filtered file" in res.stderr
+    assert [c for c in log.read_text().splitlines() if "eval.msv resolve" not in c] == []
 
 
 SIGNAL = re.compile(r"""add_argument\(["']--(items|p1|p2|meta-items|msv)["']|/home/prachh/work/mmbu/msv\b""")
@@ -593,55 +1045,104 @@ def test_module_entry_point():
 
 
 # --- mutation check ---------------------------------------------------------------------------------------------------
-def _scenario_failures(mod, tmp: Path) -> list[str]:
-    """Run the closure and provenance scenario against an eval.msv module; return the names of the checks it fails."""
+def _scenario_failures(mod, tmp: Path, reg: Path) -> list[str]:
+    """Run the closure, sibling, compare-and-swap, derived-set and provenance scenario against an eval.msv module;
+    return the names of the checks it fails."""
+    mod.REGISTRY = reg
     r = tmp / "msv"
     _closure_root(r)
+    _sibling_root(r)
     mod.MSV_ROOT = r
     copy = _write(tmp / "copy" / "items.jsonl", ITEMS)
+    _write(r / "old" / "items.jsonl", ITEMS)                              # a set without a filtered file
     meta_f2, other_f2 = r / "v1cu" / "metadata_items_f2.jsonl", r / "other" / "items_f2.jsonl"
     kept = [ln for ln in meta_f2.read_text(encoding="utf-8").splitlines(keepends=True) if '"m2"' not in ln]
-    checks = {
+    failed: list[str] = []
+
+    def run(checks: dict) -> None:
+        for name, check in checks.items():
+            try:
+                ok = check()
+            except Exception:                                              # noqa: BLE001
+                ok = False
+            if not ok:
+                failed.append(name)
+
+    before = {p: _sha(p) for p in r.rglob("*.jsonl")}
+    run({
         "refuses the cross-file leak": lambda: mod.decide(meta_f2).read is None,
+        "refuses the raw name of a leaky file": lambda: mod.decide(r / "v1cu" / "metadata_items.jsonl").read is None,
         "refuses the cross-set leak": lambda: mod.decide(other_f2).read is None,
+        "refuses the sibling leak": lambda: mod.decide(r / "sib" / "metadata_items_f2.jsonl").read is None,
         "reads the clean file": lambda: mod.decide(r / "v1cu" / "items_f2.jsonl").read == r / "v1cu" / "items_f2.jsonl",
         "refuses a copy without provenance": lambda: mod.decide(copy).read is None,
         "reads the copy for a smoke run": lambda: mod.decide(copy, non_selection="smoke").read == copy,
-    }
-    failed = []
-    for name, check in checks.items():
-        try:
-            ok = check()
-        except Exception:
-            ok = False
-        if not ok:
-            failed.append(name)
+        "the flag never opens a raw MSV file": lambda: mod.decide(r / "old" / "items.jsonl",
+                                                                  non_selection="smoke").read is None,
+        "the proof sees every leak": lambda: mod.leaks(r)["leak_rows"] == 9 == _independent_leaks(r, reg),
+        "both kinds of pair are read (root-level set included)": lambda: mod.leaks(r)["dropped_groups"] == 7,
+        "a dry run writes nothing": lambda: (mod.close(r, dry_run=True)["files_changed"] == 6
+                                             and {p: _sha(p) for p in r.rglob("*.jsonl")} == before),
+    })
+    # a write landing while close parses the bytes it read: never lost
+    original, state, real_parse = meta_f2.read_bytes(), {"done": False}, mod._parse
+
+    def parse(data):
+        if data == original and not state["done"]:
+            state["done"] = True
+            _concurrent_write(r, meta_f2)
+        return real_parse(data)
+    mod._parse = parse
     try:
         mod.close(r)
-    except Exception:
+    except Exception:                                                      # noqa: BLE001
+        pass
+    mod._parse = real_parse
+    run({"close never loses a concurrent write": lambda: state["done"] and "m9" in _ids(meta_f2)})
+    for p in (r / "v1cu" / "metadata_items.jsonl", meta_f2):              # take the concurrent write back out
+        p.write_text("".join(ln for ln in p.read_text(encoding="utf-8").splitlines(keepends=True) if '"m9"' not in ln),
+                     encoding="utf-8")
+    try:
+        mod.close(r)
+    except Exception:                                                      # noqa: BLE001
         failed.append("close runs")
-    after = {
-        "no leak after close": lambda: _independent_leaks(r) == 0,
+    run({
+        "no leak after close": lambda: _independent_leaks(r, reg) == 0,
         "cross-file group dropped": lambda: _ids(meta_f2) == ["m1", "m3"],
-        "cross-set group dropped": lambda: _ids(other_f2) == ["o4"],
+        "cross-set group dropped": lambda: _ids(other_f2) == ["o3", "o4"],
         "partial drop keeps its group": lambda: _ids(r / "v1cu" / "items_f2.jsonl") == ["i1", "i3"],
+        "siblings of the source dropped, other sources kept": lambda: all(_ids(r / f) == v
+                                                                          for f, v in SIBLINGS_AFTER.items()),
         "kept lines byte for byte": lambda: meta_f2.read_text(encoding="utf-8").splitlines(keepends=True) == kept,
         "reads the closed file": lambda: mod.decide(meta_f2).read == meta_f2,
-    }
-    for name, check in after.items():
-        try:
-            ok = check()
-        except Exception:
-            ok = False
-        if not ok:
-            failed.append(name)
+        "the proof holds after close": lambda: mod.leaks(r)["ok"],
+    })
+    # a re-filtered file drops case g3: the next read sees it at once (no stale closure)
+    _put(r, {"other/items_f2.jsonl": [_row("o4", "g4", task=CLS)]})
+    run({"a new drop is seen at once": lambda: mod.decide(r / "v1cu" / "items_f2.jsonl").read is None})
+    _put(r, {"other/items_f2.jsonl": [_row("o3", "g3", task=DET), _row("o4", "g4", task=CLS)]})
+    # a derived set under the root: its rows are scored as they are, so the proof and the read check them
+    d = r / "devsize" / "x_299"
+    _write(d / "items.jsonl", [_row("i1@px299", "g1", task=CLS), _row("i2@px299", "g2", task=CLS)])
+    (d / "msv_source.json").write_text(json.dumps({"files": {"items.jsonl": {
+        "source": str(r / "v1cu" / "items_f2.jsonl"), "source_sha256": _sha(r / "v1cu" / "items_f2.jsonl"),
+        "builder": "test"}}}))
+    run({"the proof counts a leaking derived set": lambda: (not mod.leaks(r)["ok"]
+                                                            and mod.leaks(r)["leak_rows"] == 1),
+         "a derived set's own rows are checked": lambda: mod.decide(d / "items.jsonl").read is None})
+    (d / "items.jsonl").unlink()
+    _put(r, {"other/items.jsonl": [_row("o1", "g2", task=CLS), _row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
+                                   _row("u1", "g1", "nobody")],
+             "other/items_f2.jsonl": [_row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
+                                      _row("u1", "g1", "nobody")]})
+    run({"the proof fails for a dataset the registry lacks": lambda: not mod.leaks(r)["ok"]})
     return failed
 
 
 MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
     "closure limited to the file's own pair (msv_filter.py's behaviour)":
         ("    return set(cl.dropped)\n",
-         "    return {k for pr in cl.pairs if pr.filtered.resolve() == Path(path).resolve()\n"
+         "    return {cl.sources.identity(*k) for pr in cl.pairs if pr.filtered.resolve() == Path(path).resolve()\n"
          "            for k in pair_dropped(pr)}\n"),
     "closure limited to the file's own set":
         ("    return set(cl.dropped)\n",
@@ -649,16 +1150,67 @@ MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
     "read-time closure check skipped":
         ("    held = held_dropped(f, root)\n    if held:\n        return Decision(kind, None, _closure_refusal",
          "    held = []\n    if held:\n        return Decision(kind, None, _closure_refusal"),
+    "a raw name read without the closure check":
+        ("        if f.is_file():\n            return _read_filtered(f, \"raw\", root)\n",
+         "        if f.is_file():\n            return Decision(\"raw\", f)\n"),
     "a partial drop counted as a group drop":
-        ("    return ({group_key(row) for _, row in _lines(pair.raw)}\n"
-         "            - {group_key(row) for _, row in _lines(pair.filtered)})",
-         "    kept = {row.get('id') for _, row in _lines(pair.filtered)}\n"
-         "    return {group_key(row) for _, row in _lines(pair.raw) if row.get('id') not in kept}"),
+        ("    return ({group_key(row) for _, row in read(pair.raw)}\n"
+         "            - {group_key(row) for _, row in read(pair.filtered)})",
+         "    kept = {row.get('id') for _, row in read(pair.filtered)}\n"
+         "    return {group_key(row) for _, row in read(pair.raw) if row.get('id') not in kept}"),
+    "dropped groups computed the wrong way round":
+        ("    return ({group_key(row) for _, row in read(pair.raw)}\n"
+         "            - {group_key(row) for _, row in read(pair.filtered)})",
+         "    return ({group_key(row) for _, row in read(pair.filtered)}\n"
+         "            - {group_key(row) for _, row in read(pair.raw)})"),
+    "the group key includes the task (verifier mutant, bca8ca2)":
+        ('    return (row.get("dataset_id"), row.get("group"))\n',
+         '    return (row.get("dataset_id"), row.get("group"), row.get("task"))\n'),
+    "the source identity includes the task":
+        ('        return self.sources.identity(row.get("dataset_id"), row.get("group"))\n',
+         '        return self.sources.identity(row.get("dataset_id"), row.get("group")) + (row.get("task"),)\n'),
+    "the source identity is the per-dataset key (siblings not followed)":
+        ("        return (self.namespace.get(dataset_id, dataset_id), group)\n",
+         "        return (dataset_id, group)\n"),
+    "the source identity is the group string alone":
+        ("        return (self.namespace.get(dataset_id, dataset_id), group)\n",
+         "        return (None, group)\n"),
+    "holdout_from scans not followed":
+        ("            if other is not None and group in other[1] and _hops < 8:\n",
+         "            if False:\n"),
+    "source-prefixed groups not followed":
+        ("            for ns in self.prefixed.get(dataset_id, ()):\n",
+         "            for ns in ():\n"),
+    "root-level sets are not pairs":
+        ("        if f in have:\n            out.append(Pair(",
+         "        if f in have and p.parent != r:\n            out.append(Pair("),
+    "the closure cache never invalidated":
+        ("    if hit is None or hit[0] != fp or hit[1].sources is not src:\n",
+         "    if hit is None:\n"),
+    "leaks() ignores derived sets (verifier mutant, bca8ca2)":
+        ("        entry = provenance(p)\n        if entry is not None:\n",
+         "        entry = None\n        if entry is not None:\n"),
+    "a derived set's own rows unchecked":
+        ("    own = held_dropped(path, root)\n", "    own = []\n"),
     "an item file without provenance read as it is":
         ('    return Decision("unrecorded", None, (', '    return Decision("unrecorded", p, ('),
+    "the flag opens a raw MSV file":
+        ("    inside = under_root(p, root)\n",
+         "    inside = under_root(p, root)\n"
+         "    if non_selection is not None and not is_filtered(p):\n"
+         "        return Decision(\"unrecorded\", p, \"flag\")\n"),
+    "a dataset the registry lacks passes the proof":
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems,\n',
+         '        "ok": total == 0 and not problems,\n'),
     "close re-serializes the kept rows":
-        ("        keep = [t for t, row in lines if group_key(row) not in keys]",
-         "        keep = [json.dumps(row) + '\\n' for t, row in lines if group_key(row) not in keys]"),
+        ("        keep = [t for t, _, k in lines if k not in keys]",
+         "        keep = [(json.dumps(row) + '\\n').encode() for _, row, k in lines if k not in keys]"),
+    "close writes during a dry run":
+        ("        if gone and not dry_run:\n", "        if gone:\n"),
+    "close hashes the file after parsing it (the race of bca8ca2)":
+        ("        before = hashlib.sha256(snap[f]).hexdigest()\n", "        before = sha256(f)\n"),
+    "close without the compare-and-swap check":
+        ("            if now != before:", "            if False:"),
 }
 
 
@@ -670,16 +1222,16 @@ def _variant(source: str, monkeypatch, name: str):
     return mod
 
 
-def test_the_scenario_passes_on_eval_msv(tmp_path, monkeypatch):
+def test_the_scenario_passes_on_eval_msv(tmp_path, monkeypatch, registry):
     src = (REPO / "eval" / "msv" / "__init__.py").read_text()
-    assert _scenario_failures(_variant(src, monkeypatch, "msv_unmutated"), tmp_path) == []
+    assert _scenario_failures(_variant(src, monkeypatch, "msv_unmutated"), tmp_path, registry) == []
 
 
 @pytest.mark.parametrize("name", list(MUTANTS))
-def test_every_mutant_is_killed(name, tmp_path, monkeypatch):
+def test_every_mutant_is_killed(name, tmp_path, monkeypatch, registry):
     """Mutation check: each mutation of eval/msv/__init__.py (applied in memory to a copy) must fail the scenario."""
     src = (REPO / "eval" / "msv" / "__init__.py").read_text()
     old, new = MUTANTS[name]
     assert src.count(old) == 1, f"mutation target not found once: {old!r}"
-    failed = _scenario_failures(_variant(src.replace(old, new), monkeypatch, "msv_mutant"), tmp_path)
+    failed = _scenario_failures(_variant(src.replace(old, new), monkeypatch, "msv_mutant"), tmp_path, registry)
     assert failed, f"mutant survived: {name}"
