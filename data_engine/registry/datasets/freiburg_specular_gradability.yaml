@@ -1,0 +1,173 @@
+# Freiburg specular microscopy corpus (Daniel MC, Atzrodt L, Bucher F, Wacker K, Böhringer S, Reinhard T, Böhringer D;
+# Eye Center, University of Freiburg): 385 non-contact specular microscopy images of the corneal endothelium (Topcon
+# SP-3000, one image per patient), every unambiguous endothelial cell dotted at its centroid by one of three corneal
+# experts; images without any dotted cell are the corpus's ungradable images. One label space: gradable / ungradable.
+# Registered 2026-12-03 (round 5, item 6 of docs/manual_downloads_round5_2026-12-01.md section B1; worktree r5-other3)
+# from primary sources only: the GitHub repository at the pinned commit (README.md, git tree and commit history through
+# the GitHub API), the central directory of images_and_labels.zip (HTTP range requests at the pinned commit; no member
+# data) and the article's full text (Europe PMC, PMC6426887). No image or label file was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Ruling R2 (tier B under the Messidor-2 reading) is applied at its default, pending the user's confirmation at stamp time.
+id: freiburg_specular_gradability
+name: "Freiburg specular microscopy corpus (Daniel et al. 2019) - non-contact specular microscopy images of the human corneal
+  endothelium, labelled gradable / ungradable from the corneal experts' cell dotting"
+version: "GitHub daboe01/SREP-18-33533B at commit 1f04db36917c5273b3aa9308c821c2879eff73ee (2019-03-24 'fixed typo', the
+  last of the repository's 7 commits; created 2019-03-04, last push 2019-03-24): images_and_labels.zip, 3,088,191 bytes, git
+  blob d63043a0ac1b25db20346c2d5c9f042b7bffdd58 (GitHub git tree API at the commit). No md5 or sha256 is published: every
+  member's size and CRC-32 from the archive's central directory is recorded in data_engine/fetch_lists/
+  freiburg_specular_members.json (sha256 of the member names 08d451166e58983fe06344ce6c1db18a594d666b3f40070e4c83323fdf38b0ca)
+  and checked by the adapter"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/daboe01/SREP-18-33533B
+  paper: https://doi.org/10.1038/s41598-019-41034-2
+  download_group: freiburg_specular
+  download:
+    - method: http
+      ref: "https://raw.githubusercontent.com/daboe01/SREP-18-33533B/1f04db36917c5273b3aa9308c821c2879eff73ee/images_and_labels.zip"
+      filename: images_and_labels.zip
+      bytes: 3088191
+      size_gb: 0.003
+      note: "The repository's only data file, pinned to commit 1f04db36 (raw.githubusercontent.com HEAD 2026-12-03: 3,088,191
+        bytes, Accept-Ranges bytes). Central directory (read 2026-12-03 by range requests, 66,298 bytes fetched, no member
+        data): 775 entries, images_and_labels/<id>.tiff and images_and_labels/<id>.txt for 385 ids (71866-72385), the folder
+        entry and four __MACOSX entries (AppleDouble twins of 71866.tiff and 71866.txt). TIFFs 3,111-9,347 bytes (2,708,060
+        in all), no two with equal size and CRC-32; label files 790,260 bytes in all, 61 of them the same 11-byte file
+        (CRC-32 9880782c; = the paper's 61 ungradable images), the smallest other one 49 bytes. No split, test or validation
+        member. git blob d63043a0ac1b25db20346c2d5c9f042b7bffdd58."
+license:
+  terms: "README.md of the repository: 'You may freely use these data for your research. However, you are obliged to cite our
+    article if you publish anything that is based on this dataset.' No licence file. Registered as research use (tier B) under
+    round-5 ruling R2 (default)"
+  url: https://github.com/daboe01/SREP-18-33533B/blob/1f04db36917c5273b3aa9308c821c2879eff73ee/README.md
+  evidence: "https://raw.githubusercontent.com/daboe01/SREP-18-33533B/1f04db36917c5273b3aa9308c821c2879eff73ee/README.md (read
+    2026-12-03; 289 bytes, git blob 24cc1e811f517839780d88b7464e51792935cf31) - 'This is the annotated image corpus of our
+    manuscript SREP-18-33533B (https://rdcu.be/brYSJ, https://www.ncbi.nlm.nih.gov/pubmed/30894636).', 'You may freely use
+    these data for your research. However, you are obliged to cite our article if you publish anything that is based on this
+    dataset.' GitHub API (2026-12-03): repository licence null; the git tree at the commit holds README.md and
+    images_and_labels.zip only (no LICENSE file); description 'Annotated image corpus of specular microscopy images from
+    manuscript SREP-18-33533B'. The article (Sci Rep 9:4752, 2019; Europe PMC PMC6426887, licence CC BY for the article) -
+    Methods: 'We searched the database of currently ~16,000 images from our corneal consultation service for suitable
+    images', 'We picked only one image from each patient. We used Topcon SP-3000 specular microscopes exclusively.', 'All
+    images were 260 pixels wide and 476 pixels high. This step anonymized the data.', 'The sample size was limited to 385
+    images (from 385 patients)', 'A team of three experienced physicians manually dotted all CECs. Each image was dotted by
+    one expert. The sole instruction was to click on the visual center (centroid) of every unambiguous cell.', 'Images with
+    multiple guttae were flagged.'; Ethical considerations: 'In accordance with the ethics committee of the Albert Ludwigs
+    University, Freiburg we did not obtain informed consent from the patients because we worked on anonymized data that had
+    been extracted retrospectively from the patient records. This study was approved by the ethics committee'. Registry
+    batch 4 (docs/registry_batch_2026-11-27.md section 3) rejected this set: 'No licence file; \"You may freely use these
+    data for your research\" does not cover a released model'; round-5 ruling R2 reverses that reading (needs_human 1)."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Daniel MC, Atzrodt L, Bucher F, Wacker K, Böhringer S, Reinhard T, Böhringer D. Automated segmentation of the
+    corneal endothelium in a large set of 'real-world' specular microscopy images using the U-Net architecture. Sci Rep
+    9:4752 (2019), doi:10.1038/s41598-019-41034-2. Data: https://github.com/daboe01/SREP-18-33533B"
+  generator: null                    # every cell centroid was dotted by one of three corneal experts (article, Methods); ungradable = no dotting
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 item 6): a person stamps the row with
+    tools/stamp_ledger_rows.py; until then nothing is downloaded, placed or extracted and build_shards refuses the entry. Stamp
+    line: freiburg_specular_gradability, tier B (research use, no commercial use), ruling R2 at its default (yes), pending the
+    user's confirmation at stamp time. (1) Ruling R2 (docs/manual_downloads_round5_2026-12-01.md section B2), applied at its
+    default and pending the user's confirmation at stamp time: tier B under the reading behind the user's Messidor-2
+    approval (2026-11-30, stamped 2026-12-01): research use includes training a research model, and released weights are not
+    a copy of the data (the reading for Kvasir, CVC-ClinicDB and LLD-MMRI item 6a). This reverses the batch-4 rejection
+    ('does not cover a released model', accepted with the batch-4 defaults). The grant ('freely use these data for your
+    research') is broader than Messidor-2's and has no copy ban; the README asks only for the citation (attribution).
+    Redistribution is not granted, so raw files, caches and renders stay under /home/prachh/work/mmbu/ and are never shared.
+    (2) Not credentialed and no access step: a public GitHub repository. (3) Public since 2019-03 (with the article),
+    before the MMBU cutoff (2026-06-04); not named in the MMBU paper; the only open specular microscopy set found before MMBU
+    (the paper's Specular Microscopy submodality, Fig. 3b, about 60 images, Ophthalmology; docs/mmbu_source_coverage.csv
+    row 'Specular Microscopy'), so a plausible source; not among the sources found by the GMAI-VL-5.5M audit
+    (docs/gmai_vl_audit_2026-11-26.md); research-only terms, hence nc_hidden_only, the registry's tag for tier-B entries
+    (registry QA: NC terms are tagged nc_hidden_only unless confirmed)."
+  permission: null
+split:
+  official:
+    train: "none: the release has no split (one images_and_labels/ folder); the article trained its U-Net on 158 randomly
+      chosen gradable images and validated on the other 227 without publishing which image went where"
+  use: [train]
+  group_key: patient_id
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-03"
+    ruling: "User ruling of 2026-12-01 on the official-split audit: a split that a paper used but never published is
+      disclosed as such ('no official split; the paper's split is unpublished')."
+  notes: "No official split, so every image is official 'train' and a group-hash holdout is kept (holdout_frac 0.08, about
+    31 images for MSV-ID), as the organizers advised on 2026-12-03 ('Even if there is no released test set with folds you
+    should keep some part of the dataset held out to test on'). Group = the image id: the article picked one image per
+    patient (385 images from 385 patients), so the image is the patient. No two images are byte-identical (central
+    directory: no equal size and CRC-32 among the 385 TIFFs)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the image's label file images_and_labels/<id>.txt: no centroid row = 'ungradable' (the article's
+      definition: 'Ungradable images from the corpus are defined by the absence of manual dotting'), one or more = 'gradable';
+      the 61 files without a row are fixed by the central directory (adapter_args.empty_label_ids)"
+labels:
+  - native: "gradable"
+    target: gradable
+    renderings: [gradable, gradable image, endothelial cells visible]
+    synonyms: [assessable]
+    field: "label file with at least one centroid row (adapter_args.natives.gradable)"
+    provenance: "Daniel et al. 2019, Sci Rep 9:4752, doi:10.1038/s41598-019-41034-2 (PMC6426887), Methods: 'We randomly selected
+      158 training images from our corpus which had not been classified as ungradable by the corneal experts'; 'All cells on
+      the images have been dotted carefully by one of three corneal experts'"
+  - native: "ungradable"
+    target: ungradable
+    renderings: [ungradable, ungradable image, no endothelial cells visible]
+    synonyms: [not gradable, non-gradable]
+    field: "label file without a centroid row (adapter_args.natives.ungradable; the 61 adapter_args.empty_label_ids)"
+    provenance: "Daniel et al. 2019, Sci Rep 9:4752, doi:10.1038/s41598-019-41034-2 (PMC6426887), Results: '61 images were
+      marked ungradable because no endothelial cells were visible'; Validation: 'Ungradable images from the corpus are defined
+      by the absence of manual dotting.'"
+question:
+  options_name: "image gradability"
+  context: "A non-contact specular microscopy image of the human corneal endothelium, recorded in a cornea clinic and cropped
+    to the rectangular image area"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: light microscopy
+  submodality: specular
+  specimen: homo sapiens
+  body_part: eye
+  stain: null                        # in vivo, label-free reflected-light imaging
+  per_class_overrides: {}
+  provenance: "Daniel et al. 2019 (doi:10.1038/s41598-019-41034-2), Methods: 'non-contact endothelial specular microscopy
+    images that have been recorded in the cornea service', 'We used Topcon SP-3000 specular microscopes exclusively', 'we
+    cropped the rectangular area of the CEC image'; + data_engine/registry/taxonomy.yaml (arXiv 2606.06696: submodality
+    'specular' under light microscopy, Fig. 3b; Ophthalmology, Fig. 9)"
+adapter: custom                      # data_engine/adapters/custom/freiburg_specular.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/freiburg_specular.py, tests/test_freiburg_specular_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and member sizes /
+    CRC-32 from the central directory; the label-file format is first read after the stamp (the adapter accepts one centroid
+    row per line, any separator, with or without a header, and stops unless exactly the registered 61 files have no row)"
+  root: images_and_labels
+  members_file: freiburg_specular_members.json      # data_engine/fetch_lists/: every member's size and CRC-32 (central directory, 2026-12-03)
+  natives: {gradable: gradable, ungradable: ungradable}
+  expected_images: 385                              # article: 385 images from 385 patients; = the ids of the central directory
+  expected_counts: {gradable: 324, ungradable: 61}  # article: 61 marked ungradable; any other count raises
+  expected_size: [260, 476]                         # article: 'All images were 260 pixels wide and 476 pixels high'
+  # empty_label_ids: the label files that are the release's shared 11-byte file (central directory: 11 bytes, CRC-32
+  # 9880782c; = fetch_lists/freiburg_specular_members.json empty_label_ids). The adapter stops unless exactly these files
+  # have no centroid row.
+  empty_label_ids: ["72205", "72206", "72212", "72222", "72225", "72226", "72228", "72230", "72231", "72238", "72239", "72240",
+    "72244", "72245", "72246", "72248", "72249", "72250", "72253", "72255", "72257", "72260", "72262", "72265", "72266",
+    "72270", "72272", "72276", "72277", "72281", "72283", "72286", "72287", "72288", "72291", "72292", "72295", "72298",
+    "72301", "72302", "72303", "72306", "72308", "72309", "72312", "72314", "72315", "72317", "72325", "72326", "72331",
+    "72346", "72348", "72351", "72356", "72360", "72362", "72365", "72373", "72381", "72383"]
+  holdout_frac: 0.08
+size_gb: 0.003
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; ruling R2 at its default). After the stamp, in order: (1) `uv run
+  python -m data_engine.download freiburg_specular_gradability` (pinned raw.githubusercontent.com ref; the zip is extracted
+  under fetch_config freiburg_specular.extract and its sha256 logged; the adapter then checks every member's size and CRC-32
+  against the member record); (2) member review: read a few label files to confirm the centroid-row reading (count_dots)
+  and look for the multiple-guttae flag of the article ('Images with multiple guttae were flagged', 36 images): the adapter
+  counts every non-numeric line (stats label_other_lines, files_with_other_lines); if the files carry the flag, a guttae
+  entry can be registered then as a separate row (the release has no other file that could hold it); (3) `uv run python -m
+  data_engine.adapters.check freiburg_specular_gradability` (tier B: numeric checks only, no sheet is viewed); (4) cross-entry
+  check against the other corneal entries (numbers only); (5) `uv run python -m data_engine.compact
+  freiburg_specular_gradability` and `compact --verify`. Content: 385 images of 385 patients, healthy corneas, corneal
+  grafts and endothelial disease, 92 with fewer than 1,000 cells per mm2 (post-keratoplasty), 36 with multiple guttae, 61
+  ungradable; median 90 dotted cells per image (IQR 38-172). The centroids themselves are not trained (dots are not boxes or
+  masks; counting has weight 0 in the plan). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
