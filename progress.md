@@ -2058,3 +2058,12 @@
   user: FracAtlas's 3,305 non-fractured images stay in the final training (docs/office_hours_log.md; full text to be
   filed). Next: R15 registration (chaksu disc/cup, plus PAPILA's disc/cup contours for the user's stamp) after the
   running workflow mmbu-1203c-resume.
+- 2026-12-03 14:57 ORGANIZER REPLY (pasted by the user; replaces the one-line relay logged earlier today): "In general only train on
+  specifically released training sets released (especially if you plan on release or publishing the model). Even if
+  there is no released test set with folds you should keep some part of the dataset held out to test on." USER
+  DECISIONS (AskUserQuestion): (1) "don't drop them. Keep them": the images outside a published split (FracAtlas 3,305,
+  GastroVision 70, Kvasir-Capsule 76, UT-EndoMRI 430) and the 2026-12-01 fold rulings stay as ruled, disclosed; (2)
+  RIVA: "Get the Kaggle list": the user joins the RIVA Kaggle competition (riva-cervical-cytology-challenge-isbi-2026),
+  pastes its data-use rules, then an agent reads only the competition's train/validation file list (names, sizes) to
+  exclude the 131 validation patches; the final-evaluation competitions (test data) are never joined or read.
+  compliance.md section 4 addendum drafted for the user's verbatim approval.
