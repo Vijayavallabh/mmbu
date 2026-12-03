@@ -1,0 +1,176 @@
+# Dataset of Axonal Synapses, Acquired using a Two-photon Microscope in the Live Mouse Cortex (Bass C, Zenodo record 215600, 2017),
+# the data of Bass C, Helkkula P, De Paola V, Clopath C, Bharath AA, 'Detection of axonal synapses in 3D two-photon images',
+# PLoS ONE 12(9):e0183309 (2017), doi:10.1371/journal.pone.0183309: 100 in vivo two-photon image stacks of GFP-labelled axons
+# in the barrel cortex of Thy-1-GFP-M mice, split 80 training / 20 test, with the axonal boutons (presynaptic sites) labelled
+# as boxes in a binary image of the same size. One label space: the bouton boxes of the 80 training stacks.
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 2; worktree r5-mirror3) from
+# primary sources only: the Zenodo record API of 215600 and its versions list (read 2026-12-03 from this server, which
+# zenodo.org answers again; equal to the round-5 doc's values of 2026-12-01), the DataCite record of doi:10.5281/zenodo.215600
+# (read 2026-12-03) and the paper (PMC5584757 through PubMed). Before the stamp the user's upload Data_two_photon.zip
+# (jvv7/mmbu-user @ 53ae8fa5, at the repo root; Zenodo's Data.zip under another name) was read only by HTTP range requests:
+# its last 4 KiB and its central directory (28,217 bytes in all, no member data), compared with the central directory of
+# Zenodo's Data.zip read the same way (byte-identical). Nothing was written and no image was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed or extracted.
+id: bass_2p_boutons
+name: "Bass et al. two-photon dataset of axonal synapses in the live mouse cortex - axonal bouton boxes (training stacks)"
+version: "Zenodo record 215600 (doi:10.5281/zenodo.215600; concept record 708947, whose only version it is, is_last true;
+  published 2017-01-12, revision 9, metadata updated 2020-01-24): Data.zip 584,872,065 bytes md5
+  e15ab6244a85e8ebf744fb38c5906a51, the record's only file (80 training and 20 test stacks with their label images; only the
+  training members are written)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/215600
+  paper: https://doi.org/10.1371/journal.pone.0183309
+  download_group: bass_2p_boutons
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/215600/files/Data.zip?download=1"
+      filename: Data.zip
+      bytes: 584872065
+      md5: e15ab6244a85e8ebf744fb38c5906a51
+      sha256: 325d02babcac4eefd74949f63896b9749b027a304acdcc84fa298244d370bd55
+      size_gb: 0.585
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it). Route 1, the user's upload: the Hugging Face
+        dataset repo jvv7/mmbu-user at revision 53ae8fa5ab7bdcb9467cb0a7a7762f501b768953 (commit of 2026-12-03 07:11 UTC; the
+        repo was public then and still at 2026-12-03 19:11 UTC, so the server's read token may be needed once it is private)
+        holds Data_two_photon.zip at the repo root (584,872,065 bytes, LFS sha256 325d02ba...), Zenodo's Data.zip under
+        another name. The placement script /home/prachh/work/mmbu/scratch/agents/r5-mirror3/hf_place_r5_mirror3.py --group
+        bass_2p_boutons (guards: repo not denylisted, entry not excluded, ledger row approved, drop folder not quarantined)
+        copies it from that revision into raw/bass_2p_boutons/_downloads/Data.zip (the Zenodo name), hashing on the way, keeps
+        it only when its size, md5 (the Zenodo record's) and sha256 (the LFS pointer's) all match (else it is left unplaced
+        and the upload is not used), and logs the placement (download_log 'hf_mirror_placement', with revision and repo
+        visibility). Route 2: zenodo.org answers this server again (record API and byte ranges, 2026-12-03), so Data.zip may
+        instead be downloaded from the record into raw/bass_2p_boutons/_downloads/. Either way `uv run python -m
+        data_engine.download --local bass_2p_boutons` then checks bytes, md5 and sha256 again, lists the members and, with
+        manual_reviewed true (the review below), writes the training members only (fetch_config bass_2p_boutons)."
+      note: "Size and md5 from the Zenodo record API (read 2026-12-03 from this server; equal to the round-5 doc's values of
+        2026-12-01); sha256 = the LFS pointer of the user's copy at 53ae8fa5. Central directory (range reads 2026-12-03,
+        205 entries, 24,121 bytes, sha256 7d4b47f3...; byte-identical in Zenodo's Data.zip and the user's copy): Data/ and
+        four folders, Data/Training data/Image<n>.tif and Data/Training data labels/Image<n>-labels.png for n = 21..100
+        (80 + 80), Data/Test data/Image<n>.tif and Data/Test data labels/Image<n>-labels.png for n = 1..20 (20 + 20, the
+        official test set, never written); TIFFs 5,251,468-38,414,084 bytes uncompressed (1,037,437,634 for the 80 training
+        stacks), label PNGs 414-1,751 bytes; every file member deflated (the 5 directory entries stored, empty), no
+        encryption, no other member (fetch_config bass_2p_boutons)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record and its DataCite rights;
+    attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/215600 (read 2026-12-03 from this server) - metadata.license.id 'cc-by-4.0',
+    access_right 'open', publication_date '2017-01-12', relations.version is_last true (concept 708947, 1 version), creator
+    Bass, Cher (Imperial College London), files Data.zip 584872065 md5:e15ab6244a85e8ebf744fb38c5906a51; description 'This
+    Dataset consists of TIFF 100 images, split in 20 test and 80 training images, of axons with their synapses (boutons)
+    labelled. The labels are in form of ground-truth binary images of the same size, in which the corresponding synapses
+    have been labelled as boxes.' and 'Please cite the following paper when using this dataset: Bass C, Helkkula P, De Paola
+    V, Clopath C, Bharath AA. Detection of axonal synapses in 3D two-photon images. ... PLoS ONE. 2017;12(9):e0183309.'
+    https://api.datacite.org/dois/10.5281/zenodo.215600 (read 2026-12-03) - rightsList 'Creative Commons Attribution 4.0
+    International' (cc-by-4.0) and 'Open Access'. Paper (PMC5584757): 'The data and code (with an easy to use GUI) used in
+    this article are available from open source repositories'; animal work under UK Home Office project licence 70/7845 and
+    the Animals (Scientific Procedures) Act 1986, approved by the local Animal Welfare and Ethical Review Body. Nothing in
+    the record or the paper restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Bass C, Helkkula P, De Paola V, Clopath C, Bharath AA. Detection of axonal synapses in 3D two-photon images.
+    PLoS ONE 12(9): e0183309 (2017), doi:10.1371/journal.pone.0183309; data: Bass C, Dataset of Axonal Synapses, Acquired using
+    a Two-photon Microscope in the Live Mouse Cortex, Zenodo (2017), doi:10.5281/zenodo.215600 (CC BY 4.0); stacks shown as
+    mean intensity projections by us"
+  generator: null                    # boutons labelled by hand as boxes (record description; the paper compares its detector with 'manual labelling of boutons, done by 3 expert neurobiologists'); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 B1 item 2, worktree r5-mirror3). Stamp line:
+    'bass_2p_boutons - Bass et al. two-photon axonal boutons (Zenodo 215600), CC BY 4.0, tier A; Data.zip from the user's
+    upload @ 53ae8fa5 or Zenodo, md5-checked at placement; the 80 official training stacks only (the 20 test stacks are never
+    written); bouton boxes on the mean intensity projection; no holdout.' Until the stamp nothing is placed or extracted.
+    (1) Licence: CC BY 4.0, tier A; no ruling of section B2 applies. (2) Split: the official training split only; the test
+    stacks and test labels are never written (fetch_config exclude) and stop the adapter if present. (3) Labels: the record
+    says the boutons are 'labelled as boxes' in binary images; whether the boxes are filled or outlined, and whether any two
+    touch, is seen only after placement: the adapter boxes rectangle components only and marks an image with any other
+    component detection_ok false (registry tasks), and the build reviews a sheet (tier A: images may be viewed in
+    scratch/qa_tier_a/bass_2p_boutons/) to confirm that the label images and the projections are aligned. (4) MMBU source:
+    a plausible, unconfirmed source of MMBU's multiphoton items (round-5 doc); not named by the MMBU paper and in none of the
+    public lists the registry searched, so possible_source. (5) The user's upload sits in a repo that was public at upload
+    (ruling R1)."
+  permission: null
+split:
+  official:
+    train: "Data/Training data/: 80 stacks Image21-Image100 with their label images in Data/Training data labels/ (record:
+      'split in 20 test and 80 training images'; paper: 'We used a total of 100 images in the training, validation (80
+      images), and testing (20 images)')"
+    test: "Data/Test data/: 20 stacks Image1-Image20 with Data/Test data labels/ (the paper's test set, Table 1: 345 boutons,
+      17.25 per image). Never written (fetch_config bass_2p_boutons.extract.exclude); a copy below <raw>, <raw>/Data or
+      <raw>/_downloads stops the adapter (adapter_args.never_open)"
+  use: [train]
+  group_key: image
+  notes: "Official split by image: 80 training / 20 test stacks (record, paper). No validation set is released (the paper's
+    validation is 180 of its 900 training patches). No animal, axon or session id is released, and the stacks were taken in
+    imaging sessions of up to 40 stacks that relocate the same axons (paper, In vivo imaging), so two stacks of one axon could
+    fall on both sides of a hash holdout: holdout_frac 0 (the user's holdout policy of 2026-11-29 for overlap-prone sets);
+    every record trains, and the official test set stays the dataset's held-out part (organizer guidance of 2026-12-03)."
+tasks:
+  - type: grounded_box
+    label_source: "Data/Training data labels/Image<n>-labels.png: a binary image of the stack's x-y size in which each bouton
+      is labelled as a box (record description); one box per rectangle component, filled or outlined (adapter_args)"
+  - type: detection
+    label_source: "the same boxes, all boutons of the image (detection_ok false when some component is not a rectangle, e.g.
+      two overlapping boxes, so the set is not complete); the paper's test images hold 4-49 boutons (Table 1), so the K=10
+      cap binds on many images (largest first)"
+labels:
+  - native: "bouton"
+    target: axonal bouton
+    renderings: [axonal bouton, bouton, presynaptic bouton]
+    synonyms: [axonal synapse, presynaptic site, synaptic bouton]
+    field: "foreground boxes of the label image (adapter_args.label_native)"
+    provenance: "https://zenodo.org/records/215600 (record description: 'axons with their synapses (boutons) labelled'; 'the
+      corresponding synapses have been labelled as boxes'); PMC5584757 Introduction ('axonal boutons, i.e. the presynaptic sites'; title 'Detection
+      of axonal synapses')"
+question:
+  options_name: "structure"
+  context: "A mean intensity projection of an in vivo two-photon microscopy image stack of GFP-labelled axons in the barrel
+    cortex of a live Thy-1-GFP-M mouse, imaged through a cranial window with a 40x objective (512 x 512 pixels, 0.147
+    micrometres per pixel)"
+metadata:
+  medical_domain: [neurology]
+  modality: fluorescence microscopy
+  submodality: multiphoton
+  specimen: mus musculus
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC5584757 Methods ('Images were collected from male mice ... from Thy-1-GFP-M, with cytosolic targeted GFP';
+    'Cranial windows were surgically implanted overlying the barrel cortex'; 'A two-photon microscope equipped with a tunable
+    Coherent Ti:Sapphire laser ... was used for all imaging experiments'; 'An Olympus 40 x 0.80 NA water-immersion objective
+    was used to acquire the images (512 x 512 pixels, 0.147 um per pixel for the x, y planes, and 1 um for the z plane'; 'Our
+    bouton detection algorithm ... applied to the mean intensity projections of two-photon stacks'); Zenodo 215600
+    description ('collected in the live mouse cortex, using a two-photon microscope'). Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): submodality 'multiphoton' (synonym 'two-photon microscopy') of
+    fluorescence microscopy; MMBU Fig. 9 files its multiphoton items under neurology. stain null: GFP is a genetically
+    encoded fluorescent protein, not a stain"
+adapter: custom                      # data_engine/adapters/custom/bass_2p_boutons.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bass_2p_boutons.py; tests/test_bass_2p_boutons_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is placed. Layout from the central
+    directory of Data.zip (source.download note)"
+  root: Data                         # <raw>/Data/{Training data, Training data labels}/, written by data_engine.download --local after the stamp
+  image_numbers: [21, 100]           # Image21.tif .. Image100.tif and their -labels.png (central directory); any other file raises
+  expected_images: 80
+  image_size: [512, 512]             # paper: '512 x 512 pixels'; every page and every label image must have it
+  pages: [5, 160]                    # sanity bounds on pages per stack (paper: 'Each image had a size of 512 x 512 x Z voxels, Z in [15, 50]'; the TIFF sizes, 5.25-38.4 MB, allow about 10-73 pages at 16 bit or 20-146 at 8 bit): outside them raises; the counts go to stats and the build records them
+  projection: mean                   # the paper's detection plane: 'the mean intensity projections of two-photon stacks'
+  window_percentiles: [0.5, 99.8]    # 8-bit window of each projection
+  label_native: bouton
+  box_min_area: 4                    # px; a smaller label component is a speck (stats), never a box
+  max_outline_px: 2                  # a hollow rectangle up to 2 px thick counts as an outlined box
+  never_open: ["Test data", "Test data labels"]   # the official test set: the adapter raises if either is below <raw>, <raw>/Data or <raw>/_downloads
+  holdout_frac: 0                    # split.notes: no animal or axon id; same axons across sessions
+size_gb: 0.585
+notes: "Registration of 2026-12-03 (round 5 B1 item 2). What was read: the Zenodo record API and versions of 215600, the
+  DataCite record, the paper (PMC5584757), and by HTTP range requests the end records and central directory of the user's
+  Data_two_photon.zip and of Zenodo's Data.zip (identical); no member data. Build after the stamp, in this order: (1)
+  placement (source.download, route 1 or 2); (2) `uv run python -m data_engine.download --local bass_2p_boutons` (bytes, md5,
+  sha256; Data.zip.members.txt must list 160 keep / 40 skip, the review in fetch_config; then it extracts the 160 training
+  members, about 1.04 GB); (3) adapter check and sheet (tier A: view it in scratch/qa_tier_a/bass_2p_boutons/; confirm that
+  the boxes sit on boutons of the projection, and record the label encoding, filled or outlined, and the page counts in
+  adapter_args); (4) compact and verify. Value: the first multiphoton training data (MMBU Fig. 3b shows about 120
+  multiphoton images, filed under neurology in Fig. 9) and a new detection label space ('bouton'); docs/mmbu_source_coverage.csv
+  row '[unnamed source(s)] Multiphoton Microscopy'. Public since 2017-01-12, before the MMBU cutoff. The GMAI-VL-5.5M
+  audit's 92 inferred sources (docs/gmai_vl_audit_2026-11-26.md) include no two-photon or bouton source. Hash-dedup against
+  the reference sets before use (docs/compliance.md section 4)."

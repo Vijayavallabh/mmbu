@@ -1,0 +1,222 @@
+# CBTN-CONNECT-DIPGR-ASNR-MICCAI BraTS-PEDs 2023, the first BraTS challenge on paediatric brain tumours (Fathi Kazerooni A, Khalili
+# N, Liu X, et al.; challenge design arXiv:2305.17033; results in Machine Learning for Biomedical Imaging 2025,
+# doi:10.59275/j.melba.2025-f6fg = arXiv:2407.08855): multi-parametric MRI (T1, T1 post-gadolinium, T2, T2-FLAIR) of children
+# with high-grade glioma (astrocytoma and diffuse midline glioma, including DIPG) from the Children's Brain Tumor Network
+# (CBTN) and Boston Children's Hospital, with tumour sub-region masks. The public route to CBTN images; the direct CBTN routes
+# (request form and DUA, dbGaP) stay excluded as controlled access. One label space: the three sub-regions of the official
+# training cases.
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 3; worktree r5-mirror3) from
+# primary sources only: the Synapse REST API, read anonymously 2026-12-03 (the file entity syn51615054, the BraTS-PED folder
+# syn51514108 and its children, the Data folder syn64952532, the access requirement 9606684 and its terms wiki 633059, the
+# project wikis 622461 'Segmentation - Pediatric Tumors', 627000 'Data Access/Download' and 622351, and Synapse's md5 index),
+# both BraTS-PEDs papers (arXiv:2305.17033v7 and arXiv:2407.08855v3, through alphaXiv) and the user's Synapse download
+# manifest manifest_1796276178636652300.csv (in the user's upload; file, version, size, md5). Before the stamp the user's
+# upload ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip (jvv7/mmbu-user @ 53ae8fa5, at the repo root) was read only by
+# HTTP range requests: its last 4 KiB and its central directory (101,631 bytes in all, no member data). Nothing was written
+# and no image was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed or extracted.
+id: brats_ped_subregion
+name: "CBTN-CONNECT-DIPGR-ASNR-MICCAI BraTS-PEDs 2023 - paediatric high-grade glioma sub-region segmentation (official training data)"
+version: "Synapse syn51615054 version 1 (ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip; created 2023-05-31, modified
+  2025-03-10; in the BraTS-PED folder syn51514108 of the BraTS 2023 Data folder syn64952532, project syn51156910): 2,007,935,213
+  bytes, md5 ba476f92ebf3517a52d9b501c8e2f195 (Synapse's md5 index lists it at this entity only; the user's Synapse manifest
+  gives the same md5 and size). The folder's other file, ASNR-MICCAI-BraTS2023-PED-Challenge-ValidationData.zip
+  (syn51929861, images without labels), is never used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.synapse.org/Synapse:syn51156910/wiki/622461
+  paper: https://arxiv.org/abs/2305.17033
+  download_group: brats_ped
+  download:
+    - method: synapse
+      ref: syn51615054
+      filename: ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip
+      bytes: 2007935213
+      md5: ba476f92ebf3517a52d9b501c8e2f195
+      sha256: 06e4a986492195bf57638277ccc052604e7db07ca5b6e69cbc55ff41265e75e4
+      size_gb: 2.008
+      needs_human: "HUMAN STEP, DONE 2026-12-03: the user accepted the self-sign access requirement 9606684 ('BraTS 2023
+        Post-Challenge Data Access') with the user's Synapse account and downloaded this file only (the user's Synapse manifest
+        manifest_1796276178636652300.csv: syn51615054, version 1, 2,007,935,213 bytes, md5 ba476f92...), then uploaded it
+        unchanged to the Hugging Face dataset repo jvv7/mmbu-user, revision 53ae8fa5ab7bdcb9467cb0a7a7762f501b768953 (commit of
+        2026-12-03 07:11 UTC, at the repo root, LFS sha256 06e4a986...; the repo was public then and still at 2026-12-03 19:11
+        UTC). AFTER THE LEDGER STAMP ONLY: the placement script
+        /home/prachh/work/mmbu/scratch/agents/r5-mirror3/hf_place_r5_mirror3.py --group brats_ped (guards: repo not
+        denylisted, entry not excluded, ledger row approved, drop folder not quarantined) copies it from that revision into
+        raw/brats_ped/_downloads/, hashing on the way, keeps it only when its size, md5 (Synapse's) and sha256 (the LFS
+        pointer's) all match (else it is left unplaced and the upload is not used), and logs the placement (download_log
+        'hf_mirror_placement', with revision and repo visibility). Then `uv run python -m data_engine.download --local
+        brats_ped_subregion` checks bytes, md5 and sha256 again, lists the members and, with manual_reviewed true (the review
+        in fetch_config brats_ped), extracts them. The validation zip is never fetched."
+      note: "Central directory (range reads of the user's copy, 2026-12-03; 595 entries, 97,535 bytes, sha256 6f5f76f6...): the
+        folder ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData/ with 99 case folders BraTS-PED-<NNNNN>-000/ (00002 to 00171),
+        each holding exactly BraTS-PED-<NNNNN>-000-{t1c,t1n,t2f,t2w,seg}.nii.gz (495 files, 2,054,401,199 bytes uncompressed;
+        images 2,585,161-7,113,038 bytes, label maps 312,832-393,099 bytes uncompressed; every file member deflated, the 100 directory entries
+        stored and empty, no encryption); no validation, test or other member (fetch_config brats_ped)."
+license:
+  terms: "CC BY-NC (BraTS 2023 post-challenge terms, access requirement 9606684 on the Data folder syn64952532: 'The Data is
+    subject to a CC-BY-NC license', 'Data can be used for non-commercial use only', with a link to CC BY-NC 4.0); publications
+    must cite the BraTS-PEDs manuscript (and MedPerf) and carry the BraTS attribution statement; the user consented to Sage
+    Bionetworks sharing download activity and profile information with the organizers. Applied: CC BY-NC 4.0, non-commercial,
+    attribution required (the same terms as brats2021)."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://repo-prod.prod.sagebase.org/repo/v1/accessRequirement/9606684 and its wiki 633059 (read anonymously
+    2026-12-03; SelfSignAccessRequirement version 4, 'BraTS 2023 Post-Challenge Data Access', subject syn64952532, access type
+    DOWNLOAD, no certification or validated profile required) - 'To use the BraTS 2023 Data (\"Data\") you must agree to the
+    following Terms and Conditions.'; 'CC-BY-NC License Restriction: The Data is subject to a CC-BY-NC license.'; 'You agree to
+    include proper citations as delineated on the Data Access/Downloads page ..., including the attribution statement
+    below.'; 'Data can be used for non-commercial use only. See https://creativecommons.org/licenses/by-nc/4.0/';
+    'Attribution Statement: Research publications must acknowledge the BraTS challenge organizing members as follows: \"Data
+    used in this publication were obtained as part of the Brain Tumor Segmentation (BraTS) Challenge project through Synapse
+    ID: syn51156910.\"'; 'User Information: By accepting these terms and downloading the Data, you consent to Sage Bionetworks
+    sharing your download activity and user information with the Challenge organizers ...'; 'Data Usage Agreement /
+    Citations: You are free to use and/or refer to the BraTS 2023 datasets in your own research, provided that you always
+    cite the flagship manuscript ... as well as the Challenge-specific manuscripts outlined on the Data Access/Downloads
+    page'. https://www.synapse.org/Synapse:syn51156910/wiki/627000 (Data Access/Download, read 2026-12-03 through the same
+    API; modified 2026-11-05) - the same terms; citation table row 'BraTS-PED | 5 | arXiv: https://arxiv.org/abs/2305.17033'
+    and, for any dataset, Karargyris et al., Federated benchmarking of medical artificial intelligence with MedPerf, Nature
+    Machine Intelligence 5:799-810 (2023); 'Use of the BraTS datasets for creating and submitting benchmark results for
+    publication on MLPerf.org is considered non-commercial use.' The terms restrict commercial use only; they do not restrict
+    training or the release of non-commercial weights (round-5 doc, item 3)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Fathi Kazerooni A, Khalili N, Liu X, et al. The Brain Tumor Segmentation (BraTS) Challenge 2023: Focus on
+    Pediatrics (CBTN-CONNECT-DIPGR-ASNR-MICCAI BraTS-PEDs). arXiv:2305.17033 (2023), doi:10.48550/arXiv.2305.17033; Fathi
+    Kazerooni A, et al. BraTS-PEDs: Results of the Multi-Consortium International Pediatric Brain Tumor Segmentation Challenge
+    2023. Machine Learning for Biomedical Imaging (2025), doi:10.59275/j.melba.2025-f6fg; Karargyris A, et al. Federated
+    benchmarking of medical artificial intelligence with MedPerf. Nature Machine Intelligence 5, 799-810 (2023),
+    doi:10.1038/s42256-023-00652-2. Publications must acknowledge: 'Data used in this publication were obtained as part of the
+    Brain Tumor Segmentation (BraTS) Challenge project through Synapse ID: syn51156910.'"
+  generator: "Segmentation models produced the pre-labels, which humans then refined (no text generator). arXiv:2407.08855v3
+    section 2.2: 'The pre-processed images were segmented into tumor subregions using either of two pediatric automated deep
+    learning segmentation models ... before being manually corrected by pediatric neuro-radiologists'; 'three attending
+    board-certified neuroradiologists reviewed the segmentations to either approve or return to the individual annotators for
+    further refinements'"
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 B1 item 3, worktree r5-mirror3). Stamp line:
+    'brats_ped_subregion - BraTS-PEDs 2023 official training data (Synapse syn51615054, 99 cases), CC BY-NC 4.0 under the
+    BraTS 2023 post-challenge terms (access requirement 9606684, accepted by the user), tier B like brats2021, nc_hidden_only;
+    zip from the user's upload @ 53ae8fa5, md5 = Synapse's, checked at placement; the validation zip is never fetched;
+    NC / ED / ET masks, held out by subject.' Until the stamp nothing is placed or extracted. (1) Licence: CC BY-NC 4.0, tier
+    B, as brats2021 (the same post-challenge terms); no ruling of section B2 applies. The model card must cite the BraTS-PEDs
+    manuscript and MedPerf and carry the attribution statement. (2) Route: the user's copy of the Synapse file, held in a
+    repo that was public at upload and still was at 2026-12-03 19:11 UTC (ruling R1): while it is public, anyone can download
+    the zip from it without accepting the BraTS terms. Make the repo private (R1). (3) Content: images and sub-region masks
+    only, no per-case diagnosis or clinical labels, so the entry adds masks, not diagnosis classes. (4) MMBU source: possibly
+    the origin of the 'Cbtn' and 'Asnr' discovery-pool tokens of MMBU Fig. 1 (weak evidence; docs/mmbu_source_coverage.csv
+    rows 'CBTN' and 'BraTS'); NC data, so nc_hidden_only, as brats2021. (5) Overlap: paediatric cases, so no subject is in the
+    adult BraTS entries; BraTS 2025's paediatric release is 'a significantly updated version' of this dataset ('different
+    image preprocessing steps, different tumor labels'; wiki 622461) and is not registered."
+  permission: null
+split:
+  official:
+    train: "ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip: 99 cases with labels (the zip's case folders; the design
+      paper: 'training (n = 99)'; the results paper counts 98)"
+    val: "ASNR-MICCAI-BraTS2023-PED-Challenge-ValidationData.zip (syn51929861): images without labels (the design paper counts
+      45 cases, the results paper 44). Never fetched"
+    test: "24 cases from Yale University (results paper: 'All Yale cases were used for independent testing'), withheld from
+      participants and never released"
+  use: [train]
+  group_key: subject_id
+  notes: "Official split by patient: the organizers' random split of CBTN and Boston Children's Hospital cases into training
+    and validation, all Yale cases for testing (results paper, section 2.3). Only the training zip is used. Inclusion required
+    the four sequences 'on treatment-naive imaging sessions', and every case of the release is time point 000
+    (BraTS-PED-<NNNNN>-000), so a case is one patient: group = 'BraTS-PED-<NNNNN>' (the adapter stops on any other time point).
+    Side: core's group hash keyed by the download group brats_ped, holdout_frac 0.08 (about 8 of 99 patients, all slices and
+    sequences of a patient on one side). No subject is shared with another registry entry (the adult BraTS entries hold
+    adult gliomas; the BraTS 2022 paediatric test cases were never released). The release's 99 cases versus the results
+    paper's 98 training cases is recorded, not resolved (the zip is the operative list; the adapter checks
+    expected_cases 99)."
+tasks:
+  - {type: grounded_mask, label_source: "per-case segmentation NIfTI BraTS-PED-<NNNNN>-000-seg.nii.gz: 1 NC, 2 ED, 3 ET, 0
+      everything else (results paper section 2.2)"}
+  - {type: grounded_box, label_source: "box around one connected component of a single label on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one label on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - native: "NC"
+    target: "non-enhancing tumor component"
+    renderings: ["non-enhancing tumor component", "non-enhancing component", "non-enhancing tumor"]
+    synonyms: ["non-enhancing tumour component", "non-enhancing tumor, cyst and necrosis"]
+    field: "label map value 1 (adapter_args.mask_values)"
+    provenance: "arXiv:2407.08855v3 (doi:10.59275/j.melba.2025-f6fg) section 2.2 ('the teams were provided with only three
+      segmentation labels, i.e., non-enhancing component (NC - the union of non-enhancing tumor, cystic component, and
+      necrosis; label 1), ED (label 2), and ET (label 3)'); arXiv:2305.17033v7 section 2.1.1 ('nonenhancing component (NC - a
+      combination of nonenhancing tumor, cystic component, and necrosis)')"
+  - native: "ED"
+    target: "peritumoral edema"
+    renderings: ["peritumoral edema", "edema", "peritumoral edematous area"]
+    synonyms: ["peritumoral oedema", "peritumoral edematous tissue"]
+    field: "label map value 2 (adapter_args.mask_values)"
+    provenance: "arXiv:2407.08855v3 section 2.2 ('ED (label 2)'; 'ED is defined by the abnormal hyperintense signal (very
+      bright) on FLAIR scans. ED is finger-like spreading that preserves underlying brain structure and surrounds the
+      tumor.'); arXiv:2305.17033v7 section 2.1.1 ('peritumoral edematous area (ED)')"
+  - native: "ET"
+    target: "enhancing tumor"
+    renderings: ["enhancing tumor", "enhancing tumour", "contrast-enhancing tumor"]
+    synonyms: ["gadolinium-enhancing tumor"]
+    field: "label map value 3 (adapter_args.mask_values)"
+    provenance: "arXiv:2407.08855v3 section 2.2 ('ET (label 3)'; 'ET is described by areas with enhancement (brightness) on
+      T1 post-contrast images as compared to T1 pre-contrast'); arXiv:2305.17033v7 section 2.1.1 ('enhancing tumor (ET)')"
+question:
+  options_name: "finding"
+  context: "An axial magnetic resonance image of the paediatric human brain after skull stripping, co-registration to a common
+    anatomical template and resampling to 1 mm isotropic voxels, from a native T1-weighted, gadolinium contrast-enhanced
+    T1-weighted, T2-weighted or T2-weighted fluid-attenuated inversion recovery sequence"
+metadata:
+  medical_domain: [oncology, radiology, neurology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:2305.17033v7 section 2.1 ('conventional/structural magnetic resonance imaging (MRI) sequences, including
+    pre- and post-gadolinium T1-weighted (labeled as T1 and T1CE), T2-weighted (T2), and T2-weighted fluid attenuated
+    inversion recovery (T2-FLAIR) images, from 228 pediatric high-grade glioma') and 2.1.1 ('conversion of the DICOM files to
+    the NIfTI file format, co-registration to the same anatomical template (SRI24), and resampling to an isotropic resolution
+    (1mm3)'; 'De-facing was performed via skull-stripping using a formerly proposed pediatric-specific skull-stripping
+    method'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), as brats2021. stain is
+    null because only the T1 post-contrast sequence is contrast-enhanced."
+adapter: custom                      # data_engine/adapters/custom/brats_ped.py (module name = download_group; reuses brats2021's slice worker)
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/brats_ped.py; tests/test_brats_ped_adapter.py on synthetic
+    NIfTI volumes); NOT run on the release: the ledger row is pending and nothing is placed. Layout from the central directory
+    of the training zip (source.download note)"
+  mode: subregion
+  root: ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData   # <raw>/<root>/BraTS-PED-<NNNNN>-000/, written by data_engine.download --local after the stamp
+  expected_cases: 99                 # case folders in the zip's central directory (00002 to 00171), each with exactly its five files
+  case_list: brats_ped_cases.json    # data_engine/fetch_lists/: the 99 case folders of the central directory (with its size and sha256); the release must hold exactly these
+  expected_shape: [240, 240, 155]    # SRI24 template space at 1 mm (BraTS convention; checked on every label map's header, anything else raises)
+  expected_zooms: [1.0, 1.0, 1.0]
+  sequences: [t2f, t1n, t1c, t2w]    # file suffixes; records carry 'sequence' T2-FLAIR / T1 / T1Gd / T2
+  label_map_values: [1, 2, 3]        # a map holding any other value is skipped and counted (skip:unlisted_mask_values)
+  mask_values: {1: "NC", 2: "ED", 3: "ET"}
+  mask_values_evidence: "arXiv:2407.08855v3 section 2.2: 'non-enhancing component (NC - the union of non-enhancing tumor,
+    cystic component, and necrosis; label 1), ED (label 2), and ET (label 3)', 'the final annotations and their label values
+    were prepared in agreement with other BraTS 2023 challenges' (Fig. 1 caption); the BraTS 2023 adult glioma page (wiki
+    622351) uses the same values (1 NCR, 2 ED, 3 ET). The build records np.unique over all 99 label maps here"
+  select_values: [1, 2, 3]           # sub-region voxels that pick slices
+  max_slices: 12                     # per case, evenly spaced among the qualifying slices, first and last kept (as brats2021)
+  slice_rule: ends
+  min_area: 30                       # labelled voxels for a slice to qualify
+  box_min_area: 16
+  speck_area: 16                     # a sub-region component (or enclosed background pinhole) under 16 px takes the most common value of its 1-px ring, so every listed label is visible and boxed
+  min_signal_frac: 0.5               # a sequence's slice is kept only if >= 50% of its tumour pixels are non-zero in that sequence
+  mri_percentiles: {lo: [0.0, 1.0], hi: [99.0, 99.9]}   # one window per volume over the non-zero brain voxels, seeded by download group, case and sequence
+  workers: 6
+  never_open: ["*ValidationData*", "*Validation*", "*validation*"]   # globs below <raw> and <raw>/_downloads: the validation zip or folder stops the run
+  holdout_frac: 0.08
+size_gb: 2.008
+notes: "Registration of 2026-12-03 (round 5 B1 item 3). What was read: the Synapse metadata and wikis named in the header (all
+  anonymous; the file handle itself is behind the access requirement), both papers, the user's Synapse manifest, and by HTTP
+  range requests the end records and central directory of the user's copy of the zip; no member data. Build after the stamp,
+  in this order: (1) placement (source.download); (2) `uv run python -m data_engine.download --local brats_ped_subregion`
+  (bytes, md5, sha256; the members list must equal the review in fetch_config brats_ped: 495 keep / 0 skip; then it extracts
+  2.05 GB); (3) adapter check: np.unique over all 99 label maps (record it in mask_values_evidence), volume geometry and
+  orientation as for brats2021 (RAS, radiological display); tier B, so numeric checks only, no image is viewed; (4) compact
+  and verify; (5) raw release under the standing OK. Value: the only paediatric brain-tumour MRI in the registry (MRI is the
+  largest hidden modality), with masks of the paediatric sub-regions. Public since 2023-05-31 (training release mid-May 2023),
+  before the MMBU cutoff. The GMAI-VL-5.5M audit's 92 inferred sources (docs/gmai_vl_audit_2026-11-26.md) include no
+  BraTS or paediatric brain-tumour source. Hash-dedup against the reference sets before use (docs/compliance.md section
+  4), including msd01_test (adult BraTS scans; no overlap expected)."
