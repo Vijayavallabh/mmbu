@@ -1,0 +1,13 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "ratify": {
+  "ids": [
+   "verse_vertebrae",
+   "verse_fracture_grade",
+   "cystoscopy_videos_lesions"
+  ],
+  "note": "user decision 2026-11-27 (ShareAlike mixing, option 1) applies to this CC BY-SA 4.0 row: kept in training alongside CC BY-NC-SA data; models released under CC BY-NC-SA 4.0; the BY-SA tension is disclosed (docs/licence_compatibility_2026-11-27.md)"
+ }
+}

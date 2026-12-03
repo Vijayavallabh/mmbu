@@ -1996,3 +1996,26 @@
   APPROVED VERBATIM ('Approve as written'). Both approved section 5 texts (the ODC-By tier-A line of 07:10 and the GPL
   bullet) are written into docs/compliance.md word for word (checked by script) with the merge of glaucoma-r6 (7e3eac2,
   verifier pass): chaksu_glaucoma, hygd_gon, keh_glaucoma, papila_diagnosis registered, rows pending the user's stamps.
+- 2026-12-03 01:27 USER APPROVALS (AskUserQuestion, 2026-12-02 evening): (1) the docs/compliance.md section 5 replacement of the first
+  'ShareAlike mixing' sub-bullet, 'Approve as written', applied verbatim (block sha256 a0942d23... equals the draft's);
+  (2) ShareAlike ledger notes 'Yes, incl. the Shiraz fix': batches docs/ledger_decisions/2026-12-03c/d/e/f.json (ratify
+  verse x2 + cystoscopy_videos_lesions; flare22; msd_task03_liver; shiraz_petct_lung correction), dry runs validated,
+  for the user to run after batch 2026-12-02b (glaucoma stamps + Task03 decision note, not yet run).
+- 2026-12-03 01:27 V9.1 DATA READY (workflow mmbu-v91-ext3, verifier pass 5c5278a; merged here): V9_READY 836,312 rows from 406
+  datasets (+50 new incl. aptos2019 after the ratification; 25 re-rendered: BraTS x7 with the exclusion applied, split
+  texts x16, bagls_glottis, otitismediakpj; 335 shards kept unchanged by sha1); every manifest lists the 16 reference
+  sets (passX corn_pro_test 18 hits, sars_cov2_ct_test 127; GMAI re-check over all candidates); MSV new_v9_ext3 1,252
+  items + 442 metadata items; new shards and sft/v9 files owner-only (umask 077). Open from the verifier: sft/v9pre now
+  has 1,030 otitismediakpj rows without images (ext3 re-rendered it without KEEP_OLD_IMAGES; v9pre is superseded, do not
+  train on it); fives_diagnosis and palm_pathologic_myopia trained at scale 1.0 despite documented label shortcuts (v8
+  rule says 0.5: apply in extension 4); msv/v1cu/metadata_items.jsonl holds 14 GMAI-matching items with no filtered copy
+  (fix before any selection on MSV); manifest PASS text says 14 sets; inventory method paragraph lacks corn_pro_test,
+  sars_cov2_ct_test and the Lizard crop check.
+- 2026-12-03 05:39 USER BATCHES 2026-12-02b and 2026-12-03c-f written by the user (6e0802f): chaksu_glaucoma, hygd_gon,
+  keh_glaucoma and papila_diagnosis stamped; msd_task03_liver decision note (MSD's CC BY-SA operative) and ShareAlike
+  notes (verse x2, cystoscopy_videos_lesions, flare22, msd_task03_liver); shiraz_petct_lung note corrected. HF repo
+  jvv7/mmbu-user still PUBLIC (anonymous HTTP 200, ~02:00); the user added OCTA-500 there on 2026-12-02 16:09-16:16 UTC
+  (rev 39cae9b4: Label/, OCTA_3mm/, OCTA_6mm/, 187,802 files). Workflow mmbu-1203-train-msv-octa failed at once on the
+  previous account's weekly limit (no training started, no data copied; worktrees msvfix, octa, v91-train left at
+  8ee7eba); after the user's re-login relaunched as mmbu-1203b-train-msv-octa-glaucoma (v9.1 retrain chain on GPUs
+  0,1,2,7 from a frozen copy sft/v91; MSV GMAI filter; OCTA-500 registration; glaucoma download and build).

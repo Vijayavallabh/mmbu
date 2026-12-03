@@ -140,7 +140,17 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   - C: excluded unless written permission exists. Covers no-derivatives, no-redistribution, academic-institution-only, unclear terms, competition-only without research permission, and credentialed (PhysioNet) data.
 - Excluded outright: Fitzpatrick17k (URL-only, third-party copyright) and RadImageNet. RadImageNet was abandoned by the user on 2026-11-26 (no data-use agreement will be signed; it stays excluded and is not pursued further).
 - **ShareAlike mixing (user decision 2026-11-27):** CC BY-SA entries and CC BY-NC-SA entries are both trained on.
-  - The BY-SA entries are the MSD tasks, DeepDRiD, ISLES 2022, OpenCell and Red Lesion Endoscopy.
+  - The BY-SA entries are the approved training entries whose data are licensed CC BY-SA 4.0, and the training entries
+    whose images are CC BY-SA material although their ledger row applies another licence. On 2026-12-02 they are the
+    ten MSD tasks, DeepDRiD, ISLES 2022, OpenCell, Red Lesion Endoscopy, VerSe, the Sechenov cystoscopy videos and
+    FLARE22. MSD Task03 (Liver) holds LiTS challenge scans; they are used under MSD's CC BY-SA 4.0 re-release, the
+    operative licence by the user's decision of 2026-12-02. The LiTS owners state CC BY-NC-SA (their benchmark paper)
+    and CC BY-NC-ND 4.0 (their CodaLab challenge page); the NoDerivatives statement is not treated as binding for the
+    MSD copy, the CT-ORG rejection of 2026-10-19 is not revisited, and Task03's ledger row keeps applying
+    CC BY-NC-SA 4.0 (tier B). FLARE22's ledger row applies research-only terms, but its CT images are MSD Task07 scans.
+    Shiraz PET/CT is licensed CC BY-SA 4.0 as well but is evaluation-only (MSV-OOD) and never trained on. Later CC BY-SA
+    approvals join the group through the ledger gate, and the model card names every BY-SA entry that a model was
+    trained on (`package/model_card.py`).
   - If trained weights counted as Adapted Material, no single licence could satisfy both ShareAlike clauses. The user
     accepted that risk.
   - The released models are licensed CC BY-NC-SA 4.0, matching the non-commercial majority of the data. The tension is

@@ -257,12 +257,24 @@ def source_split(entry: dict) -> str:
 
 def holdout_fracs(entry: dict) -> list[float]:
     """The holdout fraction of each part of the entry (adapter_args.holdout_frac, data_engine.adapters.core's default
-    when unset; a part's own holdout_frac overrides it)."""
+    when unset; a part's own holdout_frac overrides it), followed by the fraction of each related source entry whose
+    train / holdout side a record takes when it copies that source's image (adapter_args.source_holdout_frac, as in
+    focus_fetal_heart, and the holdout_frac of each adapter_args.sources mapping, as in fetal_head_biometry). Such a
+    record is held out exactly when its source holds the image out, so the entry holds units out although its own
+    holdout_frac is 0 ('the units held out from a related dataset' of the 'holdout by <unit>' legend; added 2026-12-02
+    in the v9.1 data round, when both entries entered the training data with holdout records in their caches)."""
     from data_engine.adapters.core import DEFAULT_HOLDOUT_FRAC
     args = entry.get("adapter_args") or {}
     base = args.get("holdout_frac", DEFAULT_HOLDOUT_FRAC)
     parts = [p for p in (args.get("parts") or []) if isinstance(p, dict)]
-    return [float(p.get("holdout_frac", base)) for p in parts] or [float(base)]
+    fracs = [float(p.get("holdout_frac", base)) for p in parts] or [float(base)]
+    if args.get("source_holdout_frac") is not None:
+        fracs.append(float(args["source_holdout_frac"]))
+    sources = args.get("sources")
+    if isinstance(sources, dict):
+        fracs += [float(s["holdout_frac"]) for _, s in sorted(sources.items())
+                  if isinstance(s, dict) and s.get("holdout_frac") is not None]
+    return fracs
 
 
 def holdout_unit(entry: dict) -> str:

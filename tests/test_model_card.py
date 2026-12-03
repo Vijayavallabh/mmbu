@@ -248,10 +248,28 @@ def test_holdout_default_is_cores():
     assert M.holdout_fracs(_entry("b", frac=0.12, parts=[{}, {"holdout_frac": 0}])) == [0.12, 0.0]
 
 
+def test_source_side_holdout_is_a_holdout():
+    """A record that copies a related source entry's image takes that source's train / holdout side (focus_fetal_heart:
+    source_holdout_frac; fetal_head_biometry: sources.<name>.holdout_frac), so the entry holds units out although its
+    own holdout_frac is 0, and its phrase says 'holdout by <unit>', not 'no holdout'."""
+    own = _entry("a", official="none", frac=0)
+    single = _entry("b", frac=0, args={"source_holdout_frac": 0.08})
+    mapping = _entry("c", official="none", frac=0,
+                     args={"sources": {"x": {"entries": ["e1"], "holdout_frac": 0.08}, "w": {"holdout_frac": 0.1},
+                                       "v": {"entries": ["e2"]}}})
+    assert M.holdout_fracs(own) == [0.0]
+    assert M.holdout_fracs(single) == [0.0, 0.08]
+    assert M.holdout_fracs(mapping) == [0.0, 0.1, 0.08]
+    assert M.split_phrase(own) == "no official split; no holdout"
+    assert M.split_phrase(single) == "official training split; holdout by patient"
+    assert M.split_phrase(mapping) == "no official split; holdout by patient"
+
+
 @pytest.mark.parametrize("meta", [REAL_V9PRE, REAL_V9], ids=["v9pre", "v9"])
 def test_real_split_phrase_matches_holdout_frac_for_every_trained_dataset(meta, real_rows):
     """Every dataset in the training metadata: the phrase says 'no holdout' exactly when the registry's holdout_frac
-    (core's default when unset; per part) is 0, and names the exclusion list exactly when training_exclude is set."""
+    (core's default when unset; per part) is 0 and no related source's side applies (source_holdout_frac, sources.<name>
+    .holdout_frac), and names the exclusion list exactly when training_exclude is set."""
     from data_engine.adapters.core import DEFAULT_HOLDOUT_FRAC
     rows = real_rows(meta)
     reg = M.load_registry(rows)
@@ -261,6 +279,12 @@ def test_real_split_phrase_matches_holdout_frac_for_every_trained_dataset(meta, 
         args = e.get("adapter_args") or {}
         base = args.get("holdout_frac", DEFAULT_HOLDOUT_FRAC)
         fracs = [p.get("holdout_frac", base) for p in args.get("parts") or [] if isinstance(p, dict)] or [base]
+        if args.get("source_holdout_frac") is not None:
+            fracs.append(args["source_holdout_frac"])
+        srcs = args.get("sources")                 # a mapping of related source entries (a list names input files)
+        if isinstance(srcs, dict):
+            fracs += [s["holdout_frac"] for s in srcs.values()
+                      if isinstance(s, dict) and s.get("holdout_frac") is not None]
         phrase = M.split_phrase(e)
         if all(float(f) == 0 for f in fracs):
             assert "; no holdout" in phrase and "holdout by" not in phrase, (d, fracs, phrase)
@@ -392,9 +416,9 @@ def test_card_states_images_outside_the_split_and_inseparable_evaluation_materia
 EXCL = {"ids_file": "overlap.json", "pattern": "P\\d+", "since": "2026-12-02",
         "reason": "official validation cases of another dataset"}
 OVERLAP = "the units that overlap, or probably overlap, official validation or test material"
-REAL_V9_SHARDS = Path("/home/prachh/work/mmbu/v9/shards")      # the build sft/v9 and sft/v9pre were assembled from
+REAL_V9_SHARDS = Path("/home/prachh/work/mmbu/v9/shards")      # the build sft/v9 is assembled from (v9.1 since 12-02)
 BRATS_LISTED = ("ucsf_pdgm_diagnosis", "ucsf_pdgm_mgmt", "ucsf_pdgm_tumor_subregion", "ucsf_pdgm_who_grade",
-                "upenn_gbm_idh1", "upenn_gbm_mgmt", "upenn_gbm_tumor_subregion")   # lists added 2026-12-02, after v9
+                "upenn_gbm_idh1", "upenn_gbm_mgmt", "upenn_gbm_tumor_subregion")   # lists of 12-02, applied in v9.1
 
 
 def _manifests(**stats) -> dict:
@@ -524,9 +548,11 @@ def test_cli_states_exclusion_lists_for_the_given_shard_build(tmp_path, card_inp
 
 
 def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
-    """sft/v9 was assembled from v9/shards, built before the BraTS 2021 validation-cohort lists of the user's ruling 3
-    (2026-12-01; 554 rows of v9 are such cases): its card states those 7 lists as not applied and names them in the
-    never-trained sentence; every other list the build counted reads applied. Without the shard build it refuses."""
+    """sft/v9 is assembled from v9/shards. Since the v9.1 data round (v9 extension 3, 2026-12-02) that build applies the
+    BraTS 2021 validation-cohort lists of the user's ruling 3 (2026-12-01): the card states those 7 lists as applied,
+    every list the build counted reads applied, and none reads 'not applied'. (The build before v9.1, which the earlier
+    sft/v9 and sft/v9pre came from, had not applied them: 554 of its rows were such cases; a card for a model trained on
+    those files cannot be generated from today's v9/shards.) Without the shard build it refuses."""
     rows = real_rows(REAL_V9)
     shards = _real_shards()
     with pytest.raises(SystemExit, match="shard build"):
@@ -535,7 +561,9 @@ def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
     man = M.shard_manifests(shards)
     reg = M.load_registry(rows)
     listed = {d for d in rows if reg[d].get("training_exclude")}
-    assert set(BRATS_LISTED) <= set(disc["not_applied"])
+    assert set(BRATS_LISTED) <= listed
+    assert all(M.exclusion_applied(reg[d], man[d]) for d in BRATS_LISTED)
+    assert not set(BRATS_LISTED) & set(disc["not_applied"])
     assert set(disc["not_applied"]) == {d for d in listed if not M.exclusion_applied(reg[d], man[d])}
     assert disc["n_excluded"] == len(listed) - len(disc["not_applied"]) > 0
     split = {r["dataset_id"]: r["split"] for r in disc["datasets"]}
@@ -544,7 +572,10 @@ def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
     card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
                          trim=None, disc=disc, teacher=None, generators=[], base_license="")
     u = len(disc["not_applied"])
-    assert f"in {u} datasets, {OVERLAP}, whose exclusion lists were added after this model's training data" in card
+    if u:
+        assert f"in {M._n(u)}, {OVERLAP}, whose exclusion list" in card
+    else:
+        assert "after this model's training data was built" not in card and M.NOT_APPLIED not in card
     assert "Official validation and test splits were never trained on." not in card
 
 
