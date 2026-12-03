@@ -384,7 +384,8 @@ def permission_basis(dataset_id: str, ledger_row: dict) -> str:
 #   operative licence for them by the user's decision of 2026-12-02. The LiTS owners state CC BY-NC-SA (their benchmark
 #   paper) and CC BY-NC-ND 4.0 (their CodaLab challenge page, not treated as binding for the MSD copy); the ledger row
 #   keeps its terms, and the CT-ORG rejection of 2026-10-19 is not revisited.
-# tests/test_model_card.py checks every approved ledger row that mentions CC BY-SA or the GPL against these rules.
+# tests/test_model_card.py checks every approved ledger row that mentions CC BY-SA or a GNU licence against these rules,
+# and every pending row as if it were approved (a pending row may be listed here before its stamp).
 # Not listed: ctpelvic1k_pelvic_bones (CC BY-NC-SA 4.0). Its dataset 3 re-annotates MSD Task10 scans (CC BY-SA 4.0), but
 # the entry reads only its CLINIC source (adapter_args.sources; the v9 shard records the 61 MSD Task10 masks as unused),
 # so none of its training images is CC BY-SA. It belongs here as soon as it reads those cases (the test checks the

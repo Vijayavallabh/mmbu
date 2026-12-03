@@ -52,11 +52,11 @@ and the Synapse API answer normally.
   its four reading questions, your decision answers Task03's, DENTEX and HtHB need no action (now part of the draft's
   basis), and WORD's GPL-3.0 statement stays as one optional question.
 - MSD Task03: the LiTS owners state CC BY-NC-SA in their benchmark paper and CC BY-NC-ND 4.0 on their CodaLab challenge
-  page; the third version left the CodaLab statement out. You kept Task03 with MSD's CC BY-SA 4.0 re-release as the
-  operative licence for its LiTS scans, the NoDerivatives statement not binding for the MSD copy, and the CT-ORG
-  rejection of 2026-10-19 not revisited. So Task03 is now in R17's ShareAlike list, and the model card names it next to
-  FLARE22 as a dataset that contains CC BY-SA images of the Medical Segmentation Decathlon. Its ledger row keeps its
-  terms (applied as CC BY-NC-SA 4.0, tier B).
+  page; the third and fourth versions left the CodaLab statement out. You kept Task03 with MSD's CC BY-SA 4.0
+  re-release as the operative licence for its LiTS scans, the NoDerivatives statement not binding for the MSD copy, and
+  the CT-ORG rejection of 2026-10-19 not revisited. So Task03 is now in R17's ShareAlike list, and the model card names
+  it next to FLARE22 as a dataset that contains CC BY-SA images of the Medical Segmentation Decathlon. Its ledger row
+  keeps its terms (applied as CC BY-NC-SA 4.0, tier B).
 - Wording: the Shiraz correction note no longer says the row "creates no Adapted Material" (its MSV renders are adapted
   images, and any render shared outside the team must carry CC BY-SA 4.0), and ULS23's unused Parts 2-6 are described as
   re-packagings of other publishers' data, MSD Task06/07/10 among them, not as "MSD-derived".
@@ -65,11 +65,32 @@ and the Synapse API answer normally.
   scan for AGPL and LGPL (`cric_cervix_cells`: its AGPL-3.0 covers only the website code), and they run with pending
   rows treated as stamped.
 
+**Revised a fifth time 2026-12-03**, after verification of the fifth version (commit 373a236), on round5-sweep with
+registry-v1 merged (a2718df, then 0c47b17): the v9.1 training data, your section 5 approval and your ledger batches.
+- R17 is done. The section 5 text you approved as written replaced the first "ShareAlike mixing" sub-bullet of
+  `docs/compliance.md` (8ee7eba). Your batches wrote the ShareAlike notes into the ledger (6e0802f): 2026-12-03c for
+  `verse_vertebrae`, `verse_fracture_grade` and `cystoscopy_videos_lesions`, 2026-12-03d for `flare22` and
+  2026-12-03e for `msd_task03_liver`; 2026-12-03f corrected the note of `shiraz_petct_lung`.
+- Glaucoma: your batch 2026-12-02b stamped `chaksu_glaucoma`, `hygd_gon`, `keh_glaucoma` and `papila_diagnosis`. Their
+  download and build are under way: their raw files arrived on 2026-12-03, and none of them has a compact cache or a
+  shard yet.
+- MSD Task03 stays in training by your decision of 2026-12-02, and batch 2026-12-02b wrote that decision into the row's
+  notes.
+- OCTA-500: you uploaded it to `jvv7/mmbu-user` on 2026-12-02 (16:09-16:16 UTC, revision 39cae9b4: `Label/`,
+  `OCTA_3mm/` and `OCTA_6mm/`, 187,802 files), and an agent is registering it. It has no registry entry or ledger row
+  yet.
+- v9.1 (836,312 rows from 406 datasets) holds the cystoscopy videos (460 samples), so the card of a model trained on it
+  names 21 CC BY-SA datasets, FLARE22 and MSD Task03. `docs/licence_compatibility_2026-11-27.md` has the v9.1 counts.
+- Licence tests: a pending row may now be classified before your stamp. The scan of the ledger as it stands reads
+  approved rows only, and the scan with pending rows treated as approved requires each pending row that mentions CC
+  BY-SA or a GNU licence to be classified. The fifth version required every classified row to be approved, so a
+  registration with such a row failed both scans until the stamp, which comes after the merge.
+
 **How to hand files over**
 - Keep the original file names and do not unzip.
 - The Hugging Face repo `jvv7/mmbu-user` was **still public** at 04:04 UTC on 2026-12-02 (an anonymous API request got
-  HTTP 200, as at 20:00 UTC the day before). Make it private before you upload anything from this round. Until then use
-  scp only.
+  HTTP 200, as at 20:00 UTC the day before), and progress.md records it still public at about 02:00 on 2026-12-03,
+  after your OCTA-500 upload. Make it private before you upload anything from this round. Until then use scp only.
 - Data whose terms forbid redistribution go by scp only, even after the repo is private. The tables below say which.
 - Order of steps:
   1. An agent registers the dataset (YAML plus a pending ledger row).
@@ -82,7 +103,8 @@ and the Synapse API answer normally.
 - The server checks byte counts and md5 before it extracts anything. It never extracts test or validation members.
 
 **Timing**
-- The v9.1 round closes about Dec 2 midday.
+- The v9.1 round has closed: its training data (836,312 rows from 406 datasets) was merged on registry-v1 on 2026-12-03
+  (e9b5c25).
 - The pre-freeze refresh needs data on the server by about **Dec 7**. The freeze is about Dec 15.
 - The earlier permission rounds are a good sign. All 12 requests sent on 2026-11-28 were granted the same day.
   They covered CellCognition, Kvasir-Capsule, SUN, GynSurg, M&Ms, HaN-Seg, BTCV-Cervix, BUSI, LC25000, Herlev, EndoVis
@@ -125,15 +147,15 @@ and the Synapse API answer normally.
    - The BraTS-PEDs training zip comes from Synapse after you accept its self-sign terms, whose text was read and is
      summarized in item 3.
    - Put all three in the private mirror.
-4. **Rulings R1-R17 (section B2).** Reply "defaults" to accept every default, or name the ones you change. R17 (the
-   compliance section 5 ShareAlike list; the ODC-By line and PAPILA's bullet are already approved and applied) needs
-   your approval of exact wording.
+4. **Rulings R1-R16 (section B2).** Reply "defaults" to accept every default, or name the ones you change. R17 is done:
+   you approved its section 5 text as written, and your batches wrote the ledger notes (2026-12-03).
 5. **Stamp the batch** once the registrations are merged. You get one ready-to-run `tools/stamp_ledger_rows.py` command.
-6. **Round-4 items still missing** (the drop folders `sun_colonoscopy`, `fractured_limbs_ct` and `octa500` were still
-   empty at 04:04 UTC on 2026-12-02):
+6. **Round-4 items** (the drop folders `sun_colonoscopy`, `fractured_limbs_ct` and `octa500` were still empty at
+   04:58 UTC on 2026-12-03):
    - SUN colonoscopy: Mori Lab's download path and zip password.
    - 5K+ CT: the SharePoint password from Santosh KC.
-   - OCTA-500: send the password e-mail to chen2qiang@njust.edu.cn if it has not gone out (round-4 doc, section E).
+   - OCTA-500: done. You uploaded it to `jvv7/mmbu-user` on 2026-12-02 (16:09-16:16 UTC), and an agent is registering
+     it from there.
    - ACOUSLIC-AI: skipped (your decision, 2026-12-01).
 7. **If time allows:** e-mails C11-C13. C14-C16 are optional, and C16 (PadChest, 1.02 TB) is not worth it before the
    freeze.
@@ -184,8 +206,8 @@ text before anything changes. Here a default only means "prepare it".
 - **R5. PCST (item 1).** Register it under CC BY-SA 4.0, the stricter of its two statements (README vs record), so it
   joins the BY-SA group of your 2026-11-27 ShareAlike decision at tier A. With the CC BY-SA licence URL in its ledger
   row, the model card's ShareAlike line names it without further change. Compliance section 5 needs no new text for it:
-  under R17's text, later CC BY-SA approvals join the group through the ledger gate. Take the subset and the README
-  now, and the 21.8 GB archive only if per-condition labels are missing. [default]
+  its ShareAlike text (R17, applied 2026-12-03) says that later CC BY-SA approvals join the group through the ledger
+  gate. Take the subset and the README now, and the 21.8 GB archive only if per-condition labels are missing. [default]
 - **R6. BBBC add-ons.** The optional extras are BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0).
   [default: BBBC005 only]
 - **R7. v7labs (item 10).** Use Kermany's official training images only; the test folder is dropped by file name.
@@ -224,42 +246,40 @@ text before anything changes. Here a default only means "prepare it".
   - Contents: 1,345 fundus images from 3 devices, optic disc and cup masks from 5 experts, a normal / glaucomatous
     decision, and an official split of 1,009 train / 336 test (Train.zip 8.63 GB).
   - An agent can register and fetch it, with no outward step.
+  - Status 2026-12-03: you chose Chákṣu in the glaucoma round of 2026-12-02. It is registered as `chaksu_glaucoma`
+    (the majority glaucoma decision on the 1,009 official training photographs) and stamped by your batch 2026-12-02b,
+    and its download and build are under way (its raw files arrived on 2026-12-03). Its optic disc and cup masks, the
+    labels this ruling is about, are left for a later entry of the same download group: the cup lies inside the disc,
+    so their encoding needs your choice (the entry's registry notes).
   - [optional: no unless you want optic-cup coverage]
 - **R16. Stamp the batch.** When the registrations are merged on registry-v1, an agent writes
   `docs/ledger_decisions/<date>.json` and dry-runs it. You then run
   `uv run python tools/stamp_ledger_rows.py --batch docs/ledger_decisions/<date>.json --write`. Permission-based rows
   join later batches as replies arrive.
 - **R17. Compliance section 5: the ShareAlike list and ledger notes** (found 2026-12-02; it does not depend on this
-  round's data).
-  - Approved and applied, so no longer part of R17: the ODC-By tier-A line (your approval of 07:10) and PAPILA's
-    GPL-3.0-or-later bullet (your approval of 14:20) are in `docs/compliance.md` word for word.
-  - Section 5's list of BY-SA entries still names the entries of 2026-11-27 only. It lacks three approved CC BY-SA 4.0
-    rows: `verse_vertebrae` and `verse_fracture_grade` (approved 2026-11-27, trained in v9) and
-    `cystoscopy_videos_lesions` (approved 2026-11-30). None of the three carries the 2026-11-27 ShareAlike note in the
-    ledger.
-  - Two training entries hold CC BY-SA images under another ledger licence, and neither carries the note:
-    - `flare22` is registered under research-only terms, but the CT images it trains on are Medical Segmentation
-      Decathlon Task07 scans (CC BY-SA 4.0).
-    - `msd_task03_liver`: your decision of 14:20 keeps it, with MSD's CC BY-SA 4.0 re-release as the operative licence
-      for its LiTS scans. The LiTS owners state CC BY-NC-SA in their benchmark paper and CC BY-NC-ND 4.0 on their
-      CodaLab challenge page; the NoDerivatives statement is not treated as binding for the MSD copy, and the CT-ORG
-      rejection of 2026-10-19 is not revisited. Its ledger row keeps its terms (applied as CC BY-NC-SA 4.0, tier B), and
-      your batch `docs/ledger_decisions/2026-12-02b.json` records the decision in its notes.
+  round's data). **Done on 2026-12-03.**
+  - The ODC-By tier-A line (your approval of 07:10 on 2026-12-02) and PAPILA's GPL-3.0-or-later bullet (14:20) are in
+    `docs/compliance.md` word for word.
+  - You approved the replacement of the first "ShareAlike mixing" sub-bullet as written, and it is in
+    `docs/compliance.md` (8ee7eba). It names the BY-SA entries of 2026-12-02, VerSe and the Sechenov cystoscopy videos
+    included, and FLARE22, whose CT images are MSD Task07 scans under another ledger licence. It records your Task03
+    decision (MSD's CC BY-SA 4.0 re-release as the operative licence for its LiTS scans; the CodaLab NoDerivatives
+    statement not binding for the MSD copy; the CT-ORG rejection not revisited; the row keeps applying CC BY-NC-SA 4.0,
+    tier B), and it says that Shiraz PET/CT is evaluation-only.
+  - Your batches wrote the ledger notes (6e0802f). 2026-12-03c, d and e added the 2026-11-27 ShareAlike note to
+    `verse_vertebrae`, `verse_fracture_grade`, `cystoscopy_videos_lesions`, `flare22` and `msd_task03_liver`;
+    2026-12-03f corrected the note of `shiraz_petct_lung`, which said "kept in training" although the row is
+    evaluation-only; and 2026-12-02b wrote your Task03 decision into that row's notes.
   - `ctpelvic1k_pelvic_bones` is not a CC BY-SA entry and trains on no CC BY-SA images (its own licence, CC BY-NC-SA
     4.0, is ShareAlike too): its dataset 3 re-annotates MSD Task10 scans, but it trains on its 61 CLINIC cases only.
-  - Already done, as no approval was needed: the model card's ShareAlike line names each CC BY-SA dataset that a model
-    was trained on, FLARE22 and MSD Task03 as datasets that contain CC BY-SA images of the Medical Segmentation
-    Decathlon, and every dataset whose ledger licence is the GNU GPL 3.0 (`package/model_card.py`; for v9, the 20 CC
-    BY-SA datasets, FLARE22 and MSD Task03). The card reads HYGD's ODC-By 1.0 as attribution-only, like CC BY.
-    `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22 CC BY-SA rows, 20 of them in v9) and
-    records Task03, FLARE22 and PAPILA.
-  - For you, in `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_final.md`:
-    - one exact text that replaces the first sub-bullet of "ShareAlike mixing" in section 5 (nothing else changes);
-    - the note texts and commands for your ratification batch (`verse_vertebrae`, `verse_fracture_grade`,
-      `cystoscopy_videos_lesions`, `flare22`, `msd_task03_liver`), and an optional correction note for
-      `shiraz_petct_lung`, whose note says "kept in training" although it is evaluation-only;
-    - one optional question (WORD's GPL-3.0 statement) that changes nothing by default.
-  - [recommended: approve the text and the notes]
+  - The model card's ShareAlike line names each CC BY-SA dataset that a model was trained on, FLARE22 and MSD Task03 as
+    datasets that contain CC BY-SA images of the Medical Segmentation Decathlon, and every dataset whose ledger licence
+    is the GNU GPL 3.0 (`package/model_card.py`; for v9.1, the 21 CC BY-SA datasets, FLARE22 and MSD Task03). The card
+    reads HYGD's ODC-By 1.0 as attribution-only, like CC BY. `docs/licence_compatibility_2026-11-27.md` has the v9.1
+    counts (22 CC BY-SA rows, 21 of them in v9.1) and records Task03, FLARE22 and PAPILA.
+  - The draft's optional question (WORD's GPL-3.0 statement;
+    `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_final.md`) has no recorded answer, so its default
+    stands: no change.
 
 ## C. Permission and access e-mails
 
