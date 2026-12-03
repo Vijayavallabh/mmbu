@@ -10,8 +10,8 @@
 # 10 pairs of identical images, 6 of them across patient ids. The adapter merges the patients that share an identical image
 # into one holdout group and keeps one copy per pair when the two labels agree, none when they differ
 # (adapter_args.identical_groups, expected_holdout_groups; split.notes; needs_human 4).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
-# The user decided on 2026-12-02 to include this set and approved the compliance tier-A line for ODC-By (needs_human 0, 1).
+# STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by the user in 6e0802f).
+# Downloaded and built 2026-12-03 (worktree glaucoma-build): adapter_args.status and verified_counts record the outcome.
 id: hygd_gon
 name: "HYGD (Hillel Yaffe Glaucoma Dataset) - colour fundus photographs labelled for glaucomatous optic neuropathy (GON+ / GON-) from a full ophthalmic examination"
 version: "PhysioNet hillel-yaffe-glaucoma-dataset version 1.1.0 (doi:10.13026/m92s-0z95, published 2026-03-16; 1.1.0 changed
@@ -66,17 +66,17 @@ license:
     PhysioNet as a global platform for biomedical research. Nature Health (2026), doi:10.1038/s44360-026-00096-z (the standard
     PhysioNet citation the project page asks for)"
   generator: null                    # GON+ / GON- from a full ophthalmic examination by glaucoma specialists (project page, Labeling); the 'Quality Score' column is algorithm output (FundusQ-Net) and not used
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
-    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
-    User decision of 2026-12-02 (AskUserQuestion): include HYGD, with Chaksu, KEH and PAPILA, the four sets that passed the
-    licence check; the user stamps the row after these duplicate-file fixes are merged. (1) Licence: ODC-By 1.0, registered
+  needs_human: "(0) STAMPED by the user on 2026-12-02 (docs/ledger_decisions/2026-12-02b.json, written into the ledger by
+    the user in 6e0802f); downloaded, member-reviewed and built 2026-12-03 (adapter_args.status). User decision of
+    2026-12-02 (AskUserQuestion): include HYGD, with Chaksu, KEH and PAPILA, the four sets that passed the licence check;
+    the stamp followed the merge of the duplicate-file fixes. (1) Licence: ODC-By 1.0, registered
     as tier A (an attribution-only licence like CC BY: it permits sharing, modification and any use, including commercial,
     subject to attribution). It is the first ODC-By entry of the ledger. The ODC-By preamble says it governs the database
     rights, not the contents individually; PhysioNet offers the files under ODC-By alone and names no separate licence for
     the images. On 2026-12-02 the user approved verbatim ('Approve as written') the docs/compliance.md section 5 tier-A line
     'A: CC0 / CC-BY / MIT / Apache, and other attribution-only licences such as ODC-By 1.0 (user decision 2026-12-02,
-    hygd_gon: PhysioNet open access, not credentialed). Use.', which replaces 'A: CC0 / CC-BY / MIT / Apache. Use.'; the
-    coordinator writes it into docs/compliance.md when this registration merges. (2) Open access, not credentialed: the
+    hygd_gon: PhysioNet open access, not credentialed). Use.', which replaces 'A: CC0 / CC-BY / MIT / Apache. Use.'; it
+    was written into docs/compliance.md section 5 verbatim (ad6a478). (2) Open access, not credentialed: the
     docs/compliance.md section 5 exclusion of credentialed PhysioNet data does not apply. (3) Released 2025-06-03 (1.0.0),
     after the GMAI-MMBench benchmark (2024-08), so it cannot be one of its sources; not named in the MMBU paper;
     possible_source by the usual rule (public before the MMBU cutoff, 2026-06-04). (4) Identical images (the pinned
@@ -85,9 +85,10 @@ license:
     across patient ids (65_5 = 110_0, 81_0 = 110_2, 81_1 = 110_1, 81_2 = 180_2, 187_0 = 197_0, 239_0 = 257_0; all three
     images of patient 110 are copies). The adapter merges the patients that share an identical image into one holdout group
     (65+81+110+180, 187+197 and 239+257: 283 groups for the 288 patients) and keeps one copy of a pair whose two labels agree
-    and neither copy when they differ (Labels.csv is first read after the stamp, so the kept counts are recorded then:
-    737 images if all 10 pairs agree, one fewer for each pair that disagrees). It hashes every image at build time and stops
-    unless it finds exactly these 10 pairs and 283 groups (adapter_args.identical_groups, expected_holdout_groups)."
+    and neither copy when they differ. At the member review of 2026-12-03 (Labels.csv first read) both labels of every
+    pair agreed, so 737 images are kept (GON+ 540, GON- 197; adapter_args.expected_kept_counts). It hashes every image at
+    build time and stops unless it finds exactly these 10 pairs and 283 groups (adapter_args.identical_groups,
+    expected_holdout_groups); the build of 2026-12-03 found exactly these."
   permission: null
 split:
   official:
@@ -143,10 +144,40 @@ metadata:
     removing black borders'; Image Statistics) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/hygd.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/hygd.py, tests/test_hygd_adapter.py on a synthetic release); NOT run
-    on the release: the ledger row is pending and nothing is downloaded. Layout from the zip's central directory and
-    SHA256SUMS.txt; Labels.csv columns from README.md. Identical-file rule and patient merging added 2026-12-02
-    (data_engine/adapters/custom/identical_files.py)"
+  status: "BUILT 2026-12-03 (worktree glaucoma-build), after the user's stamp of 2026-12-02. Download: the get-zip link (302 to
+    PhysioNet's open S3 copy), hillel-yaffe-glaucoma-dataset-1.1.0.zip, 124,214,721 bytes, sha256
+    a2b57611b4fb26e10c35c96de383be9ba28dc210f86090ae95c9ef00656bd8c8 (download_log.jsonl; no md5 is published), extracted
+    under fetch_config hygd.extract and deleted; the adapter checks every file against the pinned SHA256SUMS.txt (all 750
+    match). Member review: the layout of the central directory; Labels.csv ends every line, the header too, with a comma
+    (an unnamed fifth column, empty in every row; the adapter accepts exactly that and nothing else); 747 rows, labels as
+    README.md (GON+ 548, GON- 199), 288 patients; the 10 identical pairs found exactly as recorded, both labels agree in
+    each (one copy kept: expected_kept_counts), 283 holdout groups. Stored sizes: 69 square sizes from 1,878 to 1,922 px.
+    Near-duplicate check inside the release (long and vessel hash in the 8 rotation / flip variants; the crop-tolerant
+    fundus matcher of cross_entry_check, every photograph against every other): many photographs of one eye inside a
+    patient (471 directed pairs with 6 or more inliers, all inside one patient); across patient ids no same-eye pair. The
+    one cross-patient match (147_1 / 99_5, 9 inliers) lies on lens-dust specks at fixed frame positions, with different
+    discs and vessels; the closest vessel-hash pairs across patients (122_0 / 138_2 0.074, 62_2 / 122_0 0.104, 40_1 / 74_0
+    0.106; 0 or 1 inlier) are different eyes (tier-A pairs viewed). So no patients are merged beyond the identical-image
+    ones. Burned-in text: none (no lit pixel outside the field of view in 736 photographs; 95_0.jpg, a very dark one, shows
+    lens-dust specks there); the saturated-primary flags are red fundus pixels, no drawn outline (tier-A sheet of 24
+    viewed). adapters.check: 737 records, train 670 / holdout 67 (groups 257 / 26), per class in verified_counts; the
+    tier-A contact sheet (scratch/qa_tier_a/hygd_gon/sheet.png) viewed: renderings and labels as registered"
+  verified_counts: {records: {train: 670, holdout: 67}, groups: {train: 257, holdout: 26}, "GON+": {train: 484, holdout: 56}, "GON-": {train: 186, holdout: 11}, dropped: {identical_copy: 10}, holdout_groups_merged: 3}   # adapters.check / compact 2026-12-03: 747 - 10; 283 groups
+  cross_entry_check: "done 2026-12-03 (scratch analysis, numbers only; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/glaucoma-build/). Every kept photograph against every compact image of the
+    fundus-photography entries (fives_diagnosis, fives_vessels, palm_pathologic_myopia, palm_segmentation,
+    idrid_dr_grading, idrid_dme_grading, idrid_segmentation, the regular DeepDRiD entries, deepdrid_uwf_dr_grading,
+    paraguay_dr_fundus, rfmid_v2, messidor2_dr_grading, aptos2019, ddr_grading, ddr_lesions; train and holdout) and every
+    kept image of chaksu_glaucoma, keh_glaucoma and papila_diagnosis. (1) Whole-image hashes in the 8 rotation / flip
+    variants: the 1023-bit long hash of the photograph and of its field-of-view crop, and the vessel hash of
+    paraguay_dr_fundus: nearest long hash 0.080 (field-of-view crops of DDR photographs from a camera with the same
+    aperture), nearest vessel hash 0.225 (DDR); copies lie below about 0.01 and one eye photographed twice at 0.05 to 0.16.
+    (2) Crop-tolerant matching (data_engine.decontam.crop_match on a contrast-normalised green channel, keypoints inside
+    the field of view, any scale and position; calibrated on tier-A photographs: true crops matched with 10 or more
+    inliers, other pairs at most 2): no pair reaches 6 inliers against any of the 21,316 images of the other entries
+    (highest 3, 41 pairs); the KEH crops were matched inside the HYGD photographs in keh_glaucoma's check (none).
+    No copy in either direction, so no exclusion and no group across entries. HYGD's own holdout (26 groups) therefore
+    holds no image of another entry, and no HYGD photograph copies another entry's holdout."
   root: "hillel-yaffe-glaucoma-dataset-hygd-a-gold-standard-annotated-fundus-dataset-for-glaucoma-detection-1.1.0"   # the zip's top folder (central directory, 2026-12-02)
   sha256sums_sha256: "0ef87def25b2e62fda566eaf1cf1d0976b786446b53572262573c292681dad1a"   # SHA256SUMS.txt of 1.1.0 (read 2026-12-02); every listed file is hashed against it
   label_values: {"GON+": "GON+", "GON-": "GON-"}   # Labels.csv 'Label' values; any other value raises
@@ -168,22 +199,16 @@ adapter_args:
     - ["187_0.jpg", "197_0.jpg"]     # patients 187 and 197; 130,710 bytes, sha256 2cebc8a350e2...
     - ["239_0.jpg", "257_0.jpg"]     # patients 239 and 257; 121,118 bytes, sha256 242865ea54c7...
   expected_holdout_groups: 283       # 288 patients, with 65+81+110+180, 187+197 and 239+257 merged by the identical images above; any other number raises
-  expected_kept_counts: null         # {GON+: n, GON-: n} after the rule: recorded at the member review, when Labels.csv is first read (737 images if every pair's labels agree)
+  # member review of 2026-12-03 (Labels.csv first read): both labels of every pair agree (GON+ for the 8 pairs of patients
+  # 56, 65 / 110, 81 / 110, 81 / 180, 86, 94 and 148; GON- for 187 / 197 and 239 / 257), so the first copy of each is kept
+  expected_kept_counts: {"GON+": 540, "GON-": 197}   # after the rule: 737 images (548 - 8, 199 - 2); any other count raises
   holdout_frac: 0.08
   holdout_namespace: null
 size_gb: 0.124
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; nothing downloaded).
-  After the stamp, in order: (1) `uv run python -m data_engine.download hygd_gon` (http ref; the zip is extracted under
-  fetch_config hygd.extract and its sha256 logged); (2) member review against the central directory in
-  source.download.note; the adapter then hashes every file against SHA256SUMS.txt, finds the 10 identical pairs of
-  adapter_args.identical_groups, merges the patients they link (283 holdout groups) and keeps one copy of each pair whose
-  two Labels agree, neither when they differ; record the counts it reports as adapter_args.expected_kept_counts; (3)
-  near-duplicate check inside the release (long hash of every image, 8 rotation / flip variants: same-photograph pairs
-  across patients would merge their groups too) and a cross-entry check against the compact images of the
-  fundus entries and the other glaucoma entries of this round (numbers only); (4) `uv run python -m data_engine.adapters.check
-  hygd_gon --sheet` and a look at the sheet (tier A); (5) `uv run python -m data_engine.compact hygd_gon` and `compact --verify
-  hygd_gon`. Content: 747 photographs (TOPCON DRI OCT Triton, 45 degrees; the page gives 2576 x 1934 or 1960 x 1934 px and a 1:1 aspect
-  ratio after the border crop; the stored sizes are recorded at the build),
+notes: "BUILT 2026-12-03 after the user's stamp of 2026-12-02: downloaded, member-reviewed, checked for near-duplicates and
+  against the other fundus entries, compacted and verified (adapter_args.status, verified_counts and cross_entry_check;
+  the build steps that this note listed before the stamp were run in that order). Content: 747 photographs (TOPCON DRI OCT Triton, 45 degrees; the page gives 2576 x 1934 or 1960 x 1934 px and a 1:1 aspect
+  ratio after the border crop; stored: 69 square sizes from 1,878 to 1,922 px, build of 2026-12-03),
   548 GON+ and 199 GON- (73% glaucomatous), 288 patients aged 36-95, 186 of them GON+; GON+ patients had a confirmed diagnosis
   from a full examination (visual acuity, IOP, gonioscopy, dilated fundus examination, OCT of the RNFL and macula, 24-2 and
   10-2 visual fields) by glaucoma specialists and follow-up (Labeling: 'at least a year'; inclusion criteria: at least 6
