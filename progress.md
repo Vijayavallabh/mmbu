@@ -2083,3 +2083,9 @@
   Batch docs/ledger_decisions/2026-12-03h.json (stamp OCTA-500 x2) and 2026-12-03g (OCELOT note) await the user.
   msvfix fix 2 (bca8ca2) FAILED verification (MHSMA sibling-dataset leak, compat_matrix.sh regression, close() race):
   fix 3 queued for the next usage window; it must land before any selection on MSV.
+- 2026-12-03 20:07 RESUMED after the 5-hour limit (reset 19:20): mmbu-1203c-resume resumed from its run (wf_253441e9-f25; cached:
+  glaucoma verify pass, msvfix fix 2 + its failed verify; re-running: round-5 register:mirror3 (partial uncommitted work
+  in worktree r5-mirror3), verify:micro3 (e1d0586), verify:other3 (41fe2f1), then verify:mirror3). mmbu-1203d relaunched
+  (wf_e8e33315-b93) with a resume note: OCTA-500 build (first attempt placed 174 MB and finished ingest, review and
+  adapters.check) and msvfix fix 3. Training: sft_t2_9b_v91 trained and exported; kd_t3_08b_v91 running on GPU 0 since
+  16:56 (teacher = the new 9B export), ETA ~02:00; GPUs 1, 2, 7 idle until the final data.
