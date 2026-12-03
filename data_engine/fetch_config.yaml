@@ -3433,3 +3433,40 @@ octa500:
               "Label/GT_FAZ3D*", "Label/GT_Layers*", "*.mat", "*.zip", "*.rar", "*.7z", "*.tar", "*.tar.gz", "*test*",
               "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+# ---- Round 5, items 6, 7 and 10 (registered 2026-12-03, worktree r5-other3; every ledger row pending, nothing downloaded) --
+freiburg_specular:
+  extract:
+    # Freiburg specular microscopy corpus (registry freiburg_specular_gradability): images_and_labels.zip of GitHub
+    # daboe01/SREP-18-33533B at commit 1f04db36 (3,088,191 bytes). Central directory read 2026-12-03 (range requests, no
+    # member data): images_and_labels/<id>.tiff and <id>.txt for 385 ids, the folder entry and four __MACOSX entries; no
+    # split, so no member is test material and the whole zip is extracted into <raw>/freiburg_specular/ (the adapter then
+    # checks every member's size and CRC-32 against fetch_lists/freiburg_specular_members.json). Only the macOS
+    # AppleDouble twins and OS metadata are never written; the globs were checked against the real member names
+    # (tests/test_freiburg_specular_adapter.py).
+    exclude: ["__MACOSX", "*/._*", "._*", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+v7labs_covid_cxr:
+  extract:
+    # v7labs lung annotations (registry v7labs_kermany_lungs): annotations/all-images-coco.zip of GitHub
+    # v7labs/covid-19-xray-dataset at commit 51fca0d0 (35,212,157 bytes). Central directory read 2026-12-03 (range
+    # requests, no member data): one member, output.json (254,357,983 bytes, CRC-32 9410cec4), extracted into
+    # <raw>/v7labs_covid_cxr/. It annotates every image of the V7 set; the adapter drops the Kermany official test images
+    # and the Cohen images by file name before their annotations are used (ruling R7), so no extract rule is needed for
+    # them. No image is in the archive. Only OS metadata is never written.
+    exclude: ["__MACOSX", "*/._*", "._*", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+mouse_embryo_hfu:
+  extract:
+    # Mouse-embryo HFU volumes (registry mouse_embryo_hfu_seg; round-5 ruling R4 at its default): the S-BSST401 archive
+    # mouse_embryo_dataset.zip (1,962,457,845 bytes) is never stored whole. range_members: only the members of
+    # fetch_lists/mouse_embryo_hfu_members.json are requested, by HTTP range requests (fetchers.remote_zip_members, CRC
+    # checked while they stream): Segmentation_dataset/nii_train.zip (the official training set, 1,620,857,772 bytes) and
+    # ReadMe.txt. Central directory read 2026-12-03 (range requests, no member data): 22 entries. Never requested: the
+    # official test set Segmentation_dataset/nii_test.zip, the Classification_dataset folder (automatic masks of a later
+    # study) and macOS files; exclude repeats them as a second guard (tests/test_mouse_embryo_hfu_adapter.py checks that no
+    # listed member matches it).
+    # The inner nii_train.zip stays an archive: the adapter reads its volumes member by member after its member review.
+    # range_workers 1: ftp.ebi.ac.uk refused connections for minutes at a time on 2026-12-03.
+    include_from: "fetch_lists/mouse_embryo_hfu_members.json"
+    range_members: true
+    range_workers: 1
+    exclude: ["*nii_test*", "*/Classification_dataset", "*/Classification_dataset/*", "__MACOSX", "*/._*", "._*",
+              "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]

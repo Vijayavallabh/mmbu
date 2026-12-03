@@ -1,0 +1,31 @@
+{
+ "group": "mouse_embryo_hfu",
+ "source": "https://ftp.ebi.ac.uk/biostudies/fire/S-BSST/S-BSSTxxx401/S-BSST401/Files/mouse_embryo_dataset.zip",
+ "archive_bytes": 1962457845,
+ "read": "end records and central directory only (HTTP range requests), no member data",
+ "members": [
+  "mouse_embryo_dataset/Segmentation_dataset/nii_train.zip",
+  "mouse_embryo_dataset/ReadMe.txt"
+ ],
+ "member_facts": {
+  "mouse_embryo_dataset/Segmentation_dataset/nii_train.zip": {
+   "bytes": 1620857772,
+   "csize": 1578763068,
+   "crc32": "26859a86"
+  },
+  "mouse_embryo_dataset/ReadMe.txt": {
+   "bytes": 1330,
+   "csize": 679,
+   "crc32": "95a94860"
+  }
+ },
+ "never_requested": {
+  "mouse_embryo_dataset/Segmentation_dataset/nii_test.zip": {
+   "bytes": 359983712,
+   "csize": 355330581,
+   "crc32": "7d2aa98f"
+  }
+ },
+ "archive_entries": 22,
+ "sha256_of_names": "8bddc6fbe14b89ce13bc1d237ad8bbd3910871c687af35761ea5267dc283b77d"
+}

@@ -1,0 +1,159 @@
+# v7labs COVID-19 chest X-ray dataset (V7 Labs with CloudFactory annotators; GitHub v7labs/covid-19-xray-dataset): pixel-level
+# polygonal lung segmentations, made with V7's auto-annotation and adjusted and reviewed by people, on 6,504 images, mostly
+# frontal chest radiographs: the Kermany 2018 pediatric images (Mendeley version 2) and the covid-chestxray-dataset images of
+# Cohen et al. (which add lateral views and CT slices without lung masks).
+# Only the masks are new: the images are registry entry kermany2018_cxr's, and only Kermany's official TRAINING images are
+# used (round-5 ruling R7, default); the official test images and all Cohen images are dropped by file name.
+# Registered 2026-12-03 (round 5, item 10 of docs/manual_downloads_round5_2026-12-01.md section B1; worktree r5-other3) from
+# primary sources only: the repository's README.md and git tree at the pinned commit (GitHub API), the central directories
+# of annotations/all-images-coco.zip and all-images.zip (HTTP range requests; no member data), the Mendeley public API file
+# lists of Kermany versions 2 and 3 and the central directories of both archives (range requests; no member data). No
+# annotation, image or mask was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: v7labs_kermany_lungs
+name: "v7labs COVID-19 chest X-ray dataset - human-reviewed lung polygons on the Kermany 2018 pediatric training chest
+  radiographs (masks only; images from kermany2018_cxr)"
+version: "GitHub v7labs/covid-19-xray-dataset at commit 51fca0d0d089b2fa7b0b95f0aed32ebaebd561f2 (2020-06-29, the last commit
+  of the default branch master; repository created 2020-06-17): annotations/all-images-coco.zip, 35,212,157 bytes, git blob
+  2799326fce4845a2416ccc1bee60e6ac43bb4e85 (GitHub git tree API at the commit); its only member output.json, 254,357,983
+  bytes, CRC-32 9410cec4 (central directory), checked by the adapter. No md5 or sha256 is published"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/v7labs/covid-19-xray-dataset
+  paper: null                        # no article for the annotations; the images' article (Kermany et al., Cell 2018) is cited in the attribution
+  download_group: v7labs_covid_cxr
+  download:
+    - method: http
+      ref: "https://raw.githubusercontent.com/v7labs/covid-19-xray-dataset/51fca0d0d089b2fa7b0b95f0aed32ebaebd561f2/annotations/all-images-coco.zip"
+      filename: all-images-coco.zip
+      bytes: 35212157
+      size_gb: 0.035
+      note: "The COCO export of the whole dataset, pinned to commit 51fca0d0 (raw.githubusercontent.com HEAD 2026-12-03:
+        35,212,157 bytes, Accept-Ranges bytes). Central directory (read 2026-12-03 by range requests, 99 bytes fetched in all,
+        no member data): one member, output.json, 254,357,983 bytes, CRC-32 9410cec4, dated 2020-06-17. The
+        other files of annotations/ are not refs: all-images.zip (6,504 Darwin JSON files named by V7 item id, the same
+        annotations), covid-only*.zip (the Cohen subset), all-images-instance-png.zip, all-images-semantic-png.zip and
+        all-images-semantic-masks/ (masks named by V7 item id). No image is downloaded: the images are kermany2018_cxr's.
+        git blob 2799326fce4845a2416ccc1bee60e6ac43bb4e85."
+license:
+  terms: "Annotations: README 'License: CC4.0' linked to https://creativecommons.org/licenses/by/4.0/ (CC BY 4.0). Images:
+    the Kermany 2018 chest X-ray images of registry entry kermany2018_cxr, on that entry's terms (CC BY 4.0 licence field
+    plus 'This repository of images is made available for use in research only.', handled as research-only)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://raw.githubusercontent.com/v7labs/covid-19-xray-dataset/51fca0d0d089b2fa7b0b95f0aed32ebaebd561f2/README.md
+    (read 2026-12-03; 5,962 bytes, git blob 6c5f1c5656989dad743bab7e58f30838886b8463) - 'This dataset contains 6500 images of
+    AP/PA chest x-rays with pixel-level polygonal lung segmentations. There are 517 cases of COVID-19 amongst these.'; 'Each
+    image contains: Two \"Lung\" segmentation masks (rendered as polygons, including the posterior region behind the
+    heart).'; 'Lung segmentations were performed by human annotators using Auto-Annotate, adjusted, and reviewed by humans.';
+    'Medical instruments like pacemakers and markup that overlap the lungs are masked with an \"Ignore\" class.'; 'Data
+    sources and licenses - Annotations: ... Each image was viewed and labelled by a human, and reviewed by V7. License: CC4.0'
+    (link https://creativecommons.org/licenses/by/4.0/); 'Source 1: There are 517 cases of COVID-19 from ...
+    https://github.com/ieee8023/covid-chestxray-dataset ... Licenses for the images of the dataset above are included in the
+    metadata.csv file'; 'Source 2: 5863 images are sourced from https://data.mendeley.com/datasets/rscbjbr9sj/2 (also
+    available and commonly referred to by this Kaggle dataset ...) License: CC4.0' ('Kermany, Daniel; Zhang, Kang; Goldbaum,
+    Michael (2018), Labeled Optical Coherence Tomography (OCT) and Chest X-Ray Images for Classification, Mendeley Data, v2');
+    'WARNING: This dataset is not intended for use in clinical diagnostics.' GitHub API (2026-12-03): repository licence
+    null (no LICENSE file in the git tree at the commit: README.md, annotations/, media/). The Kermany images' own terms are
+    those of kermany2018_cxr (Mendeley record rscbjbr9sj version 3: CC BY 4.0 licence field; description 'This repository of
+    images is made available for use in research only.'), which applies tier B; version 2, the copy v7labs annotated, holds
+    the same files (needs_human 2). None of the Cohen images (Source 1, per-image third-party licences) is used."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lung annotations: V7 Labs, COVID-19 chest X-ray dataset, https://github.com/v7labs/covid-19-xray-dataset
+    (CC BY 4.0; human annotation by CloudFactory, reviewed by V7). Images: Kermany D, Goldbaum M, Cai W et al. Identifying
+    Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning. Cell 172(5):1122-1131 (2018),
+    doi:10.1016/j.cell.2018.02.010 (data: Mendeley Data rscbjbr9sj, doi:10.17632/rscbjbr9sj.2 and .3)"
+  generator: null                    # polygons from V7's Auto-Annotate, adjusted and reviewed by people (README); no text generator
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 item 10): a person stamps the row with
+    tools/stamp_ledger_rows.py; until then nothing is downloaded, placed or extracted and build_shards refuses the entry. Stamp
+    line: v7labs_kermany_lungs, tier B (annotations CC BY 4.0 on research-only Kermany images), ruling R7 at its default
+    (yes: Kermany's official training images only, the test folder dropped by file name), pending the user's confirmation at
+    stamp time. (1) Ruling R7 (docs/manual_downloads_round5_2026-12-01.md section B2), applied at its default and pending
+    the user's confirmation at stamp time: the 624 version-2 test names (fetch_lists/kermany_v2_v3_names.json v2_test_names)
+    are dropped before their annotations are used, and every Cohen image is dropped (not a Kermany training name). (2) The
+    annotations name the images by their Mendeley version-2 / Kaggle file names, while kermany2018_cxr reads version 3, which
+    renamed every file. Both archives' central directories (2026-12-03, no member data) show the same files in the same
+    split and class folders: 5,182 of the 5,232 version-2 training images match a version-3 training image one to one by
+    size and CRC-32, the other 50 are 24 groups of byte-identical copies inside one patient (the adapter uses the first of
+    each group), and no file matches across the official split. The name map is fetch_lists/kermany_v2_v3_names.json. (3)
+    Low value by the round-5 doc ('A cheap proxy for an unidentified CXR anatomical-region source', docs/mmbu_source_coverage.csv
+    row '[unidentified] chest-radiograph anatomical-region detection source'); not named in the MMBU paper; the GMAI-VL-5.5M audit
+    (docs/gmai_vl_audit_2026-11-26.md) lists the Kermany chest X-rays among GMAI-VL's sources (its 'chest_x_ray' and
+    'coronahack' folders), so the reference-set dedup applies as for kermany2018_cxr; the images are research-only, so
+    nc_hidden_only as for kermany2018_cxr."
+  permission: null
+split:
+  official:
+    train: "the official training split of Kermany 2018 (chest_xray/train/ of version 2 = CellData/chest_xray/train/ of
+      version 3, independent patients)"
+    test: "chest_xray/test/ (624 images): dropped by file name before any annotation is used; never trained on"
+  use: [train]
+  group_key: patient_id
+  notes: "Only the annotations of Kermany official training images are used (ruling R7). Group = the patient id of the
+    version-3 name, as in kermany2018_cxr, and the holdout is hashed under that entry's download group (holdout_namespace
+    kermany2018, holdout_frac 0.08), so a patient sits on the same side in both entries and no image trains here while it is
+    held out there. Byte-identical training copies (24 groups, 50 images, each inside one patient) are used once."
+tasks:
+  - type: grounded_mask
+    label_source: "output.json 'segmentation' polygons of category 'Lung' (two per image, left and right lung, one class),
+      filled into one label map in the frame of the stored image"
+  - type: grounded_box
+    label_source: "box around one lung polygon, derived from its scaled points"
+  - type: detection
+    label_source: "the boxes of every lung polygon of the image (README: two lung masks per image), derived from the polygons"
+labels:
+  - native: "Lung"
+    target: lung
+    renderings: [lung, lungs, lung field]
+    synonyms: [lung region, pulmonary field]
+    field: "output.json category name 'Lung' (adapter_args.categories); the 'Ignore' category is never drawn"
+    provenance: "README.md of v7labs/covid-19-xray-dataset at 51fca0d0: 'Two \"Lung\" segmentation masks (rendered as polygons,
+      including the posterior region behind the heart)'; 'LUNG SEGMENTATION NOTES: Lung segmentations in this dataset include
+      most of the heart ... The lower-most part of the lungs is defined by the extent of the diaphragm, where visible.'"
+question:
+  options_name: "anatomical structure"
+  context: "A frontal (anteroposterior or posteroanterior) chest radiograph of a pediatric patient"
+metadata:
+  medical_domain: [pulmonology]
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "As registry entry kermany2018_cxr (the same images): Mendeley record ('Chest X-Ray Images',
+    https://data.mendeley.com/datasets/rscbjbr9sj/3); paper abstract ('pediatric pneumonia using chest X-ray images',
+    https://pubmed.ncbi.nlm.nih.gov/29474911/); v7labs README ('AP/PA chest x-rays') + arXiv 2606.06696 taxonomy (body part
+    'chest' from Fig. 3d)"
+adapter: custom                      # data_engine/adapters/custom/v7labs_covid_cxr.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/v7labs_covid_cxr.py, tests/test_v7labs_covid_cxr_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. output.json's size and
+    CRC-32 from the central directory; its fields (images: id, file_name, width, height; annotations: image_id, category_id,
+    polygon segmentation; categories: id, name) are the COCO standard and are first read after the stamp"
+  annotation: output.json
+  annotation_bytes: 254357983                       # central directory of all-images-coco.zip (2026-12-03)
+  annotation_crc32: "9410cec4"
+  categories: {"Lung": "Lung"}                      # COCO category name -> native; 'Ignore' (instruments, markup) is counted, never drawn
+  name_map: kermany_v2_v3_names.json                # data_engine/fetch_lists/: v2 training name -> v3 path, identical groups, v2 test names
+  images_entry: kermany2018_cxr
+  images_group: kermany2018                         # kermany2018_cxr's download_group (its raw folder; released 2026-10-11, so its compact cache is read)
+  images_root: CellData/chest_xray/train
+  box_min_area: 16
+  holdout_namespace: kermany2018                    # = kermany2018_cxr's holdout key (its download group); same holdout_frac
+  holdout_frac: 0.08
+  expected_records: null                            # recorded at the member review (at most 5,182 + 24 = 5,206 distinct training radiographs)
+size_gb: 0.035
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; ruling R7 at its default). After the stamp, in order: (1) `uv run
+  python -m data_engine.download v7labs_kermany_lungs` (pinned raw.githubusercontent.com ref; output.json is extracted into
+  <raw>/v7labs_covid_cxr/ and the zip's sha256 logged; the adapter checks output.json's size and CRC-32); (2) member review:
+  the COCO categories ('Lung', 'Ignore'), the file_name form of the Kermany images (expected: version-2 base names), and
+  the counts the adapter reports (skip:official_test_name, drop:identical_copy, skip:not_kermany_train, skip:image_size_mismatch,
+  lung_annotations:<n>); record expected_records; (3) `uv run python -m data_engine.adapters.check v7labs_kermany_lungs`
+  (tier B: numeric checks only, no sheet is viewed: mask coverage, two boxes per image, the left box left of the right
+  box); (4) `uv run python -m data_engine.compact v7labs_kermany_lungs` and `compact --verify`. The polygons are drawn in the
+  frame of kermany2018_cxr's cached images (longest side 1,280 px), scaled from the COCO width and height; an image whose
+  cached size is not the compaction of that frame is skipped. Lung masks include most of the heart and the posterior lung
+  behind it (README notes). Hash-dedup against the reference sets as for kermany2018_cxr (docs/compliance.md section 4)."
