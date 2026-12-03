@@ -1,0 +1,178 @@
+# MiniVess (Poon, Teikari, Rachmadi, Skibbe, Hynynen; 'A dataset of rodent cerebrovasculature from in vivo multiphoton
+# fluorescence microscopy imaging', Sci Data 10, 141 (2023), doi:10.1038/s41597-023-02048-8 = PMC10023658; data: EBRAINS
+# doi:10.25493/HPBE-YHK): 70 two-photon fluorescence microscopy volumes (512 x 512 pixels per section; the 55 training
+# volumes hold 5-110 sections) of the cortical vasculature of anaesthetized mice and rats, imaged in vivo through a cranial
+# window after an intravenous Texas Red dextran, each with a vessel mask. Label space: the blood-vessel mask of one optical section. This entry: the rat
+# recordings that the dataset's metadata marks as training data; the mouse recordings are minivess_vessels_mouse (download_group
+# minivess, the specimen differs, so the metadata card does too, as for livecell_human_cells / livecell_mouse_cells).
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 8, ruling R3 at its default;
+# worktree r5-micro3) from primary sources only: the EBRAINS KG search document of the dataset version
+# (bf268b89-1420-476b-b428-b85a913eb523: licence, subjects, the per-recording use), the DataCite record of
+# doi:10.25493/HPBE-YHK, the public bucket listing (data-proxy API: names, bytes, md5), the bucket's licence PDF, the NIfTI
+# headers of the training files (HTTP range reads of each file's first bytes, 2026-12-03, 112,640 bytes for 110 files; no
+# voxel data kept), the descriptor (PMC10023658 through PubMed) and the authors' GitHub README (ctpn/minivess @ 06864a2).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: minivess_vessels_rat
+name: "MiniVess - blood vessels in in vivo two-photon fluorescence microscopy sections of the rat cerebral cortex (the dataset's training recordings)"
+version: "EBRAINS dataset version 'MiniVess: A dataset of rodent cerebrovasculature from in vivo multiphoton fluorescence
+  microscopy imaging (v1)' (KG instance bf268b89-1420-476b-b428-b85a913eb523, doi:10.25493/HPBE-YHK, released 2022-12-31);
+  bucket d-bf268b89-1420-476b-b428-b85a913eb523 as listed 2026-12-03: 211 objects, 984,676,438 bytes, all last modified
+  2025-01-27 (an upload date: the storage's x-amz-meta-mtime of raw/mv01.nii.gz is 2022-07-14). This entry's refs: the 6 rat training recordings
+  (image, mask and sidecar each; 18 files, 57,162,484 bytes) and the licence PDF, each pinned by the listing's md5"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.25493/HPBE-YHK
+  paper: https://doi.org/10.1038/s41597-023-02048-8
+  download_group: minivess
+  download:
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/Licence%20(CCBY-NC-SA).pdf", filename: "Licence_CCBY-NC-SA.pdf", bytes: 143466, md5: "368857ff4d0e4b14c745d94db7f7d3ff", size_gb: 0.0001, note: "the bucket's licence document (CC BY-NC-SA 4.0 deed text; read 2026-12-03, md5 = the listing's hash)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv40.nii.gz", filename: "mv40.nii.gz", bytes: 2777019, md5: "b9438fae846fb8311147ce18e7399ca5", size_gb: 0.002777, note: "mv40 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv40_y.nii.gz", filename: "mv40_y.nii.gz", bytes: 71365, md5: "6ed712f94982efa191588b613bf86c34", size_gb: 0.000071, note: "mv40 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv40.json", filename: "mv40.json", bytes: 438, md5: "a0637e32da485aaf9eefb0c75ede3597", size_gb: 0.000001, note: "mv40 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv56.nii.gz", filename: "mv56.nii.gz", bytes: 4062378, md5: "09a105d70aa8080df05e70098eadac5e", size_gb: 0.004062, note: "mv56 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv56_y.nii.gz", filename: "mv56_y.nii.gz", bytes: 61618, md5: "cd62d4fa2f7c31aafd78f78ab42b76e7", size_gb: 0.000062, note: "mv56 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv56.json", filename: "mv56.json", bytes: 438, md5: "d0e0b56487e8bf59221c84fcdc05e584", size_gb: 0.000001, note: "mv56 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv57.nii.gz", filename: "mv57.nii.gz", bytes: 4759372, md5: "54bd26c0ad4739496e25dcdb8568c33c", size_gb: 0.004759, note: "mv57 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv57_y.nii.gz", filename: "mv57_y.nii.gz", bytes: 149814, md5: "b9327c13861d26c431b254790c2f2c2a", size_gb: 0.000150, note: "mv57 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv57.json", filename: "mv57.json", bytes: 438, md5: "c06ed9e7fe38efa393e3fe365c1ca038", size_gb: 0.000001, note: "mv57 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv59.nii.gz", filename: "mv59.nii.gz", bytes: 11691764, md5: "c3b37eb973b547f40b852667229487f4", size_gb: 0.011692, note: "mv59 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv59_y.nii.gz", filename: "mv59_y.nii.gz", bytes: 227247, md5: "e24b1011f94c680ac48628da569331f7", size_gb: 0.000227, note: "mv59 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv59.json", filename: "mv59.json", bytes: 438, md5: "6eff0175b42b0afce28f8524f1268abb", size_gb: 0.000001, note: "mv59 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv60.nii.gz", filename: "mv60.nii.gz", bytes: 19302755, md5: "2f4d40e4077c5a9b191e892278fb4b16", size_gb: 0.019303, note: "mv60 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv60_y.nii.gz", filename: "mv60_y.nii.gz", bytes: 364277, md5: "bb7373531379ec93f2d0b4df6847ea4b", size_gb: 0.000364, note: "mv60 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv60.json", filename: "mv60.json", bytes: 438, md5: "330ae52e08ebfae62eb378833169c443", size_gb: 0.000001, note: "mv60 metadata sidecar (read at the member review only)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv61.nii.gz", filename: "mv61.nii.gz", bytes: 13393582, md5: "d01e01793ea1e6361459c5aedc2df66f", size_gb: 0.013394, note: "mv61 raw two-photon volume (uint16)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/seg/mv61_y.nii.gz", filename: "mv61_y.nii.gz", bytes: 298665, md5: "3f28670fbfb202a5fe0b2e73b515a2fb", size_gb: 0.000299, note: "mv61 vessel mask (uint8)"}
+    - {method: http, ref: "https://data-proxy.ebrains.eu/api/v1/buckets/d-bf268b89-1420-476b-b428-b85a913eb523/json/mv61.json", filename: "mv61.json", bytes: 438, md5: "9639fc010f456b949f0c5168c1cbb953", size_gb: 0.000001, note: "mv61 metadata sidecar (read at the member review only)"}
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International): attribution,
+    non-commercial use only, adaptations shared under the same licence. Registered under the stricter of the two primary
+    statements (ruling R3 at its default): DataCite and the bucket's licence document state CC BY-NC-SA 4.0, the EBRAINS KG
+    page states CC BY 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "DataCite doi:10.25493/HPBE-YHK (read 2026-12-03) - rightsList [{'rights': 'Creative Commons Attribution Non
+    Commercial Share Alike 4.0 International', 'rightsIdentifier': 'cc-by-nc-sa-4.0'}], url
+    https://search.kg.ebrains.eu/instances/bf268b89-1420-476b-b428-b85a913eb523, dates Issued 2022-08-24, Available
+    2022-12-31. Bucket object 'Licence (CCBY-NC-SA).pdf' (143,466 bytes, md5 368857ff4d0e4b14c745d94db7f7d3ff = the
+    listing's hash; read 2026-12-03) - the CC BY-NC-SA 4.0 deed ('NonCommercial - You may not use the material for
+    commercial purposes. ShareAlike - If you remix, transform, or build upon the material, you must distribute your
+    contributions under the same license as the original'; 'Go to https://creativecommons.org/licenses/by-nc-sa/4.0/').
+    EBRAINS KG search document https://search.kg.ebrains.eu/api/groups/public/documents/bf268b89-1420-476b-b428-b85a913eb523
+    (read 2026-12-03) - license_info 'Creative Commons Attribution 4.0 International', accessibility 'free access',
+    custodian Poon, C., technique 'two-photon excitation fluorescence microscopy', preparation 'in vivo', species
+    Rattus norvegicus; subject group minivess_rats (7, strain Wistar-TgN(CAG-GFP)184ys). Descriptor PMC10023658 (doi:10.1038/s41597-023-02048-8), Methods - 'All animal procedures were approved and
+    conducted in compliance with the Animal Care Committee guidelines at Sunnybrook Research Institute, Canada'; Data Records
+    - 'The data is stored in the EBRAINS repository in compressed NiFTi format'. No term restricts training use; the use is
+    non-commercial research."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Poon C, Teikari P, Rachmadi MF, Skibbe H, Hynynen K. A dataset of rodent cerebrovasculature from in vivo
+    multiphoton fluorescence microscopy imaging. Sci Data 10, 141 (2023), doi:10.1038/s41597-023-02048-8; data: Poon C,
+    Teikari P, Rachmadi MF, Skibbe H, Hynynen K. MiniVess (v1), EBRAINS (2022), doi:10.25493/HPBE-YHK (CC BY-NC-SA 4.0)"
+  generator: null                    # masks from thresholding, a 2D U-Net and manual proofreading (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 8): a person stamps the row with
+    tools/stamp_ledger_rows.py, together with minivess_vessels_mouse (same bucket). Until then nothing is downloaded, placed or extracted
+    and build_shards refuses the entry; after the stamp an agent fetches the refs from the public bucket (no login, no manual
+    step). (1) Licence: ruling R3 applied at its DEFAULT, pending the user's confirmation at stamp time: registered under CC
+    BY-NC-SA 4.0 (DataCite and the bucket's licence PDF), the stricter of the two primary statements (the KG page says CC BY
+    4.0); tier B, ShareAlike as the other CC BY-NC-SA rows. (2) Split, a change from the round-5 doc (which counted all 70
+    recordings): the KG subject metadata marks every recording 'used as training data', 'validation data' or 'test data'
+    for the related machine learning model (55 / 7 / 7: the descriptor's 80/10/10 split of its annotation U-Net), so only
+    the training recordings are refs (organizer clarification 2026-10-19; organizers' reply 2026-12-03: train only on
+    released training sets). Validation mv06, mv28, mv35, mv38, mv44, mv48, mv58 and test mv04, mv14, mv15, mv18, mv29, mv32, mv36 are never
+    fetched. mv10 is named by no subject (minivess_mouse10's remark names mv01, which minivess_mouse01 names too; with mv10
+    as a training recording the counts would be the descriptor's 56/7/7), so mv10 is not fetched unless the user rules
+    otherwise. (3) Masks are semi-automatic: thresholding, a 2D U-Net and five rounds of manual proofreading by one
+    annotator, confirmed by two others (descriptor, Technical Validation); disclosed. (4) Not a source of the
+    GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no two-photon set), not in the GMAI-VL-5.5M
+    audit and not named in the MMBU paper; MMBU's multiphoton bucket (about 120 images, filed under Neurology) names no
+    source. NC licence, so nc_hidden_only."
+  permission: null
+split:
+  official:
+    train: "the recordings that the EBRAINS KG subject metadata marks '(used as training data for the related machine
+      learning model)': 55 of 70 (6 rat recordings in this entry, adapter_args.volumes)"
+    val: "7 recordings marked validation data (mv06, mv28, mv35, mv38, mv44, mv48, mv58): not refs,
+      never fetched"
+    test: "7 recordings marked test data (mv04, mv14, mv15, mv18, mv29, mv32, mv36): not refs, never fetched; a
+      file of any of them, or of the unassigned mv10, below <raw> stops the adapter"
+  use: [train]
+  group_key: subject
+  notes: "The KG remark of each subject names its recordings and their use, e.g. minivess_mouse15: 'recording file name(s):
+    mv16, mv17 (used as training data ...) & mv18 (used as test data ...)'; minivess_mouse37's remark lists mv47 and mv48
+    once without a use and then 'mv47 (training data) & mv48 (validation data)', read as such. The holdout group (MSV-ID) is
+    the KG subject, so every recording of one animal sits on the same side (6 recordings of 6 rats in this
+    entry); mv01, named by minivess_mouse01 and minivess_mouse10, is grouped under minivess_mouse01 (minivess_mouse10 has no
+    other recording here). The authors' split is by recording, not by animal; no recording of the validation or test split is
+    ever read."
+tasks:
+  - type: grounded_mask
+    label_source: "seg/mvNN_y.nii.gz, the segmented equivalent of raw/mvNN.nii.gz ('Each raw image stack has an annotated
+      equivalent, designated by a ‘y’ in the file name', descriptor Data Records): foreground = blood vessel, read per
+      optical section; one class. The vessel network is one branching structure per section, so no box task is registered"
+labels:
+  - native: "blood vessel"
+    target: blood vessels
+    renderings: [blood vessels, cerebral blood vessels, vasculature]
+    synonyms: [vessels, cerebrovasculature, cortical vessels, microvessels]
+    field: "non-zero voxels of mvNN_y.nii.gz (binarized by the adapter; mask_values {1: 'blood vessel'})"
+    provenance: "PMC10023658 (doi:10.1038/s41597-023-02048-8) Background ('By creating a segmentation, or a mask, that
+      separates vascular from non-vascular pixels'), Methods, Ground-truth annotation, Data Records; EBRAINS KG keywords
+      'blood vessel segmentation', 'vasculature'"
+question:
+  options_name: "anatomical structure"
+  context: "A single optical section from an in vivo two-photon fluorescence microscopy z-stack of the cerebral cortex of an
+    anaesthetized rat, imaged through a cranial window after intravenous injection of a red fluorescent dextran (Texas
+    Red, 70 kDa)"
+metadata:
+  medical_domain: [neurology]
+  modality: fluorescence microscopy
+  submodality: multiphoton
+  specimen: rattus norvegicus
+  body_part: brain
+  stain: "Texas Red dextran (70 kDa)"
+  per_class_overrides: {}
+  provenance: "PMC10023658 (doi:10.1038/s41597-023-02048-8) Methods, Animal preparation ('2PFM images of the cortical
+    vasculature in adult male and female mice from the C57BL/6 and CD1 strains (20–30 g), and EGFP Wistar rats'; 'To
+    visualize vasculature, Texas Red 70 kDa dextran ... was injected through a tail vein catheter'); Imaging ('FV1000MPE
+    multiphoton laser scanning microscope'; '512 × 512 images with a lateral resolution of 0.621–0.994 μm/pixel'); EBRAINS
+    KG (technique 'two-photon excitation fluorescence microscopy', studied brain region 'brain', species). Submodality
+    'multiphoton' (fluorescence microscopy, synonym 'two-photon microscopy'), domain 'neurology' (MMBU Fig. 9 files
+    multiphoton microscopy under Neurology) and body part 'brain' from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696); specimen 'rattus norvegicus' (KG species)"
+adapter: custom                      # data_engine/adapters/custom/minivess.py (module name = download_group), shared with minivess_vessels_mouse
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/minivess.py, tests/test_minivess_adapter.py on synthetic volumes);
+    NOT run on the release: the ledger row is pending and nothing is downloaded. Volume list and section counts from the KG
+    metadata and the NIfTI headers (raw uint16 and mask uint8, 512 x 512 x slices, equal shapes and voxel sizes per pair)"
+  # volumes: this entry's training recordings -> KG subject (holdout group), sections (NIfTI dim 3) and voxel size in um
+  # (pixdim; mv02's 4.971 um is the header's value). Any shape other than 512 x 512 x slices raises.
+  volumes:
+    mv40: {subject: minivess_rat01, slices: 10, pixdim_um: [0.994, 0.994, 5]}
+    mv56: {subject: minivess_rat02, slices: 11, pixdim_um: [0.994, 0.994, 5]}
+    mv57: {subject: minivess_rat03, slices: 13, pixdim_um: [0.994, 0.994, 2]}
+    mv59: {subject: minivess_rat05, slices: 30, pixdim_um: [0.994, 0.994, 2]}
+    mv60: {subject: minivess_rat06, slices: 56, pixdim_um: [0.994, 0.994, 2]}
+    mv61: {subject: minivess_rat07, slices: 35, pixdim_um: [0.994, 0.994, 2]}
+  excluded_volumes:                  # never fetched (KG validation / test data; mv10 unassigned): any file of these below <raw> raises
+    validation: [mv06, mv28, mv35, mv38, mv44, mv48, mv58]
+    test: [mv04, mv14, mv15, mv18, mv29, mv32, mv36]
+    unassigned: [mv10]
+  expected_xy: [512, 512]
+  max_slices: 12                     # sections per volume, evenly spaced among the qualifying ones (155 sections in the 6 volumes)
+  min_vessel_px: 500                 # vessel pixels for a section to qualify (0.19 % of 512 x 512); tune at the member review, numbers only (tier B)
+  window_percentiles: [0.5, 99.5]    # per-volume intensity window to 8 bits (12-bit data stored as uint16)
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by KG subject
+size_gb: 0.057
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download minivess_vessels_rat minivess_vessels_mouse`
+  (http refs on the EBRAINS data proxy, which answers each with a redirect to the bucket's storage at rgw.cscs.ch; md5 of
+  every file checked; nothing to extract: the files stay in raw/minivess/_downloads/); (2) member review: the sidecars'
+  fields against the NIfTI headers (voxel size, sections), the mask values (0 and one foreground value), and the
+  per-section vessel-pixel distribution behind adapter_args.min_vessel_px (numbers only: tier B, no image is viewed); (3)
+  `uv run python -m data_engine.adapters.check minivess_vessels_rat` without a sheet (tier B: numeric checks only,
+  docs/compliance.md section 6); (4) `uv run python -m data_engine.compact minivess_vessels_rat` and `compact --verify
+  minivess_vessels_rat`. Content: 6 recordings of 6 rats, 155 sections in all, at most
+  72 records (12 per volume). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
