@@ -3503,3 +3503,59 @@ bbbc005:
     # (tests/test_bbbc005_adapter.py).
     exclude: ["synthetic_2_ground_truth", "*/.htaccess", ".htaccess", "__MACOSX", "*/.DS_Store", ".DS_Store",
               "*/Thumbs.db", "Thumbs.db"]
+# ---- Round 5 B1 items 1-3 (registered 2026-12-03, worktree r5-mirror3; every ledger row pending, nothing placed) -----
+# The user's uploads in the Hugging Face dataset repo jvv7/mmbu-user, pinned at revision
+# 53ae8fa5ab7bdcb9467cb0a7a7762f501b768953 (2026-12-03 07:11 UTC), are placed after the stamps by
+# /home/prachh/work/mmbu/scratch/agents/r5-mirror3/hf_place_r5_mirror3.py --group <group>, which keeps a file only when its
+# size, the primary source's md5 and the LFS pointer's sha256 all match (registry source.download needs_human); then
+# `data_engine.download --local` checks bytes, md5 and sha256 again against the registry refs.
+pcst:
+  extract:
+    # PCST subset (registry pcst_eccentricity, pcst_contour_randomness, pcst_texture_scale, pcst_cell_nucleus): Zenodo 7388245
+    # PCST_subsets_processed.tar.gz (2,469,499,015 bytes, md5 15ad15bb..., sha256 c93bb498...) and README_PCST.md (5,463
+    # bytes, md5 8d7dd9fc...), from the user's upload @ 53ae8fa5 or the record. NOT REVIEWED YET: a .tar.gz has no central
+    # directory, and only its first two headers were read before the stamp (pcst_subsets_processed/ and
+    # pcst_subsets_processed/001_ecc-0-05_rand-0-10_perlin-2.sav, 1,231,021,659 bytes); the gzip trailer fits one folder
+    # plus 27 such members (and at most 4,608 bytes of further member data). So --local lists the members into
+    # PCST_subsets_processed.tar.gz.members.txt and writes nothing until that list is compared with these rules. Expected:
+    # pcst_subsets_processed/ and pcst_subsets_processed/<NNN>_ecc-<a>-<b>_rand-<c>-<d>_perlin-<p>.sav for the 27 conditions
+    # (KEEP), possibly a DATA_LICENSE (KEEP: the intake reads it for adapter_args.data_license); anything else: stop and
+    # re-review. Then set manual_reviewed: true here and rerun --local (about 33.2 GB written). The subset has no split, so
+    # no member is test material. Never placed: the full PCST.tar.gz (21.8 GB; ruling R5) and the MEF files of the same
+    # record; a dropped copy stops the group unread.
+    exclude: ["PCST.tar.gz", "forced_cell_shape", "mefs.tar.gz", "README_mefs.md", "mefs", "*test*", "*Test*", "*TEST*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+bass_2p_boutons:
+  extract:
+    manual_reviewed: true
+    # Bass et al. two-photon axonal boutons (registry bass_2p_boutons): Zenodo 215600 Data.zip (584,872,065 bytes, md5
+    # e15ab624..., sha256 325d02ba...), from the user's upload Data_two_photon.zip @ 53ae8fa5 (placed as Data.zip) or the
+    # record. Member review 2026-12-03, BEFORE placement, on the central directory read by HTTP range requests from BOTH
+    # copies (the upload and Zenodo's file: 24,121 bytes, sha256 7d4b47f3..., byte-identical; no member data). An md5-equal
+    # file has exactly these members, so --local's own list (Data.zip.members.txt) must match this review; if it does not,
+    # stop and re-review. 205 entries, no link, '..' path or OS metadata, every file deflated (directories stored, empty):
+    #   Data/ and Data/{Training data, Training data labels, Test data, Test data labels}/                (5 directories)
+    #   Data/Training data/Image<n>.tif               n = 21..100   two-photon stacks (1,037,437,634 bytes)    80 KEEP
+    #   Data/Training data labels/Image<n>-labels.png n = 21..100   binary box images (55,564 bytes)           80 KEEP
+    #   Data/Test data/Image<n>.tif                   n = 1..20     the official test stacks                   20 SKIP
+    #   Data/Test data labels/Image<n>-labels.png     n = 1..20     the official test labels                   20 SKIP
+    # 160 keep / 40 skip. The globs were checked against the real member names (tests/test_bass_2p_boutons_adapter.py).
+    exclude: ["Data/Test data", "Data/Test data labels", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+brats_ped:
+  extract:
+    manual_reviewed: true
+    # BraTS-PEDs 2023 training data (registry brats_ped_subregion): Synapse syn51615054 v1
+    # ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip (2,007,935,213 bytes, md5 ba476f92... = Synapse's md5 index,
+    # sha256 06e4a986...), from the user's upload @ 53ae8fa5. Member review 2026-12-03, BEFORE placement, on the central
+    # directory read by HTTP range requests of the upload (97,535 bytes, sha256 6f5f76f6...; no member data; Synapse serves
+    # the file only behind the access requirement, so the md5 check at placement ties the upload to Synapse's file). An
+    # md5-equal file has exactly these members; --local's list must match this review, else stop and re-review. 595 entries,
+    # no link, '..' path or OS metadata, every file deflated (directories stored, empty):
+    #   ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData/ and its 99 case folders BraTS-PED-<NNNNN>-000/ (00002..00171)
+    #   .../BraTS-PED-<NNNNN>-000/BraTS-PED-<NNNNN>-000-{t1c,t1n,t2f,t2w}.nii.gz        396 images          KEEP
+    #   .../BraTS-PED-<NNNNN>-000/BraTS-PED-<NNNNN>-000-seg.nii.gz                       99 label maps      KEEP
+    # 495 keep / 0 skip (2,054,401,199 bytes). No member names a validation or test set; the globs keep the validation zip
+    # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
+    exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
