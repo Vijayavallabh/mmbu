@@ -2026,3 +2026,13 @@
   user's jobs): the final chain runs after the v9.1 chain. (3) The user asked for the round-5 download links (B1 items
   1-3: PCST, Bass two-photon boutons, BraTS-PEDs 2023), given with md5s; the files go unchanged into the HF mirror after
   it is made private, and are placed on the server only after the stamps.
+- 2026-12-03 08:16 HF mirror check (user request): jvv7/mmbu-user STILL PUBLIC (anonymous HTTP 200; private False). New revision
+  53ae8fa5ab7b (2026-12-03 07:11 UTC) adds, at the repo root, the user's round-5 downloads: PCST_subsets_processed.tar.gz
+  (2,469,499,015 B) and README_PCST.md (5,463 B), both equal to the Zenodo 7388245 sizes; Data_two_photon.zip
+  (584,872,065 B = Bass et al. Data.zip, Zenodo 215600); ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip
+  (2,007,935,213 B, equal to the user's Synapse manifest, md5 ba476f92ebf3517a52d9b501c8e2f195), plus that manifest.
+  Metadata only (sizes, LFS sha256); md5s are checked at placement after the stamps. BraTS-PEDs is now publicly
+  downloadable from the mirror until it is made private. Round-5 doc (round5-sweep ed1d7da) verified pass; its merge
+  waits for the glaucoma build (raw/hygd's Labels.csv breaks tests/test_hygd_adapter.py::test_real_layout on registry-v1
+  until that adapter fix merges). Launched mmbu-round5-registrations (B1 items 1-3 from the mirror; 5-10 direct after
+  the stamp; rulings at their defaults, pending the user's confirmation at stamp time).
