@@ -1,0 +1,250 @@
+# OCTA-500 (Li, Huang, Xu, Yang, Zhang, Ji, Xie, Yuan, Liu, Chen; Medical Image Analysis 93:103092, 2024; Nanjing University
+# of Science and Technology and the First Affiliated Hospital of Nanjing Medical University, scans of Jiangsu Province
+# Hospital, March 2018 to July 2020): macular OCT angiography of 500 subjects, one eye each, from one 70 kHz spectral-domain
+# device (RTVue-XR, Optovue) in two fields of view, OCTA_6mm (300 subjects, 6 x 6 mm) and OCTA_3mm (200, 3 x 3 mm). Label
+# space: the subject's diagnosed ophthalmic disease (text label 'Disease'). The arteries, veins and foveal avascular zone of
+# the same scans are octa500_artery_vein_faz (same download group, same holdout subjects).
+# Registered 2026-12-03 (worktree octa; round 4, docs/manual_downloads_round4_2026-11-30.md sections B, E and F: vetted GO,
+# downloading it was the user's approval; user decision 2026-12-01: only ids that are training data in both published
+# splits) from primary sources only: the IEEE DataPort page and its JSON-LD (read live 2026-12-03 04:52 UTC, text identical to
+# the copy read at 01:58), both DataCite records of the dataset, the paper (arXiv 2012.07261 v1 of 2020-12-14 and v3 of
+# 2022-12-25, the accepted text of Medical Image Analysis 93:103092; PubMed 38325155) and, for the files, the user's upload
+# to the HF dataset repo jvv7/mmbu-user: its listing and HF metadata (sizes, LFS sha256, git blob ids) only. No file content
+# was read, nothing was placed, cached or sharded.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py; license.needs_human (0) has the one-line command).
+id: octa500_disease
+name: "OCTA-500 - macular OCT angiography en face images (inner-retina maximum projection) labelled with the subject's diagnosed retinal disease"
+version: "IEEE DataPort dataset 14627 'OCTA-500' (open access; created 2019-12-23, page last updated 2026-10-23; DataCite
+  doi:10.21227/fe1k-td03 and doi:10.21227/nyvk-4w21, issued 2021-01), the release whose update log ends with '[2023.11]
+  Optimized Layer segmentation labels'. Used: OCTA_6mm/Text labels.xlsx (17,977 bytes), OCTA_3mm/Text labels.xlsx (15,512
+  bytes) and the OCTA(ILM_OPL) projection maps of the 320 training subjects (42,083,200 bytes), as extracted from the
+  release's archives (route: source.download); bytes and sha256 (git blob sha1 for the workbooks) of every file in
+  data_engine/fetch_lists/octa500_files.json"
+mmbu_source_risk: possible_source
+source:
+  url: https://ieee-dataport.org/open-access/octa-500
+  paper: https://doi.org/10.1016/j.media.2024.103092
+  download_group: octa500
+  download:
+    - method: manual
+      ref: https://ieee-dataport.org/open-access/octa-500
+      size_gb: 0.168
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it). Every archive of the release is
+        password-protected; the password is sent on an application e-mail to the corresponding author (dataset page, 'Get
+        Password'). The user downloaded Label.zip, OCTA_3mm_part3.zip, OCTA_6mm_part7.zip and OCTA_6mm_part8.zip (the
+        round-4 check's list), extracted them and uploaded the folders Label/ (4,000 files), OCTA_3mm/ (62,001) and OCTA_6mm/ (121,801)
+        to the user's Hugging Face dataset repo jvv7/mmbu-user, revision 39cae9b4619d82ed37c7e42e5229bf1b7daa9d2e (commits of
+        2026-12-02 16:09-16:16 UTC; the repo was public and this revision its head on 2026-12-03). `uv run python -m
+        data_engine.fetch_lists.octa500_files place` (ledger gate per entry; guards assert_dataset_not_excluded,
+        assert_allowed_hf_repo, assert_not_quarantined, check_budget) fetches from that revision only the files of
+        data_engine/fetch_lists/octa500_files.json whose entries have an approved row (1,282 files, 168,366,291 bytes, for
+        both OCTA-500 entries: the 320 training subjects' OCTA(ILM_OPL) projection maps and GT_Artery, GT_Vein and GT_FAZ
+        labels, and the two text-label workbooks), checks each file's size and sha256 (git blob sha1 for the workbooks)
+        against the list, moves it to raw/octa500/_downloads/<repo path> and logs it (download_log 'hf_mirror_placement'); a
+        file that fails is deleted. Then `uv run python -m data_engine.download --local <entry>` hashes and logs the placed
+        files (plain files, nothing to extract; fetch_config octa500). No file of a validation or test subject
+        (10181-10300, 10441-10500), no OCT or OCTA volume and no other projection or label folder is ever fetched."
+      note: "Dataset Files on the page (read live 2026-12-03): Label.zip 158.19 MB, Code.zip 64.54 KB, OCTA_3mm_part1-3.zip
+        4.06 / 4.05 / 2.39 GB, OCTA_6mm_part1-8.zip 3.52 / 3.52 / 3.51 / 3.51 / 3.52 / 3.5 / 2.16 / 2.34 GB ('LOGIN TO ACCESS
+        DATASET FILES'). No checksum is published, so each file is pinned by the upload's LFS sha256 (the integrity of the
+        transfer, not a check against the publisher). The upload at the revision (listing compared with the previous
+        revision b5e5e930: 187,802 files added, none removed): Label/GT_Artery, GT_CAVF, GT_Capillary, GT_FAZ, GT_LargeVessel
+        and GT_Vein (500 BMPs each, ids 10001-10500), GT_FAZ3D and GT_Layers (500 .mat each); <subset>/Projection
+        Maps/{OCT,OCTA}({FULL,ILM_OPL,OPL_BM})/<id>.bmp (6 x 300 in OCTA_6mm, 6 x 200 in OCTA_3mm); <subset>/OCTA/<id>/<n>.bmp
+        (the OCTA volumes as B-scans: 300 x 400 and 200 x 304 files); <subset>/Text labels.xlsx; no OCT volume. Sizes of the
+        used files: every 6 mm BMP 161,078 bytes and every 3 mm BMP 93,494 (8-bit, 400 x 400 / 304 x 304 px), except
+        Label/GT_Vein/10391.bmp (93,496). Byte-identical files (LFS sha256 of the 6,000 2D files of all 500 subjects,
+        2026-12-03): only subjects 10333 and 10388 (OCTA_3mm, both training ids): their six projection maps and all 304 OCTA
+        B-scans are identical, their label files differ (adapter_args.identical_groups); no training subject's file equals a
+        validation or test subject's file."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): attribution required; the dataset page obliges users
+    to cite at least one of two named papers. Access needs a free IEEE account and the archive password from the authors;
+    no term restricts training, redistribution or derivatives"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://ieee-dataport.org/open-access/octa-500 (read live 2026-12-03 04:52 UTC; IEEE DataPort dataset 14627,
+    'Open Access'), verbatim: 'License: Creative Commons Attribution', a link to https://creativecommons.org/licenses/by/4.0/;
+    the page's JSON-LD Dataset record: \"license\": \"https://creativecommons.org/licenses/by/4.0/\"; 'Open Access dataset
+    files are accessible to all logged in users. Don't have a login? Create a free IEEE account. IEEE Membership is not
+    required.'; 'Get Password: To get the password of the compressed package, an application email must be sent to [the
+    corresponding author] with a specified form like below, otherwise may be ignored.' (title 'OCTA500: your_organization:
+    your_name'; body 'Organization Detail', 'Main Works', 'Usages'); 'Instructions: By using the OCTA-500 dataset, you are
+    obliged to reference at least one of the following papers:' (the Medical Image Analysis 2024 paper and Li et al., 'Image
+    projection network: 3D to 2D image segmentation in OCTA images', IEEE TMI 39(11):3343-3354, 2020). The page also carries
+    IEEE DataPort's generic 'Dataset Access' pop-up text ('This dataset requires an IEEE DataPort Subscription'), which the
+    open-access statement and the /open-access/ path override for this dataset (the round-4 check of 2026-11-30 also
+    classed it open access, unlike the subscription-only REFUGE and ADAM pages). DataCite https://api.datacite.org/dois/10.21227/fe1k-td03 and /dois/10.21227/nyvk-4w21 (both read 2026-12-03;
+    title 'OCTA-500', publisher 'IEEE DataPort', url the page above): rightsList [{'rights': 'Creative Commons Attribution
+    4.0 International', 'rightsUri': 'https://creativecommons.org/licenses/by/4.0/legalcode', 'rightsIdentifier':
+    'cc-by-4.0'}]. Paper (PubMed 38325155, doi:10.1016/j.media.2024.103092), abstract: 'The dataset and code are publicly
+    available at: https://ieee-dataport.org/open-access/octa-500.'; arXiv 2012.07261 v3 (the accepted text) Sec. 3.1: 'All
+    subjects were imaged at Jiangsu Province Hospital from March 2018 to July 2020. To ensure patient independence, only one
+    eye of each subject was included.'; v1 (2020-12-14): 'This research followed the principles of the Declaration of
+    Helsinki, and was approved by the institutional human Subjects Committee.' The images are the authors' own clinical
+    scans; no non-commercial, no-derivatives or no-redistribution clause anywhere"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Li M, Huang K, Xu Q, Yang J, Zhang Y, Ji Z, Xie K, Yuan S, Liu Q, Chen Q. OCTA-500: A retinal dataset for
+    optical coherence tomography angiography study. Medical Image Analysis 93:103092 (2024), doi:10.1016/j.media.2024.103092;
+    data: Li M, Chen Y, Xie K, Yuan S, Chen Q, OCTA-500, IEEE DataPort, doi:10.21227/fe1k-td03, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); subjects and projection maps selected by us"
+  generator: null                    # disease = the diagnosis by ophthalmologists from the medical records (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, worktree octa): a person stamps the row; until then nothing
+    is placed, read or cached and build_shards refuses the entry. One line for both OCTA-500 rows (dry run without
+    --write): uv run python tools/stamp_ledger_rows.py --ids octa500_disease,octa500_artery_vein_faz --by Vijayavallabh
+    --note 'OCTA-500 (IEEE DataPort open access, CC BY 4.0, tier A): only the 320 subjects that are training data in both
+    published splits (10001-10180, 10301-10440); route: the user upload jvv7/mmbu-user @ 39cae9b4 placed by
+    fetch_lists/octa500_files.py' --write. Decisions recorded for the stamp: (1) Licence: CC BY 4.0, tier A (page text,
+    JSON-LD and both DataCite records agree). (2) Route: the upload is the release as the user extracted it from Label.zip,
+    OCTA_3mm_part3.zip, OCTA_6mm_part7.zip and OCTA_6mm_part8.zip with the authors' password; IEEE DataPort publishes no
+    checksum, so the stamp also confirms that the upload is that release. (3) Subjects: the 320 ids that are training data in
+    both published splits (user decision 2026-12-01); 10181-10240 (training in v3, validation or test in v1) are never used.
+    (4) Image: the OCTA(ILM_OPL) projection map (the paper's map B5, the inner retina between the internal limiting membrane
+    and the outer plexiform layer, maximum projection), the map on which the authors drew every 2D label; one record per
+    subject. Choroidal neovascularization shows best in the outer-retina map OCTA(OPL_BM), which is not used (it would be a
+    second record per subject and an allow-list change). (5) Classes: NORMAL, AMD, CNV, DR, CSC and RVO; 'OTHERS' is dropped
+    (label_values null): the paper files there the subjects whose disease 'is not clear' and rare diseases (retinal
+    detachment, retinal haemorrhage, optic atrophy, epiretinal membrane, retinitis pigmentosa, central retinal artery
+    occlusion, retinoschisis, ...), which is no diagnosis. (6) Identical scan: 10333 and 10388 are one scan under two ids;
+    kept once (10333) if their disease values agree, both dropped otherwise. (7) The workbooks are first read after the
+    stamp: adapter_args.table_columns and label_values are checked then (an unknown column or value stops the build) and
+    the per-value counts are recorded in expected_kept_counts. (8) MMBU source status: OCT angiography is an MMBU
+    submodality and docs/mmbu_source_coverage.csv names OCTA-500 as the alternative candidate source of an MMBU OCTA item
+    (DRAC 2022 the likelier one); not named in the MMBU paper and not a GMAI-MMBench source (its OCTA sources are ROSE and
+    DRAC 2022): possible_source."
+  permission: null
+split:
+  official:
+    train: "the subjects that are training data in both published splits: OCTA_6mm 10001-10180 and OCTA_3mm 10301-10440.
+      arXiv 2012.07261 v1, Sec. 5.2: 'OCTA_6M is divided into a training set (NO.10001-NO.10180), a validation set
+      (NO.10181-NO.10200), a test set (NO.10201-NO.10300). OCTA_3M is divided into a training set (NO.10301-NO.10440), a
+      validation set (NO.10441-NO.10450), a test set (NO.10451-NO.10500).' v3 (the text of Medical Image Analysis
+      93:103092), Sec. 5.1: 'OCTA_6mm includes a training set (NO. 10001-NO. 10240), a validation set (NO. 10241-NO. 10250),
+      and a test set (NO. 10251-NO. 10300). OCTA_3mm includes a training set (NO. 10301-NO. 10440), a validation set (NO.
+      10441-NO. 10450), and a test set (NO. 10451-NO. 10500).' User decision 2026-12-01: only ids that are training data in
+      both"
+    val: "OCTA_6mm 10181-10200 (v1) and 10241-10250 (v3), OCTA_3mm 10441-10450: never fetched or used"
+    test: "OCTA_6mm 10201-10300 (v1) and 10251-10300 (v3), OCTA_3mm 10451-10500: never fetched or used; so 10181-10240,
+      training subjects of v3 only, are never used either"
+  use: [train]
+  group_key: subject_id
+  notes: "Group = the subject id (one eye per subject, paper Sec. 3.1), except that 10333 and 10388, one scan under two ids,
+    form one group (adapter, identical_files.components). Holdout: core's group hash keyed by the download group octa500 with
+    holdout_frac 0.08, so octa500_disease and octa500_artery_vein_faz hold out the same subjects. The two subsets come from
+    two independent recruitments (paper Sec. 3.1); a subject imaged in both would be two ids, which only the internal MSV-ID
+    holdout could feel (holdout policy of 2026-11-29: not chased). Organizer scope (2026-10-19): official training split
+    only."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the 'Disease' text label of each subject in <subset>/Text labels.xlsx (gender, OS/OD, age and disease,
+      collated from the medical records after desensitization; 'the type of diagnosed disease was given by
+      ophthalmologists', paper Sec. 3.1 and 3.4); one label per subject"
+labels:
+  - native: "NORMAL"
+    target: normal
+    renderings: [normal, normal retina]
+    synonyms: [healthy, no retinal disease]
+    field: "workbook disease value 'NORMAL' (adapter_args.label_values; the value strings are checked after the stamp)"
+    provenance: "arXiv 2012.07261 v3 (doi:10.1016/j.media.2024.103092) Sec. 3.1 ('The subjects of OCTA_6mm are mainly from
+      a population with common retinal diseases, and the normal population is a minority. The subjects of OCTA_3mm are
+      mainly from the normal population'), Sec. 5.5 ('The ranking by mIoU is normal, CSC, CNV, AMD, DR and RVO'). The
+      workbook's value strings are first read after the stamp: the upper-case codes follow the paper's abbreviations and
+      data_engine/registry/candidates.csv (row octa500: 'NORMAL, AMD, CNV, DR, CSC, RVO, OTHERS'), and the adapter stops
+      on any other value"
+  - native: "AMD"
+    target: age-related macular degeneration
+    renderings: [age-related macular degeneration, AMD]
+    synonyms: [age related macular degeneration, ARMD]
+    field: "workbook disease value 'AMD'"
+    provenance: "arXiv 2012.07261 v1 Sec. 4.4 ('The diseases mainly include age-related macular degeneration (AMD),
+      diabetic retinopathy (DR), choroidal neovascularization (CNV), central serous chorioretinopathy (CSC) and retinal vein
+      occlusion (RVO)'); v3 Sec. 3.4"
+  - native: "CNV"
+    target: choroidal neovascularization
+    renderings: [choroidal neovascularization, CNV]
+    synonyms: [choroidal neovascularisation]
+    field: "workbook disease value 'CNV'"
+    provenance: "arXiv 2012.07261 v1 Sec. 4.4 (quoted at AMD); v3 Sec. 3.3 (projection map B6 'can be used to observe and
+      monitor the morphology of CNV')"
+  - native: "DR"
+    target: diabetic retinopathy
+    renderings: [diabetic retinopathy, DR]
+    synonyms: []
+    field: "workbook disease value 'DR'"
+    provenance: "arXiv 2012.07261 v1 Sec. 4.4 (quoted at AMD); v3 Sec. 3.4"
+  - native: "CSC"
+    target: central serous chorioretinopathy
+    renderings: [central serous chorioretinopathy, CSC]
+    synonyms: [central serous retinopathy, CSCR, CSR]
+    field: "workbook disease value 'CSC' (OCTA_6mm only)"
+    provenance: "arXiv 2012.07261 v1 Sec. 4.4 (quoted at AMD); v3 Sec. 3.4 ('The diseases include AMD, DR, CNV, CSC, RVO,
+      and others')"
+  - native: "RVO"
+    target: retinal vein occlusion
+    renderings: [retinal vein occlusion, RVO]
+    synonyms: []
+    field: "workbook disease value 'RVO' (OCTA_6mm only)"
+    provenance: "arXiv 2012.07261 v1 Sec. 4.4 (quoted at AMD); v3 Sec. 3.4"
+question:
+  options_name: "retinal condition"
+  context: "A macular optical coherence tomography angiography en face image of the human retina: the maximum projection of
+    the inner retina, from the internal limiting membrane to the outer plexiform layer, over a 6 x 6 mm or 3 x 3 mm area
+    centered on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct angiography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2012.07261 v3 (doi:10.1016/j.media.2024.103092) Sec. 3.1 ('The OCT/OCTA images are from the same
+    device, which is a commercial 70 kHz spectral-domain OCT system with a center wavelength of 840 nm (RTVue-XR, Optovue,
+    CA)'; 'OCTA_6mm includes 300 subjects ... with a FOV of 6 mm × 6 mm'; 'OCTA_3mm includes 200 subjects ... with an FOV
+    of 3 mm × 3 mm'), Sec. 3.3 ('(B5) OCTA maximum projection between the ILM and OPL. It is generated by the maximum
+    projection of the inner retina'); field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696: submodality
+    'oct angiography')"
+adapter: custom                      # data_engine/adapters/custom/octa500.py (module name = download_group), shared with octa500_artery_vein_faz
+adapter_args:
+  mode: disease
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/octa500.py, tests/test_octa500_adapter.py on a synthetic release);
+    NOT run on the release: the ledger row is pending and nothing is placed. Layout and checksums from the HF listing and
+    metadata of the user's upload (data_engine/fetch_lists/octa500_files.json)"
+  root: "_downloads"                 # <raw>/octa500/_downloads/<repo path> (plain files placed by fetch_lists/octa500_files.py)
+  allow_list: "fetch_lists/octa500_files.json"   # relative to data_engine/; the files below root must be exactly these
+  projection: "OCTA(ILM_OPL)"        # the paper's map B5; any other projection on the allow-list raises
+  train_ids: {"OCTA_6mm": [10001, 10180], "OCTA_3mm": [10301, 10440]}   # inclusive; training in both published splits
+  expected_subjects: {"OCTA_6mm": 180, "OCTA_3mm": 140}   # projection maps per subset (listing 2026-12-03); any other count raises
+  image_size: {"OCTA_6mm": [400, 400], "OCTA_3mm": [304, 304]}   # paper Sec. 3.2 (volumes 400 x 400 x 640 / 304 x 304 x 640 px)
+  table_columns: {"id": "ID", "disease": "Disease"}   # workbook headers; first read after the stamp (needs_human 7): a missing column raises
+  # disease value (after strip and upper) -> native; null drops the subject; any other value raises
+  label_values: {"NORMAL": "NORMAL", "AMD": "AMD", "CNV": "CNV", "DR": "DR", "CSC": "CSC", "RVO": "RVO", "OTHERS": null}
+  # identical_groups: byte-identical projection maps (LFS sha256 at the pinned revision, 2026-12-03; keys = repo paths).
+  # The adapter hashes every projection map and stops unless it finds exactly these groups.
+  identical_groups:
+    - ["OCTA_3mm/Projection Maps/OCTA(ILM_OPL)/10333.bmp", "OCTA_3mm/Projection Maps/OCTA(ILM_OPL)/10388.bmp"]
+  expected_kept_counts: null         # per disease value after the identical-file rule; recorded after the stamp (needs_human 7)
+  holdout_frac: 0.08
+  holdout_namespace: octa500         # documentation: core keys the holdout hash by the download group (octa500) anyway
+size_gb: 0.042
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing placed). After the stamp, in order: (1) `uv run python -m
+  data_engine.fetch_lists.octa500_files place --dry-run`, then without --dry-run (source.download.needs_human); (2) `uv run
+  python -m data_engine.download --local octa500_disease` (hashes and logs the plain files; fetch_config octa500 stops the
+  group if a file of another subject or folder is present); (3) review of the two workbooks: column names and disease
+  values against adapter_args.table_columns / label_values, the per-value counts of the 320 training subjects recorded in
+  expected_kept_counts, and whether 10333 and 10388 carry the same disease (the identical-file rule then keeps 10333);
+  (4) cross-entry check, numbers only: the projection maps long-hashed in their 8 rotation / flip variants against the
+  compact images of drac2022_* (the only other OCT angiography en face entries; DRAC is a swept-source 12 x 12 mm set
+  from another hospital, so no overlap is expected);
+  (5) `uv run python -m data_engine.adapters.check octa500_disease --sheet` and a look at the sheet in the tier-A QA folder
+  (tier A); (6) `uv run python -m data_engine.compact octa500_disease` and `compact --verify octa500_disease`. Content: the
+  subjects of OCTA_6mm are mostly patients with common retinal diseases (69.7 % diseased: AMD, DR, CNV, CSC, RVO and
+  others), those of OCTA_3mm mostly normal (20 % diseased: AMD, DR and CNV) (paper Sec. 3.1 and 3.4); the field of view
+  differs between the subsets, so the label is partly confounded with the field of view, which the record states (fov).
+  MMBU-source evidence: public since 2020 (page update log '[2020.10] OCTA-500 was released'; DataPort entry created
+  2019-12-23; arXiv v1 2020-12-14), before the MMBU cutoff (2026-06-04); OCT
+  angiography is an MMBU submodality (Figs. 3b and 13) and docs/mmbu_source_coverage.csv lists OCTA-500 as an alternative
+  candidate source of an MMBU OCTA item; not a GMAI-MMBench source; hence possible_source. Hash-dedup against the reference
+  sets before use (docs/compliance.md section 4)."
