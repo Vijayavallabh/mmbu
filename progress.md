@@ -2019,3 +2019,10 @@
   previous account's weekly limit (no training started, no data copied; worktrees msvfix, octa, v91-train left at
   8ee7eba); after the user's re-login relaunched as mmbu-1203b-train-msv-octa-glaucoma (v9.1 retrain chain on GPUs
   0,1,2,7 from a frozen copy sft/v91; MSV GMAI filter; OCTA-500 registration; glaucoma download and build).
+- 2026-12-03 06:11 USER DECISIONS: (1) OCELOT (12 ocelot_* entries, ~6,600 rows) KEPT: the Terms' 'shared under the same license'
+  condition is treated like the 2026-11-27 ShareAlike tension; disclose the term, the credit to the creators and Lunit and
+  the citation in the model card (packaging follow-up: package/model_card.py does not name it yet); ledger note batch
+  docs/ledger_decisions/2026-12-03g.json (dry run validated) for the user. (2) GPUs 0,1,2,7 only (GPUs 3-6 stay with the
+  user's jobs): the final chain runs after the v9.1 chain. (3) The user asked for the round-5 download links (B1 items
+  1-3: PCST, Bass two-photon boutons, BraTS-PEDs 2023), given with md5s; the files go unchanged into the HF mirror after
+  it is made private, and are placed on the server only after the stamps.
