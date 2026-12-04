@@ -19,23 +19,59 @@ The source identity of a row (dataset_id, group) is the key under which the data
 or holdout side, the identity that keeps a patient or case of a shared source on one side in every registry entry
 built from it (data_engine.adapters.core.Context.assign hashes '<source.download_group or entry id>::<group>', so the
 four mhsma_* label spaces, amos22_ct/_mri, the bbbc048 channels ... share it; a custom adapter hashes
-'<adapter_args.holdout_namespace>::<group>' instead, so the ISIC, TCGA, Cholec80, BraTS, PI-CAI and LIDC families share
-one namespace across download groups). It is read from the registry (data_engine/registry/datasets, `Sources`):
+'<adapter_args.holdout_namespace>::<group>' instead, so the ISIC, TCGA, Cholec80, PI-CAI and LIDC families share one
+namespace across download groups). It is read from the registry (data_engine/registry/datasets, `Sources`):
   (adapter_args.holdout_namespace, else source.download_group, else the entry id; group), except that
+  - a group listed in adapter_args.holdout_groups ({own group: the other entry's group}; promise12's Case13, 14, 17, 20,
+    21, 23 and 24 are the MSD Task05 training scans prostate_00 ... prostate_17) is (holdout_namespace, the other entry's
+    group): the key the adapter hashes for it, i.e. the other entry's own identity. How far holdout_namespace reaches in
+    an adapter that reads holdout_groups is HOLDOUT_GROUPS_SCOPE: in promise12 (holdout_side) it keys the listed groups
+    only and the entry's other groups keep core's key (its download group), in pediatric_ct_seg (holdout_side) it keys
+    every group when set. holdout_groups without holdout_namespace, or read by an adapter not in HOLDOUT_GROUPS_SCOPE,
+    is a registry problem (an empty holdout_groups, ctorg's, maps nothing);
   - a group '<ns>:<g>' of an entry that matches its images to a source entry (adapter_args.sources.*.holdout_namespace,
-    or adapter_args.holdout_namespace with adapter_args.source_entries: fetal_head_biometry, focus_fetal_heart) is
-    (ns, g), the source entry's own group, whose side it takes;
+    or adapter_args.holdout_namespace with adapter_args.source_entries: fetal_head_biometry, focus_fetal_heart; or
+    adapter_args.ead2020_copies with ead2020_namespace, default 'ead2020': edd2020's groups of frames that are
+    ead2020_artefacts frames are named 'ead2020:<EAD group>' and hashed as that EAD group) is (ns, g), the source
+    entry's own group, whose side it takes;
   - an entry that takes each case's side from another entry's scan (adapter_args.holdout_from {entry, image, cases}:
     flare22 from msd_task07_pancreas) has that scan's identity: the other entry's group of image.format(case=...).
+  Renames that an adapter applies before it records a group (group_aliases, group_merge, group_prefix, case_namespace,
+  prostatex's group_map_source: the PI-CAI patient_id hashed under picai_c) need nothing here: the row carries the final
+  group, which is the string the adapter hashes.
+Links the identity cannot follow (UNFOLLOWED_LINKS; decided 2026-12-04, msvfix fix 4). Three registry mechanisms tie
+entries through a per-image or per-patient map that the registry entries do not hold: adapter_args.holdout_mirror
+(kvasir_seg, kvasir_instrument and kvasir_v2 take each image's side from its copy in hyperkvasir / kvasir_seg, matched by
+md5, NCC or long hash at build time and kept only in the entry's <raw>/_derived/holdout_mirror_map.json, which went with
+the raw release), adapter_args.crosswalk (the brain-tumour family: data_engine/fetch_lists/brain_tumour_crosswalk.json
+ties BraTS 2021 IDs to UCSF-PDGM and UPENN-GBM patients and to the msd_task01_braintumour training cases its msd01_cache
+names) and adapter_args.holdout_follow (glenda_endometriosis and the lapgyn4_* entries). Each link is closed into a
+family: an entry tied to a member through another member (kvasir_v2 and kvasir_seg both copy hyperkvasir images), or
+sharing a member's download group or holdout namespace, belongs to it too. These links fail closed: when a filter run
+drops a group of one member, every scored file holding rows of a member of another download group is refused (code
+'unfollowed') and `leaks` fails, until a person checks those rows against the dropped case and decides (CLAUDE.md
+escalation). The reference filter still drops every byte-identical or near copy of a matched
+image wherever an MSV file holds it (it matches the same reference image); what such a link leaves open is the rest of
+the case. On 2026-12-04 no group of the kvasir or glenda / lapgyn4 families is dropped; the brain-tumour family lost
+msd_task01_braintumour's BRATS_026 (v1cu_msd01), and the MSV holds no row of that family's other entries, so no scored
+file is refused. adapter_args.holdout_by_source (ctpelvic1k_pelvic_bones) keys each source of an entry
+separately, which a row does not record: a used source (adapter_args.sources) hashed under another key than the entry's
+own is a registry problem (only 'clinic', keyed ctpelvic1k, is used).
 The closure is therefore as strong as the train/holdout separation itself: rows linked in no way the registry records
-(e.g. ChestX-Det's renamed NIH images, MSD Task01's BraTS cases, a FETAL_PLANES_DB patient filed under two numbers in
-fetal_planes_db_plane) are covered by the reference sets of section 4 instead, not by this closure. A dataset id that
-the registry lacks keeps (dataset_id, group), and `leaks` fails until the registry knows it.
+(e.g. ChestX-Det's renamed NIH images, a FETAL_PLANES_DB patient filed under two numbers in fetal_planes_db_plane) are
+covered by the reference sets of section 4 instead, not by this closure. A dataset id that the registry lacks keeps
+(dataset_id, group), and `leaks` fails until the registry knows it; so does any registry problem.
 The dropped groups are read off the files themselves: the (dataset_id, group) keys of <stem>.jsonl that its
 <stem>_f2.jsonl no longer holds at all (a key of which only some rows are gone, i.e. rows dropped for an unreadable
 image, is not a dropped group, as in msv_filter.py), so the closure applies to the output of any filter run. `close`
-rewrites the filtered files (kept lines byte for byte, compare-and-swap per file), `leaks` proves that no scored file
-holds a dropped source sample, and every read below refuses a file that does.
+rewrites the filtered files (kept lines byte for byte), `leaks` proves that no scored file holds a dropped source sample,
+and every read below refuses a file that does.
+Close and filter runs never overlap: both hold the exclusive lock <root>/.msv.lock (fcntl.flock; `close` takes it, and
+`python -m eval.msv locked -- <command>` runs a filter run or a whole MSV round under it, LOCK_HELP). close reads every
+file once, computes everything from those bytes, writes every replacement first, then re-hashes EVERY file it read
+(filtered and raw) before the first replace and replaces nothing if one changed (all or nothing), and hashes each file
+once more just before its own replace. A writer that ignores the lock can still land between that last check and the
+rename (a few system calls): the lock is the rule, the hashes are the fallback.
 
 Section 1 forbids selecting on the denylisted benchmarks, so every MSV scorer, runner and report reads item files only
 through resolve():
@@ -55,6 +91,22 @@ through resolve():
     (tests/test_msv_filtered.py checks every shell caller).
 A refusal is a ComplianceError (UnfilteredMSVError): never catch and ignore it.
 
+Callers outside the repository (not edited; status 2026-12-04). These scripts under /home/prachh/work/mmbu run gated
+modules on item COPIES outside the MSV root without --non-selection, so a rerun now stops with a refusal ('without
+provenance'); rerun one only with --non-selection compat (engine, packaging and parse checks) or smoke added to each
+gated call, and never select on its numbers:
+  - release/trim_work/run_dry.sh, run_after.sh, run_pair.sh: package.dry_run, eval.harness_replica.run_vllm and
+    eval.metadata_eval on trim_work/p1_items_50, p2_items_50 (and p1/p2_items_300 for train.trim_vocab greedy, a direct
+    reader that is not gated);
+  - compat/hf_runner/run_all.sh, run_q3.sh: eval.harness_replica.run_hf_official on trim_work/p1/p2_items_50.jsonl and
+    compat/hf_runner/stress_p1/p2.jsonl;
+  - eval/prune_ffn_smoke/run.sh: run_vllm and harness_replica.score on prune_ffn_smoke/items_first200.jsonl;
+  - scratch/t2probe/run_probe.sh: run_hf and harness_replica.score on a concatenation of two smoke item files;
+  - scratch/refcache/v6jobs/*.sh (the v6 chains, scheduler.sh, common.sh): they name raw MSV files (msv/v1cu/items.jsonl,
+    items_det_f.jsonl, metadata_items.jsonl, new_v5.jsonl, ood_v1/*), which resolve() now reads as their filtered copies
+    (or refuses while one is missing or leaks), so their numbers are not comparable with the runs made before
+    2026-12-03; eval/eval_checkpoint.sh, which they call, checks its items first.
+
 Direct readers: the modules below read MSV item files without resolve(), because they score nothing
 (tests/test_msv_filtered.py keeps this list complete, so a new direct reader fails the tests):
   - package/identity_check.py `run --p1/--p2`: each item's question, task, image and Pass-2 field names go to an export
@@ -73,19 +125,24 @@ data_engine/msv/build_msv.py writes MSV sets (--out) from registry records and r
   uv run python -m eval.msv resolve [--non-selection compat|smoke] <items.jsonl> [...]  # what scorers read; 1: refused
   uv run python -m eval.msv inventory [--json out.json]   # every MSV set and file: items, kind, what scorers read
   uv run python -m eval.msv leaks [--json out.json]      # the closure proof: 1 when a scored file holds a dropped case
-  uv run python -m eval.msv close [--dry-run] [--json out.json]   # apply the closure to every filtered file
+  uv run python -m eval.msv close [--dry-run] [--wait S] [--json out.json]   # apply the closure to every filtered file
+  uv run python -m eval.msv locked [--wait S] -- <command ...>   # run a filter run (or a whole round) under the lock
 """
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -100,6 +157,21 @@ FILTER_TOOL = "/home/prachh/work/mmbu/v9/msv_filter.py"
 SKIP_DIRS = {"images", "panel", "work"}          # never item files: images, panel predictions, build work
 NON_SELECTION = ("compat", "smoke")              # the uses that may read an item file without provenance
 CLOSE_CMD = "uv run python -m eval.msv close"
+LOCK_NAME = ".msv.lock"                          # <root>/.msv.lock: close and filter runs hold it exclusively (flock)
+LOCK_HELP = ("run every filter run under the lock (`uv run python -m eval.msv locked -- <msv_filter.py or "
+             "msv_round_v9.sh command>`), then `uv run python -m eval.msv close` once it has ended")
+# Adapters that read adapter_args.holdout_groups ({own group: the other entry's group}) and how far holdout_namespace
+# reaches in them: 'mapped' = only the listed groups are hashed under it and the entry's other groups keep core's key
+# (data_engine/adapters/custom/promise12.py holdout_side); 'all' = every group is hashed under it when it is set
+# (pediatric_ct_seg.py holdout_side). tests/test_msv_filtered.py checks both against the adapters' own functions.
+HOLDOUT_GROUPS_SCOPE = {"promise12": "mapped", "pediatric_ct_seg": "all"}
+# adapter_args keys that tie an entry to other entries through a map the registry entries do not hold (module docstring)
+UNFOLLOWED_LINKS = {
+    "holdout_mirror": "each image takes the side of its copy in the mirror entry (md5 / NCC / long-hash matches kept in "
+                      "<raw>/_derived/holdout_mirror_map.json, not in the registry)",
+    "crosswalk": "one side per patient from the brain-tumour crosswalk (BraTS 2021 IDs, UCSF-PDGM and UPENN-GBM patients, "
+                 "msd_task01_braintumour training cases; data_engine/fetch_lists)",
+    "holdout_follow": "sides follow the linked entries' held-out groups through a union-find over shared case numbers"}
 # Modules that read MSV item files without resolve() (module docstring) and modules that only write them.
 DIRECT_READERS = {
     "package/identity_check.py": "token identity of an export and its package; no answer read, nothing scored",
@@ -160,19 +232,22 @@ def add_non_selection_arg(ap: argparse.ArgumentParser) -> None:
 @dataclass(frozen=True)
 class Sources:
     """Source identity of a (dataset_id, group), read from the registry entries."""
-    namespace: dict               # dataset_id -> the key its groups are hashed under for the holdout side
+    namespace: dict               # dataset_id -> the key its own groups are hashed under for the holdout side
     prefixed: dict                # dataset_id -> source namespaces its groups name as '<namespace>:<group>'
-    mapped: dict                  # dataset_id -> (other dataset_id, {own group: that entry's group}) (holdout_from)
+    mapped: dict                  # dataset_id -> {own group: ('entry', other dataset_id, its group) (holdout_from) |
+                                  #                ('key', namespace, group) (holdout_groups)}
     problems: tuple = ()          # entries whose identity could not be derived (leaks() fails on them)
+    unfollowed: dict = field(default_factory=dict)   # dataset_id -> {linked dataset_id: adapter_args key} (UNFOLLOWED_LINKS)
 
     def known(self, dataset_id) -> bool:
         return dataset_id in self.namespace
 
     def identity(self, dataset_id, group, _hops: int = 0) -> tuple:
         if isinstance(group, str):
-            other = self.mapped.get(dataset_id)
-            if other is not None and group in other[1] and _hops < 8:
-                return self.identity(other[0], other[1][group], _hops + 1)
+            link = (self.mapped.get(dataset_id) or {}).get(group)
+            if link is not None and _hops < 8:
+                kind, key, other = link
+                return self.identity(key, other, _hops + 1) if kind == "entry" else (key, other)
             for ns in self.prefixed.get(dataset_id, ()):
                 if group.startswith(ns + ":"):
                     return (ns, group[len(ns) + 1:])
@@ -197,6 +272,29 @@ def group_of(entry: dict, relpath: str) -> str:
     raise ValueError(f"group_from {spec!r} needs a table row")
 
 
+def core_key(entry: dict) -> str:
+    """The key data_engine.adapters.core.Context.assign hashes a group under: the download group, else the entry id."""
+    return str((entry.get("source") or {}).get("download_group") or entry["id"])
+
+
+def adapter_module(entry: dict) -> str:
+    """The name of the custom adapter module of `entry` (core.get_adapter: adapter_args.module, else the module named
+    after the download group or the entry id)."""
+    a = entry.get("adapter_args") or {}
+    return str(a.get("module") or core_key(entry)).rsplit(".", 1)[-1]
+
+
+def _names(value) -> list[str]:
+    return [str(value)] if isinstance(value, str) else [str(v) for v in (value or [])]
+
+
+def _crosswalk_entry(registry_dir: Path, name: str) -> str:
+    """The registry entry whose training cases a brain-tumour crosswalk ties to its patients (its msd01_cache dir is
+    compact/<entry id>); ValueError when the file does not say."""
+    doc = json.loads((registry_dir.resolve().parents[1] / "fetch_lists" / name).read_text())
+    return Path(str(doc["sources"]["msd01_cache"]["dir"])).name
+
+
 def load_sources(registry=None) -> Sources:
     """Sources of every registry entry (data_engine/registry/datasets/*.yaml, or `registry`); YAML and the standard
     library only."""
@@ -207,26 +305,105 @@ def load_sources(registry=None) -> Sources:
         if isinstance(e, dict) and e.get("id"):
             entries[str(e["id"])] = e
     namespace, prefixed, mapped, problems = {}, {}, {}, []
+    links: dict = defaultdict(dict)
+    families: dict = defaultdict(set)                                  # crosswalk file -> its entries
+
+    def link(a: str, b: str, why: str) -> None:
+        """a and b share images or patients through a map the registry does not hold (UNFOLLOWED_LINKS); _families closes
+        the links and drops the pairs of one download group (one group space, which the identity follows itself)."""
+        if a in entries and b in entries and a != b:
+            links[a][b] = links[b][a] = why
+
     for i, e in entries.items():
         a = e.get("adapter_args") or {}
-        namespace[i] = str(a.get("holdout_namespace") or (e.get("source") or {}).get("download_group") or i)
+        ns = a.get("holdout_namespace")
+        own = core_key(e)
+        groups = a.get("holdout_groups") or {}
+        scope = HOLDOUT_GROUPS_SCOPE.get(adapter_module(e))
+        if groups and not ns:
+            problems.append(f"{i}: adapter_args.holdout_groups without holdout_namespace (the adapter refuses it)")
+        elif groups and scope is None:
+            problems.append(f"{i}: adapter_args.holdout_groups is read by adapter {adapter_module(e)!r}, whose "
+                            "holdout_namespace scope eval.msv does not know (add it to HOLDOUT_GROUPS_SCOPE)")
+        elif groups:
+            mapped.setdefault(i, {}).update({str(g): ("key", str(ns), str(o)) for g, o in groups.items()})
+        namespace[i] = own if groups and scope != "all" else str(ns or own)
         pre = set()
-        if a.get("holdout_namespace") and a.get("source_entries"):
-            pre.add(str(a["holdout_namespace"]))
+        if ns and a.get("source_entries"):
+            pre.add(str(ns))
         if isinstance(a.get("sources"), dict):
             pre |= {str(v["holdout_namespace"]) for v in a["sources"].values()
                     if isinstance(v, dict) and v.get("holdout_namespace")}
+        if a.get("ead2020_copies"):
+            pre.add(str(a.get("ead2020_namespace") or "ead2020"))
         if pre:
             prefixed[i] = tuple(sorted(pre))
         hf = a.get("holdout_from")
         if hf:
             try:
                 other = entries[str(hf["entry"])]
-                mapped[i] = (str(hf["entry"]), {str(own): group_of(other, str(hf["image"]).format(case=case))
-                                                for own, case in hf["cases"].items()})
+                mapped.setdefault(i, {}).update({
+                    str(own_case): ("entry", str(hf["entry"]), group_of(other, str(hf["image"]).format(case=case)))
+                    for own_case, case in hf["cases"].items()})
             except Exception as ex:                                   # noqa: BLE001  (reported, fails the proof)
                 problems.append(f"{i}: adapter_args.holdout_from gives no source identity ({type(ex).__name__}: {ex})")
-    return Sources(namespace, prefixed, mapped, tuple(problems))
+        for m in _names(a.get("holdout_mirror")):
+            if m not in entries:
+                problems.append(f"{i}: adapter_args.holdout_mirror names {m!r}, which the registry lacks")
+            link(i, m, "holdout_mirror")
+        follow = a.get("holdout_follow")
+        for m in _names(follow.get("entries") if isinstance(follow, dict) else None):
+            if m not in entries:
+                problems.append(f"{i}: adapter_args.holdout_follow names {m!r}, which the registry lacks")
+            link(i, m, "holdout_follow")
+        if a.get("crosswalk"):
+            families[str(a["crosswalk"])].add(i)
+        by_source = a.get("holdout_by_source")
+        if isinstance(by_source, dict):
+            for s in _names(a.get("sources")) if isinstance(a.get("sources"), list) else []:
+                if str(by_source.get(s)) != namespace[i]:
+                    problems.append(f"{i}: source {s!r} is hashed under {by_source.get(s)!r} (holdout_by_source), not "
+                                    f"under the entry's own key {namespace[i]!r}; a row does not record its source")
+    for name, members in sorted(families.items()):
+        try:
+            members = members | {_crosswalk_entry(d, name)}
+        except Exception as ex:                                       # noqa: BLE001  (reported, fails the proof)
+            problems.append(f"crosswalk {name} ({', '.join(sorted(members))}): the entry of its MSD Task01 cases "
+                            f"cannot be read ({type(ex).__name__}: {ex})")
+        for x in sorted(members):
+            for y in sorted(members):
+                link(x, y, "crosswalk")
+    return Sources(namespace, prefixed, mapped, tuple(problems), _families(entries, namespace, links))
+
+
+def _families(entries: dict, namespace: dict, links: dict) -> dict:
+    """The links the identity cannot follow, closed into families: an entry tied to a member directly, through another
+    member (kvasir_v2 and kvasir_seg both copy hyperkvasir images) or through the identity (the same download group or
+    holdout namespace as a member) is tied to every member of another download group, with the family's adapter_args
+    keys as the reason."""
+    parent = {x: x for x in links}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for a in sorted(links):
+        for b in sorted(links[a]):
+            parent[find(a)] = find(b)
+    comps: dict = defaultdict(set)
+    for x in parent:
+        comps[find(x)].add(x)
+    out: dict = defaultdict(dict)
+    for comp in comps.values():
+        keys = {core_key(entries[x]) for x in comp} | {namespace[x] for x in comp}
+        comp = comp | {y for y in entries if core_key(entries[y]) in keys or namespace[y] in keys}
+        why = "+".join(sorted({w for x in comp for w in links.get(x, {}).values()}))
+        for x in sorted(comp):
+            for y in sorted(comp):
+                if core_key(entries[x]) != core_key(entries[y]):
+                    out[x][y] = links.get(x, {}).get(y, why)
+    return {k: dict(v) for k, v in out.items()}
 
 
 def _registry_fingerprint(d: Path) -> tuple:
@@ -296,6 +473,8 @@ class Closure:
     dropped: dict                 # source identity -> frozenset of the sets whose filtered file dropped a group of it
     groups: dict                  # (dataset_id, group) a filtered file dropped -> frozenset of those sets
     sources: Sources
+    exposed: dict = field(default_factory=dict)   # dataset_id -> sorted dropped groups 'd:g' of entries linked to it
+                                                  # through a link the identity cannot follow (UNFOLLOWED_LINKS)
 
     def key(self, row: dict) -> tuple:
         """The source identity of a row (module docstring)."""
@@ -338,10 +517,13 @@ def build_closure(root=None, snapshot: dict | None = None) -> Closure:
             groups[k].add(pr.set)
     src = sources()
     dropped: dict = defaultdict(set)
+    exposed: dict = defaultdict(set)
     for k, sets in groups.items():
         dropped[src.identity(k[0], k[1])] |= sets
+        for other in src.unfollowed.get(k[0], ()):
+            exposed[other].add(f"{k[0]}:{k[1]}")
     return Closure(r, ps, {k: frozenset(v) for k, v in dropped.items()}, {k: frozenset(v) for k, v in groups.items()},
-                   src)
+                   src, {k: sorted(v) for k, v in exposed.items()})
 
 
 _CACHE: dict = {}
@@ -381,6 +563,28 @@ def held_dropped(path, root=None) -> list[tuple]:
         if k in keys:
             out.append((row.get("id"), group_key(row), k))
     return out
+
+
+def held_exposed(path, root=None) -> list[tuple]:
+    """(id, dataset_id) of every row of `path` whose dataset is linked to a dropped group through a link the identity
+    cannot follow (UNFOLLOWED_LINKS): the closure cannot tell whether such a row is the dropped case."""
+    cl = closure(root)
+    if not cl.exposed:
+        return []
+    return [(row.get("id"), row.get("dataset_id")) for _, row in _lines(path) if row.get("dataset_id") in cl.exposed]
+
+
+def _exposed_refusal(f: Path, rows: list, root) -> str:
+    cl = closure(root)
+    by_ds = dict(Counter(ds for _, ds in rows).most_common())
+    drops = sorted({g for ds in by_ds for g in cl.exposed[ds]})
+    why = sorted({cl.sources.unfollowed[g.split(":", 1)[0]][ds] for ds in by_ds for g in cl.exposed[ds]
+                  if ds in cl.sources.unfollowed.get(g.split(":", 1)[0], {})})
+    return (f"{f}: holds {len(rows)} rows of {by_ds}, entries linked to the dropped group(s) {drops} through "
+            f"adapter_args {', '.join(why)} ({'; '.join(UNFOLLOWED_LINKS.get(w, w) for w in why)}), a link the closure "
+            "cannot follow (eval.msv UNFOLLOWED_LINKS): it cannot tell whether these rows are the dropped case. Refused "
+            "until a person checks them against that case and decides (CLAUDE.md escalation; docs/compliance.md "
+            "section 4 drops the whole case)")
 
 
 def _closure_refusal(f: Path, held: list, root) -> str:
@@ -428,6 +632,9 @@ def _derived(path, root=None) -> tuple[Path | None, str]:
         return None, (f"{path}: holds {len(own)} rows of source samples that the closure drops although its source "
                       f"{src} does not (built from an older version of it?); rebuild the set from the current filtered "
                       "file")
+    exposed = held_exposed(path, root)
+    if exposed:
+        return None, f"{path}: derived set. " + _exposed_refusal(path, exposed, root)
     return src, ""
 
 
@@ -437,6 +644,9 @@ def _read_filtered(f: Path, kind: str, root) -> Decision:
     held = held_dropped(f, root)
     if held:
         return Decision(kind, None, _closure_refusal(f, held, root), "closure")
+    exposed = held_exposed(f, root)
+    if exposed:
+        return Decision(kind, None, _exposed_refusal(f, exposed, root), "unfollowed")
     return Decision(kind, f)
 
 
@@ -539,7 +749,7 @@ def _count(path: Path) -> tuple[int, int]:
 
 REFUSED_TEXT = {"no_filtered": "no filtered file", "missing": "filtered file missing",
                 "closure": "holds dropped source samples: run close", "stale": "derived set stale",
-                "unrecorded": "no provenance"}
+                "unrecorded": "no provenance", "unfollowed": "linked to a dropped case outside the identity: ask"}
 
 
 def inventory(root=None) -> list[dict]:
@@ -617,30 +827,37 @@ def _scored_files(r: Path) -> list[tuple[Path, str, str]]:
 def leaks(root=None) -> dict:
     """The closure proof: for every scored file under the root the rows of source samples that a filtered file dropped
     (in its own set: cross-file; only in other sets: cross-set; reached only through another dataset of the same source:
-    sibling rows), how many samples span several sets and datasets, the raw/filtered pairs that are inconsistent, and
-    the dataset ids the registry lacks. ok = no such row in a scored file, no inconsistent pair, no unknown dataset id
-    and no registry problem. Derived sets whose source changed are listed as stale (scorers refuse them until they are
-    rebuilt) and not counted."""
+    sibling rows), the rows of entries tied to a dropped group by a link the identity cannot follow (unfollowed rows,
+    UNFOLLOWED_LINKS), how many samples span several sets and datasets, the raw/filtered pairs that are inconsistent,
+    and the dataset ids the registry lacks. ok = no such row in a scored file, no unfollowed row, no inconsistent pair,
+    no unknown dataset id and no registry problem. Derived sets whose source changed are listed as stale (scorers
+    refuse them until they are rebuilt) and not counted."""
     r = _root(root).resolve()
     cl = build_closure(r)
     src = cl.sources
     files = []
     scored = _scored_files(r)
     unknown: Counter = Counter()
+    exposure: dict = defaultdict(Counter)                             # dataset_id -> {file: rows} (unfollowed links)
     for p, kind, own in scored:
         rows = _lines(p)
         held = []
+        unf = 0
         for _, row in rows:
             if not src.known(row.get("dataset_id")):
                 unknown[row.get("dataset_id")] += 1
             k = cl.key(row)
             if k in cl.dropped:
                 held.append((row.get("id"), group_key(row), k))
+            elif row.get("dataset_id") in cl.exposed:
+                unf += 1
+                if kind != "stale":
+                    exposure[row.get("dataset_id")][p.relative_to(r).as_posix()] += 1
         own_rows = [h for h in held if own in cl.dropped[h[2]]]
         files.append({"set": _set_name(p.relative_to(r)), "file": p.relative_to(r).as_posix(), "kind": kind,
                       "rows": len(rows), "leak_rows": len(held), "leak_samples": len({k for _, _, k in held}),
                       "cross_file_rows": len(own_rows), "cross_set_rows": len(held) - len(own_rows),
-                      "sibling_rows": sum(1 for _, g, _ in held if g not in cl.groups),
+                      "sibling_rows": sum(1 for _, g, _ in held if g not in cl.groups), "unfollowed_rows": unf,
                       "leak_by_dataset": dict(Counter(g[0] for _, g, _ in held).most_common())})
     for pr in cl.pairs:
         for _, row in _lines(pr.raw):
@@ -689,7 +906,11 @@ def leaks(root=None) -> dict:
                                for k, v in sorted(elsewhere.items(), key=lambda kv: str(kv[0]))[:20]]},
         "unknown_datasets": dict(unknown.most_common()), "registry_problems": list(src.problems),
         "inconsistent_pairs": problems,
-        "ok": total == 0 and not problems and not unknown and not src.problems,
+        "unfollowed_exposure": [
+            {"dataset": ds, "linked_dropped_groups": cl.exposed[ds], "rows_in_scored_files": sum(fs.values()),
+             "files": dict(sorted(fs.items()))} for ds, fs in sorted(exposure.items())],
+        "unfollowed_links": {ds: dict(sorted(v.items())) for ds, v in sorted(src.unfollowed.items())},
+        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,
     }
 
 
@@ -714,8 +935,45 @@ def format_leaks(rep: dict) -> str:
         f"dataset ids without a registry entry (siblings cannot be followed): {rep['unknown_datasets'] or 'none'}; "
         f"registry problems: {rep['registry_problems'] or 'none'}",
         f"inconsistent raw/filtered pairs: {len(rep['inconsistent_pairs'])}",
+        f"links the identity cannot follow: {len(rep['unfollowed_links'])} entries; rows of a linked entry next to a "
+        f"dropped group (ask before scoring): "
+        + (", ".join(f"{x['dataset']} {x['rows_in_scored_files']} (dropped {x['linked_dropped_groups']})"
+                     for x in rep["unfollowed_exposure"]) or "none"),
         "MSV-LEAKS-OK" if rep["ok"] else "MSV-LEAKS-FOUND"]
     return "\n".join(lines)
+
+
+class MSVBusyError(UnfilteredMSVError):
+    """Another close or a filter run holds the MSV root's lock (<root>/.msv.lock)."""
+
+
+@contextmanager
+def root_lock(root=None, wait: float = 0.0):
+    """Hold the exclusive lock <root>/.msv.lock (fcntl.flock, released when the descriptor closes, also if the process
+    dies) for a close or a filter run; MSVBusyError when another holder keeps it for longer than `wait` seconds."""
+    path = _root(root) / LOCK_NAME
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o664)
+    try:
+        deadline = time.monotonic() + max(0.0, float(wait))
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise MSVBusyError(f"{path} is held by another close or a filter run (eval.msv locked): nothing was "
+                                       "read or written; run again once it has ended (or pass --wait SECONDS)") from None
+                time.sleep(0.2)
+        yield path
+    finally:
+        os.close(fd)
+
+
+def _sha_now(path: Path) -> str | None:
+    try:
+        return sha256(path)
+    except FileNotFoundError:
+        return None
 
 
 def _snapshot(r: Path) -> dict:
@@ -728,61 +986,74 @@ def _snapshot(r: Path) -> dict:
     return snap
 
 
-def close(root=None, dry_run: bool = False) -> dict:
+def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
     """Drop every source sample the closure drops from every filtered file under the root (kept lines byte for byte,
     mode kept, atomic replace; files with nothing to drop are left untouched) and return the per-file rows before and
-    after. Every file is read once, before anything is computed: the closure and the kept lines come from those bytes,
-    and a file is replaced only if its sha256 is still that of the bytes read (compare-and-swap; a filter run writing at
-    the same time makes close stop without replacing it: run close after it). The check and the atomic rename are two
-    steps, so a write landing in the few system calls between them is not seen: no filter run may write under the MSV
-    root while close runs. Refuses when a raw/filtered pair is inconsistent. Idempotent: the closure of the result is
-    the same."""
+    after. Runs under the root's lock (root_lock: MSVBusyError while a filter run or another close holds it; `wait`
+    seconds of patience). Every file is read once, before anything is computed, and the closure and the kept lines come
+    from those bytes. All replacements are written first; then EVERY file read (filtered and raw) is hashed again and,
+    if one no longer has the bytes read, nothing is replaced (all or nothing); each file is hashed once more just
+    before its own replace. A writer ignoring the lock can still land between that last check and the rename (module
+    docstring). Refuses when a raw/filtered pair is inconsistent. Idempotent: the closure of the result is the same."""
     r = _root(root).resolve()
-    snap = _snapshot(r)
-    cl = build_closure(r, snap)
-    problems = pair_problems(cl, snap)
-    if problems:
-        raise UnfilteredMSVError(f"inconsistent raw/filtered pairs (re-filter them first): {problems}")
-    files = []
-    for f in sorted(p for p in snap if is_filtered(p)):
-        own = _set_name(f.relative_to(r))
-        before = hashlib.sha256(snap[f]).hexdigest()
-        keys = drop_keys(f, cl)
-        lines = [(t, row, cl.key(row)) for t, row in _parse(snap[f])]
-        keep = [t for t, _, k in lines if k not in keys]
-        gone = [(row, k) for _, row, k in lines if k in keys]
-        rec = {"set": own, "file": f.relative_to(r).as_posix(), "rows_before": len(lines), "rows_after": len(keep),
-               "removed": len(gone), "removed_samples": len({k for _, k in gone}),
-               "removed_cross_file": sum(1 for _, k in gone if own in cl.dropped[k]),
-               "removed_sibling": sum(1 for row, _ in gone if group_key(row) not in cl.groups),
-               "removed_by_dataset": dict(Counter(row.get("dataset_id") for row, _ in gone).most_common()),
-               "sha256_before": before, "sha256_after": before, "written": False}
-        if gone and not dry_run:
-            tmp = f.with_name(f.name + ".close.tmp")
-            with open(tmp, "wb") as w:
-                w.writelines(keep)
-            shutil.copymode(f, tmp)
-            try:
-                now = sha256(f)
-            except FileNotFoundError:
-                now = None
-            if now != before:                            # compare-and-swap: never undo a write made after the read
-                tmp.unlink()
-                _CACHE.pop(r, None)
-                raise UnfilteredMSVError(f"{f} changed while close was running (a filter run?); nothing of it was "
-                                         "replaced: run close again once no filter run writes under the MSV root")
-            os.replace(tmp, f)
-            rec.update(sha256_after=sha256(f), written=True)
-        rec["removed_cross_set"] = rec["removed"] - rec["removed_cross_file"]
-        files.append(rec)
-    _CACHE.pop(r, None)
-    rep = {"root": str(r), "dry_run": dry_run, "pairs": len(cl.pairs), "dropped_groups": len(cl.groups),
-           "dropped_samples": len(cl.dropped), "files": files, "rows_before": sum(f["rows_before"] for f in files),
-           "rows_after": sum(f["rows_after"] for f in files), "files_changed": sum(1 for f in files if f["removed"])}
-    if not dry_run:
-        after = leaks(r)
-        rep.update(leaks_after=after["leak_rows"], leaks_ok=after["ok"])
-    return rep
+    with root_lock(r, wait):
+        snap = _snapshot(r)
+        digest = {p: hashlib.sha256(b).hexdigest() for p, b in snap.items()}
+        cl = build_closure(r, snap)
+        problems = pair_problems(cl, snap)
+        if problems:
+            raise UnfilteredMSVError(f"inconsistent raw/filtered pairs (re-filter them first): {problems}")
+        files, plan = [], []
+        for f in sorted(p for p in snap if is_filtered(p)):
+            own = _set_name(f.relative_to(r))
+            keys = drop_keys(f, cl)
+            lines = [(t, row, cl.key(row)) for t, row in _parse(snap[f])]
+            keep = [t for t, _, k in lines if k not in keys]
+            gone = [(row, k) for _, row, k in lines if k in keys]
+            rec = {"set": own, "file": f.relative_to(r).as_posix(), "rows_before": len(lines), "rows_after": len(keep),
+                   "removed": len(gone), "removed_samples": len({k for _, k in gone}),
+                   "removed_cross_file": sum(1 for _, k in gone if own in cl.dropped[k]),
+                   "removed_sibling": sum(1 for row, _ in gone if group_key(row) not in cl.groups),
+                   "removed_by_dataset": dict(Counter(row.get("dataset_id") for row, _ in gone).most_common()),
+                   "sha256_before": digest[f], "sha256_after": digest[f], "written": False}
+            rec["removed_cross_set"] = rec["removed"] - rec["removed_cross_file"]
+            files.append(rec)
+            if gone and not dry_run:
+                plan.append((f, rec, keep))
+        tmps: dict = {}
+        try:
+            for f, _, keep in plan:
+                tmp = tmps[f] = f.with_name(f.name + ".close.tmp")
+                with open(tmp, "wb") as w:
+                    w.writelines(keep)
+                shutil.copymode(f, tmp)
+            if plan:                                     # all or nothing: every file read, before the first replace
+                changed = sorted(str(p) for p in snap if _sha_now(p) != digest[p])
+                if changed:
+                    raise UnfilteredMSVError(
+                        f"{len(changed)} files changed while close was running (a filter run?): {changed[:5]}; nothing "
+                        f"was replaced. {LOCK_HELP}")
+            done = []
+            for f, rec, _ in plan:
+                if _sha_now(f) != digest[f]:             # compare-and-swap: never undo a write made after the read
+                    raise UnfilteredMSVError(
+                        f"{f} changed while close was running (a writer that ignored {LOCK_NAME}); it was not replaced, "
+                        f"{len(done)} files before it were ({[str(x) for x in done]}). {LOCK_HELP}")
+                os.replace(tmps.pop(f), f)
+                rec.update(sha256_after=sha256(f), written=True)
+                done.append(f)
+        finally:
+            for tmp in tmps.values():
+                tmp.unlink(missing_ok=True)
+            _CACHE.pop(r, None)
+        rep = {"root": str(r), "dry_run": dry_run, "pairs": len(cl.pairs), "dropped_groups": len(cl.groups),
+               "dropped_samples": len(cl.dropped), "files": files,
+               "rows_before": sum(f["rows_before"] for f in files), "rows_after": sum(f["rows_after"] for f in files),
+               "files_changed": sum(1 for f in files if f["removed"])}
+        if not dry_run:
+            after = leaks(r)
+            rep.update(leaks_after=after["leak_rows"], leaks_ok=after["ok"])
+        return rep
 
 
 def format_close(rep: dict) -> str:
@@ -815,6 +1086,12 @@ def main(argv=None) -> int:
         p.add_argument("--json", type=Path, default=None, help="also write the result as JSON")
         if name == "close":
             p.add_argument("--dry-run", action="store_true", help="report what would change; write nothing")
+            p.add_argument("--wait", type=float, default=0.0, help="seconds to wait for the root's lock (default 0)")
+    lk = sub.add_parser("locked", help="run a command (a filter run, a whole MSV round) under the root's lock, so that it "
+                                       "never overlaps a close; exit status = the command's")
+    lk.add_argument("--root", type=Path, default=None)
+    lk.add_argument("--wait", type=float, default=0.0, help="seconds to wait for the lock (default 0)")
+    lk.add_argument("command", nargs=argparse.REMAINDER, help="-- <command> [args ...]")
     for p in sub.choices.values():
         p.add_argument("--registry", type=Path, default=None,
                        help="registry entries the source identity is read from (default: "
@@ -840,6 +1117,15 @@ def _run(a) -> int:
             else:
                 print(d.read)
         return 1 if bad else 0
+    if a.cmd == "locked":
+        cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
+        if not cmd:
+            print("eval.msv locked: no command given (usage: python -m eval.msv locked -- <command> [args ...])",
+                  file=sys.stderr)
+            return 2
+        with root_lock(a.root, a.wait) as path:
+            print(f"eval.msv: holding {path} for: {' '.join(cmd)}", file=sys.stderr)
+            return subprocess.call(cmd)
     if a.cmd == "inventory":
         res = inventory(a.root)
         text, code = format_inventory(res), 0
@@ -847,7 +1133,7 @@ def _run(a) -> int:
         res = leaks(a.root)
         text, code = format_leaks(res), 0 if res["ok"] else 1
     else:
-        res = close(a.root, a.dry_run)
+        res = close(a.root, a.dry_run, a.wait)
         text, code = format_close(res), 0 if a.dry_run or res["leaks_ok"] else 1
     if a.json:
         a.json.write_text(json.dumps(res, indent=1, default=str) + "\n")

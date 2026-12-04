@@ -15,7 +15,9 @@ import os
 import re
 import subprocess
 import sys
+import time
 import types
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import pytest
@@ -48,9 +50,12 @@ def _entry(i: str, group: str | None = None, **adapter_args) -> dict:
 
 # A registry in the shape of the real one: the toy sets, three label spaces of one sperm-image source (download group
 # 'sperm', like the four mhsma_* entries) and an unrelated set whose group strings happen to be the same ('lab2'), a
-# FLARE22-like entry whose cases are scans of another entry ('flare' -> 'msd', adapter_args.holdout_from), and
-# fetal-like entries that name a source entry's patient as '<namespace>:<patient>' (adapter_args.sources /
-# source_entries).
+# FLARE22-like entry whose cases are scans of another entry ('flare' -> 'msd', adapter_args.holdout_from), a
+# PROMISE12-like entry whose listed cases are scans of that entry ('prom', adapter_args.holdout_groups under
+# holdout_namespace 'msd', read by the promise12 module: its other cases keep its own key), fetal-like entries that
+# name a source entry's patient as '<namespace>:<patient>' (adapter_args.sources / source_entries), an EDD2020-like
+# entry whose copies of another entry's frames are named 'ead:<that entry's group>' (adapter_args.ead2020_copies), and a
+# Kvasir-like pair tied by a per-image map the registry does not hold (adapter_args.holdout_mirror).
 TEST_ENTRIES = [
     _entry("toy", "toyset"), _entry("toy2"),
     _entry("sperm_head", "sperm"), _entry("sperm_tail", "sperm"), _entry("sperm_acrosome", "sperm"),
@@ -58,9 +63,13 @@ TEST_ENTRIES = [
     _entry("msd", "msd", group_from="image"),
     _entry("flare", "flare", holdout_from={"entry": "msd", "image": "Task07/imagesTr/{case}.nii.gz",
                                             "cases": {"F_0002": "p_004", "F_0043": "p_300"}}),
+    _entry("prom", "prom", group_from=r"re:^(?P<g>C\d{2})", holdout_namespace="msd",
+           holdout_groups={"C24": "Task05/imagesTr/p_17.nii.gz"}, module="data_engine.adapters.custom.promise12"),
     _entry("fpdb_plane", "fpdb"),
     _entry("fhb", "fhb", sources={"fpdb": {"holdout_namespace": "fpdb"}, "hc": {"holdout_namespace": "hc"}}),
     _entry("focus", "focus", holdout_namespace="fpdb", source_entries=["fpdb_plane"]),
+    _entry("ead", "ead"), _entry("edd", "edd", ead2020_namespace="ead", ead2020_copies={"F1": ["E9", "EG"]}),
+    _entry("hk"), _entry("kseg", "kseg", holdout_mirror="hk"),
 ]
 
 
@@ -261,14 +270,23 @@ def _sibling_root(r: Path) -> None:
     p1, p2 = _row("p1", "899", "fpdb_plane"), _row("p2", "900", "fpdb_plane")
     b1, b2, q1, q2 = (_row("b1", "fpdb:899", "fhb"), _row("b2", "hc:899", "fhb"), _row("q1", "fpdb:899", "focus"),
                       _row("q2", "focus:001", "focus"))
+    # 'pro': msd scan p_17 (= prom case C24, holdout_groups) matched in items.jsonl; C00 is prom's own case and p_18 an
+    # msd scan that no prom case copies. 'endo': ead group EG matched; edd's 'ead:EG' frames are copies of it.
+    c17, c18 = _row("c17", "Task05/imagesTr/p_17.nii.gz", "msd"), _row("c18", "Task05/imagesTr/p_18.nii.gz", "msd")
+    pr24, pr00 = _row("pr24", "C24", "prom", task=CLS), _row("pr00", "C00", "prom", task=CLS)
+    e1, e2, d1, d2 = (_row("e1", "EG", "ead"), _row("e2", "E2", "ead"), _row("d1", "ead:EG", "edd"),
+                      _row("d2", "D7", "edd"))
     _put(r, {"sib/items.jsonl": [a1, h1, x1, l1], "sib/items_f2.jsonl": [h1, x1, l1],
              "sib/metadata_items.jsonl": [mh, mt, mx], "sib/metadata_items_f2.jsonl": [mt, mx],
              "ct/items.jsonl": [c4, f2a, f2b, f43, c300, c5], "ct/items_f2.jsonl": [f2a, f2b, c300, c5],
-             "fetal/items.jsonl": [p1, p2, b1, b2, q1, q2], "fetal/items_f2.jsonl": [p2, b1, b2, q1, q2]})
+             "fetal/items.jsonl": [p1, p2, b1, b2, q1, q2], "fetal/items_f2.jsonl": [p2, b1, b2, q1, q2],
+             "pro/items.jsonl": [c17, pr24, pr00, c18], "pro/items_f2.jsonl": [pr24, pr00, c18],
+             "endo/items.jsonl": [e1, d1, d2, e2], "endo/items_f2.jsonl": [d1, d2, e2]})
 
 
 SIBLINGS_AFTER = {"sib/items_f2.jsonl": ["x1", "l1"], "sib/metadata_items_f2.jsonl": ["mx"],
-                  "ct/items_f2.jsonl": ["c5"], "fetal/items_f2.jsonl": ["p2", "b2", "q2"]}
+                  "ct/items_f2.jsonl": ["c5"], "fetal/items_f2.jsonl": ["p2", "b2", "q2"],
+                  "pro/items_f2.jsonl": ["pr00", "c18"], "endo/items_f2.jsonl": ["d2", "e2"]}
 
 
 def _scored(r: Path) -> list[Path]:
@@ -286,16 +304,23 @@ def _independent_leaks(r: Path, reg: Path) -> int:
 
     def ident(d, g):
         a = ents.get(d, {}).get("adapter_args") or {}
+        own = (ents.get(d, {}).get("source") or {}).get("download_group") or d
+        if g in (a.get("holdout_groups") or {}):            # the other entry's group, under its namespace
+            return (a["holdout_namespace"], a["holdout_groups"][g])
         hf = a.get("holdout_from")
         if hf and g in hf["cases"]:                         # the other entry groups by image (relpath) here
             return ident(hf["entry"], hf["image"].format(case=hf["cases"][g]))
         pre = {v["holdout_namespace"] for v in (a.get("sources") or {}).values()}
         if a.get("source_entries"):
             pre.add(a["holdout_namespace"])
+        if a.get("ead2020_copies"):
+            pre.add(a.get("ead2020_namespace", "ead2020"))
         for ns in pre:
             if str(g).startswith(ns + ":"):
                 return (ns, str(g)[len(ns) + 1:])
-        return (a.get("holdout_namespace") or (ents.get(d, {}).get("source") or {}).get("download_group") or d, g)
+        if a.get("holdout_groups"):                         # promise12: its own cases keep its own key
+            return (own, g)
+        return (a.get("holdout_namespace") or own, g)
 
     def rows(p):
         return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
@@ -360,46 +385,95 @@ def test_a_group_dropped_in_one_file_is_dropped_from_every_filtered_file(tmp_pat
 
 
 def test_a_case_is_dropped_from_every_dataset_built_from_its_source(tmp_path, monkeypatch, registry):
-    """A sibling dataset of the same source (same download group, a holdout_from scan, a source entry's patient named
-    '<namespace>:<patient>') loses the case too; an equal group string of another source does not."""
+    """A sibling dataset of the same source (same download group, a holdout_from scan, a holdout_groups case, a source
+    entry's patient named '<namespace>:<patient>', an ead2020 copy) loses the case too; an equal group string of another
+    source does not."""
     r = tmp_path / "msv"
     _sibling_root(r)
     monkeypatch.setattr(M, "MSV_ROOT", r)
     src = M.sources()
+    assert src.problems == ()
     assert src.identity("sperm_tail", "s7") == src.identity("sperm_head", "s7") == ("sperm", "s7")
     assert src.identity("lab2", "s7") == ("lab2", "s7")
     assert src.identity("flare", "F_0002") == src.identity("msd", "Task07/imagesTr/p_004.nii.gz") == (
         "msd", "Task07/imagesTr/p_004.nii.gz")
+    assert src.identity("prom", "C24") == src.identity("msd", "Task05/imagesTr/p_17.nii.gz") == (
+        "msd", "Task05/imagesTr/p_17.nii.gz")
+    assert src.identity("prom", "C00") == ("prom", "C00")     # promise12 module: its own cases keep its own key
     assert src.identity("fhb", "fpdb:899") == src.identity("focus", "fpdb:899") == src.identity("fpdb_plane", "899")
     assert src.identity("fhb", "hc:899") == ("hc", "899")
     assert src.identity("focus", "focus:001") == ("fpdb", "focus:001")
+    assert src.identity("edd", "ead:EG") == src.identity("ead", "EG") == ("ead", "EG")
+    assert src.identity("edd", "D7") == ("edd", "D7")
     for f in SIBLINGS_AFTER:
         assert M.decide(r / f).code == "closure", f
     with pytest.raises(M.UnfilteredMSVError, match=r"holds 1 rows of 1 source samples \{'sperm_tail': 1\}.*1 of them "
                                                    r"through a sibling dataset built from the same source"):
         M.resolve(r / "sib" / "metadata_items_f2.jsonl")
+    with pytest.raises(M.UnfilteredMSVError, match=r"holds 1 rows of 1 source samples \{'prom': 1\}"):
+        M.resolve(r / "pro" / "items.jsonl")
     rep = M.leaks(r)
-    assert not rep["ok"] and rep["leak_rows"] == 7 == _independent_leaks(r, registry)
-    assert rep["sibling_leak_rows"] == 6 and rep["dropped_groups"] == 5 and rep["dropped_samples"] == 4
+    assert not rep["ok"] and rep["leak_rows"] == 9 == _independent_leaks(r, registry)
+    assert rep["sibling_leak_rows"] == 8 and rep["dropped_groups"] == 7 and rep["dropped_samples"] == 6
     several = {tuple(x["source"]): x for x in rep["dropped_samples_in_several_datasets"]}
     assert several[("sperm", "s7")]["datasets"] == ["sperm_acrosome", "sperm_head", "sperm_tail"]
     assert several[("sperm", "s7")]["dropped_as"] == ["sperm_acrosome:s7", "sperm_head:s7"]
+    assert several[("msd", "Task05/imagesTr/p_17.nii.gz")]["datasets"] == ["msd", "prom"]
     rep = M.close(r)
     assert rep["leaks_ok"] and _independent_leaks(r, registry) == 0
     assert {f: _ids(r / f) for f in SIBLINGS_AFTER} == SIBLINGS_AFTER
     files = {f["file"]: f for f in rep["files"]}
     assert files["ct/items_f2.jsonl"]["removed_by_dataset"] == {"flare": 2, "msd": 1}
+    assert files["pro/items_f2.jsonl"]["removed_by_dataset"] == {"prom": 1}
+    assert files["endo/items_f2.jsonl"]["removed_by_dataset"] == {"edd": 1}
     assert files["ct/items_f2.jsonl"]["removed_sibling"] == 3 and files["sib/items_f2.jsonl"]["removed_sibling"] == 0
     for f in SIBLINGS_AFTER:
         assert M.resolve(r / f) == r / f
     assert M.close(r)["files_changed"] == 0
 
 
+def test_a_case_dropped_on_the_promise12_side_leaves_no_msd_row(tmp_path, monkeypatch, registry):
+    """The verifier's demonstration (verify:msvfix3), in the other direction too: whichever side of a holdout_groups pair
+    the filter drops, the whole case goes from every filtered file."""
+    r = tmp_path / "msv"
+    c17 = _row("c17", "Task05/imagesTr/p_17.nii.gz", "msd", task=CLS)
+    m17 = _row("m17", "Task05/imagesTr/p_17.nii.gz", "msd")
+    pr24, pr24m = _row("pr24", "C24", "prom", task=CLS), _row("pr24m", "C24", "prom")
+    _put(r, {"v1cu/items.jsonl": [pr24, c17], "v1cu/items_f2.jsonl": [c17],               # the prom side matched
+             "v1cu/metadata_items.jsonl": [pr24m, m17], "v1cu/metadata_items_f2.jsonl": [pr24m, m17]})
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    rep = M.leaks(r)
+    assert not rep["ok"] and rep["leak_rows"] == 3 == _independent_leaks(r, registry)
+    assert M.close(r)["leaks_ok"]
+    assert _ids(r / "v1cu" / "items_f2.jsonl") == [] and _ids(r / "v1cu" / "metadata_items_f2.jsonl") == []
+
+
+PROMISE12_MSD = {"Case13": "prostate_00", "Case14": "prostate_01", "Case17": "prostate_07", "Case20": "prostate_13",
+                 "Case21": "prostate_14", "Case23": "prostate_16", "Case24": "prostate_17"}
+# The (ctx, group) -> side function of each custom adapter module that has one (the others hash inline in
+# iter_records; their entries are checked against the documented rule here and against the built caches in the fix-4
+# evidence: scratch/agents/msvfix4).
+SIDE_FUNCTIONS = {"promise12": "holdout_side", "pediatric_ct_seg": "holdout_side", "tcga_ut": "holdout",
+                  "bcss": "holdout", "nucls": "holdout", "ocelot": "holdout", "picai_c": "holdout", "cataract1k": "side",
+                  "chexmask": "_holdout", "v7labs_covid_cxr": "_holdout", "isic2016_task1_3": "holdout_split",
+                  "isic2016_task2b": "holdout_split", "isic2017": "holdout_split", "isic2018_task1_2": "holdout_split",
+                  "isic2018_task3": "holdout_split", "isic2019": "holdout_split", "isic2020": "holdout_split"}
+
+
+def _side(ns: str, group: str, args: dict) -> str:
+    """core's side of `group` hashed under `ns` with the entry's adapter_args (its holdout_frac)."""
+    from data_engine.adapters.core import Context
+    return Context({"id": ns}, Path("."), Path("."), dict(args)).assign(group)
+
+
 def test_the_source_identity_is_the_holdout_key_of_the_real_registry(monkeypatch):
     """On the real registry: the MHSMA, FLARE22 / MSD Task07 and fetal sibling rows that leaked into scored files on
-    2026-12-03 share their dropped case's identity; equal strings of unrelated sources do not; and for every entry
-    whose adapter keeps core's own key, core.Context.assign puts a group on the side that sha1('<namespace>::<group>')
-    gives, i.e. the namespace is the key the data engine holds patients out by."""
+    2026-12-03, and the PROMISE12 cases that are MSD Task05 scans (verify:msvfix3), share their case's identity; equal
+    strings of unrelated sources do not; for every entry whose adapter keeps core's own key, core.Context.assign puts a
+    group on the side that sha1('<namespace>::<group>') gives; and for every entry with holdout_namespace or
+    holdout_groups, its adapter's own side function (where the module has one) gives the side of the identity's hash,
+    every listed holdout_groups case included, i.e. the identity is the key the data engine holds patients out by."""
+    import importlib
     from data_engine.adapters.core import Context
     monkeypatch.setattr(M, "REGISTRY", REAL_REGISTRY)
     src = M.sources()
@@ -411,27 +485,199 @@ def test_the_source_identity_is_the_holdout_key_of_the_real_registry(monkeypatch
                                                         "Task07_Pancreas/imagesTr/pancreas_004.nii.gz")
     assert ident("flare22", "FLARE22_Tr_0043") == ident("msd_task07_pancreas",
                                                         "Task07_Pancreas/imagesTr/pancreas_300.nii.gz")
+    assert ident("promise12", "Case24") == ident("msd_task05_prostate", "Task05_Prostate/imagesTr/prostate_17.nii.gz") \
+        == ("msd_task05_prostate", "Task05_Prostate/imagesTr/prostate_17.nii.gz")
+    for case, msd in PROMISE12_MSD.items():
+        assert ident("promise12", case) == ident("msd_task05_prostate", f"Task05_Prostate/imagesTr/{msd}.nii.gz")
+    assert ident("promise12", "Case00") == ("promise12", "Case00")      # its own cases keep its download group's key
+    assert ident("edd2020", "ead2020:EAD2020_MP1") == ident("ead2020_artefacts", "EAD2020_MP1") == (
+        "ead2020", "EAD2020_MP1")
+    assert ident("edd2020", "EDD2020_NAF0000") == ("edd2020", "EDD2020_NAF0000")
     assert ident("fetal_head_biometry", "fetal_planes_db:899") == ident("focus_fetal_heart", "fetal_planes_db:899") \
         == ident("fetal_planes_db_plane", "899")
     assert ident("fetal_head_biometry", "hc18:018") == ident("hc18_fetal_head", "018")
     assert ident("isic2019", "ISIC_0000001") == ident("isic2018_task3", "ISIC_0000001")
     assert ident("amos22_ct", "patient-01acbca8b29a") == ident("amos22_mri", "patient-01acbca8b29a")
+    assert ident("prostatex_zones", "10085") == ident("picai_cspca_isup", "10085")    # PI-CAI patient_id, picai_c
     assert ident("totalsegmentator_ct", "s0653") != ident("totalsegmentator_mri", "s0653")
     assert ident("huncrc_patch", "111") != ident("nih_chestxray14", "111")
+    # links the identity cannot follow (module docstring): tied in both directions, across download groups only
+    assert src.unfollowed["kvasir_seg"]["hyperkvasir"] == src.unfollowed["hyperkvasir"]["kvasir_seg"] == "holdout_mirror"
+    assert set(src.unfollowed["kvasir_instrument"]) == {"hyperkvasir", "kvasir_seg", "kvasir_v2"}
+    assert set(src.unfollowed["kvasir_v2"]) == {"hyperkvasir", "kvasir_seg", "kvasir_instrument"}   # via hyperkvasir
+    assert src.unfollowed["kvasir_v2"]["kvasir_seg"] == "holdout_mirror"
+    assert src.unfollowed["msd_task01_braintumour"]["brats2021"] == "crosswalk"
+    assert {"ucsf_pdgm_diagnosis", "upenn_gbm_idh1", "msd_task01_braintumour"} <= set(src.unfollowed["brats2021"])
+    assert "brats2021_mgmt" not in src.unfollowed["brats2021"]                    # one download group: same identity
+    assert set(src.unfollowed["glenda_endometriosis"]) == {"lapgyn4_actions_on_anatomy", "lapgyn4_anatomical_structures",
+                                                           "lapgyn4_surgical_actions",
+                                                           "lapgyn4_instrument_count"}    # lapgyn4's download group
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     groups = [f"case-{i:04d}" for i in range(40)]
-    checked = 0
+    checked = by_function = by_rule = 0
     for p in sorted(REAL_REGISTRY.glob("*.yaml")):
         e = yaml.load(p.read_text(), Loader=loader)
-        if (e.get("adapter_args") or {}).get("holdout_namespace"):
-            continue                                           # custom adapters hash under that namespace themselves
-        ctx = Context(e, Path("."), Path("."), {"holdout_frac": 0.5})
-        ns = src.namespace[e["id"]]
-        for grp in groups:
-            h = int(hashlib.sha1(f"{ns}::{grp}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
-            assert ctx.assign(grp) == ("holdout" if h < 0.5 else "train"), (e["id"], grp)
-        checked += 1
-    assert checked > 200
+        a = e.get("adapter_args") or {}
+        if not (a.get("holdout_namespace") or a.get("holdout_groups")):
+            ctx = Context(e, Path("."), Path("."), {"holdout_frac": 0.5})
+            ns = src.namespace[e["id"]]
+            for grp in groups:
+                h = int(hashlib.sha1(f"{ns}::{grp}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+                assert ctx.assign(grp) == ("holdout" if h < 0.5 else "train"), (e["id"], grp)
+            checked += 1
+            continue
+        fn = SIDE_FUNCTIONS.get(M.adapter_module(e))
+        if fn is None:                                         # the adapter hashes inline: the documented rule
+            for grp in groups:
+                assert ident(e["id"], grp) == (str(a["holdout_namespace"]), grp), e["id"]
+            by_rule += 1
+            continue
+        side = getattr(importlib.import_module(f"data_engine.adapters.custom.{M.adapter_module(e)}"), fn)
+        ctx = Context(e, Path("."), Path("."), dict(a))
+        for grp in groups + [str(k) for k in (a.get("holdout_groups") or {})]:
+            assert side(ctx, grp) == _side(*ident(e["id"], grp), a), (e["id"], grp, ident(e["id"], grp))
+        by_function += 1
+    assert checked > 200 and by_function >= 31 and by_rule >= 40, (checked, by_function, by_rule)
+
+
+COMPACT = Path("/home/prachh/work/mmbu/compact")
+# Entries whose recorded sides are not the hash of their identity by design (each is a link the identity does not
+# claim to follow, or an override of the hash): the brain-tumour crosswalk (sides from brain_tumour_crosswalk.json,
+# UNFOLLOWED_LINKS), CATARACTS' listed holdout_videos, CholecT50's official-split plan.
+NOT_A_PLAIN_HASH = {"brats2021": "crosswalk", "brats2021_mgmt": "crosswalk", "upenn_gbm_idh1": "crosswalk",
+                    "upenn_gbm_mgmt": "crosswalk", "upenn_gbm_tumor_subregion": "crosswalk",
+                    "ucsf_pdgm_diagnosis": "crosswalk", "ucsf_pdgm_mgmt": "crosswalk",
+                    "ucsf_pdgm_tumor_subregion": "crosswalk", "ucsf_pdgm_who_grade": "crosswalk",
+                    "cataracts_step": "holdout_videos", "cataracts_tool": "holdout_videos",
+                    "cholect50_target": "official split plan", "cholect50_verb": "official split plan"}
+
+
+@pytest.mark.skipif(not COMPACT.is_dir(), reason="needs the compact caches (/home/prachh/work/mmbu/compact)")
+def test_the_identity_is_the_side_key_on_the_built_caches(monkeypatch):
+    """On the built data: for every entry whose identity is not its own download group (holdout_namespace,
+    holdout_groups, holdout_from, '<ns>:<g>' groups) and that has a compact cache, every record's train/holdout side is
+    core's hash of eval.msv's identity of its group, under the fraction the adapter uses (the source's for a source
+    entry's group, the other entry's for a holdout_from scan), so a group is linked exactly to the groups the data engine
+    keeps on its side; and no identity holds records on both sides across these entries and the entries they name."""
+    monkeypatch.setattr(M, "REGISTRY", REAL_REGISTRY)
+    src = M.sources()
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    ents = {e["id"]: e for e in (yaml.load(p.read_text(), Loader=loader) for p in sorted(REAL_REGISTRY.glob("*.yaml")))}
+
+    def frac(i):
+        return float((ents[i].get("adapter_args") or {}).get("holdout_frac", 0.08))
+
+    def side_frac(i, g):
+        a = ents[i].get("adapter_args") or {}
+        link = (src.mapped.get(i) or {}).get(g)
+        if link is not None:
+            return frac(link[1]) if link[0] == "entry" else frac(i)
+        for ns in src.prefixed.get(i, ()):
+            if g.startswith(ns + ":"):
+                by_ns = {v.get("holdout_namespace"): v for v in (a.get("sources") or {}).values() if isinstance(v, dict)}
+                if ns in by_ns:
+                    return float(by_ns[ns].get("holdout_frac", 0.08))
+                return float(a.get("source_holdout_frac", a.get("holdout_frac", 0.08)))
+        return frac(i)
+
+    linked = [i for i in ents if src.namespace[i] != M.core_key(ents[i]) or i in src.mapped or i in src.prefixed]
+    targets = {x[1] for i in src.mapped for x in src.mapped[i].values() if x[0] == "entry"} | {"msd_task05_prostate",
+                                                                                               "ead2020_artefacts"}
+    sides: dict = defaultdict(set)
+    checked, mismatched = 0, {}
+    for i in sorted(set(linked) | targets):
+        rec = COMPACT / i / "records.jsonl"
+        if not rec.is_file():
+            continue
+        groups: dict = {}
+        with open(rec, encoding="utf-8") as f:
+            for line in f:
+                r = json.loads(line)
+                if r.get("split") in ("train", "holdout"):
+                    groups.setdefault(r["group"], set()).add(r["split"])
+        bad = []
+        for g, ss in groups.items():
+            k = src.identity(i, g)
+            if i not in NOT_A_PLAIN_HASH:
+                sides[k] |= {(i, s) for s in ss}
+            if i in linked and i not in NOT_A_PLAIN_HASH:
+                h = int(hashlib.sha1(f"{k[0]}::{k[1]}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+                if ss != {"holdout" if h < side_frac(i, g) else "train"}:
+                    bad.append((g, sorted(ss), k))
+        if i in linked and i not in NOT_A_PLAIN_HASH:
+            checked += 1
+            if bad:
+                mismatched[i] = bad[:3]
+    assert mismatched == {}, mismatched
+    both = {k: sorted(v) for k, v in sides.items() if len({s for _, s in v}) > 1}
+    assert both == {}, list(both.items())[:5]
+    assert checked >= 50, checked                              # 53 entries with a cache on 2026-12-04
+    for case, msd in PROMISE12_MSD.items():                   # the verifier's pairs: one side each
+        assert len({s for _, s in sides[src.identity("promise12", case)]}) == 1, case
+        assert {d for d, _ in sides[src.identity("promise12", case)]} == {"promise12", "msd_task05_prostate"}, case
+
+
+@pytest.mark.parametrize("module, args", [
+    ("promise12", {"holdout_namespace": "msd_task05_prostate",
+                   "holdout_groups": {"Case24": "Task05_Prostate/imagesTr/prostate_17.nii.gz", "Case13": "x/p_00"}}),
+    ("pediatric_ct_seg", {"holdout_namespace": "totalsegmentator_ct", "holdout_groups": {"P-0001": "s0653"}}),
+    ("pediatric_ct_seg", {}),
+])
+def test_holdout_groups_follow_the_adapters_scope(module, args, tmp_path):
+    """HOLDOUT_GROUPS_SCOPE against the adapters' own functions on synthetic entries: promise12.holdout_side hashes only
+    the listed groups under holdout_namespace (its other groups keep core's key), pediatric_ct_seg.holdout_side every
+    group when holdout_namespace is set (core's key otherwise); eval.msv's identity gives each group the same side."""
+    import importlib
+    from data_engine.adapters.core import Context
+    e = {"id": f"x_{module}", "source": {"download_group": module}, "adapter_args": {**args, "holdout_frac": 0.5}}
+    (tmp_path / "x.yaml").write_text(yaml.safe_dump(e))
+    src = M.load_sources(tmp_path)
+    assert src.problems == ()
+    side = importlib.import_module(f"data_engine.adapters.custom.{module}").holdout_side
+    ctx = Context(e, Path("."), Path("."), e["adapter_args"])
+    for grp in [f"P-{i:04d}" for i in range(40)] + [f"Case{i:02d}" for i in range(30)]:
+        assert side(ctx, grp) == _side(*src.identity(e["id"], grp), e["adapter_args"]), (module, grp)
+    assert M.HOLDOUT_GROUPS_SCOPE == {"promise12": "mapped", "pediatric_ct_seg": "all"}
+
+
+@pytest.mark.parametrize("entry, problem", [
+    (_entry("bad", "bad", holdout_from={"entry": "nobody", "image": "x/{case}", "cases": {"A": "a"}}),
+     "holdout_from gives no source identity"),
+    (_entry("bad", "bad", holdout_groups={"A": "x"}), "holdout_groups without holdout_namespace"),
+    (_entry("bad", "bad", holdout_namespace="msd", holdout_groups={"A": "x"}), "whose holdout_namespace scope"),
+    (_entry("bad", "bad", holdout_mirror="nobody"), "holdout_mirror names 'nobody'"),
+    (_entry("bad", "bad", sources=["clinic", "other"], holdout_by_source={"clinic": "bad", "other": "msd"}),
+     "source 'other' is hashed under 'msd'"),
+])
+def test_leaks_fails_on_a_registry_problem_alone(entry, problem, tmp_path, monkeypatch, registry, capsys):
+    """Verifier mutant M12: the proof must fail on a registry problem although nothing else is wrong (no leak row, no
+    unknown dataset id, no inconsistent pair)."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    M.close(r)
+    assert M.leaks(r)["ok"]
+    (registry / "bad.yaml").write_text(yaml.safe_dump(entry))
+    rep = M.leaks(r)
+    assert rep["leak_rows"] == 0 and rep["unknown_datasets"] == {} and rep["inconsistent_pairs"] == []
+    assert not rep["ok"] and any(problem in x for x in rep["registry_problems"]), rep["registry_problems"]
+    assert M.main(["leaks", "--root", str(r)]) == 1 and "MSV-LEAKS-FOUND" in capsys.readouterr().out
+    (registry / "bad.yaml").unlink()
+    assert M.leaks(r)["ok"]
+
+
+def test_leaks_fails_on_an_inconsistent_pair_alone(tmp_path, monkeypatch, registry, capsys):
+    """Verifier mutant M13: a filtered file holding a row its raw file lacks fails the proof although nothing else is
+    wrong (no dropped group at all, so no leak row; no unknown dataset id; no registry problem)."""
+    r = tmp_path / "msv"
+    _put(r, {"x/items.jsonl": [_row("a", "g1", task=CLS)],
+             "x/items_f2.jsonl": [_row("a", "g1", task=CLS), _row("b", "g2", task=CLS)]})
+    rep = M.leaks(r)
+    assert rep["dropped_groups"] == 0 and rep["leak_rows"] == 0 and rep["unknown_datasets"] == {}
+    assert rep["registry_problems"] == [] and rep["unfollowed_exposure"] == []
+    assert not rep["ok"] and rep["inconsistent_pairs"][0]["rows_not_in_raw"] == 1
+    assert M.main(["leaks", "--root", str(r)]) == 1 and "inconsistent raw/filtered pairs: 1" in capsys.readouterr().out
+    _put(r, {"x/items_f2.jsonl": [_row("a", "g1", task=CLS)]})
+    assert M.leaks(r)["ok"]
 
 
 def test_group_of_is_cores_group():
@@ -475,7 +721,8 @@ for name in ("numpy", "scipy", "PIL", "torch", "data_engine.adapters", "data_eng
     sys.modules[name] = None
 import eval.msv as M
 src = M.sources()
-assert src.problems == () and len(src.mapped["flare22"][1]) == 50, src.problems
+assert src.problems == () and len(src.mapped["flare22"]) == 50 and len(src.mapped["promise12"]) == 7, src.problems
+assert "hyperkvasir" in src.unfollowed["kvasir_seg"] and "brats2021" in src.unfollowed["msd_task01_braintumour"]
 M.REGISTRY = Path({str(registry)!r})
 M.MSV_ROOT = Path({str(r)!r})
 assert M.decide({str(r / "sib" / "metadata_items_f2.jsonl")!r}).code == "closure"
@@ -561,6 +808,13 @@ def test_close_never_undoes_a_write_made_while_it_runs(tmp_path, monkeypatch):
     assert M.close(r)["leaks_ok"] and _ids(meta_f2) == ["m1", "m3", "m9"]
 
 
+def _take_back(r: Path, target: Path) -> None:
+    """Remove the row m9 that _concurrent_write added."""
+    for p in (r / "v1cu" / "metadata_items.jsonl", target):
+        p.write_text("".join(ln for ln in p.read_text(encoding="utf-8").splitlines(keepends=True) if '"m9"' not in ln),
+                     encoding="utf-8")
+
+
 def _concurrent_write(r: Path, target: Path) -> None:
     for p in (r / "v1cu" / "metadata_items.jsonl", target):     # as a filter run would: a kept row m9, raw and filtered
         with open(p, "a", encoding="utf-8") as f:
@@ -602,6 +856,146 @@ def test_close_replaces_a_file_only_while_it_has_the_bytes_close_read(when, tmp_
     monkeypatch.setattr(M, "sha256", real_sha)
     rep = M.close(r)
     assert rep["leaks_ok"] and _ids(meta_f2) == ["m1", "m3", "m9"] and rep["dropped_groups"] == 2   # g9 is no drop
+
+
+def test_close_replaces_nothing_when_any_file_it_read_changed(tmp_path, monkeypatch):
+    """All or nothing: before the first replace close re-hashes every file it read. A write that lands on a file LATER
+    in close's order (here while close writes its first replacement), or on a raw file that close never replaces,
+    leaves every file as it was, the ones close had planned to rewrite first included (the per-file check of fix 3
+    replaced those before it noticed)."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    first, later = r / "other" / "items_f2.jsonl", r / "v1cu" / "metadata_items_f2.jsonl"
+    real = M.shutil.copymode
+    for target in (later, r / "new_v5.jsonl"):
+        before = {p: _sha(p) for p in r.rglob("*.jsonl")}
+
+        def copymode_then_write(src, dst, _t=target):          # close's first replacement, then a concurrent write
+            real(src, dst)
+            if Path(src) == first:
+                with open(_t, "a", encoding="utf-8") as f:
+                    f.write(_line(_row("w9", "g9", "toy2" if _t.name == "new_v5.jsonl" else "toy")))
+        monkeypatch.setattr(M.shutil, "copymode", copymode_then_write)
+        with pytest.raises(M.UnfilteredMSVError, match="changed while close was running.*nothing was replaced"):
+            M.close(r)
+        after = {p: _sha(p) for p in r.rglob("*.jsonl")}
+        assert after[first] == before[first] and _ids(first) == ["o1", "o3", "o4"], target    # not replaced either
+        assert [p for p in after if after[p] != before[p]] == [target] and not list(r.rglob("*.tmp"))
+        monkeypatch.setattr(M.shutil, "copymode", real)
+        lines = target.read_text(encoding="utf-8").splitlines(keepends=True)
+        target.write_text("".join(ln for ln in lines if '"w9"' not in ln), encoding="utf-8")
+    assert M.close(r)["leaks_ok"] and _ids(first) == ["o3", "o4"]
+
+
+def test_close_checks_each_file_again_just_before_its_replace(tmp_path, monkeypatch):
+    """A write landing after the all-or-nothing check (a writer that ignores the lock) is still not undone: each file is
+    hashed once more right before its own replace."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    meta_f2 = r / "v1cu" / "metadata_items_f2.jsonl"
+    real, calls = M._sha_now, Counter()
+
+    def sha_now(p):
+        calls[Path(p)] += 1
+        if Path(p) == meta_f2 and calls[Path(p)] == 2:          # the 1st call is the all-or-nothing check
+            _concurrent_write(r, meta_f2)
+        return real(p)
+    monkeypatch.setattr(M, "_sha_now", sha_now)
+    with pytest.raises(M.UnfilteredMSVError, match="it was not replaced, 1 files before it were"):
+        M.close(r)
+    assert _ids(meta_f2) == ["m1", "m2", "m3", "m9"] and _ids(r / "other" / "items_f2.jsonl") == ["o3", "o4"]
+    monkeypatch.setattr(M, "_sha_now", real)
+    assert M.close(r)["leaks_ok"] and _ids(meta_f2) == ["m1", "m3", "m9"]
+
+
+def test_close_and_filter_runs_serialize_on_the_root_lock(tmp_path, monkeypatch, registry, capsys):
+    """close holds <root>/.msv.lock; while a filter run holds it (eval.msv locked -- <command>), close refuses before
+    reading anything, also after waiting; `locked` runs its command with the lock held and returns its status."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    before = {p: _sha(p) for p in r.rglob("*.jsonl")}
+    with M.root_lock(r) as lock:
+        assert lock == r / ".msv.lock"
+        with pytest.raises(M.MSVBusyError, match="held by another close or a filter run"):
+            M.close(r)
+        t0 = time.monotonic()
+        with pytest.raises(M.MSVBusyError):
+            M.close(r, dry_run=True, wait=0.6)
+        assert time.monotonic() - t0 >= 0.6
+        with pytest.raises(M.MSVBusyError):                      # the CLI raises it too (exit status 1)
+            M.main(["close", "--root", str(r)])
+        assert isinstance(M.MSVBusyError("x"), ComplianceError)
+    assert {p: _sha(p) for p in r.rglob("*.jsonl")} == before
+    probe = ("import fcntl, os, sys; fd = os.open(sys.argv[1], os.O_RDWR)\n"
+             "try:\n    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\nexcept BlockingIOError:\n    sys.exit(7)\n"
+             "sys.exit(0)")
+    res = subprocess.run([sys.executable, "-m", "eval.msv", "locked", "--root", str(r), "--", sys.executable, "-c",
+                          probe, str(r / ".msv.lock")], cwd=REPO, capture_output=True, text=True)
+    assert res.returncode == 7, res.stderr                    # the command ran while the lock was held
+    assert "holding" in res.stderr
+    assert M.main(["locked", "--root", str(r)]) == 2
+    assert M.close(r)["leaks_ok"]                              # released: close runs
+    res = subprocess.run([sys.executable, "-c", probe, str(r / ".msv.lock")], capture_output=True)
+    assert res.returncode == 0                                 # and close released it again
+
+
+def test_a_link_the_identity_cannot_follow_fails_closed(tmp_path, monkeypatch, registry, capsys):
+    """adapter_args.holdout_mirror (and crosswalk, holdout_follow) tie entries through a map the registry does not hold:
+    once a filter drops a group of one of them, a scored file holding rows of a linked entry is refused, a derived set
+    too, and the proof fails, until a person decides; rows of unrelated entries are unaffected."""
+    r = tmp_path / "msv"
+    _closure_root(r)
+    M.close(r)
+    k1, k2, h1 = _row("k1", "K1", "kseg", task=CLS), _row("k2", "K2", "kseg", task=CLS), _row("h1", "H1", "hk", task=CLS)
+    _put(r, {"gi/items.jsonl": [k1, k2, h1], "gi/items_f2.jsonl": [k2, h1]})           # kseg K1 matched
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    assert M.sources().unfollowed == {"kseg": {"hk": "holdout_mirror"}, "hk": {"kseg": "holdout_mirror"}}
+    d = M.decide(r / "gi" / "items_f2.jsonl")
+    assert d.read is None and d.code == "unfollowed" and "adapter_args holdout_mirror" in d.reason
+    assert "{'hk': 1}" in d.reason and "kseg:K1" in d.reason
+    assert M.resolve(r / "v1cu" / "items_f2.jsonl") == r / "v1cu" / "items_f2.jsonl"        # unrelated: read
+    der = r / "devsize" / "gi_299"
+    _write(der / "items.jsonl", [h1])
+    (der / "msv_source.json").write_text(json.dumps({"files": {"items.jsonl": {
+        "source": str(r / "v1cu" / "items_f2.jsonl"), "source_sha256": _sha(r / "v1cu" / "items_f2.jsonl"),
+        "builder": "test"}}}))
+    with pytest.raises(M.UnfilteredMSVError, match="derived set.*a link the closure cannot follow"):
+        M.resolve(der / "items.jsonl")
+    rep = M.leaks(r)
+    assert not rep["ok"] and rep["leak_rows"] == 0 and rep["registry_problems"] == []
+    assert rep["unfollowed_exposure"] == [{"dataset": "hk", "linked_dropped_groups": ["kseg:K1"],
+                                           "rows_in_scored_files": 2,
+                                           "files": {"devsize/gi_299/items.jsonl": 1, "gi/items_f2.jsonl": 1}}]
+    assert M.main(["leaks", "--root", str(r)]) == 1
+    assert "hk 2 (dropped ['kseg:K1'])" in capsys.readouterr().out
+    rep = M.close(r)                                          # close cannot pick the linked rows: the proof stays red
+    assert rep["files_changed"] == 0 and not rep["leaks_ok"] and _ids(r / "gi" / "items_f2.jsonl") == ["k2", "h1"]
+    _put(r, {"gi/items.jsonl": [k1, k2], "gi/items_f2.jsonl": [k2]})   # no scored file holds a linked row: green
+    (der / "items.jsonl").unlink()
+    assert M.leaks(r)["ok"] and M.resolve(r / "gi" / "items_f2.jsonl") == r / "gi" / "items_f2.jsonl"
+    _put(r, {"gi/items.jsonl": [k1, k2, h1], "gi/items_f2.jsonl": [k1, k2]})   # an hk group dropped exposes kseg
+    assert M.decide(r / "gi" / "items_f2.jsonl").code == "unfollowed" and not M.leaks(r)["ok"]
+
+
+def test_links_the_identity_cannot_follow_close_into_families(tmp_path):
+    """A mirror of a mirror's copy, and an entry of a member's download group or holdout namespace, are tied to the whole
+    family; entries of one download group are never tied to each other (the identity links them itself)."""
+    for e in (_entry("hk"), _entry("kseg", holdout_mirror="hk"), _entry("kv2", "kv2", holdout_mirror="hk"),
+              _entry("kins", "kins", holdout_mirror=["hk"]), _entry("kv2_other", "kv2"),
+              _entry("hk_ns", "elsewhere", holdout_namespace="hk"), _entry("free", "free")):
+        (tmp_path / f"{e['id']}.yaml").write_text(yaml.safe_dump(e))
+    src = M.load_sources(tmp_path)
+    fam = {"hk", "kseg", "kv2", "kins", "kv2_other", "hk_ns"}
+    assert src.problems == () and set(src.unfollowed) == fam
+    for x in fam:
+        assert set(src.unfollowed[x]) == fam - {x} - ({"kv2", "kv2_other"} - {x} if x in ("kv2", "kv2_other") else set())
+    assert src.unfollowed["kseg"]["kv2"] == "holdout_mirror" and "free" not in src.unfollowed
+
+
+def test_the_docstring_lists_the_callers_outside_the_repository():
+    for s in ("release/trim_work/run_dry.sh, run_after.sh, run_pair.sh", "compat/hf_runner/run_all.sh, run_q3.sh",
+              "eval/prune_ffn_smoke/run.sh", "scratch/t2probe/run_probe.sh", "scratch/refcache/v6jobs/*.sh"):
+        assert s in M.__doc__, s
 
 
 def test_a_derived_set_follows_its_source_through_the_closure(tmp_path, monkeypatch):
@@ -1079,11 +1473,55 @@ def _scenario_failures(mod, tmp: Path, reg: Path) -> list[str]:
         "reads the copy for a smoke run": lambda: mod.decide(copy, non_selection="smoke").read == copy,
         "the flag never opens a raw MSV file": lambda: mod.decide(r / "old" / "items.jsonl",
                                                                   non_selection="smoke").read is None,
-        "the proof sees every leak": lambda: mod.leaks(r)["leak_rows"] == 9 == _independent_leaks(r, reg),
-        "both kinds of pair are read (root-level set included)": lambda: mod.leaks(r)["dropped_groups"] == 7,
-        "a dry run writes nothing": lambda: (mod.close(r, dry_run=True)["files_changed"] == 6
+        "the proof sees every leak": lambda: mod.leaks(r)["leak_rows"] == 11 == _independent_leaks(r, reg),
+        "both kinds of pair are read (root-level set included)": lambda: mod.leaks(r)["dropped_groups"] == 9,
+        "a dry run writes nothing": lambda: (mod.close(r, dry_run=True)["files_changed"] == 8
                                              and {p: _sha(p) for p in r.rglob("*.jsonl")} == before),
     })
+    # close holds the root's lock: while a filter run holds it, close refuses and writes nothing
+    with mod.root_lock(r):
+        try:
+            mod.close(r)
+            busy = False
+        except Exception as ex:                                            # noqa: BLE001
+            busy = "held by another close" in str(ex)
+    run({"close refuses while the lock is held": lambda: busy and {p: _sha(p) for p in r.rglob("*.jsonl")} == before})
+    # all or nothing: a write landing on a later file while close writes its first replacement leaves every file as it
+    # was; a write landing after that check is caught by the file's own check just before its replace
+    first, real_shutil = r / "ct" / "items_f2.jsonl", mod.shutil
+
+    class _Shutil:
+        @staticmethod
+        def copymode(src, dst):
+            real_shutil.copymode(src, dst)
+            if Path(src) == first:
+                _concurrent_write(r, meta_f2)
+    mod.shutil = _Shutil
+    try:
+        mod.close(r)
+    except Exception:                                                      # noqa: BLE001
+        pass
+    mod.shutil = real_shutil
+    run({"all or nothing: no file replaced when a later one changed": lambda: (
+        _sha(first) == before[first] and "m9" in _ids(meta_f2))})
+    _take_back(r, meta_f2)
+    calls, real_sha_now = Counter(), mod._sha_now
+
+    def sha_now(p):
+        calls[Path(p)] += 1
+        if Path(p) == meta_f2 and calls[Path(p)] == 2:
+            _concurrent_write(r, meta_f2)
+        return real_sha_now(p)
+    mod._sha_now = sha_now
+    try:
+        mod.close(r)
+    except Exception:                                                      # noqa: BLE001
+        pass
+    mod._sha_now = real_sha_now
+    run({"each file is checked again just before its replace": lambda: "m9" in _ids(meta_f2)})
+    _take_back(r, meta_f2)
+    for f, rows in (("v1cu/metadata_items_f2.jsonl", [_row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")]),):
+        _put(r, {f: rows})                                                  # undo what close may have dropped
     # a write landing while close parses the bytes it read: never lost
     original, state, real_parse = meta_f2.read_bytes(), {"done": False}, mod._parse
 
@@ -1131,6 +1569,26 @@ def _scenario_failures(mod, tmp: Path, reg: Path) -> list[str]:
                                                             and mod.leaks(r)["leak_rows"] == 1),
          "a derived set's own rows are checked": lambda: mod.decide(d / "items.jsonl").read is None})
     (d / "items.jsonl").unlink()
+    # the proof fails on a registry problem, an inconsistent pair or an unfollowed link, each alone (M12, M13)
+    run({"the proof holds before the next checks": lambda: mod.leaks(r)["ok"]})
+    bad = reg / "zz_bad.yaml"
+    bad.write_text(yaml.safe_dump(_entry("zz_bad", "zz_bad", holdout_from={"entry": "nobody", "image": "x/{case}",
+                                                                             "cases": {"A": "a"}})))
+    run({"the proof fails on a registry problem": lambda: not mod.leaks(r)["ok"]})
+    bad.unlink()
+    _put(r, {"x/items.jsonl": [_row("xa", "z1", "toy2", task=CLS)],              # no dropped group involved
+             "x/items_f2.jsonl": [_row("xa", "z1", "toy2", task=CLS), _row("xb", "z2", "toy2", task=CLS)]})
+    run({"the proof fails on an inconsistent pair": lambda: (mod.leaks(r)["leak_rows"] == 0
+                                                             and not mod.leaks(r)["ok"])})
+    for f in ("x/items.jsonl", "x/items_f2.jsonl"):
+        (r / f).unlink()
+    _put(r, {"gi/items.jsonl": [_row("k1", "K1", "kseg"), _row("h1", "H1", "hk")],
+             "gi/items_f2.jsonl": [_row("h1", "H1", "hk")]})
+    run({"the proof fails on a row next to an unfollowed link": lambda: not mod.leaks(r)["ok"],
+         "a file next to an unfollowed link is refused": lambda: mod.decide(r / "gi" / "items_f2.jsonl").read is None})
+    for f in ("gi/items.jsonl", "gi/items_f2.jsonl"):
+        (r / f).unlink()
+    run({"the proof holds again": lambda: mod.leaks(r)["ok"]})
     _put(r, {"other/items.jsonl": [_row("o1", "g2", task=CLS), _row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
                                    _row("u1", "g1", "nobody")],
              "other/items_f2.jsonl": [_row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
@@ -1176,8 +1634,17 @@ MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
         ("        return (self.namespace.get(dataset_id, dataset_id), group)\n",
          "        return (None, group)\n"),
     "holdout_from scans not followed":
-        ("            if other is not None and group in other[1] and _hops < 8:\n",
-         "            if False:\n"),
+        ('                return self.identity(key, other, _hops + 1) if kind == "entry" else (key, other)\n',
+         '                return (self.namespace.get(dataset_id, dataset_id), group) if kind == "entry" else (key, other)\n'),
+    "holdout_groups cases not followed (verify:msvfix3 finding a)":
+        ('                return self.identity(key, other, _hops + 1) if kind == "entry" else (key, other)\n',
+         '                return self.identity(key, other, _hops + 1) if kind == "entry" else '
+         '(self.namespace.get(dataset_id, dataset_id), group)\n'),
+    "holdout_groups never read from the registry":
+        ('            mapped.setdefault(i, {}).update({str(g): ("key", str(ns), str(o)) for g, o in groups.items()})\n',
+         "            pass\n"),
+    "ead2020 copies not followed":
+        ('            pre.add(str(a.get("ead2020_namespace") or "ead2020"))\n', "            pass\n"),
     "source-prefixed groups not followed":
         ("            for ns in self.prefixed.get(dataset_id, ()):\n",
          "            for ns in ():\n"),
@@ -1200,17 +1667,38 @@ MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
          "    if non_selection is not None and not is_filtered(p):\n"
          "        return Decision(\"unrecorded\", p, \"flag\")\n"),
     "a dataset the registry lacks passes the proof":
-        ('        "ok": total == 0 and not problems and not unknown and not src.problems,\n',
-         '        "ok": total == 0 and not problems,\n'),
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
+         '        "ok": total == 0 and not problems and not src.problems and not exposure,\n'),
+    "a registry problem passes the proof (verifier mutant M12)":
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
+         '        "ok": total == 0 and not problems and not unknown and not exposure,\n'),
+    "an inconsistent pair passes the proof (verifier mutant M13)":
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
+         '        "ok": total == 0 and not unknown and not src.problems and not exposure,\n'),
+    "a row next to an unfollowed link passes the proof":
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
+         '        "ok": total == 0 and not problems and not unknown and not src.problems,\n'),
+    "a file next to an unfollowed link is read":
+        ("    exposed = held_exposed(f, root)\n    if exposed:\n        return Decision(kind, None, _exposed_refusal",
+         "    exposed = []\n    if exposed:\n        return Decision(kind, None, _exposed_refusal"),
     "close re-serializes the kept rows":
-        ("        keep = [t for t, _, k in lines if k not in keys]",
-         "        keep = [(json.dumps(row) + '\\n').encode() for _, row, k in lines if k not in keys]"),
+        ("            keep = [t for t, _, k in lines if k not in keys]",
+         "            keep = [(json.dumps(row) + '\\n').encode() for _, row, k in lines if k not in keys]"),
     "close writes during a dry run":
-        ("        if gone and not dry_run:\n", "        if gone:\n"),
-    "close hashes the file after parsing it (the race of bca8ca2)":
-        ("        before = hashlib.sha256(snap[f]).hexdigest()\n", "        before = sha256(f)\n"),
-    "close without the compare-and-swap check":
-        ("            if now != before:", "            if False:"),
+        ("            if gone and not dry_run:\n", "            if gone:\n"),
+    "close hashes the files after parsing them (the race of bca8ca2)":
+        ("        digest = {p: hashlib.sha256(b).hexdigest() for p, b in snap.items()}\n"
+         "        cl = build_closure(r, snap)\n",
+         "        cl = build_closure(r, snap)\n"
+         "        digest = {p: sha256(p) for p in snap}\n"),
+    "close without the all-or-nothing check (verify:msvfix3)":
+        ("                changed = sorted(str(p) for p in snap if _sha_now(p) != digest[p])\n",
+         "                changed = []\n"),
+    "close without the per-file compare-and-swap check":
+        ("                if _sha_now(f) != digest[f]:             # compare-and-swap",
+         "                if False:             # compare-and-swap"),
+    "close without the root lock":
+        ("    with root_lock(r, wait):\n", "    if True:\n"),
 }
 
 
