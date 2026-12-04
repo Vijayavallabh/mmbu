@@ -3610,3 +3610,14 @@ wong2022_amyloid:
     range_members: true
     range_workers: 2
     exclude: ["tile_seg/image_details.csv"]
+openorganelle_cellmap:
+  extract:
+    # OpenOrganelle / CellMap 2024 Segmentation Challenge training crops (registry openorganelle_cosem_human_cells and
+    # openorganelle_cosem_mouse_tissue): s3://janelia-cosem-datasets/csc-zipped-data/matched_res_no_pad.zip
+    # (42,020,987,070 bytes; AWS Open Data, anonymous, range requests) holds every training crop as zarr v2 (labels + the EM
+    # around each crop). Only the 28 chosen crops are ever requested: include_from (fetch_lists/openorganelle_cellmap_members.py,
+    # built after the stamps from the central directory and both entries' adapter_args.crops; 8,468 members, 451 MB,
+    # digest group_members_sha256) and range_members stream just those by HTTP range requests; the zip is never stored.
+    include_from: "fetch_lists/openorganelle_cellmap_members.json"
+    range_members: true
+    range_workers: 2
