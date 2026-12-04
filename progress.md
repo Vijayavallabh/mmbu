@@ -2094,3 +2094,16 @@
   Freiburg specular, mouse-embryo HFU, v7labs lungs, PCST x4, Bass two-photon, BraTS-PEDs). fetch_config conflicts were
   append-only and resolved as ours+theirs (scratch/coordinator/keep_both_hunks.py). Stamp batches
   docs/ledger_decisions/2026-12-03i/j/k.json (dry runs validated) await the user. HF mirror still public at 21:55.
+- 2026-12-04 02:45 v9.1 CHAIN DONE (02:23; ckpt/v91_chain.DONE). Dev (section 2 (e), aggregates; dev only, MSV waits for the
+  msvfix merge): sft_t3_08b_v91 base 0.2990 (T 0.1932, C 0.7221); kd_t3_08b_v91 0.2992 (T 0.1932, C 0.7232);
+  sft_t2_9b_v91 0.3468 (T 0.2536, C 0.7196; v9pre 0.3486). Rule T3-data: both 0.8B bars missed (SFT 0.3057, KD 0.3066) by
+  about 0.7 points, inside the ~1-point seed spread; KD adds +0.0002 on v9.1. The v9pre references are out (BraTS
+  exclusion), so this is the user's decision (pre-registered). KD v91 vs KD v9pre by task: classification 0.208 / 0.214,
+  mask-grounded 0.132 / 0.128, box-grounded 0.180 / 0.241, detection 0.325 / 0.262; C 0.723 / 0.712.
+  Seed replicates launched for the v9.1 seed mean and a seed-averaging pilot: sft_t3_08b_v91_s2 (GPU 1) and _s3 (GPU 2),
+  scratch/coordinator/jobs/seeds_v91.sh = stage B of chain_v91.sh with SEED, same code snapshot (8df0fa3) and frozen data,
+  then export and dev-only scoring (scratch/coordinator/dev_only_eval.sh); log logs/seeds_v91.log.
+  Usage limit hit ~23:00: the six strategy research agents (user request 2026-12-03 22:20), the round-5 builds
+  (wf_1864dde8-286, all three build agents cut off) and the OCTA/msvfix verifiers stopped. At 02:30 the research agents
+  and the verifiers (resumed from wf_e8e33315-b93; work results cached: octa-build 2eabfad, msvfix 808b943) were resumed;
+  the round-5 builds wait for the next window.
