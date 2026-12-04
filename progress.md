@@ -2145,3 +2145,12 @@
   from the 2026-12-04 e-mail draft (questions 1-4 still to send). Next: compat matrix (ONLY=compat-vllm032) and 0.19.1 vs
   0.32.0 MSV parity for the v9.1 0.8B and 9B exports once a GPU frees (~12:45), the package dry run in compat-vllm032;
   after msvfix merges, add compat-vllm032 to package/compat_matrix.sh's list.
+- 2026-12-04 08:20 GPU DRIVER MISMATCH: an apt upgrade at 06:53-06:54 (unattended) moved the NVIDIA 580 server packages,
+  incl. nvidia-fabricmanager, from 580.178.04 to 580.196.07 while the loaded kernel module stays 580.178.04. nvidia-smi /
+  NVML fail ("Driver/library version mismatch"); nvidia-fabricmanager.service is failed. Running jobs continue (the four
+  0.8B replicates progress normally); a new torch CUDA allocation works, but vLLM detects no platform
+  (UnspecifiedPlatform), so every vLLM evaluation is blocked. Our queue now waits instead of failing:
+  scratch/coordinator/dev_only_eval.sh waits up to 48 h for a working nvidia-smi; the 2B runs wait in wait_launch; the
+  vLLM 0.32.0 compat/parity job was stopped and re-queued with the same gate. Fix needs root: reload the driver (reboot,
+  or stop every GPU process, then rmmod/modprobe nvidia and restart nvidia-fabricmanager), best after the 0.8B runs
+  finish (~11:30-11:45); holding the NVIDIA packages from unattended upgrades until Dec 31 would prevent a repeat.
