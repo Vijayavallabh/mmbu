@@ -2192,3 +2192,9 @@
   value) and the wave-1 + R15 registrations resumed (wf_7e608be2-44c). Next: data round v9.2 = full re-render with both
   rulings + round-5 / glaucoma / OCTA entries, then a 0.8B run on it; unseen-source proxy; compliance section 7 wording for
   the user's approval.
+- 2026-12-04 14:00 USER DECISION D8 (question dialog): compliance.md section 3 amended with the approved text verbatim
+  ("Private-set modality shares (added 2026-12-04, user approval)"): the private per-modality counts or shares as shown on
+  the challenge website, read by a person (never by parsing umap_points.js), may inform data priorities and mixture
+  weights, following the organizers' FAQ. The user reads them off the website and pastes them; until then nothing is
+  ranked by the old MMBU_PLAN section 2 numbers. FAQ logged in docs/office_hours_log.md (dev set updated twice: our
+  quarantined copy predates the 2026-11-10 remote change; the Step-1 form also asks for the HF model repos).
