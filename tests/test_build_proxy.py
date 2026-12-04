@@ -1,0 +1,203 @@
+"""data_engine.msv.build_proxy: entry selection, draft order, row rules, single-concept masks, hash-clean pools."""
+import random
+from collections import Counter
+
+import numpy as np
+import pytest
+import yaml
+from PIL import Image
+
+from data_engine.adapters.core import iter_dataset
+from data_engine.msv import build_proxy as P
+from data_engine.msv.build_msv import BANK
+from eval.harness_replica.prompts import TaskKind, route_task
+from eval.msv import Sources
+from tests.test_build_shards import _entry, _make_imagefolder
+from tests.test_dedup import scan
+
+
+def _toy_registry():
+    def e(i, group=None, role=None, tasks=("ungrounded_classification",), hold=None):
+        x = {"id": i, "source": {"download_group": group or i}, "tasks": [{"type": t} for t in tasks]}
+        if role:
+            x["role"] = role
+        if hold:
+            x["training_hold"] = hold
+        return x
+    entries = {x["id"]: x for x in [
+        e("a_v91", "g1"), e("b_sibling", "g1"), e("c_new"), e("d_pending"), e("e_hold", hold={"since": "2026-12-01"}),
+        e("f_ood", role="msv_ood", tasks=("grounded_mask", "detection")), e("g_nocache"), e("h_count", tasks=("counting",)),
+        e("i_linked"), e("j_role", role="reference")]}
+    ledger = {i: {"status": "approved"} for i in entries}
+    ledger["d_pending"] = {"status": "pending"}
+    src = Sources(namespace={i: (x["source"]["download_group"]) for i, x in entries.items()}, prefixed={}, mapped={},
+                  problems=(), unfollowed={"i_linked": {"a_v91": "holdout_mirror"}})
+    state = lambda i: "missing" if i == "g_nocache" else "verified (10 records, 0 errors, 0.00 GB)"   # noqa: E731
+    return entries, ledger, src, state
+
+
+def test_select_entries_keeps_only_unseen_sources_with_reasons():
+    entries, ledger, src, state = _toy_registry()
+    use, why = P.select_entries(entries, ledger, ["a_v91"], state, src)
+    assert use == ["c_new", "f_ood"]
+    assert "a_v91" not in why                                       # a v9.1 entry is neither used nor listed
+    assert why["b_sibling"].startswith("shares its source with v9.1 entries (a_v91")
+    assert why["d_pending"] == "ledger pending" and why["e_hold"].startswith("training_hold")
+    assert why["g_nocache"] == "compact cache missing" and why["h_count"] == "no MSV task type"
+    assert why["i_linked"].startswith("tied to v9.1 entries") and why["j_role"] == "role reference"
+
+
+def _rec(i, split, group, label, kind="ungrounded_classification"):
+    r = {"relpath": f"r{i}.png", "image": f"/x/r{i}.png", "group": group, "split": split, "dataset_id": "toyset"}
+    if kind == "ungrounded_classification":
+        r["labels"] = [label]
+    else:
+        r.update(boxes=[[1, 1, 5, 5]], box_labels=[label])
+    return r
+
+
+def test_draft_round_robin_over_tasks_and_classes_with_group_cap():
+    cells = {"ungrounded_classification": {"A": [_rec(i, "train", f"g{i % 2}", "A") for i in range(20)],
+                                           "B": [_rec(100 + i, "train", f"h{i}", "B") for i in range(20)]},
+             "detection": {"X": [_rec(200 + i, "train", f"k{i}", "X", "detection") for i in range(3)]}}
+    picks = P.draft(cells, max_per_group=3)
+    per = Counter((k, c) for k, c, _ in picks)
+    assert per[("ungrounded_classification", "A")] == 6                 # two groups of A, 3 each
+    assert per[("detection", "X")] == 3 and per[("ungrounded_classification", "B")] == 20
+    first = picks[:6]                                                      # round robin: tasks alternate, classes rotate
+    assert [k for k, _, _ in first] == ["ungrounded_classification", "detection"] * 3
+    assert [c for k, c, _ in first if k == "ungrounded_classification"] == ["A", "B", "A"]
+    assert len(P.draft(cells, 3, limit=5)) == 5
+    used = Counter((k, r["group"]) for k, _, r in picks)
+    assert max(used.values()) <= 3
+
+
+def test_holdout_records_come_first():
+    pool = [_rec(i, "train" if i % 3 else "holdout", f"g{i}", "A") for i in range(12)]
+    order = P.holdout_first(pool, random.Random(0))
+    assert [r["split"] for r in order] == ["holdout"] * 4 + ["train"] * 8
+
+
+def _clean(entry, raw):
+    return [{**r, "dataset_id": entry["id"]} for r in iter_dataset(entry, raw)]
+
+
+def test_assemble_rows_rules_cap_and_holdout_preference(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.3}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    recs = _clean(entry, raw)
+    bank = yaml.safe_load(BANK.read_text())
+    items, meta, stats = P.assemble(entry, recs, bank, tmp_path / "out", per_dataset=12, max_per_group=1, meta_n=5)
+    assert len(items) == 12 and len(meta) == 5
+    assert all(i["msv_split"] == "ood" and i["proxy_rule"] in ("holdout", "train_split") for i in items)
+    hold = Counter(r["labels"][0] for r in recs if r["split"] == "holdout")
+    for cls in ("class_a", "class_b", "class_c"):              # per class: every holdout record before any train record
+        got = [i for i in items if i["answer"] == cls.replace("_", " ")]
+        n_hold = sum(i["proxy_rule"] == "holdout" for i in got)
+        assert n_hold == min(hold[cls], len(got))
+    train_rows = [i for i in items if i["proxy_rule"] == "train_split"]
+    assert train_rows and all("later data round trains toyset" in i["unseen_until"] for i in train_rows)
+    assert Counter(i["answer"] for i in items)["class c"] == 2           # class balance: class_c has only 2 records
+    for i in items:
+        assert route_task(i["task"]) == TaskKind.SINGLE and Image.open(i["image"]).format == "JPEG"
+        assert i["options"][-1].endswith("None of the above") and "{" not in i["question"]
+    assert all(m["metadata_gt"]["modality"] == "ct" and m["proxy_rule"] for m in meta)
+    entry["role"] = "msv_ood"
+    ood, _, _ = P.assemble(entry, recs, bank, tmp_path / "out2", per_dataset=12, max_per_group=1, meta_n=0)
+    assert {i["proxy_rule"] for i in ood} == {"msv_ood"} and all("never trained" in i["unseen_until"] for i in ood)
+
+
+def _mask_set(raw, n=16):
+    (raw / "img").mkdir(parents=True)
+    (raw / "msk").mkdir(parents=True)
+    for i in range(n):
+        scan(300 + i, size=(256, 192)).save(raw / "img" / f"s{i}.png")
+        m = np.zeros((192, 256), np.uint8)
+        m[20:60, 30:90] = 1
+        m[100:150, 120:200] = 2
+        Image.fromarray(m).save(raw / "msk" / f"s{i}.png")
+
+
+def test_mask_items_outline_one_concept_and_answer_one_label(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _mask_set(raw)
+    entry = _entry({"images_root": "img", "masks_root": "msk", "mask_values": {1: "liver", 2: "lesion_x"}, "min_area": 4,
+                    "holdout_frac": 0.5}, [{"type": "detection"}, {"type": "grounded_mask"}], ["liver", "lesion_x"])
+    entry["adapter"] = "image_mask"
+    bank = yaml.safe_load(BANK.read_text())
+    items, _, stats = P.assemble(entry, _clean(entry, raw), bank, tmp_path / "out", per_dataset=40, max_per_group=3,
+                                 meta_n=0)
+    seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
+    det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
+    # every record holds both classes, so each is balanced on its rarest label (build_shards.class_key; tie: name)
+    assert seg and {i["answer"] for i in seg} == {"lesion x"}                    # one label, never a label set
+    assert det and all(i["gt_boxes"] == [[120, 100, 80, 50]] for i in det)
+    assert abs(len(seg) - len(det)) <= 1                                         # tasks share the cap evenly
+
+
+def test_clean_records_drops_hit_groups_unreadable_and_holdout_copies_of_training_images(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.3}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    recs = _clean(entry, raw)
+    hold = [r for r in recs if r["split"] == "holdout"]
+    train = [r for r in recs if r["split"] == "train"]
+    Image.open(train[0]["image"]).save(hold[0]["image"])           # a training image leaked into the holdout
+    hashed = P.hash_paths([r["image"] for r in recs], workers=1)
+    hashed[train[1]["image"]] = (None, None)                       # unreadable
+    shas = {hashed[r["image"]][0] for r in recs} - {None}
+    hits = {s: (False, False) for s in shas}
+    hits[hashed[train[2]["image"]][0]] = (True, False)             # reference hit
+    hits[hashed[train[3]["image"]][0]] = (False, True)             # v9.1 training hit
+    st = Counter()
+    keep = P.clean_records(entry, recs, hashed, hits, st)
+    gone = {train[1]["relpath"], train[2]["relpath"], train[3]["relpath"], hold[0]["relpath"]}
+    assert {r["relpath"] for r in keep} == {r["relpath"] for r in recs} - gone
+    assert st["unreadable"] == 1 and st["groups_dropped_ref_or_v91"] == 2
+    assert st["holdout_groups_dropped_own_training_copy"] == 1
+    entry["role"] = "msv_ood"                                      # evaluation-only: no own-training check
+    keep2 = P.clean_records(entry, recs, hashed, hits, Counter())
+    assert hold[0]["relpath"] in {r["relpath"] for r in keep2}
+
+
+def test_hash_cache_round_trip(tmp_path):
+    p = tmp_path / "a.png"
+    scan(1, size=(96, 80)).save(p)
+    sha, h = P.hash_paths([str(p)], workers=1)[str(p)]
+    back = P._dec(P._enc(h))
+    assert sha and back[1] == h[1] and back[2] == h[2] and np.array_equal(back[3], h[3])
+    assert len(back[4]) == len(h[4])
+
+
+def test_check_set_oversamples_large_entries(monkeypatch):
+    entry = {"id": "big", "tasks": [{"type": "ungrounded_classification"}]}
+    recs = [_rec(i, "train", f"g{i % 50}", "AB"[i % 2]) for i in range(400)]
+    assert P.check_set(entry, recs) is recs
+    monkeypatch.setattr(P, "FULL_CHECK_MAX", 100)
+    sub = P.check_set(entry, recs)
+    assert P.PER_DATASET * P.OVERSAMPLE <= len(sub) < len(recs)
+
+
+@pytest.mark.parametrize("n,p,se", [(2500, 0.07, 0.51), (2800, 0.05, 0.412)])
+def test_counts_report_binomial_se(n, p, se):
+    entries = {"d": {"metadata": {"modality": "ct"}, "source": {"download_group": "g"}}}
+    items = [{"dataset_id": "d", "group": f"g{i}", "task": "classification | d", "proxy_rule": "holdout"}
+             for i in range(n)]
+    c = P.counts(items, [], entries)
+    assert c["binomial_se_points"][str(p)] == pytest.approx(se, abs=0.002)
+    assert c["items_for_se_0.5pt"]["0.07"] == 2604 and c["per_modality"] == {"ct": n}
+
+
+def test_rule_text_names_the_rows_and_partial_checks():
+    tr = {"id": "t"}
+    assert P.rule_text(tr, Counter({"rule:train_split": 9, "checked": 9, "usable_records": 9})).startswith(
+        "no holdout slice: training-split records only (9 rows")
+    assert P.rule_text(tr, Counter({"split:holdout": 5, "rule:holdout": 5})) == "holdout slice only (5 rows)"
+    mixed = P.rule_text(tr, Counter({"split:holdout": 5, "rule:holdout": 3, "rule:train_split": 7, "checked": 300,
+                                     "usable_records": 80000}))
+    assert "holdout slice first (3 rows)" in mixed and "(7 rows, unseen by v9.1-lineage models only)" in mixed
+    assert "the 300 drafted candidates of 80000 records" in mixed
+    assert P.rule_text({"id": "o", "role": "msv_ood"}, Counter()).startswith("role msv_ood")
