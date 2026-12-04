@@ -2224,3 +2224,11 @@
   2023 pending; M&Ms-2 and MyoPS blocked until permission) in the next usage window; VisionPsy2 pilots of both sizes:
   scratch/coordinator/jobs/pilot_visionpsy.sh (v9.1 recipe, seed and batch order of sft_t3_08b_v91; own tokenizer files;
   dev + MSV scoring): sft_t3_vp850m_v91 on GPU 7, sft_t3_vp490m_v91 on GPU 0 after the vLLM 0.32.0 parity job.
+- 2026-12-04 14:45 vLLM 0.19.1 vs 0.32.0 PARITY (kd_t3_08b_v91, MSV v1cu items_f_f2 as of 13:46, n 7,276; Pass 2 n 2,610):
+  smoke parse 1.000 for the 0.8B, the 9B and the trimmed rc1 package in both variants (default, gdn auto). Final answers
+  identical on 87.9%; classification exact/synonym accuracy 0.19.1 vs 0.32.0 differs by -0.01 points (12 right->wrong,
+  11 wrong->right); detection IoU>=0.5 hits 0.6584 vs 0.6597 (+0.13; 14 / 16 flips); Pass-2 replies identical 94.0%;
+  parse 1.0000 vs 0.9999; no truncation. The runtimes are equivalent for selection (symmetric greedy near-tie flips), so
+  past 0.19.1 scores stand; release validation (dry run, MMBU_EVAL.md versions, the three dev examples) uses
+  envs/compat-vllm032. Note: the mask-rulings worker has meanwhile filtered the live MSV v1cu files to single-concept mask
+  items (items_f_f2 7,276 -> 6,778), so later MSV numbers are on the new file set.
