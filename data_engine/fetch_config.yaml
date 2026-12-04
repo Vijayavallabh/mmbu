@@ -3615,3 +3615,14 @@ air_leish:
     # unread, and its folder name never extracts.
     exclude: ["AIR-Leish_dataset.zip", "AIR-Leish_dataset/*", "*Set1_annotations.json", "*Set2_annotations.json",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- ATLAS 2023 liver MRI (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing placed) -----------------
+atlas2023:
+  extract:
+    manual_reviewed: false
+    # Registry atlas2023_liver_tumor: the ATLAS challenge training set (60 patients), downloaded by the user after the
+    # stamp from https://atlas-challenge.u-bourgogne.fr/dataset (registered users only) into raw/atlas2023/_downloads/.
+    # The archive layout is behind the login: --local lists it into <archive>.members.txt and extracts nothing until the
+    # review sets manual_reviewed. The 30-patient test set and patient_info_test.json are never placed: these globs stop
+    # the group if a test archive or test member is dropped (the 'metric_calculation' code folder is not test data).
+    exclude: ["*imagesTs*", "*labelsTs*", "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*",
+              "*/Thumbs.db", "Thumbs.db"]
