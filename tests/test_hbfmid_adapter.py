@@ -1,0 +1,138 @@
+"""HBFMID (hbfmid_fracture): registry entry, ledger row, the committed allow-list (training files only, with Mendeley's sizes and
+sha256), the manual-drop member rules, and the adapter on a synthetic release: the intake gates (modality review, data.yaml
+names), size / sha256 checks, YOLO boxes and polygons, MRI-source drop and Roboflow source groups. The real-data test runs
+once the training files are extracted after the stamp."""
+import copy
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.custom import hbfmid as m
+from data_engine.download import _excluded, _extract_cfg, download_dataset, raw_dir
+from data_engine.fetch_lists import hbfmid_files as hf
+from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
+from data_engine.registry.validate import validate_entry
+from package.model_card import split_phrase
+
+ENTRY = yaml.safe_load((DATASETS / "hbfmid_fracture.yaml").read_text())
+ROOT = "Bone Fractures Detection"
+
+
+def test_registry_entry():
+    assert validate_entry(ENTRY, "hbfmid_fracture") == []
+    assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "hbfmid"
+    lic = ENTRY["license"]
+    assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
+    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'hbfmid_fracture - " in lic["needs_human"]
+    (ref,) = ENTRY["source"]["download"]
+    assert ref["method"] == "manual" and "xwfs6xbk47" in ref["ref"]
+    a = ENTRY["adapter_args"]
+    assert a["modality_reviewed"] is False and a["mri_sources"] == []            # intake not done: the adapter refuses
+    assert a["names"] == [lab["native"] for lab in ENTRY["labels"]]
+    assert split_phrase(ENTRY) == "official training split; holdout by source image (the Roboflow source stem before " \
+                                  "'.rf.<hash>')"
+    assert m.FILES == hf.OUT and m.FILES.is_file()                     # the adapter reads the committed allow-list
+
+
+def test_ledger_row_pending_or_human_stamped():
+    row = load_ledger()["hbfmid_fracture"]
+    assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "A" and row["status"] in ("pending", "approved")
+    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
+
+
+def test_allow_list_is_training_only():
+    files = hf.load()
+    assert len(files) == 2696 and set(files) == set(m.load_files())
+    assert sum(1 for p in files if "/train/images/" in p) == sum(1 for p in files if "/train/labels/" in p) == 1347
+    assert not [p for p in files if "/valid/" in p or "/test/" in p]
+    assert {f"{ROOT}/data.yaml", f"{ROOT}/README.roboflow.txt"} <= set(files)
+    data = json.loads(hf.OUT.read_text())
+    assert data["counts"]["valid/images"] == 128 and data["counts"]["test/images"] == 64 and data["dataset_files"] == 3080
+
+
+def test_member_rules_and_no_server_fetch(tmp_path):
+    cfg = _extract_cfg("hbfmid")
+    assert cfg["manual_reviewed"] is False
+    for name in (f"{ROOT}/valid/images/a.jpg", f"{ROOT}/test/labels/a.txt", "x/__MACOSX/y"):
+        assert _excluded(name, cfg["exclude"]), name
+    assert not [p for p in hf.load() if _excluded(p, cfg["exclude"])]
+    log = download_dataset("hbfmid_fracture", raw_root=tmp_path, dry_run=True)
+    assert not log.get("files")
+
+
+# ---- synthetic release ---------------------------------------------------------------------------------------------------
+NAMES = ["elbow positive", "wrist positive"]
+
+
+def make_raw(tmp: Path, stems=("1_jpg", "2_jpg"), lines="0 0.5 0.5 0.2 0.1\n1 0.1 0.1 0.3 0.1 0.3 0.3\n"):
+    raw = tmp / "raw"
+    for d in ("images", "labels"):
+        (raw / ROOT / "train" / d).mkdir(parents=True, exist_ok=True)
+    (raw / ROOT / "data.yaml").write_text(yaml.safe_dump({"names": NAMES, "nc": 2}))
+    (raw / ROOT / "README.roboflow.txt").write_text("export\n")
+    for i, stem in enumerate(stems):
+        for k in range(2):
+            name = f"{stem}.rf.{hashlib.md5(f'{stem}{k}{i}'.encode()).hexdigest()}"
+            Image.new("RGB", (64, 32), (90, 90, 90)).save(raw / ROOT / "train" / "images" / f"{name}.jpg")
+            (raw / ROOT / "train" / "labels" / f"{name}.txt").write_text(lines)
+    listed = {}
+    for p in sorted((raw / ROOT).rglob("*")):
+        if p.is_file():
+            listed[p.relative_to(raw).as_posix()] = (p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest())
+    lst = tmp / "files.json"
+    lst.write_text(json.dumps({"files": [f"{s} {n} {r}" for r, (n, s) in listed.items()]}))
+    return raw, lst
+
+
+def run(raw, lst, monkeypatch, **args):
+    e = copy.deepcopy(ENTRY)
+    e["labels"] = [{"native": n, "target": n, "provenance": "test"} for n in NAMES]
+    e["adapter_args"].update({"names": NAMES, "modality_reviewed": True, **args})
+    monkeypatch.setattr(m, "FILES", lst)
+    stats = Counter()
+    return list(iter_dataset(e, raw, raw.parent / "work", stats, source="raw")), stats
+
+
+def test_records_and_groups(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path)
+    recs, st = run(raw, lst, monkeypatch, mri_sources=["2_jpg"])
+    assert len(recs) == 2 and {r["group"] for r in recs} == {"1_jpg"} and st["skip:mri_source"] == 2
+    r = recs[0]
+    assert r["box_labels"] == ["elbow positive", "wrist positive"] and r["count"] == 2
+    assert r["boxes"][0] == pytest.approx([25.6, 14.4, 12.8, 3.2]) and r["boxes"][1] == pytest.approx([6.4, 3.2, 12.8, 6.4])
+
+
+def test_intake_gates(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path)
+    with pytest.raises(AdapterError):                                  # modality not reviewed (the registered state)
+        run(raw, lst, monkeypatch, modality_reviewed=False)
+    with pytest.raises(AdapterError):                                  # provisional names differ from data.yaml
+        run(raw, lst, monkeypatch, names=ENTRY["adapter_args"]["names"])
+
+
+@pytest.mark.parametrize("problem", ["sha", "extra", "line", "valid_dir"])
+def test_drift_raises(tmp_path, monkeypatch, problem):
+    raw, lst = make_raw(tmp_path, lines="5 0.5 0.5 0.2 0.1\n" if problem == "line" else "0 0.5 0.5 0.2 0.1\n")
+    img = sorted((raw / ROOT / "train" / "images").iterdir())[0]
+    if problem == "sha":
+        Image.new("RGB", (64, 32), (1, 2, 3)).save(img)
+    if problem == "extra":
+        (raw / ROOT / "train" / "images" / "stray.jpg").write_bytes(b"x")
+    if problem == "valid_dir":
+        (raw / ROOT / "valid").mkdir()
+    with pytest.raises(AdapterError):
+        run(raw, lst, monkeypatch)
+
+
+REAL = raw_dir(ENTRY)
+
+
+@pytest.mark.skipif(not raw_available(REAL) or not (REAL / ROOT / "train").is_dir(), reason="HBFMID raw not on disk")
+def test_real_files():
+    m.check_files(REAL, m.load_files())

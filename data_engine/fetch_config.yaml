@@ -3602,3 +3602,14 @@ ptb_rtdetr:
     # weights out; a loose test or model file in _downloads/ stops the group unread.
     exclude: ["*test*", "*Test*", "*TEST*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+hbfmid:
+  extract:
+    manual_reviewed: false
+    # HBFMID (registry hbfmid_fracture): Mendeley Data xwfs6xbk47 v1, the user's 'Download All' zip (about 41 MB) in
+    # raw/hbfmid/_downloads/ (the bulk-zip cache URL answers this server with 403; no archive checksum is published). The
+    # record's tree from the public API (2026-12-04): 'Bone Fractures Detection/{train,valid,test}/{images,labels}/',
+    # data.yaml, README.roboflow.txt. --local lists the zip into <zip>.members.txt and extracts nothing until the
+    # coordinator has compared that list with fetch_lists/hbfmid_files.json (the training files, with Mendeley's sizes and
+    # sha256) and set manual_reviewed: true; valid/ and test/ (official validation and test splits) are never written.
+    exclude: ["*/valid", "*/valid/*", "*/test", "*/test/*", "valid/*", "test/*", "__MACOSX", "*/__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
