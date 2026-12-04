@@ -3590,3 +3590,15 @@ erdes:
     # member lists keep exactly those 1,905 members.
     include_from: "fetch_lists/erdes_split.json"
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- Ziehl-Neelsen sputum smears (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing fetched) ---------
+zn_tb_smear:
+  extract:
+    # Registry zn_tb_sputum_bacilli: Mendeley Data 34gymtj5yc version 9, Raw_Sputum_Microscopy_Dataset.zip (565,551,183
+    # bytes, sha256 in the registry ref), fetched by the server after the stamp. include_from: only the 2,298 members of
+    # fetch_lists/zn_tb_smear_members.json are extracted, i.e. the 1,149 training label files and, for each, the image
+    # whose zip timestamp equals the label's (central directory read 2026-12-04 by range requests, 3,096 entries). Never
+    # written: images/val, images/test, labels/val, labels/test (the globs below repeat that) and the 212 leftover images
+    # of versions 5-7 that share a stem with a current image. The archive is deleted after the extraction.
+    include_from: "fetch_lists/zn_tb_smear_members.json"
+    exclude: ["*/val/*", "*/test/*", "*/Val/*", "*/Test/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db",
+              "Thumbs.db"]
