@@ -2198,3 +2198,11 @@
   weights, following the organizers' FAQ. The user reads them off the website and pastes them; until then nothing is
   ranked by the old MMBU_PLAN section 2 numbers. FAQ logged in docs/office_hours_log.md (dev set updated twice: our
   quarantined copy predates the 2026-11-10 remote change; the Step-1 form also asks for the HF model repos).
+- 2026-12-04 13:40 vLLM 0.32.0 COMPAT ENV FIXED: every 0.32.0 run had failed at engine start because FlashInfer 0.7.0.post1
+  JIT-compiles its sampling op with $CUDA_HOME/bin/nvcc (host /usr/local/cuda = 12.3, which rejects --compress-mode=size).
+  Prebuilt flashinfer-jit-cache 0.7.0.post1+cu130 is not installable on x86_64 (its meta-package requires the ARM-only
+  sm110a wheel). Fix: envs/compat-vllm032/env.sh points CUDA_HOME at the env's own CUDA 13 toolkit
+  (site-packages/nvidia/cu13) and the lock pins nvidia-cuda-nvcc / nvidia-cuda-crt / nvidia-nvvm to 13.0.88 (humming-kernels
+  had pulled 13.5, mismatching torch's 13.0 runtime). Smoke test of kd_t3_08b_v91 on 0.32.0: parse 1.000, truncation 0,
+  grader strings 0. Full compat + 0.19.1-vs-0.32.0 MSV parity re-running on GPU 0. Replicate dev scores (v9.1 0.8B SFT,
+  n = 5): 0.2990, 0.3032 (_s2), 0.2887 (_s3), 0.2988 (_d2), 0.2993 (_d3); mean 0.2978, SD 0.54 points.
