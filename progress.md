@@ -2180,3 +2180,15 @@
   page legend is reversed in the files (telling the Broad is optional); pcst_cell_nucleus stays held (drop it, or fetch
   the full archive later). Raw of the other3 and mirror3 groups is eligible for release under the standing rule.
   Running: wave-1 + R15 registrations (wf_7e608be2-44c, pending rows only).
+- 2026-12-04 13:10 DRIVER FIXED by the user (~11:55 reload; nvidia-fabricmanager active 12:15). Between them CUDA failed
+  with error 802 (fabric manager not yet up): the four replicate dev scorings failed and the four queued jobs (2B x2, MSV,
+  vLLM 0.32.0) ended at 11:56:57 without output. Relaunched in order per GPU: GPU 1 dev _s2 -> sft_t3_2b_v91_d2; GPU 2
+  dev _s3 -> sft_t3_2b_v91_d3; GPU 0 dev _d2 -> vLLM 0.32.0 compat/parity; GPU 7 dev _d3 -> MSV-only scoring of six v9.1
+  models. ORGANIZER REPLY (afternoon, logged verbatim): metadata lenient, more specific ok, broader not; Track 2 base with
+  default settings; Step-1 base editable until Dec 10; mask-grounded judged as one label per item. Finding: render.py
+  MASK_ALL_CLASSES_PROB = 0.6 trains label sets on most multi-class mask rows, and our MSV has the same mix (MSV mask 0.68
+  vs dev 0.13), so the mismatch was invisible on MSV. Running: mmbu-1204-organizer-rulings (wf_b3235324-e7d: single-concept
+  mask rows in render, tasks, RL reward and an MSV single-concept view; metadata cards at the most specific documented
+  value) and the wave-1 + R15 registrations resumed (wf_7e608be2-44c). Next: data round v9.2 = full re-render with both
+  rulings + round-5 / glaucoma / OCTA entries, then a 0.8B run on it; unseen-source proxy; compliance section 7 wording for
+  the user's approval.
