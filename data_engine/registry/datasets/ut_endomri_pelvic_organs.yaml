@@ -160,7 +160,8 @@ question:
   context: "An axial slice of a T1-weighted or T2-weighted magnetic resonance image of the adult human female pelvis, with or without fat
     suppression"
 metadata:
-  medical_domain: [obstetrics & gynecology, radiology]
+  medical_domain: [gynecology, radiology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (endometriosis MRI of the female pelvis)."
   modality: mri
   submodality: structural mri
   submodality_note: null

@@ -51,7 +51,8 @@ question:
   options_name: "diagnosis"
   context: "A two-dimensional ultrasound image of the human ovary"
 metadata:
-  medical_domain: [obstetrics & gynecology, oncology]
+  medical_domain: [gynecology, oncology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (ovarian tumour ultrasound)."
   modality: ultrasound
   submodality: b-mode
   submodality_note: "Default for the 1,253 'traditional 2d ultrasound images'. The other 216 OTU_2d images are 'Color Doppler Flow Images (CDFI)' (paper Sec. 3.2) but no file flags them: the adapter must detect them (red/blue flow pixels inside the scan sector, distinct from the doctors' yellow/green marks; target count 216) and override submodality to 'color doppler' with the context 'A color Doppler ultrasound image of the human ovary'."

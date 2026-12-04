@@ -48,10 +48,11 @@ question:
   context: "A single-channel confocal fluorescence microscopy image crop centred on one cell nucleus within a thick fixed tissue section of human kidney cortex, showing only a fluorescent nuclear stain"
 metadata:
   medical_domain: [nephrology, biology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'thick fixed tissue section of human kidney cortex' (question.context, written from the source's documentation)."
   modality: fluorescence microscopy
   submodality: null
   submodality_note: "Confocal fluorescence (BBBC051 page: 'Confocal single channel images of DAPI fluorescence cropped from tissue sections'; paper 2.3: 'upright Leica SP8 Confocal Microscope ... multi-immersion 20x NA 0.75 objective ... 1.0-um z-spacing and 0.5 x 0.5 um pixels'). The paper taxonomy lists 'confocal' only under light microscopy and has no confocal entry under fluorescence microscopy, so no submodality is asserted."
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: kidney
   stain: "DAPI (nuclear stain); the cell-type marker antibodies were used only to derive labels and are not in the images"
   per_class_overrides: {}

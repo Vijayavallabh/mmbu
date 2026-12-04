@@ -197,7 +197,8 @@ question:
   options_name: anatomical structure
   context: "An axial slice from a radiotherapy planning computed tomography scan of the human female pelvis"
 metadata:
-  medical_domain: [oncology, radiology, obstetrics & gynecology]
+  medical_domain: [oncology, radiology, gynecology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (radiotherapy planning CT of cervical cancer patients)."
   modality: ct
   submodality: conventional ct
   submodality_note: null
