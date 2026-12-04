@@ -225,12 +225,12 @@ def test_registry_entries(mode):
                                                else ["ungrounded_classification"])
 
 
-def test_ledger_rows_pending_with_the_registry_terms():
+def test_ledger_rows_stamped_with_the_registry_terms():
     with open(LEDGER, newline="") as f:
         rows = {r["dataset_id"]: r for r in csv.DictReader(f)}
     for e in E.values():
         row = rows[e["id"]]
-        assert row["status"] == "pending" and not row["approved_by"] and not row["approved_date"]
+        assert row["status"] == "approved" and row["approved_by"] and row["approved_date"] == "2026-12-03"   # user stamp, batches 2026-12-03i/j/k
         assert row["terms_hash"] == terms_hash(e) and row["tier"] == "A"
         assert row["host"] == "bbbc.broadinstitute.org data.broadinstitute.org"
 
