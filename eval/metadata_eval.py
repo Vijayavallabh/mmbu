@@ -2,9 +2,13 @@
 
   # generate (Env A, one GPU)
   uv run --project envs/train --no-sync python -m eval.metadata_eval run --model <export> \
-      --items /home/prachh/work/mmbu/msv/v1cu/metadata_items.jsonl --out preds_meta.jsonl
+      --items /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl --out preds_meta.jsonl
   # score (any env)
-  uv run python -m eval.metadata_eval score --items .../metadata_items.jsonl --preds preds_meta.jsonl
+  uv run python -m eval.metadata_eval score --items .../metadata_items_f2.jsonl --preds preds_meta.jsonl
+
+Item files go through eval.msv.resolve: an MSV set is read only as its filtered file (<stem>_f2.jsonl) and refused
+without one (docs/compliance.md section 1); score counts the filtered file's items only. An item file without MSV
+provenance is refused unless --non-selection compat|smoke is given (score then records it).
 
 The prompt is the item's question plus a JSON answer instruction (the official Pass-2 schema is unknown; the SFT data
 used several JSON containers). Scoring per field reuses the deterministic RL reward's matching (train.rewards):
@@ -19,6 +23,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+from eval.msv import add_non_selection_arg, read_items
 
 INSTRUCTION = ('\n\nRespond with a single JSON object whose keys are exactly the requested fields (snake_case) and whose '
                'values are concise strings. Output only the JSON object.')
@@ -88,8 +93,8 @@ def score_one(raw: str, gt: dict) -> dict:
             "per_field": per}
 
 
-def score(items_path: Path, preds_path: Path) -> dict:
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(items_path)}
+def score(items_path: Path, preds_path: Path, non_selection: str | None = None) -> dict:
+    items = {r["id"]: r for r in read_items(items_path, non_selection=non_selection)}
     preds = {json.loads(l)["id"]: json.loads(l) for l in open(preds_path)}
     n = parsed = lenient = allc = 0
     credit = 0.0
@@ -105,21 +110,24 @@ def score(items_path: Path, preds_path: Path) -> dict:
         for f, v in res["per_field"].items():
             per_field[f] += v
             per_field_n[f] += 1
-    return {"n": n, "parse_rate": parsed / max(1, n), "lenient_parse_rate": lenient / max(1, n),
-            "mean_field_credit": credit / max(1, n),
-            "all_fields_correct": allc / max(1, n),
-            "per_field": {f: round(per_field[f] / per_field_n[f], 4) for f in sorted(per_field)}}
+    rep = {"n": n, "parse_rate": parsed / max(1, n), "lenient_parse_rate": lenient / max(1, n),
+           "mean_field_credit": credit / max(1, n),
+           "all_fields_correct": allc / max(1, n),
+           "per_field": {f: round(per_field[f] / per_field_n[f], 4) for f in sorted(per_field)}}
+    if non_selection:
+        rep["non_selection"] = non_selection                 # a compat or smoke score: never used for selection
+    return rep
 
 
 def run(model: str, items_path: Path, out: Path, max_tokens: int = 512, gpu_mem: float = 0.85,
-        instruction: str = "fields") -> int:
+        instruction: str = "fields", non_selection: str | None = None) -> int:
+    rows = read_items(items_path, non_selection=non_selection)  # filtered MSV files only, before vLLM loads
     from PIL import Image
     from vllm import LLM, SamplingParams
 
     from data_engine.guard import assert_not_quarantined
     from eval.gpu_mem import fit_gpu_mem
     from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
-    rows = [json.loads(l) for l in open(items_path)]
     gpu_mem = fit_gpu_mem(gpu_mem)
     try:
         llm = LLM(model=model, dtype="bfloat16", max_model_len=8192, gpu_memory_utilization=gpu_mem,
@@ -157,14 +165,16 @@ def main(argv=None) -> int:
     r.add_argument("--items", required=True, type=Path)
     r.add_argument("--out", required=True, type=Path)
     r.add_argument("--instruction", choices=["fields", "rationale", "official"], default="fields")
+    add_non_selection_arg(r)
     s = sub.add_parser("score")
     s.add_argument("--items", required=True, type=Path)
     s.add_argument("--preds", required=True, type=Path)
+    add_non_selection_arg(s)
     a = ap.parse_args(argv)
     if a.cmd == "run":
-        print(run(a.model, a.items, a.out, instruction=a.instruction), "predictions")
+        print(run(a.model, a.items, a.out, instruction=a.instruction, non_selection=a.non_selection), "predictions")
     else:
-        print(json.dumps(score(a.items, a.preds), indent=1))
+        print(json.dumps(score(a.items, a.preds, a.non_selection), indent=1))
     return 0
 
 

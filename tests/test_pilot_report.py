@@ -15,11 +15,12 @@ def test_report_scores_items_and_pairs_runs(tmp_path, capsys):
     for name, rows in (("a", a), ("b", b)):
         (tmp_path / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (tmp_path / "vb.jsonl").write_text(json.dumps({"id": "c2", "verdict": 1}) + "\n")      # judge accepts 'mild NPDR'
-    main(["--items", str(tmp_path / "items.jsonl"), "--run", f"a={tmp_path / 'a.jsonl'}",
-          "--run", f"b={tmp_path / 'b.jsonl'},{tmp_path / 'vb.jsonl'}", "--boot", "200"])
+    main(["--items", str(tmp_path / "items.jsonl"), "--run", f"a={tmp_path / 'a.jsonl'}",     # not an MSV file:
+          "--run", f"b={tmp_path / 'b.jsonl'},{tmp_path / 'vb.jsonl'}", "--boot", "200",    # a smoke use (eval.msv)
+          "--non-selection", "smoke"])
     rep = json.loads(capsys.readouterr().out)
     assert rep["runs"]["a"]["accuracy"] == 1 / 3 and rep["runs"]["b"]["accuracy"] == 1.0
-    assert rep["paired_vs_a"]["b"]["diff"] == 2 / 3
+    assert rep["paired_vs_a"]["b"]["diff"] == 2 / 3 and rep["non_selection"] == "smoke"
 
 
 def test_paired_diff_interval_brackets_mean():

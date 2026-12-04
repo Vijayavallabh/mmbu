@@ -4,8 +4,9 @@
 
 Writes <out>.csv (one row per dataset in the shard set) and <out>.md (method, deduplication procedure and its limitations,
 and the table). Every value comes from the registry YAML (name, version, source, licence, splits), the licence ledger
-(approval) and the shard manifest (records, deduplication counts, samples per task, reference sets). Nothing is
-hand-edited: regenerate after every shard build that feeds a submitted checkpoint.
+(approval) and the shard manifest (records, deduplication counts, samples per task, reference sets); the crop-tolerant
+check's counts come from its record (data_engine/fetch_lists/lizard_crop_drop.json) and the lizard manifest. Nothing
+is hand-edited: regenerate after every shard build that feeds a submitted checkpoint.
 
 The split column (split_used_for_training, and 'split used' in the table) is the model card's split phrase for the shard
 build (package.model_card.build_split_phrase: the registry's split.official and split.disclosure, the holdout and the
@@ -114,16 +115,22 @@ Do not edit by hand.
     of the segmentation and disease-grading parts (the two parts share photographs under different numbering), the
     Chile ear imagery database's official testing images (an audit found near-duplicate copies of them among its
     training images), the official validation and test images of both RAM releases, RAM-W600 and RAM-H1200 (the
-    releases share radiographs with independently drawn splits), and the FETAL_PLANES_DB official test images (other
-    fetal ultrasound sets re-annotate FETAL_PLANES_DB images of both partitions under new file names).
+    releases share radiographs with independently drawn splits), the FETAL_PLANES_DB official test images (other
+    fetal ultrasound sets re-annotate FETAL_PLANES_DB images of both partitions under new file names), the CORN-Pro
+    (CORN-4) official test images of both subsets (`corn_pro_test`; the release's training folders hold byte copies
+    and re-encoded copies of test images), and the SARS-CoV-2 CT-scan dataset's official test images
+    (`sars_cov2_ct_test`; the authors split slices, not patients, so the training list holds other slices of the test
+    patients). A training image that matches one of them is dropped with its group, as for every reference set.
 - **Hashes:** perceptual hashing with a 1023-bit long DCT hash plus near-exact pHash/dHash. The reference images also get
   de-padded and overlay-suppressed variants, and each of them in all 8 rotation/flip (dihedral) variants. Every training
   image is matched as stored and, when it has a padded border, also through its de-padded crop.
 - **Matching rule:** every training image is checked before first use. On any hit the whole group is dropped
   (patient, case, slide or video), not just the image. MSV validation items and RL prompts go through the same check.
   {cutoffs}
+{crop_check}
 - **What this cannot catch:**
-  - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image);
+  - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image)
+    wherever no crop-tolerant check runs;
   - other images of the same patient where the dataset exposes no patient key;
   - any example of the organizers' hidden test set, which we cannot see. Source overlap is permitted. Example-level
     overlap is removed only where it is detectable against the public reference sets.
@@ -172,6 +179,42 @@ def _candidate_variant_cutoffs(rule) -> str:
         for v, ids in groups.items())
 
 
+CROP_DROP = REPO / "data_engine" / "fetch_lists" / "lizard_crop_drop.json"    # lizard_crop_check apply, 2026-12-01
+
+
+def _crop_check(shards: Path, crop_drop: Path = CROP_DROP) -> str:
+    """The crop-tolerant check of docs/compliance.md section 4 (Lizard; user approval 2026-12-01) as one bullet: what
+    was checked, from the check's own record (lizard_crop_drop.json: regions checked, benchmark images per set, the
+    matched regions), and what this build excluded, from its lizard manifest (training_exclude counts)."""
+    import textwrap
+    rec = json.loads(crop_drop.read_text()) if crop_drop.is_file() else {}
+    per_set = rec.get("per_set") or {}
+    images = ", ".join(f"`{s}` {v['images']:,} images" for s, v in sorted(per_set.items()))
+    ids = rec.get("ids") or []
+    man = shards / "lizard" / "manifest.json"
+    stats = (json.loads(man.read_text()).get("adapter_stats") or {}) if man.is_file() else None
+    key = f"training_exclude:{crop_drop.name}:groups"
+    if stats is None:
+        applied = "Lizard is not in this build."
+    elif key in stats:
+        applied = (f"In this build the list removed {stats[key]} regions, and Lizard's exclusion lists removed "
+                   f"{stats.get('training_exclude:records', 0):,} training records in all.")
+    else:
+        applied = "The list was added after this build and is not applied in it."
+    text = ("- **Crop-tolerant check (Lizard).** Whole-image hashes cannot find a crop inside the image it was cut "
+            f"from, so Lizard's kept source regions ({rec.get('regions_checked', 'the')} DigestPath regions, cut at "
+            "20x from DigestPath training images, a source of the GMAI benchmark reference sets) were also matched "
+            f"against every image of those sets ({images or '`gmai_val`, `gmai_test`'}) by local perceptual hashes "
+            "(DCT sign hashes of keypoint windows with their positions and sizes; `data_engine/decontam/crop_match.py`, "
+            "calibrated on training images only). The reference-hash builder read the benchmark images, reduced them "
+            "to these hashes, matched them in the same run and deleted the raw files; no benchmark hash or identifier "
+            "was kept and no reference set was added. "
+            + (f"{len(ids)} regions matched ({', '.join(ids)}) and are excluded through Lizard's `training_exclude` "
+               f"list (`data_engine/fetch_lists/{crop_drop.name}`). " if rec else "")
+            + applied)
+    return textwrap.fill(text, width=120, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False)
+
+
 def write(rows: list[dict], out: Path, shards: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out.with_suffix(".csv"), "w", newline="") as f:
@@ -186,7 +229,8 @@ def write(rows: list[dict], out: Path, shards: Path) -> None:
                f"{sum(int(r['dedup_groups_dropped'] or 0) for r in rows):,} groups dropped by deduplication; "
                f"{sum(int(r['official_val_records_excluded'] or 0) for r in rows if str(r['official_val_records_excluded']).isdigit()):,} "
                "official-validation records excluded from training.")
-    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs())]
+    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs(),
+                           crop_check=_crop_check(shards))]
     for r in rows:
         split = r["split_used_for_training"].replace("|", "\\|")
         lines.append(f"| {r['dataset_id']} | {r['version'][:60]} | {r['licence'][:40]} ({r['licence_tier']}) | "

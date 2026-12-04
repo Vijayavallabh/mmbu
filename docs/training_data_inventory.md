@@ -35,16 +35,30 @@ Do not edit by hand.
     of the segmentation and disease-grading parts (the two parts share photographs under different numbering), the
     Chile ear imagery database's official testing images (an audit found near-duplicate copies of them among its
     training images), the official validation and test images of both RAM releases, RAM-W600 and RAM-H1200 (the
-    releases share radiographs with independently drawn splits), and the FETAL_PLANES_DB official test images (other
-    fetal ultrasound sets re-annotate FETAL_PLANES_DB images of both partitions under new file names).
+    releases share radiographs with independently drawn splits), the FETAL_PLANES_DB official test images (other
+    fetal ultrasound sets re-annotate FETAL_PLANES_DB images of both partitions under new file names), the CORN-Pro
+    (CORN-4) official test images of both subsets (`corn_pro_test`; the release's training folders hold byte copies
+    and re-encoded copies of test images), and the SARS-CoV-2 CT-scan dataset's official test images
+    (`sars_cov2_ct_test`; the authors split slices, not patients, so the training list holds other slices of the test
+    patients). A training image that matches one of them is dropped with its group, as for every reference set.
 - **Hashes:** perceptual hashing with a 1023-bit long DCT hash plus near-exact pHash/dHash. The reference images also get
   de-padded and overlay-suppressed variants, and each of them in all 8 rotation/flip (dihedral) variants. Every training
   image is matched as stored and, when it has a padded border, also through its de-padded crop.
 - **Matching rule:** every training image is checked before first use. On any hit the whole group is dropped
   (patient, case, slide or video), not just the image. MSV validation items and RL prompts go through the same check.
   Long-hash cutoffs (normalized Hamming distance; calibrated on training images only): 0.275 for the reference sets, except `msd01_test` 0.12 without the near-exact rule; the de-padded crops of training images 0.12 without the near-exact rule. For `mhsma_acrosome`, `mhsma_head`, `mhsma_tail`, `mhsma_vacuole`, each training image is also matched through its re-crops 1-3 px away, its centre 64 px crop and that crop re-cut the same way (registry `dedup.candidate_variants`) at 0.2 without the near-exact rule.
+- **Crop-tolerant check (Lizard).** Whole-image hashes cannot find a crop inside the image it was cut from, so Lizard's
+  kept source regions (69 DigestPath regions, cut at 20x from DigestPath training images, a source of the GMAI benchmark
+  reference sets) were also matched against every image of those sets (`gmai_test` 21,281 images, `gmai_val` 4,550
+  images) by local perceptual hashes (DCT sign hashes of keypoint windows with their positions and sizes;
+  `data_engine/decontam/crop_match.py`, calibrated on training images only). The reference-hash builder read the
+  benchmark images, reduced them to these hashes, matched them in the same run and deleted the raw files; no benchmark
+  hash or identifier was kept and no reference set was added. 2 regions matched (dpath_18, dpath_42) and are excluded
+  through Lizard's `training_exclude` list (`data_engine/fetch_lists/lizard_crop_drop.json`). In this build the list
+  removed 2 regions, and Lizard's exclusion lists removed 512 training records in all.
 - **What this cannot catch:**
-  - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image);
+  - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image)
+    wherever no crop-tolerant check runs;
   - other images of the same patient where the dataset exposes no patient key;
   - any example of the organizers' hidden test set, which we cannot see. Source overlap is permitted. Example-level
     overlap is removed only where it is detectable against the public reference sets.

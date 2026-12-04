@@ -18,8 +18,9 @@ def test_score_aggregates(tmp_path):
     preds = [{"id": "a", "raw": '{"modality": "mri"}'}, {"id": "b", "raw": '{"modality": "mri"}'}]
     (tmp_path / "i.jsonl").write_text("".join(json.dumps(x) + "\n" for x in items))
     (tmp_path / "p.jsonl").write_text("".join(json.dumps(x) + "\n" for x in preds))
-    res = score(tmp_path / "i.jsonl", tmp_path / "p.jsonl")
+    res = score(tmp_path / "i.jsonl", tmp_path / "p.jsonl", non_selection="smoke")   # not an MSV file (eval.msv)
     assert res["n"] == 2 and res["parse_rate"] == 1.0 and res["mean_field_credit"] == 0.5 and res["all_fields_correct"] == 0.5
+    assert res["non_selection"] == "smoke"
 
 
 def test_official_pass2_schema_is_scored():

@@ -6,7 +6,9 @@ enable_thinking argument, skip_special_tokens decoding. Padding side defaults to
 config ("shipped"); --padding-side right reproduces the organizers' right-padding as a diagnostic.
 
 Run in Env A:  uv run --project envs/train --no-sync python -m eval.harness_replica.run_hf --model ... --items items.jsonl --out preds.jsonl
-items.jsonl rows: {"id", "image", "question", "task"} (our own proxy items; never the dev set here).
+items.jsonl rows: {"id", "image", "question", "task"} (our own proxy items; never the dev set here). MSV item files are
+read only as their filtered file (eval.msv.resolve; a set without one is refused), and an item file without MSV
+provenance only with --non-selection compat|smoke.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from PIL import Image
 from data_engine.guard import assert_not_quarantined
 from eval.harness_replica.images import pad_to_512
 from eval.harness_replica.prompts import build_messages
+from eval.msv import add_non_selection_arg, read_items
 
 
 def load(model_path: str, padding_side: str | None, dtype: str = "bfloat16"):
@@ -78,8 +81,9 @@ def main():
     ap.add_argument("--batch-size", type=int, default=10)
     ap.add_argument("--padding-side", choices=["left", "right"], default=None)
     ap.add_argument("--dtype", choices=["bfloat16", "float16"], default="bfloat16")
+    add_non_selection_arg(ap)
     a = ap.parse_args()
-    rows = [json.loads(l) for l in open(a.items)]
+    rows = read_items(a.items, non_selection=a.non_selection)    # filtered MSV files only, before the model loads
     model, processor = load(a.model, a.padding_side, a.dtype)
     preds = run(model, processor, rows, a.container, not a.no_system, a.max_new_tokens, a.batch_size)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

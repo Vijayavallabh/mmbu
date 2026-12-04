@@ -16,6 +16,12 @@ losslessly (PNG of the decoded pixels), so the only change is the pixel arrangem
   #    into a NEW pair <out>/judge/<name>_requests.jsonl + <name>_verdicts.jsonl (copy pending.jsonl first: every
   #    score call rewrites pending.jsonl); all such pairs are read back as cached verdicts on the next score call.
   uv run python -m eval.rotation_probe score
+
+Filtered items only (docs/compliance.md section 1; eval.msv): prepare reads the FILTERED file of the item set (a raw
+name maps to its <stem>_f2.jsonl copy; a set without one is refused), reads the metadata cards from the filtered
+metadata file, and records the source in <out>/msv_source.json; score refuses an output directory without that record
+or whose source changed since (probes prepared before 2026-12-03 need a new prepare), and leaves out predictions of
+items that the prepared files do not hold.
 """
 from __future__ import annotations
 
@@ -28,6 +34,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from data_engine.guard import assert_not_quarantined
+from eval.msv import UnfilteredMSVError, is_filtered, require_derived, resolve, write_provenance
 
 MSV = Path("/home/prachh/work/mmbu/msv/v1cu")
 EVAL = Path("/home/prachh/work/mmbu/eval")
@@ -42,8 +49,8 @@ FAMILY = {"rot90": "rot90/270", "rot270": "rot90/270", "rot180": "rot180", "flip
 
 
 def default_items() -> Path:
-    f2 = MSV / "items_f2.jsonl"
-    return f2 if f2.exists() else MSV / "items_f.jsonl"
+    """v1cu items_f2 (filtered); no unfiltered fallback (eval.msv refuses a set without its filtered file)."""
+    return resolve(MSV / "items_f2.jsonl")
 
 
 def choose_transform(item_id: str) -> str:
@@ -79,8 +86,9 @@ def mentions_laterality(item: dict) -> bool:
 
 
 def dataset_modality() -> dict[str, str]:
+    """dataset id -> the most common modality of its metadata items (the filtered metadata file)."""
     mods: dict[str, Counter] = defaultdict(Counter)
-    with open(MSV / "metadata_items.jsonl") as f:
+    with open(resolve(MSV / "metadata_items.jsonl")) as f:
         for line in f:
             r = json.loads(line)
             mods[r["dataset_id"]][r["metadata_gt"].get("modality", "")] += 1
@@ -91,9 +99,16 @@ def task_type(task: str) -> str:
     return task.split("|")[0].strip()
 
 
+PREPARED = ("items_orig.jsonl", "items_rot.jsonl", "items_both.jsonl")
+
+
 def prepare(items_path: Path, out: Path) -> dict:
     from PIL import Image
     assert_not_quarantined(str(items_path))
+    items_path = resolve(Path(items_path))           # a raw MSV file -> its filtered copy; refused without one
+    assert_not_quarantined(str(items_path))
+    if not is_filtered(items_path):
+        raise UnfilteredMSVError(f"{items_path}: the probe is prepared only from a filtered MSV file (<stem>_f2.jsonl)")
     mod = dataset_modality()
     rows = [json.loads(line) for line in open(items_path)]
     sel = [r for r in rows if mod.get(r["dataset_id"]) in MODALITIES]
@@ -115,9 +130,10 @@ def prepare(items_path: Path, out: Path) -> dict:
         if "gt_boxes" in r:
             tr["gt_boxes"] = [transform_box(b, t, w, h) for b in r["gt_boxes"]]
         rot.append(tr)
-    for name, data in (("items_orig.jsonl", orig), ("items_rot.jsonl", rot), ("items_both.jsonl", orig + rot)):
+    for name, data in zip(PREPARED, (orig, rot, orig + rot)):
         with open(out / name, "w") as f:
             f.writelines(json.dumps(r) + "\n" for r in data)
+    write_provenance(out, {name: items_path for name in PREPARED}, "eval.rotation_probe.prepare")
     summary = {"items_file": str(items_path), "ct_mri_items": len(sel), "laterality_dropped": len(sel) - len(kept),
                "kept": len(kept), "by_transform": dict(Counter(r["probe"]["transform"] for r in rot)),
                "by_modality": dict(Counter(r["probe"]["modality"] for r in rot)),
@@ -207,8 +223,9 @@ def summarize(pairs: list[dict], n_boot: int) -> dict:
 
 
 def score(out: Path, extra: list[str], n_boot: int, reference: Path | None) -> dict:
+    source = require_derived(out / "items_both.jsonl")  # prepared from an unchanged filtered file; refused otherwise
     items = {r["id"]: r for r in map(json.loads, open(out / "items_both.jsonl"))}
-    preds = [json.loads(line) for line in open(out / "preds.jsonl")]
+    preds = [p for p in map(json.loads, open(out / "preds.jsonl")) if p["id"] in items]
     cache = build_cache(extra, out)
     pending: dict[str, str] = {}
     correct = score_rows(items, preds, cache, pending)
@@ -227,7 +244,8 @@ def score(out: Path, extra: list[str], n_boot: int, reference: Path | None) -> d
         pairs.append({"id": stem, "orig": d["orig"], "rot": d["rot"], "group": f"{it['dataset_id']}/{it['group']}",
                       "dataset": it["dataset_id"], "modality": it["probe"]["modality"], "task": task_type(it["task"]),
                       "transform": it["probe"]["transform"], "family": it["probe"]["family"]})
-    rep = {"n_preds": len(preds), "pending_judge_prompts": len(pending), "cached_verdicts": len(cache.by_prompt),
+    rep = {"items_source": str(source), "n_preds": len(preds), "pending_judge_prompts": len(pending),
+           "cached_verdicts": len(cache.by_prompt),
            "n_pairs": len(pairs), "overall": summarize(pairs, n_boot)}
     for key in ("modality", "task", "family", "transform", "dataset"):
         rep[f"by_{key}"] = {v: summarize([p for p in pairs if p[key] == v], n_boot // 5)

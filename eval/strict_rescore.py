@@ -11,6 +11,9 @@ LAST JSON object, no fallback, Pass-1 key prompts.PASS1_ANSWER_KEY, Pass 2 only 
 with the same correctness rules on the strictly extracted answer (official_score). Judge verdicts are reused whenever
 the judge prompt (item + extracted answer) is identical to one already judged; the rest are written to --pending for
 eval.judge.run_local_judge, whose output is passed back with --extra-verdicts.
+Items: every label is scored on the FILTERED file of its item set (eval.msv.resolve: <stem>_f2.jsonl, reference-hit
+items and their groups removed; docs/compliance.md section 1), and a set without its filtered file stops the report
+(UnfilteredMSVError). Predictions of items outside the filtered file are not scored; each label records its items file.
 """
 from __future__ import annotations
 
@@ -23,12 +26,15 @@ from eval.harness_replica.official_parse import parse_pass1, parse_pass2
 from eval.harness_replica.official_score import (VerdictCache, judge_prompt, meta_field_credit, needs_judge,
                                                  pass1_correct)
 from eval.harness_replica.prompts import PASS1_ANSWER_KEY
+from eval.msv import resolve
 
 EVAL = Path("/home/prachh/work/mmbu/eval")
 MSV = Path("/home/prachh/work/mmbu/msv")
 MODELS = ["kd96_t3_08b_v6", "kd96_t3_2b_v6", "kd96_t3_4b_6912_v6", "sft_t2_9b_v6"]
 V1 = MSV / "v1cu"
-# (label, run dir, items file, pass); subsets of a run re-use its predictions with the subset's items file
+# (label, run dir, items file); subsets of a run re-use its predictions with the subset's items file. Every items file
+# is read as its filtered file (eval.msv.resolve: items_f.jsonl -> items_f_f2.jsonl, ...; the *_f2 labels of
+# 2026-11-26 are gone: every label is filtered now).
 PASS1_RUNS = [("v1cu", "v1cu", V1 / "items.jsonl"), ("v1cu_f", "v1cu", V1 / "items_f.jsonl"),
               ("hard_f", "v1cu", V1 / "items_hard_f.jsonl"), ("new_v5", "new_v5", MSV / "new_v5.jsonl"),
               ("ood_v1", "ood_v1", MSV / "ood_v1" / "items.jsonl")] + \
@@ -36,10 +42,7 @@ PASS1_RUNS = [("v1cu", "v1cu", V1 / "items.jsonl"), ("v1cu_f", "v1cu", V1 / "ite
               for t in ("nopad", "nopad_pre", "nopad_pre_size", "nopad_size", "pad_pre", "pad_size")] + \
              [("official_v1cu_f", "official_v1cu_f", V1 / "items_f.jsonl"),
               ("official_hard_f", "official_v1cu_f", V1 / "items_hard_f.jsonl"),
-              ("official_ood_v1", "official_ood_v1", MSV / "ood_v1" / "items.jsonl")] + \
-             [(lab, run, path) for lab, run, path in            # *_f2: reference-hit items removed (2026-11-26)
-              [("official_v1cu_f2", "official_v1cu_f", V1 / "items_f2.jsonl"),
-               ("official_hard_f2", "official_v1cu_f", V1 / "items_hard_f2.jsonl")] if path.exists()]
+              ("official_ood_v1", "official_ood_v1", MSV / "ood_v1" / "items.jsonl")]
 PASS2_RUNS = [("v1cu_meta_official", "v1cu_meta_official", V1 / "metadata_items.jsonl"),
               ("v1cu_meta_fields", "v1cu_meta_fields", V1 / "metadata_items.jsonl"),
               ("ood_v1_meta (fields prompt)", "ood_v1_meta", MSV / "ood_v1" / "metadata_items.jsonl"),
@@ -131,23 +134,35 @@ def main(argv=None) -> int:
     ap.add_argument("--pending", type=Path, default=EVAL / "strict_rescore" / "pending_requests.jsonl")
     ap.add_argument("--extra-verdicts", nargs="*", default=[])
     a = ap.parse_args(argv)
+    # the filtered file of every label's set, before anything is scored (a set without one refuses the whole report)
+    filtered = {p: resolve(p) for p in dict.fromkeys(p for _, _, p in PASS1_RUNS + PASS2_RUNS)}
+    loaded: dict[Path, dict] = {}
+
+    def items_of(p: Path) -> dict:
+        f = filtered[p]
+        if f not in loaded:
+            loaded[f] = {r["id"]: r for r in _rows(f)}
+        return loaded[f]
+
     cache = build_cache(a.models, a.extra_verdicts)
     pending: dict[str, str] = {}
-    report = {"pass1_answer_key": PASS1_ANSWER_KEY, "cached_verdicts": len(cache.by_prompt), "models": {}}
+    report = {"pass1_answer_key": PASS1_ANSWER_KEY, "cached_verdicts": len(cache.by_prompt),
+              "items_files": {lab: str(filtered[p]) for lab, _, p in PASS1_RUNS + PASS2_RUNS}, "models": {}}
     for m in a.models:
         rep = report["models"][m] = {}
         for label, run, items_path in PASS1_RUNS:
             pp = EVAL / m / run / "preds.jsonl"
             if not pp.exists():
                 continue
-            items = {r["id"]: r for r in _rows(items_path)}
             vp = EVAL / m / run / "verdicts.jsonl"
             verdicts = {d["id"]: d.get("verdict") for d in _rows(vp)} if vp.exists() else {}
-            rep[label] = {"pass": 1, **pass1_report(items, _rows(pp), verdicts, cache, pending)}
+            rep[label] = {"pass": 1, "items": str(filtered[items_path]),
+                          **pass1_report(items_of(items_path), _rows(pp), verdicts, cache, pending)}
         for label, run, items_path in PASS2_RUNS:
             pp = EVAL / m / run / "preds.jsonl"
             if pp.exists():
-                rep[label] = {"pass": 2, **pass2_report({r["id"]: r for r in _rows(items_path)}, _rows(pp))}
+                rep[label] = {"pass": 2, "items": str(filtered[items_path]),
+                              **pass2_report(items_of(items_path), _rows(pp))}
     report["pending_judge_prompts"] = len(pending)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(report, indent=1))

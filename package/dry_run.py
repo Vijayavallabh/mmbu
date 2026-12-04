@@ -353,9 +353,12 @@ def main(argv=None) -> int:
     ap.add_argument("--pad", action="store_true", help="pad images to 512 (pre-Guide replica; a deviation)")
     ap.add_argument("--no-pad", action="store_true", help="original image (the default; accepted for old scripts)")
     ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "cutedsl"], default=None)
+    from eval.msv import add_non_selection_arg, resolve  # MSV items: filtered files only (refused otherwise)
+    add_non_selection_arg(ap)
     a = ap.parse_args(argv)
     if a.pad and a.no_pad:
         ap.error("--pad and --no-pad contradict each other")
+    a.p1, a.p2 = resolve(a.p1, non_selection=a.non_selection), resolve(a.p2, non_selection=a.non_selection)
     r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, a.pad, a.gdn_prefill_backend)
     print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential",
                                         "truncated", "deviations", "images")}, indent=2))

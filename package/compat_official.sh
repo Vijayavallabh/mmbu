@@ -14,8 +14,10 @@
 #
 # Environment knobs:
 #   GPU=0  GPU_MEM=0.2   physical GPU and gpu_memory_utilization (shared node: keep small; organizers use their own)
-#   N=50                 items per pass, a deterministic dataset-stratified subset of the MSV files below
-#   P1=/home/prachh/work/mmbu/msv/v1cu/items_f.jsonl  P2=/home/prachh/work/mmbu/msv/v1cu/metadata_items.jsonl
+#   N=50                 items per pass, a deterministic dataset-stratified subset of the MSV files below (filtered
+#                        files only: eval.msv maps a raw name to its <stem>_f2.jsonl copy and refuses a set without one;
+#                        $OUT/items/msv_source.json records the source, so the picks are a derived MSV set)
+#   P1=/home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl  P2=/home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl
 #   YAML_FROM=<dir>      take mmbu_eval.yaml from here (for a stock control that has none); default <export_dir>
 #   REF=compat-vllm030   env whose outputs the agreement columns compare against
 #   OUT=/home/prachh/work/mmbu/compat/official_<name>_<date>
@@ -35,7 +37,7 @@ REPO=$(pwd)
 MODEL=$(readlink -f "$1"); shift
 ENVS=${*:-$(ls -d envs/compat-vllm* 2>/dev/null | xargs -n1 basename) train}
 GPU=${GPU:-0}; GPU_MEM=${GPU_MEM:-0.2}; N=${N:-50}; REF=${REF:-compat-vllm030}
-P1=${P1:-/home/prachh/work/mmbu/msv/v1cu/items_f.jsonl}; P2=${P2:-/home/prachh/work/mmbu/msv/v1cu/metadata_items.jsonl}
+P1=${P1:-/home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl}; P2=${P2:-/home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl}
 YAML_FROM=$(readlink -f "${YAML_FROM:-$MODEL}")
 OUT=${OUT:-/home/prachh/work/mmbu/compat/official_$(basename "$MODEL")_$(date +%Y-%m-%d)}
 FI_WS_ROOT=${FI_WS_ROOT:-/home/prachh/work/mmbu/compat/fi_ws}
@@ -313,11 +315,19 @@ if __name__ == "__main__":
 PYEOF
 
 cat > "$OUT/_tools/pick.py" <<'PYEOF'
-"""Deterministic dataset-stratified subset: pick.py <in.jsonl> <n> <out.jsonl>"""
+"""Deterministic dataset-stratified subset: pick.py <in.jsonl> <n> <out.jsonl> (an MSV set is read only as its
+filtered file: eval.msv.resolve refuses a set without one). The subset's directory records its filtered source in
+msv_source.json (eval.msv.write_provenance), so a dry run or scorer can read the picks as a derived set."""
 import collections, hashlib, json, sys
+from pathlib import Path
 from data_engine.guard import assert_not_quarantined
+from eval.msv import decide, require_derived, resolve, write_provenance
 src, n, dst = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 assert_not_quarantined(src)
+kind = decide(src).kind
+src = str(resolve(src))
+assert_not_quarantined(src)
+origin = require_derived(src) if kind == "derived" else src
 rows = [json.loads(l) for l in open(src)]
 for r in rows:
     assert_not_quarantined(r["image"])
@@ -332,6 +342,7 @@ while len(out) < min(n, len(rows)):
             out.append(v[i])
     i += 1
 open(dst, "w").write("".join(json.dumps(r) + "\n" for r in out))
+write_provenance(Path(dst).parent, {Path(dst).name: origin}, "package/compat_official.sh pick.py")
 PYEOF
 
 export PYTHONPATH=$REPO OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 NUMPY_MADVISE_HUGEPAGE=0 TMPDIR=${TMPDIR:-/home/prachh/work/tmp}

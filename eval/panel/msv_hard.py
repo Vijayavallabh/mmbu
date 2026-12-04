@@ -2,11 +2,13 @@
 panel aggregation of eval.panel.run_panel (items solved by at most --max-solvers models are hard).
 
   source envs/train/env.sh && uv run --project envs/train --no-sync python -m eval.panel.msv_hard \
-      --items /home/prachh/work/mmbu/msv/v0/items.jsonl --out-dir /home/prachh/work/mmbu/msv/v0/panel \
+      --items /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl --out-dir /home/prachh/work/mmbu/msv/v1cu/panel_f2 \
       --gpus 0,1,2,3,4 --judge-gpu 5
 
 Predictions and verdicts are cached in --out-dir (preds_<model>.jsonl, judge_requests.jsonl, verdicts.jsonl); rerun to
-resume. Only our proxy items are judged, never MMBU dev items (docs/compliance.md section 2).
+resume. Only our proxy items are judged, never MMBU dev items (docs/compliance.md section 2). --items is read only as
+its filtered file (eval.msv.resolve; a set without one is refused, section 1); cached predictions of items outside it
+are ignored.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from eval.msv import resolve
 from eval.panel.run_panel import DEFAULT_PANEL, REPO, _slug
 
 
@@ -34,6 +37,7 @@ def main(argv=None) -> int:
     ap.add_argument("--models", nargs="*", default=DEFAULT_PANEL)
     ap.add_argument("--max-solvers", type=int, default=1)
     a = ap.parse_args(argv)
+    a.items = resolve(a.items)                                # the filtered file; refused without one
     a.out_dir.mkdir(parents=True, exist_ok=True)
     gpus = a.gpus.split(",")
     todo = [m for m in a.models if not (a.out_dir / f"preds_{_slug(m)}.jsonl").exists()]
@@ -54,7 +58,7 @@ def main(argv=None) -> int:
                 p = a.out_dir / f"preds_{_slug(m)}.jsonl"
                 if not p.exists():
                     continue
-                _, reqs = score(items, [json.loads(l) for l in open(p)])
+                _, reqs = score(items, [q for q in map(json.loads, open(p)) if q["id"] in items])
                 for r in reqs:
                     f.write(json.dumps({"id": f"{_slug(m)}::{r['id']}", "prompt": r["prompt"]}) + "\n")
         rc = subprocess.run([sys.executable, "-m", "eval.judge.run_local_judge", "--requests", str(reqs_path),

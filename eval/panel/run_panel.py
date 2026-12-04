@@ -6,6 +6,8 @@ context; items solved by at most one panel model form MSV-Hard (detection items 
 
 Correctness per (model, item): exact/synonym match from eval.harness_replica.score, otherwise the local v3 judge
 (only our proxy items are judged; never dev). Outputs: preds_<model>.jsonl, verdicts, hard_ids.json, panel_report.json.
+--items is read only as its filtered file (eval.msv.resolve; a set without one is refused, docs/compliance.md section
+1); predictions of items outside it are ignored.
 """
 from __future__ import annotations
 
@@ -16,6 +18,8 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from eval.msv import read_items, resolve
 
 DEFAULT_PANEL = ["Qwen/Qwen2.5-VL-7B-Instruct", "Qwen/Qwen3-VL-8B-Instruct", "OpenGVLab/InternVL3_5-8B-HF",
                  "Qwen/Qwen3-VL-4B-Instruct", "llava-hf/llava-1.5-7b-hf", "OctoMed/OctoMed-7B"]
@@ -38,11 +42,13 @@ def correct_map(items: Path, preds: Path, judge_verdicts: dict[str, int]) -> dic
     from eval.harness_replica.parsers import extract_tags, parse_boxes, strip_think
     from eval.harness_replica.prompts import TaskKind, route_task
     from eval.harness_replica.scoring import detection_correct
-    gold = {json.loads(l)["id"]: json.loads(l) for l in open(items)}
+    gold = {r["id"]: r for r in read_items(items)}
     out = {}
     for line in open(preds):
         p = json.loads(line)
-        g = gold[p["id"]]
+        g = gold.get(p["id"])
+        if g is None:                                             # an item the filtered file does not hold
+            continue
         ans = extract_tags(strip_think(p["raw"])).answer or ""
         if route_task(g["task"]) == TaskKind.DETECTION:
             out[p["id"]] = detection_correct(parse_boxes(ans), [tuple(b) for b in g.get("gt_boxes", [])])
@@ -63,6 +69,7 @@ def main():
     ap.add_argument("--judge-verdicts", type=Path, default=None, help="jsonl with {'id': '<model_slug>::<item>', 'verdict'}")
     ap.add_argument("--max-solvers", type=int, default=1)
     a = ap.parse_args()
+    a.items = resolve(a.items)                                    # the filtered file; refused without one
     a.out_dir.mkdir(parents=True, exist_ok=True)
     status = {}
     for m in a.models:
@@ -81,7 +88,7 @@ def main():
         per_model[m] = sum(cm.values()) / max(1, len(cm))
         for i, ok in cm.items():
             solved[i] += int(ok)
-    gold = [json.loads(l) for l in open(a.items)]
+    gold = read_items(a.items)
     hard = [g["id"] for g in gold if not g["task"].lower().startswith("object detection") and solved[g["id"]] <= a.max_solvers]
     (a.out_dir / "hard_ids.json").write_text(json.dumps(hard))
     report = {"models": status, "accuracy": per_model, "n_items": len(gold), "n_hard": len(hard),
