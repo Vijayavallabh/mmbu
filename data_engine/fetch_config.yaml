@@ -3621,3 +3621,27 @@ openorganelle_cellmap:
     include_from: "fetch_lists/openorganelle_cellmap_members.json"
     range_members: true
     range_workers: 2
+cryoet_pombe:
+  s3:
+    # CryoET Data Portal DS-10000 and DS-10001 (registry cryoet_pombe_organelles; two s3 refs, keys relative to each
+    # dataset prefix; run names TS_0xx and TS_00xx do not collide). Each prefix holds frames, tilt series, several
+    # tomograms per run (MRC and OME-Zarr, levels 0-2) and ground-truth plus model annotations. include_keys keeps only
+    # level 1 (bin 2) of the raw tomogram Tomograms/100/<run>.zarr with its .zattrs, and level 1 of the ground-truth masks of
+    # annotation deposition 10000, whose annotation id is fixed per object (102 cytoplasm ... 114 membrane, GraphQL
+    # 2026-12-04); the deposition-10351 re-annotations use other ids, the membrain-seg / FNET masks are model output, and
+    # neither is ever fetched. fnmatch '*' spans '/', so '<arr>/1/*' covers .zarray and every chunk key of level 1.
+    include_keys:
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Tomograms/100/TS_*.zarr/.zattrs"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Tomograms/100/TS_*.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/102/cytoplasm-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/103/mitochondrion-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/104/vesicle-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/105/microtubule-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/106/endoplasmic_reticulum-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/107/nuclear_envelope-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/108/nucleus-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/109/vacuole-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/110/lipid_droplet-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/111/golgi_apparatus-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/112/multivesicular_body-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/114/membrane-1.0_segmentationmask.zarr/1/*"
