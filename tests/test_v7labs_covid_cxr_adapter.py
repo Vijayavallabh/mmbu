@@ -74,9 +74,19 @@ def make_release(tmp: Path, cached: dict | None = None) -> tuple[Path, Path]:
 def entry(nm: Path, path: Path | None = None, **over) -> dict:
     e = copy.deepcopy(E)
     data = (path or nm.parent / "raw" / "v7labs_covid_cxr" / "output.json").read_bytes()
-    e["adapter_args"].update({"name_map": str(nm), "annotation_bytes": len(data),
+    e["adapter_args"].update({"name_map": str(nm), "annotation_bytes": len(data), "expected_records": None,
                               "annotation_crc32": f"{zlib.crc32(data):08x}", "box_min_area": 4, **over})
     return e
+
+
+def add_annotations(raw: Path, image_id: int, polygons: list) -> None:
+    """Append 'Lung' annotations (one polygon each) to an image of the synthetic output.json."""
+    p = raw / "output.json"
+    coco = json.loads(p.read_text())
+    k = max(a["id"] for a in coco["annotations"])
+    for n, poly in enumerate(polygons, start=1):
+        coco["annotations"].append({"id": k + n, "image_id": image_id, "category_id": 1, "segmentation": [poly]})
+    p.write_text(json.dumps(coco))
 
 
 def run(raw: Path, nm: Path, **over):
@@ -116,6 +126,34 @@ def test_compact_cache_frame_scaling_and_size_mismatch(tmp_path, monkeypatch):
     assert mask.shape == (24, 32)
     x0, y0, w, h = r["boxes"][0]
     assert x0 == pytest.approx(2 * 0.8) and y0 == pytest.approx(2 * 0.8) and w == pytest.approx((20 - 4) * 0.8)
+
+
+def test_second_outline_of_one_lung_is_merged(tmp_path):
+    """Member review 2026-12-03: two images carry a second outline of one lung; pieces overlapping by >= merge_overlap of
+    the smaller one are one lung (one box over both outlines' points)."""
+    raw, nm = make_release(tmp_path)
+    add_annotations(raw, 1, [[3, 3, 18, 3, 18, 27, 3, 27]])                   # image 1 (40 x 30): left lung again
+    recs, st = run(raw, nm, merge_overlap=0.5, min_piece_frac=0.02)
+    r = {x["relpath"]: x for x in recs}[MAP["person1_bacteria_1.jpeg"]]
+    assert st["lung_annotations:3"] == 1 and st["merge:duplicate_lung_annotation"] == 1 and not st["drop:lung_speck"]
+    assert r["count"] == 2 and r["box_labels"] == ["Lung", "Lung"]
+    x0, y0, w, h = r["boxes"][0]
+    assert (x0, y0, x0 + w, y0 + h) == (2, 2, 18, 28)                         # the union of both outlines' points
+
+
+def test_speck_is_erased_and_a_real_third_piece_kept(tmp_path):
+    raw, nm = make_release(tmp_path)
+    add_annotations(raw, 1, [[19, 5, 20, 5, 20, 6]])          # between the lungs (x 2-18, 22-38), a few px: < 2 % of a lung
+    recs, st = run(raw, nm, merge_overlap=0.5, min_piece_frac=0.02)
+    r = {x["relpath"]: x for x in recs}[MAP["person1_bacteria_1.jpeg"]]
+    assert st["drop:lung_speck"] == 1 and not st["merge:duplicate_lung_annotation"] and r["count"] == 2
+    mask = np.asarray(Image.open(r["mask"]))
+    assert mask[4:8, 19:22].sum() == 0 and mask[15, 10] == 1 and mask[15, 30] == 1   # speck erased, both lungs drawn
+    raw2, nm2 = make_release(tmp_path / "b")
+    add_annotations(raw2, 2, [[17, 10, 19, 10, 19, 30, 17, 30]])               # image 2 (36 x 36): between the lungs, ~60 px
+    recs2, st2 = run(raw2, nm2, merge_overlap=0.5, min_piece_frac=0.02)
+    r2 = {x["relpath"]: x for x in recs2}[MAP["IM-0115-0001.jpeg"]]
+    assert not st2["drop:lung_speck"] and not st2["merge:duplicate_lung_annotation"] and r2["count"] == 3
 
 
 def test_stored_size_matches_compaction():
@@ -198,8 +236,10 @@ def test_registry_entry():
     assert {lab["native"] for lab in E["labels"]} == set(a["categories"].values()) == {"Lung"}
     lic = E["license"]
     assert lic["tier"] == K["license"]["tier"] == "B" and lic["commercial_ok"] is False
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "R7" in lic["needs_human"]
-    assert "pending the user's confirmation at stamp time" in lic["needs_human"]
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "R7" in lic["needs_human"]
+    assert "docs/ledger_decisions/2026-12-03j.json" in lic["needs_human"]
+    assert a["status"].startswith("BUILT") and a["expected_records"] == 5201
+    assert a["verified_counts"]["records"] == {"train": 4759, "holdout": 442}
     assert E["mmbu_source_risk"] == K["mmbu_source_risk"] == "nc_hidden_only"
     for k in ("modality", "submodality", "specimen", "body_part", "medical_domain"):
         assert E["metadata"][k] == K["metadata"][k], k
@@ -220,3 +260,42 @@ def test_real_annotation_file():
     a = E["adapter_args"]
     p = RAW / a["annotation"]
     assert p.stat().st_size == a["annotation_bytes"] and m.crc32_file(p) == a["annotation_crc32"]
+
+
+@pytest.mark.skipif(not raw_available(RAW) or not (RAW / "output.json").is_file(), reason="v7labs annotations not on disk")
+def test_real_member_review_counts():
+    """Member review 2026-12-03, from output.json and the name map alone (no image read): 6,504 images; by name 5,201
+    training images used, 26 later identical copies, 624 official test names (never used) and 653 others (Cohen images,
+    renamed files); 'Lung' polygons only on the used images (5,198 with two, 3 with three)."""
+    coco = json.loads((RAW / E["adapter_args"]["annotation"]).read_text())
+    later = {n for g in NAMES["v2_train_identical_groups"] for n in g[1:]}
+    test, train = set(NAMES["v2_test_names"]), NAMES["v2_train_to_v3"]
+    kind = {}
+    for img in coco["images"]:
+        b = Path(img["file_name"]).name
+        kind[img["id"]] = "test" if b in test else "later_copy" if b in later else "train" if b in train else "other"
+    assert len(coco["images"]) == 6504 and Counter(kind.values()) == Counter(
+        {"train": 5201, "later_copy": 26, "test": 624, "other": 653})
+    lung = {c["id"] for c in coco["categories"] if c["name"] == "Lung"}
+    per = Counter(a["image_id"] for a in coco["annotations"] if a["category_id"] in lung and kind[a["image_id"]] == "train")
+    assert Counter(per.values()) == Counter({2: 5198, 3: 3}) and len(per) == E["adapter_args"]["expected_records"]
+
+
+CACHE = Path("/home/prachh/work/mmbu/compact")
+
+
+@pytest.mark.skipif(not (CACHE / E["id"] / "records.jsonl").is_file()
+                    or not (CACHE / "kermany2018_cxr" / "records.jsonl").is_file(), reason="compact caches not built")
+def test_real_cache_shares_kermany_holdout():
+    """Every cached record is a kermany2018_cxr official training image on the same side (train / holdout) and of the same
+    stored size as in that entry's cache, with two lung boxes and one mask."""
+    def recs(eid):
+        with open(CACHE / eid / "records.jsonl") as f:
+            return [json.loads(x) for x in f]
+    k = {r["relpath"]: r for r in recs("kermany2018_cxr")}
+    v = recs(E["id"])
+    assert len(v) == E["adapter_args"]["expected_records"]
+    for r in v:
+        kr = k[r["relpath"]]
+        assert kr["official_split"] == r["official_split"] == "train" and kr["split"] == r["split"]
+        assert kr["size"] == r["size"] and len(r["boxes"]) == 2 and r["mask_labels"] == ["Lung"]

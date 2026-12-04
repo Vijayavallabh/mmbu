@@ -7,9 +7,11 @@
 # primary sources only: the BioStudies API (study, info and file list of S-BIAD686 and S-BSST401), the central directory
 # of the S-BSST401 archive (HTTP range requests; no member data), the BioImage Archive FAQ and the EMBL-EBI Terms of Use.
 # No volume, mask or member file was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
-# Ruling R4 (one copy: the S-BSST401 zip if its files map one to one onto the S-BIAD686 split) is applied at its default,
-# pending the user's confirmation at stamp time.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, written into the ledger in 25194a5; ruling R4,
+# one copy: the S-BSST401 zip if its files map one to one onto the S-BIAD686 split, confirmed at its default by the user's
+# 'defaults' answer of 2026-12-03 14:43). Downloaded (training member and ReadMe.txt only), member-reviewed (one to one:
+# the zip route stands), checked and built 2026-12-04 (worktree r5b-other3, resumed after a usage-limit stop):
+# adapter_args.status, verified_counts and cross_entry_check.
 id: mouse_embryo_hfu_seg
 name: "Embryonic mouse high-frequency ultrasound volumes (Qiu et al. 2020; BioImage Archive S-BIAD686) - in utero 3D
   ultrasound of mouse embryos with manual body and brain-ventricle segmentations"
@@ -69,19 +71,18 @@ license:
     (PMC7768981). Data: BioImage Archive S-BIAD686 (https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD686), original
     submission BioStudies S-BSST401"
   generator: null                    # manual segmentations by trained research assistants in Amira (S-BIAD686 Annotations)
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 item 7): a person stamps the row with
-    tools/stamp_ledger_rows.py; until then nothing is downloaded, placed or extracted and build_shards refuses the entry. Stamp
-    line: mouse_embryo_hfu_seg, tier A (no licence stated; EMBL-EBI Terms of Use, no restriction on use or redistribution),
-    ruling R4 at its default (the S-BSST401 zip, training member only, if the member review maps it one to one onto the
-    S-BIAD686 training split; else the S-BIAD686 training files), pending the user's confirmation at stamp time. (1) Ruling
-    R4 (docs/manual_downloads_round5_2026-12-01.md section B2), applied at its default and pending the user's confirmation
-    at stamp time. The member review cannot be finished before the stamp: nii_train.zip is a compressed member of the
-    S-BSST401 archive, so its own member list is readable only after its 1.58 GB are streamed. The registration therefore
-    takes the S-BSST401 route with only the training member requested (never nii_test.zip), and the adapter performs the
-    review on every run: every S-BIAD686 training file (fetch_lists/mouse_embryo_hfu_biad686.json, 192 volumes and 363
-    masks) must map one to one onto the inner archive, with equal sizes for uncompressed members, or the build stops. If it
-    stops, the fallback (S-BIAD686 nii_train/, 555 files, 18.75 GB, never nii_test/) is a registry change and a new stamp;
-    one copy is used either way. (2) Tier A: no licence on either accession; the BioImage Archive's rule for accessions
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, with
+    freiburg_specular_gradability and v7labs_kermany_lungs, written into the ledger by the user in 25194a5, after the
+    independent verification of the registration, 41fe2f1): tier A (no licence stated; EMBL-EBI Terms of Use, no
+    restriction on use or redistribution), ruling R4 at its default (the S-BSST401 zip, training member only). Downloaded,
+    member-reviewed and built 2026-12-04 (adapter_args.status). (1) Ruling R4 (docs/manual_downloads_round5_2026-12-01.md
+    section B2), confirmed at its default by the user's 'defaults' answer of 2026-12-03 14:43 (the stamp note). The member
+    review could not be finished before the stamp (nii_train.zip is a compressed member of the S-BSST401 archive, so its
+    own member list was readable only after its 1.58 GB were streamed); the adapter performs it on every run. Its result
+    (2026-12-04): the inner archive's 555 files (all .nii, deflated, 18,748,988,424 bytes uncompressed) are exactly the
+    S-BIAD686 training files of fetch_lists/mouse_embryo_hfu_biad686.json (192 volumes, 363 masks), each with its S-BIAD686
+    size; none is missing and none is a test file. So the S-BSST401 route stands, the fallback (S-BIAD686 nii_train/, a
+    registry change and a new stamp) is not needed, and one copy is used. (2) Tier A: no licence on either accession; the BioImage Archive's rule for accessions
     without a licence and the EMBL-EBI Terms of Use (evidence). (3) Official split by the S-BIAD686 attribute 'Train-/Testset
     split' (= the article's 185 / 46 split; folders nii_train/ and nii_test/): the 50 test volumes and their 88 masks are
     never requested. Three training volumes whose acquisition date and embryo number also occur among the test volumes are
@@ -151,10 +152,52 @@ metadata:
     files 3D Ultrasound under Biology)"
 adapter: custom                      # data_engine/adapters/custom/mouse_embryo_hfu.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/mouse_embryo_hfu.py, tests/test_mouse_embryo_hfu_adapter.py on
-    synthetic volumes); NOT run on the release: the ledger row is pending and nothing is downloaded. The split, names and
-    sizes come from the S-BIAD686 file list; the inner archive's layout is first seen after the stamp, and the adapter's
-    member review stops the build unless it maps one to one onto that list"
+  status: "BUILT 2026-12-04 (worktree r5b-other3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03j.json).
+    Download (`data_engine.download`, range_members): the first attempt's run of 2026-12-03 was cut off by a usage limit
+    at 738 MB of the member (nothing recorded; its .part was overwritten). The run of 2026-12-04 06:08-06:30 streamed only
+    the two listed members out of the S-BSST401 archive (1,578,763,747 bytes transferred): nii_train.zip, 1,620,857,772
+    bytes, CRC-32 26859a86, sha256 9650956ab467a07132f4e20db8cdc9d36e3ee9de2ee0f8ae22b1e5936cc3c45a, and ReadMe.txt, 1,330
+    bytes, CRC-32 95a94860, sha256 e24b231f828f4b6ce841c6f2d9d0740ddd608273ebf66d9ad7e79d9c5bb49352. ftp.ebi.ac.uk refused
+    connections twice for about 8 minutes; the range retries (fetch_config range_attempts) bridged both without restarting
+    the stream. Re-verified: both files have the registered size and CRC-32, and the group folder holds nothing else but
+    the log, the done marker and the member state (no nii_test, Classification_dataset or macOS file). ReadMe.txt: 231
+    volumes acquired in utero and in vivo 10-14.5 days after mating (5-element 40-MHz annular array), 150 x 161 x 81 to 210
+    x 281 x 282 voxels of 50 um; manual BV and body segmentations by trained research assistants in Amira; a random split
+    into 185 training (nii_train) and 46 test volumes (nii_test); the classification set holds automatic segmentations (not
+    used). Member review of nii_train.zip (headers, then the adapter's review): 565 entries, the folder nii_train/ with its 8
+    stage folders, one .DS_Store and 555 deflated .nii files (18,748,988,424 bytes) that are exactly the S-BIAD686 training
+    files, each with its S-BIAD686 size; none is missing and none is a test file (needs_human 1). Image volumes are uint8
+    (101) or float64 (91), masks uint8 (162), float64 (153) or float32 (48); shapes 150 x 161 x 81 to 210 x 281 x 282 as the
+    ReadMe says, every mask on its image's voxel grid; voxel sizes 0.05 mm in 500 headers and 1.0 in 55 (isotropic either
+    way, so the square-pixel resampling changes nothing). Identical and near-identical volumes (voxel values as float64;
+    same-shape pairs at 4x downsampling): no two of the 192 volumes are identical; the three registered same-name copies
+    correlate at r = 1.0 (one scan in two dtypes or scales; dropped through same_name_copies); the only other pair above r
+    0.9 is the a / b rescans of one embryo on one date (20170301 E1, r 0.936, one group); volumes of different dates at
+    most r 0.62. Ventricles inside the body: 99.82 % of the 4,430,215 ventricle voxels of the used volumes lie inside the
+    body mask; 63 of the 172 volumes have some outside it (7,932 voxels, 3,565 of them within one voxel of the body
+    boundary: two separately drawn masks), at most 7.3 % of one volume's ventricle voxels (E14/20170317_En1_E14_E4b) and 4.5 %
+    (nii_hard/20161205_En1_E12_E4a), all others under 2.5 %; kept as annotated (the label map paints the ventricles over the
+    body; stats bv_voxels, bv_voxels_outside_body). Slices: the registered 'evenly spaced' reading took each axis' thin
+    edge sections, so slice_rule centres was set (its comment). adapters.check: 179 volumes (3 test-overlap volumes, 3
+    same-name copies and 7 unmasked '_prebv' companions left out), 172 with ventricles, 1,572 slices with the body (1,158
+    also with ventricles), train 1,324 / holdout 248 (acquisition dates 30 / 5); the tier-A contact sheet
+    (scratch/qa_tier_a/mouse_embryo_hfu_seg/sheet.png) viewed: embryo sections in utero, body masks over the embryo with the
+    ventricles inside the head, boxes around the embryo. Slices inside the set (long hash in the 8 rotation / flip
+    variants, pHash, dHash; all 1.23 million pairs): no identical bytes or pixels; 130 pairs under the dedup rule, all of
+    one acquisition date (rescans and '_reg' copies of one embryo, one group); no pair of different dates (nearest long
+    hash 0.372). compact and compact --verify: verified_counts"
+  verified_counts: {records: {train: 1324, holdout: 248}, groups: {train: 30, holdout: 5}, BODY: {train: 1324, holdout: 248}, BV: {train: 974, holdout: 184}, volumes: 179, dropped: {test_overlap: 3, same_name_copy: 3, no_mask: 7}}   # adapters.check / compact 2026-12-04 (group = acquisition date)
+  cross_entry_check: "done 2026-12-04 (scratch analysis, numbers only; /home/prachh/work/mmbu/scratch/agents/r5b-other3/
+    scripts/xentry_caches.py, xentry_mouse_us.json). The registry holds no other mouse or 3D ultrasound entry and no other
+    copy of S-BIAD686 / S-BSST401, so the check covers every other ultrasound entry with a compact cache: the 1,572 slices,
+    each in the 8 rotation / flip variants and its de-padded crop, against every compact image (train and holdout) of
+    african_fetal_planes, bus_bra_birads, bus_bra_histology, bus_bra_pathology, bus_uclm, busi, camus_cardiac_phase,
+    camus_image_quality, camus_structures, camus_view, fassd_fetal_abdomen, fetal_head_biometry, fetal_planes_db_brain_plane,
+    fetal_planes_db_plane, fetal_planes_organs_plane, focus_fetal_heart, hc18_fetal_head, jnu_ifm_frame_category,
+    jnu_ifm_structures, microsegnet_prostate, open_kidney_us_anatomy, open_kidney_us_view, pfus1_pelvic_floor and tn5000
+    (24 entries, 51,432 images): no identical bytes or pixels and no pair under the dedup rule of data_engine.decontam.index
+    (long hash <= 0.28 or an inverted copy, or pHash and dHash both <= 3 bits); nearest long hash 0.356 (hc18_fetal_head,
+    fetal_head_biometry). No copy in either direction, so no exclusion and no group across entries."
   source: s_bsst401_zip              # R4 default; 's_biad686_files' only after a registry change and a new stamp
   inner_zip: mouse_embryo_dataset/Segmentation_dataset/nii_train.zip
   split_list: mouse_embryo_hfu_biad686.json        # data_engine/fetch_lists/ (BioStudies file list, 2026-12-03)
@@ -168,22 +211,25 @@ adapter_args:
     nii_train/nii_hard/20170331_En1_E14p_E4a_reg.nii: nii_train/E14/20170331_En1_E14p_E4a_reg.nii
   expected_volumes: 179                            # 185 with a BODY mask - 3 test overlap - 3 same-name copies (172 with BV masks)
   axes: [0, 1, 2]
-  slices_per_axis: 2                               # evenly spaced over the slices with >= min_area body pixels, plus the largest-ventricle slice
+  slices_per_axis: 2                               # of the run of slices with >= min_area body pixels (slice_rule), plus the largest-ventricle slice
+  # slice_rule centres (member review 2026-12-04): the centre of each of the 2 equal parts of the run. The registered
+  # 'evenly spaced' reading kept the run's first and last slices, the embryo's thin edge sections: on the 179 volumes those
+  # picks had a median 3.7 % of their axis' largest body section and 97.8 % were under 25 %; the centres have a median of
+  # 74 % and none under 25 % (scratch scripts/mouse_pick_quality.py).
+  slice_rule: centres
   min_area: 200
   min_px: {1: 50, 2: 10}
   window_percentiles: [0.5, 99.5]
   holdout_frac: 0.08
 size_gb: 1.621
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; ruling R4 at its default). After the stamp, in order: (1) `uv run
-  python -m data_engine.download mouse_embryo_hfu_seg` (range_members: only nii_train.zip and ReadMe.txt are streamed out of
-  the S-BSST401 archive, each CRC-checked; ftp.ebi.ac.uk may refuse connections for a while, so rerun until the member is
-  complete; nii_test.zip is never requested); (2) member review: read ReadMe.txt, then run the adapter, whose first step maps
-  the inner archive onto the S-BIAD686 training list and stops the build if it is not one to one (then the R4 fallback);
-  record the volume dtypes and shapes it reports; (3) `uv run python -m data_engine.adapters.check mouse_embryo_hfu_seg
-  --sheet` and a look at the sheet (tier A); check that BV lies inside the body on the slices; (4) `uv run python -m
-  data_engine.compact mouse_embryo_hfu_seg` and `compact --verify`. Content: 179 annotated training volumes used (185 with a body mask, minus 3 test-overlap volumes and 3
-  same-name copies) of embryos at E10-E14.5, in the stage folders E10, E11, E11.5, E12, E12.5, E13, E14 and 'nii_hard' (difficult cases); image and mask volumes are
-  stored as uint8, float32 or float64 (sizes in the file list), so masks are binarized at > 0.5 and images windowed per
-  volume. Not registered: the embryonic-stage label (folder and name stages disagree for some files, and 'nii_hard' has no
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: downloaded (only nii_train.zip and ReadMe.txt; nii_test.zip
+  never requested), member-reviewed (the inner archive maps one to one onto the S-BIAD686 training split, so ruling R4's zip
+  route stands), checked for identical and near-identical volumes and slices inside the set and against the other
+  ultrasound entries, compacted and verified (adapter_args.status, verified_counts and cross_entry_check; the build steps
+  that this note listed before the stamp were run in that order, with one adapter change from the review: slice_rule
+  centres). Content: 179 annotated training volumes used (185 with a body mask, minus 3 test-overlap volumes and 3
+  same-name copies) of embryos at E10-E14.5, in the stage folders E10, E11, E11.5, E12, E12.5, E13, E14 and 'nii_hard'
+  (difficult cases); 1,572 slices from 35 acquisition dates. Image volumes are stored as uint8 or float64 and masks as
+  uint8, float32 or float64, so masks are binarized at > 0.5 and images windowed per volume. Not registered: the embryonic-stage label (folder and name stages disagree for some files, and 'nii_hard' has no
   stage folder) and the S-BSST401 classification study (automatic masks; mutant labels). Hash-dedup against the reference
   sets before use (docs/compliance.md section 4)."
