@@ -10,7 +10,9 @@
 # (jvv7/mmbu-user @ 53ae8fa5, at the repo root; Zenodo's Data.zip under another name) was read only by HTTP range requests:
 # its last 4 KiB and its central directory (28,217 bytes in all, no member data), compared with the central directory of
 # Zenodo's Data.zip read the same way (byte-identical). Nothing was written and no image was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03k.json, written into the ledger in 25194a5); placed,
+# ingested, label-reviewed, checked and built 2026-12-03/04 (worktree r5b-mirror3): adapter_args.status, verified_counts
+# and cross_entry_check.
 id: bass_2p_boutons
 name: "Bass et al. two-photon dataset of axonal synapses in the live mouse cortex - axonal bouton boxes (training stacks)"
 version: "Zenodo record 215600 (doi:10.5281/zenodo.215600; concept record 708947, whose only version it is, is_last true;
@@ -76,19 +78,23 @@ license:
     a Two-photon Microscope in the Live Mouse Cortex, Zenodo (2017), doi:10.5281/zenodo.215600 (CC BY 4.0); stacks shown as
     mean intensity projections by us"
   generator: null                    # boutons labelled by hand as boxes (record description; the paper compares its detector with 'manual labelling of boutons, done by 3 expert neurobiologists'); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 B1 item 2, worktree r5-mirror3). Stamp line:
-    'bass_2p_boutons - Bass et al. two-photon axonal boutons (Zenodo 215600), CC BY 4.0, tier A; Data.zip from the user's
-    upload @ 53ae8fa5 or Zenodo, md5-checked at placement; the 80 official training stacks only (the 20 test stacks are never
-    written); bouton boxes on the mean intensity projection; no holdout.' Until the stamp nothing is placed or extracted.
-    (1) Licence: CC BY 4.0, tier A; no ruling of section B2 applies. (2) Split: the official training split only; the test
-    stacks and test labels are never written (fetch_config exclude) and stop the adapter if present. (3) Labels: the record
-    says the boutons are 'labelled as boxes' in binary images; whether the boxes are filled or outlined, and whether any two
-    touch, is seen only after placement: the adapter boxes rectangle components only and marks an image with any other
-    component detection_ok false (registry tasks), and the build reviews a sheet (tier A: images may be viewed in
-    scratch/qa_tier_a/bass_2p_boutons/) to confirm that the label images and the projections are aligned. (4) MMBU source:
-    a plausible, unconfirmed source of MMBU's multiphoton items (round-5 doc); not named by the MMBU paper and in none of the
-    public lists the registry searched, so possible_source. (5) The user's upload sits in a repo that was public at upload
-    (ruling R1)."
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03k.json, the six round-5 B1 rows,
+    written into the ledger by the user in 25194a5); placed and built 2026-12-03/04 (adapter_args.status). Stamp line of the
+    registration: 'bass_2p_boutons - Bass et al. two-photon axonal boutons (Zenodo 215600), CC BY 4.0, tier A; Data.zip from
+    the user's upload @ 53ae8fa5 or Zenodo, md5-checked at placement; the 80 official training stacks only (the 20 test
+    stacks are never written); bouton boxes on the mean intensity projection; no holdout.' Nothing was placed or extracted
+    before the stamp. (1) Licence: CC BY 4.0, tier A; no ruling of section B2 applies. (2) Split: the official training split
+    only; the test stacks and test labels are never written (fetch_config exclude) and stop the adapter if present. (3)
+    Labels: the record says the boutons are 'labelled as boxes' in binary images; whether the boxes are filled or outlined,
+    and whether any two touch, is seen only after placement: the adapter boxes rectangle components only and marks an image
+    with any other component detection_ok false (registry tasks), and the build reviews a sheet (tier A: images may be viewed
+    in scratch/qa_tier_a/bass_2p_boutons/) to confirm that the label images and the projections are aligned. Build
+    2026-12-03/04: filled boxes only (no outline); 58 components on 35 images are boxes drawn over or against each other, so
+    those 35 images are box-grounded only (detection_ok false); the tier-A overlay shows the boxes on the boutons of the
+    projections (adapter_args.status). (4) MMBU source: a plausible, unconfirmed source of MMBU's multiphoton items (round-5
+    doc); not named by the MMBU paper and in none of the public lists the registry searched, so possible_source. (5) The
+    user's upload sits in a repo that was public at upload (ruling R1); the repo was still public at placement, 2026-12-03
+    22:09-22:10 (download_log repo_visibility_at_placement)."
   permission: null
 split:
   official:
@@ -146,9 +152,41 @@ metadata:
     encoded fluorescent protein, not a stain"
 adapter: custom                      # data_engine/adapters/custom/bass_2p_boutons.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bass_2p_boutons.py; tests/test_bass_2p_boutons_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is placed. Layout from the central
-    directory of Data.zip (source.download note)"
+  status: "BUILT 2026-12-04 (worktree r5b-mirror3), after the user's stamp of 2026-12-03
+    (docs/ledger_decisions/2026-12-03k.json). Placement: scratch/agents/r5-mirror3/hf_place_r5_mirror3.py --group
+    bass_2p_boutons copied Data_two_photon.zip from jvv7/mmbu-user @ 53ae8fa5ab7b (public at placement) to
+    raw/bass_2p_boutons/_downloads/Data.zip (584,872,065 bytes, md5 e15ab6244a85e8ebf744fb38c5906a51, sha256 325d02ba...;
+    download_log hf_mirror_placement 2026-12-03T22:09:18, no problem); `download --local` checked bytes, md5 and sha256
+    again, listed 200 file members, exactly the review in fetch_config (160 keep / 40 skip), and wrote the 160 training
+    members (1,037,493,198 bytes). Re-verified 2026-12-04 after the usage-limit stop: Data.zip has the registered values,
+    each written file matches its member's CRC-32, the 40 test members (Data/Test data, Data/Test data labels) are not on
+    disk, and no path names a test set. Stacks (numbers): 80 single-channel TIFF stacks of 512 x 512 pages, 16-bit pages of
+    12-bit data (0 to 4,094; I;16B 61, I;16 19), 10 to 73 pages (the paper says 15 to 50: 11 stacks have 10 to 14 pages,
+    Image34 73 and Image88 72; ImageJ descriptions, where present, say images = slices, and in every stack adjacent pages
+    correlate more than pages two apart, so no channels are interleaved). Labels: 80 8-bit PNGs of 512 x 512 holding 0 and
+    255 only, 535 components: 477 filled rectangles (boxed) and 58 boxes drawn over or against each other (each tiles exactly
+    into 2 to 8 rectangles, none is a single box), which are not boxed and leave their 35 images detection_ok false; no
+    outline, no speck. No two of the 160 files are identical. Tier-A review (scratch/qa_tier_a/bass_2p_boutons/overlay_a.png:
+    the label components over six projections; sheet.png): the boxes sit on axonal varicosities of the mean projections, so
+    labels and projections are aligned; some bright puncta in a field carry no box, and the detection task treats each
+    image's box set as complete, as registered. adapters.check / compact: 80 records (all train, holdout_frac 0), 477 boxes,
+    45 images with a complete box set, counts in verified_counts"
+  verified_counts: {records: {train: 80}, groups: {train: 80}, bouton: {train: 80}, boxes: {train: 477}, detection_ok: {train: 45}, components: {filled: 477, irregular: 58}, pages: [10, 73]}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 (numbers only; scratch/agents/r5b-mirror3/scripts/micro_xhash.py and pcst_vs_bass.py,
+    outputs in scratch/agents/r5b-mirror3/xcheck/). The 80 projections, each in the 8 rotation / flip variants, against every
+    distinct stored image of the PCST entries (2,700) and of the related microscopy entries, i.e. every registry entry whose
+    modality is fluorescence microscopy or whose submodality is multiphoton, synthetic fluorescent or confocal and that has a
+    compact cache: bbbc038_fluorescence (546), bbbc039 (147), bbbc048_fluorescence (29,039), bbbc051 (60,936),
+    ccm_seg_nerve_plexus (410), cellcognition_golgi (665), cellcognition_h2b (1,429), cellcognition_pcna (1,266),
+    cellcognition_tubulin (513), corn_pro_ccm_cells (718), hcat_hair_cells (946), hpa_public_subcellular (9,723), opencell
+    (2,461), rxrx1_cell_type (81,224) and wound_collagen_shg_timepoint (188); and, as raw proxies of the two uncached
+    synthetic sets, the 19,200 BBBC005 TIFFs (raw/bbbc005) and the 30 CBS colocalisation TIFFs (raw/cbs_colocalization), each
+    min-max scaled to 8 bit. Rule of data_engine.decontam.index (long hash <= 0.28, or >= 0.72 for an inverted copy, or pHash
+    <= 3 and dHash <= 3 bits): 212,141 images, no pair within the rule and no pixel-identical image; nearest long-hash
+    distances 0.342 (BBBC005), 0.352 (bbbc048_fluorescence), 0.360 (bbbc038_fluorescence), 0.385 (bbbc051) and 0.399 (PCST),
+    largest 0.639. Not compared (no cache at check time): minivess_vessels_mouse and minivess_vessels_rat (the other in vivo
+    two-photon set, built in parallel), caco2_vs_staining, caco2_vs_treatment and hpa_scc2021. No copy in either direction,
+    so no exclusion and no group across entries"
   root: Data                         # <raw>/Data/{Training data, Training data labels}/, written by data_engine.download --local after the stamp
   image_numbers: [21, 100]           # Image21.tif .. Image100.tif and their -labels.png (central directory); any other file raises
   expected_images: 80
@@ -162,15 +200,31 @@ adapter_args:
   never_open: ["Test data", "Test data labels"]   # the official test set: the adapter raises if either is below <raw>, <raw>/Data or <raw>/_downloads
   holdout_frac: 0                    # split.notes: no animal or axon id; same axons across sessions
 size_gb: 0.585
-notes: "Registration of 2026-12-03 (round 5 B1 item 2). What was read: the Zenodo record API and versions of 215600, the
-  DataCite record, the paper (PMC5584757), and by HTTP range requests the end records and central directory of the user's
-  Data_two_photon.zip and of Zenodo's Data.zip (identical); no member data. Build after the stamp, in this order: (1)
-  placement (source.download, route 1 or 2); (2) `uv run python -m data_engine.download --local bass_2p_boutons` (bytes, md5,
-  sha256; Data.zip.members.txt must list 160 keep / 40 skip, the review in fetch_config; then it extracts the 160 training
-  members, about 1.04 GB); (3) adapter check and sheet (tier A: view it in scratch/qa_tier_a/bass_2p_boutons/; confirm that
-  the boxes sit on boutons of the projection, and record the label encoding, filled or outlined, and the page counts in
-  adapter_args); (4) compact and verify. Value: the first multiphoton training data (MMBU Fig. 3b shows about 120
-  multiphoton images, filed under neurology in Fig. 9) and a new detection label space ('bouton'); docs/mmbu_source_coverage.csv
-  row '[unnamed source(s)] Multiphoton Microscopy'. Public since 2017-01-12, before the MMBU cutoff. The GMAI-VL-5.5M
-  audit's 92 inferred sources (docs/gmai_vl_audit_2026-11-26.md) include no two-photon or bouton source. Hash-dedup against
-  the reference sets before use (docs/compliance.md section 4)."
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03 (worktree r5b-mirror3; a usage limit stopped the first attempt
+  on 2026-12-03, and the resumed build re-verified everything on disk before using it): placed, ingested, label-reviewed,
+  checked for identical files and near-duplicates inside the set and against the related microscopy entries, compacted and
+  verified (adapter_args.status, verified_counts and cross_entry_check); the build steps that this note listed before the
+  stamp were run in that order. Raw files released 2026-12-04T06:53:55 under the user's standing OK, after compact --verify
+  (raw/bass_2p_boutons/RAW_RELEASED: 1,636,847,204 bytes freed; download_log.jsonl kept); the cache serves every later read.
+  Cross-entry addendum 2026-12-04 (scratch/agents/r5b-mirror3/scripts/micro_xhash_addendum.py, outputs in
+  scratch/agents/r5b-mirror3/xcheck/): adapter_args.cross_entry_check lists minivess_vessels_mouse, minivess_vessels_rat,
+  caco2_vs_staining, caco2_vs_treatment and hpa_scc2021 as not compared (no cache at that check); once the parallel build
+  had cached them, the 80 projections in the 8 rotation / flip variants against minivess_vessels_mouse (576 images),
+  minivess_vessels_rat (69), caco2_vs_staining and caco2_vs_treatment (252 each), same rule: no pair within it and no
+  pixel-identical image; nearest long-hash distances 0.391 (Caco-2), 0.399 (MiniVess mouse) and 0.418 (MiniVess rat),
+  largest 0.577. hpa_scc2021 still has no cache. adapter_args stays as built: any change to it would make the cache of
+  this released group stale.
+  Inside the set: no two of the 80 projections are pixel-identical and no pair is within the dedup rule (long hash in 8
+  rotation / flip variants, nearest 0.323, Image33 / Image34, consecutive stacks; pHash / dHash: none). Registration of
+  2026-12-03 (round 5 B1 item 2). What was read: the Zenodo record API and versions of 215600, the DataCite record, the paper
+  (PMC5584757), and by HTTP range requests the end records and central directory of the user's Data_two_photon.zip and of
+  Zenodo's Data.zip (identical); no member data. Build after the stamp, in this order: (1) placement (source.download, route
+  1 or 2); (2) `uv run python -m data_engine.download --local bass_2p_boutons` (bytes, md5, sha256; Data.zip.members.txt must
+  list 160 keep / 40 skip, the review in fetch_config; then it extracts the 160 training members, about 1.04 GB); (3) adapter
+  check and sheet (tier A: view it in scratch/qa_tier_a/bass_2p_boutons/; confirm that the boxes sit on boutons of the
+  projection, and record the label encoding, filled or outlined, and the page counts in adapter_args); (4) compact and
+  verify. Value: the first multiphoton training data (MMBU Fig. 3b shows about 120 multiphoton images, filed under neurology
+  in Fig. 9) and a new detection label space ('bouton'); docs/mmbu_source_coverage.csv row '[unnamed source(s)] Multiphoton
+  Microscopy'. Public since 2017-01-12, before the MMBU cutoff. The GMAI-VL-5.5M audit's 92 inferred sources
+  (docs/gmai_vl_audit_2026-11-26.md) include no two-photon or bouton source. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

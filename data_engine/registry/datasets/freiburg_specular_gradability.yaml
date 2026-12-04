@@ -6,8 +6,10 @@
 # from primary sources only: the GitHub repository at the pinned commit (README.md, git tree and commit history through
 # the GitHub API), the central directory of images_and_labels.zip (HTTP range requests at the pinned commit; no member
 # data) and the article's full text (Europe PMC, PMC6426887). No image or label file was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
-# Ruling R2 (tier B under the Messidor-2 reading) is applied at its default, pending the user's confirmation at stamp time.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, written into the ledger in 25194a5; ruling R2,
+# tier B under the Messidor-2 reading, confirmed at its default by the user's 'defaults' answer of 2026-12-03 14:43);
+# downloaded, member-reviewed, checked and built 2026-12-03 / 2026-12-04 (worktree r5b-other3, resumed after a usage-limit
+# stop): adapter_args.status, verified_counts and cross_entry_check.
 id: freiburg_specular_gradability
 name: "Freiburg specular microscopy corpus (Daniel et al. 2019) - non-contact specular microscopy images of the human corneal
   endothelium, labelled gradable / ungradable from the corneal experts' cell dotting"
@@ -65,11 +67,12 @@ license:
     corneal endothelium in a large set of 'real-world' specular microscopy images using the U-Net architecture. Sci Rep
     9:4752 (2019), doi:10.1038/s41598-019-41034-2. Data: https://github.com/daboe01/SREP-18-33533B"
   generator: null                    # every cell centroid was dotted by one of three corneal experts (article, Methods); ungradable = no dotting
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 item 6): a person stamps the row with
-    tools/stamp_ledger_rows.py; until then nothing is downloaded, placed or extracted and build_shards refuses the entry. Stamp
-    line: freiburg_specular_gradability, tier B (research use, no commercial use), ruling R2 at its default (yes), pending the
-    user's confirmation at stamp time. (1) Ruling R2 (docs/manual_downloads_round5_2026-12-01.md section B2), applied at its
-    default and pending the user's confirmation at stamp time: tier B under the reading behind the user's Messidor-2
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, with mouse_embryo_hfu_seg and
+    v7labs_kermany_lungs, written into the ledger by the user in 25194a5, after the independent verification of the
+    registration, 41fe2f1): tier B (research use, no commercial use), ruling R2 at its default (yes). Downloaded,
+    member-reviewed and built 2026-12-03 / 2026-12-04 (adapter_args.status). (1) Ruling R2
+    (docs/manual_downloads_round5_2026-12-01.md section B2), confirmed at its default by the user's 'defaults' answer of
+    2026-12-03 14:43 (the stamp note): tier B under the reading behind the user's Messidor-2
     approval (2026-11-30, stamped 2026-12-01): research use includes training a research model, and released weights are not
     a copy of the data (the reading for Kvasir, CVC-ClinicDB and LLD-MMRI item 6a). This reverses the batch-4 rejection
     ('does not cover a released model', accepted with the batch-4 defaults). The grant ('freely use these data for your
@@ -138,16 +141,51 @@ metadata:
     'specular' under light microscopy, Fig. 3b; Ophthalmology, Fig. 9)"
 adapter: custom                      # data_engine/adapters/custom/freiburg_specular.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/freiburg_specular.py, tests/test_freiburg_specular_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and member sizes /
-    CRC-32 from the central directory; the label-file format is first read after the stamp (the adapter accepts one centroid
-    row per line, any separator, with or without a header, and stops unless exactly the registered 61 files have no row)"
+  status: "BUILT 2026-12-04 (worktree r5b-other3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03j.json).
+    Download 2026-12-03 22:08 (`data_engine.download`): images_and_labels.zip, 3,088,191 bytes, sha256
+    87cc2f3a930b2fcf72e1dede7fed5158a056557606551ef4260fefbbb376af19 (download_log.jsonl), extracted under fetch_config
+    freiburg_specular (the 770 members of the member record; the four __MACOSX entries never written), archive deleted.
+    Re-verified when the build resumed after a usage-limit stop (2026-12-04): each of the 770 files has its recorded size and
+    CRC-32, and the group folder holds nothing else but the log and the done marker. Member review: the 385 '.tiff' files are
+    JPEG (JFIF) data, 8-bit grey, all 260 x 477 px (one row more than the article's 476: expected_size). Every label file is
+    tab-separated with the header 'id x y tag' and one row per dotted cell: 42,147 dots; the 61 registered empty files hold
+    the header only; over all 385 images a median of 96 dots (IQR 40-172) against the article's median 90 (IQR 38-172), so
+    each row is one dotted cell; 4 dots lie just outside the frame (dots are not trained). The undocumented 'tag' column is 1
+    on 367 dots in exactly 36 files, the article's count of images with multiple guttae, and 0 otherwise: counted in stats
+    (dots_tag_nonzero, files_with_tagged_dots), never a label. Identical files: no two of the 385 images are byte-identical
+    (sha256) or pixel-identical (decoded). Pixel copies: 6 groups of 14 images (near_copies) decode to one picture
+    re-encoded: mean absolute difference 1.01-1.27 grey levels against >= 4.36 for every other of the 73,920 pairs (full
+    resolution), Pearson r >= 0.9989 (every other pair <= 0.9912); the dots were placed separately (24-76 % of one file's
+    dots within 4 px of the other's, at most 7.3 % for the unrelated pairs of highest high-pass correlation); labels agree
+    in every group, so the first id is kept and the 8 later ids dropped (drop:near_copy). Dedup rule of
+    data_engine.decontam.index (long hash <= 0.28 in any of the 8 rotation / flip variants, or pHash and dHash both <= 3
+    bits; all pairs): 232 pairs, the 10 copy pairs and 222 other pairs among 72 images, all by the long hash alone, since
+    specular mosaics look alike (median nearest neighbour 0.356); the pixel checks above separate the copies from them.
+    Re-captures (one cornea at another framing; checked 2026-12-04 when the build resumed, numbers only): phase correlation
+    of every pair's high-passed images over all shifts, the 2,500 pairs with the highest peak away from zero shift checked
+    over their overlap in 32 px tiles, and an independent registration of the experts' dots over all shifts (the 41,905
+    pairs of images with >= 40 dots). Two pairs show the same cells at a shift that both methods find within 2 px:
+    71886 / 72056 at (dy, dx) = (-74, 33) px (half of the overlap's tiles at high-pass r >= 0.5, tile median 0.505, against
+    <= 0.23 and <= 0.14 for every other examined pair; 43 % / 54 % of the dots inside the overlap within 4 px of the
+    other's, against at most 22 % / 23 % at 500 random shifts) and 71947 / 71956 at (64, -13) (a poorer second capture, 56
+    dots against 216: tile median 0.15, but dot agreement 0.39, z 7.8 against random shifts, where the 30 other pairs of
+    the dot registration's top 40 (8 are copy pairs) reach <= 0.29 and z <= 5.3, the level of chance alignments of two
+    mosaics). They are other exposures, not copies, so both images are kept and each pair shares one group (same_cornea);
+    all four are on the train side. adapters.check (numbers only, tier B: no sheet viewed): 377 records, train 347 /
+    holdout 30 (groups 345 / 30), gradable 317, ungradable 60. compact and compact --verify: verified_counts"
+  verified_counts: {records: {train: 347, holdout: 30}, groups: {train: 345, holdout: 30}, gradable: {train: 293, holdout: 24}, ungradable: {train: 54, holdout: 6}, dropped: {near_copy: 8}, same_cornea_groups: 2}   # adapters.check / compact 2026-12-04: 385 - 8 pixel copies; 2 re-capture pairs share a group
+  cross_entry_check: "done 2026-12-03 (scratch analysis, numbers only; /home/prachh/work/mmbu/scratch/agents/r5b-other3/
+    scripts/neardup.py, xentry_freiburg.json). The 377 kept images, each in the 8 rotation / flip variants, against every
+    compact image (train and holdout) of the registry's other corneal microscopy entries, ccm_seg_nerve_plexus (410 corneal
+    confocal images of the subbasal nerve plexus) and corn_pro_ccm_cells (718 corneal confocal images): no identical bytes or
+    pixels, nearest long hash 0.403 and 0.414 (the dedup rule of data_engine.decontam.index matches at 0.28). No copy in
+    either direction, so no exclusion and no group across entries."
   root: images_and_labels
   members_file: freiburg_specular_members.json      # data_engine/fetch_lists/: every member's size and CRC-32 (central directory, 2026-12-03)
   natives: {gradable: gradable, ungradable: ungradable}
   expected_images: 385                              # article: 385 images from 385 patients; = the ids of the central directory
   expected_counts: {gradable: 324, ungradable: 61}  # article: 61 marked ungradable; any other count raises
-  expected_size: [260, 476]                         # article: 'All images were 260 pixels wide and 476 pixels high'
+  expected_size: [260, 477]                         # member review 2026-12-03: all 385 files are 260 x 477 (the article says 476 high)
   # empty_label_ids: the label files that are the release's shared 11-byte file (central directory: 11 bytes, CRC-32
   # 9880782c; = fetch_lists/freiburg_specular_members.json empty_label_ids). The adapter stops unless exactly these files
   # have no centroid row.
@@ -156,18 +194,33 @@ adapter_args:
     "72270", "72272", "72276", "72277", "72281", "72283", "72286", "72287", "72288", "72291", "72292", "72295", "72298",
     "72301", "72302", "72303", "72306", "72308", "72309", "72312", "72314", "72315", "72317", "72325", "72326", "72331",
     "72346", "72348", "72351", "72356", "72360", "72362", "72365", "72373", "72381", "72383"]
+  # near_copies: pixel copies found by the build's near-duplicate check (2026-12-03, all 73,920 pairs at full resolution):
+  # mean absolute difference 1.0-1.3 grey levels inside these groups, >= 4.36 for every other pair; not byte-identical
+  # (re-encoded), labels agree in every group, the dots were placed separately (53-76 % of one file's dots within 4 px of
+  # the other's, 24 % for 71908 / 72062; at most 7.3 % for the unrelated pairs of highest high-pass correlation). The first
+  # id is kept (identical_files.near_copies).
+  near_copies: [["71880", "71885"], ["71890", "71955", "72051"], ["71894", "71903", "72267"], ["71908", "72062"],
+    ["72005", "72057"], ["72226", "72262"]]
+  near_copy_max_abs: 22                             # largest grey-level difference to a group's first image (71885 vs 71880)
+  expected_kept_counts: {gradable: 317, ungradable: 60}   # 324 - 7 and 61 - 1 after the 8 dropped copies
+  # same_cornea: re-captures found by the shifted near-duplicate check (2026-12-04; status above): the same endothelial
+  # cells at another framing and exposure, so both images are kept and share the group of the first id. 71886 / 72056 at
+  # (dy, dx) = (-74, 33) px, 71947 / 71956 at (64, -13); scratch scripts fr_shift_pairs.py, fr_shift_detail.py,
+  # fr_dot_null.py and fr_dotmap_pairs.py under /home/prachh/work/mmbu/scratch/agents/r5b-other3/.
+  same_cornea: [["71886", "72056"], ["71947", "71956"]]
   holdout_frac: 0.08
 size_gb: 0.003
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; ruling R2 at its default). After the stamp, in order: (1) `uv run
-  python -m data_engine.download freiburg_specular_gradability` (pinned raw.githubusercontent.com ref; the zip is extracted
-  under fetch_config freiburg_specular.extract and its sha256 logged; the adapter then checks every member's size and CRC-32
-  against the member record); (2) member review: read a few label files to confirm the centroid-row reading (count_dots)
-  and look for the multiple-guttae flag of the article ('Images with multiple guttae were flagged', 36 images): the adapter
-  counts every non-numeric line (stats label_other_lines, files_with_other_lines); if the files carry the flag, a guttae
-  entry can be registered then as a separate row (the release has no other file that could hold it); (3) `uv run python -m
-  data_engine.adapters.check freiburg_specular_gradability` (tier B: numeric checks only, no sheet is viewed); (4) cross-entry
-  check against the other corneal entries (numbers only); (5) `uv run python -m data_engine.compact
-  freiburg_specular_gradability` and `compact --verify`. Content: 385 images of 385 patients, healthy corneas, corneal
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: downloaded, member-reviewed, checked for identical files and
+  near-duplicates inside the set and against the other corneal microscopy entries, compacted and verified
+  (adapter_args.status, verified_counts and cross_entry_check; the build steps that this note listed before the stamp were
+  run in that order). The member review found the article's multiple-guttae flag as the label files' undocumented 'tag'
+  column (1 on 367 dots in exactly the article's 36 images, 0 elsewhere); it is counted, not registered: a guttae entry
+  would be a new registration with its own ledger row and stamp, and its reading of the column rests on the count alone.
+  Content: 385 images of 385 patients, healthy corneas, corneal
   grafts and endothelial disease, 92 with fewer than 1,000 cells per mm2 (post-keratoplasty), 36 with multiple guttae, 61
-  ungradable; median 90 dotted cells per image (IQR 38-172). The centroids themselves are not trained (dots are not boxes or
-  masks; counting has weight 0 in the plan). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
+  ungradable; median 90 dotted cells per image (IQR 38-172) (article). The release holds 6 groups of pixel copies under
+  different ids (14 images), so 377 are kept: gradable 317, ungradable 60; and two pairs of ids are re-captures of one
+  cornea (same_cornea), so the article's 'one image from each patient' does not hold for them and each pair is one group
+  (345 train groups). The centroids themselves are not trained (dots
+  are not boxes or masks; counting has weight 0 in the plan). Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

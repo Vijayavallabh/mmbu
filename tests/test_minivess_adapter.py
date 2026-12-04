@@ -2,7 +2,8 @@
 recordings only, the section choice (vessel pixels, evenly spaced), the windowing, one holdout group per KG subject, the
 guards (excluded recordings, missing files, shapes, mask values), the registry entries against the EBRAINS KG split and
 bucket listing recorded at registration, the ledger rows and the fetch_config guard globs, on synthetic volumes; a
-real-data check when the files are on disk."""
+real-data check when the files are on disk, and the build's compact caches against adapter_args.verified_counts when
+they exist (numbers only)."""
 import copy
 import csv
 from collections import Counter
@@ -14,7 +15,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import minivess as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS, LEDGER, _hosts, terms_hash
@@ -119,17 +120,35 @@ def test_other_entry_volumes_are_skipped(tmp_path):
     assert {r["relpath"][:4] for r in recs} == {"mv03"} and st["other_entry_volumes"] == 2
 
 
-@pytest.mark.parametrize("problem", ["excluded_test", "excluded_val", "unassigned", "no_mask", "shape", "mask_values",
-                                     "stray_file", "no_excluded_list", "natives", "registered_and_excluded"])
+@pytest.mark.parametrize("problem", ["excluded_test", "excluded_val", "unassigned", "nested_seg", "nested_raw_outside",
+                                     "bucket_copy", "quoted_key", "partial_download", "nested_training_layout", "no_mask",
+                                     "shape", "mask_values", "stray_file", "no_excluded_list", "natives",
+                                     "registered_and_excluded"])
 def test_guards_raise(tmp_path, problem):
     raw = make_raw(tmp_path)
     d, base, over = raw / "_downloads", MOUSE, {}
+
+    def put(rel: str) -> None:
+        (raw / rel).parent.mkdir(parents=True, exist_ok=True)
+        (raw / rel).write_bytes(b"x")
     if problem == "excluded_test":
         (d / "mv04.nii.gz").write_bytes(b"x")
     elif problem == "excluded_val":
         (d / "mv48_y.nii.gz").write_bytes(b"x")
     elif problem == "unassigned":
         (d / "mv10.json").write_text("{}")
+    elif problem == "nested_seg":                       # the bucket's own layout inside _downloads/
+        put("_downloads/seg/mv18_y.nii.gz")
+    elif problem == "nested_raw_outside":               # outside _downloads/, where the adapter reads nothing
+        put("raw/mv04.nii.gz")
+    elif problem == "bucket_copy":
+        put("d-bf268b89-1420-476b-b428-b85a913eb523/json/mv58.json")
+    elif problem == "quoted_key":
+        put("_downloads/raw%2Fmv36.nii.gz")
+    elif problem == "partial_download":
+        put("_downloads/mv29.nii.gz.part")
+    elif problem == "nested_training_layout":           # training files, but not the registered flat layout
+        put("_downloads/raw/mv01.nii.gz")
     elif problem == "no_mask":
         (d / "mv02_y.nii.gz").unlink()
     elif problem == "shape":
@@ -149,6 +168,23 @@ def test_guards_raise(tmp_path, problem):
         over = {"volumes": {**VOLS, "mv04": {"subject": "s3", "slices": 3}}}
     with pytest.raises(AdapterError):
         run(raw, base, **over)
+
+
+def test_tree_guard_reads_no_volume_and_spares_training_names(tmp_path, monkeypatch):
+    from urllib.parse import unquote
+    raw = make_raw(tmp_path)
+    (raw / "seg").mkdir()
+    (raw / "seg" / "mv35_y.nii.gz").write_bytes(b"x")
+    monkeypatch.setattr(m, "load_pair", lambda *a: pytest.fail("a volume was read"))
+    with pytest.raises(AdapterError, match=r"seg/mv35_y\.nii\.gz.*\['mv35'\]"):
+        run(raw)
+    excluded = {v for vs in MOUSE["adapter_args"]["excluded_volumes"].values() for v in vs}
+    for rel in ("mv40.nii.gz", "_downloads/mv41_y.nii.gz", "_downloads/mv01.nii.gz.done", "Licence_CCBY-NC-SA.pdf",
+                "download_log.jsonl", "notes/mv401.txt", "_downloads/mv60.json"):
+        assert not {v for v in m.RECORDING_ID.findall(unquote(rel)) if v in excluded}, rel
+    for rel in ("raw/mv04.nii.gz", "seg/mv14_y.nii.gz", "json/mv15.json", "raw%2Fmv18.nii.gz", "mv28/x.nii.gz",
+                "_downloads/mv32.json.part", "mv06"):
+        assert {v for v in m.RECORDING_ID.findall(unquote(rel)) if v in excluded}, rel
 
 
 def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
@@ -192,7 +228,7 @@ def test_registry_entries_split_and_refs():
         assert _hosts(e) == ["data-proxy.ebrains.eu", "doi.org"]
         lic = e["license"]
         assert lic["tier"] == "B" and "NC-SA" in lic["terms"] and lic["commercial_ok"] is False
-        assert e["mmbu_source_risk"] == "nc_hidden_only" and lic["needs_human"].startswith("(0) LEDGER STAMP PENDING")
+        assert e["mmbu_source_risk"] == "nc_hidden_only" and lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03")
         assert "R3 applied at its DEFAULT" in lic["needs_human"]
         assert e["metadata"]["submodality"] == "multiphoton" and e["metadata"]["medical_domain"] == ["neurology"]
     assert MOUSE["metadata"]["specimen"] == "mus musculus" and RAT["metadata"]["specimen"] == "rattus norvegicus"
@@ -207,15 +243,55 @@ def test_ledger_rows_stamped_with_the_registry_terms():
         assert row["terms_hash"] == terms_hash(e) and row["tier"] == "B"
 
 
+# The bucket's layout (listing of 2026-12-03): raw/mvNN.nii.gz, seg/mvNN_y.nii.gz, json/mvNN.json
+BUCKET = (("raw/", ".nii.gz"), ("seg/", "_y.nii.gz"), ("json/", ".json"))
+PREFIXES = ("", "d-bf268b89-1420-476b-b428-b85a913eb523/", "minivess/_downloads/")
+
+
 def test_fetch_config_guards_the_recordings_never_fetched():
     ex = _extract_cfg("minivess")["exclude"]
+    train = list(MOUSE["adapter_args"]["volumes"]) + list(RAT["adapter_args"]["volumes"])
     for v in VAL + TEST + ["mv10"]:
-        for suffix in (".nii.gz", "_y.nii.gz", ".json"):
-            assert _excluded(v + suffix, ex), v + suffix
-    for v in list(MOUSE["adapter_args"]["volumes"]) + list(RAT["adapter_args"]["volumes"]):
-        for suffix in (".nii.gz", "_y.nii.gz", ".json"):
-            assert not _excluded(v + suffix, ex), v + suffix
-    assert not _excluded("Licence_CCBY-NC-SA.pdf", ex)
+        for folder, suffix in BUCKET:
+            assert _excluded(v + suffix, ex), v + suffix                                  # flat (the http refs' names)
+            for pre in PREFIXES:                                                          # nested, at any depth
+                assert _excluded(f"{pre}{folder}{v}{suffix}", ex), f"{pre}{folder}{v}{suffix}"
+            assert _excluded(f"/{folder}{v}{suffix}", ex)                                 # a '/'-rooted member name
+    for v in train:
+        for folder, suffix in BUCKET:
+            for rel in [v + suffix] + [f"{pre}{folder}{v}{suffix}" for pre in PREFIXES]:
+                assert not _excluded(rel, ex), rel
+    assert not _excluded("Licence_CCBY-NC-SA.pdf", ex) and not _excluded("Licence (CCBY-NC-SA).pdf", ex)
+    # every training ref's object key (as it sits in a copy of the bucket) passes; a never-fetched key does not
+    for e in (MOUSE, RAT):
+        for r in e["source"]["download"]:
+            key = r["ref"].split("/buckets/", 1)[1]
+            assert not _excluded(key, ex), key
+    assert _excluded("d-bf268b89-1420-476b-b428-b85a913eb523/raw/mv36.nii.gz", ex)
+
+
+def test_local_drop_in_the_bucket_layout_stops_the_group_unread(tmp_path, monkeypatch):
+    """A person who copies the bucket's folders into _downloads/ (raw/, seg/, json/) for --local: the files of the
+    recordings never fetched stop the group before anything is hashed; without them the training files are hashed."""
+    from data_engine import download as DL
+    from tests.test_download import _approved
+    drop = tmp_path / "minivess" / "_downloads"
+    for rel in ("raw/mv01.nii.gz", "seg/mv01_y.nii.gz", "json/mv01.json", "raw/mv04.nii.gz", "seg/mv48_y.nii.gz",
+                "json/mv10.json"):
+        (drop / rel).parent.mkdir(parents=True, exist_ok=True)
+        (drop / rel).write_bytes(b"x")
+    hashed = []
+    monkeypatch.setattr(DL, "_hash", lambda p, algo: hashed.append(p) or "0" * 64)
+    cfg = {"minivess": {"extract": _extract_cfg("minivess")}}
+    entries = {MOUSE["id"]: MOUSE}
+    log = DL.ingest_local(MOUSE["id"], tmp_path, _approved(MOUSE), entries, cfg)
+    assert not hashed and not log["files"] and "3 file(s)" in log["flags"][0]
+    for rel in ("raw/mv04.nii.gz", "seg/mv48_y.nii.gz", "json/mv10.json"):
+        assert rel in log["flags"][0]
+        (drop / rel).unlink()
+    log = DL.ingest_local(MOUSE["id"], tmp_path, _approved(MOUSE), entries, cfg)
+    assert sorted(f["file"] for f in log["files"]) == ["json/mv01.json", "raw/mv01.nii.gz", "seg/mv01_y.nii.gz"]
+    assert {p.relative_to(drop).as_posix() for p in hashed} == {"json/mv01.json", "raw/mv01.nii.gz", "seg/mv01_y.nii.gz"}
 
 
 RAW = raw_dir(MOUSE)
@@ -227,3 +303,39 @@ def test_real_layout():
     for e in (MOUSE, RAT):
         ctx = Context(e, RAW, RAW.parent / f"{RAW.name}__work", e["adapter_args"])
         assert m.scan(ctx) == sorted(e["adapter_args"]["volumes"])
+
+
+# ---- the compact caches of the build (numbers only; tier B: no image is shown) ----------------------------------------
+CACHES = {e["id"]: compact_root() / e["id"] for e in (MOUSE, RAT)}
+SHORT = {"minivess_vessels_mouse": {"mv39": 5, "mv66": 10, "mv67": 9}, "minivess_vessels_rat": {"mv40": 10, "mv56": 11}}
+HELD = {"minivess_vessels_mouse": {"minivess_mouse07", "minivess_mouse39"}, "minivess_vessels_rat": {"minivess_rat01"}}
+
+
+@pytest.mark.parametrize("e", [MOUSE, RAT], ids=["mouse", "rat"])
+def test_real_cache_matches_verified_counts(e):
+    """The cache against adapter_args.verified_counts: records, subject groups and the label per split, 12 sections per
+    volume (fewer in the shortest), only this entry's training recordings, one side per subject, masks 0 / 1 only."""
+    import json
+    if not (CACHES[e["id"]] / "records.jsonl").is_file():
+        pytest.skip(f"{e['id']} cache not built")
+    recs = [json.loads(x) for x in (CACHES[e["id"]] / "records.jsonl").read_text().splitlines()]
+    a, vc = e["adapter_args"], e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups: dict[str, set] = {}
+    for r in recs:
+        groups.setdefault(r["split"], set()).add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and groups["holdout"] == HELD[e["id"]]
+    assert not groups["train"] & groups["holdout"]
+    assert dict(Counter(r["split"] for r in recs if r["mask_labels"] == ["blood vessel"])) == vc["blood vessel"]
+    per_volume = Counter(r["relpath"].split(".")[0] for r in recs)
+    assert set(per_volume) == set(a["volumes"]) and len(per_volume) == vc["volumes"]
+    assert {v: n for v, n in per_volume.items() if n != a["max_slices"]} == SHORT[e["id"]]
+    excluded = {v for vs in a["excluded_volumes"].values() for v in vs}
+    assert not {m.RECORDING_ID.findall(r["relpath"])[0] for r in recs} & excluded
+    assert all(r["group"] == a["volumes"][r["relpath"].split(".")[0]]["subject"] for r in recs)
+    assert sum(v["slices"] for v in a["volumes"].values()) == vc["sections_in_volumes"]
+    for r in recs[:: max(1, len(recs) // 40)]:                        # a spread of masks: values 0 / 1, the stored size
+        lm = np.asarray(Image.open(CACHES[e["id"]] / r["mask"]))
+        assert lm.shape == (512, 512) and set(np.unique(lm)) <= {0, 1} and lm.any() and r["size"] == [512, 512]
+    manifest = json.loads((CACHES[e["id"]] / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True

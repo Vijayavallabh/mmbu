@@ -25,6 +25,14 @@ under <raw>/_derived/slices/<render key>/, label maps under <raw>/_derived/masks
 Groups: the subject, i.e. the case folder without its '-000' time-point suffix (one treatment-naive session per patient;
 every case of the release is time point 000; any other suffix raises). Side: core's group hash keyed by the download group
 (holdout_frac 0.08). No subject of this release is in another registry entry (adult BraTS entries hold adult gliomas).
+
+Duplicates inside the release (build of 2026-12-03, registry adapter_args): every file is hashed (sha256) at build time.
+  - identical_cases {copy: kept case}: a case whose five files are byte-identical to another case's is that case's copy and
+    is skipped (stat skip:identical_copy); the kept case is the lowest ID of the set. An identical set that is not declared,
+    or a declared pair that is not identical, stops the run.
+  - same_patient [[case, case, ...]]: cases that are one patient under several IDs (pixel evidence recorded in the
+    registry) share one group, the lowest ID's subject, and train (the brain-tumour family's rule for same-patient IDs,
+    data_engine/fetch_lists/brain_tumour_crosswalk.py).
 """
 from __future__ import annotations
 
@@ -34,7 +42,7 @@ from pathlib import Path
 from typing import Iterator
 
 from data_engine.adapters.core import AdapterError, Context
-from data_engine.adapters.custom.brats2021 import MAX_WORKERS, SLICE_RULES, _run, render_key
+from data_engine.adapters.custom.brats2021 import MAX_WORKERS, SLICE_RULES, _run, render_key, sha256_file
 from data_engine.guard import assert_not_quarantined
 
 SEQUENCES = ("t2f", "t1n", "t1c", "t2w")             # release file suffixes
@@ -105,6 +113,32 @@ def params_for(ctx: Context) -> dict:
     return p
 
 
+def identical_copies(cases: dict[str, dict[str, Path]], declared: dict[str, str]) -> set[str]:
+    """Cases whose five files are byte-identical to a lower case's (sha256 of every file); they must be exactly the
+    declared copies (copy -> kept case, the lowest ID of its set). Returns the copies to skip."""
+    by_sig: dict[tuple, list[str]] = {}
+    for case in sorted(cases):
+        files = cases[case]
+        by_sig.setdefault(tuple(sha256_file(files[s]) for s in (*SEQUENCES, "seg")), []).append(case)
+    found = {c: same[0] for same in by_sig.values() if len(same) > 1 for c in same[1:]}
+    if found != declared:
+        raise AdapterError(f"brats_ped: identical cases {found} differ from adapter_args.identical_cases {declared} "
+                           "(review: an undeclared copy, or a declared pair that is not byte-identical)")
+    return set(found)
+
+
+def patient_links(links: list, cases: dict, copies: set[str]) -> dict[str, str]:
+    """Case -> the subject of the lowest case of its same-patient set (adapter_args.same_patient)."""
+    out = {}
+    for link in links:
+        link = sorted(link)
+        if len(link) < 2 or set(link) - set(cases) or set(link) & (copies | set(out)):
+            raise AdapterError(f"brats_ped: same_patient set {link} must name two or more distinct case folders of the "
+                               "release, none of them a skipped copy or in another set")
+        out.update({c: link[0].rsplit("-", 1)[0] for c in link})
+    return out
+
+
 def check_geometry(case: str, seg: Path, shape: list[int], zooms: list[float]) -> None:
     import nibabel as nib
     img = nib.load(str(seg))                                   # header only
@@ -132,14 +166,21 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if timepoints != {"000"}:
         raise AdapterError(f"brats_ped: time points {sorted(timepoints)}; this registration expects one session per "
                            "patient (000)")
+    for files in cases.values():
+        for path in files.values():
+            assert_not_quarantined(path)
+    copies = identical_copies(cases, {str(k): str(v) for k, v in (a.get("identical_cases") or {}).items()})
+    links = patient_links(list(a.get("same_patient") or []), cases, copies)
+    ctx.stats["skip:identical_copy"] += len(copies)
+    ctx.stats["same_patient_cases"] += len(links)
     out_dir = str(ctx.raw / "_derived" / "slices" / render_key(params))
     mask_dir = str(ctx.raw / "_derived" / "masks" / ctx.entry["id"])
     jobs = []
     for case, files in cases.items():
-        for path in files.values():
-            assert_not_quarantined(path)
+        if case in copies:
+            continue
         check_geometry(case, files["seg"], a["expected_shape"], a["expected_zooms"])
-        subject = case.rsplit("-", 1)[0]
+        subject = links.get(case) or case.rsplit("-", 1)[0]
         jobs.append({"case": case, "subject": subject, "mode": "subregion", "label": str(files["seg"]),
                      "images": {s: str(files[s]) for s in params["sequences"]},
                      "rels": {s: files[s].relative_to(ctx.raw).as_posix() for s in params["sequences"]},
@@ -160,4 +201,6 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                 rec = ctx.record(Path(s["images"][seq]), f"{job['rels'][seq]}#axial{s['z']}", "train",
                                  group_override=job["subject"], count=None, size=s["size"], **fields)
                 rec.update(sequence=SEQUENCE_NAMES[seq], window=s["windows"][seq], case=job["case"])
+                if job["case"] in links:         # one patient under several IDs trains (crosswalk rule)
+                    rec["split"] = "train"
                 yield rec

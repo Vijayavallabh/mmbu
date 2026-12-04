@@ -360,13 +360,38 @@ def remote_zip_member(url: str, size: int, member: str, dest: Path, fetch=None) 
 
 
 # ---- Listed members of a remote zip, streamed (HTTP range requests) -------------------------------------
-def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None, follow=None):
+def backoff_wait(base: float = 15.0, cap: float = 300.0):
+    """wait(i), the seconds to sleep before retry i + 1 (i from 0): base * 2**i, at most cap. For hosts that refuse
+    connections for minutes at a time (ftp.ebi.ac.uk on 2026-12-03; fetch_config <group>.extract.range_attempts)."""
+    return lambda i: min(float(cap), float(base) * 2 ** i)
+
+
+def retry_call(fn, attempts: int, wait, pause=None):
+    """fn() retried on network errors (a refused connection is a URLError, i.e. an OSError) and 5xx answers, sleeping
+    wait(i) before retry i + 1; an HTTP error below 500 and the last failure are raised."""
+    import http.client
+    import time
+    for i in range(attempts):
+        try:
+            return fn()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or i == attempts - 1:
+                raise
+        except (OSError, http.client.HTTPException):
+            if i == attempts - 1:
+                raise
+        (pause or time.sleep)(wait(i))
+
+
+def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None, follow=None, wait=None):
     """fetch(start, end) for _RangeFile: a range request that must be answered 206, with exactly the requested bytes,
     by the ref's own host (a redirect to another host is refused, unless follow(url, final url) accepts it: see
-    figshare_storage_ok); network errors and 5xx answers are retried."""
+    figshare_storage_ok); network errors and 5xx answers are retried, sleeping wait(i) before retry i + 1 (default
+    10 * (i + 1) seconds; backoff_wait for hosts that refuse connections for minutes)."""
     import http.client
     import time
     host = urllib.parse.urlparse(url).netloc.lower()
+    next_wait = wait or (lambda k: 10 * (k + 1))   # (fetch below has its own local "wait" for HTTP 429)
 
     def fetch(start: int, end: int) -> bytes:
         for i in range(attempts):
@@ -395,7 +420,7 @@ def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None, f
             except (OSError, http.client.HTTPException):
                 if i == attempts - 1:
                     raise
-            (pause or time.sleep)(10 * (i + 1))
+            (pause or time.sleep)(next_wait(i))
     return fetch
 
 

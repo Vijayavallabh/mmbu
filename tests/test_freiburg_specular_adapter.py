@@ -32,14 +32,16 @@ def label_text(i: str) -> str:
     return HEADER + "".join(f"{3 * j + 1}\t{5 * j + 2}\n" for j in range(k))
 
 
-def make_raw(tmp: Path, texts: dict | None = None, size=(W, H)) -> tuple[Path, Path]:
-    """A synthetic release and its member record (sizes and CRC-32 of the files as written)."""
+def make_raw(tmp: Path, texts: dict | None = None, size=(W, H), fills: dict | None = None) -> tuple[Path, Path]:
+    """A synthetic release and its member record (sizes and CRC-32 of the files as written). Image n is a flat grey
+    10 * n + 5 unless fills gives its grey value (e.g. a near copy of another image)."""
     raw = tmp / "raw"
     root = raw / "images_and_labels"
     root.mkdir(parents=True)
     texts = {i: label_text(i) for i in IDS} | (texts or {})
     for n, i in enumerate(IDS):
-        Image.fromarray(np.full((size[1], size[0]), 10 * n + 5, np.uint8)).save(root / f"{i}.tiff")
+        grey = (fills or {}).get(i, 10 * n + 5)
+        Image.fromarray(np.full((size[1], size[0]), grey, np.uint8)).save(root / f"{i}.tiff")
         (root / f"{i}.txt").write_text(texts[i])
     members = {}
     for p in sorted(root.iterdir()):
@@ -56,7 +58,8 @@ def entry(rec: Path, **over) -> dict:
     e = copy.deepcopy(E)
     e["adapter_args"].update({"members_file": str(rec), "expected_images": len(IDS), "empty_label_ids": EMPTY,
                               "expected_counts": {"gradable": len(IDS) - len(EMPTY), "ungradable": len(EMPTY)},
-                              "expected_size": [W, H], **over})
+                              "expected_size": [W, H], "near_copies": [], "expected_kept_counts": None,
+                              "same_cornea": [], **over})
     return e
 
 
@@ -92,6 +95,76 @@ def test_other_lines_are_counted_for_the_member_review(tmp_path):
     recs, st = run(raw, rec)
     assert len(recs) == 6 and st["label_other_lines"] == 1 and st["files_with_other_lines"] == 1
     assert st["label_header_lines"] == 6
+
+
+@pytest.mark.parametrize("text,tagged", [
+    ("id\tx\ty\ttag\n1\t3\t4\t1\n2\t5\t6\t0\n3\t7\t8\t2\n", 2),   # the release's form: header 'id x y tag'
+    ("id\tx\ty\ttag\n", 0),                                        # an empty (ungradable) file: header only
+    ("x\ty\n1\t2\n", 0),                                           # no tag column
+    ("1\t2\t3\t1\n", 0),                                           # no header: the column is unknown, nothing counted
+    ("\nid,x,y,TAG\n\n1,2,3,1\n", 1)])                             # blank lines, comma separator, header case
+def test_count_tagged(text, tagged):
+    assert m.count_tagged(text) == tagged
+
+
+def test_tag_column_is_counted_and_never_changes_the_label(tmp_path):
+    tagged = "id\tx\ty\ttag\n1\t3\t4\t1\n2\t5\t6\t1\n3\t7\t8\t0\n"
+    raw, rec = make_raw(tmp_path, texts={"101": tagged, "104": "id\tx\ty\ttag\n1\t3\t4\t0\n"})
+    recs, st = run(raw, rec)
+    assert st["dots_tag_nonzero"] == 2 and st["files_with_tagged_dots"] == 1
+    assert {r["relpath"].split("/")[1][:3]: r["labels"] for r in recs}["101"] == ["gradable"]
+
+
+def test_near_copies_keep_the_first_id(tmp_path):
+    raw, rec = make_raw(tmp_path, fills={"104": 7})                     # 104 = 101 (grey 5) within 2 levels, both gradable
+    recs, st = run(raw, rec, near_copies=[["104", "101"]], near_copy_max_abs=2,
+                   expected_kept_counts={"gradable": 3, "ungradable": 2})
+    assert [r["relpath"].split("/")[1][:3] for r in recs] == ["101", "102", "103", "105", "106"]
+    assert st["near_copy_groups"] == 1 and st["drop:near_copy"] == 1 and st["records"] == 5
+
+
+def test_near_copies_with_different_labels_drop_every_member(tmp_path):
+    raw, rec = make_raw(tmp_path, fills={"103": 6})                     # 103 (ungradable) = 101 (gradable)
+    recs, st = run(raw, rec, near_copies=[["101", "103"]], near_copy_max_abs=1,
+                   expected_kept_counts={"gradable": 3, "ungradable": 1})
+    assert [r["relpath"].split("/")[1][:3] for r in recs] == ["102", "104", "105", "106"]
+    assert st["drop:near_copy_label_conflict"] == 2
+
+
+@pytest.mark.parametrize("over", [
+    {"near_copies": [["101", "102"]], "near_copy_max_abs": 2},           # grey 5 vs 15: not a pixel copy
+    {"near_copies": [["101", "199"]], "near_copy_max_abs": 2},           # an id that is not in the release
+    {"near_copies": [["101"]], "near_copy_max_abs": 2},                  # a group of one
+    {"near_copies": [["101", "104"], ["104", "105"]], "near_copy_max_abs": 99},     # an id in two groups
+    {"near_copies": [["101", "104"]], "near_copy_max_abs": 2,
+     "expected_kept_counts": {"gradable": 4, "ungradable": 2}}])          # kept counts differ from the record
+def test_near_copy_drift_raises(tmp_path, over):
+    raw, rec = make_raw(tmp_path, fills={"104": 7})
+    with pytest.raises(AdapterError):
+        run(raw, rec, **over)
+
+
+def test_same_cornea_shares_the_first_ids_group(tmp_path):
+    """Re-captures of one cornea (shifted near-duplicate check 2026-12-04): both kept, one group (the first id's), so they
+    sit on one side of the holdout; every other image keeps its own id as group."""
+    raw, rec = make_raw(tmp_path)
+    recs, st = run(raw, rec, same_cornea=[["105", "102"]])
+    assert [r["group"] for r in recs] == ["101", "102", "103", "104", "102", "106"]
+    assert len(recs) == 6 and st["same_cornea_groups"] == 1
+    assert len({r["split"] for r in recs if r["group"] == "102"}) == 1
+
+
+@pytest.mark.parametrize("over", [
+    {"same_cornea": [["101"]]},                                            # a group of one
+    {"same_cornea": [["101", "101"]]},                                     # an id twice
+    {"same_cornea": [["101", "199"]]},                                     # an id that is not in the release
+    {"same_cornea": [["101", "102"], ["102", "105"]]},                     # an id in two groups
+    {"same_cornea": [["104", "102"]], "near_copies": [["101", "104"]], "near_copy_max_abs": 2,
+     "expected_kept_counts": {"gradable": 3, "ungradable": 2}}])          # 104 is a dropped pixel copy
+def test_same_cornea_drift_raises(tmp_path, over):
+    raw, rec = make_raw(tmp_path, fills={"104": 7})
+    with pytest.raises(AdapterError):
+        run(raw, rec, **over)
 
 
 @pytest.mark.parametrize("problem", ["extra", "missing", "crc", "size_bytes", "testdir", "imgsize", "counts", "empty_ids",
@@ -165,6 +238,34 @@ def test_member_record_matches_the_registry():
     assert MEMBERS["sha256_of_names"] in E["version"]
 
 
+def test_near_copy_record_matches_the_kept_counts():
+    """The recorded pixel-copy groups (build 2026-12-03): ids of the release, each once, one label per group, and
+    expected_kept_counts = expected_counts minus every group's later ids."""
+    a = E["adapter_args"]
+    groups = a["near_copies"]
+    flat = [i for g in groups for i in g]
+    assert len(groups) == 6 and len(flat) == 14 and len(set(flat)) == 14
+    assert all(f"images_and_labels/{i}.tiff" in MEMBERS["members"] for i in flat)
+    label = {i: "ungradable" if i in a["empty_label_ids"] else "gradable" for i in flat}
+    assert all(len({label[i] for i in g}) == 1 for g in groups)
+    dropped = Counter(label[i] for g in groups for i in sorted(g, key=int)[1:])
+    assert dropped == Counter({"gradable": 7, "ungradable": 1})
+    assert a["expected_kept_counts"] == {k: v - dropped[k] for k, v in a["expected_counts"].items()}
+    assert a["expected_size"] == [260, 477] and a["near_copy_max_abs"] == 22
+
+
+def test_same_cornea_record():
+    """The re-captures found by the shifted near-duplicate check (2026-12-04): ids of the release, each once, none a
+    pixel copy, and the verified group count = kept images minus the ids that join another id's group."""
+    a = E["adapter_args"]
+    flat = [i for g in a["same_cornea"] for i in g]
+    assert a["same_cornea"] and len(flat) == len(set(flat)) and all(len(g) >= 2 for g in a["same_cornea"])
+    assert all(f"images_and_labels/{i}.tiff" in MEMBERS["members"] for i in flat)
+    assert not set(flat) & {i for g in a["near_copies"] for i in g}
+    joined = sum(len(g) - 1 for g in a["same_cornea"])
+    assert sum(a["verified_counts"]["groups"].values()) == sum(a["expected_kept_counts"].values()) - joined
+
+
 def test_registry_entry():
     a = E["adapter_args"]
     assert E["adapter"] == "custom" and E["source"]["download_group"] == "freiburg_specular"
@@ -178,8 +279,9 @@ def test_registry_entry():
     assert {lab["native"] for lab in E["labels"]} == set(a["natives"].values()) == {"gradable", "ungradable"}
     lic = E["license"]
     assert lic["tier"] == "B" and lic["commercial_ok"] is False and lic["redistribution_ok"] is False
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "R2" in lic["needs_human"]
-    assert "pending the user's confirmation at stamp time" in lic["needs_human"]
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "R2" in lic["needs_human"]
+    assert "docs/ledger_decisions/2026-12-03j.json" in lic["needs_human"]
+    assert a["status"].startswith("BUILT") and a["verified_counts"]["records"] == {"train": 347, "holdout": 30}
     assert E["mmbu_source_risk"] == "nc_hidden_only"
     assert E["metadata"]["submodality"] == "specular" and E["metadata"]["modality"] == "light microscopy"
 
@@ -201,3 +303,22 @@ def test_real_layout():
     ids = m.scan(ctx)                                                      # every member's size and CRC-32
     labels = m.labels_of(ctx, ids)                                         # raises on any format drift
     assert Counter(n for n, _ in labels.values()) == Counter(E["adapter_args"]["expected_counts"])
+
+
+@pytest.mark.skipif(not raw_available(RAW) or not (RAW / "images_and_labels").is_dir(), reason="Freiburg raw not on disk")
+def test_real_release_member_review(tmp_path):
+    """The member review of 2026-12-03 on the release: header 'id x y tag' in all 385 label files, 42,147 dots, the tag
+    column non-zero on 367 dots of 36 files (the article's 36 images with multiple guttae), 6 pixel-copy groups whose 8
+    later ids are dropped, and 377 records of 260 x 477 px."""
+    st = Counter()
+    recs = list(iter_dataset(E, RAW, tmp_path / "work", st, source="raw"))
+    assert st["label_header_lines"] == 385 and st["dots"] == 42147 and not st["label_other_lines"]
+    assert st["dots_tag_nonzero"] == 367 and st["files_with_tagged_dots"] == 36
+    assert st["near_copy_groups"] == 6 and st["drop:near_copy"] == 8 and not st["drop:near_copy_label_conflict"]
+    assert Counter(r["labels"][0] for r in recs) == Counter(E["adapter_args"]["expected_kept_counts"])
+    assert len(recs) == 377 and all(r["size"] == [260, 477] for r in recs)
+    group = {r["relpath"].split("/")[1].removesuffix(".tiff"): r["group"] for r in recs}
+    for g in E["adapter_args"]["same_cornea"]:                            # re-captures of one cornea share one group
+        assert {group[i] for i in g} == {sorted(g, key=int)[0]}
+    assert st["same_cornea_groups"] == len(E["adapter_args"]["same_cornea"])
+    assert Counter(r["split"] for r in recs) == Counter({"train": 347, "holdout": 30})

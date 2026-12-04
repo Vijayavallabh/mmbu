@@ -3464,10 +3464,15 @@ mouse_embryo_hfu:
     # study) and macOS files; exclude repeats them as a second guard (tests/test_mouse_embryo_hfu_adapter.py checks that no
     # listed member matches it).
     # The inner nii_train.zip stays an archive: the adapter reads its volumes member by member after its member review.
-    # range_workers 1: ftp.ebi.ac.uk refused connections for minutes at a time on 2026-12-03.
+    # range_workers 1: ftp.ebi.ac.uk refused connections for minutes at a time on 2026-12-03 (again at the build: one HEAD
+    # of three answered). range_attempts / range_backoff_max: every range request (64 MB of the 1.58 GB member at a time)
+    # and the size request are tried 12 times, waiting 15 s, 30 s, 60 s, 120 s, 240 s and then 300 s between tries (about
+    # 38 minutes of refusals per request), so an outage does not restart the member's stream.
     include_from: "fetch_lists/mouse_embryo_hfu_members.json"
     range_members: true
     range_workers: 1
+    range_attempts: 12
+    range_backoff_max: 300
     exclude: ["*nii_test*", "*/Classification_dataset", "*/Classification_dataset/*", "__MACOSX", "*/._*", "._*",
               "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 # ---- Round 5, items 5, 8 and 9 (registered 2026-12-03, worktree r5-micro3; every ledger row pending, nothing downloaded) -
@@ -3487,9 +3492,16 @@ minivess:
     # listing's md5; no archive, so nothing is extracted. The refs are only the 55 recordings that the KG subject metadata
     # marks as training data. These globs name the recordings that are never fetched (validation mv06, 28, 35, 38, 44, 48,
     # 58; test mv04, 14, 15, 18, 29, 32, 36; unassigned mv10): a file of theirs placed in _downloads/ stops the group unread
-    # (--local), and the adapter refuses them too (adapter_args.excluded_volumes).
+    # (--local), and the adapter refuses them too (adapter_args.excluded_volumes). Each recording has two globs: the flat
+    # name that the http refs write (mv04.nii.gz, mv04_y.nii.gz, mv04.json) and the same name at any depth below a folder
+    # ('*/mv04[._]*'; fnmatch's '*' also matches '/'), which covers the bucket's own nested layout raw/mvNN.nii.gz,
+    # seg/mvNN_y.nii.gz and json/mvNN.json, a copy of the bucket under its own folder and an archive member path (verifier
+    # finding on registration, fixed 2026-12-03 before anything was placed; tests/test_minivess_adapter.py).
     exclude: ["mv04[._]*", "mv06[._]*", "mv10[._]*", "mv14[._]*", "mv15[._]*", "mv18[._]*", "mv28[._]*", "mv29[._]*",
               "mv32[._]*", "mv35[._]*", "mv36[._]*", "mv38[._]*", "mv44[._]*", "mv48[._]*", "mv58[._]*",
+              "*/mv04[._]*", "*/mv06[._]*", "*/mv10[._]*", "*/mv14[._]*", "*/mv15[._]*", "*/mv18[._]*", "*/mv28[._]*",
+              "*/mv29[._]*", "*/mv32[._]*", "*/mv35[._]*", "*/mv36[._]*", "*/mv38[._]*", "*/mv44[._]*", "*/mv48[._]*",
+              "*/mv58[._]*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 bbbc005:
   extract:
@@ -3511,16 +3523,20 @@ bbbc005:
 # `data_engine.download --local` checks bytes, md5 and sha256 again against the registry refs.
 pcst:
   extract:
+    manual_reviewed: true
     # PCST subset (registry pcst_eccentricity, pcst_contour_randomness, pcst_texture_scale, pcst_cell_nucleus): Zenodo 7388245
     # PCST_subsets_processed.tar.gz (2,469,499,015 bytes, md5 15ad15bb..., sha256 c93bb498...) and README_PCST.md (5,463
-    # bytes, md5 8d7dd9fc...), from the user's upload @ 53ae8fa5 or the record. NOT REVIEWED YET: a .tar.gz has no central
-    # directory, and only its first two headers were read before the stamp (pcst_subsets_processed/ and
+    # bytes, md5 8d7dd9fc...), from the user's upload @ 53ae8fa5 or the record. A .tar.gz has no central directory, and only
+    # its first two headers were read before the stamp (pcst_subsets_processed/ and
     # pcst_subsets_processed/001_ecc-0-05_rand-0-10_perlin-2.sav, 1,231,021,659 bytes); the gzip trailer fits one folder
-    # plus 27 such members (and at most 4,608 bytes of further member data). So --local lists the members into
-    # PCST_subsets_processed.tar.gz.members.txt and writes nothing until that list is compared with these rules. Expected:
+    # plus 27 such members (and at most 4,608 bytes of further member data). So --local listed the members into
+    # PCST_subsets_processed.tar.gz.members.txt and wrote nothing until that list was compared with these rules. Expected:
     # pcst_subsets_processed/ and pcst_subsets_processed/<NNN>_ecc-<a>-<b>_rand-<c>-<d>_perlin-<p>.sav for the 27 conditions
     # (KEEP), possibly a DATA_LICENSE (KEEP: the intake reads it for adapter_args.data_license); anything else: stop and
-    # re-review. Then set manual_reviewed: true here and rerun --local (about 33.2 GB written). The subset has no split, so
+    # re-review. MEMBER REVIEW 2026-12-03 (worktree r5b-mirror3, after placement; the list of the md5-checked file, every
+    # header of the stream read, no link or device): the folder and exactly the 27 condition files 001..027, each
+    # 1,231,021,659 bytes (33,237,584,793 bytes), all KEEP; no DATA_LICENSE and no other member (the licence file of the
+    # README's tree belongs to the full PCST.tar.gz, which is not fetched). 27 keep / 0 skip. The subset has no split, so
     # no member is test material. Never placed: the full PCST.tar.gz (21.8 GB; ruling R5) and the MEF files of the same
     # record; a dropped copy stops the group unread.
     exclude: ["PCST.tar.gz", "forced_cell_shape", "mefs.tar.gz", "README_mefs.md", "mefs", "*test*", "*Test*", "*TEST*",
