@@ -2206,3 +2206,29 @@
   had pulled 13.5, mismatching torch's 13.0 runtime). Smoke test of kd_t3_08b_v91 on 0.32.0: parse 1.000, truncation 0,
   grader strings 0. Full compat + 0.19.1-vs-0.32.0 MSV parity re-running on GPU 0. Replicate dev scores (v9.1 0.8B SFT,
   n = 5): 0.2990, 0.3032 (_s2), 0.2887 (_s3), 0.2988 (_d2), 0.2993 (_d3); mean 0.2978, SD 0.54 points.
+- 2026-12-04 14:10 LATEST-MODELS SWEEP (user question "why not MedGemma 2?"; notes and memo in
+  docs/research/latest_sweep_2026-12-04/). MedGemma 2 (2026-12-01/03; 26B-A4B = 25.81B total, E4B = 8.00B with per-layer
+  embeddings; gated, HAI-DEF terms whose enforceable use restrictions clash with our CC BY-NC-SA release) fits neither
+  track. No small Qwen after 3.5; no new architecture worth a pilot (each needs +2-18% base to break even; LFM3-VL-2B
+  needs transformers >= 5.21, so the 0.32.0 runner cannot load it). Candidates: qvac/VisionPsy2-850M / -490M (third-party
+  Qwen3.5-0.8B derivatives; in-house gains only; their FineVision / Nemotron training data would enter our disclosure).
+  The memo's "free lever" (drop MTP, trim vocabulary) is already in our package (P 729.7M, 128K rows); 64K/32K is plan S6.
+  Track 2: keep Qwen3.5-9B (stronger bases raise T_base; a deliberately weak base would look like metric gaming). Top new
+  datasets: SPIDER (HistAI pathology patches, CC BY-NC 4.0, HF gate, ~490 GB stream), ERDES (ocular POCUS, CC BY 4.0), ZN TB
+  smear (CC BY 4.0), AIR-LEISH (CC BY 4.0, Zenodo); tools: vLLM 0.32.0 as the scoring stack once parity holds.
+- 2026-12-04 14:25 D1 CLOSED: MSV official_v1cu_f strict on the closed files (n 7,276): sft_t3_08b_v91 0.6831 (bar 0.6693)
+  and kd_t3_08b_v91 0.6884 (bar 0.67985) both pass, so v9.1 is the baseline for both tracks (user decision D1). Replicates
+  0.6860 / 0.6842 / 0.6864 / 0.6784; MSV-OOD v1 (328 items) 0.021-0.070, too small to rank. vLLM 0.32.0 smoke: 0.8B, 9B
+  and the trimmed rc1 package parse 1.000 in both variants. USER DECISIONS (dialog): wave 2 = SPIDER (HistAI, CC BY-NC 4.0,
+  HF click-through gate, ~490 GB stream), ERDES, Ziehl-Neelsen TB smear, AIR-LEISH, registered with the MRI rows (ATLAS
+  2023 pending; M&Ms-2 and MyoPS blocked until permission) in the next usage window; VisionPsy2 pilots of both sizes:
+  scratch/coordinator/jobs/pilot_visionpsy.sh (v9.1 recipe, seed and batch order of sft_t3_08b_v91; own tokenizer files;
+  dev + MSV scoring): sft_t3_vp850m_v91 on GPU 7, sft_t3_vp490m_v91 on GPU 0 after the vLLM 0.32.0 parity job.
+- 2026-12-04 14:45 vLLM 0.19.1 vs 0.32.0 PARITY (kd_t3_08b_v91, MSV v1cu items_f_f2 as of 13:46, n 7,276; Pass 2 n 2,610):
+  smoke parse 1.000 for the 0.8B, the 9B and the trimmed rc1 package in both variants (default, gdn auto). Final answers
+  identical on 87.9%; classification exact/synonym accuracy 0.19.1 vs 0.32.0 differs by -0.01 points (12 right->wrong,
+  11 wrong->right); detection IoU>=0.5 hits 0.6584 vs 0.6597 (+0.13; 14 / 16 flips); Pass-2 replies identical 94.0%;
+  parse 1.0000 vs 0.9999; no truncation. The runtimes are equivalent for selection (symmetric greedy near-tie flips), so
+  past 0.19.1 scores stand; release validation (dry run, MMBU_EVAL.md versions, the three dev examples) uses
+  envs/compat-vllm032. Note: the mask-rulings worker has meanwhile filtered the live MSV v1cu files to single-concept mask
+  items (items_f_f2 7,276 -> 6,778), so later MSV numbers are on the new file set.
