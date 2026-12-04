@@ -3559,3 +3559,12 @@ brats_ped:
     # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
     exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- Coverage wave 1, Micro-Bench sources and EM (registered 2026-12-04, worktree w1-micro; every ledger row pending or
+# blocked, nothing downloaded) -----------------------------------------------------------------------------------------
+idr0042_heart:
+  crawl:
+    # IDR idr0042 (registry nirschl2018_heart_failure): the only directory ref is the EBI web directory .../training/
+    # (fold_1/ 770 + test_fold_1/ 374 PNGs, listing 2026-12-04; 'test_fold_1' is a cross-validation fold of the TRAINING
+    # set). The official test folder held-out_validation/ is a sibling of training/ and is never a ref; these globs repeat
+    # the guard in case a listing ever links it below training/.
+    exclude: ["*held-out*", "*held_out*", "*heldout*"]
