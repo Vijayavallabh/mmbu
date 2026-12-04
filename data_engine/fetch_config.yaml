@@ -3570,3 +3570,16 @@ chula_parasite_egg11:
     # for the 11 types: 11,001 keep / 0 skip. The zip holds no test material (the test set is a separate archive that no ref
     # names); the globs are guards. Checked against the real member names (tests/test_chula_parasite_egg11_adapter.py).
     exclude: ["*_test*", "*test_labels*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+tryp:
+  extract:
+    # Tryp (registry tryp_trypanosome_dic, tryp_trypanosome_phase): figshare 22825787 v1 Tryp.zip (4,649,777,630 bytes, md5
+    # c8aec0e8...). Only the 3,787 members of fetch_lists/tryp_members.json (the official training partition:
+    # Tryp/positive_images/train/{images,labels}/ and train.json, 1,001,035,593 bytes) are requested, by HTTP range requests
+    # through figshare's signed storage redirect (fetchers.figshare_file_source); the zip is never stored, and validation/,
+    # test/, negative_images/ and videos/ (3.2 GB) are never transferred. The excludes repeat that as a second guard; they
+    # were checked against the real member names (tests/test_tryp_adapter.py).
+    include_from: "fetch_lists/tryp_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["Tryp/positive_images/validation", "Tryp/positive_images/test", "Tryp/negative_images", "Tryp/videos",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]

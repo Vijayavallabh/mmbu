@@ -1,0 +1,155 @@
+"""Tryp (tryp_trypanosome_dic, tryp_trypanosome_phase): registry entries, ledger rows, the committed member list (only the
+official training partition; tied to the central directory read on 2026-12-04) and its range-request config, and the
+adapter on a synthetic release: per-microscope selection by frame size, YOLO boxes in pixels, video groups, the frame-count
+and label-line guards and the validation / test guards. The real-data test runs once the members are fetched."""
+import copy
+import json
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.custom import tryp as m
+from data_engine.download import _excluded, _extract_cfg, include_names, names_sha256, raw_dir
+from data_engine.fetch_lists import tryp_members as tm
+from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
+from data_engine.registry.validate import validate_entry
+from package.model_card import split_phrase
+
+IDS = ("tryp_trypanosome_dic", "tryp_trypanosome_phase")
+ENTRIES = {i: yaml.safe_load((DATASETS / f"{i}.yaml").read_text()) for i in IDS}
+LIST = json.loads(tm.OUT.read_text())
+
+
+# ---- registry, ledger, member list, fetch_config ---------------------------------------------------------------------
+@pytest.mark.parametrize("eid", IDS)
+def test_registry_entry(eid):
+    e = ENTRIES[eid]
+    assert validate_entry(e, eid) == []
+    assert m.MEMBERS == tm.OUT and m.MEMBERS.is_file()                 # the adapter reads the committed member list
+    assert e["adapter"] == "custom" and e["source"]["download_group"] == "tryp"
+    assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "video_id"
+    lic = e["license"]
+    assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
+    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "tryp_trypanosome_dic + tryp_trypanosome_phase" in lic["needs_human"]
+    (ref,) = e["source"]["download"]
+    assert (ref["method"], ref["ref"], ref["bytes"], ref["md5"]) == (
+        "http", "https://ndownloader.figshare.com/files/42415056", 4649777630, "c8aec0e86dda12ade5d122c302e9074d")
+    assert [lab["native"] for lab in e["labels"]] == ["tryp"]
+    assert split_phrase(e) == "official training split; holdout by video"
+    a = e["adapter_args"]
+    assert (a["microscope"], a["expected_frames"]) == {"tryp_trypanosome_dic": ("IX83", 392),
+                                                       "tryp_trypanosome_phase": ("CKX53", 1501)}[eid]
+    assert e["metadata"]["submodality"] == {"tryp_trypanosome_dic": "contrast", "tryp_trypanosome_phase": "phase contrast"}[eid]
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_ledger_row_pending_or_human_stamped(eid):
+    row = load_ledger()[eid]
+    assert row["terms_hash"] == terms_hash(ENTRIES[eid]) and row["tier"] == "A" and row["status"] in ("pending", "approved")
+    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
+
+
+def test_member_list_is_the_training_partition_only():
+    names = LIST["members"]
+    assert LIST["n_members"] == len(names) == 3787 and LIST["archive_members"] == 6455
+    assert LIST["sha256_of_names"] == names_sha256(names) == tm.names_sha256(names)
+    assert all(n.startswith("Tryp/positive_images/train/") for n in names)
+    assert LIST["counts"]["train:images"] == LIST["counts"]["train:labels"] == 1893
+    keep, counts = tm.select(names + ["Tryp/positive_images/test/images/positive_video_001_00000001.jpg",
+                                      "Tryp/videos/positive/positive_video_001.MOV", "Tryp/negative_images/x.jpg"])
+    assert keep == sorted(names) and counts["skipped:positive_images/test"] == 1
+    with pytest.raises(ValueError):
+        tm.select(names + ["Tryp/positive_images/train/images/odd.png"])
+    with pytest.raises(ValueError):
+        tm.select([n for n in names if not n.endswith("_00000608.jpg") or "positive_video_032" not in n])
+
+
+def test_fetch_config_requests_only_listed_members():
+    cfg = _extract_cfg("tryp")
+    assert cfg["range_members"] is True and cfg["include_from"] == "fetch_lists/tryp_members.json"
+    assert include_names(cfg) == frozenset(LIST["members"])
+    assert not [n for n in LIST["members"] if _excluded(n, cfg["exclude"])]
+    for name in ("Tryp/positive_images/test/images/a.jpg", "Tryp/positive_images/validation/validation.json",
+                 "Tryp/videos/positive/positive_video_001.MOV", "Tryp/negative_images/negative_video_009_00000051.jpg"):
+        assert _excluded(name, cfg["exclude"]), name
+
+
+# ---- synthetic release ---------------------------------------------------------------------------------------------------
+FRAMES = {"positive_video_001_00000001": (1360, 1024), "positive_video_001_00000002": (1360, 1024),
+          "positive_video_002_00000005": (720, 404), "positive_video_003_00000009": (1920, 1080)}
+
+
+def make_raw(tmp: Path, frames=None, label=None) -> tuple[Path, Path]:
+    frames = frames or FRAMES
+    raw = tmp / "raw"
+    base = raw / m.TRAIN
+    (base / "images").mkdir(parents=True)
+    (base / "labels").mkdir(parents=True)
+    names = [f"{m.TRAIN}/train.json"]
+    for stem, size in frames.items():
+        Image.new("RGB", size, (90, 90, 90)).save(base / "images" / f"{stem}.jpg")
+        (base / "labels" / f"{stem}.txt").write_text(label or "0 0.5 0.5 0.1 0.2\n0 0.25 0.25 0.05 0.05\n")
+        names += [f"{m.TRAIN}/images/{stem}.jpg", f"{m.TRAIN}/labels/{stem}.txt"]
+    (base / "train.json").write_text("{}")
+    (raw / "_downloads").mkdir()
+    lst = tmp / "members.json"
+    lst.write_text(json.dumps({"members": sorted(names)}))
+    return raw, lst
+
+
+def run(raw: Path, lst: Path, monkeypatch, eid="tryp_trypanosome_dic", **args):
+    e = copy.deepcopy(ENTRIES[eid])
+    e["adapter_args"].update({"expected_frames": 2 if eid.endswith("dic") else 2, **args})
+    monkeypatch.setattr(m, "MEMBERS", lst)
+    monkeypatch.setattr(m, "expected_names", lambda path=lst: {n for n in json.loads(lst.read_text())["members"]})
+    stats = Counter()
+    return list(iter_dataset(e, raw, raw.parent / "work", stats, source="raw")), stats
+
+
+def test_records_per_microscope(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path)
+    dic, st = run(raw, lst, monkeypatch)
+    assert sorted(r["group"] for r in dic) == ["positive_video_001", "positive_video_001"]
+    r = dic[0]
+    assert r["labels"] == ["tryp"] and r["count"] == 2 and r["size"] == [1360, 1024]
+    assert r["boxes"][0] == pytest.approx([612.0, 409.6, 136.0, 204.8])
+    assert st["other_microscope:CKX53"] == 2
+    phase, st2 = run(raw, lst, monkeypatch, eid="tryp_trypanosome_phase")
+    assert sorted(x["group"] for x in phase) == ["positive_video_002", "positive_video_003"]
+
+
+@pytest.mark.parametrize("problem", ["count", "line", "size", "mixed_video", "test", "extra"])
+def test_drift_raises(tmp_path, monkeypatch, problem):
+    frames = dict(FRAMES)
+    if problem == "size":
+        frames["positive_video_004_00000001"] = (640, 480)
+    if problem == "mixed_video":
+        frames["positive_video_001_00000003"] = (720, 404)
+    raw, lst = make_raw(tmp_path, frames, label="1 0.5 0.5 0.1 0.1\n" if problem == "line" else None)
+    if problem == "test":
+        (raw / "Tryp" / "positive_images" / "test").mkdir(parents=True)
+    if problem == "extra":
+        (raw / m.TRAIN / "images" / "positive_video_009_00000001.jpg").write_bytes(b"x")
+    with pytest.raises(AdapterError):
+        run(raw, lst, monkeypatch, **({"expected_frames": 3} if problem == "count" else {}))
+
+
+def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path)
+    e = copy.deepcopy(ENTRIES["tryp_trypanosome_dic"])
+    e["split"]["use"] = ["val"]
+    monkeypatch.setattr(m, "check_layout", lambda *a, **k: pytest.fail("the layout was read"))
+    assert list(iter_dataset(e, raw, tmp_path / "work", Counter(), source="raw")) == []
+
+
+REAL = raw_dir(ENTRIES["tryp_trypanosome_dic"])
+
+
+@pytest.mark.skipif(not raw_available(REAL) or not (REAL / m.TRAIN / "images").is_dir(), reason="Tryp raw not on disk")
+def test_real_layout():
+    base = m.check_layout(REAL, ENTRIES["tryp_trypanosome_dic"]["adapter_args"]["never_open"], m.expected_names())
+    assert len(list((base / "images").iterdir())) == 1893
