@@ -1,0 +1,194 @@
+# Wong 2022 amyloid-beta neuropathologies, consensus labels ('Deep learning from multiple experts improves identification
+# of amyloid neuropathologies'; Wong DR, Tang Z, Mew NC, Das S, Athey J, McAleese KE, Kofler JK, Flanagan ME, Borys E,
+# White CL, Butte AJ, Dugger BN, Keiser MJ; Acta Neuropathol Commun 10:66 (2022), doi:10.1186/s40478-022-01365-0 =
+# PMC9052651): 256 x 256 px images centred on candidate amyloid-beta deposits from 43 amyloid-beta immunohistochemistry
+# whole-slide images of human temporal cortex (UC Davis, University of Pittsburgh, UT Southwestern), each phase-one image
+# annotated by five neuropathologists and two novices; consensus-of-two labels (cored, diffuse, CAA). A Micro-Bench
+# perception source (arXiv 2407.01791, Table 3: 'Wong 2022', listed CC BY 4.0).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from public
+# primary sources only: the OSF API of project xh2jd (node, wiki, storage providers, the Google Drive file metadata served
+# by OSF), the end records and central directory of tile_seg.zip (HTTP range requests through files.osf.io, no member
+# data), the GitHub API and tree of keiserlab/consensus-learning-paper (README, licence, code; file names, sizes and blob
+# ids of the CSVs) and the paper with its WSI metadata supplement. No image and no label table was opened. Public routes
+# only; nobody was contacted.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: wong2022_amyloid_consensus
+name: "Wong 2022 amyloid-beta neuropathologies (OSF xh2jd) - cored plaques, diffuse plaques and cerebral amyloid angiopathy, consensus-of-two expert labels, amyloid-beta immunohistochemistry of human temporal cortex"
+version: "OSF project xh2jd (doi:10.17605/OSF.IO/XH2JD), Google Drive add-on file tile_seg.zip (21,515,070,530 bytes,
+  Google Drive md5 24ae3b0bbecf205566a24e4a7bf4dcd1, modified 2021-04-14; central directory 802,456 entries, 108,712,692
+  bytes, sha256 792a5afeb84d0619945e7986cd2340474dec5f21d29631691a46556ee91e618b, read 2026-12-04); labels from GitHub
+  keiserlab/consensus-learning-paper at commit 2d204362569489b9ab4c861b6cb6c5b819659ada (2021-12-18)"
+mmbu_source_risk: possible_source
+source:
+  url: https://osf.io/xh2jd/
+  paper: https://doi.org/10.1186/s40478-022-01365-0
+  download_group: wong2022_amyloid
+  download:
+    - method: http
+      ref: https://raw.githubusercontent.com/keiserlab/consensus-learning-paper/2d204362569489b9ab4c861b6cb6c5b819659ada/csvs/phase1/cross_validation/val_fold_0_thresholding_2.csv
+      filename: val_fold_0_thresholding_2.csv
+      bytes: 370180
+      size_gb: 0.0004
+      note: "Training fold 0 of the authors' four-fold cross-validation over the phase-one TRAINING data, consensus-of-two
+        floating-point labels (git blob 92b25f9cf79e63f902c0c4f014d408896b36733e, checked by the adapter)"
+    - method: http
+      ref: https://raw.githubusercontent.com/keiserlab/consensus-learning-paper/2d204362569489b9ab4c861b6cb6c5b819659ada/csvs/phase1/cross_validation/val_fold_1_thresholding_2.csv
+      filename: val_fold_1_thresholding_2.csv
+      bytes: 493143
+      size_gb: 0.0005
+      note: "Training fold 1 (git blob 3370d77d8aa7e3d9113792017b7219cd48faa8fe)"
+    - method: http
+      ref: https://raw.githubusercontent.com/keiserlab/consensus-learning-paper/2d204362569489b9ab4c861b6cb6c5b819659ada/csvs/phase1/cross_validation/val_fold_2_thresholding_2.csv
+      filename: val_fold_2_thresholding_2.csv
+      bytes: 365394
+      size_gb: 0.0004
+      note: "Training fold 2 (git blob c5297fa1d7fb111644e2ae05f6dae94d3b05294f)"
+    - method: http
+      ref: https://raw.githubusercontent.com/keiserlab/consensus-learning-paper/2d204362569489b9ab4c861b6cb6c5b819659ada/csvs/phase1/cross_validation/val_fold_3_thresholding_2.csv
+      filename: val_fold_3_thresholding_2.csv
+      bytes: 425605
+      size_gb: 0.0004
+      note: "Training fold 3 (git blob 3d8697f760dd48431aeae450f50061f90078a4d2)"
+    - method: http
+      ref: https://files.osf.io/v1/resources/xh2jd/providers/googledrive/tile_seg.zip
+      filename: tile_seg.zip
+      bytes: 21515070530
+      md5: 24ae3b0bbecf205566a24e4a7bf4dcd1
+      size_gb: 0.4
+      note: "OSF's Google Drive add-on (Drive file 1kjJMG-heIRTSyEVuxhKrsfuVp5uc46aH), served by files.osf.io without login
+        and honouring HTTP range requests (206, checked 2026-12-04). The zip holds all 802,410 candidate images of the 43 WSIs
+        (tile_seg/blobs/<WSI>/) and image_details.csv; only the images named by the four training-fold CSVs (about 13,500
+        of 20,099 annotated phase-one images, about 0.4 GB) are requested, by range requests (fetch_config
+        wong2022_amyloid.extract.range_members with fetch_lists/wong2022_members.json, built after the stamp from the
+        fold CSVs and the central directory); the zip itself is never stored, so the whole-file md5 is not checked and each
+        member's CRC-32 is. The phase-one test images and the phase-two images are never named, never requested."
+license:
+  terms: "No licence file or OSF licence field; the authors release the data for unrestricted use: 'all necessary images for
+    the study are found here, and are publicly and freely available to use: https://osf.io/xh2jd/' (repository README) and
+    'We are releasing the dataset, the neural network code, and the trained CNN model weights openly and without
+    restriction' (paper). The label CSVs are files of the MIT-licensed repository. Micro-Bench lists the source as CC BY
+    4.0. Attribution given in every use"
+  url: https://github.com/keiserlab/consensus-learning-paper/blob/2d204362569489b9ab4c861b6cb6c5b819659ada/README.md
+  evidence: "https://raw.githubusercontent.com/keiserlab/consensus-learning-paper/2d204362569489b9ab4c861b6cb6c5b819659ada/README.md
+    (read 2026-12-04) - 'Open access image data: all necessary images for the study are found here, and are publicly and
+    freely available to use: https://osf.io/xh2jd/ Digital Object Identifier: 10.17605/OSF.IO/XH2JD'; LICENSE: 'MIT
+    License Copyright (c) 2020 keiserlab' (GitHub API license 'mit'). Paper PMC9052651 (open access, CC BY 4.0 article):
+    'We are releasing the dataset, the neural network code, and the trained CNN model weights openly and without
+    restriction' and 'we release the entire annotated dataset and open-source software to freely use as both a labeling
+    tool and a resource for future research'. https://api.osf.io/v2/nodes/xh2jd/ (read 2026-12-04): public project 'Deep
+    learning from multiple experts improves identification of amyloid neuropathologies', node_license null; wiki: tile_seg
+    'contains the final 256 x 256 pixel images used for training and evaluation of the models'. Micro-Bench (arXiv
+    2407.01791, Table 3) lists 'Wong 2022' under CC BY 4.0. De-identified autopsy material. Same basis as
+    nih_chestxray14 (an explicit unrestricted-use statement without a named licence, tier A)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wong DR, Tang Z, Mew NC, Das S, Athey J, McAleese KE, Kofler JK, Flanagan ME, Borys E, White CL, Butte AJ,
+    Dugger BN, Keiser MJ. Deep learning from multiple experts improves identification of amyloid neuropathologies. Acta
+    Neuropathol Commun 10:66 (2022), doi:10.1186/s40478-022-01365-0; data: OSF doi:10.17605/OSF.IO/XH2JD and
+    github.com/keiserlab/consensus-learning-paper"
+  generator: null                    # labels = consensus of five expert neuropathologists (>= 2 agree), not a model
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row with
+    tools/stamp_ledger_rows.py; after the stamp an agent fetches the four fold CSVs, builds the member list and range-fetches
+    those images (no manual step). (1) Licence ruling: no licence is named; the authors' statements ('publicly and freely
+    available to use', 'openly and without restriction') are read as unrestricted use, tier A, as for nih_chestxray14;
+    Micro-Bench's 'CC BY 4.0' is secondary. If you read it as unclear terms instead, the entry becomes tier C and is
+    blocked. (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
+    (docs/compliance.md section 4); a hit drops the image. (3) Overlap: tang2019_amyloid_plaques comes from the same lab and
+    the UC Davis brain bank (4G8 stain); Wong's slide ids are re-coded (NA6-NA49), so no name-level link exists, and the
+    cross-entry hash dedup between the two entries runs at build. Nobody was contacted (no author of the study is an MMBU
+    author)."
+  permission: null
+split:
+  official:
+    train: "phase one, training: 20 WSIs, about 67% of the 20,099 annotated images ('Of the 29 WSIs for phase-one, we used 20
+      WSIs for training and 9 separate WSIs for the hold-out test set. The 20,099 phase-one images were divided into a 67%
+      train and 33% hold-out test split'); its four cross-validation folds are csvs/phase1/cross_validation/val_fold_<k>_*"
+    test: "phase one hold-out test set: 9 WSIs, about 33% of the images (csvs/phase1/test_set/); never fetched"
+    other: "phase two (prospective enrichment study, 14 WSIs, 10,511 images per annotator; csvs/phase2/): evaluation
+      material, never fetched"
+  use: [train]
+  group_key: wsi
+  notes: "The training split is the union of the four cross-validation folds (the paper: 'Of the 67% training data, we
+    performed four-fold cross-validation ... each fold always had a distinct set of images'); the adapter checks that the
+    folds are disjoint and span 20 WSIs. Every image is 'train' here; the group-hash holdout (MSV-ID, default 0.08) is by
+    WSI (the image name's folder)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "consensus-of-two floating-point labels of the fold CSVs (columns cored, diffuse, CAA; an image's value is
+      the overlap-weighted sum of the labelled boxes that fall in it): a class is present when its value exceeds 0.99, the
+      paper's final binary label; one record per image with exactly one present class. Images with none or with two or
+      more are skipped"
+labels:
+  - native: "cored"
+    target: cored plaque
+    renderings: [cored plaque, cored amyloid plaque, cored amyloid-beta plaque]
+    synonyms: [cored, dense-core plaque]
+    field: "fold CSV column 'cored' (> 0.99)"
+    provenance: "consensus-learning-paper data_prep.py (columns 'imagename', 'username', 'cored', 'diffuse', 'CAA',
+      'negative', 'flag', 'notsure'; class counts as element > .99); README ('binary annotation labels (i.e. yes or no label
+      of a plaque box)', 'cross_validation/ contains the cross-validation fold datasets, using the floating point labels');
+      paper PMC9052651 ('any combination of three classes: cored, diffuse, or CAA'; 'greater than 0.99')"
+  - native: "diffuse"
+    target: diffuse plaque
+    renderings: [diffuse plaque, diffuse amyloid plaque, diffuse amyloid-beta plaque]
+    synonyms: [diffuse]
+    field: "fold CSV column 'diffuse' (> 0.99)"
+    provenance: "consensus-learning-paper data_prep.py (column 'diffuse'); paper PMC9052651 (classes cored, diffuse, CAA)"
+  - native: "CAA"
+    target: CAA
+    renderings: [CAA, cerebral amyloid angiopathy]
+    synonyms: [cerebral amyloid angiopathy, vascular amyloid]
+    field: "fold CSV column 'CAA' (> 0.99)"
+    provenance: "consensus-learning-paper data_prep.py (column 'CAA'); paper PMC9052651 ('cerebral amyloid angiopathy
+      (CAA), and cored and diffuse plaques')"
+question:
+  options_name: "amyloid-beta pathology"
+  context: "A 256 x 256 pixel image centred on a candidate amyloid-beta deposit, from a colour-normalized whole-slide image
+    of amyloid-beta immunohistochemistry of human temporal cortex scanned at 20x"
+metadata:
+  medical_domain: [neurology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: brain
+  stain: "amyloid-beta immunohistochemistry (4G8, NAB228 or 6E10 antibody by site)"
+  per_class_overrides: {}
+  provenance: "Paper PMC9052651 Materials and methods ('43 WSIs of the temporal cortex were collected from 3 different sites
+    ... stained with an antibody directed against Aβ. UC Davis used the Aβ 4G8 antibody ..., University of Pittsburgh used
+    an NAB228 antibody ..., and UT Southwestern used a 6E10 antibody ... WSIs were imaged on an Aperio AT2 at 20 ×
+    magnification'; 'We color-normalized the WSIs ... Each candidate was center cropped to provide a 256 × 256 pixel
+    image'); OSF wiki (tile_seg = the color-normalized 256 x 256 images). Vocabulary from data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696): light microscopy / whole slide imaging, domains neurology and pathology, body part brain"
+adapter: custom                      # data_engine/adapters/custom/wong2022_amyloid.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/wong2022_amyloid.py, tests/test_wong2022_amyloid_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
+    tile_seg.zip central directory and the GitHub tree"
+  labels_dir: _downloads
+  label_files:                       # the four training folds and their git blob SHA-1s (GitHub tree at the pinned commit)
+    val_fold_0_thresholding_2.csv: 92b25f9cf79e63f902c0c4f014d408896b36733e
+    val_fold_1_thresholding_2.csv: 3370d77d8aa7e3d9113792017b7219cd48faa8fe
+    val_fold_2_thresholding_2.csv: c5297fa1d7fb111644e2ae05f6dae94d3b05294f
+    val_fold_3_thresholding_2.csv: 3d8697f760dd48431aeae450f50061f90078a4d2
+  images_root: tile_seg/blobs        # include_from members are extracted into the group dir
+  name_column: imagename             # '<WSI>/<tile>.jpg' (data_prep.py: source = imagename.split('/')[0])
+  classes: [cored, diffuse, CAA]     # label columns = the registered natives
+  threshold: 0.99                    # the paper's final binary label
+  expected_wsis: 20                  # phase-one training WSIs (paper)
+  expected_images: [12000, 15000]    # about 67% of 20,099 (paper); the exact count is first known from the fold CSVs at build
+  expected_size: [256, 256]          # 'center cropped to provide a 256 × 256 pixel image' (paper); checked per image
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by WSI
+size_gb: 0.4
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download wong2022_amyloid_consensus` (fetches the four fold CSVs; the zip ref is deferred until the member
+  list exists); (2) `uv run python -m data_engine.fetch_lists.wong2022_members` (checks the CSVs' blob ids, reads the
+  central directory, writes the include list); (3) the download again (range-fetches only the listed images); (4) `uv run
+  python -m data_engine.adapters.check wong2022_amyloid_consensus --sheet` (tier A: the sheet renders into
+  scratch/qa_tier_a/wong2022_amyloid_consensus/; confirm the columns, the value range of the floating-point labels and
+  whether images carry a drawn box), then record the exact image count in expected_images; (5) `uv run python -m
+  data_engine.compact wong2022_amyloid_consensus` and `--verify`. MMBU-source evidence: a Micro-Bench perception source (same
+  lab family as MMBU), public since 2021; not named in the MMBU paper; hence possible_source. Overlap: no other registry
+  entry holds these slides except possibly tang2019_amyloid_plaques (same lab and brain bank, see needs_human). Hash-dedup
+  against the reference sets (Micro-Bench included) before use (docs/compliance.md section 4)."

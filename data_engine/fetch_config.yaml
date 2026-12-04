@@ -3598,3 +3598,15 @@ tang2019_plaques:
     range_workers: 1
     range_prime_bytes: 16777216
     exclude: ["tiles/validation*", "tiles/hold-out*", "*/validation/*", "*/hold-out/*"]
+wong2022_amyloid:
+  extract:
+    # Wong 2022 amyloid-beta consensus labels (registry wong2022_amyloid_consensus): OSF xh2jd tile_seg.zip (Google Drive
+    # add-on served by files.osf.io, 21,515,070,530 bytes, range requests honoured) holds all 802,410 candidate images of the
+    # 43 WSIs (central directory read 2026-12-04, no member data). Only the images named by the four phase-one TRAINING
+    # fold CSVs (the entry's GitHub refs) are ever requested: include_from (fetch_lists/wong2022_members.py, built after
+    # the stamp from those CSVs and the central directory) and range_members stream just those by HTTP range requests;
+    # the zip is never stored, the test and phase-two images are never named. image_details.csv is not needed.
+    include_from: "fetch_lists/wong2022_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["tile_seg/image_details.csv"]
