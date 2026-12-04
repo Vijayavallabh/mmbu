@@ -3575,3 +3575,18 @@ brats_ped:
     # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
     exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- ERDES (registered 2026-12-04, worktree w2-misc; both ledger rows pending, nothing placed) -------------------------
+erdes:
+  extract:
+    manual_reviewed: false
+    # ERDES (registry erdes_rd_diagnosis, erdes_macular_status): Zenodo record 18644370, downloaded by the user after the
+    # stamp (zenodo.org serves files to people, not to this server) into raw/erdes/_downloads/: clips.zip (1,943,106,518
+    # bytes) and splits.zip (64,816 bytes), bytes and md5 declared in the registry refs. include_from: only the members of
+    # fetch_lists/erdes_split.json are ever written, i.e. the 1,890 training clips (every task list that names them puts
+    # them in train; identical copies resolved) and the 15 split lists. The 3,407 clips that a val or test list names and
+    # 84 other copies are never extracted. Validation and test clips share folders and name patterns with training clips,
+    # so no glob can guard them: the list is the guard, and the adapter refuses any clip on disk that is not on it. Both
+    # central directories were read at registration (range requests): set manual_reviewed true at intake once --local's
+    # member lists keep exactly those 1,905 members.
+    include_from: "fetch_lists/erdes_split.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
