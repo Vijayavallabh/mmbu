@@ -920,12 +920,14 @@ def hf_storage_ok(host: str) -> bool:
     return host.endswith(".hf.co") or (host.endswith(".huggingface.co") and host != HF_HOST)
 
 
-def hf_file_source(repo: str, filename: str, revision: str, opener=None) -> tuple:
+def hf_file_source(repo: str, filename: str, revision: str, opener=None, token: str | None = None) -> tuple:
     """(fetch, size, meta) for ONE file of a Hugging Face DATASET repository at a pinned revision, read by HTTP range
     requests on the signed storage URL its resolve URL redirects to (hf_storage_ok; no other host is accepted, and the
     signed URL is resolved again when it expires). meta = {"url", "sha256", "commit", "size"} from the resolve answer
     (X-Linked-Etag = the LFS sha256, X-Repo-Commit, X-Linked-Size), so the caller checks the file against its registered
-    sha256 and bytes before any byte is read. No token is sent: only public, ungated repositories are read this way."""
+    sha256 and bytes before any byte is read. Without `token` only public, ungated repositories can be read. `token`
+    (hf_token(): a gated repository whose gate the user accepted on the team account) goes ONLY into the resolve request
+    to huggingface.co, which is never followed automatically; the signed storage URL is read without it."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo) or not re.fullmatch(r"[0-9a-f]{40}", revision or ""):
         raise FetchError(f"hf_file_source needs owner/name and a 40-hex revision, got {repo!r} @ {revision!r}")
     url = f"https://{HF_HOST}/datasets/{repo}/resolve/{revision}/{urllib.parse.quote(filename)}"
@@ -934,9 +936,10 @@ def hf_file_source(repo: str, filename: str, revision: str, opener=None) -> tupl
         def redirect_request(self, *args, **kwargs):
             return None
     state: dict = {}
+    auth = {"Authorization": f"Bearer {token}"} if token else {}
 
     def resolve() -> None:
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mmbu-data-engine"})
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mmbu-data-engine", **auth})
         try:
             with (opener or urllib.request.build_opener(_NoRedirect)).open(req, timeout=120) as r:
                 raise FetchError(f"{url}: expected a redirect to HF storage, got HTTP {r.status}")
@@ -965,6 +968,193 @@ def hf_file_source(repo: str, filename: str, revision: str, opener=None) -> tupl
     resolve()
     size = state["meta"]["size"] or _range_total(state["url"])
     return fetch, size, state["meta"]
+
+
+# ---- Listed members of a split plain tar (e.g. on Hugging Face), read through once ------------------------------------
+LFS_SPEC = "version https://git-lfs.github.com/spec/v1"
+
+
+def hf_token() -> str | None:
+    """The team's Hugging Face token, set explicitly in HF_TOKEN (docs/compliance.md section 9). Never logged."""
+    return os.environ.get("HF_TOKEN") or None
+
+
+def lfs_blob_oid(sha256: str, size: int) -> str:
+    """Git blob id of the Git LFS pointer of a file with this sha256 and size: the 'oid' that the Hugging Face tree API
+    lists for an LFS file, also where it masks the LFS sha256 itself (a gated repository listed without access). A
+    registration can therefore pin a gated file before access: the sha256 of the bytes read, put into the pointer, must
+    give the registered blob id (checked on a public repository: ylecun/mnist, 2026-12-04)."""
+    import hashlib
+    pointer = f"{LFS_SPEC}\noid sha256:{sha256}\nsize {int(size)}\n".encode()
+    return hashlib.sha1(b"blob %d\x00" % len(pointer) + pointer).hexdigest()
+
+
+def _tar_header(buf: bytes):
+    """TarInfo of one 512-byte tar header block, or None (zero block, bad checksum, not a header)."""
+    import tarfile
+    if len(buf) != 512:
+        return None
+    try:
+        return tarfile.TarInfo.frombuf(buf, tarfile.ENCODING, "surrogateescape")
+    except tarfile.HeaderError:
+        return None
+
+
+def tar_member_name(name: str) -> str:
+    """A tar member name without a leading './' (archives made with 'tar -cf - .' carry one)."""
+    return name[2:] if name.startswith("./") else name
+
+
+def tar_locate_member(fetch, total: int, name: str, tail_bytes: int = 2 << 30, chunk: int = 64 << 20):
+    """(data offset, size) of the regular-file member `name` of a remote plain tar (fetch(start, end) over the whole
+    archive, e.g. concat_fetch of its parts), found by range requests without reading the archive through: the first
+    header block, else the last tail_bytes, scanned backwards in `chunk` pieces for a 512-aligned, checksum-valid header
+    named `name` (a leading './' ignored) whose data ends inside the archive; the last such header wins. None when the
+    member is in neither place (a member in the middle of the archive needs a streaming pass)."""
+    ti = _tar_header(fetch(0, 511))
+    if ti is not None and tar_member_name(ti.name) == name and ti.isreg() and 512 + ti.size <= total:
+        return 512, ti.size
+    end, floor = total - total % 512, max(0, total - int(tail_bytes))
+    while end > floor:
+        start = max(floor, end - int(chunk))
+        start -= start % 512
+        buf = fetch(start, end - 1)
+        for o in range(len(buf) - 512, -1, -512):
+            if buf[o + 257:o + 262] != b"ustar":             # ustar and GNU headers; any other block is skipped
+                continue
+            ti = _tar_header(buf[o:o + 512])
+            if ti is not None and tar_member_name(ti.name) == name and ti.isreg() and start + o + 512 + ti.size <= total:
+                return start + o + 512, ti.size
+        end = start
+    return None
+
+
+class PartStream:
+    """Sequential reader over remote parts [(fetch, size), ...] (the pieces of one split file), read in order by range
+    requests of `block` bytes with up to `ahead` requests in flight. Each part's bytes are hashed (sha256) as they arrive,
+    and on_part(i, sha256) runs when the last block of part i has arrived, before that block is handed out: a checksum
+    failure stops the reader at the end of the part it concerns. `pos` counts the bytes handed out."""
+
+    def __init__(self, parts, block: int = 32 << 20, ahead: int = 2, on_part=None):
+        from collections import deque
+        from concurrent.futures import ThreadPoolExecutor
+        self.parts = [(f, int(s)) for f, s in parts]
+        self.block, self.on_part, self.ahead = int(block), on_part, max(1, int(ahead))
+        self._jobs = deque((i, lo, min(lo + self.block, s) - 1) for i, (_, s) in enumerate(self.parts)
+                           for lo in range(0, s, self.block))
+        self._pending: deque = deque()
+        self._ex = ThreadPoolExecutor(self.ahead)
+        self._hash: dict = {}
+        self._buf, self._off, self.pos = b"", 0, 0
+        self._fill()
+
+    def _fill(self) -> None:
+        while self._jobs and len(self._pending) < self.ahead:
+            i, lo, hi = self._jobs.popleft()
+            self._pending.append((i, lo, hi, self._ex.submit(self.parts[i][0], lo, hi)))
+
+    def _next_block(self) -> bool:
+        import hashlib
+        if not self._pending:
+            return False
+        i, lo, hi, fut = self._pending.popleft()
+        data = fut.result()
+        if len(data) != hi - lo + 1:
+            raise FetchError(f"part {i}: {len(data)} bytes returned for bytes {lo}-{hi}")
+        h = self._hash.setdefault(i, hashlib.sha256())
+        h.update(data)
+        self._fill()
+        if hi == self.parts[i][1] - 1 and self.on_part:
+            self.on_part(i, h.hexdigest())
+        self._buf, self._off = data, 0
+        return True
+
+    def read(self, n: int = -1) -> bytes:
+        want = float("inf") if n is None or n < 0 else n
+        out, got = [], 0
+        while got < want:
+            if self._off >= len(self._buf) and not self._next_block():
+                break
+            k = int(min(want - got, len(self._buf) - self._off))
+            out.append(self._buf[self._off:self._off + k])
+            self._off += k
+            got += k
+        self.pos += got
+        return b"".join(out)
+
+    def close(self) -> None:
+        for *_, fut in self._pending:
+            fut.cancel()
+        self._ex.shutdown(wait=False, cancel_futures=True)
+
+
+def tar_stream_members(parts, keep, dest: Path, block: int = 32 << 20, ahead: int = 2, on_part=None,
+                       bufsize: int = 1 << 20) -> dict:
+    """Read the split plain tar `parts` [(fetch, size), ...] through ONCE (PartStream) and write only the members whose
+    names (a leading './' dropped) are in `keep` to dest/<name>, each atomically; every other member is read past and
+    never written. on_part(i, sha256) checks each part (raise to reject it); when part i is rejected, every member
+    written from bytes of part i is deleted before the error propagates. A listed name that is not a regular file, has an
+    absolute path or a '..' part, or occurs twice raises. The stream is read to its end, so the last part is checked too.
+    Returns the counts: members seen, listed members written and their bytes, listed names never met, bytes read."""
+    import tarfile
+    keep = frozenset(str(k).lstrip("/") for k in keep)
+    starts, total = [], 0
+    for _, size in parts:
+        starts.append(total)
+        total += int(size)
+    written: list[tuple[Path, int, int]] = []           # (file, first byte, last byte of its data in the stream)
+    digests: dict[int, str] = {}
+
+    def verify(i: int, sha: str) -> None:
+        try:
+            if on_part:
+                on_part(i, sha)
+        except Exception:
+            lo, hi = starts[i], starts[i] + int(parts[i][1]) - 1
+            for path, a, b in written:
+                if a <= hi and b >= lo and path.exists():
+                    path.unlink()
+            raise
+        digests[i] = sha
+
+    stream = PartStream(parts, block, ahead, verify)
+    seen: set[str] = set()
+    n_seen = nbytes = 0
+    try:
+        with tarfile.open(fileobj=stream, mode="r|", bufsize=int(bufsize)) as tf:
+            while True:
+                ti = tf.next()
+                if ti is None:
+                    break
+                tf.members.clear()                       # stream mode would keep every TarInfo (millions of patches)
+                n_seen += 1
+                name = tar_member_name(ti.name)
+                if name not in keep:
+                    continue
+                rel = Path(name)
+                if rel.is_absolute() or ".." in rel.parts or not ti.isreg():
+                    raise FetchError(f"listed tar member {name!r} is not a plain relative file (type {ti.type!r})")
+                if name in seen:
+                    raise FetchError(f"listed tar member {name!r} occurs twice in the archive")
+                data = tf.extractfile(ti).read()
+                out = dest / rel
+                out.parent.mkdir(parents=True, exist_ok=True)
+                tmp = out.with_name(f".{out.name}.part")
+                tmp.write_bytes(data)
+                os.replace(tmp, out)
+                written.append((out, ti.offset_data, ti.offset_data + max(ti.size, 1) - 1))
+                seen.add(name)
+                nbytes += len(data)
+        while stream.read(1 << 24):                      # the end-of-archive padding: the last part is hashed whole
+            pass
+    finally:
+        stream.close()
+    if stream.pos != total or len(digests) != len(parts):
+        raise FetchError(f"tar stream ended at byte {stream.pos} of {total} ({len(digests)} of {len(parts)} parts checked)")
+    missing = sorted(keep - seen)
+    return {"members_seen": n_seen, "written": len(seen), "bytes_written": nbytes, "missing": len(missing),
+            "missing_examples": missing[:10], "bytes_read": stream.pos,
+            "parts_sha256": [digests[i] for i in range(len(parts))]}
 
 
 def aes_opener(password: str):
