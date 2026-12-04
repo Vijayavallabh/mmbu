@@ -3583,3 +3583,11 @@ tryp:
     range_workers: 2
     exclude: ["Tryp/positive_images/validation", "Tryp/positive_images/test", "Tryp/negative_images", "Tryp/videos",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+btxrd:
+  extract:
+    # BTXRD (registry btxrd_bone_tumor): figshare 27865398 v1 BTXRD.zip (840,474,929 bytes, md5 59132a50...), fetched whole
+    # by the server and extracted. Central directory read 2026-12-04 (range requests, no member data): BTXRD/images/ 3,746
+    # JPEGs, BTXRD/Annotations/ 1,867 LabelMe json, BTXRD/dataset.xlsx, folder entries and the Office lock file
+    # 'BTXRD/~$dataset(total).xlsx' (165 bytes), which is never written. The release has no split, so no member is test
+    # material; the test / validation globs are guards (tests/test_btxrd_adapter.py).
+    exclude: ["*~$*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
