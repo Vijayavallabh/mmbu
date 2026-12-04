@@ -1,0 +1,175 @@
+# PAPILA (Kovalyk, Morales-Sánchez, Verdú-Monedero, Sellés-Navarro, Palazón-Cabanes, Sancho-Gómez; Sci Data 9, 2022,
+# doi:10.1038/s41597-022-01388-1 = PMC9184612): colour fundus photographs of both eyes of 244 patients of the Hospital General
+# Universitario Reina Sofía (Murcia, Spain, 2018-2020) with optic disc and optic cup contours by two ophthalmologists and a
+# per-eye diagnosis. Label space: the optic cup, as the region inside both experts' cup contours (mask; boxes derived).
+# The optic disc of the same photographs is papila_optic_disc, the diagnosis papila_diagnosis (download_group papila for all
+# three).
+# User ruling R15 (2026-12-03): the optic disc and cup as separate targets (the cup lies inside the disc, so one label map
+# cannot hold both whole), for Chákṣu and for PAPILA's contours; registration approved with decision D4 of 2026-12-04
+# (docs/strategy_update_2026-12-04.md). Registered 2026-12-04 (coverage wave 1, worktree w1-r15) from primary sources only:
+# the figshare record (article API files and md5, OAI-PMH rights), the descriptor (PMC9184612, read for the glaucoma round)
+# and the central directory of PAPILA.zip (the glaucoma round's range-read listing of 2026-12-02); no contour was opened.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: papila_optic_cup
+name: "PAPILA - optic cup masks (the region inside both ophthalmologists' contours) on colour fundus photographs of both eyes of the same patient"
+version: "figshare article 14798004, version 2 (doi:10.6084/m9.figshare.14798004.v2, published 2022-05-06, modified 2022-05-31):
+  one file PAPILA.zip, 590,857,635 bytes, md5 7d73fc5157d44b221a62ed5a4baf3779 (supplied and computed md5 agree; unchanged on
+  2026-12-04); its README.md reads 'PAPILAv1.1'"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.14798004
+  paper: https://doi.org/10.1038/s41597-022-01388-1
+  download_group: papila
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/35013982
+      filename: PAPILA.zip
+      bytes: 590857635
+      md5: 7d73fc5157d44b221a62ed5a4baf3779
+      size_gb: 0.591
+      note: "papila_diagnosis's ref (figshare file 35013982), extracted under fetch_config papila.extract, which keeps
+        ExpertsSegmentations/Contours/ (1,963 contour text files: the descriptor's 1,952 RET<nnn><OD|OS>_<disc|cup>_exp<1|2>.txt
+        and 11 macOS copies 'RET... 2.txt'; central directory of 2026-12-02) and never writes the burned-in copies
+        (ImagesWithContours/), the HelpCode programs or macOS metadata. The group's raw files were released after
+        papila_diagnosis's build (raw/papila/RAW_RELEASED, 2026-12-03 07:40), so the build downloads the zip again
+        (`data_engine.download papila_optic_cup --force-released`; md5 checked, the zip deleted after extraction)."
+license:
+  terms: "GPL 3.0+ (GNU General Public License version 3 or later), the licence of the figshare record (both versions) and of
+    its DataCite rights; the record asks users to cite the data descriptor. GPL-3.0 lets anyone use, modify and
+    redistribute the material, commercially too; a modified version that is conveyed must carry GPL-3.0 (copyleft, as a
+    ShareAlike licence). Nothing is redistributed."
+  url: https://www.gnu.org/licenses/gpl-3.0.html
+  evidence: "As papila_diagnosis (the same release; its licence evidence of 2026-12-02). Re-read 2026-12-04: figshare OAI-PMH
+    https://api.figshare.com/v2/oai?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:figshare.com:article/14798004 -
+    dc:rights 'GPL 3.0+'; the article API returned null licence fields (the API-side change recorded on 2026-12-03) and the
+    same file with the same md5. Record description - 'Segmentations of the cup and optic disc, as well as the labeling of
+    the patients based on the evaluation of clinical data are also provided.' Descriptor PMC9184612
+    (doi:10.1038/s41597-022-01388-1) - approved by the hospital's Ethics Committee, informed consent; 'The complete PAPILA
+    dataset is available at the public figshare repository'; no other licence."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kovalyk O, Morales-Sánchez J, Verdú-Monedero R, Sellés-Navarro I, Palazón-Cabanes A, Sancho-Gómez JL.
+    PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment. Sci Data
+    9, 291 (2022), doi:10.1038/s41597-022-01388-1; data: figshare doi:10.6084/m9.figshare.14798004 (GPL 3.0+)"
+  generator: null                    # contours drawn by two ophthalmologists (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, user ruling R15 / decision D4, worktree w1-r15). Stamp line:
+    'papila_optic_cup - PAPILA (figshare 14798004 v2) optic cup masks, GPL 3.0+, tier A under the GPL-3.0-or-later
+    decision of 2026-12-02 (docs/compliance.md section 5, as papila_diagnosis); PAPILA.zip downloaded again (raw released)
+    and extracted with the contours; mask = the pixels inside both experts' cup contours; all photographs, cross-validation
+    folds only (cv_all disclosure); holdout by patient, the same patients as papila_diagnosis.' Until the stamp nothing is
+    downloaded, placed or extracted. (1) Licence: GPL 3.0+, the same release and licence handling as papila_diagnosis
+    (stamped 2026-12-02). docs/compliance.md section 5 names papila_diagnosis as the GPL-3.0+ entry; this entry and
+    papila_optic_disc are the same dataset and fall under the same bullet, but the bullet's wording names one entry (the
+    user's text; agents do not edit it). The model card names every trained entry whose ledger licence URL is the GNU
+    GPL in its copyleft line (package/model_card.py), so these entries join papila_diagnosis there without a code
+    change. (2) Target: the release
+    has two experts' contours and no fused outline; this entry registers the region inside BOTH experts' cup contours
+    (adapter_args.fusion intersection, the area both ophthalmologists include); union or one expert's contour (exp1, exp2)
+    are the alternatives, the user's choice at the stamp. The descriptor's interobserver Dice between the two experts is
+    0.823 ± 0.089 for the cup (Table 6; intraobserver 0.827 and 0.834), lower than for the disc (0.935): 'the segmentation
+    of the optic cup ... requires expert knowledge and has a higher degree of subjectivity'. (3) The 11 macOS copies 'RET... 2.txt' (10 cup_exp2, 1 cup_exp1;
+    6-12 bytes shorter than their namesakes, not byte copies) lie outside the descriptor's nomenclature of 1,952 files: the
+    canonical files are used, and the member review compares each copy with its namesake (numbers only) and lists in
+    adapter_args.use_alternate any copy to use instead; all 11 are cup contours of this entry. (4) Not a source of the GMAI-MMBench
+    benchmark and not named in the MMBU paper; possible_source by the usual rule (as papila_diagnosis)."
+  permission: null
+split:
+  official:
+    folds: "HelpCode/kfold/Test 1/ and Test 2/: the paper's 5-fold cross-validation indices (descriptor, Technical
+      Validation); no separate test set exists, and every photograph is trained on (as papila_diagnosis)"
+  use: [train]
+  group_key: patient_id
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-04"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: a release whose only official partition is a
+      set of cross-validation folds with no held-out test split is trained on every fold, disclosed as 'official
+      cross-validation folds, all used for training (no held-out test split)' (as papila_diagnosis)."
+  notes: "All 488 photographs are used (split.disclosure). Group = the patient ('papila_patient_<nnn>', papila.keep_distinct,
+    as papila_diagnosis), and holdout_frac 0.08 equals papila_diagnosis's in the same download group, so the group-hash
+    holdout holds out the same patients in all three PAPILA entries (21 patients, 42 photographs at papila_diagnosis's build)."
+tasks:
+  - type: grounded_mask
+    label_source: "ExpertsSegmentations/Contours/RET<nnn><OD|OS>_cup_exp1.txt and _cup_exp2.txt: the two ophthalmologists'
+      optic cup contours of the photograph FundusImages/RET<nnn><OD|OS>.jpg ('files with the X and Y coordinates, in plain
+      text, of the nodes of each contour', descriptor, Data Records), each filled as a polygon (the authors' HelpCode
+      contour_to_mask), combined by adapter_args.fusion (intersection) into a 0 / 1 label map"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one 8-connected component of the cup mask (adapter_args.box_min_area,
+      min_box_side_frac)"
+  - type: detection
+    label_source: "derived, not native: one box per connected component of the cup mask, largest first (K <= 10,
+      docs/compliance.md section 7)"
+labels:
+  - native: "cup"
+    target: optic cup
+    renderings: [optic cup, optic disc cup, cup of the optic disc]
+    synonyms: [OC, physiological cup]
+    field: "the token 'cup' of the contour file names RET<nnn><OD|OS>_cup_exp<1|2>.txt (descriptor nomenclature: 'the
+      string cup or disc indicating which contour it is')"
+    provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('the segmentations of the optic disc and optic cup
+      of the two eyes of each patient performed by the two ophthalmologists ... the string cup or disc indicating which
+      contour it is'); PAPILA.zip central directory (2026-12-02: 488 RET<nnn><OD|OS>_cup_exp1.txt and 488 _cup_exp2.txt)"
+question:
+  options_name: "retinal structure"
+  context: "A colour fundus photograph of the human retina at an aperture of 30 degrees, taken with a non-mydriatic retinal
+    camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('RFI of both the left and right eye, centered at the
+    papilla with an aperture of 30°, in JPEG format'; 'using a Topcon TRC-NW400 non-mydriatic retinal camera with a resolution
+    of 2576 × 1934 pixels') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/papila_odoc.py (adapter_args.module; download_group papila, whose papila.py serves papila_diagnosis)
+adapter_args:
+  module: data_engine.adapters.custom.papila_odoc
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/papila_odoc.py, tests/test_papila_odoc_adapter.py on a synthetic
+    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
+    of PAPILA.zip (2026-12-02); the contour format from the descriptor and the authors' HelpCode/utils.py (contour_to_mask)"
+  structure: cup
+  fusion: intersection               # alternatives: union, exp1, exp2 (needs_human 2)
+  root: "PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f"   # the zip's top folder (as papila_diagnosis)
+  expected_patients: 244
+  identical_groups: []               # as papila_diagnosis: no two photographs share size and CRC-32; the adapter hashes every photograph
+  # the 11 macOS copies in Contours/ (central directory, 2026-12-02: name, bytes, CRC-32 of the copy), canonical name -> copy
+  alternate_contours:
+    "RET062OD_cup_exp2.txt": "RET062OD_cup_exp2 2.txt"   # 264 bytes, 77f89997
+    "RET073OS_cup_exp2.txt": "RET073OS_cup_exp2 2.txt"   # 264 bytes, 8951170c
+    "RET127OS_cup_exp2.txt": "RET127OS_cup_exp2 2.txt"   # 264 bytes, 3cd68278
+    "RET129OS_cup_exp2.txt": "RET129OS_cup_exp2 2.txt"   # 396 bytes, cd669250
+    "RET143OS_cup_exp2.txt": "RET143OS_cup_exp2 2.txt"   # 198 bytes, 5e2a943a
+    "RET160OD_cup_exp2.txt": "RET160OD_cup_exp2 2.txt"   # 330 bytes, 357dc173
+    "RET168OD_cup_exp2.txt": "RET168OD_cup_exp2 2.txt"   # 264 bytes, a95bd831
+    "RET172OS_cup_exp2.txt": "RET172OS_cup_exp2 2.txt"   # 264 bytes, cac3a869
+    "RET191OD_cup_exp2.txt": "RET191OD_cup_exp2 2.txt"   # 330 bytes, dc584ee0
+    "RET276OD_cup_exp2.txt": "RET276OD_cup_exp2 2.txt"   # 363 bytes, e43fa2c1
+    "RET292OS_cup_exp1.txt": "RET292OS_cup_exp1 2.txt"   # 396 bytes, 6092e18b
+  use_alternate: []                  # canonical names whose copy the member review chooses instead (none by default)
+  min_mask_area_frac: 0.00006        # a mask needs >= 6e-5 x (longer side)^2 pixels (the palm / idrid rule; 398 px at 2576)
+  min_box_side_frac: 0.01            # box floor: shorter side >= 0.01 x the longer image side
+  box_min_area: 256                  # px of an 8-connected component before it can become a box
+  holdout_frac: 0.08                 # = papila_diagnosis's: the same patients are held out (holdout keyed by the download group)
+  holdout_namespace: null
+size_gb: 0.591
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download papila_optic_cup --force-released` (PAPILA.zip again, md5-checked; papila_diagnosis's cache stays
+  as built: its config, code and records are unchanged); (2) member review: open the contour files (numbers only): two
+  numbers per line, every node inside the 2576 x 1934 frame, each expert's cup inside the same expert's disc, the
+  intersection's share of each expert's disc area, and the 11 macOS copies against their namesakes (node counts, Dice);
+  record the outcome and any use_alternate; (3) `uv run python -m data_engine.adapters.check papila_optic_cup --sheet`
+  and a look at the sheet (tier A, rendered into scratch/qa_tier_a/papila_optic_cup/); (4) `compact` and `compact
+  --verify`, then release the raw again. Content: 488 photographs (Topcon TRC-NW400, 30 degrees, centred on the papilla)
+  of both eyes of 244 patients; contours by two ophthalmologists with two and twenty-seven years of experience (descriptor,
+  Validation of expert segmentations). The cup is a normal structure (its size relative to the disc is what
+  glaucoma screening reads), not a lesion. MMBU-source evidence: as
+  papila_diagnosis (possible_source). Hash-dedup against the reference sets before use (docs/compliance.md section 4); the
+  photographs are papila_diagnosis's, so its cross_entry_check (2026-12-03, no copy in any other fundus entry) applies.
+  One native per entry, so every mask-grounded record names one structure, as the organizers judge mask-grounded
+  items (one label per item; reply of 2026-12-04 afternoon, docs/office_hours_log.md)."
