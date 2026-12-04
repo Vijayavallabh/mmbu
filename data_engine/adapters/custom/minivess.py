@@ -8,7 +8,9 @@ metadata sidecars) and the licence PDF. Only the recordings that the dataset's E
 marks 'used as training data for the related machine learning model' are registry refs (55 of 70), so
 `data_engine.download` writes only these, unchanged, into <raw>/minivess/_downloads/ (mvNN.nii.gz, mvNN_y.nii.gz,
 mvNN.json). The 7 recordings marked validation data, the 7 marked test data and mv10 (named by no subject) are never
-fetched; adapter_args.excluded_volumes lists them and any of their files below <raw> stops the adapter.
+fetched; adapter_args.excluded_volumes lists them and any of their files below <raw> stops the adapter (guard_tree: any
+depth and any naming that carries the recording id, e.g. the bucket's nested layout raw/mv04.nii.gz, seg/mv04_y.nii.gz,
+json/mv04.json, a URL-quoted key raw%2Fmv04.nii.gz or a partial download mv04.nii.gz.part), before any file is read.
 
 Each entry lists its own training volumes in adapter_args.volumes {mvNN: {subject, slices, pixdim_um}}: the KG subject
 (the holdout group, so every recording of one animal sits on the same side) and the slice count and voxel size of the
@@ -35,6 +37,7 @@ from PIL import Image
 from data_engine.adapters.core import AdapterError, Context
 
 VOL = re.compile(r"^(?P<v>mv\d\d)(?P<kind>\.nii\.gz|_y\.nii\.gz|\.json)$")
+RECORDING_ID = re.compile(r"(?<!\d)(mv\d\d)(?=[._/]|$)")       # a recording id inside a relative path (guard_tree)
 IGNORED = {"Thumbs.db", "download_log.jsonl"}
 BOOKKEEPING = (".done", ".part", ".members.txt", ".members.json", ".lock", ".metadata", ".crdownload")   # the downloaders' own files (data_engine.download.BOOKKEEPING_SUFFIXES)
 LICENCE = "Licence_CCBY-NC-SA.pdf"
@@ -43,6 +46,21 @@ NATIVE = "blood vessel"
 
 def downloads(ctx: Context) -> Path:
     return ctx.raw / "_downloads"
+
+
+def guard_tree(raw: Path, excluded: set[str]) -> None:
+    """Stop when a file whose relative path (URL-unquoted) names a recording that is never fetched lies anywhere below
+    <raw>: the flat names of the http refs, the bucket's nested layout, a copy of the bucket under its own folder, a
+    URL-quoted object key or a downloader's partial file. Only names are read."""
+    from urllib.parse import unquote
+    for dirpath, dirnames, filenames in os.walk(raw):
+        dirnames.sort()
+        for fn in sorted(filenames):
+            rel = Path(dirpath, fn).relative_to(raw).as_posix()
+            hit = sorted({v for v in RECORDING_ID.findall(unquote(rel)) if v in excluded})
+            if hit:
+                raise AdapterError(f"minivess: {rel} belongs to recording(s) {hit}, which are never fetched (validation, "
+                                   "test or unassigned in the KG metadata); remove it")
 
 
 def scan(ctx: Context) -> list[str]:
@@ -61,16 +79,14 @@ def scan(ctx: Context) -> list[str]:
     d = downloads(ctx)
     if not d.is_dir():
         raise AdapterError(f"minivess: {d} is missing (download the entry first)")
+    guard_tree(ctx.raw, excluded)        # any depth, before anything below <raw> is opened
     present: dict[str, set[str]] = {}
     for p in sorted(d.iterdir()):
         if p.name in IGNORED or p.name == LICENCE or p.name.startswith(".") or p.name.endswith(BOOKKEEPING):
             continue                     # hidden files (OS metadata, the drop's hash index) and download bookkeeping
         m = VOL.match(p.name)
-        if not m or not p.is_file():
+        if not m or not p.is_file():     # a nested layout (raw/, seg/, json/) is not the registered one
             raise AdapterError(f"minivess: unexpected file {p.name!r} in {d}")
-        if m["v"] in excluded:
-            raise AdapterError(f"minivess: {p.name} belongs to a recording that is never fetched (validation, test or "
-                               "unassigned in the KG metadata); remove it")
         present.setdefault(m["v"], set()).add(m["kind"])
     missing = sorted(v for v in volumes if not {".nii.gz", "_y.nii.gz"} <= present.get(v, set()))
     if missing:
