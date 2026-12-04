@@ -3628,3 +3628,11 @@ tbx11k:
     range_workers: 2
     exclude: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "*all_*", "*_only_tb*", "*test*", "*_val.*", "*trainval*",
               "TBX11K/annotations/xml", "TBX11K/code", "*.pdf", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+dmid_esd:
+  extract:
+    # DMID-ESD (registry dmid_esd_object_class): figshare 22179311 v2 DMID-ESD.rar (345,550,307 bytes, md5 98dff6aa...),
+    # fetched whole by the server after the stamp and extracted through libarchive. File headers read 2026-12-04 (range
+    # requests; quick-open record plus the uncached headers; no member data): 12,161 files: readme.docx, original images/,
+    # masks/, label files/ (XML) and sub-images/{erythrocytes,spirochaete}/ (PNG). The release has no split, so no member
+    # is test material; only OS metadata is excluded (tests/test_dmid_esd_adapter.py).
+    exclude: ["__MACOSX", "*/__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]

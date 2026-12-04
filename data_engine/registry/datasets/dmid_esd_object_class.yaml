@@ -1,0 +1,134 @@
+# DMID-ESD, the Darkfield Microscopy Image Dataset for Erythrocytes and Spirochaete Detection (MIaMIA Group, figshare 22179311;
+# Lu G, Fan Z, Gao M, Chen J, Meng Q, Yang H, Sun H, Jiang T, Yao Y, Grzegorzek M, Li C, 'DMID-ESD: A Benchmark Darkfield
+# Microscopy Image Dataset for Erythrocytes and Spirochaete Detection and Classification', Biomedical Signal Processing and
+# Control 112:108595, 2026, doi:10.1016/j.bspc.2025.108595): darkfield microscopy images of erythrocytes and spirochaetes,
+# with original images, masks, XML label files and single-object crops ('sub-images') in two folders. One label space: the object type of
+# the sub-images. A mask / detection entry on the original images can follow once the masks' meaning is read at intake.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4: 'DMID-ESD (licence
+# text to read)'; coverage research Q3 and Q5: the open substitute for the GMAI darkfield-spirochaete source; worktree
+# w1-infect) from primary sources only: the figshare article API (file, size, md5, description), DataCite (rights), the
+# paper's record on the Stevens research portal (abstract with the data-availability sentence) and Crossref (citation),
+# and, by HTTP range requests only, the RAR5 file headers of DMID-ESD.rar (the quick-open record and the 4,609
+# headers it does not cache: 669,335 bytes for the main header and the quick-open record, then at most 1 KiB per walked
+# header; no member data).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+id: dmid_esd_object_class
+name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object type of the single-object crops"
+version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
+  40122634) 345,550,307 bytes md5 98dff6aa7e901cd76766f8d123164f07, the article's only file; RAR5 file headers: 12,161
+  files, sha256 of the sorted names 372fd4eb..."
+mmbu_source_risk: nc_hidden_only     # tier B (non-commercial); not an MMBU source itself (the GMAI darkfield set is another release)
+source:
+  url: https://doi.org/10.6084/m9.figshare.22179311.v2
+  paper: https://doi.org/10.1016/j.bspc.2025.108595
+  download_group: dmid_esd
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/40122634
+      filename: DMID-ESD.rar
+      bytes: 345550307
+      md5: 98dff6aa7e901cd76766f8d123164f07
+      size_gb: 0.346
+      note: "The article's only file (size and md5 from the figshare article API, read 2026-12-04). Open download, no login;
+        the download URL redirects to figshare's own storage. A RAR5 archive (not solid, no encryption) extracted by
+        data_engine.download (libarchive) under fetch_config dmid_esd. File headers (range reads 2026-12-04): 12,161
+        files: DMID-ESD/readme.docx, DMID-ESD/original images/<N>.png (366), DMID-ESD/masks/<N>.png (366),
+        DMID-ESD/label files/<N>.xml (366), DMID-ESD/sub-images/erythrocytes/ero_<n>.png (5,397) and
+        DMID-ESD/sub-images/spirochaete/spi_<n>.png (5,665); no train, validation or test folder. The 11,794 PNG files are
+        the paper's 11,794 annotated images."
+license:
+  terms: "Non-commercial use: the authors' paper states 'The DMID-ESD dataset is freely available for non-commercial use at:
+    https://figshare.com/articles/dataset/DMID-ESD_zip/22179311'. The figshare record itself registers CC BY 4.0 (DataCite
+    rights). Applied as non-commercial research use (tier B), the narrower of the two statements"
+  url: https://doi.org/10.1016/j.bspc.2025.108595
+  evidence: "https://api.datacite.org/dois/10.6084/m9.figshare.22179311 (read 2026-12-04): rightsList 'Creative Commons
+    Attribution 4.0 International' (cc-by-4.0), for version 2 as well; the figshare article API returned null licence
+    fields (an API-side change seen since 2026-12-03), author 'MIaMIA Group', description 'DMID-ESD contains two types of
+    objects: 1. Erythrocytes 2. Spirochaete. DMID-ESD contains a total of 11794 images and it can realize object detection,
+    feature extraction, image segmentation and image classification functions.' https://researchwith.stevens.edu/en/publications/dmid-esd-a-benchmark-darkfield-microscopy-image-dataset-for-eryth/
+    (read 2026-12-04; the paper's abstract): 'we present the Darkfield Microscopy Image Dataset for Erythrocytes and
+    Spirochaete Detection (DMID-ESD), which consists of 11,794 fully annotated images with labels containing categorical and
+    localization information'; 'The DMID-ESD dataset is freely available for non-commercial use at:
+    https://figshare.com/articles/dataset/DMID-ESD_zip/22179311'. Crossref (doi:10.1016/j.bspc.2025.108595): Biomedical
+    Signal Processing and Control 112, article 108595, February 2026, Elsevier (not open access; the full text was not
+    read). The coverage research of 2026-12-04 read the same sentence and expected tier B ('NC (figshare) -> B (verify)')."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lu G, Fan Z, Gao M, Chen J, Meng Q, Yang H, Sun H, Jiang T, Yao Y, Grzegorzek M, Li C. DMID-ESD: A Benchmark
+    Darkfield Microscopy Image Dataset for Erythrocytes and Spirochaete Detection and Classification. Biomedical Signal
+    Processing and Control 112, 108595 (2026), doi:10.1016/j.bspc.2025.108595; data: MIaMIA Group, DMID-ESD, figshare
+    doi:10.6084/m9.figshare.22179311.v2"
+  generator: null                    # objects annotated by the authors (paper abstract: 'fully annotated images'); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
+    'dmid_esd_object_class - DMID-ESD darkfield erythrocyte / spirochaete crops (figshare 22179311 v2), non-commercial use per
+    the authors' paper over the record's CC BY 4.0, tier B, nc_hidden_only; whole RAR (no split exists), md5-checked; the
+    11,062 sub-images labelled by folder; holdout 0.' (1) Licence: the record says CC BY 4.0, the paper says 'freely
+    available for non-commercial use'; tier B applies the narrower statement (if the user reads the record's licence as
+    operative, tier A and possible_source). (2) Split: none is released (no split folder in the file headers; the paper's
+    benchmark splits are not part of the release); training uses all crops, and the MSV-ID holdout is 0 because crops of
+    one original image cannot be grouped (no source-image id; holdout policy of 2026-11-29). (3) Labels: the two folder
+    names, verbatim. (4) MMBU source: the GMAI-MMBench darkfield source is a different release (a Heilbronn University
+    thesis set on Kaggle, licence not found; coverage research Q3), so the risk is the tier-B default nc_hidden_only. (5)
+    The paper's 11,794 annotated images are the archive's 11,794 PNG files (11,062 crops, 366 original images and
+    366 masks); the 366 label files (XML, presumably the boxes of the original images) and the masks can give a
+    detection / mask entry once readme.docx and the XML class names are read at intake. (6) Tier B: no image of this entry may be viewed through an external API (compliance section 6); checks are numeric."
+  permission: null
+split:
+  official: "none: the release has no split (RAR5 file headers: no train, validation or test folder)"
+  use: [train]
+  group_key: image
+  notes: "No source-image id is released for the crops, so the MSV-ID holdout is 0 (adapter_args.holdout_frac; holdout
+    policy of 2026-11-29); every crop is training data."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the folder of the crop: DMID-ESD/sub-images/erythrocytes/ or DMID-ESD/sub-images/spirochaete/"
+labels:
+  - native: "erythrocytes"
+    target: "erythrocytes"
+    renderings: [erythrocytes, erythrocyte, red blood cell]
+    synonyms: [red blood cells, RBC]
+    field: "folder DMID-ESD/sub-images/erythrocytes/ (file names ero_<n>.png, 5,397 files)"
+    provenance: "https://api.figshare.com/v2/articles/22179311 description ('DMID-ESD contains two types of objects: 1.
+      Erythrocytes 2. Spirochaete'); RAR5 file headers of DMID-ESD.rar (folder name)"
+  - native: "spirochaete"
+    target: "spirochaete"
+    renderings: [spirochaete, spirochete, spirochaetes]
+    synonyms: [spiral bacterium]
+    field: "folder DMID-ESD/sub-images/spirochaete/ (file names spi_<n>.png, 5,665 files)"
+    provenance: "https://api.figshare.com/v2/articles/22179311 description (same list); RAR5 file headers of DMID-ESD.rar
+      (folder name)"
+question:
+  options_name: "object type"
+  context: "A crop around one object in a darkfield light microscopy image of a blood sample"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: darkfield
+  specimen: null
+  body_part: blood
+  stain: null
+  per_class_overrides: {}
+  provenance: "Stevens research portal abstract of doi:10.1016/j.bspc.2025.108595 ('Darkfield Microscopy Image Dataset for
+    Erythrocytes and Spirochaete Detection'; 'the analysis of erythrocytes and spirochaetes is highly relevant to human
+    health'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): light microscopy,
+    submodality darkfield, domains infectious disease and hematology (blood objects, as nlm_malaria_*), body_part blood
+    (erythrocytes). specimen null: the sources read do not say whose blood was imaged. stain null: darkfield images of
+    unstained preparations are not stated otherwise"
+adapter: custom                      # data_engine/adapters/custom/dmid_esd.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/dmid_esd.py; tests/test_dmid_esd_adapter.py on a synthetic
+    release); NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the RAR5 file headers"
+  root: DMID-ESD
+  expected: {erythrocytes: 5397, spirochaete: 5665}   # RAR5 file headers, 2026-12-04
+  prefixes: {erythrocytes: ero, spirochaete: spi}
+  holdout_frac: 0
+size_gb: 0.346
+notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the Stevens research
+  portal page of the paper, Crossref, and by HTTP range requests the RAR5 main header, the quick-open record and the
+  uncached file headers (no member data). Build after the stamp: (1) `uv run python -m data_engine.download
+  dmid_esd_object_class` (bytes and md5 checked; RAR extracted under fetch_config dmid_esd); (2) read readme.docx (what the
+  masks and label files hold), then the adapter check (tier B: numeric checks only, no image viewing); (3) hash-dedup against
+  the reference sets (docs/compliance.md section 4), compact and verify. Value: the only darkfield blood-microscopy training
+  data with a spirochaete class (coverage research table A rank 4; the GMAI darkfield source's vocabulary)."
