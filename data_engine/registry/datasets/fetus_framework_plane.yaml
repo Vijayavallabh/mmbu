@@ -1,0 +1,173 @@
+# Dataset for Fetus Framework (Mendeley Data n2rbrb9t4f, version 1, published 2022-09-21; Shenzhen People's Hospital; Cui C,
+# Dong F; paper: Lin Q, Zhou Y, Shi S, ..., Xu J, Dong F. How much can AI see in early pregnancy: A multi-center study of
+# fetus head characterization in week 10-14 in ultrasound using deep learning. Comput Methods Programs Biomed 226:107170
+# (2022), doi:10.1016/j.cmpb.2022.107170, PMID 36272307): 2D mid-sagittal first-trimester (11-14 weeks) ultrasound frames
+# filed in Standard and Non-standard folders. Label space: the folder's plane label (standard / non-standard sagittal
+# plane, the S-NS classification of the record and the paper). The boxes of nine structures on the same frames are
+# fetus_framework_structures (download_group fetus_framework, size counted there).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; worktree w1-r15) from
+# primary sources only: the Mendeley public API (dataset record, folder listing, every file's size and sha256), the paper's
+# PubMed record (abstract) and the PNG headers of 8 training frames (HTTP range requests on Mendeley's storage, 2026-12-04).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: fetus_framework_plane
+name: "Dataset for Fetus Framework - standard versus non-standard mid-sagittal plane of first-trimester fetal ultrasound frames (Shenzhen People's Hospital; training folders)"
+version: "Mendeley Data n2rbrb9t4f version 1 (doi:10.17632/n2rbrb9t4f.1, published 2022-09-21, the only version; API
+  modified_on 2022-09-21): 1,685 files, 384,462,908 bytes: 1,684 PNG frames <n>.png in seven folders and
+  ObjectDetection.xlsx at the dataset root (not used by this entry); per-file sizes and sha256 from the public API
+  (2026-12-04)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/n2rbrb9t4f/1
+  paper: https://doi.org/10.1016/j.cmpb.2022.107170
+  download_group: fetus_framework
+  notes: "Route as fetus_framework_structures (see there): Mendeley's public files, placed one by one after the stamp by
+    data_engine/fetch_lists/fetus_framework_files.py (size and API sha256 checked) into <raw>/fetus_framework/_downloads/.
+    This entry uses the 1,371 listed frames of the two Training&Validation folders (0-1371 without 1290.png, a byte copy of
+    the internal test frame 1660.png). The 312 frames of the Internal and External Test Set folders are never listed or
+    fetched. Folder layout (API folders listing, 2026-12-04):
+    Set1-Training&Validation Sets CNN/Standard 0-811 (812), Set2-Training&Validation Sets ANN Scoring system/Standard
+    812-1060 (249) and Non-standard 1061-1371 (311); External Test Set/Standard 1372-1435 (64), Non-standard 1436-1527 (92);
+    Internal Test Set/Standard 1528-1599 (72), Non-standard 1600-1683 (84)."
+  download:
+    - method: manual
+      ref: https://data.mendeley.com/datasets/n2rbrb9t4f/1
+      bytes: 311731149
+      size_gb: 0.312
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it); no person is needed for the files. `uv run
+        python -m data_engine.fetch_lists.fetus_framework_files place` (ledger gate per entry and file URL; guards
+        assert_dataset_not_excluded, assert_not_quarantined, check_budget) fetches the files of
+        data_engine/fetch_lists/fetus_framework_files.json that an approved entry uses (this entry: the 1,371 training
+        frames, 311,731,149 bytes; the list: sha256 of the sorted names 97a3feb1e4c2057ec903c741a6abf70f386b6e9430e18a850fb6f6b11f269b97)
+        one by one from their Mendeley public-files URLs (redirects to Mendeley's public S3 bucket only), checks each
+        file's size and API sha256 and writes raw/fetus_framework/_downloads/<name>; then `uv run python -m
+        data_engine.download --local fetus_framework_plane` hashes and logs them (fetch_config fetus_framework:
+        nothing to extract; its globs stop the group if a test frame lies there). No per-file refs: 1,371 of them would
+        overflow this entry's ledger download_refs cell (the csv module's 131,072-character field limit)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Mendeley Data record; attribution
+    required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (read 2026-12-04) - data_licence {short_name 'CC BY
+    4.0', full_name 'Creative Commons Attribution 4.0 International', url 'http://creativecommons.org/licenses/by/4.0',
+    description 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the
+    CC BY license, and indicate if changes were made ...'}; version 1 the only version; available true, confidential false;
+    institutions [Shenzhen People's Hospital]; contributors Chen Cui, Fajin Dong; description 'This dataset contains 1528 2D
+    sagittal-view ultrasound images of 1519 females collected from Shenzhen People's Hospital. Data was used for
+    standard/non-standard (S-NS) plane classification, a key step for NT measurement and Down Syndrome assessment. An
+    external dataset with 156 images from the Longhua branch of Shenzhen People's Hospital was also provided to test AI
+    performance.' The paper (PubMed 36272307 abstract) describes the same data. The frames are the hospital's own
+    examinations (no third-party content is named); nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Cui C, Dong F. Dataset for Fetus Framework. Mendeley Data, V1 (2022), doi:10.17632/n2rbrb9t4f.1 (CC BY 4.0);
+    paper: Lin Q, Zhou Y, Shi S, Zhang Y, Yin S, Liu X, Peng Q, Huang S, Jiang Y, Cui C, She R, Xu J, Dong F. How much can
+    AI see in early pregnancy: A multi-center study of fetus head characterization in week 10-14 in ultrasound using deep
+    learning. Comput Methods Programs Biomed 226:107170 (2022), doi:10.1016/j.cmpb.2022.107170"
+  generator: null                    # plane labels = the release's folders (the authors' sorting); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-r15). Stamp line:
+    'fetus_framework_plane - Dataset for Fetus Framework (Mendeley n2rbrb9t4f v1), CC BY 4.0, tier A; the 1,371 frames of
+    the two Training&Validation folders placed file by file from Mendeley by
+    data_engine/fetch_lists/fetus_framework_files.py (size and API sha256 checked); the internal and external
+    (Longhua) test sets are never fetched; standard / non-standard plane from the folder names; holdout by frame, shared
+    with fetus_framework_structures.' Until the stamp nothing is downloaded, placed or extracted. (1) Licence: CC BY 4.0,
+    tier A. (2) Split and the train / test copy (1290.png = 1660.png) as fetus_framework_structures items (2) and (3): the
+    release has an official partition, only the Training&Validation folders are used, both test sets (156 internal, 156
+    external Longhua frames) are never fetched, and the disclosure states the unpublished training / validation division.
+    (3) Labels are the release's folder names 'Standard' and 'Non-standard' (the record's 'standard/non-standard (S-NS)
+    plane classification'); Set1 (the CNN set) holds standard frames only, so the classes are unbalanced: Standard 1,061,
+    Non-standard 310 before the identical-file rule, 1,060 / 309 after it (134.png = 458.png, both Standard; 1104.png =
+    1105.png, both Non-standard; the first copy is kept). (4) Not a source of the GMAI-MMBench benchmark and not named in
+    the MMBU paper; possible_source by the usual rule."
+  permission: null
+split:
+  official:
+    train: "Set1-Training&Validation Sets CNN/Standard (frames 0-811) and Set2-Training&Validation Sets ANN Scoring
+      system/Standard (812-1060) and Non-standard (1061-1371): the release's training and validation material, 1,372 frames;
+      the authors' division into training and validation frames inside these folders is not published. 1290.png (a copy of
+      the test frame 1660.png) is never fetched, so 1,371 frames are listed"
+    test: "Internal Test Set/Standard and Non-standard (frames 1528-1683, 156; Shenzhen People's Hospital) and External Test
+      Set/Standard and Non-standard (1372-1527, 156; the Longhua branch, the paper's external test): never listed or fetched; a
+      test frame number below <raw> stops the adapter"
+  use: [train]
+  group_key: image
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    inseparable_eval: "it includes the paper's validation frames; the paper's train/validation division is unpublished"
+    since: "2026-12-04"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits), as for imagetaad: the release's
+      two Training&Validation folders hold the paper's training and validation frames without saying which is which, so all
+      are trained on and the disclosure says so; the official internal and external test sets are never fetched."
+  notes: "Same split and grouping as fetus_framework_structures (see there): group = the frame, the default group-hash holdout
+    keyed by the shared download group, so a frame is held out of both entries or of neither; holdout_frac 0 for both if the
+    build's near-duplicate check finds frames of one examination."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the release folder of the frame: Standard or Non-standard under Set1-Training&Validation Sets CNN/ and
+      Set2-Training&Validation Sets ANN Scoring system/ (API folders listing, 2026-12-04); the frame numbers of each folder are
+      adapter_args.folders"
+labels:
+  - native: "Standard"
+    target: standard plane
+    renderings: [standard plane, standard mid-sagittal plane, standard sagittal view]
+    synonyms: [standard]
+    field: "folder 'Standard' (Set1 frames 0-811, Set2 frames 812-1060)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f/folders/1 (folder names 'Standard' under both
+      Training&Validation folders); record description ('standard/non-standard (S-NS) plane classification'); Lin et al.
+      2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract: 'standard and non-standard sagittal view
+      classification')"
+  - native: "Non-standard"
+    target: non-standard plane
+    renderings: [non-standard plane, non-standard mid-sagittal plane, non-standard sagittal view]
+    synonyms: [non-standard]
+    field: "folder 'Non-standard' (Set2 frames 1061-1371)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f/folders/1 (folder name 'Non-standard' under
+      Set2-Training&Validation Sets ANN Scoring system); record description ('standard/non-standard (S-NS) plane
+      classification'); Lin et al. 2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+question:
+  options_name: "mid-sagittal plane quality"
+  context: "A two-dimensional grayscale ultrasound image of a sagittal section through the fetal head and upper body from a
+    first-trimester screening examination at 11 to 14 weeks of gestation"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal head
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description: '1528 2D sagittal-view ultrasound
+    images of 1519 females', 'pregnancy weeks 11-14'; categories 'Fetus', 'Ultrasound'); Lin et al. 2022,
+    doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307: 'fetus head characterization in week 10-14', 'sagittal view'); 2D
+    grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/fetus_framework.py (module name = download_group), shared with fetus_framework_structures
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/fetus_framework.py, tests/test_fetus_framework_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and labels from
+    the Mendeley API listing (folders, names, sizes, sha256)"
+  mode: plane
+  files_dir: _downloads
+  files_list: fetch_lists/fetus_framework_files.json   # every frame (and the workbook) must carry the listed (API) sha256; the adapter checks it
+  folders:                           # training folders and their frame numbers (API folders listing, 2026-12-04); every number is one file '<n>.png'
+    - {folder: "Set1-Training&Validation Sets CNN/Standard", first: 0, last: 811, plane: "Standard"}
+    - {folder: "Set2-Training&Validation Sets ANN Scoring system/Standard", first: 812, last: 1060, plane: "Standard"}
+    - {folder: "Set2-Training&Validation Sets ANN Scoring system/Non-standard", first: 1061, last: 1371, plane: "Non-standard"}
+  test_ranges: [[1372, 1683]]        # External Test Set 1372-1527 and Internal Test Set 1528-1683: never fetched; such a file on disk raises
+  not_fetched: {"1290.png": "byte-identical to Internal Test Set/Non-standard/1660.png (sha256 6d487d0b68ab2859496765639e1bb9bf237bc4211eda25f4b70608a54eb655b3, both 157,112 bytes, API 2026-12-04)"}
+  expected_files: 1371
+  identical_groups:                  # equal sha256 in the API (2026-12-04); see fetus_framework_structures
+    - ["134.png", "458.png"]
+    - ["1104.png", "1105.png"]
+  expected_kept_counts: {"Standard": 1060, "Non-standard": 309}   # 1,061 / 310 frames minus one copy each (folder labels, so fixed by the metadata)
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_structures
+size_gb: 0.312                # the 1,371 frames (the same files as fetus_framework_structures; the group is downloaded once)
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp: `uv run python -m
+  data_engine.fetch_lists.fetus_framework_files place` (the same frames as fetus_framework_structures) and `uv run python
+  -m data_engine.download --local fetus_framework_plane`, then the numeric frame checks of fetus_framework_structures notes (3), `uv run python -m data_engine.adapters.check
+  fetus_framework_plane --sheet` (tier A, scratch/qa_tier_a/fetus_framework_plane/), `compact` and `compact --verify`.
+  Content: the record's S-NS classification ('a key step for NT measurement and Down Syndrome assessment'); the paper used
+  the boxes of the nine structures to score a frame standard or not. The folder labels are the authors' sorting; the
+  record does not state the criteria beyond that. MMBU-source evidence: public since 2022-09-21 (before the MMBU cutoff,
+  2026-06-04), not named in the MMBU paper or GMAI-MMBench's source table; hence possible_source. Hash-dedup against the
+  reference sets before use (docs/compliance.md section 4)."

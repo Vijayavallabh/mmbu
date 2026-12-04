@@ -3559,3 +3559,17 @@ brats_ped:
     # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
     exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- Coverage wave 1 (registered 2026-12-04, worktree w1-r15; every ledger row pending, nothing placed) ----------------
+fetus_framework:
+  extract:
+    manual_reviewed: true
+    # Dataset for Fetus Framework (registry fetus_framework_plane, fetus_framework_structures): Mendeley Data n2rbrb9t4f v1,
+    # 1,685 single files, no folder archive. AFTER the ledger stamp, `python -m data_engine.fetch_lists.fetus_framework_files
+    # place` writes exactly the files of fetch_lists/fetus_framework_files.json that an approved entry uses (the 1,371
+    # frames of the two Training&Validation folders, 0-1371 without 1290.png, and ObjectDetection.xlsx; size and API sha256
+    # checked) to raw/fetus_framework/_downloads/<name>; `data_engine.download --local <entry>` then hashes and logs them
+    # (nothing to extract). The globs stop the group, unread, if a frame of the official test sets (External 1372-1527,
+    # Internal 1528-1683), the test copy 1290.png, a file in a subfolder, an archive or OS metadata lies in _downloads.
+    # Checked against the 1,372 listed names and the 312 test names (tests/test_fetus_framework_adapter.py).
+    exclude: ["1290.png", "137[2-9].png", "13[89][0-9].png", "1[45][0-9][0-9].png", "16[0-7][0-9].png", "168[0-3].png",
+              "*/*", "*.zip", "*.rar", "*.7z", "*.tar", "*.tar.gz", "*.tgz", "__MACOSX", ".DS_Store", "Thumbs.db"]
