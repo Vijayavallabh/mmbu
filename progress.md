@@ -2206,3 +2206,13 @@
   had pulled 13.5, mismatching torch's 13.0 runtime). Smoke test of kd_t3_08b_v91 on 0.32.0: parse 1.000, truncation 0,
   grader strings 0. Full compat + 0.19.1-vs-0.32.0 MSV parity re-running on GPU 0. Replicate dev scores (v9.1 0.8B SFT,
   n = 5): 0.2990, 0.3032 (_s2), 0.2887 (_s3), 0.2988 (_d2), 0.2993 (_d3); mean 0.2978, SD 0.54 points.
+- 2026-12-04 14:10 LATEST-MODELS SWEEP (user question "why not MedGemma 2?"; notes and memo in
+  docs/research/latest_sweep_2026-12-04/). MedGemma 2 (2026-12-01/03; 26B-A4B = 25.81B total, E4B = 8.00B with per-layer
+  embeddings; gated, HAI-DEF terms whose enforceable use restrictions clash with our CC BY-NC-SA release) fits neither
+  track. No small Qwen after 3.5; no new architecture worth a pilot (each needs +2-18% base to break even; LFM3-VL-2B
+  needs transformers >= 5.21, so the 0.32.0 runner cannot load it). Candidates: qvac/VisionPsy2-850M / -490M (third-party
+  Qwen3.5-0.8B derivatives; in-house gains only; their FineVision / Nemotron training data would enter our disclosure).
+  The memo's "free lever" (drop MTP, trim vocabulary) is already in our package (P 729.7M, 128K rows); 64K/32K is plan S6.
+  Track 2: keep Qwen3.5-9B (stronger bases raise T_base; a deliberately weak base would look like metric gaming). Top new
+  datasets: SPIDER (HistAI pathology patches, CC BY-NC 4.0, HF gate, ~490 GB stream), ERDES (ocular POCUS, CC BY 4.0), ZN TB
+  smear (CC BY 4.0), AIR-LEISH (CC BY 4.0, Zenodo); tools: vLLM 0.32.0 as the scoring stack once parity holds.
