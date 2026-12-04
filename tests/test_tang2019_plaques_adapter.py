@@ -68,6 +68,12 @@ def test_single_labels_groups_and_skips(tmp_path):
         ("NA_4865_02_AB1-40_7_8_2.jpg", "CAA"), ("NA_4865_02_AB1-40_7_9_0.jpg", "diffuse")]   # 0.5 is below 0.99
     assert st["skip:multi_class"] == 1 and st["skip:no_class"] == 1
     assert {r["group"] for r in recs} == {"wsi_NA4009-02_AB", "wsi_NA_4865_02_AB1-40"}
+
+
+def test_scores_above_one_count_as_present(tmp_path):
+    layout = {"NA4009-02_AB": [("NA4009-02_AB_1_2_0.jpg", 1.6, 0, 0)]}
+    recs, _ = run(make_raw(tmp_path, layout=layout), wsi_tiles={"NA4009-02_AB": 1}, expected_positives={"cored": 1})
+    assert [r["labels"] for r in recs] == [["cored"]]
     assert all(r["official_split"] == "train" and r["size"] == [8, 8] for r in recs)
 
 
@@ -115,7 +121,7 @@ def test_drift_raises(tmp_path, problem):
         p.write_text(p.read_text().replace(",0.5,", ",yes,"))
     elif problem == "score_range":
         p = t / "train.csv"
-        p.write_text(p.read_text().replace(",0.5,", ",1.5,"))
+        p.write_text(p.read_text().replace(",0.5,", ",-0.5,"))
     else:
         over = {"classes": ["cored", "diffuse"]}
     with pytest.raises(AdapterError):

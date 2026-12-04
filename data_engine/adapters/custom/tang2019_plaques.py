@@ -11,7 +11,7 @@ are never fetched; either folder on disk raises before anything is read.
 
 Labels: the CSV columns named by adapter_args.classes (cored, diffuse, CAA) hold the expert's per-tile scores; a class
 is present when its score exceeds adapter_args.threshold (0.99, the authors' rule: plaquebox notebook 2.1
-'labels = raw_labels > 0.99'). One record per tile with exactly one present class, labels [column name]; tiles with no
+'labels = raw_labels > 0.99'); scores are non-negative and may exceed 1. One record per tile with exactly one present class, labels [column name]; tiles with no
 present class (negatives, 'not sure', 'flag') or with two or more are counted and skipped (one label per ungrounded row,
 docs/compliance.md section 7). Group = WSI (holdout by case).
 
@@ -38,7 +38,9 @@ IGNORED = {".DS_Store", "Thumbs.db"}
 
 
 def present(row: dict, classes: list[str], threshold: float, where: str) -> list[str]:
-    """The classes whose score in this CSV row exceeds the threshold (scores must parse as numbers in [0, 1])."""
+    """The classes whose score in this CSV row exceeds the threshold. Scores must be finite and >= 0; they may exceed 1,
+    because the floating-point labels sum the overlap fractions of every labelled box in the image (Wong et al. 2022,
+    consensus-learning-paper data_prep.py constructFloatLabels; the plaquebox pipeline it extends)."""
     out = []
     for c in classes:
         raw = (row.get(c) or "").strip()
@@ -46,8 +48,8 @@ def present(row: dict, classes: list[str], threshold: float, where: str) -> list
             v = float(raw)
         except ValueError:
             raise AdapterError(f"{where}: column {c!r} holds {raw!r}, not a number") from None
-        if not 0.0 <= v <= 1.0:
-            raise AdapterError(f"{where}: column {c!r} = {v} outside [0, 1]")
+        if not (v >= 0.0 and v != float("inf")):
+            raise AdapterError(f"{where}: column {c!r} = {v} is negative or not finite")
         if v > threshold:
             out.append(c)
     return out
