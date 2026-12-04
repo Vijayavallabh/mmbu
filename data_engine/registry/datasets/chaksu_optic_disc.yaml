@@ -1,0 +1,179 @@
+# Chákṣu IMAGE (IISc-MAHE Glaucoma Evaluation database; Kumar, Seelamantula, Gagan, Kamath, Kuzhuppilly, Vivekanand, Gupta,
+# Patil; Sci Data 10, 70 (2023), doi:10.1038/s41597-023-01943-4 = PMC9898274): 1,345 colour fundus photographs of Indian
+# subjects from three camera brands, each with optic disc / cup outlines by five ophthalmologists and their fused ground
+# truths. Official training set only (1,009 photographs). Label space: the optic disc, as the STAPLE fusion of the five
+# experts' disc outlines (mask; boxes derived). The optic cup of the same photographs is chaksu_optic_cup, the majority
+# glaucoma decision chaksu_glaucoma (download_group chaksu for all three).
+# User ruling R15 (2026-12-03, docs/manual_downloads_round5_2026-12-01.md): the optic disc and cup masks as separate targets
+# (the cup lies inside the disc, so one label map cannot hold both whole); registration approved with decision D4 of
+# 2026-12-04 (docs/strategy_update_2026-12-04.md). Registered 2026-12-04 (coverage wave 1, worktree w1-r15) from primary
+# sources only: the figshare record (article API files and md5, OAI-PMH rights), the descriptor (PMC9898274, read for the
+# glaucoma round), the central directory of Train.zip (the glaucoma round's range-read listing of 2026-12-02) and the PNG
+# headers of 10 STAPLE masks (HTTP range requests, 2026-12-04; no mask pixel was read).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: chaksu_optic_disc
+name: "Chákṣu IMAGE (IISc-MAHE Glaucoma Evaluation database) - optic disc masks (STAPLE fusion of five ophthalmologists' outlines) on colour fundus photographs from three cameras (official training set)"
+version: "figshare article 20123135, version 2 (doi:10.6084/m9.figshare.20123135.v2, published 2023-02-03; version 1 of
+  2023-01-25 holds the same three files with the same md5s): Train.zip 8,629,271,653 bytes md5
+  116970c47a89d435523f5c371b8d74a6 (the only file used, member by member), Readme_Chaksu IMAGE Database.pdf 555,992 bytes
+  md5 47702fba2507bfa11f08fc6d550a7d53 (documentation), Test.zip 2,704,908,552 bytes md5 9fdac2596e1e884c7a19dabce1ee7339
+  (the official test set; never fetched); unchanged on 2026-12-04 (article API files and md5)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.20123135
+  paper: https://doi.org/10.1038/s41597-023-01943-4
+  download_group: chaksu
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/37875672
+      filename: Train.zip
+      bytes: 8629271653
+      md5: 116970c47a89d435523f5c371b8d74a6
+      size_gb: 8.629
+      note: "chaksu_glaucoma's ref (figshare file 37875672, the official training archive), read MEMBER-WISE: fetch_config
+        chaksu.extract.range_members streams only the members of fetch_lists/chaksu_members.json. After this entry's stamp,
+        fetch_lists/chaksu_members.py (ledger gate per entry) adds its masks to the list:
+        Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/<device>/Disc/STAPLE/<stem>.png, one per training photograph (Bosch
+        104, Forus 95, Remidio 810 = 1,009 PNGs, 37,072,368 bytes, 4,764,436 compressed; central directory of 2026-12-02,
+        their stems equal the photographs' one to one). The group's raw files were released after chaksu_glaucoma's build
+        (raw/chaksu/RAW_RELEASED, 2026-12-03 07:40), so the build re-downloads the listed members (`data_engine.download
+        chaksu_optic_disc --force-released`): the 1,009 photographs and six tables again (1,150,479,838 bytes compressed)
+        plus the masks. Test.zip is not a ref and is never fetched."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare record (both versions) and
+    of its DataCite rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "As chaksu_glaucoma (the same release; its licence evidence of 2026-12-02). Re-read 2026-12-04: figshare OAI-PMH
+    https://api.figshare.com/v2/oai?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:figshare.com:article/20123135 -
+    dc:rights 'CC BY 4.0'; the article API (https://api.figshare.com/v2/articles/20123135) returned null licence fields, the
+    API-side change recorded with caco2_vs_treatment on 2026-12-03, and the same three files with the same md5s. Record
+    description - 'Five expert ophthalmologists provided the OD and optic cup (OC) ground-truth'. Descriptor PMC9898274
+    (doi:10.1038/s41597-023-01943-4) - 'segmentation ground-truths of the OD and OC are provided by fusing the expert
+    annotations using the mean, median, majority, and Simultaneous Truth and Performance Level Estimation (STAPLE)
+    algorithm' (abstract); subjects recruited 'after obtaining necessary approvals from MAHE Institutional Review Board and
+    Ethics Committee' and 'gave informed consent'; 'The patient's personal information was anonymized'. Nothing restricts
+    training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kumar JRH, Seelamantula CS, Gagan JH, Kamath YS, Kuzhuppilly NIR, Vivekanand U, Gupta P, Patil S. Chákṣu: A
+    glaucoma specific fundus image database. Sci Data 10, 70 (2023), doi:10.1038/s41597-023-01943-4; data: figshare
+    doi:10.6084/m9.figshare.20123135 (CC BY 4.0)"
+  generator: null                    # outlines by five ophthalmologists, fused by the STAPLE algorithm (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, user ruling R15 / decision D4, worktree w1-r15). Stamp line:
+    'chaksu_optic_disc - Chákṣu IMAGE (figshare 20123135 v2) optic disc masks, CC BY 4.0, tier A; Train.zip read member by
+    member (the 1,009 training photographs again, the raw having been released, plus their 1,009 STAPLE disc masks);
+    Test.zip never fetched; the photographs, black-out and identical-pair rule of chaksu_glaucoma; no holdout (as
+    chaksu_glaucoma).' Until the stamp nothing is downloaded, placed or extracted. (1) Licence: CC BY 4.0, tier A (the
+    release of chaksu_glaucoma, stamped 2026-12-02; OAI-PMH re-read 2026-12-04). (2) Target: the STAPLE fusion, the fused
+    ground truth the descriptor finds closest to the five experts (Tables 3 and 4: STAPLE, then majority, median, mean); the
+    Majority masks are 2.7 MB TIFs and Mean / Median are farther from the experts, so they are not listed. (3) Encoding:
+    the masks are RGBA PNGs (headers read 2026-12-04); their structure and background values are read at the member review
+    after the stamp (adapter_args.mask_encoding; until then the adapter refuses). (4) Identical photographs: the 6
+    byte-identical Bosch pairs of chaksu_glaucoma; the experts outlined the two copies separately, so their masks differ;
+    every photograph carries the one label here, so the rule keeps the first copy (the photograph chaksu_glaucoma keeps,
+    with its own mask) and drops the second: 1,003 records. (5) Not a source of the GMAI-MMBench benchmark (its source
+    table, arXiv 2408.03361, has no Chákṣu) and not named in the MMBU paper; possible_source by the usual rule (as
+    chaksu_glaucoma)."
+  permission: null
+split:
+  official:
+    train: "Train.zip / Train/: 1,009 photographs (Bosch 104, Forus 95, Remidio 810; descriptor Table 2 and Data Records),
+      with the expert outlines and fused ground truths of the same photographs"
+    test: "Test.zip / Test/: 336 photographs (Bosch 41, Forus 31, Remidio 264) and their annotations: never fetched (not a
+      ref); a Test folder below <raw> stops the adapter (adapter guard)"
+  use: [train]
+  group_key: image
+  notes: "As chaksu_glaucoma (see there): official split as released, only Train is used; no subject id, so group = the
+    photograph and holdout_frac 0 (holdout policy of 2026-11-29), the same as chaksu_glaucoma, so no photograph is held out
+    of one Chákṣu entry and trained in another; MSV-ID takes nothing from Chákṣu. Of the 6 byte-identical Bosch pairs only
+    the first copy is used, as in chaksu_glaucoma."
+tasks:
+  - type: grounded_mask
+    label_source: "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/<device>/Disc/STAPLE/<stem>.png: the STAPLE fusion of the
+      five experts' binary optic disc segmentations of the photograph Train/1.0_Original_Fundus_Images/<device>/<stem>.<ext>
+      ('The folder 5.0_OD_OC_Mean_Median_Majority_STAPLE in the Train/Test set contains the overlay, mean, median, majority,
+      and STAPLE algorithm-based binary ground-truths', descriptor, Data Records); written as a 0 / 1 label map
+      (adapter_args.mask_encoding, set at the member review)"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one 8-connected component of the disc mask (adapter_args.box_min_area,
+      min_box_side_frac)"
+  - type: detection
+    label_source: "derived, not native: one box per connected component of the disc mask, largest first (K <= 10,
+      docs/compliance.md section 7)"
+labels:
+  - native: "Disc"
+    target: optic disc
+    renderings: [optic disc, optic disk, optic nerve head]
+    synonyms: [OD]
+    field: "folder 'Disc' of Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/<device>/ (central directory of Train.zip,
+      2026-12-02: Disc/ and Cup/ in each of the three device folders)"
+    provenance: "Train.zip central directory (folder names, 2026-12-02); PMC9898274 (doi:10.1038/s41597-023-01943-4)
+      abstract ('the outlines for the optic disc (OD) and optic cup (OC)', 'segmentation ground-truths of the OD and OC are
+      provided by fusing the expert annotations'), Methods ('Five expert Indian ophthalmologists provided the OD and OC
+      segmentation ground-truth'), Data Records (folder 5.0_OD_OC_Mean_Median_Majority_STAPLE)"
+question:
+  options_name: "retinal structure"
+  context: "A colour fundus photograph of the posterior pole of the human retina, taken without pupil dilation with a
+    smartphone-based, a desktop or a handheld fundus camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC9898274 (doi:10.1038/s41597-023-01943-4) Methods ('The subjects underwent an undilated fundus examination';
+    'The images acquired are approximately OD-centered'; Remidio Fundus-on-phone 2448 × 3264, Forus 3Nethra Classic 2048 ×
+    1536, Bosch handheld 1920 × 1440) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/chaksu_odoc.py (adapter_args.module; download_group chaksu, whose chaksu.py serves chaksu_glaucoma)
+adapter_args:
+  module: data_engine.adapters.custom.chaksu_odoc
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/chaksu_odoc.py, tests/test_chaksu_odoc_adapter.py on a synthetic
+    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
+    of Train.zip (2026-12-02) and the PNG headers of 10 masks (2026-12-04)"
+  structure: Disc
+  fusion: STAPLE
+  root: Train                        # <raw>/chaksu/Train/, written by data_engine.download (range members)
+  images_dir: "1.0_Original_Fundus_Images"
+  masks_dir: "5.0_OD_OC_Mean_Median_Majority_STAPLE"
+  devices: {"Bosch": 104, "Forus": 95, "Remidio": 810}   # photographs per device folder, copies included (as chaksu_glaucoma); one STAPLE mask each
+  mask_encoding: null                # set at the member review: {structure: [[r, g, b, a], ...], background: [[r, g, b, a], ...]} (RGBA PNGs, headers 2026-12-04)
+  # burned-in text: chaksu_glaucoma's measurement and rectangles (see there), so the records use the same blacked-out copies
+  text_blackout:
+    frames:
+      Remidio: {"2448x3264": [[0, 0, 600, 220], [0, 560, 200, 700]]}
+      Bosch: {"1920x1440": [[0, 1350, 120, 1440]]}
+    guard_px: 48
+    jpeg_quality: 95
+  identical_groups:                  # chaksu_glaucoma's 6 byte-identical Bosch pairs (central directory, 2026-12-02; the build found exactly these)
+    - ["Bosch/Image102.JPG", "Bosch/Image120.JPG"]
+    - ["Bosch/Image107.JPG", "Bosch/Image128.JPG"]
+    - ["Bosch/Image108.JPG", "Bosch/Image144.JPG"]
+    - ["Bosch/Image109.JPG", "Bosch/Image145.JPG"]
+    - ["Bosch/Image156.JPG", "Bosch/Image157.JPG"]
+    - ["Bosch/Image168.JPG", "Bosch/Image169.JPG"]
+  expected_kept_counts: {"Disc": 1003}   # 1,009 photographs minus the second copy of each pair (one label for all); any other count raises
+  min_mask_area_frac: 0.00006        # a mask needs >= 6e-5 x (longer side)^2 pixels (the palm / idrid rule; 639 px at 3264)
+  min_box_side_frac: 0.01            # box floor: shorter side >= 0.01 x the longer image side
+  box_min_area: 256                  # px of an 8-connected component before it can become a box (specks stay in the mask)
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 1.2                         # the listed members: the photographs and tables (1,162,466,433 bytes) and the disc masks (37,072,368)
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.fetch_lists.chaksu_members` (ledger gate per entry; the list gains the STAPLE masks of every stamped disc /
+  cup entry; commit it and update tests/test_chaksu_adapter.py::test_committed_member_list); (2) `uv run python -m
+  data_engine.download chaksu_optic_disc --force-released` (the group's raw was released on 2026-12-03); (3) member review:
+  open a few masks (numbers only, or tier-A overlays under scratch/qa_tier_a/chaksu_optic_disc/), set
+  adapter_args.mask_encoding, check every mask's size and values, that the disc lies inside each photograph's field of view
+  and that each copy pair's kept mask is the first copy's; (4) `uv run python -m data_engine.adapters.check
+  chaksu_optic_disc --sheet` and a look at the sheet (tier A); (5) `compact` and `compact --verify`; chaksu_glaucoma's cache
+  stays as built (its config, code and records are unchanged; recompact it only if its raw-fingerprint check asks for it
+  while the raw is back on disk), then release the raw again. Content and MMBU-source evidence: as chaksu_glaucoma
+  (possible_source). The disc is a normal structure, not a lesion. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4); the photographs are chaksu_glaucoma's, so its cross_entry_check (2026-12-03, no copy in
+  any other fundus entry) applies. One native per entry, so every
+  mask-grounded record names one structure, as the organizers judge mask-grounded items (one label per item; reply
+  of 2026-12-04 afternoon, docs/office_hours_log.md)."
