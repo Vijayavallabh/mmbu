@@ -1,0 +1,188 @@
+# Plasmodium / Trypanosoma / Babesia thin blood smears of the RT-DETR study (Guemas E, Routier B, Ghelfenstein-Ferreira T,
+# Cordier C, Hartuis S, Marion B, Bertout S, Varlet-Marie E, Costa D, Pasquier G, 'Automatic patient-level recognition of four
+# Plasmodium species on thin blood smear by a real-time detection transformer (RT-DETR) object detection algorithm: a
+# proof-of-concept and evaluation', Microbiology Spectrum 12(2):e01440-23, 2024, doi:10.1128/spectrum.01440-23; data and
+# models on Zenodo, doi:10.5281/zenodo.8358829): photographs of May-Grunwald-Giemsa-stained thin blood smears at x1,000 with
+# boxes of nine cell / parasite categories. One label space: the nine categories of the training images.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4, 'Plasmodium /
+# Trypanosoma / Babesia smears'; candidates.csv row 'plasmodiumspeciestrypanosomaandbabesiainthinsmears'; worktree
+# w1-infect) from the metadata this server can reach: DataCite for doi:10.5281/zenodo.8358829 (licence, description,
+# version) and the paper (PMC10846087 through Europe PMC). zenodo.org refuses this server (HTTP 403, 2026-12-04), so the
+# record's file list, sizes and checksums were NOT read: the user downloads the files, and their names, sizes and md5 (the
+# record page shows them) are checked and recorded at placement, before any extraction.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+id: ptb_thin_smear_parasites
+name: "Plasmodium, Trypanosoma and Babesia in MGG-stained thin blood smears (RT-DETR study, Montpellier) - cell and parasite
+  boxes, training images"
+version: "Zenodo record 8358829 (doi:10.5281/zenodo.8358829, version '1.0', published 2023-09-26; concept doi
+  10.5281/zenodo.8358828). File names, sizes and md5 not read here (zenodo.org answers this server with 403); recorded at
+  placement"
+mmbu_source_risk: possible_source   # open Zenodo record since 2023-09-26, before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://doi.org/10.5281/zenodo.8358829
+  paper: https://doi.org/10.1128/spectrum.01440-23
+  download_group: ptb_rtdetr
+  download:
+    - method: manual
+      ref: https://zenodo.org/records/8358829
+      needs_human: "AFTER THE LEDGER STAMP ONLY. zenodo.org refuses this server (HTTP 403 'unusual traffic', 2026-12-04), so
+        the user downloads the record's training data from another network into raw/ptb_rtdetr/_downloads/: the archive(s)
+        of the 24,720 training / validation images (paper), NOT the test set of 4,508 images from 170 smears (six hospitals)
+        if the record ships it as a separate file, and not the model weights. Note each file's name, size and md5 as the
+        record page lists them in this ref (bytes / md5) before `uv run python -m data_engine.download --local
+        ptb_thin_smear_parasites`, which checks them, lists the members into <archive>.members.txt and extracts nothing until
+        that list is reviewed (fetch_config ptb_rtdetr.extract.manual_reviewed stays false until then; test members are
+        excluded there)."
+      note: "Layout unknown before placement: DataCite gives no file list and the paper says only 'Data and models are
+        available on Zenodo'. The study trained YOLOv5 and RT-DETR (Ultralytics) models on CVAT labels, so a YOLO layout
+        (images/ and labels/ per split with a data.yaml) is expected but unverified; adapter_args are finalized at intake."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record (DataCite rights);
+    attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.datacite.org/dois/10.5281/zenodo.8358829 (read 2026-12-04): rightsList 'Creative Commons
+    Attribution 4.0 International' (cc-by-4.0, legalcode URL) and 'Open Access'; version '1.0'; Issued 2023-09-26;
+    IsVersionOf 10.5281/zenodo.8358828; creators Guemas E, Routier B, Ghelfenstein-Ferreira T, Cordier C, Hartuis S, Marion B,
+    Bertout S, Costa D (and others). Description: the abstract, 'Data collection: The training and validation dataset
+    included 24,720 pictures taken from 475 manually May Grunwald-Giemsa (MGG)-stained thin blood smears from the Montpellier
+    University Hospital collection and for a smaller part from the Toulouse University Hospital collection ... Nine
+    categories of labels were used ...' and the test set (4,508 pictures, 170 smears, six university hospitals). Paper
+    (PMC10846087, CC BY 4.0): 'DATA AVAILABILITY Data and models are available on Zenodo (DOI: 10.5281/zenodo.8358829)'.
+    The record's own licence field was not read (zenodo.org 403); DataCite is the record's registered metadata."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Guemas E, Routier B, Ghelfenstein-Ferreira T, Cordier C, Hartuis S, Marion B, Bertout S, Varlet-Marie E,
+    Costa D, Pasquier G. Automatic patient-level recognition of four Plasmodium species on thin blood smear by a real-time
+    detection transformer (RT-DETR) object detection algorithm: a proof-of-concept and evaluation. Microbiol Spectr
+    12(2):e01440-23 (2024), doi:10.1128/spectrum.01440-23; data: Zenodo doi:10.5281/zenodo.8358829 (CC BY 4.0)"
+  generator: null                    # labels drawn manually, then pre-labelled by a model and corrected by hand in CVAT (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
+    'ptb_thin_smear_parasites - Plasmodium / Trypanosoma / Babesia thin smears (Zenodo 8358829, RT-DETR study), CC BY 4.0
+    per DataCite, tier A; user download (zenodo.org refuses the server), the training / validation images only, never the
+    170-smear test set or the models; file names and md5 recorded at placement; layout and native names finalized at intake
+    before any build.' (1) Licence: CC BY 4.0 from DataCite; the user sees the record's licence field when downloading. (2)
+    Split: train / validation (475 smears) vs test (170 smears from six hospitals); only the training images are used,
+    validation only for evaluation, test never placed. (3) Labels: the nine categories as the paper names them are
+    provisional natives; the release's class names (e.g. a data.yaml) replace them at intake, before any build. (4) Group:
+    20-30 photos per smear; until a smear id is found in the names, holdout_frac 0 (the user's holdout policy of 2026-11-29).
+    (5) MMBU source: not named by the MMBU paper or by GMAI-MMBench; open since 2023: possible_source. (6) The labels were
+    pre-labelled by a detector and corrected by hand (paper): human-verified."
+  permission: null
+split:
+  official:
+    train: "the training part of the 24,720 training / validation images from 475 smears (paper: 'The algorithm was trained
+      and validated on a data set consisting in 24,720 images from 475 thin blood smears'); the training / validation
+      partition of the release is read at intake"
+    val: "the validation part of those images: evaluation only, never trained on"
+    test: "4,508 images from 170 smears of six university hospitals (paper). Never placed; test members are never extracted
+      (fetch_config ptb_rtdetr)"
+  use: [train]
+  group_key: image
+  notes: "Groups: 20-30 photos per smear (paper); no smear id is known before placement, so holdout_frac 0 until one is
+    found in the file names at intake (then group by smear and holdout 0.08)."
+tasks:
+  - type: grounded_box
+    label_source: "the release's box labels (CVAT export; layout read at intake)"
+  - type: detection
+    label_source: "the same boxes; red blood cells dominate (1,887,781 of 2,002,597 labels), so the K=10 cap binds on nearly
+      every image (largest first)"
+labels:
+  - native: "white blood cells"
+    target: "white blood cell"
+    renderings: [white blood cell, white blood cells, WBC]
+    synonyms: [leukocyte]
+    field: "provisional: the paper's category name; the release's string replaces it at intake"
+    provenance: "PMC10846087 Methods ('Nine categories of labels were used: white blood cells (n = 3,338), red blood cells
+      (n = 1,887,781), platelets (n = 48,520), Trypanosoma brucei (n = 2,773), and red blood cells infected by P. falciparum
+      (n = 43,545), P. ovale (n = 4,651), P. vivax (n = 4,115), P. malariae (n = 2,732), and Babesia divergens (n = 5,142)');
+      DataCite description of doi:10.5281/zenodo.8358829 (same list)"
+  - native: "red blood cells"
+    target: "red blood cell"
+    renderings: [red blood cell, red blood cells, RBC]
+    synonyms: [erythrocyte, uninfected red blood cell]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "platelets"
+    target: "platelet"
+    renderings: [platelet, platelets]
+    synonyms: [thrombocyte]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "Trypanosoma brucei"
+    target: "Trypanosoma brucei"
+    renderings: [Trypanosoma brucei, trypanosome]
+    synonyms: [African trypanosome]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "P. falciparum"
+    target: "P. falciparum"
+    renderings: [P. falciparum, Plasmodium falciparum, Plasmodium falciparum-infected red blood cell]
+    synonyms: [falciparum malaria parasite]
+    field: "provisional (as above; 'red blood cells infected by P. falciparum')"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); Table 2 class 'P. falciparum'"
+  - native: "P. ovale"
+    target: "P. ovale"
+    renderings: [P. ovale, Plasmodium ovale, Plasmodium ovale-infected red blood cell]
+    synonyms: []
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "P. vivax"
+    target: "P. vivax"
+    renderings: [P. vivax, Plasmodium vivax, Plasmodium vivax-infected red blood cell]
+    synonyms: []
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "P. malariae"
+    target: "P. malariae"
+    renderings: [P. malariae, Plasmodium malariae, Plasmodium malariae-infected red blood cell]
+    synonyms: []
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+  - native: "Babesia divergens"
+    target: "Babesia divergens"
+    renderings: [Babesia divergens, Babesia divergens-infected red blood cell]
+    synonyms: [Babesia]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+question:
+  options_name: "cell or parasite"
+  context: "A brightfield photograph at x1,000 magnification of a May-Grunwald-Giemsa-stained human thin blood smear from a
+    hospital parasitology laboratory"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "may-grunwald-giemsa"
+  per_class_overrides: {}
+  provenance: "PMC10846087 Methods ('24,720 pictures taken from 475 manually May Grunwald-Giemsa (MGG)-stained thin blood
+    smears from the Montpellier University Hospital collection'; 'pictures were taken with a FlexCam C1 microscope camera
+    (Leica) attached to a Leica DM 2000 microscope ... at x1,000 magnification'; patients' smears from parasitology
+    laboratories). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): light microscopy,
+    brightfield, domains infectious disease and hematology (as nlm_malaria_*), specimen homo sapiens, body_part blood, stain
+    the paper's MGG"
+adapter: yolo                        # data_engine/adapters/generic.py yolo; args finalized at intake (layout unknown before placement)
+adapter_args:
+  status: "PROVISIONAL 2026-12-04: the expected YOLO layout (Ultralytics training of the paper); tests/test_ptb_rtdetr_entry.py
+    runs the generic yolo adapter with these args on a synthetic release. At intake, after the member review: set
+    images_root, data_yaml (or names), split_from / split_map for the release's train / val folder names, a smear group_from
+    if the names carry one, and replace the provisional natives with the release's class names; the build refuses unknown
+    labels (adapters.check)"
+  images_root: "."
+  split_from: dir
+  split_default: unknown             # an image under no train / val / test folder is never used
+  names: ["white blood cells", "red blood cells", "platelets", "Trypanosoma brucei", "P. falciparum", "P. ovale", "P. vivax",
+          "P. malariae", "Babesia divergens"]
+  holdout_frac: 0
+size_gb: null
+notes: "Registration of 2026-12-04 (coverage wave 1). What was read: DataCite (doi:10.5281/zenodo.8358829) and the paper
+  (PMC10846087); the Zenodo record itself could not be read from this server. Build after the stamp: (1) the user's download
+  and `--local` (sizes and md5 recorded, members listed); (2) member review: test members excluded, manual_reviewed set; (3)
+  intake: adapter_args and natives finalized from the release (class names, folder names, smear ids), registry re-validated;
+  (4) adapter check and sheet (tier A: images may be viewed in scratch/qa_tier_a/ptb_thin_smear_parasites/); (5) hash-dedup
+  against the reference sets (docs/compliance.md section 4), compact and verify. Value: the only Babesia, P. ovale and P.
+  malariae boxes and a human-blood trypanosome class (coverage research table B rank 6). Related: tryp_trypanosome_* (mouse
+  blood, unstained thick smears; different images)."

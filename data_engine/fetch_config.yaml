@@ -3591,3 +3591,14 @@ btxrd:
     # 'BTXRD/~$dataset(total).xlsx' (165 bytes), which is never written. The release has no split, so no member is test
     # material; the test / validation globs are guards (tests/test_btxrd_adapter.py).
     exclude: ["*~$*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+ptb_rtdetr:
+  extract:
+    manual_reviewed: false
+    # Plasmodium / Trypanosoma / Babesia thin smears (registry ptb_thin_smear_parasites): Zenodo record 8358829, downloaded by
+    # the user (zenodo.org refuses this server) into raw/ptb_rtdetr/_downloads/. The record's files were not listed here
+    # (no route from this server): --local lists each archive into <archive>.members.txt and extracts nothing until the
+    # coordinator has reviewed that list against the paper's partitions (training / validation vs the 170-smear test set)
+    # and set manual_reviewed: true. These globs, written before any member list was seen, keep the test set and the model
+    # weights out; a loose test or model file in _downloads/ stops the group unread.
+    exclude: ["*test*", "*Test*", "*TEST*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
