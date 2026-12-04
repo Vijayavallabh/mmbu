@@ -2167,3 +2167,16 @@
   is refused until a person decides (none planned). Queued (driver-gated): MSV-only scoring of sft/kd_t3_08b_v91 and
   the four replicates on GPU 7 after _d3 (scratch/coordinator/msv_only_eval.sh); the vLLM 0.32.0 job now passes
   --non-selection compat on smoke items and reads the closed _f2 MSV files.
+- 2026-12-04 11:25 MERGED to registry-v1 (integ-1204c, init 4,287 passed / 105 skipped): the round-5 builds, each verifier
+  pass: r5b-micro3 7494a74 (caco2_vs_treatment 252, caco2_vs_staining 252, minivess_vessels_mouse 576 sections,
+  minivess_vessels_rat 69, bbbc005_stain 1,200, bbbc005_focus 19,200, bbbc005_cells 1,200; raw released), r5b-other3
+  450a2af (freiburg_specular_gradability 377, v7labs_kermany_lungs 5,201, mouse_embryo_hfu_seg 1,572 slices) and
+  r5b-mirror3 ab85d25 (pcst_eccentricity / contour_randomness / texture_scale 2,700 each; pcst_cell_nucleus HELD: the
+  processed release stores the whole-cell mask twice and no nucleus mask; bass_2p_boutons 80; brats_ped_subregion 4,700,
+  tier B). Ledger conflict (neighbouring rows) resolved by scratch/coordinator/ledger_merge3.py: 493 rows, 0 changed on
+  both sides, regenerate() identical. 15 of the 16 round-5 entries are now built. For the user: a builder ran system
+  `python3 --version` once (uv-only slip); an earlier attempt's "not on disk anywhere under work/" check has an unknown
+  scope and may have traversed dev_quarantine names (possible second near miss, like the 2026-12-03 entry); BBBC005's
+  page legend is reversed in the files (telling the Broad is optional); pcst_cell_nucleus stays held (drop it, or fetch
+  the full archive later). Raw of the other3 and mirror3 groups is eligible for release under the standing rule.
+  Running: wave-1 + R15 registrations (wf_7e608be2-44c, pending rows only).
