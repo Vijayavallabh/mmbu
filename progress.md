@@ -2107,3 +2107,15 @@
   (wf_1864dde8-286, all three build agents cut off) and the OCTA/msvfix verifiers stopped. At 02:30 the research agents
   and the verifiers (resumed from wf_e8e33315-b93; work results cached: octa-build 2eabfad, msvfix 808b943) were resumed;
   the round-5 builds wait for the next window.
+- 2026-12-04 04:00 STRATEGY RESEARCH (user request 2026-12-03 22:20: deep research and moonshot plan). Six notes and a
+  report: docs/research/moonshot_strategy_2026-12-04.md, docs/research/moonshot_2026-12-04_notes/. Proposal
+  docs/strategy_update_2026-12-04.md awaits the user (D1-D8; lines A1-A6 and new datasets start only after approval).
+  Findings: 22-25% of dev items behave like trained sources (0.70 vs 0.02-0.10); every lever since v7 measured below the
+  1.52-base-point noise floor of one dev comparison; mask-grounded inverted (0.8B dev 0.129, our MSV 0.678, frontier
+  best task); stock models beat our fine-tunes in some cells (forgetting); 512-px training vs 299-px dev 25th percentile
+  (-8 to -9 MSV points at 299 px); 0.8B vs 2B is a tie on the same data; C is size-independent. Started inside approved
+  scope: data-order replicates sft_t3_08b_v91_d2 (GPU 0) and _d3 (GPU 7) by scratch/coordinator/jobs/seeds_v91_dseed.sh
+  (chain snapshot 8df0fa3 + train/sft.sh DATA_SEED, committed 8c50142; earlier SEED-only replicates all shared
+  data_seed 42); _s2/_s3 continue as GPU-nondeterminism replicates. Organizer e-mail draft for the user:
+  docs/organizer_email_2026-12-04.md. COMPLIANCE FLAG for the user: MMBU_PLAN.md section 2's hidden-set modality
+  counts (MRI 1,726) equal a number in the quarantined umap text; the report ranks nothing by them (D8).

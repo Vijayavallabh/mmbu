@@ -1,0 +1,111 @@
+# Strategy update 2026-12-04: attack the uncovered three-quarters (PROPOSAL)
+
+Status: **drafted by the assistant on 2026-12-04, awaiting the user's approval.** Nothing marked "needs approval" starts
+before the user says so. Evidence: `docs/research/moonshot_strategy_2026-12-04.md` (report) and
+`docs/research/moonshot_2026-12-04_notes/` (six research notes; `internal_levers.md` holds our own measurements).
+Reference model: kd_t3_08b_v91, dev base 0.2992 (T 0.1932, C 0.7232), S3 0.3602 at the trimmed P 729,738,304.
+
+## 1. Diagnosis (our records, not opinion)
+- **Coverage, not capacity.** About 22-25% of dev items behave like sources we trained on (accuracy ~0.70); the rest
+  score ~0.02-0.10. That share has not moved since v7: KD, GRPO, WiSE-FT, rebalancing and +154 datasets all measured at
+  or below noise. A point gained on uncovered items is worth ~0.74 S points, about 3x a covered point.
+- **The noise floor is 1.5 base points.** Per-run SD of dev base 0.55; one A/B comparison needs >= 1.52 points for 95%.
+  The 1.0-point bars pass a null change 7-10% of the time. Earlier "seed" replicates shared data_seed 42 (identical
+  batches; fixed by `DATA_SEED` in train/sft.sh, 8c50142).
+- **Mask-grounded is inverted for us.** Our worst task (0.8B 0.129 dev, but 0.678 on our own MSV renderings) is the
+  frontier's best under full context (Opus-5.5 0.517 vs 0.322 ungrounded). Fine-tuning moved our 9B's mask score by
+  < 2 points against +13 on ungrounded.
+- **Fine-tuning forgets.** The stock 9B, truncating 40% of its answers, still beats our 9B on fluorescence (0.187 vs
+  0.094) and infectious disease (0.294 vs 0.191). Stock 0.8B: 4.9% on unseen datasets vs 2.4-4.6% for our v9 SFTs.
+- **Resolution mismatch.** Training and MSV images are 512 px; dev's 25th percentile is 299 px (aggregate design
+  statistic). Our checkpoints lose 8-9 MSV points at 299 px and ~15 at 224 px.
+- **Size is a tie on dev.** Same v9 data, both trimmed: the 0.8B leads the 2B by 1.1%, inside one run SD. If the hidden
+  set is less covered than dev, the 2B (8.5% vs 3.5% on unseen datasets, one run each, 328 items) could win by 7-10%.
+- **C is a convention lever.** C is 48% of the 0.8B's base and size-independent; the medical-domain field earns 0.445 at
+  both sizes; strict matcher and local judge disagree by 3.5 base points, so the official metadata judge is unknown.
+- **KD from the 9B adds +0.0002 on v9.1 dev** (about +1 in-distribution MSV point). It leaves the critical path.
+- **Ranking by dev aggregates** (the plan's hidden-set modality counts are under review, C1): optical, light
+  microscopy, endoscopy (~10 T points of ceiling each) and mask-grounded (13.5) lead; MRI falls to fifth (4.7).
+
+## 2. Decisions for the user
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | v9.1 missed rule T3-data's dev bars (SFT 0.2990 vs 0.3057; KD 0.2992 vs 0.3066); the v9pre references are excluded | Accept v9.1 as the data baseline for both tracks, keeping the rule's MSV half (SFT >= 0.6709, KD >= 0.6819) once msvfix merges; the four replicates (S1) give the v9.1 mean by ~13:00 |
+| D2 | Two-stage freeze: safe candidate (chain starts by Dec 12 12:00, freeze Dec 15) and moonshot candidate (chain Dec 21 12:00, freeze Dec 24), which replaces the safe one only if every component passed its bar | Yes: it doubles the experiment window (804 -> 1,668 GPU-h) and admits the 5-8-day permission datasets |
+| D3 | First-wave GPU lines A1-A6 below (~150 GPU-h on GPUs 0, 1, 2, 7) | Approve, with the triggers below |
+| D4 | Coverage wave 1 (open sets) and wave 2 (permission/registration sets), section 5 | Approve wave 1; wave 2 item by item |
+| D5 | Organizer e-mail (you send; draft follows): metadata judge policy; domain and specimen conventions; symmetric T_base (Track 2); may the Track 3 base change after Step 1; mask rows judged as a set or a single label | Send Dec 4-5 |
+| D6 | 2B switch, by Dec 9, under rule A3 | Decide on the pre-registered rule |
+| D7 | Step-1 form (Dec 10): parameter wording "about 0.73B total; the final count may be lower after structured pruning and vocabulary trimming"; processor sentence updated if S6 changes the processor | Yes |
+| D8 | Verify the source of MMBU_PLAN.md section 2's hidden-set counts (MRI 1,726 equals a number in the quarantined umap text; check the task shares and per-class figures too) | Strike them if their only source is umap_points.js |
+
+## 3. Started now (inside approved scope, reversible)
+| # | Action | Pass bar / use |
+|---|---|---|
+| S1 | v9.1 0.8B replicates: _s2/_s3 (SEED only, GPU nondeterminism; GPUs 1, 2) and _d2/_d3 (DATA_SEED, true data orders; GPUs 0, 7); export + dev-only scoring (scratch/coordinator/jobs/seeds_v91*.sh) | v9.1 mean for D1; soup ingredients |
+| S2 | OCTA-500 and msvfix fix 3 verification (resumed), merge on pass, then MSV for v9.1 SFT/KD | D1's MSV half |
+| S3 | Soup test: uniform weight average of {v91, d2, d3} and of {v91, s2, s3}, v9.1 lineage only | Soup >= ingredient mean on MSV-ID (paired CI lower bound >= 0) and >= best ingredient - 0.3 on the proxy; Pass-1 parse >= 0.997, Pass-2 1.000; else ship the best single checkpoint |
+| S4 | Round-5 builds resumed in the next usage window; extension 4 as planned | existing gates |
+| S5 | Unseen-source proxy MSV-OOD v2 from approved datasets absent from v9.1 training (official training splits) | >= 30 datasets, >= 2,500 items, >= 5 modalities, all four task types, zero image-hash hits against v9.1 training, binomial SE <= 0.5 pt; used for v9.1-lineage decisions before those datasets fold into the final chain |
+| S6 | Same-weights tests on MSV: processor min_pixels raised toward the 512-px training area; vocabulary margin 64k/32k with merge closure | Resolution: +3 pts at 299 px (paired CI excluding 0), native 512 px unchanged within paired noise, detection on sub-512 images within -1 pt. Vocabulary: paired 95% upper bound of loss below break-even (0.28 base for 64k, 0.44 for 32k), no rarest-decile label regression |
+| S7 | Overlay style stress test: re-render MSV grounded rows in four untrained styles | Trigger for A1: any style costs >= 5 pts |
+| S8 | Wave-1 registrations (pending rows only; nothing is downloaded before your stamps) and the D5 e-mail draft | your stamps / your send |
+
+## 4. Needs approval (D3), with triggers fixed now
+| # | Line | Trigger | Pass bar | If it fails |
+|---|---|---|---|---|
+| A1 | Overlay-robust grounded training: randomized overlay styles, overlay-described prompts, 10-30k marked-region rows; 2 data-order replicates | S7 trips | +5 pts on an unseen-style grounded holdout (CI excluding 0); other MSV-ID cells >= -0.5; Pass-2 parse 1.000 | drop |
+| A2 | Forgetting-resistant fine-tuning: (a) update MLP gate+up only; (b) full SFT + 10% replay of stock Qwen3.5 answers on approved training images; 2 replicates each | on the proxy, stock >= fine-tune - 0.5 pt in >= 3 modalities | 0.235·ΔID + 0.765·ΔOOD >= +1.0 pt; ΔOOD CI excluding 0; Pass-2 parse 1.000 | drop |
+| A3 | 2B on v9.1, 2 data-order replicates (~23 GPU-h) | none (needed for D6) | switch only if the trimmed 2B soup's dev S >= 0.985 x the 0.8B soup's AND the 2B leads on the proxy by >= 3 pts (CI excluding 0) | stay on 0.8B |
+| A4 | Track 2: evaluation-only WiSE-FT sweep (stock <-> v9.1 9B, non-thinking), then a 9B SFT updating MLP gate+up only (~33 GPU-h) | sweep or A2 shows OOD gains | ΔOOD >= +2 pts with ΔID >= -1; Pass-1 parse >= 0.997; zero truncation | ship the v9.1 9B |
+| A5 | Unseen-source distillation: on-policy reverse KL, approved images of datasets absent from SFT, full-context prompts; logit-level only | 9B leads the 0.8B by >= 2 pts on the proxy; AdaOPD check passes | ΔOOD >= +1.5 with ΔID >= -0.5 | drop |
+| A6 | FFN prune 3584 -> 3072 -> 2560 + KD heal (width only; no depth, no ViT); idle GPUs only | GPUs idle | paired MSV + proxy loss below break-even (+1.1% S at 2560) | keep 3584 |
+
+## 5. Coverage waves (D4), ordered by dev aggregates and benchmark lineage
+- **Wave 1, open sets (register now, stamp, build by ~Dec 11):** Micro-Bench sources Wong 2022, Tang 2019, Nirschl 2018
+  (public routes only; no MMBU author contacted); Plasmodium/Trypanosoma/Babesia smears; Chula-ParasiteEgg-11 (training
+  zip only; user download, Zenodo refuses the server); TBX11K; BTXRD; HBFMID; Dataset for Fetus Framework;
+  OpenOrganelle and CryoET Data Portal subsets; DMID-ESD (licence text to read).
+- **Wave 2, permission or registration (by ~Dec 18, moonshot chain only):** ATLAS 2023 liver MRI, M&Ms-2 (extend the
+  Nov 28 M&Ms permission), MyoPS, CMRxMotion, Polat otoscopy, KiPA22, ScopeMRI; the GMAI MRI/cardiac cluster in
+  `coverage_gaps.md`. Each needs dedup against reference sets; test archives are never extracted.
+- **Per-dataset bar:** user-stamped row; official training split (or the registry rule); reference-hash dedup clean;
+  native labels checked against the dataset's documents; MSV-ID not lower by > 0.5 after adding.
+
+## 6. Schedule
+| Dates | Work |
+|---|---|
+| Dec 4 | D1-D8; S1-S5 and S8 running; merges; MSV for v9.1 |
+| Dec 5-6 | S5 proxy ready; diagnostics on the proxy (stock vs fine-tuned 0.8B/2B/9B, 9B vs 0.8B gap); S6, S7; wave-1 stamps and builds |
+| Dec 6-11 | A1-A4 arms (2 replicates each), Track 2 sweep; wave-1 builds; e-mail answers |
+| Dec 9-10 | D6 (2B switch) and the Step-1 form |
+| Dec 12 12:00 | Safe chain: v9.1 + extension 4 + wave 1 + passed same-weights gains (no KD stage; soup of data-order replicates) |
+| Dec 15 | Safe candidate packaged: P recount, offline vLLM dry run, Pass-1 parse >= 0.997, Pass-2 1.000, one dev look not below v9.1 KD by > 1.52 base |
+| Dec 12-20 | Wave 2; A5/A6 if triggered; moonshot chain design |
+| Dec 21 12:00 | Moonshot chain: passed arms, wave-2 data, chosen size |
+| Dec 24 | Moonshot candidate replaces the safe one only if every component passed its bar and one dev look is not below the safe candidate by > 1.52 base; then private-to-public upload with >= 48 h buffer, final form before Dec 31 |
+
+## 7. Dropped and blocked
+- **Dropped:** more logit KD from the same 9B (+0.0002); thinking or recite-then-answer (hurts perception at <= 2B;
+  our robustness matrix moved +-0.001); ViT and depth pruning; curricula; rebalancing to hidden shares (-1.33 measured,
+  rests on unverified counts); detection RL (<= +0.45 S; only if GPUs sit idle).
+- **Blocked by rules, not options:** RadImageNet (user decision 2026-11-26); any setting chosen on dev (processor,
+  vocabulary, overlay style, prompts); LLM or embedding judges inside RL; contacting MMBU authors for Micro-Bench data;
+  umap-derived numbers.
+
+## 8. Open compliance items
+| # | Item | Interim rule |
+|---|---|---|
+| C1 | Source of MMBU_PLAN.md section 2's hidden-set counts (D8) | rank and weight nothing by them |
+| C2 | Is text generated by our fine-tuned 9B "Apache-2.0 Qwen synthetic text"? | logit-level distillation only |
+| C3 | Metadata convention: section 3 already makes the paper the only vocabulary source; which of its conventions applies to domain and specimen is asked in D5 | never use dev metadata |
+| C4 | Stock Qwen3.5 card licences (Apache-2.0) before generating A2 replay text | confirm first |
+| C5 | Soup ingredients and teachers | v9.1 lineage only |
+| C6 | Processor, vocabulary, overlay and soup choices | chosen on MSV and the proxy; dev only to choose among finished checkpoints |
+| C7 | Dev runs beyond checkpoint or dataset choice | diagnostics go to the proxy |
+| C8 | RL rewards | deterministic only |
+
+## 9. Expected value
+Central estimate +3 to +4 S points (about +10% on 0.3602): ~1.5 from the same-weights tier, ~1.5 from one of the two
+large arms, ~0.8 from the coverage waves. About +9 if both arms, the full sprint and a favourable metadata answer land.
+These are estimates from our own anchors, sub-additive, and the safe candidate caps the downside.
