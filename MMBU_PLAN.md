@@ -21,7 +21,8 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
   - **Task mix:** ungrounded classification 68.4%, mask-grounded 15.2%, box-grounded 8.7%, detection 7.7%. Counting is not a separate hidden task.
   - **Modalities (source under review, D8: first extracted from the website's umap_points.js, quarantined by
     compliance.md section 3; the FAQ of 2026-12-04 allows weighting by the private modality shares shown on the website;
-    nothing is ranked or weighted by these numbers until the user decides):** light microscopy 1,776, **MRI 1,726 (frontier best 0.136)**, endoscopy 1,656, optical 1,645, X-ray 1,226, CT 562, fluorescence 382, US 202.
+    nothing is ranked or weighted by these numbers: the website shows only the brief, which has no private breakdown,
+    checked 2026-12-04):** light microscopy 1,776, **MRI 1,726 (frontier best 0.136)**, endoscopy 1,656, optical 1,645, X-ray 1,226, CT 562, fluorescence 382, US 202.
   - **Domains:** oncology 2,006 (frontier 0.153), surgery 1,343.
   - **Licensing:** all NC sources are hidden-only. This "private-OOD" split is defined by license, not novelty.
 - **Sampling looks per-class:** submodality totals are multiples of 30, which matches GMAI-MMBench's "30 cases per answer". That works out to ≈5 hidden items per class and ≈23 per source dataset. So covering more *classes* matters more than dataset size.
