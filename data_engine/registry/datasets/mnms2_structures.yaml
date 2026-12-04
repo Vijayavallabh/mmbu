@@ -1,0 +1,150 @@
+# M&Ms-2 (Multi-Disease, Multi-View and Multi-Centre Right Ventricular Segmentation in Cardiac MRI, STACOM-MICCAI 2021;
+# Universitat de Barcelona): 360 cine CMR studies with LV, MYO and RV contours at end-diastole and end-systole in the
+# short-axis and four-chamber long-axis views. This entry: the cardiac structures; mnms2_pathology holds the study
+# pathology. Both share download_group mnms2.
+# Registered 2026-12-04 as BLOCKED (worktree w2-misc; docs/strategy_update_2026-12-04.md section 5 wave 2;
+# docs/permission_emails_2026-12-04.md draft 1) from primary sources: the challenge site https://www.ub.edu/mnms-2/
+# (home, data, download, challenge and FAQ fragments) and the M&Ms Dataset Research Use Agreement PDF linked from the
+# download form. The data sit behind a request form; nothing was requested or downloaded here.
+# BLOCKED (tier C): no written clause-1 approval yet; the ledger keeps the row blocked until license.permission is set.
+id: mnms2_structures
+name: "M&Ms-2: Multi-Disease, Multi-View and Multi-Centre Right Ventricular Segmentation in Cardiac MRI (cardiac
+  structures, short and long axis)"
+version: "STACOM-MICCAI 2021 challenge release (360 studies via the request form; the form returns training, validation
+  and test data together); file names and sizes recorded at placement"
+mmbu_source_risk: nc_hidden_only    # research-only data: non-commercial sources sit only in MMBU's hidden set
+source:
+  url: https://www.ub.edu/mnms-2/
+  paper: https://doi.org/10.1109/JBHI.2023.3267857
+  download_group: mnms2
+  download:
+    - method: form
+      ref: "https://www.ub.edu/mnms-2/ (Download = download.php: contact form (name, e-mail, message) and the box 'I
+        declare that I have read and accept the terms and conditions for data usage' linking
+        https://www.ub.edu/mnms-2/documents/data_use_agreement.pdf; a download link is e-mailed)"
+      size_gb: null
+      note: "download.php (read 2026-12-04): 'The full dataset with disease, vendor scanner and pathology is released.
+        Please fill the form to access the data'; 'The download of the training, validation and test data can be carried
+        out directly by filling in this form.' Submitting the form is the user's outward-facing action (the clause-1
+        request of 2026-12-04, docs/permission_emails_2026-12-04.md draft 1). Only the 160 training studies are ever
+        placed; validation and test studies are never extracted."
+license:
+  terms: "M&Ms Dataset Research Use Agreement (custom): research purposes only; non-academic research use only after the
+    organizers approve the described use (clause 1); no redistribution (clause 5); no derivative works except
+    computational models (clauses 2 and 6)"
+  url: https://www.ub.edu/mnms-2/documents/data_use_agreement.pdf
+  evidence: "https://www.ub.edu/mnms-2/documents/data_use_agreement.pdf (read 2026-12-04; PDF created 2020-10-19): '1.
+    Permission is granted to view and use the M&Ms Dataset without charge for research purposes only. Its sale is
+    prohibited. Any non-academic research use need to be evaluated case by case by M&Ms organizers. If you intend to use
+    this dataset for any non-academic research use, you need to communicate it describing the intended use and receive
+    approval by the M&Ms organizers.' '2. ... any computational model or algorithm that have used the M&Ms Dataset and is
+    publicly referenced (e.g. in a publication etc..) is suggested to be shared including the code and model weights and
+    must give appropriate credit by citing the M&Ms article but not in any way that suggests that the M&Ms organizers
+    endorses you or your use.' '4. You may make a verbatim copy of the M&Ms Dataset for personal, research use as
+    permitted in this Research Use Agreement.' '5. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or
+    all of the M&Ms Dataset to others without specific prior written permission from M&Ms organizers.' '6. You must not
+    modify, reverse engineer, decompile, or create derivative works from the M&Ms Dataset with the exception of works in
+    agreement with the clause number 2.' '9. You will not make any attempt to re-identify any of the individual data
+    subjects.' '10. Any violation of this Research Use Agreement ... shall be grounds for immediate termination of use'.
+    https://www.ub.edu/mnms-2/ download.php: 'I declare that I have read and accept the terms and conditions for data
+    usage.'"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "C. Martin-Isla et al. Deep Learning Segmentation of the Right Ventricle in Cardiac MRI: The M&Ms
+    Challenge. IEEE Journal of Biomedical and Health Informatics (2023). doi:10.1109/JBHI.2023.3267857; V. M. Campello et
+    al. Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation: The M&Ms Challenge. IEEE Transactions on
+    Medical Imaging 40(12):3543-3554 (2021). doi:10.1109/TMI.2021.3090082"
+  generator: null
+  needs_human: "BLOCKED (tier C, registered 2026-12-04, worktree w2-misc): our use is non-academic research (for-profit
+    affiliation), which clause 1 allows only after the organizers approve the described use. The request was sent by the
+    user on 2026-12-04 (docs/permission_emails_2026-12-04.md draft 1, extending the M&Ms approval of 2026-11-28). When
+    the written approval arrives: record it in license.permission (the ledger row then turns pending), then stamp. Stamp
+    line for then: 'mnms2_structures and mnms2_pathology - M&Ms-2 (ub.edu/mnms-2), M&Ms Research Use Agreement with the
+    organizers' clause-1 approval of <date>, tier C with permission; you download via the form; the 160 training studies
+    only, LV/MYO/RV masks on SA and LA ED/ES slices and the study pathology; holdout by subject.' At intake: fix
+    adapter_args.training_subjects from the release's own partition (the adapter refuses to read any study until then)."
+  permission: null
+split:
+  official:
+    train: "160 training studies (data page table: Normal subjects 40, Dilated Left Ventricle 30, Hypertrophic
+      Cardiomyopathy 30, Congenital Arrhythmogenesis 20, Tetralogy of Fallot 20, Interatrial Comunication 20)"
+    val: "40 validation studies (5 per pathology, including Dilated Right Ventricle and Tricuspidal Regurgitation, absent
+      from training); used 'to create a public leaderboard and will be added to the final testing set': never used"
+    test: "160 test studies: never used"
+  use: [train]
+  group_key: subject_id
+  notes: "The data page heads the training section 'Training set (160 + 40)' and says 'The training set contained 200
+    annotated images', but its own tables and text separate the 40 validation studies ('will be used to create a public
+    leaderboard and will be added to the final testing set'): only the 160 training studies are used. The page text says
+    'Tricuspidal Regurgitation and Congenital Arrhythmogenesis' are absent from training while its table lists 20
+    Congenital Arrhythmogenesis training studies and 0 Dilated Right Ventricle: the release's own partition decides at
+    intake."
+tasks:
+  - type: grounded_mask
+    label_source: "the ED and ES ground-truth label maps (values 1 LV, 2 MYO, 3 RV) of the short-axis stack and the
+      four-chamber long-axis slice, cut along the stored slice axis; single-concept rows: one structure, one label"
+  - type: grounded_box
+    label_source: "box around one structure's connected component on the rendered slice, derived from the label map"
+  - type: detection
+    label_source: "structure boxes on the rendered slice, from the label map; K<=10"
+labels:
+  - native: "LV"
+    target: "left ventricular cavity"
+    renderings: [LV, left ventricle]
+    synonyms: [left ventricular blood pool, left ventricle cavity]
+    provenance: "https://www.ub.edu/mnms-2/ data.html ('contours for the left (LV) and right ventricle (RV) blood pools,
+      as well as for the left ventricular myocardium (MYO). Labels are: 1 (LV), 2 (MYO) and 3 (RV) in both short-axis and
+      long-axis views')"
+  - native: "MYO"
+    target: "left ventricular myocardium"
+    renderings: [MYO, myocardium]
+    synonyms: [left ventricle myocardium]
+    provenance: "https://www.ub.edu/mnms-2/ data.html ('the left ventricular myocardium (MYO)'; 'Labels are: 1 (LV), 2
+      (MYO) and 3 (RV)')"
+  - native: "RV"
+    target: "right ventricular cavity"
+    renderings: [RV, right ventricle]
+    synonyms: [right ventricular blood pool, right ventricle cavity]
+    provenance: "https://www.ub.edu/mnms-2/ data.html ('right ventricle (RV) blood pools'; label 3); challenge.html
+      ('segment the RV in short-axis (SA) images, as well as in long-axis (LA) cardiac MR images')"
+question:
+  options_name: "cardiac structure"
+  context: "A short-axis or four-chamber long-axis slice from a cine magnetic resonance image of the human heart at
+    end-diastole or end-systole"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.ub.edu/mnms-2/ data.html ('All subjects were scanned in three clinical centres from Spain using
+    three different magnetic resonance scanner vendors (Siemens, General Electric and Philips)'; short-axis and long-axis
+    views); home.html ('a large multi-disease, multi-view and multi-center sample of 360 cardiac MRI datasets'). Field
+    values from the arXiv 2606.06696 taxonomy, as mnms_structures"
+adapter: custom                      # data_engine/adapters/custom/cmr_native_slices.py (adapter_args.module)
+adapter_args:
+  status: "WRITTEN 2026-12-04 at registration, provisional args; tests/test_cmr_native_slices.py runs it on synthetic
+    volumes. The release layout is not known here (behind the form): at intake set labels_glob, subject_re and the
+    image suffix from the real names (expected <id>_SA_ED_gt.nii.gz / <id>_SA_ED.nii.gz and LA, ES likewise), set
+    training_subjects from the release's partition, and check the display orientation on mid-ventricular slices as for
+    mnms_structures (tier C: numeric checks only, no image viewed by an agent)"
+  module: data_engine.adapters.custom.cmr_native_slices
+  labels_glob: "**/*_[SL]A_E[DS]_gt.nii.gz"
+  subject_re: "(?P<subject>[0-9]+)_[SL]A_E[DS]_gt\\.nii\\.gz$"
+  training_subjects: null            # REQUIRED before any read: the 160 training subject ids of the release
+  images:
+    - {replace: ["_gt.nii.gz", ".nii.gz"], name: frame}
+  mask_values: {1: "LV", 2: "MYO", 3: "RV"}
+  max_slices: 8
+  min_area: 30
+  box_min_area: 16
+size_gb: null
+notes: "Registration of 2026-12-04 (blocked). Same label values as M&Ms (1 LV, 2 MYO, 3 RV; the reverse of ACDC). Shares
+  no subject with mnms_* (different challenge cohort); centre overlap with M&Ms is possible (Spanish centres), so the
+  hash dedup across cardiac entries runs at the build. The FAQ fragment on the M&Ms-2 site is a copy of the M&Ms FAQ
+  (175 studies, STACOM 2020) and is not used."
