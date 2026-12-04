@@ -7,7 +7,9 @@
 # Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 9, ruling R6 at its default;
 # worktree r5-micro3) from primary sources only: the BBBC005 page (read 2026-12-03), HTTP HEAD of both zips and their
 # central directories (HTTP range requests, 2026-12-03: 2,146,205 + 282,294 bytes fetched; no image or mask was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5);
+# downloaded 2026-12-03 and built 2026-12-04 with bbbc005_stain and bbbc005_cells (worktree r5b-micro3):
+# adapter_args.status, verified_counts and cross_entry_check.
 id: bbbc005_focus
 name: "BBBC005 synthetic cells - focus of synthetic fluorescence microscopy images: in focus or out of focus (simulated focus blur)"
 version: "BBBC005v1 (BBBC005 page: 'Accession number BBBC005 · Version 1'): BBBC005_v1_images.zip 1,882,973,059 bytes
@@ -65,18 +67,20 @@ license:
     Trans Med Imaging 26(7):1010-1016 (2007), doi:10.1109/TMI.2007.896925; Lehmussola A, Ruusuvuori P, Selinummi J, Rajala
     T, Yli-Harja O. Proc IEEE 96(8):1348-1360 (2008), doi:10.1109/JPROC.2008.925490) (CC0 1.0)"
   generator: null                    # synthetic images with labels from the simulation parameters; no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 9): a person stamps the row with
-    tools/stamp_ledger_rows.py, together with bbbc005_stain, bbbc005_cells (the same two files). Until then nothing is downloaded, placed or
-    extracted and build_shards refuses the entry; after the stamp an agent fetches both zips from data.broadinstitute.org (no
-    manual step). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, pending the user's confirmation at stamp
-    time: BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, with bbbc005_stain and
+    bbbc005_cells, written into the ledger by the user in 25194a5); downloaded from data.broadinstitute.org 2026-12-03 and
+    built 2026-12-04 (adapter_args.status). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, confirmed by
+    the user's 'defaults' answer of 2026-12-03 14:43 (the stamp note): BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
     (3) Synthetic images: the labels are the simulation's own parameters in the file names (stain, blur, cell count) and the
     simulated foreground, not human annotation; disclosed as synthetic. (4) The Broad publishes no checksum, so the files are
     pinned by bytes, Last-Modified and the central-directory digests that the adapter checks (adapter_args.members_digest).
     (5) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no BBBC set), not
     in the GMAI-VL-5.5M audit and not named in the MMBU paper; public since 2012; possible_source by the usual rule (MMBU's
     synthetic-fluorescent bucket, about 540 images, names no source; docs/mmbu_source_coverage.csv lists BBBC005 as a
-    candidate). (6) The lightest blur levels (F4: a Gaussian of diameter 4, sigma 1 pixel) are subtle; the label is the page's own definition (F1 in focus, any applied blur out of focus), recorded as such."
+    candidate). (6) The lightest blur levels (F4: a Gaussian of diameter 4, sigma 1 pixel) are subtle; the label is the page's own definition (F1 in focus, any applied blur out of focus), recorded as such.
+    (7) This entry does not use the stain, so the page's reversed stain legend (bbbc005_stain needs_human item 7) does not
+    touch its labels; its question context names both stains. The class balance is the release's: 1 in focus to 15 out
+    of focus per field."
   permission: null
 split:
   official:
@@ -132,9 +136,21 @@ metadata:
     stain: simulated fluorescence)"
 adapter: custom                      # data_engine/adapters/custom/bbbc005.py (module name = download_group), shared by the three BBBC005 entries
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bbbc005.py, tests/test_bbbc005_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and digests from the
-    central directories of both zips (2026-12-03)"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03, from the download, re-verification and
+    member review of bbbc005_stain (one download for the group; its adapter_args.status), which also showed that every
+    blurred image is a filtered copy of its own field's in-focus image (long-hash distance 0.00-0.27 at F4-F48 against >=
+    0.34 to any other sample's), so all 32 images of a simulated field share its group. adapters.check: 19,200 records,
+    train 17,568 / holdout 1,632 (fields 549 / 51; a held-out field is held out in all three entries), in focus 1,200 /
+    out of focus 18,000; the tier-A contact sheet (scratch/qa_tier_a/bbbc005_focus/sheet.png) viewed: labels as registered,
+    the lightest blur subtle (needs_human item 6)"
+  verified_counts: {records: {train: 17568, holdout: 1632}, groups: {train: 549, holdout: 51}, "in focus": {train: 1098, holdout: 102}, "out of focus": {train: 16470, holdout: 1530}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 with bbbc005_stain, over this entry's 19,200 images (bbbc005_stain
+    adapter_args.cross_entry_check): 6,760 pairs of one-cell (C1) frames of different simulated fields fall under the dedup
+    rule, near-empty frames whose hashes reduce to one blob, not copies (the C1 fields in focus correlate at most 0.86, a
+    copy about 1); every blurred image is nearest its own field's in-focus image (0.00-0.27 against >= 0.34), so the field
+    groups all 32 images; against 17 fluorescence microscopy entries, Caco-2 and MiniVess only one-cell frames against
+    near-empty frames of bbbc038_fluorescence, bbbc048_fluorescence and rxrx1_cell_type (blob overlaps, IoU <= 0.66 at 128
+    px). No copy, so no exclusion and no group across entries; the field holdout stays."
   mode: focus
   images_dir: BBBC005_v1_images
   ground_truth_dir: BBBC005_v1_ground_truth
@@ -150,13 +166,10 @@ adapter_args:
     images_f1: 45e0ab8b82f63fafdc5429ffc4520997cfaa6e85c3fb52b506e06338cfa51184
     ground_truth: 4200b15cb3292f9eaa3a8135ae1077bbc0fc27683763e6f19572e5aac8961f8a
 size_gb: 1.895
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download bbbc005_focus` (http refs; the server publishes no md5, so the download log's sha256 of each zip
-  is the first record of the bytes; both zips extracted with fetch_config bbbc005.extract, then deleted); (2) member review:
-  the extracted names against the central directories recorded in source.download.note (the adapter checks the grid, the
-  ground-truth names and the members_digest of every file it reads); (3) `uv run python -m data_engine.adapters.check
-  bbbc005_focus --sheet` and a look at the sheet (tier A, rendered into scratch/qa_tier_a/bbbc005_focus/); (4) `uv run
-  python -m data_engine.compact bbbc005_focus` and `compact --verify bbbc005_focus`. Records: all 19,200 images, in focus 1,200 (F1) and out of focus 18,000 (F4-F48). MMBU-source evidence:
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03, with bbbc005_stain (one download and member review for the
+  group): adapters.check with the tier-A sheet, near-duplicate checks, compact and compact --verify (adapter_args.status,
+  verified_counts and cross_entry_check). Records: all 19,200 images, in focus 1,200 (F1) and out of focus 18,000
+  (F4-F48). MMBU-source evidence:
   public since 2012 (before the MMBU cutoff, 2026-06-04), a candidate for MMBU's synthetic-fluorescent bucket
   (docs/mmbu_source_coverage.csv), not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets
   before use (docs/compliance.md section 4)."

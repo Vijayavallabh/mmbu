@@ -7,7 +7,10 @@
 # Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 9, ruling R6 at its default;
 # worktree r5-micro3) from primary sources only: the BBBC005 page (read 2026-12-03), HTTP HEAD of both zips and their
 # central directories (HTTP range requests, 2026-12-03: 2,146,205 + 282,294 bytes fetched; no image or mask was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5);
+# downloaded 2026-12-03 and built 2026-12-04 with bbbc005_stain and bbbc005_focus (worktree r5b-micro3):
+# adapter_args.status, verified_counts and cross_entry_check. The member review found the stain legend of the BBBC005 page
+# reversed in the files (adapter_args.stains; bbbc005_stain needs_human item 7): 'nucleus' is the w1 foreground.
 id: bbbc005_cells
 name: "BBBC005 synthetic cells - foreground masks and counts of cells (cell body stain) or nuclei (nuclei stain) in in-focus synthetic fluorescence microscopy images"
 version: "BBBC005v1 (BBBC005 page: 'Accession number BBBC005 · Version 1'): BBBC005_v1_images.zip 1,882,973,059 bytes
@@ -65,18 +68,22 @@ license:
     Trans Med Imaging 26(7):1010-1016 (2007), doi:10.1109/TMI.2007.896925; Lehmussola A, Ruusuvuori P, Selinummi J, Rajala
     T, Yli-Harja O. Proc IEEE 96(8):1348-1360 (2008), doi:10.1109/JPROC.2008.925490) (CC0 1.0)"
   generator: null                    # synthetic images with labels from the simulation parameters; no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 9): a person stamps the row with
-    tools/stamp_ledger_rows.py, together with bbbc005_stain, bbbc005_focus (the same two files). Until then nothing is downloaded, placed or
-    extracted and build_shards refuses the entry; after the stamp an agent fetches both zips from data.broadinstitute.org (no
-    manual step). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, pending the user's confirmation at stamp
-    time: BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, with bbbc005_stain and
+    bbbc005_focus, written into the ledger by the user in 25194a5); downloaded from data.broadinstitute.org 2026-12-03 and
+    built 2026-12-04 (adapter_args.status). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, confirmed by
+    the user's 'defaults' answer of 2026-12-03 14:43 (the stamp note): BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
     (3) Synthetic images: the labels are the simulation's own parameters in the file names (stain, blur, cell count) and the
     simulated foreground, not human annotation; disclosed as synthetic. (4) The Broad publishes no checksum, so the files are
     pinned by bytes, Last-Modified and the central-directory digests that the adapter checks (adapter_args.members_digest).
     (5) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no BBBC set), not
     in the GMAI-VL-5.5M audit and not named in the MMBU paper; public since 2012; possible_source by the usual rule (MMBU's
     synthetic-fluorescent bucket, about 540 images, names no source; docs/mmbu_source_coverage.csv lists BBBC005 as a
-    candidate). (6) Counts up to 100 per image; a count item's class key is min(count, 10) in build_shards."
+    candidate). (6) Counts up to 100 per image; a count item's class key is min(count, 10) in build_shards. (7) The stain
+    legend of the BBBC005 page is reversed in the files (bbbc005_stain needs_human item 7): w1 shows the nuclei and w2 the
+    cell bodies, so 'nucleus' masks come from w1 images and 'cells' masks from w2 images (adapter_args.stains, checked on
+    every field). The masks follow their own image either way; the fix changes which object name each mask carries.
+    Overlapping cell bodies merge in the w2 ground truth (components / simulated cells: median 0.38, down to 0.04 at 100
+    cells), while nuclei rarely touch (w1: median 0.90); the counting label is the simulated count, not the components."
   permission: null
 split:
   official:
@@ -92,28 +99,33 @@ split:
 tasks:
   - type: grounded_mask
     label_source: "BBBC005_v1_ground_truth/<name>.TIF, the foreground / background ground truth of the F1 image of the same
-      name (white = foreground, binarized at 128 by the adapter): the cell bodies in a cell-body-stain (w1) image, the nuclei
-      in a nuclei-stain (w2) image"
+      name (white = foreground, binarized at 128 by the adapter): the cell bodies in a cell-body-stain (w2) image, the nuclei
+      in a nuclei-stain (w1) image (adapter_args.stains: the w fields as the files show them; the BBBC005 page's legend
+      reads the reverse, needs_human item 7)"
   - type: counting
     label_source: "the cell count field C of the file name ('The cell count is encoded in the image file name'; 'The number
-      of cells simulated in the image (1-100)'): the number of simulated cells, so of cell bodies (w1) or nuclei (w2). With a
+      of cells simulated in the image (1-100)'): the number of simulated cells, so of cell bodies (w2) or nuclei (w1). With a
       clustering probability of 25 %, touching objects are counted separately, as simulated"
 labels:
   - native: "cells"
     target: cell
     renderings: [cell, cell body]
     synonyms: [cells, cell bodies]
-    field: "foreground of the ground truth of a w1 (cell body stain) image"
-    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('stain 1 = cell body stain'; 'ground truth for foreground/background
-      segmentation are available ... with white and black representing the foreground and background'; 'The number of cells
-      simulated in the image')"
+    field: "foreground of the ground truth of a w2 (cell body stain) image"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('ground truth for foreground/background segmentation are available
+      ... with white and black representing the foreground and background'; 'The number of cells simulated in the image');
+      the w field of the cell body stain from the release itself (member review 2026-12-04: in all 600 in-focus fields the
+      w2 ground truth is the larger foreground and contains the w1 foreground), not from the page's legend ('stain 1 = cell
+      body stain, 2 = nuclei stain'), which names the stains the other way round"
   - native: "nucleus"
     target: nucleus
     renderings: [nucleus, nuclei, cell nucleus]
     synonyms: [cell nuclei]
-    field: "foreground of the ground truth of a w2 (nuclei stain) image"
-    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('2 = nuclei stain'; ground truth for foreground/background
-      segmentation of the F1 images; published results: 'Nucleus counts for each of the 9600 fields of view')"
+    field: "foreground of the ground truth of a w1 (nuclei stain) image"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 (ground truth for foreground/background segmentation of the F1
+      images; published results: 'Nucleus counts for each of the 9600 fields of view'); the w field of the nuclei stain from
+      the release itself (member review 2026-12-04: in all 600 in-focus fields the w1 ground truth is 21-36 % of the w2
+      foreground and >= 99.07 % inside it), not from the page's legend, which names the stains the other way round"
 question:
   options_name: "cellular structure"
   context: "A computer-simulated fluorescence microscopy image of a population of cultured cells, made with a simulator of
@@ -136,9 +148,19 @@ metadata:
     stain: simulated fluorescence)"
 adapter: custom                      # data_engine/adapters/custom/bbbc005.py (module name = download_group), shared by the three BBBC005 entries
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bbbc005.py, tests/test_bbbc005_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and digests from the
-    central directories of both zips (2026-12-03)"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03, from the download, re-verification and
+    member review of bbbc005_stain (one download for the group; its adapter_args.status). Masks (1,200, numbers): values 0 /
+    255 only, none empty; foreground 0.14-66.2 % of the image; mask components against the simulated count: w1 (nuclei)
+    median 0.90 of the count, w2 (cell bodies, which overlap) median 0.38, never more components than cells. adapters.check:
+    1,200 records (600 nucleus, 600 cells; counts 1-100), train 1,098 / holdout 102 (fields 549 / 51); stain_check passed
+    on all 600 fields; the tier-A contact sheet (scratch/qa_tier_a/bbbc005_cells/sheet.png) viewed: 'nucleus' masks on the
+    small round objects, 'cell' masks on the large ones, counts plausible"
+  verified_counts: {records: {train: 1098, holdout: 102}, groups: {train: 549, holdout: 51}, nucleus: {train: 549, holdout: 51}, cells: {train: 549, holdout: 51}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 with bbbc005_stain (its adapter_args.cross_entry_check; the same 1,200 F1 images
+    and 600 field groups): the dedup rule's hits inside the set and against bbbc038_fluorescence, bbbc048_fluorescence and
+    rxrx1_cell_type are one-cell (C1) near-empty frames, not copies (C1 fields in focus correlate at most 0.86; reference
+    pairs IoU <= 0.66 at 128 px); no pair with the other 14 fluorescence microscopy entries, Caco-2 or MiniVess. No
+    exclusion and no group across entries; the field holdout stays."
   mode: cells
   images_dir: BBBC005_v1_images
   ground_truth_dir: BBBC005_v1_ground_truth
@@ -153,14 +175,16 @@ adapter_args:
     images_all: 2c17fdf376ccc38c5ccc657f7fef0720c68e23d459f711fa3cce65717534c78f
     images_f1: 45e0ab8b82f63fafdc5429ffc4520997cfaa6e85c3fb52b506e06338cfa51184
     ground_truth: 4200b15cb3292f9eaa3a8135ae1077bbc0fc27683763e6f19572e5aac8961f8a
+  # stains: what each w field shows, from the release, NOT the page's legend ('1 = cell body stain, 2 = nuclei stain'):
+  # w1 = nuclei, w2 = cell bodies (member review of 2026-12-04; evidence in bbbc005_stain.yaml adapter_args). The adapter
+  # (stain_check) verifies every in-focus field against it: the nuclei foreground smaller than and inside the cell bodies'.
+  stains: {"1": nuclei, "2": cell body}
 size_gb: 1.895
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download bbbc005_cells` (http refs; the server publishes no md5, so the download log's sha256 of each zip
-  is the first record of the bytes; both zips extracted with fetch_config bbbc005.extract, then deleted); (2) member review:
-  the extracted names against the central directories recorded in source.download.note (the adapter checks the grid, the
-  ground-truth names and the members_digest of every file it reads); (3) `uv run python -m data_engine.adapters.check
-  bbbc005_cells --sheet` and a look at the sheet (tier A, rendered into scratch/qa_tier_a/bbbc005_cells/); (4) `uv run
-  python -m data_engine.compact bbbc005_cells` and `compact --verify bbbc005_cells`. Records: the 1,200 F1 images with their masks, 600 cell-body and 600 nuclei images; counts 1-100. MMBU-source evidence:
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03, with bbbc005_stain (one download and member review for the
+  group): adapters.check with the tier-A sheet, near-duplicate checks, compact and compact --verify (adapter_args.status,
+  verified_counts and cross_entry_check). The page's stain legend is reversed in the files, so 'nucleus' masks come from
+  the w1 images and 'cells' masks from the w2 images (adapter_args.stains, needs_human item 7). Records: the 1,200 F1
+  images with their masks, 600 cell-body and 600 nuclei images; counts 1-100. MMBU-source evidence:
   public since 2012 (before the MMBU cutoff, 2026-06-04), a candidate for MMBU's synthetic-fluorescent bucket
   (docs/mmbu_source_coverage.csv), not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets
   before use (docs/compliance.md section 4)."

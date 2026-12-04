@@ -1,8 +1,10 @@
 """BraTS-PEDs 2023 (brats_ped_subregion): registry entry, ledger row, member rules (on the 495 member names that the committed
 case list of the zip's central directory gives) and the adapter on synthetic NIfTI cases: brats2021's slice worker with this
 release's sequence suffixes and label values (1 NC, 2 ED, 3 ET), subject groups and sides, and the guards (validation
-material, case folders and files, time points, geometry, the committed case list). The real-data test runs once the zip is
-extracted after the stamp."""
+material, case folders and files, time points, geometry, the committed case list), the build's duplicate rules (a
+byte-identical copy skipped only when declared; one patient under two IDs in one group on the train side). On the build host:
+the extracted release (until the raw release) and the compact cache against adapter_args.verified_counts (numbers only; tier
+B: no image is viewed)."""
 import copy
 import json
 from collections import Counter
@@ -14,7 +16,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import brats_ped as m
 from data_engine.download import _excluded, _extract_cfg, _wanted, download_dataset, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
@@ -39,7 +41,9 @@ def test_registry_entry():
     assert lic["url"] == "https://creativecommons.org/licenses/by-nc/4.0/" and lic["permission"] is None
     assert "BY-SA" not in lic["evidence"] + lic["terms"] + lic["attribution"]
     assert "syn51156910" in lic["attribution"] and "2305.17033" in lic["attribution"]
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'brats_ped_subregion - " in lic["needs_human"]
+    flat = " ".join(lic["needs_human"].split())
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "'brats_ped_subregion - " in flat
+    assert "docs/ledger_decisions/2026-12-03k.json" in flat
     (ref,) = ENTRY["source"]["download"]
     assert (ref["method"], ref["ref"], ref["filename"], ref["bytes"], ref["md5"], ref["sha256"]) == (
         "synapse", "syn51615054", "ASNR-MICCAI-BraTS2023-PED-Challenge-TrainingData.zip", 2007935213,
@@ -51,6 +55,11 @@ def test_registry_entry():
     assert a["sequences"] == ["t2f", "t1n", "t1c", "t2w"] and a["expected_cases"] == 99 and a["holdout_frac"] == 0.08
     assert a["expected_shape"] == [240, 240, 155] and a["expected_zooms"] == [1.0, 1.0, 1.0]
     assert a["case_list"] == "brats_ped_cases.json" and a["workers"] <= 6
+    # build of 2026-12-03/04: one byte-identical copy, one patient under two IDs (split.notes has the evidence)
+    assert a["identical_cases"] == {"BraTS-PED-00137-000": "BraTS-PED-00121-000"}
+    assert a["same_patient"] == [["BraTS-PED-00057-000", "BraTS-PED-00143-000"]]
+    assert a["status"].startswith("BUILT 2026-12-04") and a["cross_entry_check"].startswith("done 2026-12-04")
+    assert "training_hold" not in ENTRY and "00137" in sp["notes"] and "00143" in sp["notes"]
 
 
 def test_committed_case_list_is_the_central_directory():
@@ -101,7 +110,7 @@ def make_case(root: Path, case: str, extra_value: int | None = None, shape=SHAPE
     if extra_value is not None:
         lab[1, 1, 3] = extra_value
     nib.save(nib.Nifti1Image(lab, aff), d / f"{case}-seg.nii.gz")
-    rng = np.random.default_rng(len(case))
+    rng = np.random.default_rng(int(case.split("-")[2]))      # distinct images per case (the build hashes every file)
     for s in SUFFIXES:
         if s in skip:
             continue
@@ -126,7 +135,7 @@ def entry(**args) -> dict:
     e = copy.deepcopy(ENTRY)
     e["adapter_args"].update({"expected_cases": 3, "case_list": None, "expected_shape": list(SHAPE),
                               "expected_zooms": [1.0, 1.0, 1.0], "min_area": 4, "max_slices": 2, "box_min_area": 2,
-                              "speck_area": 2, "workers": 1, **args})
+                              "speck_area": 2, "workers": 1, "identical_cases": {}, "same_patient": [], **args})
     return e
 
 
@@ -208,6 +217,59 @@ def test_committed_case_list_is_enforced(tmp_path, monkeypatch):
     assert len(run(raw, case_list="cases.json")[0]) == 24
 
 
+def copy_case(raw: Path, src: str, dst: str) -> None:
+    """dst as a byte-identical copy of src (the release's BraTS-PED-00137-000 / 00121-000 pair)."""
+    (raw / m.ROOT / dst).mkdir()
+    for p in (raw / m.ROOT / src).iterdir():
+        (raw / m.ROOT / dst / p.name.replace(src, dst)).write_bytes(p.read_bytes())
+
+
+def test_identical_copy_is_skipped_only_when_declared(tmp_path):
+    cases = ("BraTS-PED-00002-000", "BraTS-PED-00003-000")
+    raw = make_raw(tmp_path, cases=cases)
+    copy_case(raw, "BraTS-PED-00003-000", "BraTS-PED-00007-000")
+    with pytest.raises(AdapterError, match="identical cases"):                    # an undeclared copy stops the run
+        run(raw)
+    recs, st = run(raw, identical_cases={"BraTS-PED-00007-000": "BraTS-PED-00003-000"})
+    assert st["skip:identical_copy"] == 1 and {r["case"] for r in recs} == set(cases) and len(recs) == 16
+    with pytest.raises(AdapterError, match="identical cases"):                    # the kept case is the lowest ID
+        run(raw, identical_cases={"BraTS-PED-00003-000": "BraTS-PED-00007-000"})
+    with pytest.raises(AdapterError, match="identical cases"):                    # a declared pair must be identical
+        run(raw, identical_cases={"BraTS-PED-00007-000": "BraTS-PED-00003-000",
+                                  "BraTS-PED-00003-000": "BraTS-PED-00002-000"})
+    f = raw / m.ROOT / "BraTS-PED-00007-000" / "BraTS-PED-00007-000-t2w.nii.gz"
+    f.write_bytes(f.read_bytes()[:-8] + b"\x00" * 8)                               # no longer a byte copy
+    with pytest.raises(AdapterError, match="identical cases"):
+        run(raw, identical_cases={"BraTS-PED-00007-000": "BraTS-PED-00003-000"})
+
+
+def test_same_patient_cases_share_one_group_and_train(tmp_path):
+    raw = make_raw(tmp_path)
+    link = [["BraTS-PED-00007-000", "BraTS-PED-00003-000"]]
+    recs, st = run(raw, same_patient=link, holdout_frac=1.0)                       # everything else is held out
+    assert st["same_patient_cases"] == 2
+    linked = [r for r in recs if r["case"] in ("BraTS-PED-00003-000", "BraTS-PED-00007-000")]
+    assert len(linked) == 16 and {r["group"] for r in linked} == {"BraTS-PED-00003"} and {r["split"] for r in linked} == {"train"}
+    assert {r["split"] for r in recs if r["case"] == "BraTS-PED-00002-000"} == {"holdout"}
+
+
+@pytest.mark.parametrize("link", [[["BraTS-PED-00003-000"]], [["BraTS-PED-00003-000", "BraTS-PED-00009-000"]],
+                                  [["BraTS-PED-00002-000", "BraTS-PED-00003-000"], ["BraTS-PED-00003-000",
+                                                                                    "BraTS-PED-00007-000"]]])
+def test_same_patient_sets_must_name_distinct_release_cases(tmp_path, link):
+    raw = make_raw(tmp_path)
+    with pytest.raises(AdapterError, match="same_patient"):
+        run(raw, same_patient=link)
+
+
+def test_a_skipped_copy_cannot_be_linked(tmp_path):
+    raw = make_raw(tmp_path, cases=("BraTS-PED-00002-000", "BraTS-PED-00003-000"))
+    copy_case(raw, "BraTS-PED-00003-000", "BraTS-PED-00007-000")
+    with pytest.raises(AdapterError, match="same_patient"):
+        run(raw, identical_cases={"BraTS-PED-00007-000": "BraTS-PED-00003-000"},
+            same_patient=[["BraTS-PED-00002-000", "BraTS-PED-00007-000"]])
+
+
 def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
     raw = make_raw(tmp_path)
     e = entry()
@@ -227,3 +289,28 @@ def test_real_layout():
     assert sorted(cases) == CASES["cases"]
     for case in list(cases)[:5]:
         m.check_geometry(case, cases[case]["seg"], a["expected_shape"], a["expected_zooms"])
+
+
+# ---- the compact cache of the build (numbers only; tier B: no image is viewed) ------------------------------------------
+CACHE = compact_root() / "brats_ped_subregion"
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="brats_ped_subregion cache not built")
+def test_real_cache_matches_verified_counts():
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    recs = [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+    man = json.loads((CACHE / "manifest.json").read_text())
+    assert man["config_hash"] == compact_config_hash(ENTRY) and man["n_errors"] == 0 and man["verified"]["ok"] is True
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = {s: {r["group"] for r in recs if r["split"] == s} for s in vc["records"]}
+    cases = {s: {r["case"] for r in recs if r["split"] == s} for s in vc["records"]}
+    assert {s: len(g) for s, g in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    assert {s: len(c) for s, c in cases.items()} == vc["cases"] and sorted(cases["holdout"]) == vc["holdout_cases"]
+    for lab in ("NC", "ED", "ET"):
+        assert dict(Counter(r["split"] for r in recs if lab in r["mask_labels"])) == vc[lab]
+    assert dict(Counter(r["sequence"] for r in recs)) == vc["sequences"]
+    assert {s: sum(len(r["boxes"]) for r in recs if r["split"] == s) for s in vc["records"]} == vc["boxes"]
+    assert "BraTS-PED-00137-000" not in cases["train"] | cases["holdout"]          # the byte-identical copy of 00121
+    linked = [r for r in recs if r["case"] in ("BraTS-PED-00057-000", "BraTS-PED-00143-000")]
+    assert {r["group"] for r in linked} == {"BraTS-PED-00057"} and {r["split"] for r in linked} == {"train"}
+    assert len({r["case"] for r in linked}) == 2 and {r["official_split"] for r in recs} == {"train"}

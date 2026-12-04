@@ -2,9 +2,12 @@
 ledger rows and fetch_config rules, and the adapter on a synthetic release of torch.save files written without torch (the
 pickle index is assembled opcode by opcode in the layout the registration read from the first real file): the restricted
 index reader (no other global runs), the DATA_LICENSE gate, the layout guards, cell selection shared by all conditions and
-entries, labels from the condition names, the nested-mask check and the cytoplasm / nucleus label maps. A real-data check
-runs only once the release is extracted after the stamp."""
+entries, labels from the condition names, the nested-mask check and the cytoplasm / nucleus label maps, the release's soft
+masks (bilinear levels) and its identical mask tensors (build of 2026-12-03/04: pcst_cell_nucleus is held). On the build
+host, the layout of the extracted release and the three parameter caches against adapter_args.verified_counts."""
 import copy
+import hashlib
+import json
 import pickle
 import struct
 import zipfile
@@ -16,7 +19,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import pcst as m
 from data_engine.download import _excluded, _extract_cfg, download_dataset, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
@@ -150,8 +153,10 @@ def test_registry_entries():
         assert lic["tier"] == "A" and lic["terms"].startswith("CC BY-SA 4.0") and lic["permission"] is None
         assert lic["url"] == "https://creativecommons.org/licenses/by-sa/4.0/"
         assert licence_family(lic["url"], lic["terms"]) == "CC BY-SA 4.0"      # named by the card's ShareAlike line
-        assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and f"'{eid} - PCST" in lic["needs_human"]
-        assert "default, pending the user's confirmation at stamp time" in lic["needs_human"]
+        flat = " ".join(lic["needs_human"].split())
+        assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and f"'{eid} - PCST" in flat
+        assert "docs/ledger_decisions/2026-12-03k.json" in flat
+        assert "confirmed by the user's 'defaults' answer" in flat          # ruling R5 at its default, confirmed at the stamp
         refs = e["source"]["download"]
         assert [(r["method"], r["filename"], r["bytes"], r["md5"], r["sha256"]) for r in refs] == [
             ("manual", "PCST_subsets_processed.tar.gz", 2469499015, "15ad15bb49c81dcfd25392bcd35376d8",
@@ -162,9 +167,8 @@ def test_registry_entries():
         a = e["adapter_args"]
         assert a["levels"] == LEVELS and a["expected_cells"] == 15000 and a["image_size"] == 128
         assert a["mask_order"] == ["cell", "nucleus"] and a["cells_per_condition"] == 100 and a["holdout_frac"] == 0.08
-        assert a["data_license"]["status"] in m.LICENSE_STATES
-        if a["data_license"]["status"] == "pending":                        # registered state: nothing read, nothing built
-            assert a["data_license"]["result"] is None and "verified_counts" not in a
+        assert a["data_license"]["status"] == "absent"                      # intake 2026-12-03: the subset holds no licence file
+        assert "no DATA_LICENSE" in " ".join(a["data_license"]["result"].split())
         common = {k: v for k, v in e.items() if k in ("version", "source", "license", "split", "metadata", "size_gb", "notes")}
         common["license"] = {k: v for k, v in lic.items() if k != "needs_human"}
         common["split"] = {k: v for k, v in e["split"].items() if k != "notes"}
@@ -180,6 +184,16 @@ def test_registry_entries():
         assert a["mode"] == "parameter" and set(a["label_values"].values()) == set(natives[eid])
     assert E["pcst_cell_nucleus"]["adapter_args"]["mode"] == "masks"
     assert E["pcst_cell_nucleus"]["adapter_args"]["mask_values"] == {1: "cytoplasm", 2: "nucleus"}
+    for eid in IDS[:3]:                                                     # built 2026-12-04 (worktree r5b-mirror3)
+        a = E[eid]["adapter_args"]
+        assert "training_hold" not in E[eid] and a["status"].startswith("BUILT 2026-12-04")
+        assert a["cross_entry_check"].startswith("done 2026-12-04")
+        assert a["verified_counts"]["records"] == {"train": 2619, "holdout": 81}
+        assert a["verified_counts"]["groups"] == {"train": 97, "holdout": 3}
+    held = E["pcst_cell_nucleus"]                                           # no nucleus mask in the release: held
+    assert held["training_hold"]["since"] == "2026-12-04" and "byte-identical" in held["training_hold"]["reason"]
+    assert held["adapter_args"]["status"].startswith("HELD 2026-12-04") and "verified_counts" not in held["adapter_args"]
+    assert "(6) BUILD FINDING" in held["license"]["needs_human"]
 
 
 def test_ledger_rows_pending_or_human_stamped():
@@ -197,9 +211,12 @@ def test_server_never_fetches_it(tmp_path):
     assert not any(tmp_path.rglob("*.tar.gz"))
 
 
-def test_fetch_config_waits_for_the_member_list_and_keeps_the_full_set_out():
+def test_fetch_config_member_review_and_the_full_set_stays_out():
     cfg = _extract_cfg("pcst")
-    assert cfg.get("manual_reviewed") is not True                          # a .tar.gz is reviewed on --local's own list
+    assert cfg.get("manual_reviewed") is True             # set after --local's own member list was reviewed (2026-12-03)
+    text = (Path(m.__file__).resolve().parents[2] / "fetch_config.yaml").read_text()
+    block = text[text.index("\npcst:\n"):text.index("\nbass_2p_boutons:\n")]
+    assert "MEMBER REVIEW 2026-12-03" in block and "27 keep / 0 skip" in block
     for name in ["pcst_subsets_processed/", "pcst_subsets_processed/DATA_LICENSE", "README_PCST.md",
                  "PCST_subsets_processed.tar.gz"] + [f"pcst_subsets_processed/{c}.sav" for c in condition_names()]:
         assert not _excluded(name, cfg["exclude"]), name
@@ -308,6 +325,73 @@ def test_reversed_mask_order_stops_the_run(tmp_path):
     assert len(recs) == 27 * 3
 
 
+def rewrite_masks(raw: Path, fn) -> None:
+    """Replace the two mask tensors of every condition file: (cell, nuc) -> fn(cell, nuc), arrays (N, 1, S, S) uint8."""
+    for p in (raw / "pcst_subsets_processed").glob("*.sav"):
+        cond = p.stem
+        with zipfile.ZipFile(p) as z:
+            pkl, imgs = z.read(f"{cond}/data.pkl"), np.frombuffer(z.read(f"{cond}/data/0"), np.uint8)
+            cell = np.frombuffer(z.read(f"{cond}/data/1"), np.uint8).reshape(N, 1, S, S).copy()
+            nuc = np.frombuffer(z.read(f"{cond}/data/2"), np.uint8).reshape(N, 1, S, S).copy()
+        cell, nuc = fn(cell, nuc)
+        p.unlink()
+        write_sav(p, cond, imgs.reshape(N, 3, S, S), cell, nuc, [], pkl=pkl)
+
+
+def soften(mask: np.ndarray) -> np.ndarray:
+    """A 0/255 mask with the levels a 4x bilinear resize leaves at its edge (the release's encoding): its own border pixels
+    191, the ring outside it 64, and one ring pixel 128 (half coverage, so inside after thresholding)."""
+    from scipy import ndimage
+    out = mask.copy()
+    for i in range(mask.shape[0]):
+        fg = mask[i, 0] > 0
+        border = fg & ~ndimage.binary_erosion(fg)
+        ring = ndimage.binary_dilation(fg) & ~fg
+        out[i, 0][border] = 191
+        out[i, 0][ring] = 64
+        ys, xs = np.nonzero(ring & ndimage.binary_dilation(fg, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])))
+        out[i, 0][ys[0], xs[0]] = 128
+    return out
+
+
+def test_soft_masks_are_read_at_half_coverage(tmp_path):
+    raw = make_raw(tmp_path, fg=255)
+    hard = [np.asarray(Image.open(r["mask"])) for r in run("pcst_cell_nucleus", raw)[0]]   # read now: the paths are reused
+    rewrite_masks(raw, lambda c, n: (soften(c), soften(n)))
+    recs, st = run("pcst_cell_nucleus", raw)
+    assert st["masks_soft"] == 27 * 3 and st["masks_identical"] == 0 and len(recs) == len(hard)
+    for la, b in zip(hard, recs):
+        lb = np.asarray(Image.open(b["mask"]))
+        assert (lb == 2).sum() == (la == 2).sum() + 1                       # the nucleus gains its one 128 pixel
+        assert (lb > 0).sum() == (la > 0).sum() + 1                         # the cell too; 64 (below half) stays out
+    for eid in IDS[:3]:                                                     # parameter entries only check the masks
+        assert run(eid, raw)[1]["masks_soft"] == 27 * 3
+
+
+def test_identical_mask_tensors_stop_the_masks_entry_only(tmp_path):
+    """The release holds the cell mask in both tensors (all 27 files, 2026-12-03/04): no nucleus mask, so
+    pcst_cell_nucleus cannot be built, while the parameter entries, which use no mask, are unaffected."""
+    raw = make_raw(tmp_path, fg=255)
+    rewrite_masks(raw, lambda c, n: (soften(c), soften(c)))
+    with pytest.raises(AdapterError, match="identical"):
+        run("pcst_cell_nucleus", raw)
+    for eid in IDS[:3]:
+        recs, st = run(eid, raw)
+        assert len(recs) == 27 * 3 and st["masks_identical"] == 27 * 3 and all(r.get("mask") is None for r in recs)
+
+
+@pytest.mark.parametrize("problem", ["levels", "empty"])
+def test_other_mask_values_or_an_empty_mask_stop_every_entry(tmp_path, problem):
+    raw = make_raw(tmp_path, fg=255)
+    if problem == "levels":                                                 # 100 is no bilinear level of a 0 / 255 mask
+        rewrite_masks(raw, lambda c, n: (np.where(c > 0, 100, 0).astype(np.uint8), n))
+    else:
+        rewrite_masks(raw, lambda c, n: (c, np.zeros_like(n)))
+    for eid in IDS:
+        with pytest.raises(AdapterError, match="expected a binary mask" if problem == "levels" else "empty mask"):
+            run(eid, raw)
+
+
 @pytest.mark.parametrize("status,ok", [("pending", False), ("read", True), ("absent", True), ("differs", False)])
 def test_data_license_gate(tmp_path, status, ok):
     raw = make_raw(tmp_path)
@@ -391,3 +475,29 @@ def test_real_layout_and_first_index():
     first = sorted(conds)[0]
     sav = m.open_sav(conds[first][0], first, 15000, 128)
     assert len(sav.names) == 15000 and all(str(n).startswith(first) for n in sav.names[:10])
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+CACHES = {eid: compact_root() / eid for eid in IDS[:3]}
+
+
+@pytest.mark.skipif(not all((c / "records.jsonl").is_file() for c in CACHES.values()), reason="PCST caches not built")
+def test_real_caches_match_verified_counts():
+    sides, images = [], []
+    for eid, cache in CACHES.items():
+        vc = E[eid]["adapter_args"]["verified_counts"]
+        recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+        man = json.loads((cache / "manifest.json").read_text())
+        assert man["config_hash"] == compact_config_hash(E[eid]) and man["n_errors"] == 0
+        assert man["verified"]["ok"] is True
+        assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+        groups = {s: {r["group"] for r in recs if r["split"] == s} for s in vc["records"]}
+        assert {s: len(g) for s, g in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+        for lab in E[eid]["labels"]:
+            assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+        assert len({r["condition"] for r in recs}) == 27 and {r["official_split"] for r in recs} == {"train"}
+        assert Counter(Counter(r["group"] for r in recs).values()) == {27: 100}   # each selected cell in all 27 conditions
+        sides.append({r["group"]: r["split"] for r in recs})
+        images.append(sorted(hashlib.sha256((cache / r["image"]).read_bytes()).hexdigest() for r in recs))
+    assert sides[0] == sides[1] == sides[2]                                 # the same cells held out in every entry
+    assert images[0] == images[1] == images[2] and len(set(images[0])) == 2700      # the same 2,700 distinct images

@@ -1,9 +1,10 @@
 """Bass et al. two-photon axonal boutons (bass_2p_boutons): registry entry, ledger row and member rules (checked on the real
 member names of Data.zip's central directory), and the adapter on a synthetic release: multi-page 16-bit stacks projected to
 8 bit, boxes from filled and outlined label rectangles, an image with overlapping boxes kept box-grounded only, the
-official-test guards and the layout checks. The real-data test runs once the training members are extracted after the
-stamp."""
+official-test guards and the layout checks. On the build host: the extracted training members (until the raw release) and
+the compact cache against adapter_args.verified_counts (numbers only)."""
 import copy
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import bass_2p_boutons as m
 from data_engine.download import _excluded, _extract_cfg, _wanted, download_dataset, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
@@ -35,7 +36,9 @@ def test_registry_entry():
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["url"] == "https://creativecommons.org/licenses/by/4.0/" and "BY-SA" not in lic["evidence"]
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'bass_2p_boutons - " in lic["needs_human"]
+    flat = " ".join(lic["needs_human"].split())
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "'bass_2p_boutons - " in flat
+    assert "docs/ledger_decisions/2026-12-03k.json" in flat
     assert ENTRY["mmbu_source_risk"] == "possible_source"
     (ref,) = ENTRY["source"]["download"]
     assert (ref["method"], ref["filename"], ref["bytes"], ref["md5"], ref["sha256"]) == (
@@ -50,6 +53,9 @@ def test_registry_entry():
     assert set(a["never_open"]) == {"Test data", "Test data labels"}
     assert split_phrase(ENTRY) == "official training split; no holdout"
     assert ENTRY["metadata"]["submodality"] == "multiphoton" and ENTRY["metadata"]["medical_domain"] == ["neurology"]
+    assert a["status"].startswith("BUILT 2026-12-04") and a["cross_entry_check"].startswith("done 2026-12-04")
+    assert a["verified_counts"]["records"] == {"train": 80} and a["verified_counts"]["boxes"] == {"train": 477}
+    assert "training_hold" not in ENTRY
 
 
 def test_ledger_row_pending_or_human_stamped():
@@ -208,3 +214,24 @@ def test_real_layout():
     a = ENTRY["adapter_args"]
     base = m.check_layout(REAL, a["root"], list(range(a["image_numbers"][0], a["image_numbers"][1] + 1)), a["never_open"])
     assert len(list((base / m.IMAGE_DIR).glob("*.tif"))) == 80
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) -------------------------------------------------
+CACHE = compact_root() / "bass_2p_boutons"
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="bass_2p_boutons cache not built")
+def test_real_cache_matches_verified_counts():
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    recs = [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+    man = json.loads((CACHE / "manifest.json").read_text())
+    assert man["config_hash"] == compact_config_hash(ENTRY) and man["n_errors"] == 0 and man["verified"]["ok"] is True
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == vc["bouton"]
+    assert len({r["group"] for r in recs}) == vc["groups"]["train"] == 80
+    assert {r["relpath"] for r in recs} == {f"Data/Training data/Image{n}.tif" for n in TRAIN}   # never a test stack
+    assert {"train": sum(len(r["boxes"]) for r in recs)} == vc["boxes"]
+    assert {"train": sum(bool(r["detection_ok"]) for r in recs)} == vc["detection_ok"]
+    assert all(r["count"] == len(r["boxes"]) for r in recs if r["detection_ok"])
+    assert all(r["count"] is None for r in recs if not r["detection_ok"])
+    pages = [r["pages"] for r in recs]
+    assert [min(pages), max(pages)] == vc["pages"] and all(r["size"] == [512, 512] for r in recs)
