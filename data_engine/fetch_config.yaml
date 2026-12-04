@@ -3464,10 +3464,15 @@ mouse_embryo_hfu:
     # study) and macOS files; exclude repeats them as a second guard (tests/test_mouse_embryo_hfu_adapter.py checks that no
     # listed member matches it).
     # The inner nii_train.zip stays an archive: the adapter reads its volumes member by member after its member review.
-    # range_workers 1: ftp.ebi.ac.uk refused connections for minutes at a time on 2026-12-03.
+    # range_workers 1: ftp.ebi.ac.uk refused connections for minutes at a time on 2026-12-03 (again at the build: one HEAD
+    # of three answered). range_attempts / range_backoff_max: every range request (64 MB of the 1.58 GB member at a time)
+    # and the size request are tried 12 times, waiting 15 s, 30 s, 60 s, 120 s, 240 s and then 300 s between tries (about
+    # 38 minutes of refusals per request), so an outage does not restart the member's stream.
     include_from: "fetch_lists/mouse_embryo_hfu_members.json"
     range_members: true
     range_workers: 1
+    range_attempts: 12
+    range_backoff_max: 300
     exclude: ["*nii_test*", "*/Classification_dataset", "*/Classification_dataset/*", "__MACOSX", "*/._*", "._*",
               "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 # ---- Round 5, items 5, 8 and 9 (registered 2026-12-03, worktree r5-micro3; every ledger row pending, nothing downloaded) -

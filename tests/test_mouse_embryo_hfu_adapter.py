@@ -113,6 +113,23 @@ def run(raw: Path, lst: Path, **over):
     return list(iter_dataset(entry(lst, **over), raw, raw.parent / "work", stats, source="raw")), stats
 
 
+def test_pick_slices_rules():
+    """'centres' (the registry's slice_rule since the member review of 2026-12-04) takes the centre of each of k equal
+    parts of the run of slices with >= min_area body pixels; 'ends' would take the run's thin first and last slices."""
+    area = np.array([0, 5, 20, 40, 80, 120, 100, 60, 30, 12, 0])           # run (>= 10): slices 2-9
+    bv = np.zeros(11)
+    bv[6] = 3
+    assert m.pick_slices(area, None, 2, 10, "ends") == [2, 9]
+    assert m.pick_slices(area, None, 2, 10, "centres") == [4, 8]            # centres of slices 2-5 and 6-9
+    assert m.pick_slices(area, bv, 2, 10, "centres") == [4, 6, 8]           # + the largest-ventricle slice
+    assert m.pick_slices(area, None, 2, 10) == [4, 8]                       # default rule: centres
+    assert m.pick_slices(np.array([0, 50, 60, 0]), None, 2, 10, "centres") == [1, 2]    # a run of <= k slices: all
+    assert m.pick_slices(np.zeros(5), bv[:5], 2, 10) == []
+    with pytest.raises(AdapterError):
+        m.pick_slices(area, None, 2, 10, "middle")
+    assert E["adapter_args"]["slice_rule"] == "centres"
+
+
 def test_slices_masks_boxes_groups_and_plan(tmp_path):
     raw, lst = make_raw(tmp_path)
     recs, st = run(raw, lst)
@@ -137,7 +154,9 @@ def test_slices_masks_boxes_groups_and_plan(tmp_path):
     assert hard and all(r["labels"] == ["BODY"] for r in hard)
     assert any(r["labels"] == ["BODY", "BV"] for r in recs)
     per_axis = Counter((r["relpath"].split("#")[0], r["relpath"].split("#")[1][:3]) for r in recs)
-    assert max(per_axis.values()) <= 3                                    # 2 evenly spaced + the largest-ventricle slice
+    assert max(per_axis.values()) <= 3                                    # 2 by slice_rule + the largest-ventricle slice
+    assert st["image_dtype:uint8"] == 3 and st["image_dtype:float64"] == 1
+    assert st["bv_voxels"] == 3 * 27 and st["bv_voxels_outside_body"] == 0  # the synthetic ventricles lie inside the body
 
 
 @pytest.mark.parametrize("problem", ["extra", "missing", "size", "test"])
@@ -242,8 +261,8 @@ def test_lists_match_the_registry():
     assert ref["ref"] == L.ZIP_URL == MEMBERS["source"] and ref["bytes"] == MEMBERS["archive_bytes"] == 1962457845
     assert {lab["native"] for lab in E["labels"]} == set(m.VALUES.values()) == {"BODY", "BV"}
     lic = E["license"]
-    assert lic["tier"] == "A" and lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "R4" in lic["needs_human"]
-    assert "pending the user's confirmation at stamp time" in lic["needs_human"]
+    assert lic["tier"] == "A" and lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "R4" in lic["needs_human"]
+    assert "docs/ledger_decisions/2026-12-03j.json" in lic["needs_human"] and a["status"].startswith("BUILT")
     assert E["split"]["use"] == ["train"] and E["mmbu_source_risk"] == "possible_source"
     assert E["metadata"]["submodality"] == "3d ultrasound" and E["metadata"]["specimen"] == "mus musculus"
 
@@ -266,4 +285,34 @@ RAW = raw_dir(E)
                     reason="mouse-embryo training archive not on disk")
 def test_real_member_review():
     ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
-    m.Source(ctx).review(SPLIT)                                            # raises unless one to one (ruling R4)
+    src = m.Source(ctx)
+    src.review(SPLIT)                                                      # raises unless one to one (ruling R4)
+    assert len(src.members) == 555 and all(n.endswith(".nii") and size is not None for n, size in src.members.values())
+    assert set(src.members) == set(SPLIT["train_volumes"]) | set(SPLIT["train_masks"])   # member review 2026-12-04
+
+
+CACHE = Path("/home/prachh/work/mmbu/compact") / E["id"]
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="mouse-embryo compact cache not built")
+def test_real_cache():
+    """The build of 2026-12-04: 179 volumes (3 test-overlap volumes, 3 same-name copies and 7 unmasked volumes left out),
+    the member review's numbers in the manifest, only official training slices, one acquisition date per group and no
+    date on both sides of the holdout."""
+    man = json.loads((CACHE / "manifest.json").read_text())
+    st = man["adapter_stats"]
+    assert st["volumes"] == 179 and st["volumes_with_ventricles"] == 172
+    assert st["drop:test_overlap"] == 3 and st["drop:same_name_copy"] == 3 and st["skip:no_mask"] == 7
+    assert st["image_dtype:uint8"] == 92 and st["image_dtype:float64"] == 87
+    assert st["bv_voxels"] == 4430215 and st["bv_voxels_outside_body"] == 7932
+    with open(CACHE / "records.jsonl") as f:
+        recs = [json.loads(x) for x in f]
+    a = E["adapter_args"]
+    assert len(recs) == man["records"] == sum(a["verified_counts"]["records"].values())
+    vols = {r["relpath"].split("#")[0] for r in recs}
+    assert len(vols) == 179 and not vols & (set(a["test_overlap_exclude"]) | set(a["same_name_copies"]))
+    assert all(r["official_split"] == "train" and r["group"] == Path(r["relpath"].split("#")[0]).name[:8] for r in recs)
+    sides = {}
+    for r in recs:
+        sides.setdefault(r["group"], set()).add(r["split"])
+    assert all(len(s) == 1 for s in sides.values())

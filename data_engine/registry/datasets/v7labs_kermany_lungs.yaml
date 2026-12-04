@@ -9,7 +9,10 @@
 # of annotations/all-images-coco.zip and all-images.zip (HTTP range requests; no member data), the Mendeley public API file
 # lists of Kermany versions 2 and 3 and the central directories of both archives (range requests; no member data). No
 # annotation, image or mask was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, written into the ledger in 25194a5; ruling R7
+# confirmed at its default by the user's 'defaults' answer of 2026-12-03 14:43); downloaded, member-reviewed, checked and
+# built 2026-12-03 / 2026-12-04 (worktree r5b-other3, resumed after a usage-limit stop): adapter_args.status,
+# verified_counts and cross_entry_check.
 id: v7labs_kermany_lungs
 name: "v7labs COVID-19 chest X-ray dataset - human-reviewed lung polygons on the Kermany 2018 pediatric training chest
   radiographs (masks only; images from kermany2018_cxr)"
@@ -66,12 +69,13 @@ license:
     Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning. Cell 172(5):1122-1131 (2018),
     doi:10.1016/j.cell.2018.02.010 (data: Mendeley Data rscbjbr9sj, doi:10.17632/rscbjbr9sj.2 and .3)"
   generator: null                    # polygons from V7's Auto-Annotate, adjusted and reviewed by people (README); no text generator
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 item 10): a person stamps the row with
-    tools/stamp_ledger_rows.py; until then nothing is downloaded, placed or extracted and build_shards refuses the entry. Stamp
-    line: v7labs_kermany_lungs, tier B (annotations CC BY 4.0 on research-only Kermany images), ruling R7 at its default
-    (yes: Kermany's official training images only, the test folder dropped by file name), pending the user's confirmation at
-    stamp time. (1) Ruling R7 (docs/manual_downloads_round5_2026-12-01.md section B2), applied at its default and pending
-    the user's confirmation at stamp time: the 624 version-2 test names (fetch_lists/kermany_v2_v3_names.json v2_test_names)
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03j.json, with
+    freiburg_specular_gradability and mouse_embryo_hfu_seg, written into the ledger by the user in 25194a5, after the
+    independent verification of the registration, 41fe2f1): tier B (annotations CC BY 4.0 on research-only Kermany images),
+    ruling R7 at its default (yes: Kermany's official training images only, the test folder dropped by file name).
+    Downloaded, member-reviewed and built 2026-12-03 / 2026-12-04 (adapter_args.status). (1) Ruling R7
+    (docs/manual_downloads_round5_2026-12-01.md section B2), confirmed at its default by the user's 'defaults' answer of
+    2026-12-03 14:43 (the stamp note): the 624 version-2 test names (fetch_lists/kermany_v2_v3_names.json v2_test_names)
     are dropped before their annotations are used, and every Cohen image is dropped (not a Kermany training name). (2) The
     annotations name the images by their Mendeley version-2 / Kaggle file names, while kermany2018_cxr reads version 3, which
     renamed every file. Both archives' central directories (2026-12-03, no member data) show the same files in the same
@@ -129,10 +133,40 @@ metadata:
     'chest' from Fig. 3d)"
 adapter: custom                      # data_engine/adapters/custom/v7labs_covid_cxr.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/v7labs_covid_cxr.py, tests/test_v7labs_covid_cxr_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. output.json's size and
-    CRC-32 from the central directory; its fields (images: id, file_name, width, height; annotations: image_id, category_id,
-    polygon segmentation; categories: id, name) are the COCO standard and are first read after the stamp"
+  status: "BUILT 2026-12-04 (worktree r5b-other3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03j.json).
+    Download 2026-12-03 22:16 (`data_engine.download`): all-images-coco.zip, 35,212,157 bytes, sha256
+    39b0eb406beaa33d2622fe5e6a4ad3c40164f5e06329655c2aafbbbaecfd66ef (download_log.jsonl), its one member output.json
+    extracted (254,357,983 bytes, CRC-32 9410cec4 as registered), archive deleted. Re-verified when the build resumed after
+    a usage-limit stop (2026-12-04): output.json has the registered size and CRC-32, and the group folder holds nothing else
+    but the log, the done marker and the adapter's 5,201 masks (_derived/masks/<v3 stem>.png), each named after a
+    version-2 training image (no test name, no later identical copy). Member review (output.json and the name map; no image
+    viewed): a COCO export ('Exported from Darwin', 2020-06-17) of 6,504 images and 12,945 annotations in the categories
+    'Lung' (12,794 polygons) and 'Ignore' (149 polygons and 2 run-length masks, never drawn); file_name is the bare
+    Mendeley version-2 base name. By name: 5,201 version-2 training images used, 26 later members of byte-identical groups
+    dropped, the 624 official test names dropped before their annotations are read and 653 other images (the Cohen images,
+    renamed files) skipped; 5 of the 5,232 version-2 training names are not in the export (person608_bacteria_2471 to 2473,
+    person609_bacteria_2474, person610_bacteria_2475). No lung polygon has a point more than 1 px outside its frame. Lung
+    pieces per used image: 2 on 5,198 images (side by side, areas within 2:1) and 3 on 3 images: twice a second outline of
+    one lung (overlapping 87 % and 92 % of the smaller piece: merged, merge_overlap) and once a 102-px speck (0.2 % of the
+    larger lung: erased, min_piece_frac). Images: kermany2018_cxr's compact cache (its raw released 2026-10-11), each an
+    official training record whose stored size is the compaction of the COCO frame (no image skipped for its size).
+    adapters.check (numbers only, tier B: no sheet viewed): 5,201 records (expected_records), train 4,759 / holdout 442
+    (patients 2,438 / 212), 10,402 lung boxes (two per image, side by side in every image, each inside its mask's extent),
+    mask coverage 13.9-70.8 % of the image (median 32.7 %). Identical files and near-duplicates inside the set (long hash in
+    the 8 rotation / flip variants, pHash and dHash; all 13.5 million pairs): no identical bytes or pixels; under the dedup
+    rule no pair of one patient and 3 pairs of different patients (long 0.26; pHash / dHash 2 / 1 and 2 / 3), none a copy
+    (different image sizes, Pearson r 0.875-0.928, mean absolute difference 19.5-23.9 grey levels: similar radiographs, the
+    same pairs as in kermany2018_cxr), so nothing is merged. compact and compact --verify: verified_counts"
+  verified_counts: {records: {train: 4759, holdout: 442}, groups: {train: 2438, holdout: 212}, Lung: {train: 4759, holdout: 442}, boxes: 10402, masks: 5201, skipped: {official_test_name: 624, not_kermany_train: 653, identical_copy: 26}, pieces: {merged_second_outline: 2, erased_speck: 1}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-03 / 2026-12-04 (scratch analysis, numbers only; /home/prachh/work/mmbu/scratch/agents/
+    r5b-other3/scripts/v7_cache_qa.py, v7_cache_qa.json; tests/test_v7labs_covid_cxr_adapter.py
+    test_real_cache_shares_kermany_holdout repeats it on the caches). The related entry is kermany2018_cxr, whose images
+    these are; the registry's other chest radiograph entries (nih_chestxray14, chestx_det, chexmask_chestxray8) hold NIH
+    ChestX-ray14 adult radiographs. Each of the 5,201 records is a kermany2018_cxr official training record with the same
+    relpath, patient group, side (train / holdout, hashed under holdout_namespace kermany2018), stored size and cached image
+    bytes (sha256); kermany2018_cxr's other 31 training records carry no mask here (5 absent from the export, 26 later
+    identical copies; 28 train, 3 holdout). So no image trains here while it is held out there, and kermany2018_cxr's
+    dedup against the reference sets and its source-risk tag carry over."
   annotation: output.json
   annotation_bytes: 254357983                       # central directory of all-images-coco.zip (2026-12-03)
   annotation_crc32: "9410cec4"
@@ -142,18 +176,15 @@ adapter_args:
   images_group: kermany2018                         # kermany2018_cxr's download_group (its raw folder; released 2026-10-11, so its compact cache is read)
   images_root: CellData/chest_xray/train
   box_min_area: 16
+  merge_overlap: 0.5                                # member review 2026-12-03: 2 images carry a second outline of one lung (overlap 87 % / 92 % of the smaller): merged
+  min_piece_frac: 0.02                              # 1 image carries a 102-px speck (0.2 % of its larger lung): erased; two-piece images differ at most 2:1 in area
   holdout_namespace: kermany2018                    # = kermany2018_cxr's holdout key (its download group); same holdout_frac
   holdout_frac: 0.08
-  expected_records: null                            # recorded at the member review (at most 5,182 + 24 = 5,206 distinct training radiographs)
+  expected_records: 5201                            # member review 2026-12-03: the 5,227 version-2 training names in the export (5 of 5,232 absent) minus 26 later identical copies
 size_gb: 0.035
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; ruling R7 at its default). After the stamp, in order: (1) `uv run
-  python -m data_engine.download v7labs_kermany_lungs` (pinned raw.githubusercontent.com ref; output.json is extracted into
-  <raw>/v7labs_covid_cxr/ and the zip's sha256 logged; the adapter checks output.json's size and CRC-32); (2) member review:
-  the COCO categories ('Lung', 'Ignore'), the file_name form of the Kermany images (expected: version-2 base names), and
-  the counts the adapter reports (skip:official_test_name, drop:identical_copy, skip:not_kermany_train, skip:image_size_mismatch,
-  lung_annotations:<n>); record expected_records; (3) `uv run python -m data_engine.adapters.check v7labs_kermany_lungs`
-  (tier B: numeric checks only, no sheet is viewed: mask coverage, two boxes per image, the left box left of the right
-  box); (4) `uv run python -m data_engine.compact v7labs_kermany_lungs` and `compact --verify`. The polygons are drawn in the
-  frame of kermany2018_cxr's cached images (longest side 1,280 px), scaled from the COCO width and height; an image whose
-  cached size is not the compaction of that frame is skipped. Lung masks include most of the heart and the posterior lung
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: downloaded, member-reviewed, checked for identical files and
+  near-duplicates inside the set and against kermany2018_cxr, compacted and verified (adapter_args.status, verified_counts
+  and cross_entry_check; the build steps that this note listed before the stamp were run in that order). The polygons are
+  drawn in the frame of kermany2018_cxr's cached images (longest side 1,280 px), scaled from the COCO width and height; an
+  image whose cached size is not the compaction of that frame would be skipped (none was). Lung masks include most of the heart and the posterior lung
   behind it (README notes). Hash-dedup against the reference sets as for kermany2018_cxr (docs/compliance.md section 4)."
