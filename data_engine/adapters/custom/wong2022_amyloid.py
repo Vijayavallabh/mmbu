@@ -15,9 +15,10 @@ adapter_args.threshold (0.99, the paper: 'the final binary label ... if the floa
 greater than 0.99'). One record per image with exactly one present class (labels [column name]); images with none or with
 two or more are counted and skipped (one label per ungrounded row, docs/compliance.md section 7). Group = WSI.
 
-Checks before any record: each fold CSV's git blob SHA-1 equals adapter_args.label_files; no image is in two folds; the
-training WSIs number adapter_args.expected_wsis and the images fall in adapter_args.expected_images; every named image is on
-disk and no other image is; each image's size equals adapter_args.expected_size.
+Checks before any record: each fold CSV's git blob SHA-1 equals adapter_args.label_files; no image is in two folds (a
+repeated identical row inside one fold counts once); the training WSIs number adapter_args.expected_wsis and the images
+fall in adapter_args.expected_images; every named image is on disk and no other image is; each image's size equals
+adapter_args.expected_size.
 """
 from __future__ import annotations
 
@@ -47,7 +48,7 @@ def fold_rows(ctx: Context) -> dict[str, dict]:
         raise AdapterError(f"wong2022: adapter_args.label_files must name the four training folds, not {sorted(files)}")
     col = str(a.get("name_column") or "imagename")
     classes = [str(c) for c in a.get("classes") or []]
-    out = {}
+    out, fold_of = {}, {}
     for name, sha in sorted(files.items()):
         if "test" in name.lower():
             raise AdapterError(f"wong2022: {name} is test material; it is never a label file")
@@ -61,8 +62,12 @@ def fold_rows(ctx: Context) -> dict[str, dict]:
             if img.count("/") != 1 or not img.endswith(".jpg"):
                 raise AdapterError(f"wong2022: {name} row {i + 2}: imagename {img!r} is not '<WSI>/<tile>.jpg'")
             if img in out:
-                raise AdapterError(f"wong2022: {img} occurs twice in the folds ({name} row {i + 2})")
-            out[img] = row
+                same = fold_of[img] == name and all(out[img].get(c) == row.get(c) for c in classes)
+                if not same:
+                    raise AdapterError(f"wong2022: {img} occurs twice in the folds ({name} row {i + 2})")
+                ctx.stats["dup_row_in_fold"] += 1        # a class-balancing copy of the same row: counted once
+                continue
+            out[img], fold_of[img] = row, name
     return out
 
 

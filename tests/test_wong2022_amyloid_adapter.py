@@ -110,6 +110,15 @@ def test_drift_raises(tmp_path, problem):
         run(raw, shas, **over)
 
 
+def test_identical_repeat_inside_a_fold_counts_once(tmp_path):
+    raw, shas = make_raw(tmp_path, folds={**FOLDS, 1: FOLDS[1] + FOLDS[1]})
+    recs, st = run(raw, shas)
+    assert len(recs) == 3 and st["dup_row_in_fold"] == 1
+    raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 1: FOLDS[1] + [(FOLDS[1][0][0], 1.0, 0.0, 0.0)]})
+    with pytest.raises(AdapterError):
+        run(raw, shas)                                       # same image, other labels
+
+
 def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
     raw, shas = make_raw(tmp_path)
     e = copy.deepcopy(E)

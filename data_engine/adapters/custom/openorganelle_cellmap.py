@@ -9,7 +9,8 @@ fetch_lists/openorganelle_cellmap_members.json are fetched, by range requests, a
   data_matched_res_no_pad/<ds>/<ds>.zarr/recon-1/labels/groundtruth/crop<n>/<class>/.zattrs
   data_matched_res_no_pad/<ds>/<ds>.zarr/recon-1/labels/groundtruth/crop<n>/<class>/<label_scale>/{.zarray,<z>/<y>/<x>}
 Arrays are zarr v2, uint8, C order, zstd-compressed chunks ('compressor': {'id': 'zstd'}), '/' separated chunk keys; a
-missing chunk is the fill value. Label encoding (each class .zattrs 'cellmap.annotation'): 0 absent, 255 unknown (not
+missing label chunk is the fill value (0, absent), while a missing EM chunk inside a slice raises (the release lacks the EM
+chunks of crop 14's last plane, z-chunk 35 of jrc_hela-2, which the S3 array holds; the registered slices never reach it). Label encoding (each class .zattrs 'cellmap.annotation'): 0 absent, 255 unknown (not
 annotated), 1-254 the class (instance ids). All crops of the release are official CellMap TRAINING crops (the challenge's
 test crops are not in it); only the crops of adapter_args.crops are fetched.
 
@@ -68,8 +69,9 @@ def decode(data: bytes, nbytes: int) -> bytes:
     return pa.Codec("zstd").decompress(data, decompressed_size=nbytes, asbytes=True)
 
 
-def plane(arr: Path, meta: dict, z: int, y0: int, x0: int, h: int, w: int) -> np.ndarray:
-    """The uint8 plane z, rows y0:y0+h, columns x0:x0+w of a zarr v2 array (missing chunks = fill value)."""
+def plane(arr: Path, meta: dict, z: int, y0: int, x0: int, h: int, w: int, require: bool = False) -> np.ndarray:
+    """The uint8 plane z, rows y0:y0+h, columns x0:x0+w of a zarr v2 array (missing chunks = fill value; with require, a
+    missing chunk raises: the EM is never blank inside a crop, so an absent chunk means an incomplete fetch)."""
     cz, cy, cx = meta["chunks"]
     out = np.full((h, w), meta.get("fill_value") or 0, np.uint8)
     n = cz * cy * cx
@@ -77,6 +79,8 @@ def plane(arr: Path, meta: dict, z: int, y0: int, x0: int, h: int, w: int) -> np
         for bx in range(x0 // cx, (x0 + w - 1) // cx + 1):
             f = arr / str(z // cz) / str(by) / str(bx)
             if not f.is_file():
+                if require:
+                    raise AdapterError(f"cellmap: EM chunk {f} is missing (not in the release or not fetched)")
                 continue
             chunk = np.frombuffer(decode(f.read_bytes(), n), np.uint8).reshape(cz, cy, cx)[z % cz]
             ys, xs = max(y0, by * cy), max(x0, bx * cx)
@@ -141,7 +145,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         depth, h, w = c["shape"]
         z0, y0, x0 = c["raw_start"]
         for z in sorted({min(depth - 1, int(f * depth)) for f in fracs}):
-            img = plane(em, em_meta, z0 + z, y0, x0, h, w)
+            img = plane(em, em_meta, z0 + z, y0, x0, h, w, require=True)
             ipath = out / f"crop{crop}" / f"z{z:04d}.png"
             save_once(img, ipath)
             for cls in c["classes"]:

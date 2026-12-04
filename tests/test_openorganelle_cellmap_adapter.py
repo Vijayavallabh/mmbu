@@ -102,7 +102,7 @@ def test_records_masks_and_em_plane(tmp_path):
 
 
 @pytest.mark.parametrize("problem", ["class_missing", "class_extra", "shape", "offset", "voxel", "compressor", "bounds",
-                                     "natives", "no_crop"])
+                                     "natives", "no_crop", "em_chunk_missing"])
 def test_drift_raises(tmp_path, problem):
     raw, _ = make_raw(tmp_path)
     lab = raw / m.PREFIX / DS / f"{DS}.zarr" / "recon-1" / "labels" / "groundtruth" / "crop7"
@@ -128,6 +128,8 @@ def test_drift_raises(tmp_path, problem):
             p.write_text(p.read_text().replace("42.0", "106.0"))     # keep the translation consistent with the new start
     elif problem == "natives":
         e["labels"] = e["labels"][:1]
+    elif problem == "em_chunk_missing":
+        (raw / m.PREFIX / DS / f"{DS}.zarr" / "recon-1" / "em" / "fibsem-uint8" / "s0" / "1" / "1" / "0").unlink()
     else:
         import shutil
         shutil.rmtree(lab)
