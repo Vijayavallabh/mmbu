@@ -1,0 +1,13 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-03",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "freiburg_specular_gradability",
+   "mouse_embryo_hfu_seg",
+   "v7labs_kermany_lungs"
+  ],
+  "note": "Round 5 (2026-12-03): Freiburg specular corpus (GitHub daboe01/SREP-18-33533B at 1f04db3, research grant without a licence file, tier B under ruling R2, the Messidor-2 reading); mouse-embryo HFU volumes (BioImage Archive S-BIAD686, tier A, official training volumes only, R4 one copy; three training volumes that may be test embryos never train); v7labs lung annotations (CC BY 4.0) on kermany2018_cxr training images only (tier B, R7); rulings confirmed by the user's 'defaults' answer of 2026-12-03 14:43; independently verified (41fe2f1)"
+ }
+}

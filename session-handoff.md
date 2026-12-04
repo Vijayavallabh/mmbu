@@ -7,7 +7,27 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-03 05:45 (read this first; older sections below)
+## State on 2026-12-04 04:00 (read this first; older sections below)
+
+- Strategy proposal awaiting the user: `docs/strategy_update_2026-12-04.md` (decisions D1-D8; report
+  `docs/research/moonshot_strategy_2026-12-04.md`, notes `docs/research/moonshot_2026-12-04_notes/`). Core finding: only
+  22-25% of dev items behave like trained sources; levers since v7 sat below a 1.5-base-point noise floor; next moves aim
+  at unseen sources (unseen-source proxy MSV-OOD v2, forgetting-resistant fine-tuning, overlay-robust grounded training,
+  2B re-test) plus same-weights gains (soup, resolution, vocabulary). Do not start the "needs approval" lines (A1-A6)
+  or new datasets before the user approves.
+- v9.1 chain DONE (02:23). Dev: sft_t3_08b_v91 0.2990, kd_t3_08b_v91 0.2992, sft_t2_9b_v91 0.3468; rule T3-data dev bars
+  missed inside noise -> user decision D1 (recommend accept, with the MSV half once msvfix merges).
+- Running (GPUs 0, 1, 2, 7): sft_t3_08b_v91_s2/_s3 (SEED only = GPU-nondeterminism replicates, GPUs 1, 2) and
+  _d2/_d3 (DATA_SEED = true data-order replicates, GPUs 0, 7); each exports and dev-scores itself; log
+  logs/seeds_v91.log. ms-swift orders batches by --data_seed only; train/sft.sh now takes DATA_SEED (8c50142).
+- Workflows: OCTA-500 + msvfix fix 3 verifiers resumed (w7xtpehte; work tips octa-build 2eabfad, msvfix 808b943) ->
+  merge on pass, then MSV for v9.1. Round-5 builds (wf_1864dde8-286) were cut off by the usage limit; the script now
+  carries a RESUMED note; relaunch with resumeFromRunId in the next window.
+- User actions: decisions D1-D8; send docs/organizer_email_2026-12-04.md (and the still-open Dec 3 questions inside it);
+  verify the source of MMBU_PLAN.md section 2's hidden-set counts (equal to a quarantined umap number); HF repo
+  jvv7/mmbu-user still public; Step-1 form Dec 10.
+
+## State on 2026-12-03 05:45
 
 - registry-v1 at 8df0fa3 (pushed). Training data v9.1 merged (8ee7eba; init 3,790 passed): V9_READY = V9_TRAIN_GO =
   836,312 rows from 406 datasets (v9 extension 3). The gate below is resolved: the user's split rulings are applied

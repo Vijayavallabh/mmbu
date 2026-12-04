@@ -1,0 +1,156 @@
+# Caco-2 VirtualStaining ('Brightfield vs Fluorescent Staining Dataset'; Trizna, Sinitca, Lyanova, Baidamshina, Zelenikhin,
+# Kaplun, Kayumov, Bogachev; Sci Data 10, 160 (2023), doi:10.1038/s41597-023-02065-7 = PMC10033900): 252 fields of view of
+# human Caco-2 cells, each as a phase-contrast image and two fluorescence channels of a two-colour viability stain (red:
+# propidium iodide, dead cells; green: acridine orange, all cells, or DiOC6, viable cells), in eight series: camptothecin-
+# treated or untreated wells x two staining schemes x two experiments. Label space: the treatment (camptothecin vs
+# control). The staining scheme of the same fields is caco2_vs_staining (download_group caco2_vs, size counted once).
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 5; worktree r5-micro3) from
+# primary sources only: the figshare record (article API, OAI-PMH record) and the DataCite record of
+# doi:10.6084/m9.figshare.21971558.v1, the descriptor (PMC10033900 through PubMed) and the central directory of the
+# record's zip (HTTP range requests, 2026-12-03, 79,257 bytes fetched; no image was read).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: caco2_vs_treatment
+name: "Caco-2 VirtualStaining (Brightfield vs Fluorescent Staining Dataset) - camptothecin-treated or untreated human Caco-2 cultures in two-colour viability fluorescence microscopy (red: propidium iodide; green: acridine orange or DiOC6)"
+version: "figshare article 21971558, version 1 (doi:10.6084/m9.figshare.21971558.v1, published 2023-01-28, the only version):
+  one file '2022-09-06 Dataset Update.zip' (figshare file 38982755), 505,793,307 bytes, md5 4231cc57b26b8bf8c4e6114fc28584ed
+  (supplied and computed md5 agree; record API, 2026-12-03)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.21971558
+  paper: https://doi.org/10.1038/s41597-023-02065-7
+  download_group: caco2_vs
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/38982755
+      filename: "2022-09-06 Dataset Update.zip"
+      bytes: 505793307
+      md5: 4231cc57b26b8bf8c4e6114fc28584ed
+      size_gb: 0.506
+      note: "The record's only file (figshare file 38982755; size and md5 from the record API, read 2026-12-03 = the round-5
+        sweep's read of 2026-12-01). Open download, no login: the download URL answers with a redirect to figshare's own
+        storage, which serves byte ranges. Central directory (read 2026-12-03 by range requests, 79,257 bytes fetched, no
+        member data): 764 entries, 8 folder entries and 756 JPEGs (505,631,927 bytes, all stored uncompressed), one series
+        folder per row of the descriptor's Table 2, <k>.0.jpg / <k>.1.jpg / <k>.2.jpg per field of view (optical, red and
+        green channels): Set_1_Cam_AO_PI_19_02_16 34 fields, Set_1_Ctrl_AO_PI_19_02_16 27, Set_2_Cam_Dio_PI_19_02_16 41,
+        Set_2_Ctrl_Dio_PI_19_02_16 39, Set_3_Cam_AO_PI_19_11_15 31, Set_3_Ctrl_AO_PI_19_11_15 20, Set_4_Cam_DIO_PI_19_11_15
+        30, Set_4_Ctrl_DIO_PI_19_11_15 30 = 252 (Table 1), every field with all three channels; no split, test or
+        validation folder, no other file and no two members with equal size and CRC-32 (fetch_config caco2_vs)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare record and of its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/oai?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:figshare.com:article/21971558
+    (figshare OAI-PMH, read 2026-12-03) - dc:rights 'CC BY 4.0'; dc:description 'The enclosed set contains human colon
+    adenocarcinoma Caco-2 cells microscopic images obtained under various imaging conditions with different viable vs
+    non-viable cells fractions. Each field of view is provided in a three-fold representation, including phase-contrast
+    microscopy and two differential fluorescent microscopy images with specific markup of viable and non-viable cells,
+    respectively, produced using two different staining schemes'. DataCite doi:10.6084/m9.figshare.21971558.v1 (read
+    2026-12-03) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier cc-by-4.0). The record API
+    https://api.figshare.com/v2/articles/21971558 gave license {'value': 1, 'name': 'CC BY 4.0'} on 2026-12-01 (round-5
+    sweep); on 2026-12-03 it returned null licence and category fields for this record and for Chákṣu (20123135, whose
+    licence it gave on 2026-12-02), an API-side change, so OAI-PMH and DataCite are the reads of 2026-12-03. Descriptor
+    PMC10033900 (doi:10.1038/s41597-023-02065-7): Data Records - 'The data record has been deposited at figshare'; Methods -
+    Caco-2 (ATCC HTB 37; ECACC 86010202) 'obtained from Russian cell culture collection'. A cell line: no human subjects, no
+    consent or ethics condition; nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Trizna EY, Sinitca AM, Lyanova AI, Baidamshina DR, Zelenikhin PV, Kaplun DI, Kayumov AR, Bogachev MI.
+    Brightfield vs Fluorescent Staining Dataset - A Test Bed Image Set for Machine Learning based Virtual Staining. Sci Data
+    10, 160 (2023), doi:10.1038/s41597-023-02065-7; data: Trizna E, Sinitca A, Zelenikhin P, Lyanova A, Baidamshina D,
+    Kaplun D, Kayumov A, Bogachev MI. VirtualStaining Dataset. figshare (2023), doi:10.6084/m9.figshare.21971558.v1 (CC BY
+    4.0)"
+  generator: null                    # labels = the experimental condition of each series (descriptor Table 1); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 5): a person stamps the row with
+    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry; after
+    the stamp an agent fetches the zip from figshare (no manual step; R1 does not apply). (1) Licence: CC BY 4.0, tier A
+    (OAI-PMH and DataCite, 2026-12-03). (2) Labels are the series' experimental condition, not an annotation: camptothecin
+    6 uM for 24 h (dead-cell fraction 8.0-10.1 % by flow cytometry) or untreated (1.8-2.4 %), descriptor Table 1. (3) The
+    image is the authors' own two-colour merge of the red and green channels (adapter); the phase-contrast channel is
+    extracted but not used by this entry. (4) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361,
+    read 2026-12-03, lists no Caco-2 or virtual-staining set), not in the GMAI-VL-5.5M audit and not named in the MMBU
+    paper; possible_source by the usual rule. The record itself uses 'differential fluorescent microscopy', MMBU's
+    submodality name (docs/mmbu_source_coverage.csv: the 'Differential Fluorescent Microscopy' gap, about 120 images)."
+  permission: null
+split:
+  official:
+    train: "none: the release has no split; the descriptor's baseline divided the image set 'into the training set and the
+      validation set at 8:2 ratio' without publishing which field went where"
+  use: [train]
+  group_key: field of view
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: unpublished
+    since: "2026-12-03"
+    ruling: "User ruling of 2026-12-01 on the official-split audit: a split that a paper used but never published is
+      disclosed as such ('no official split; the paper's split is unpublished')."
+  notes: "Every field of view is one record and one holdout group (series folder + field number), the same groups as in
+    caco2_vs_staining (shared download group), so a field is held out of both entries or of neither (round-5 doc: 'Held out
+    by field of view'). Fields come from 3 wells per series (descriptor Methods), and the release does not say which well a
+    field is from; the build's near-duplicate check (numbers only) looks for overlapping fields, and if it finds any the
+    entry takes holdout_frac 0 (holdout policy of 2026-11-29) rather than a regrouping round."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the treatment token of the series folder (Set_<n>_<Cam|Ctrl>_...): Cam = camptothecin 6 uM for 24 h, Ctrl =
+      no treatment (descriptor Table 1 and Table 2); one label per field of view"
+labels:
+  - native: "Cam"
+    target: camptothecin-treated
+    renderings: [camptothecin-treated, treated with camptothecin, camptothecin]
+    synonyms: [camptothecin treatment, topoisomerase inhibitor-treated]
+    field: "folder token 'Cam' (Set_1_Cam_AO_PI_19_02_16, Set_2_Cam_Dio_PI_19_02_16, Set_3_Cam_AO_PI_19_11_15,
+      Set_4_Cam_DIO_PI_19_11_15)"
+    provenance: "PMC10033900 (doi:10.1038/s41597-023-02065-7) Table 1 ('Set 1 Cam', Treatment 'Camptothecin (6 µM)'), Table 2
+      (series name -> folder), Methods ('in half of wells the camptothecin (Sigma-Aldrich) was added in final concentration of
+      6 µM and cultivation was followed for 24 h')"
+  - native: "Ctrl"
+    target: untreated control
+    renderings: [untreated control, untreated, control]
+    synonyms: [no treatment, untreated culture]
+    field: "folder token 'Ctrl' (Set_1_Ctrl_AO_PI_19_02_16, Set_2_Ctrl_Dio_PI_19_02_16, Set_3_Ctrl_AO_PI_19_11_15,
+      Set_4_Ctrl_DIO_PI_19_11_15)"
+    provenance: "PMC10033900 (doi:10.1038/s41597-023-02065-7) Table 1 ('Set 1 Ctrl', Treatment 'No'), Table 2; Technical
+      Validation ('the relative increase in the dead cells fraction in samples treated with Cam compared to untreated
+      control')"
+question:
+  options_name: "treatment"
+  context: "A two-channel fluorescence microscopy image of a cultured human colorectal epithelial cell line after two-colour
+    viability staining, imaged at 40x: the red channel shows propidium iodide in dead cells and the green channel acridine
+    orange in all cells or DiOC6 in viable cells"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: differential fluorescent
+  specimen: homo sapiens
+  body_part: cells
+  stain: null                        # two schemes (acridine orange + propidium iodide, DiOC6 + propidium iodide) occur in both classes; caco2_vs_staining carries the stain per class
+  per_class_overrides: {}
+  provenance: "PMC10033900 (doi:10.1038/s41597-023-02065-7) Methods ('The human colon adenocarcinoma Caco-2 (ATCC HTB 37;
+    ECACC 86010202)'; 'cells were stained with either Acridine Orange (3 μg/ml) or DioC6 (0.02 μg/ml) and propidium iodide
+    (3 μg/ml)'; 'Carl Zeiss Observer 1.0 microscope with 40× magnification'); Data Records ('The red channel indicates dead
+    cells in all provided types of staining. The green channel indicates either all cells or viable cells only with AO/PI
+    and Dio staining'); figshare record ('two differential fluorescent microscopy images'). Submodality 'differential
+    fluorescent' (fluorescence microscopy), specimen 'homo sapiens', body part 'cells' and domain 'biology' from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696; Fig. 9 files differential fluorescent microscopy under Biology)"
+adapter: custom                      # data_engine/adapters/custom/caco2_vs.py (module name = download_group), shared with caco2_vs_staining
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/caco2_vs.py, tests/test_caco2_vs_adapter.py on a synthetic
+    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
+    of the zip"
+  mode: treatment
+  folders: {"Set_1_Cam_AO_PI_19_02_16": 34, "Set_1_Ctrl_AO_PI_19_02_16": 27, "Set_2_Cam_Dio_PI_19_02_16": 41, "Set_2_Ctrl_Dio_PI_19_02_16": 39, "Set_3_Cam_AO_PI_19_11_15": 31, "Set_3_Ctrl_AO_PI_19_11_15": 20, "Set_4_Cam_DIO_PI_19_11_15": 30, "Set_4_Ctrl_DIO_PI_19_11_15": 30}   # fields per series folder (central directory 2026-12-03 = descriptor Table 1); any other folder or count raises
+  expected_size: [1388, 1040]        # descriptor, Usage Notes ('microscopic images 1388×1040 pixels'); a channel of another size raises
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by field of view, shared with caco2_vs_staining
+size_gb: 0.506
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download caco2_vs_treatment` (http ref; md5 checked; the zip extracted with fetch_config caco2_vs.extract,
+  then deleted); (2) member review against the central directory recorded in source.download.note (756 JPEGs in the eight
+  series folders); check that the red (.1) and green (.2) JPEGs are single-colour or grey channel images (numbers: per-band
+  means), as the adapter's per-pixel band maximum assumes; (3) a near-duplicate check inside the release (long hash, 8
+  rotation / flip variants; numbers only; overlapping fields of one well would be candidates, see split.notes); (4) `uv
+  run python -m data_engine.adapters.check caco2_vs_treatment --sheet` and a look at the sheet (tier A, rendered into
+  scratch/qa_tier_a/caco2_vs_treatment/); (5) `uv run python -m data_engine.compact caco2_vs_treatment` and `compact
+  --verify caco2_vs_treatment`. Counts (Table 1): Cam 136 fields (34 + 41 + 31 + 30), Ctrl 116 (27 + 39 + 20 + 30).
+  MMBU-source evidence: public since 2023-01-28 (before the MMBU cutoff, 2026-06-04); the record's own description says
+  'differential fluorescent microscopy', the name of an MMBU submodality with no trained entry yet; not named in the MMBU
+  paper; hence possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

@@ -2,12 +2,13 @@
 files must be exactly the allow-list's and of training ids; checksums; the identical-file rule for one scan under two ids;
 the workbook rules; one record per class with the FAZ box; grey-level, size and registration checks), the allow-list and
 placement module (selection rules, the committed list, placement refused without an approved ledger row and verified file
-by file), the registry entries and the fetch_config globs."""
+by file), the registry entries and the fetch_config globs; on the build host, the placed files and the two compact caches
+against the allow-list and adapter_args.verified_counts."""
 import copy
 import hashlib
 import json
 import zipfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -15,8 +16,9 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset
 from data_engine.adapters.custom import octa500 as m
+from data_engine.adapters.custom.ram_common import largest_component_box
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.fetch_lists import octa500_files as F
 from data_engine.guard import ComplianceError
@@ -114,6 +116,8 @@ def entry(eid: str, allow: Path, **over) -> dict:
                               "image_size": {s: [n, n] for s, n in SIDE.items()}, "identical_groups": [PAIR]})
     if eid == S:
         e["adapter_args"]["expected_kept_subjects"] = 4
+    else:
+        e["adapter_args"]["expected_kept_counts"] = None       # the real release's counts (registry), not this one's
     e["adapter_args"].update(over)
     return e
 
@@ -143,6 +147,16 @@ def test_disease_records(tmp_path, numeric_ids):
     assert {r["subject"]: r["fov"] for r in recs}["10001"] == "OCTA_6mm"
     assert {r["subject"]: r["group"] for r in recs} == {"10001": "10001", "10002": "10002", "10301": "10301",
                                                          "10302": "10302"}
+
+
+def test_disease_expected_kept_counts_is_enforced(tmp_path):
+    """Counts of the workbook values after the identical-file rule (10303, the copy of 10302, dropped; OTHERS still
+    counted: it is dropped later, as a null native)."""
+    raw, allow = make_raw(tmp_path)
+    recs, _ = run(raw, allow, D, expected_kept_counts={"NORMAL": 2, "AMD": 1, "OTHERS": 1, "DR": 1})
+    assert len(recs) == 4
+    with pytest.raises(AdapterError):
+        run(raw, allow, D, expected_kept_counts={"NORMAL": 3, "AMD": 1, "OTHERS": 1, "DR": 1})
 
 
 def test_disease_conflict_drops_both_ids_of_the_scan(tmp_path):
@@ -332,8 +346,9 @@ def test_registry_entries():
         a = e["adapter_args"]
         assert e["adapter"] == "custom" and e["source"]["download_group"] == "octa500" and e["split"]["use"] == ["train"]
         assert e["license"]["tier"] == "A" and e["license"]["url"] == "https://creativecommons.org/licenses/by/4.0/"
-        assert e["license"]["needs_human"].startswith("(0) LEDGER STAMP PENDING")
-        assert "--ids octa500_disease,octa500_artery_vein_faz --by Vijayavallabh" in " ".join(e["license"]["needs_human"].split())
+        assert e["license"]["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03")
+        assert "docs/ledger_decisions/2026-12-03h.json" in " ".join(e["license"]["needs_human"].split())
+        assert a["status"].startswith("BUILT 2026-12-03") and a["cross_entry_check"].startswith("done 2026-12-03")
         assert e["split"]["group_key"] == "subject_id" and a["holdout_frac"] == 0.08
         assert a["train_ids"] == {"OCTA_6mm": [10001, 10180], "OCTA_3mm": [10301, 10440]}
         assert a["expected_subjects"] == {"OCTA_6mm": 180, "OCTA_3mm": 140}
@@ -350,6 +365,9 @@ def test_registry_entries():
     assert d["adapter_args"]["mode"] == "disease" and s["adapter_args"]["mode"] == "structures"
     assert {lab["native"] for lab in d["labels"]} == {v for v in d["adapter_args"]["label_values"].values() if v}
     assert d["adapter_args"]["label_values"]["OTHERS"] is None
+    # the workbooks' disease values of the 320 training subjects (member review 2026-12-03), 10388 dropped as the copy
+    assert d["adapter_args"]["expected_kept_counts"] == {"NORMAL": 166, "OTHERS": 55, "AMD": 34, "DR": 41, "CNV": 10,
+                                                          "CSC": 7, "RVO": 6}
     assert [t["type"] for t in d["tasks"]] == ["ungrounded_classification"]
     assert [t["type"] for t in s["tasks"]] == ["grounded_mask", "detection"]
     assert {lab["native"] for lab in s["labels"]} == set(s["adapter_args"]["label_dirs"]) == {"Artery", "Vein", "FAZ"}
@@ -531,3 +549,79 @@ def test_place_puts_only_verified_files_of_approved_entries(tmp_path):
     again = F.place(raw_root=tmp_path, allow=allow, ledger=ledger, entries=entries,
                     fetch=lambda p, s: fetch(p, s), visibility=lambda: "public")
     assert asked == ["OCTA_6mm/Projection Maps/OCTA(ILM_OPL)/10001.bmp"] and again["to_fetch"] == 1   # placed file kept
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+CACHES = {k: compact_root() / k for k in (D, S)}
+
+
+def cached(eid: str) -> list[dict]:
+    return [json.loads(x) for x in (CACHES[eid] / "records.jsonl").read_text().splitlines()]
+
+
+def per_split(recs, keep=lambda r: True) -> dict:
+    return dict(Counter(r["split"] for r in recs if keep(r)))
+
+
+def check_verified_counts(eid: str, recs: list[dict]) -> dict:
+    """The cache against adapter_args.verified_counts: records, groups, classes and subsets per split; returns the
+    manifest."""
+    vc = E[eid]["adapter_args"]["verified_counts"]
+    assert per_split(recs) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    assert not groups["train"] & groups["holdout"]                    # a subject sits on one side only
+    for lab in E[eid]["labels"]:
+        assert per_split(recs, lambda r: r["labels"] == [lab["native"]]) == vc[lab["native"]]
+    assert dict(Counter(r["fov"] for r in recs)) == vc["subsets"]
+    assert {r["official_split"] for r in recs} == {"train"} and all(len(r["labels"]) == 1 for r in recs)
+    subjects = {int(r["subject"]) for r in recs}
+    assert all(F.training_id(s) for s in subjects) and 10388 not in subjects
+    assert all(r["group"] == r["subject"] for r in recs)                # 10388 never yields, so no merged group shows
+    manifest = json.loads((CACHES[eid] / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    return manifest
+
+
+@pytest.mark.skipif(not (CACHES[D] / "records.jsonl").is_file(), reason="octa500_disease cache not built")
+def test_real_disease_cache():
+    recs = cached(D)
+    stats = check_verified_counts(D, recs)["adapter_stats"]
+    assert len({r["subject"] for r in recs}) == len(recs) == 264 and "10333" in {r["subject"] for r in recs}
+    assert all(r["size"] == ([400, 400] if r["fov"] == "OCTA_6mm" else [304, 304]) for r in recs)
+    assert stats["identical_groups"] == 1 and stats["drop:identical_copy"] == 1
+    assert stats["drop:label_null:OTHERS"] == 55 and stats["table_rows_not_training"] == 180
+    assert stats["files_verified"] == 322
+
+
+@pytest.mark.skipif(not (CACHES[S] / "records.jsonl").is_file(), reason="octa500_artery_vein_faz cache not built")
+def test_real_structures_cache():
+    recs = cached(S)
+    stats = check_verified_counts(S, recs)["adapter_stats"]
+    by_subject = defaultdict(list)
+    for r in recs:
+        by_subject[r["subject"]].append(r)
+    assert len(by_subject) == 318 and {"10333", "10388"}.isdisjoint(by_subject)
+    for rs in by_subject.values():
+        assert sorted(r["labels"][0] for r in rs) == ["Artery", "FAZ", "Vein"] and len({r["split"] for r in rs}) == 1
+    for r in recs:
+        lm = np.asarray(Image.open(CACHES[S] / r["mask"]))
+        assert lm.shape[::-1] == tuple(r["size"]) and set(np.unique(lm)) == {0, 1}
+        assert r["mask_values"] == {"1": r["labels"][0]} and r["mask_labels"] == r["labels"]
+        if r["labels"] == ["FAZ"]:                                      # one box: the mask's largest component
+            assert r["box_labels"] == ["FAZ"] and r["boxes"] == [largest_component_box(lm.astype(bool))[0]]
+        else:
+            assert r["boxes"] == [] and r["box_labels"] == []
+    assert sum(1 for r in recs if r["boxes"]) == 318
+    assert stats["drop:identical_label_conflict"] == 2 and stats["vessel_contrast_checked"] == 318
+    assert stats["FAZ_masks_with_several_components"] == 2 and stats["files_verified"] == 1280
+
+
+@pytest.mark.skipif(not all((CACHES[k] / "records.jsonl").is_file() for k in (D, S)), reason="caches not built")
+def test_real_caches_hold_out_the_same_subjects():
+    split_d = {r["subject"]: r["split"] for r in cached(D)}
+    split_s = {r["subject"]: r["split"] for r in cached(S)}
+    common = set(split_d) & set(split_s)
+    assert len(common) == 263 and {k: split_d[k] for k in common} == {k: split_s[k] for k in common}

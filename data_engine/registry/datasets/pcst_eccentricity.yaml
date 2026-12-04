@@ -1,0 +1,244 @@
+# PCST, the Profiling Cell Shape and Texture benchmark (Burgess, Nirschl, Zanellati, Lozano, Cohen, Yeung-Levy, 'Orientation-
+# invariant autoencoders learn robust representations for shape profiling of cells and organelles', Nature Communications
+# 15:1022, 2024, doi:10.1038/s41467-024-45362-4; data on Zenodo, record 7388245): synthetic fluorescence images of single cells
+# generated with SimuCell under 27 conditions, cell eccentricity (0.05, 0.6, 0.8) x cell randomness (0.1, 0.2, 0.4) x Perlin
+# texture length scale (2, 4, 6), 15,000 cells per condition, with cell and nucleus masks. Four label spaces share download_group
+# pcst and the same selected cells: the eccentricity of the condition (this entry), its cell randomness
+# (pcst_contour_randomness), its Perlin texture length scale (pcst_texture_scale) and the cytoplasm and nucleus masks
+# (pcst_cell_nucleus).
+# Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 1 and ruling R5, applied at its
+# default; worktree r5-mirror3) from primary sources only: the Zenodo record API of 7388245 and its versions list (read
+# 2026-12-03 from this server, which zenodo.org answers again; equal to the round-5 doc's values of 2026-12-01), the DataCite
+# record of doi:10.5281/zenodo.7388245 (read 2026-12-03), README_PCST.md (5,463 bytes, md5 equal to the record's), the paper
+# (PMC10838319 through PubMed) and the authors' code repository github.com/jmhb0/o2vae at 4c70d58 (data README and loader). Before
+# the stamp the user's upload PCST_subsets_processed.tar.gz (jvv7/mmbu-user @ 53ae8fa5, at the repo root) was read only by HTTP
+# range requests: its first 4 KiB (the gzip header and the first two tar headers; identical to Zenodo's first 4 KiB), its
+# first 64 and 128 KiB, inflated to walk the pickle index of the first condition file without unpickling it and once more to
+# check the adapter's restricted index reader on that index (the index ends 2,221,663 bytes into the inflated stream; at most
+# 6,561 bytes of the next zip entry were inflated past it per pass and discarded unread), and its last 8 bytes (the gzip
+# trailer; identical to Zenodo's). The first 16 KiB of the full PCST.tar.gz on zenodo.org were also read
+# once, looking for DATA_LICENSE (not there: notes). Inflated member data was held in memory only; nothing was written and no
+# image was decoded or viewed.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed, extracted or read beyond
+# the range reads above.
+id: pcst_eccentricity
+name: "PCST (Profiling Cell Shape and Texture) synthetic fluorescence cells, processed subset - cell eccentricity of the generator condition"
+version: "Zenodo record 7388245 (doi:10.5281/zenodo.7388245; concept doi:10.5281/zenodo.7387968, whose latest of 2 versions
+  it is, is_last true; published 2023-01-09, created 2022-12-01, revision 2): PCST_subsets_processed.tar.gz 2,469,499,015 bytes
+  md5 15ad15bb49c81dcfd25392bcd35376d8 (the only data file used) and README_PCST.md 5,463 bytes md5
+  8d7dd9fc71c55023bbd325be88cac179 (documentation); not used: PCST.tar.gz 21,830,490,054 bytes md5
+  25a327c92c25b11a2a80cd26a0307f0c (the full set: one PNG per image; the subset already holds per-condition labels), and
+  mefs.tar.gz / README_mefs.md (another dataset, the MEF micropattern segmentations)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7388245
+  paper: https://doi.org/10.1038/s41467-024-45362-4
+  download_group: pcst
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/7388245/files/PCST_subsets_processed.tar.gz?download=1"
+      filename: PCST_subsets_processed.tar.gz
+      bytes: 2469499015
+      md5: 15ad15bb49c81dcfd25392bcd35376d8
+      sha256: c93bb4982aaaabc645e58ec5e71b6a079236d469789db2201ae74b2376c329b4
+      size_gb: 2.469
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it). Route 1, the user's upload: the Hugging Face
+        dataset repo jvv7/mmbu-user at revision 53ae8fa5ab7bdcb9467cb0a7a7762f501b768953 (commit of 2026-12-03 07:11 UTC; the
+        repo was public then and still at 2026-12-03 19:11 UTC, so the server's read token may be needed once it is private)
+        holds PCST_subsets_processed.tar.gz at the repo root (2,469,499,015 bytes, LFS sha256 c93bb498...). The placement
+        script /home/prachh/work/mmbu/scratch/agents/r5-mirror3/hf_place_r5_mirror3.py --group pcst (guards: repo not
+        denylisted, entry not excluded, every pcst_* ledger row approved, drop folder not quarantined) copies it and
+        README_PCST.md from that revision into raw/pcst/_downloads/, hashing on the way, keeps each only when its size, md5
+        (the Zenodo record's) and sha256 (the LFS pointer's) all match (else it is left unplaced and the upload is not used),
+        and logs the placement (download_log 'hf_mirror_placement', with revision and repo visibility). Route 2: zenodo.org
+        answers this server again (record API and byte ranges, 2026-12-03), so the two files may instead be downloaded from
+        the record into raw/pcst/_downloads/. Either way `uv run python -m data_engine.download --local pcst_eccentricity`
+        then checks bytes, md5 and sha256 again and lists the archive into PCST_subsets_processed.tar.gz.members.txt;
+        nothing is extracted until that list is compared with the registration's rules (fetch_config pcst). PCST.tar.gz is
+        never fetched by either route."
+      note: "Size and md5 from the Zenodo record API (read 2026-12-03 from this server; equal to the round-5 doc's values of
+        2026-12-01); sha256 = the LFS pointer of the user's copy at 53ae8fa5 (equal size; its first 4 KiB and its last 8 bytes
+        equal Zenodo's). Archive (a gzip stream, so no central directory: only its first headers could be read): top folder
+        pcst_subsets_processed/ (mtime 2022-12-01), first member pcst_subsets_processed/001_ecc-0-05_rand-0-10_perlin-2.sav
+        of 1,231,021,659 bytes. The gzip trailer's uncompressed size modulo 2^32 (3,172,845,568) equals that of one folder
+        plus 27 members of 1,231,021,659 bytes in tar's 10,240-byte records; the last record's padding leaves room for at
+        most 4,608 bytes of further member data (one file of up to 4,608 bytes, or a few smaller ones); the full member list
+        is read by --local after placement (fetch_config pcst)."
+    - method: manual
+      ref: "https://zenodo.org/records/7388245/files/README_PCST.md?download=1"
+      filename: README_PCST.md
+      bytes: 5463
+      md5: 8d7dd9fc71c55023bbd325be88cac179
+      sha256: 6d6bafccdd9f728d93ab3274bcc1b75770e93ddf1359791276449680211af615
+      size_gb: 0.00001
+      needs_human: "AFTER THE LEDGER STAMP ONLY: placed with the archive (route 1 or 2 of the archive's ref)."
+      note: "The record's README (read at registration, 2026-12-03, from the user's upload at 53ae8fa5, a plain git file whose
+        md5 equals the record's): generation, the 27 conditions, file tree, citation and licence statements (license.evidence)."
+license:
+  terms: "CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International), the stricter of the record's two
+    statements: README_PCST.md licenses the synthetic data CC BY-SA 4.0, the Zenodo record's licence field says CC BY 4.0
+    (ruling R5, applied at its default: registered under CC BY-SA 4.0, as ISLES 2022 and Red Lesion Endoscopy were);
+    attribution and ShareAlike. The generator code is MIT-licensed and not used."
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "README_PCST.md of Zenodo record 7388245 (5,463 bytes, md5 8d7dd9fc..., read 2026-12-03) - 'Synthetic data (c) by
+    Jeff Nirschl, Stanford University, Medical AI and Computer Vision Lab'; 'Synthetic data is licensed under a Creative
+    Commons Attribution-ShareAlike 4.0 International License.'; 'You should have received a copy of the license along with
+    this work. If not, see <http://creativecommons.org/licenses/by-sa/4.0/>.'; 'Source code to generate synthetic data is
+    released under the MIT license.'; its file tree lists 'DATA_LICENSE <- License for synthetic data' (not read before the
+    stamp: license.needs_human (2)). https://zenodo.org/api/records/7388245 (read 2026-12-03 from this server) -
+    metadata.license.id 'cc-by-4.0', access_right 'open', publication_date '2023-01-09', relations.version is_last true
+    (concept 7387968, 2 versions); creators Burgess J, Nirschl JJ (Stanford University), Zanellati M-C, Cohen S (University
+    of North Carolina at Chapel Hill), Yeung S (Stanford University); description 'Dataset 1, PCST: Profiling Cell Shape and
+    Texture (PCST) benchmark ... File `PCST_subsets_processed.tar.gz` is a subset and processed. Each file here is the first
+    15,000 images in tensors: one tensor is the 3-channel image, and the second tensor is the segmentation mask.'
+    https://api.datacite.org/dois/10.5281/zenodo.7388245 (read 2026-12-03) - rightsList 'Creative Commons Attribution 4.0
+    International' (cc-by-4.0) and 'Open Access'. Paper (PMC10838319, Nat Commun 15:1022): 'We release this dataset as the
+    Profiling Cell Shape and Texture (PCST) benchmark'; 'Since shape datasets with precise, well-defined ground-truth labels
+    are uncommon, this is a useful baseline for other researchers.' Nothing in the README, the record or the paper restricts
+    training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Burgess J, Nirschl JJ, Zanellati M-C, Lozano A, Cohen S, Yeung-Levy S. Orientation-invariant autoencoders learn
+    robust representations for shape profiling of cells and organelles. Nature Communications 15, 1022 (2024),
+    doi:10.1038/s41467-024-45362-4; data: Burgess J, Nirschl JJ, Zanellati M-C, Cohen S, Yeung S, Zenodo,
+    doi:10.5281/zenodo.7388245 (PCST: Profiling Cell Shape and Texture benchmark); synthetic data (c) Jeff Nirschl, Stanford
+    University, Medical AI and Computer Vision Lab, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);
+    cells selected and images re-encoded as PNG by us"
+  generator: null                    # images and masks are procedurally generated by SimuCell (MATLAB); the labels are the generator's own parameters; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-03, round 5 B1 item 1, worktree r5-mirror3). Stamp line:
+    'pcst_eccentricity - PCST synthetic cells (Zenodo 7388245), CC BY-SA 4.0, tier A, ShareAlike group (R5: default,
+    pending the user's confirmation at stamp time); processed subset + README only, from the user's upload @ 53ae8fa5 or
+    Zenodo, md5-checked at placement; DATA_LICENSE read by the intake before any build; no official split, held out by cell
+    seed.' Until the stamp nothing is placed, extracted or read beyond the registration's range reads (header comment).
+    (1) Licence, ruling R5 at its default (default, pending the user's confirmation at stamp time; progress.md records the
+    user's 'defaults' reply to the round-5 rulings at 2026-12-03 14:43): the README says CC BY-SA 4.0, the record's licence
+    field CC BY 4.0; registered under CC BY-SA 4.0, tier A. With the CC BY-SA licence URL in the ledger row, the model card's
+    ShareAlike line names the entry once a model trains on it, and compliance section 5 needs no new text (its ShareAlike
+    text says later CC BY-SA approvals join the group through the ledger gate). (2) DATA_LICENSE: the README's file tree lists
+    a DATA_LICENSE ('License for synthetic data'). It could not be read before the stamp: both archives are gzip streams
+    without a central directory, the subset's first members are its folder and the 1.23 GB file of condition 001, and the
+    full PCST.tar.gz begins with forced_cell_shape/ and its condition folders (first 16 KiB read from zenodo.org, 2026-12-03).
+    The intake reads it after placement and before any build, from the --local member list of the subset archive:
+    adapter_args.data_license gates the adapter. Present and stating CC BY-SA 4.0 (or the record's CC BY 4.0): status 'read',
+    the build goes on. Anything else: status 'differs', the build waits for the user's decision. Not in the subset archive
+    (possible: the trailer leaves room for at most 4,608 bytes of further member data, too small for the CC BY-SA 4.0
+    legal code but not for a short notice): status 'absent', and the README's CC BY-SA 4.0 statement stands. (3)
+    Per-condition labels: the subset holds them (each condition is one file named by its three levels, and every cell
+    identifier repeats the condition), so R5's fallback, the 21.8 GB PCST.tar.gz, is not needed. (4) Benchmark
+    contamination: Micro-Bench uses PCST (data_engine/registry/candidates.csv: aliases PCST-Contour, PCST-Eccentricity and
+    PCST-Texture, public list Micro-Bench), so the standard hash dedup against that benchmark's reference set drops any
+    matching image (docs/compliance.md section 4); no hit statistic steers weighting. The authors are MMBU and Micro-Bench authors:
+    nobody contacts them (round-5 doc, section C). (5) The user's upload sits in a repo that was public at upload (ruling R1)."
+  permission: null
+split:
+  official:
+    train: "none: the release has no split (record, README; the subset holds 15,000 cells of every condition, the full set the
+      same 15,000 per condition as PNGs)"
+  use: [train]
+  group_key: cell_seed
+  notes: "No official split. One random seed per cell number makes a cell number the same simulated cell across conditions
+    (README: 'Random seeds were specified during image synthesis to ensure that each unique cell (e.g., \"00001_rgb.png\") is
+    reproducible across conditions'; same shape across the 3 texture conditions of a shape, same texture across conditions
+    with one Perlin value), so the group is the cell number ('cell<NNNNN>') and its images in all 27 conditions share one
+    side: core's group hash keyed by the download group pcst (holdout_frac 0.08), the same cells held out in all four PCST
+    entries. Organizer guidance of 2026-12-03 (keep some part of a dataset without a test split held out) is met by that
+    holdout. Selection: the same adapter_args.cells_per_condition cell numbers in every condition (the numbers present in all
+    27 conditions with the smallest sha1('pcst::<number>')), so each selected cell gives one image per condition: 2,700 images
+    at 100 cells, 900 per eccentricity level."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the eccentricity level in the condition's file name '<NNN>_ecc-<a>-<b>_rand-<c>-<d>_perlin-<p>.sav'
+      (adapter_args.label_values); one label per image, the generator's population-level eccentricity, not a measured shape
+      (paper: cells are sampled 'from parameterised distributions with a known population mean eccentricity')"
+labels:
+  - native: "eccentricity 0.05"
+    target: "eccentricity 0.05"
+    renderings: ["eccentricity 0.05", "cell eccentricity 0.05", "0.05"]
+    synonyms: []
+    field: "the eccentricity level in the condition file name, here 'ecc-0-05' (adapter_args.label_values '0.05')"
+    provenance: "README_PCST.md ('Cell eccentricity: Eccentricity of base ellipse shape (0 is circle, 1 is ellipse)'; tree
+      'Condition 001: Eccentricity 0.05'); PMC10838319 Methods ('cell eccentricity (0.05, 0.6, 0.8)'); first member name of the
+      subset archive (range read 2026-12-03: '001_ecc-0-05_rand-0-10_perlin-2.sav')"
+  - native: "eccentricity 0.6"
+    target: "eccentricity 0.6"
+    renderings: ["eccentricity 0.6", "cell eccentricity 0.6", "0.6"]
+    synonyms: []
+    field: "the eccentricity level in the condition file name, parsed to 0.6 (adapter_args.label_values '0.6')"
+    provenance: "README_PCST.md ('Three parameters were systematically varied to create 27 unique conditions: cell
+      eccentricity (0.05, 0.6, 0.8)'); PMC10838319 Methods ('cell eccentricity (0.05, 0.6, 0.8)')"
+  - native: "eccentricity 0.8"
+    target: "eccentricity 0.8"
+    renderings: ["eccentricity 0.8", "cell eccentricity 0.8", "0.8"]
+    synonyms: []
+    field: "the eccentricity level in the condition file name, here 'ecc-0-80' (adapter_args.label_values '0.8')"
+    provenance: "README_PCST.md (tree '027_ecc-0-80_rand-0-40_perlin-6 <- Condition 027'; 'cell eccentricity (0.05, 0.6,
+      0.8)'); PMC10838319 Methods ('cell eccentricity (0.05, 0.6, 0.8)')"
+question:
+  options_name: "cell eccentricity"
+  context: "A synthetic fluorescence microscopy image of one simulated cell, generated with the SimuCell software, centred on a
+    black background, cropped and resized to 128 x 128 pixels, with the cytoplasm (green) and nucleus signals in separate
+    colour channels"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: synthetic fluorescent
+  specimen: none
+  body_part: cells
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10838319 Methods ('Synthetic cells were generated using a modified version of SimuCell version 1.0 in
+    MATLAB R2020a'; 'one cell was centred on a black background of a 512 x 512 x 3 image'; 'For all cells images, the object
+    was centred using the arithmetic mean of pixels, then cropped to 512 pixels to cover the largest objects, and resized to
+    have side pixel length of 64, 128, or 256'); README_PCST.md ('Synthetic fluorescence images with defined shape and
+    texture'; 'the cytoplasm (green) channel'); index of the first subset file (images (15000, 3, 128, 128), range read
+    2026-12-03). Submodality 'synthetic fluorescent' (fluorescence microscopy) from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml). specimen 'none': simulated cells of no organism (taxonomy specimen example
+    'none', as cbs_colocalization); body_part 'cells' (taxonomy example). stain null: no physical stain. medical_domain
+    biology: a cell-biology shape and texture benchmark"
+adapter: custom                      # data_engine/adapters/custom/pcst.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/pcst.py; tests/test_pcst_adapter.py on synthetic torch.save
+    files); NOT run on the release: the ledger row is pending and nothing is placed. Layout from the archive's first two tar
+    headers, the first condition file's pickle index (walked without unpickling) and the gzip trailer (source.download note)"
+  mode: parameter
+  parameter: eccentricity
+  root: pcst_subsets_processed         # <raw>/pcst_subsets_processed/<condition>.sav, written by --local after the stamp and the member-list review
+  levels: {eccentricity: [0.05, 0.6, 0.8], randomness: [0.1, 0.2, 0.4], perlin: [2, 4, 6]}   # paper Methods; README prose says randomness 0.3, its tree and the paper 0.4; values are read from the file names, any other level raises
+  label_values: {"0.05": "eccentricity 0.05", "0.6": "eccentricity 0.6", "0.8": "eccentricity 0.8"}   # '%g' of the parsed level -> native
+  expected_cells: 15000              # rows per condition file (index of the first file; README '15000 cells'); identifiers must be distinct cell numbers of that condition
+  image_size: 128                    # images (N, 3, 128, 128), masks (N, 1, 128, 128), uint8, contiguous (index of the first file)
+  mask_order: [cell, nucleus]        # the index's two mask tensors in order (README order cell-seg, nuc-seg; the index does not name them); checked on every selected image: the nucleus must lie inside the filled cell mask
+  min_nested_frac: 0.99              # share of selected images whose second mask lies >= 98% inside the first and is smaller; below it the run stops
+  cells_per_condition: 100           # the same 100 cell numbers in all 27 conditions: 2,700 images
+  holdout_frac: 0.08                 # group = cell number, keyed by download_group pcst (all four entries hold out the same cells)
+  data_license:                      # the adapter refuses to run while pending (license.needs_human (2))
+    status: pending                  # pending | read | absent | differs
+    file: DATA_LICENSE
+    result: null
+    user_decision: null              # status differs only
+size_gb: 2.469
+notes: "Registration of 2026-12-03 (round 5 B1 item 1). What was read: (a) the Zenodo record API and versions of 7388245 and
+  the DataCite record (licence fields, files with sizes and md5s); (b) README_PCST.md from the user's upload (md5 equal to the
+  record's); (c) the user's upload at 53ae8fa5 by HTTP range requests only: the gzip header and first tar headers
+  (pcst_subsets_processed/ and its first member 001_ecc-0-05_rand-0-10_perlin-2.sav, 1,231,021,659 bytes), the pickle index of
+  that member (a torch.save zip whose first entry 001_ecc-0-05_rand-0-10_perlin-2/data.pkl was walked opcode by opcode with
+  pickletools, never unpickled: a list of three uint8 tensors on storages '0', '1', '2' of shapes (15000, 3, 128, 128),
+  (15000, 1, 128, 128) and (15000, 1, 128, 128), and a numpy '<U37' array of 15,000 cell identifiers such as
+  '001_ecc-0-05_rand-0-10_perlin-2_09118', shuffled), and the gzip trailer (CRC-32 78e172f9, size mod 2^32 3,172,845,568);
+  (d) the first 4 KiB and last 8 bytes of Zenodo's copy (identical to the upload's); (e) the first 16 KiB of the full
+  PCST.tar.gz on zenodo.org (headers forced_cell_shape/, forced_cell_shape/001_ecc-0-05_rand-0-10_perlin-2/ and a SimuCell
+  parameter .mat file; no licence file). Each pass inflated at most 2.3 MB in memory, nothing was written, no image was
+  decoded or viewed. Build after the stamp, in this order: (1) placement (source.download, route 1 or 2); (2) `uv run python
+  -m data_engine.download --local pcst_eccentricity` (bytes, md5, sha256; member list PCST_subsets_processed.tar.gz.members.txt);
+  (3) compare that list with fetch_config pcst (27 condition files expected; record DATA_LICENSE's presence), set
+  manual_reviewed true and rerun --local to extract (about 33.2 GB: 27 x 1.23 GB uncompressed, within the raw budget); (4)
+  read DATA_LICENSE if present and record adapter_args.data_license in all four entries; (5) adapter check and sheet (tier A:
+  images may be viewed in scratch/qa_tier_a/<entry>/), compact, verify; the raw .sav files can then be released under the
+  standing OK. Value: the only probable source of MMBU's synthetic fluorescent bucket (about 540 images in MMBU Fig. 3b,
+  Biology) and its first trainable records: the record comes from the MMBU authors' lab and Micro-Bench uses PCST
+  (docs/mmbu_source_coverage.csv row '[unnamed source(s)] Synthetic Fluorescent Microscopy'); not named by the MMBU paper,
+  so possible_source. Public since 2023-01-09, before the MMBU cutoff. The GMAI-VL-5.5M audit's 92 inferred sources
+  (docs/gmai_vl_audit_2026-11-26.md; /home/prachh/work/mmbu/tmp/gmai_vl_audit/coverage.json) include no PCST, SimuCell
+  or synthetic-cell source."

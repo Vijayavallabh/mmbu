@@ -2089,3 +2089,43 @@
   (wf_e8e33315-b93) with a resume note: OCTA-500 build (first attempt placed 174 MB and finished ingest, review and
   adapters.check) and msvfix fix 3. Training: sft_t2_9b_v91 trained and exported; kd_t3_08b_v91 running on GPU 0 since
   16:56 (teacher = the new 9B export), ETA ~02:00; GPUs 1, 2, 7 idle until the final data.
+- 2026-12-03 22:03 MERGED to registry-v1 (integ-1203c, init green): the three round-5 registration branches (r5-other3 41fe2f1,
+  r5-micro3 e1d0586, r5-mirror3 7d2fcdd; all verifier pass): 16 pending rows (Caco-2 x2, MiniVess x2, BBBC005 x3,
+  Freiburg specular, mouse-embryo HFU, v7labs lungs, PCST x4, Bass two-photon, BraTS-PEDs). fetch_config conflicts were
+  append-only and resolved as ours+theirs (scratch/coordinator/keep_both_hunks.py). Stamp batches
+  docs/ledger_decisions/2026-12-03i/j/k.json (dry runs validated) await the user. HF mirror still public at 21:55.
+- 2026-12-04 02:45 v9.1 CHAIN DONE (02:23; ckpt/v91_chain.DONE). Dev (section 2 (e), aggregates; dev only, MSV waits for the
+  msvfix merge): sft_t3_08b_v91 base 0.2990 (T 0.1932, C 0.7221); kd_t3_08b_v91 0.2992 (T 0.1932, C 0.7232);
+  sft_t2_9b_v91 0.3468 (T 0.2536, C 0.7196; v9pre 0.3486). Rule T3-data: both 0.8B bars missed (SFT 0.3057, KD 0.3066) by
+  about 0.7 points, inside the ~1-point seed spread; KD adds +0.0002 on v9.1. The v9pre references are out (BraTS
+  exclusion), so this is the user's decision (pre-registered). KD v91 vs KD v9pre by task: classification 0.208 / 0.214,
+  mask-grounded 0.132 / 0.128, box-grounded 0.180 / 0.241, detection 0.325 / 0.262; C 0.723 / 0.712.
+  Seed replicates launched for the v9.1 seed mean and a seed-averaging pilot: sft_t3_08b_v91_s2 (GPU 1) and _s3 (GPU 2),
+  scratch/coordinator/jobs/seeds_v91.sh = stage B of chain_v91.sh with SEED, same code snapshot (8df0fa3) and frozen data,
+  then export and dev-only scoring (scratch/coordinator/dev_only_eval.sh); log logs/seeds_v91.log.
+  Usage limit hit ~23:00: the six strategy research agents (user request 2026-12-03 22:20), the round-5 builds
+  (wf_1864dde8-286, all three build agents cut off) and the OCTA/msvfix verifiers stopped. At 02:30 the research agents
+  and the verifiers (resumed from wf_e8e33315-b93; work results cached: octa-build 2eabfad, msvfix 808b943) were resumed;
+  the round-5 builds wait for the next window.
+- 2026-12-04 04:00 STRATEGY RESEARCH (user request 2026-12-03 22:20: deep research and moonshot plan). Six notes and a
+  report: docs/research/moonshot_strategy_2026-12-04.md, docs/research/moonshot_2026-12-04_notes/. Proposal
+  docs/strategy_update_2026-12-04.md awaits the user (D1-D8; lines A1-A6 and new datasets start only after approval).
+  Findings: 22-25% of dev items behave like trained sources (0.70 vs 0.02-0.10); every lever since v7 measured below the
+  1.52-base-point noise floor of one dev comparison; mask-grounded inverted (0.8B dev 0.129, our MSV 0.678, frontier
+  best task); stock models beat our fine-tunes in some cells (forgetting); 512-px training vs 299-px dev 25th percentile
+  (-8 to -9 MSV points at 299 px); 0.8B vs 2B is a tie on the same data; C is size-independent. Started inside approved
+  scope: data-order replicates sft_t3_08b_v91_d2 (GPU 0) and _d3 (GPU 7) by scratch/coordinator/jobs/seeds_v91_dseed.sh
+  (chain snapshot 8df0fa3 + train/sft.sh DATA_SEED, committed 8c50142; earlier SEED-only replicates all shared
+  data_seed 42); _s2/_s3 continue as GPU-nondeterminism replicates. Organizer e-mail draft for the user:
+  docs/organizer_email_2026-12-04.md. COMPLIANCE FLAG for the user: MMBU_PLAN.md section 2's hidden-set modality
+  counts (MRI 1,726) equal a number in the quarantined umap text; the report ranks nothing by them (D8).
+- 2026-12-04 04:40 MERGED to registry-v1 (integ-1204, init 4,135 passed / 101 skipped): octa-build 2eabfad (OCTA-500:
+  octa500_disease 264 records, octa500_artery_vein_faz 954 records; verifier pass). Before it, 1268047 repaired a red
+  baseline: the round-5 ledger tests (caco2_vs, minivess, bbbc005) still expected 'pending' after the user's 2026-12-03
+  stamps, so ./init.sh had failed on registry-v1 since 25194a5. The leftover worktree verify-octa-build-merge was removed.
+  msvfix fix 3 (808b943) FAILED verification: registry holdout_groups (promise12 Case13-24 = MSD Task05 scans) not
+  followed by the closure (no current leak, latent), two test gaps, close() compare-and-swap per file only, out-of-repo
+  callers to document; T3-data MSV bars must be rescored on the closed files. Process slips the verifier disclosed: a
+  worker ran system python3 once (empty program) and a find from /home/prachh/work/mmbu traversed directory names
+  inside dev_quarantine (no content read, nothing printed). Fix 4 is queued with the round-5 build resume for the next
+  usage window (06:05); MSV scoring of v9.1 waits for it.
