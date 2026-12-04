@@ -25,11 +25,41 @@ def test_json_and_plain_containers():
     assert reward("Columnar mucosa. Answer: Barrett's esophagus", p) == 1.0
 
 
-def test_mask_label_sets_use_set_f1():
-    g = [["liver"], ["tumour", "liver tumor"]]
-    assert label_score("liver, tumour", g, multi=True) == 1.0
-    assert label_score("liver", g, multi=True) == pytest.approx(2 / 3)
-    assert label_score("liver, tumour, spleen", g, multi=True) == pytest.approx(0.8)
+def test_mask_rows_score_one_label_like_box_rows():
+    """Organizer reply 2026-12-04: a mask-grounded item is judged as a single label. The one gold label or a documented
+    variant scores 1; a list (the former set-F1 target) or a hedge scores 0; a label-set gold is refused."""
+    g = {"task": "grounded_mask", "container": "tags", "accepted": [["liver tumour", "liver tumor", "HCC lesion"]]}
+    assert reward("<answer>liver tumour</answer>", g) == 1.0
+    assert reward("<answer>HCC lesion</answer>", g) == 1.0
+    assert reward("<answer>liver tumour, liver</answer>", g) == 0.0
+    assert reward("<answer>liver tumour and liver</answer>", g) == 0.0
+    assert reward("<answer>liver</answer>", g) == 0.0
+    j = dict(g, container="json:rationale_answer")
+    assert reward(json.dumps({"rationale": "r", "answer": "liver tumor"}), j) == 1.0
+    assert reward(json.dumps({"rationale": "r", "answer": ["liver tumour", "liver"]}), j) == 0.0
+    assert label_score("liver tumour", g["accepted"]) == 1.0
+    with pytest.raises(ValueError, match="label-set gold"):
+        reward("<answer>liver</answer>", dict(g, accepted=[["liver"], ["liver tumour"]]))
+    with pytest.raises(ValueError, match="label-set gold"):
+        reward("no tags at all", dict(g, accepted=[["liver"], ["liver tumour"]]))     # whatever the completion
+
+
+def test_rl_gold_of_a_mask_sample_is_its_one_label():
+    from train.prepare_rl import gold_for, mask_label
+    entry = {"labels": [{"native": "TZ", "target": "transition zone, central zone and anterior stroma",
+                         "renderings": ["TZ"]}, {"native": "PZ", "target": "peripheral zone"}]}
+
+    def sample(answer, container="tags"):
+        body = (json.dumps({"rationale": "r", "answer": answer}) if container.startswith("json:")
+                else f"r\n<answer>{answer}</answer>")
+        return {"task": "grounded_mask", "container": container, "messages": [{"role": "assistant", "content": body}]}
+    g = gold_for(sample("transition zone, central zone and anterior stroma"), entry)    # a label with a comma
+    assert g["accepted"] == [sorted({"transition zone, central zone and anterior stroma", "TZ"})]
+    assert reward("<answer>TZ</answer>", g) == 1.0
+    assert gold_for(sample("peripheral zone, transition zone, central zone and anterior stroma"), entry) is None
+    assert gold_for(sample(["peripheral zone", "TZ"], "json:rationale_answer"), entry) is None   # a former label set
+    assert gold_for(sample(["peripheral zone"], "json:rationale_answer"), entry)["accepted"] == [["PZ", "peripheral zone"]]
+    assert mask_label("liver, spleen", None) == "liver, spleen"                    # no entry: cannot tell, one label
 
 
 def test_detection_iou_f1_penalizes_extra_and_missing_boxes():
