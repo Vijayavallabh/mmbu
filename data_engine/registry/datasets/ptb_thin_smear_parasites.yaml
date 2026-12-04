@@ -27,8 +27,9 @@ source:
       ref: https://zenodo.org/records/8358829
       needs_human: "AFTER THE LEDGER STAMP ONLY. zenodo.org refuses this server (HTTP 403 'unusual traffic', 2026-12-04), so
         the user downloads the record's training data from another network into raw/ptb_rtdetr/_downloads/: the archive(s)
-        of the 24,720 training / validation images (paper), NOT the test set of 4,508 images from 170 smears (six hospitals)
-        if the record ships it as a separate file, and not the model weights. Note each file's name, size and md5 as the
+        holding the training images (the paper's 24,720 training / validation images; validation members are never
+        extracted), NOT the test set of 4,508 images from 170 smears (six hospitals) if the record ships it as a separate
+        file, and not the model weights. Note each file's name, size and md5 as the
         record page lists them in this ref (bytes / md5) before `uv run python -m data_engine.download --local
         ptb_thin_smear_parasites`, which checks them, lists the members into <archive>.members.txt and extracts nothing until
         that list is reviewed (fetch_config ptb_rtdetr.extract.manual_reviewed stays false until then; test members are
@@ -60,11 +61,12 @@ license:
   generator: null                    # labels drawn manually, then pre-labelled by a model and corrected by hand in CVAT (paper); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
     'ptb_thin_smear_parasites - Plasmodium / Trypanosoma / Babesia thin smears (Zenodo 8358829, RT-DETR study), CC BY 4.0
-    per DataCite, tier A; user download (zenodo.org refuses the server), the training / validation images only, never the
-    170-smear test set or the models; file names and md5 recorded at placement; layout and native names finalized at intake
+    per DataCite, tier A; user download (zenodo.org refuses the server), only the training images extracted (validation members
+    excluded), never the 170-smear test set or the models; file names and md5 recorded at placement; layout and native names finalized at intake
     before any build.' (1) Licence: CC BY 4.0 from DataCite; the user sees the record's licence field when downloading. (2)
-    Split: train / validation (475 smears) vs test (170 smears from six hospitals); only the training images are used,
-    validation only for evaluation, test never placed. (3) Labels: the nine categories as the paper names them are
+    Split: train / validation (475 smears) vs test (170 smears from six hospitals); only the training images are extracted
+    and used (fetch_config ptb_rtdetr excludes val / valid / validation members, and the member review confirms it); the
+    test set is never placed. (3) Labels: the nine categories as the paper names them are
     provisional natives; the release's class names (e.g. a data.yaml) replace them at intake, before any build. (4) Group:
     20-30 photos per smear; until a smear id is found in the names, holdout_frac 0 (the user's holdout policy of 2026-11-29).
     (5) MMBU source: not named by the MMBU paper or by GMAI-MMBench; open since 2023: possible_source. (6) The labels were
@@ -75,7 +77,8 @@ split:
     train: "the training part of the 24,720 training / validation images from 475 smears (paper: 'The algorithm was trained
       and validated on a data set consisting in 24,720 images from 475 thin blood smears'); the training / validation
       partition of the release is read at intake"
-    val: "the validation part of those images: evaluation only, never trained on"
+    val: "the validation part of those images: never extracted (fetch_config ptb_rtdetr excludes val / valid / validation
+      members; the member review confirms the release's folder names)"
     test: "4,508 images from 170 smears of six university hospitals (paper). Never placed; test members are never extracted
       (fetch_config ptb_rtdetr)"
   use: [train]

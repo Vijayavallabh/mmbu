@@ -3614,10 +3614,12 @@ ptb_rtdetr:
     # the user (zenodo.org refuses this server) into raw/ptb_rtdetr/_downloads/. The record's files were not listed here
     # (no route from this server): --local lists each archive into <archive>.members.txt and extracts nothing until the
     # coordinator has reviewed that list against the paper's partitions (training / validation vs the 170-smear test set)
-    # and set manual_reviewed: true. These globs, written before any member list was seen, keep the test set and the model
-    # weights out; a loose test or model file in _downloads/ stops the group unread.
-    exclude: ["*test*", "*Test*", "*TEST*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX", "*/.DS_Store",
-              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+    # and set manual_reviewed: true. These globs, written before any member list was seen, keep the validation and test
+    # sets and the model weights out (only the training images are ever extracted); a loose test or model file in
+    # _downloads/ stops the group unread.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val", "*/val/*", "val/*", "*/valid", "*/valid/*", "valid/*", "*/validation",
+              "*/validation/*", "validation/*", "*Validation*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX",
+              "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
 hbfmid:
   extract:
     manual_reviewed: false

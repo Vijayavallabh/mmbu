@@ -49,9 +49,10 @@ def test_member_rules_wait_for_review_and_skip_test_and_models():
     cfg = _extract_cfg("ptb_rtdetr")
     assert cfg["manual_reviewed"] is False
     for name in ("dataset/test/images/a.jpg", "Test/labels/a.txt", "TEST.zip", "weights/best.pt", "rtdetr.pth",
-                 "model.onnx", "__MACOSX/x", "a/.DS_Store"):
-        assert _excluded(name, cfg["exclude"]), name
-    for name in ("dataset/train/images/a.jpg", "dataset/train/labels/a.txt", "dataset/val/images/b.jpg", "data.yaml"):
+                 "model.onnx", "__MACOSX/x", "a/.DS_Store", "dataset/val/images/b.jpg", "valid/labels/b.txt",
+                 "data/validation/b.jpg", "Validation.zip"):
+        assert _excluded(name, cfg["exclude"]), name                   # validation members are never extracted either
+    for name in ("dataset/train/images/a.jpg", "dataset/train/labels/a.txt", "data.yaml", "interval_notes.txt"):
         assert not _excluded(name, cfg["exclude"]), name
 
 
