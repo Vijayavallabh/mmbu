@@ -2137,3 +2137,11 @@
   (scratch/coordinator/jobs/size_2b_v91.sh: the 0.8B recipe on one GPU, same data orders, paired by DATA_SEED).
   Near miss logged in docs/compliance_incidents.md (a find from /home/prachh/work/mmbu traversed dev_quarantine
   directory names, nothing printed). HF repo jvv7/mmbu-user still public (anonymous HTTP 200 at 06:47).
+- 2026-12-04 07:25 ORGANIZER REPLY (e-mail, pasted by the user; docs/office_hours_log.md): the stock FP32 tensors
+  (linear-attention A_log, some norms) pass "BF16 or FP16"; the official runner uses vLLM 0.32.0. Done: envs/compat-vllm032
+  (vllm 0.32.0, transformers 5.19.0 = newest allowed by vLLM 0.32.0 on its release day 2026-10-18, torch 2.13.0+cu130;
+  synced and imports verified); package.validate_submission now records stock FP32 tensors as allowed (stock_fp32_tensors,
+  basis cited; errors only with --strict-precision; tests updated); MMBU_PLAN section 12.7 items closed; item 5 removed
+  from the 2026-12-04 e-mail draft (questions 1-4 still to send). Next: compat matrix (ONLY=compat-vllm032) and 0.19.1 vs
+  0.32.0 MSV parity for the v9.1 0.8B and 9B exports once a GPU frees (~12:45), the package dry run in compat-vllm032;
+  after msvfix merges, add compat-vllm032 to package/compat_matrix.sh's list.

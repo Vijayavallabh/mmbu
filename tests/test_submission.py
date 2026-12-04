@@ -80,7 +80,8 @@ def test_build_writes_only_repo_files_and_validates_with_warnings(built):
     assert {"mmbu_eval.yaml", "MMBU_EVAL.md", "model.safetensors", "config.json", "tokenizer.json",
             "tokenizer_config.json", "chat_template.jinja", "preprocessor_config.json", "generation_config.json"} <= names
     assert "export_report.json" not in names and "vocab_remap.json" not in names
-    assert any(w.startswith("PRECISION") for w in rep["warnings"])
+    assert not any(w.startswith("PRECISION") for w in rep["warnings"])   # stock FP32 allowed (organizer reply 2026-12-04)
+    assert rep["stock_fp32_tensors"] == 2 and "2026-12-04" in rep["stock_fp32_basis"]
     assert any("team_name" in w for w in rep["warnings"]) and any("MMBU_EVAL.md" in w for w in rep["warnings"])
     assert rep["params"]["total"] == 12 * 4 + 3 + 4 + 16 + 4
     final = validate(out, final=True)
@@ -226,7 +227,7 @@ def test_cast_fp32_build_makes_every_tensor_half_precision(tmp_path):
     from package.safetensors_io import iter_tensors
     exp = _export(tmp_path / "e")
     rep = S.build(exp, tmp_path / "s", base="b", cast_fp32=True)
-    assert rep["ok"] and rep["cast_fp32_tensors"] == 2 and not any(w.startswith("PRECISION") for w in rep["warnings"])
+    assert rep["ok"] and rep["cast_fp32_tensors"] == 2 and rep["stock_fp32_tensors"] == 0
     dts = {n: dt for n, dt, *_ in iter_tensors([tmp_path / "s" / "model.safetensors"])}
     assert set(dts.values()) == {"BF16", "F16"}
     from package.safetensors_io import read_header

@@ -1,9 +1,9 @@
 # Draft for the user to send: organizer e-mail of 2026-12-04 (not sent by agents)
 
 Drafted by the assistant on 2026-12-04 for decision D5 of `docs/strategy_update_2026-12-04.md`. Send by e-mail, not in
-a shared channel; then log the date in docs/office_hours_log.md and forward the reply. Questions 4 and 5 repeat the two
-questions of the 2026-12-03 e-mail that the reply did not cover. It contains none of our dev results or analyses
-(compliance section 10, Rule 14).
+a shared channel; then log the date in docs/office_hours_log.md and forward the reply. The first draft's item 5 (FP32
+tensors, the runner's vLLM version) was answered on 2026-12-04 and is removed. It contains none of our dev results or
+analyses (compliance section 10, Rule 14).
 
 ---
 
@@ -31,10 +31,6 @@ checkpoint?
 
 **4. Mask-grounded items.** When several regions are marked, is the answer judged as the set of all marked labels, or
 as a single label per item?
-
-**5. Still open from our e-mail of Dec 3:** (a) do the FP32 tensors that stock Qwen3.5 checkpoints keep (`A_log`, some
-norms) pass "Precision: BF16 or FP16", or must every tensor be cast? (b) which vLLM version or evaluation image tag
-does the official runner use?
 
 Best regards,
 [NAME], team [TEAM NAME]

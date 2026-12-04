@@ -6,7 +6,9 @@ Checks (errors fail validation; warnings are printed for a human decision):
   (max_new_tokens <= 4096, dtype bfloat16|float16, runner vllm|transformers, ...), cross-field rules;
 - no .bin/.pt/.pth/.ckpt/.pkl (or other pickle) files anywhere; weights are .safetensors only, index consistent;
 - precision: every tensor BF16/FP16; no quantization config. FP32 tensors that the stock Qwen3.5 checkpoints also
-  keep in FP32 (linear_attn.A_log, linear_attn.norm.weight) are a warning unless --strict-precision;
+  keep in FP32 (linear_attn.A_log, linear_attn.norm.weight) are allowed (organizer e-mail reply relayed by the user on
+  2026-12-04: "BF16 or FP16" means the bulk of the weights) and are counted in stock_fp32_tensors; they become
+  errors only with --strict-precision;
 - tokenizer/processor/template present for offline use; token ids in config and generation_config inside the vocab;
   generation_config holds only bos/eos/pad;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
@@ -306,10 +308,13 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     info["tensor_dtypes"] = by_dtype
     if other_bad:
         errors.append(f"{len(other_bad)} tensors not BF16/FP16, e.g. {other_bad[:3]}")
+    info["stock_fp32_tensors"] = len(fp32_stock)
     if fp32_stock:
-        msg = (f"{len(fp32_stock)} FP32 tensors ({', '.join(STOCK_FP32_SUFFIXES)}), as in the stock Qwen3.5 "
-               "checkpoints; the Guide asks for BF16/FP16")
-        (errors if strict_precision else warnings).append(("PRECISION: " if not strict_precision else "") + msg)
+        info["stock_fp32_basis"] = ("allowed: organizer e-mail reply relayed by the user 2026-12-04, "
+                                    "docs/office_hours_log.md")
+        if strict_precision:
+            errors.append(f"{len(fp32_stock)} FP32 tensors ({', '.join(STOCK_FP32_SUFFIXES)}), as in the stock "
+                          "Qwen3.5 checkpoints (--strict-precision)")
     if "BF16" in by_dtype and "F16" in by_dtype:
         warnings.append("weights mix BF16 and FP16 tensors")
 

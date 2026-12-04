@@ -1,0 +1,9 @@
+[project]
+name = "mmbu-env-compat-vllm032"
+version = "0.1.0"
+description = "Env C compatibility check (vllm==0.32.0 = the organizers' official runner, reply relayed by the user 2026-12-04); transformers pinned to 5.19.0, the newest release vLLM 0.32.0 allows (<5.20.0) on its release day (2026-10-18)"
+requires-python = "==3.12.*"
+dependencies = ["vllm==0.32.0", "transformers==5.19.0", "pillow", "pyyaml>=6.0", "qwen-vl-utils==0.0.14"]
+
+[tool.uv]
+package = false
