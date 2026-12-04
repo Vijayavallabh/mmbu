@@ -2,11 +2,14 @@
 counts, the simulated-field group shared by the three entries, the layout checks (full name grid, ground-truth names,
 unexpected folders, split-folder guard, sizes) and the members digest that pins the release (checked against a real zip's
 central directory), the registry entries, the ledger rows and the fetch_config rules, on a synthetic release; a real-data
-check when the extracted release is on disk."""
+check when the extracted release is on disk, and the build's compact caches against adapter_args.verified_counts when they
+exist (numbers only)."""
 import copy
 import csv
 import hashlib
 import io
+import json
+import re
 import zipfile
 import zlib
 from collections import Counter
@@ -17,7 +20,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import bbbc005 as m
 from data_engine.download import _excluded, _extract_cfg, extract, raw_dir
 from data_engine.registry.ledger import DATASETS, LEDGER, terms_hash
@@ -40,13 +43,18 @@ def tif(arr: np.ndarray) -> bytes:
 
 
 def members() -> dict[str, bytes]:
-    """{zip member name: bytes} of a synthetic release: every grid image, and a mask (cells in the top rows) per F1 image."""
+    """{zip member name: bytes} of a synthetic release laid out as the real one (member review 2026-12-04): every grid
+    image, and a mask per F1 image: w2 (cell body stain) a band of full rows at the top, w1 (nuclei stain) a small block
+    inside it (16 px against 36-60 px), as nuclei sit inside their cells."""
     out = {}
     for i, n in enumerate(names()):
         out[f"{IMG}/{n}"] = tif(np.full((H, W), 10 + i, np.uint8))
         if "_F1_" in n:
             mask = np.zeros((H, W), np.uint8)
-            mask[: 1 + i % 3] = 255
+            if n.endswith("_w2.TIF"):
+                mask[: 3 + i % 3] = 255                      # cell bodies
+            else:
+                mask[:2, 2:10] = 255                          # nuclei: inside the cell bodies
             out[f"{GT}/{n}"] = tif(mask)
     return out
 
@@ -94,11 +102,16 @@ def test_stain_focus_and_cells_records(tmp_path):
     assert all("_F1_" in r["relpath"] for r in stain)
     assert len(focus) == 16 and Counter(r["labels"][0] for r in focus) == {"in focus": 8, "out of focus": 8}
     assert st1["verified:images_f1"] == 8 and st2["verified:images_all"] == 16 and st3["verified:ground_truth"] == 8
+    assert st1["verified:ground_truth"] == 8 and "verified:ground_truth" not in st2       # stain mode checks the stains
+    assert st1["stain_check:fields"] == 4 and st3["stain_check:fields"] == 4 and "stain_check:fields" not in st2
     assert len(cells) == 8 and Counter(r["labels"][0] for r in cells) == {"cells": 4, "nucleus": 4}
+    for r in stain:                                       # w1 = nuclei, w2 = cell bodies (adapter_args.stains)
+        n = Path(r["relpath"]).name
+        assert r["labels"][0] == ("nuclei stain" if n.endswith("_w1.TIF") else "cell body stain")
     for r in cells:
         n = Path(r["relpath"]).name
         assert r["count"] == int(n.split("_C")[1].split("_")[0]) and r["mask_labels"] == r["labels"]
-        assert r["mask_values"] == {"1": r["labels"][0]} and r["labels"][0] == ("cells" if n.endswith("_w1.TIF") else "nucleus")
+        assert r["mask_values"] == {"1": r["labels"][0]} and r["labels"][0] == ("nucleus" if n.endswith("_w1.TIF") else "cells")
         mask = np.asarray(Image.open(r["mask"]))
         want = np.asarray(Image.open(raw / GT / n)) >= 128
         assert set(np.unique(mask)) <= {0, 1} and np.array_equal(mask.astype(bool), want)
@@ -178,10 +191,44 @@ def test_hidden_files_are_ignored(tmp_path):
 def test_empty_masks_are_skipped(tmp_path):
     raw, dg = make_raw(tmp_path)
     n = next(x for x in names() if "_F1_" in x)
+    assert n.endswith("_w1.TIF")                          # a nuclei mask: its field is not judged by the stain check
     (raw / GT / n).write_bytes(tif(np.zeros((H, W), np.uint8)))
     mem = {f"{GT}/{x}": (raw / GT / x).read_bytes() for x in names() if "_F1_" in x}
     recs, st = run("cells", raw, {**dg, "ground_truth": digest_of(mem, GT)})
     assert len(recs) == 7 and st["skip:empty_mask"] == 1
+    assert st["stain_check:empty_nuclei_mask"] == 1 and st["stain_check:fields"] == 3
+
+
+@pytest.mark.parametrize("case", ["mapping_swapped", "release_in_page_order", "no_mapping", "bad_mapping",
+                                  "cell_body_mask_empty"])
+def test_stain_mapping_is_checked_against_the_masks(tmp_path, case):
+    """adapter_args.stains is checked on every in-focus field (nuclei mask smaller than and inside the cell-body mask):
+    a swapped mapping, a release laid out as the page's legend reads (w1 = cell bodies) or a missing mapping stops the
+    stain and cells modes; the focus mode does not use the stains."""
+    raw, dg = make_raw(tmp_path)
+    over = {}
+    if case == "mapping_swapped":
+        over = {"stains": {"1": "cell body", "2": "nuclei"}}
+    elif case in ("release_in_page_order", "cell_body_mask_empty"):
+        a = next(x for x in names() if "_F1_" in x and x.endswith("_w1.TIF"))
+        b = a.replace("_w1.TIF", "_w2.TIF")
+        if case == "release_in_page_order":                # one field with the stains the other way round
+            (raw / GT / a).rename(raw / GT / "x.TIF")
+            (raw / GT / b).rename(raw / GT / a)
+            (raw / GT / "x.TIF").rename(raw / GT / b)
+        else:
+            (raw / GT / b).write_bytes(tif(np.zeros((H, W), np.uint8)))
+        mem = {f"{GT}/{x}": (raw / GT / x).read_bytes() for x in names() if "_F1_" in x}
+        dg = {**dg, "ground_truth": digest_of(mem, GT)}
+    elif case == "no_mapping":
+        over = {"stains": None}
+    else:
+        over = {"stains": {"1": "nuclei", "2": "nuclei"}}
+    for space in ("stain", "cells"):
+        with pytest.raises(AdapterError, match="stains"):
+            run(space, raw, dg, **over)
+    recs, st = run("focus", raw, dg, **over)                # focus: no stain label, the mapping is not read
+    assert len(recs) == 16 and "stain_check:fields" not in st
 
 
 def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
@@ -215,8 +262,13 @@ def test_registry_entries(mode):
         ("https://data.broadinstitute.org/bbbc/BBBC005/BBBC005_v1_ground_truth.zip", 12158428)]
     lic = e["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC0 1.0") and e["mmbu_source_risk"] == "possible_source"
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "R6 applied at its DEFAULT" in lic["needs_human"]
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and "R6 applied at its DEFAULT" in lic["needs_human"]
     assert "holdout_frac" not in a and e["split"]["group_key"] == "simulated field" and e["split"]["use"] == ["train"]
+    # the stains as the files show them (w1 nuclei, w2 cell bodies; member review 2026-12-04), not the page's legend
+    assert a.get("stains") == (None if mode == "focus" else {"1": "nuclei", "2": "cell body"})
+    if mode == "stain":
+        assert {lab["native"]: lab["field"] for lab in e["labels"]} == {"nuclei stain": "file name field w1",
+                                                                       "cell body stain": "file name field w2"}
     assert e["metadata"]["submodality"] == "synthetic fluorescent" and e["metadata"]["specimen"] == "none"
     want = {"stain": {"cell body stain", "nuclei stain"}, "focus": {"in focus", "out of focus"},
             "cells": {"cells", "nucleus"}}[mode]
@@ -256,3 +308,56 @@ def test_real_layout():
     ctx = Context(e, RAW, RAW.parent / f"{RAW.name}__work", e["adapter_args"])
     imgs, gt = m.scan(ctx)
     assert len(imgs) == 19200 and len(gt) == 1200
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+CACHES = {k: compact_root() / f"bbbc005_{k}" for k in E}
+FIELD = re.compile(r"_C(?P<c>\d+)_F(?P<f>\d+)_s(?P<s>\d\d)_w(?P<w>[12])\.TIF$")
+
+
+def cached(mode: str) -> list[dict]:
+    return [json.loads(x) for x in (CACHES[mode] / "records.jsonl").read_text().splitlines()]
+
+
+@pytest.mark.parametrize("mode", ["stain", "focus", "cells"])
+def test_real_cache_matches_verified_counts(mode):
+    """The cache against adapter_args.verified_counts: records, simulated-field groups and classes per split, the group
+    and label of every record from its file name (w1 nuclei, w2 cell bodies), 696 x 520, the manifest verified."""
+    if not (CACHES[mode] / "records.jsonl").is_file():
+        pytest.skip(f"bbbc005_{mode} cache not built")
+    e, recs = E[mode], cached(mode)
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups: dict[str, set] = {}
+    for r in recs:
+        groups.setdefault(r["split"], set()).add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    for lab in e["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    want = {"stain": {"1": "nuclei stain", "2": "cell body stain"}, "cells": {"1": "nucleus", "2": "cells"}}
+    for r in recs:
+        f = FIELD.search(r["relpath"]).groupdict()
+        assert r["group"] == f"C{int(f['c'])}_s{f['s']}" and r["official_split"] == "train" and r["size"] == [696, 520]
+        if mode == "focus":
+            assert r["labels"] == ["in focus" if f["f"] == "1" else "out of focus"]
+        else:
+            assert f["f"] == "1" and r["labels"] == [want[mode][f["w"]]]
+        if mode == "cells":
+            assert r["count"] == int(f["c"]) and r["mask_values"] == {"1": r["labels"][0]}
+    manifest = json.loads((CACHES[mode] / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    st = manifest["adapter_stats"]
+    if mode == "focus":
+        assert st["verified:images_all"] == 19200 and len(recs) == 19200
+    else:
+        assert st["verified:images_f1"] == st["verified:ground_truth"] == 1200 and st["stain_check:fields"] == 600
+    if mode == "cells":                                   # a spread of masks: 0 / 1 only, never empty, the stored size
+        for r in recs[:: len(recs) // 40]:
+            lm = np.asarray(Image.open(CACHES[mode] / r["mask"]))
+            assert lm.shape == (520, 696) and set(np.unique(lm)) == {0, 1}
+
+
+@pytest.mark.skipif(not all((CACHES[k] / "records.jsonl").is_file() for k in E), reason="BBBC005 caches not built")
+def test_real_caches_hold_out_the_same_fields():
+    side = [{r["group"]: r["split"] for r in cached(k)} for k in ("stain", "focus", "cells")]
+    assert set(side[0]) == set(side[1]) == set(side[2]) and len(side[0]) == 600 and side[0] == side[1] == side[2]

@@ -8,7 +8,9 @@
 # primary sources only: the figshare record (article API, OAI-PMH record) and the DataCite record of
 # doi:10.6084/m9.figshare.21971558.v1, the descriptor (PMC10033900 through PubMed) and the central directory of the
 # record's zip (HTTP range requests, 2026-12-03, 79,257 bytes fetched; no image was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5);
+# downloaded 2026-12-03 and built 2026-12-04 (worktree r5b-micro3; resumed after a usage-limit stop, the download
+# re-verified): adapter_args.status, verified_counts and cross_entry_check.
 id: caco2_vs_treatment
 name: "Caco-2 VirtualStaining (Brightfield vs Fluorescent Staining Dataset) - camptothecin-treated or untreated human Caco-2 cultures in two-colour viability fluorescence microscopy (red: propidium iodide; green: acridine orange or DiOC6)"
 version: "figshare article 21971558, version 1 (doi:10.6084/m9.figshare.21971558.v1, published 2023-01-28, the only version):
@@ -62,16 +64,32 @@ license:
     Kaplun D, Kayumov A, Bogachev MI. VirtualStaining Dataset. figshare (2023), doi:10.6084/m9.figshare.21971558.v1 (CC BY
     4.0)"
   generator: null                    # labels = the experimental condition of each series (descriptor Table 1); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 5): a person stamps the row with
-    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry; after
-    the stamp an agent fetches the zip from figshare (no manual step; R1 does not apply). (1) Licence: CC BY 4.0, tier A
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, the 16 round-5 rows, written
+    into the ledger by the user in 25194a5); downloaded from figshare 2026-12-03 and built 2026-12-04 (adapter_args.status).
+    (1) Licence: CC BY 4.0, tier A
     (OAI-PMH and DataCite, 2026-12-03). (2) Labels are the series' experimental condition, not an annotation: camptothecin
     6 uM for 24 h (dead-cell fraction 8.0-10.1 % by flow cytometry) or untreated (1.8-2.4 %), descriptor Table 1. (3) The
     image is the authors' own two-colour merge of the red and green channels (adapter); the phase-contrast channel is
     extracted but not used by this entry. (4) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361,
     read 2026-12-03, lists no Caco-2 or virtual-staining set), not in the GMAI-VL-5.5M audit and not named in the MMBU
     paper; possible_source by the usual rule. The record itself uses 'differential fluorescent microscopy', MMBU's
-    submodality name (docs/mmbu_source_coverage.csv: the 'Differential Fluorescent Microscopy' gap, about 120 images)."
+    submodality name (docs/mmbu_source_coverage.csv: the 'Differential Fluorescent Microscopy' gap, about 120 images).
+    (5) Channel files, found at the member review: the descriptor's Data Records name <k>.1.jpg the red and <k>.2.jpg the
+    green fluorescence channel, but the release's files are the other way round (adapter_args.channels: .1 is
+    pseudo-coloured green in 252 of 252 fields and shows nearly every cell, .2 red or grey and shows the few propidium
+    iodide-positive cells; the descriptor's Figs. 2 and 3 show '(b) green and (c) red', the files' order). The composite
+    follows the files, so red = propidium iodide, as in the authors' baseline merge; source.download.note (part of the
+    stamped terms, so left as registered) still repeats the Data Records order. (6) Not registered, per the build brief:
+    the round-5 doc's third label family, 'dead vs all/viable cells per channel' (which cells one fluorescence channel
+    marks). Reasons: it is a new label space, so a new entry and ledger row that a person stamps; one channel shown as
+    stored gives the answer away by its pseudo-colour (red = dead cells), and shown grey the dead / all distinction is
+    mostly how many cells light up; its all-vs-viable part repeats caco2_vs_staining's label on the same fields; and its
+    file-to-channel mapping rests on our member review (item 5), since the descriptor states the reverse. If wanted, a
+    'channel' mode of this adapter (one grey record per fluorescence file: dead cells / all cells / viable cells) can be
+    registered as a new row for a stamp. (7) Acquisition cue, disclosed: the red-channel background (median of the
+    channel) is higher in the untreated series than in the treated ones of the same set (separates Ctrl from Cam with an
+    AUC of 0.78-0.90 within each set, 0.76 over all), plausibly the camera's exposure adapting to the few bright dead cells
+    of untreated wells; the label is the series' condition either way."
   permission: null
 split:
   official:
@@ -87,8 +105,10 @@ split:
   notes: "Every field of view is one record and one holdout group (series folder + field number), the same groups as in
     caco2_vs_staining (shared download group), so a field is held out of both entries or of neither (round-5 doc: 'Held out
     by field of view'). Fields come from 3 wells per series (descriptor Methods), and the release does not say which well a
-    field is from; the build's near-duplicate check (numbers only) looks for overlapping fields, and if it finds any the
-    entry takes holdout_frac 0 (holdout policy of 2026-11-29) rather than a regrouping round."
+    field is from; the build's near-duplicate check (numbers only) looked for overlapping fields and found some (8 pairs
+    in three series folders: adapter_args.holdout_frac, cross_entry_check), so the entry takes holdout_frac 0 (holdout
+    policy of 2026-11-29) rather than a regrouping round: every field trains, no MSV-ID item. The groups stay one per field
+    (reference-set dedup drops whole groups)."
 tasks:
   - type: ungrounded_classification
     label_source: "the treatment token of the series folder (Set_<n>_<Cam|Ctrl>_...): Cam = camptothecin 6 uM for 24 h, Ctrl =
@@ -134,23 +154,59 @@ metadata:
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696; Fig. 9 files differential fluorescent microscopy under Biology)"
 adapter: custom                      # data_engine/adapters/custom/caco2_vs.py (module name = download_group), shared with caco2_vs_staining
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/caco2_vs.py, tests/test_caco2_vs_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
-    of the zip"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03i.json).
+    Download: `python -m data_engine.download caco2_vs_treatment caco2_vs_staining` fetched '2022-09-06 Dataset Update.zip'
+    from figshare on 2026-12-03 (505,793,307 bytes, the registered md5 checked, no flag; sha256 e88c39bbf7e3... in
+    raw/caco2_vs/download_log.jsonl), extracted the 756 JPEGs (505,631,927 bytes) and deleted the zip. Re-verified when the
+    build resumed after a usage-limit stop (2026-12-04): every extracted file has the name, size and CRC-32 of the zip's
+    central directory read at registration, and nothing else is on disk but the download log and its marker. Member review
+    (numbers; tier-A sheets in scratch/qa_tier_a/caco2_vs_treatment/ viewed): eight series folders with the fields of
+    Table 1, every field with its three JPEGs, all 1388 x 1040 RGB; no two files identical (sha256); the channel files the
+    other way round from the descriptor's Data Records (channels below; needs_human item 5); 7 red-channel files stored grey
+    (adapter stat red_channel_not_red_dominant). Near-duplicates inside the set: no pair of fields under the dedup rule
+    (cross_entry_check), but the crop-tolerant matcher found overlapping fields of one well (holdout_frac below).
+    adapters.check: 252 records, all train (holdout_frac 0), Cam 136 / Ctrl 116 (Table 1); the tier-A contact sheet viewed:
+    green cells with a few red (propidium iodide-positive) cells, labels as registered"
+  verified_counts: {records: {train: 252}, groups: {train: 252}, Cam: {train: 136}, Ctrl: {train: 116}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 (scratch analysis, numbers only; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/r5b-micro3/: tools/xhash.py, tools/nd_caco2.py, out/nd_caco2.json,
+    out/resume/xhash_caco2.json, out/resume/xhash_caco2_vs_new.json). (1) Inside the set: the 252 composites (the adapter's
+    images, as trained) and the 252 phase-contrast images, each in the 8 rotation / flip variants, field against field:
+    no pair under the dedup rule of data_engine.decontam.index (long hash <= 0.28, an inverted copy >= 0.72, or pHash and
+    dHash both <= 3 bits); nearest 0.395 (composites) and 0.381 (phase). The crop-tolerant matcher
+    (data_engine.decontam.crop_match) on the phase images, every pair of fields inside a series folder (3,998 pairs; 3,000
+    pairs of different folders as the null, all at 0 inliers): 8 overlapping pairs, 8 to 446 inliers at scale 0.98-1.03,
+    Set_3_Cam_AO_PI_19_11_15 24 / 31, 29 / 31, 24 / 29, 28 / 29, 28 / 31, 24 / 28, Set_4_Ctrl_DIO_PI_19_11_15 13 / 15 and
+    Set_3_Ctrl_AO_PI_19_11_15 16 / 17 (the strongest pair viewed in the tier-A QA folder: one cell cluster shifted by about
+    90 px), hence holdout_frac 0; the pairs share their series, so their labels agree. (2) The composites in the 8 variants
+    against the compact images (identity) of 17 fluorescence microscopy entries, 197,263 images: bass_2p_boutons,
+    wound_collagen_shg_timepoint, bbbc038_fluorescence, bbbc039, pcst_contour_randomness, pcst_eccentricity,
+    pcst_texture_scale, hcat_hair_cells, cellcognition_golgi, cellcognition_h2b, cellcognition_pcna,
+    cellcognition_tubulin, opencell, hpa_public_subcellular, bbbc048_fluorescence, bbbc051 and rxrx1_cell_type: no pair
+    under the rule; nearest 0.293 (bbbc048_fluorescence: small single-cell crops of imaging flow cytometry against the
+    most uniform composite), every other entry >= 0.379. (3) Against the other entries of this build, MiniVess (645
+    sections) and BBBC005 (19,200 images): nearest 0.397 and 0.346. No copy in either direction, so no exclusion and no
+    group across entries. caco2_vs_staining has the same images and groups."
   mode: treatment
   folders: {"Set_1_Cam_AO_PI_19_02_16": 34, "Set_1_Ctrl_AO_PI_19_02_16": 27, "Set_2_Cam_Dio_PI_19_02_16": 41, "Set_2_Ctrl_Dio_PI_19_02_16": 39, "Set_3_Cam_AO_PI_19_11_15": 31, "Set_3_Ctrl_AO_PI_19_11_15": 20, "Set_4_Cam_DIO_PI_19_11_15": 30, "Set_4_Ctrl_DIO_PI_19_11_15": 30}   # fields per series folder (central directory 2026-12-03 = descriptor Table 1); any other folder or count raises
   expected_size: [1388, 1040]        # descriptor, Usage Notes ('microscopic images 1388×1040 pixels'); a channel of another size raises
-  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by field of view, shared with caco2_vs_staining
+  # channels: which file is which fluorescence channel. NOT the descriptor's Data Records order (.1 red, .2 green): the files'
+  # own pseudo-colours and content (member review 2026-12-03: .1 green-dominant in 252 / 252 and showing nearly every cell,
+  # .2 red-dominant in 245 and grey in 7, showing the few propidium iodide-positive cells; tier-A sheets viewed) give
+  # .2 = red (propidium iodide, dead cells) and .1 = green (acridine orange, all cells, or DiOC6, viable cells). The adapter
+  # checks every field's pseudo-colours against this mapping.
+  channels: {red: 2, green: 1}
+  # holdout_frac 0: every field trains, no MSV-ID item (holdout policy of 2026-11-29, as split.notes planned): the
+  # near-duplicate check found fields of one well that overlap (crop-tolerant matcher on the phase images, numbers only:
+  # Set_3_Cam_AO_PI_19_11_15 24 / 28 / 29 / 31, Set_3_Ctrl_AO_PI_19_11_15 16 / 17, Set_4_Ctrl_DIO_PI_19_11_15 13 / 15;
+  # cross_entry_check), so a field-of-view holdout would hold copies of training areas. Same value in caco2_vs_staining.
+  holdout_frac: 0
 size_gb: 0.506
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download caco2_vs_treatment` (http ref; md5 checked; the zip extracted with fetch_config caco2_vs.extract,
-  then deleted); (2) member review against the central directory recorded in source.download.note (756 JPEGs in the eight
-  series folders); check that the red (.1) and green (.2) JPEGs are single-colour or grey channel images (numbers: per-band
-  means), as the adapter's per-pixel band maximum assumes; (3) a near-duplicate check inside the release (long hash, 8
-  rotation / flip variants; numbers only; overlapping fields of one well would be candidates, see split.notes); (4) `uv
-  run python -m data_engine.adapters.check caco2_vs_treatment --sheet` and a look at the sheet (tier A, rendered into
-  scratch/qa_tier_a/caco2_vs_treatment/); (5) `uv run python -m data_engine.compact caco2_vs_treatment` and `compact
-  --verify caco2_vs_treatment`. Counts (Table 1): Cam 136 fields (34 + 41 + 31 + 30), Ctrl 116 (27 + 39 + 20 + 30).
-  MMBU-source evidence: public since 2023-01-28 (before the MMBU cutoff, 2026-06-04); the record's own description says
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: downloaded, member-reviewed, checked for identical files and
+  near-duplicates inside the set and against the other fluorescence microscopy entries, compacted and verified
+  (adapter_args.status, verified_counts and cross_entry_check; the steps this note listed before the stamp were run in
+  that order). Two findings changed the registration: the channel files are the other way round from the descriptor's
+  Data Records (adapter_args.channels, needs_human item 5), and fields of one well overlap, so holdout_frac 0. Counts
+  (Table 1 = adapters.check): Cam 136 fields (34 + 41 + 31 + 30), Ctrl 116 (27 + 39 + 20 + 30). MMBU-source evidence: public since 2023-01-28 (before the MMBU cutoff, 2026-06-04); the record's own description says
   'differential fluorescent microscopy', the name of an MMBU submodality with no trained entry yet; not named in the MMBU
   paper; hence possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

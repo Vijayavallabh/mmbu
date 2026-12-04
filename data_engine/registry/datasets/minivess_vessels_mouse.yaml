@@ -11,7 +11,9 @@
 # doi:10.25493/HPBE-YHK, the public bucket listing (data-proxy API: names, bytes, md5), the bucket's licence PDF, the NIfTI
 # headers of the training files (HTTP range reads of each file's first bytes, 2026-12-03, 112,640 bytes for 110 files; no
 # voxel data kept), the descriptor (PMC10023658 through PubMed) and the authors' GitHub README (ctpn/minivess @ 06864a2).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5); the
+# guard globs fixed for the bucket's nested layout before anything was fetched, downloaded 2026-12-03 and built 2026-12-04
+# (worktree r5b-micro3): adapter_args.status, verified_counts and cross_entry_check.
 id: minivess_vessels_mouse
 name: "MiniVess - blood vessels in in vivo two-photon fluorescence microscopy sections of the mouse cerebral cortex (the dataset's training recordings)"
 version: "EBRAINS dataset version 'MiniVess: A dataset of rodent cerebrovasculature from in vivo multiphoton fluorescence
@@ -201,10 +203,10 @@ license:
     multiphoton fluorescence microscopy imaging. Sci Data 10, 141 (2023), doi:10.1038/s41597-023-02048-8; data: Poon C,
     Teikari P, Rachmadi MF, Skibbe H, Hynynen K. MiniVess (v1), EBRAINS (2022), doi:10.25493/HPBE-YHK (CC BY-NC-SA 4.0)"
   generator: null                    # masks from thresholding, a 2D U-Net and manual proofreading (descriptor); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 8): a person stamps the row with
-    tools/stamp_ledger_rows.py, together with minivess_vessels_rat (same bucket). Until then nothing is downloaded, placed or extracted
-    and build_shards refuses the entry; after the stamp an agent fetches the refs from the public bucket (no login, no manual
-    step). (1) Licence: ruling R3 applied at its DEFAULT, pending the user's confirmation at stamp time: registered under CC
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, with minivess_vessels_rat,
+    written into the ledger by the user in 25194a5); downloaded from the public bucket 2026-12-03 and built 2026-12-04
+    (adapter_args.status). (1) Licence: ruling R3 applied at its DEFAULT, confirmed by the user's 'defaults' answer of
+    2026-12-03 14:43 (the stamp note): registered under CC
     BY-NC-SA 4.0 (DataCite and the bucket's licence PDF), the stricter of the two primary statements (the KG page says CC BY
     4.0); tier B, ShareAlike as the other CC BY-NC-SA rows. (2) Split, a change from the round-5 doc (which counted all 70
     recordings): the KG subject metadata marks every recording 'used as training data', 'validation data' or 'test data'
@@ -217,7 +219,12 @@ license:
     annotator, confirmed by two others (descriptor, Technical Validation); disclosed. Seven mice have recordings on both sides of the authors' split: minivess_mouse15 (mv16, mv17; test mv18), minivess_mouse23 (mv27; validation mv28), minivess_mouse29 (mv34; validation mv35), minivess_mouse30 (mv37; test mv36), minivess_mouse31 (mv39; validation mv38), minivess_mouse35 (mv45; validation mv44) and minivess_mouse37 (mv47; validation mv48); each recording is a different field of view (descriptor, Data Records), and the validation and test recordings are never fetched; disclosed. The KG files 11 mice under the pathology 'Alzheimer's disease model' (subject group minivess_Alzheimer-mice), while the descriptor calls them non-transgenic TgCRND8 animals, which do not show the pathology; no label uses the genotype, and the question context names no disease. (4) Not a source of the
     GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no two-photon set), not in the GMAI-VL-5.5M
     audit and not named in the MMBU paper; MMBU's multiphoton bucket (about 120 images, filed under Neurology) names no
-    source. NC licence, so nc_hidden_only."
+    source. NC licence, so nc_hidden_only. (5) Build findings (2026-12-04, numbers only: tier B, no image was viewed): the
+    guard (fetch_config minivess.extract.exclude and the adapter's guard_tree) was widened before anything was fetched so
+    that it also matches the bucket's nested layout (raw/, seg/, json/: verifier finding on the registration), and no file
+    of a validation, test or unassigned recording was requested or is on disk; every fetched file has the listing's md5;
+    sidecar mv43.json gives a z step of 0.0 um where its NIfTI header gives 5 um (the adapter reads only the headers); every
+    optical section of the 55 training volumes holds at least 1,167 vessel pixels, so min_vessel_px 500 removes none."
   permission: null
 split:
   official:
@@ -273,9 +280,35 @@ metadata:
     2606.06696); specimen 'mus musculus' (KG species)"
 adapter: custom                      # data_engine/adapters/custom/minivess.py (module name = download_group), shared with minivess_vessels_rat
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/minivess.py, tests/test_minivess_adapter.py on synthetic volumes);
-    NOT run on the release: the ledger row is pending and nothing is downloaded. Volume list and section counts from the KG
-    metadata and the NIfTI headers (raw uint16 and mask uint8, 512 x 512 x slices, equal shapes and voxel sizes per pair)"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03i.json).
+    Guard first: before anything was fetched, fetch_config minivess.extract.exclude gained the nested globs
+    ('*/mvNN[._]*', which also match raw/, seg/ and json/ paths of the bucket's own layout, a copy of the bucket and an
+    archive member path) and the adapter's guard_tree checks every path below <raw> for a never-fetched recording id
+    (tests/test_minivess_adapter.py). Download: `python -m data_engine.download minivess_vessels_mouse minivess_vessels_rat`
+    on 2026-12-03 requested only the 166 registered refs (the 55 training recordings' image, mask and sidecar and the licence
+    PDF; download_log.jsonl) and wrote them unchanged to raw/minivess/_downloads/, each with the listing's md5 (checked, no
+    flag). Re-verified each time the build resumed after a usage-limit stop (2026-12-04, twice): the 166 files have the
+    registered bytes and md5 (= the bucket listing), nothing else is on disk but the downloaders' markers and the log, and no
+    path under raw/minivess/ or in the two compact caches names a validation, test or unassigned recording (exact paths
+    checked, no wider search). Member review (numbers only, tier B): every volume and mask
+    has the registered shape 512 x 512 x slices and voxel size (headers = registry; the sidecars agree except mv43's z step,
+    needs_human item 5); images uint16 with maxima 3,227-4,095 (12-bit), masks 0 / 1 only; no two of the bucket's 211
+    objects share an md5; vessel fraction per volume 2.0-37.2 %; every section holds 1,167-106,913 vessel pixels.
+    adapters.check (no sheet: tier B): 576 sections of 49 volumes (12 per volume, fewer for mv39 5, mv66 10 and mv67 9
+    sections), train 552 / holdout 24 (subjects 42 / 2: minivess_mouse07 and minivess_mouse39)"
+  verified_counts: {records: {train: 552, holdout: 24}, groups: {train: 42, holdout: 2}, "blood vessel": {train: 552, holdout: 24}, volumes: 49, sections_in_volumes: 2175}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 (scratch analysis, numbers only, no image viewed: tier B; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/r5b-micro3/: tools/xhash.py, out/resume/xhash_minivess.json,
+    out/resume/xhash_minivess_vs_new.json, out/resume/xhash_caco2_vs_new.json). (1) Inside the group minivess: the 645
+    sections of both entries (the adapter's images, as trained), each in the 8 rotation / flip variants, against every
+    section of another KG subject: no pair under the dedup rule of data_engine.decontam.index (long hash <= 0.28, an
+    inverted copy >= 0.72, or pHash and dHash both <= 3 bits); nearest 0.315 (mv08 / mv54, two mice). Sections of one
+    subject do fall under the rule (neighbouring sections of a stack), inside one group as intended. So no recording
+    repeats another animal's field, and mouse and rat sections never match. (2) Against the compact images (identity) of
+    17 fluorescence microscopy entries, 197,263 images, among them the other multiphoton entries bass_2p_boutons (in vivo
+    two-photon, mouse cortex; nearest 0.397) and wound_collagen_shg_timepoint (0.418): no pair under the rule; nearest
+    0.311 (rxrx1_cell_type). (3) Against the other entries of this build, Caco-2 (252 composites) and BBBC005 (19,200
+    images): nearest 0.397 and 0.328. No copy in either direction, so no exclusion and no group across entries."
   # volumes: this entry's training recordings -> KG subject (holdout group), sections (NIfTI dim 3) and voxel size in um
   # (pixdim; mv02's 4.971 um is the header's value). Any shape other than 512 x 512 x slices raises.
   volumes:
@@ -334,17 +367,14 @@ adapter_args:
     unassigned: [mv10]
   expected_xy: [512, 512]
   max_slices: 12                     # sections per volume, evenly spaced among the qualifying ones (2,175 sections in the 49 volumes)
-  min_vessel_px: 500                 # vessel pixels for a section to qualify (0.19 % of 512 x 512); tune at the member review, numbers only (tier B)
+  min_vessel_px: 500                 # vessel pixels for a section to qualify (0.19 % of 512 x 512); member review 2026-12-04: every section of the 55 volumes holds >= 1,167, so none is removed (kept as a guard)
   window_percentiles: [0.5, 99.5]    # per-volume intensity window to 8 bits (12-bit data stored as uint16)
-  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by KG subject
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by KG subject; no near-duplicate across subjects
+  # (cross_entry_check), so the subject groups hold
 size_gb: 0.705
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download minivess_vessels_mouse minivess_vessels_rat`
-  (http refs on the EBRAINS data proxy, which answers each with a redirect to the bucket's storage at rgw.cscs.ch; md5 of
-  every file checked; nothing to extract: the files stay in raw/minivess/_downloads/); (2) member review: the sidecars'
-  fields against the NIfTI headers (voxel size, sections), the mask values (0 and one foreground value), and the
-  per-section vessel-pixel distribution behind adapter_args.min_vessel_px (numbers only: tier B, no image is viewed); (3)
-  `uv run python -m data_engine.adapters.check minivess_vessels_mouse` without a sheet (tier B: numeric checks only,
-  docs/compliance.md section 6); (4) `uv run python -m data_engine.compact minivess_vessels_mouse` and `compact --verify
-  minivess_vessels_mouse`. Content: 49 recordings of 44 mice, 2,175 sections in all, at most
-  588 records (12 per volume). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: the guard widened to the bucket's nested layout before any
+  fetch, downloaded (the 166 registered refs only, md5 checked), member-reviewed (numbers only: tier B), checked for
+  near-duplicates inside the set and against the other fluorescence microscopy entries, compacted and verified
+  (adapter_args.status, verified_counts and cross_entry_check; the steps this note listed before the stamp were run in
+  that order). Content: 49 recordings of 44 mice, 2,175 sections in all, 576 records (12 per volume, fewer in the three
+  shortest volumes). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

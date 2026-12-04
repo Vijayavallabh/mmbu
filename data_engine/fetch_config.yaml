@@ -3487,9 +3487,16 @@ minivess:
     # listing's md5; no archive, so nothing is extracted. The refs are only the 55 recordings that the KG subject metadata
     # marks as training data. These globs name the recordings that are never fetched (validation mv06, 28, 35, 38, 44, 48,
     # 58; test mv04, 14, 15, 18, 29, 32, 36; unassigned mv10): a file of theirs placed in _downloads/ stops the group unread
-    # (--local), and the adapter refuses them too (adapter_args.excluded_volumes).
+    # (--local), and the adapter refuses them too (adapter_args.excluded_volumes). Each recording has two globs: the flat
+    # name that the http refs write (mv04.nii.gz, mv04_y.nii.gz, mv04.json) and the same name at any depth below a folder
+    # ('*/mv04[._]*'; fnmatch's '*' also matches '/'), which covers the bucket's own nested layout raw/mvNN.nii.gz,
+    # seg/mvNN_y.nii.gz and json/mvNN.json, a copy of the bucket under its own folder and an archive member path (verifier
+    # finding on registration, fixed 2026-12-03 before anything was placed; tests/test_minivess_adapter.py).
     exclude: ["mv04[._]*", "mv06[._]*", "mv10[._]*", "mv14[._]*", "mv15[._]*", "mv18[._]*", "mv28[._]*", "mv29[._]*",
               "mv32[._]*", "mv35[._]*", "mv36[._]*", "mv38[._]*", "mv44[._]*", "mv48[._]*", "mv58[._]*",
+              "*/mv04[._]*", "*/mv06[._]*", "*/mv10[._]*", "*/mv14[._]*", "*/mv15[._]*", "*/mv18[._]*", "*/mv28[._]*",
+              "*/mv29[._]*", "*/mv32[._]*", "*/mv35[._]*", "*/mv36[._]*", "*/mv38[._]*", "*/mv44[._]*", "*/mv48[._]*",
+              "*/mv58[._]*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 bbbc005:
   extract:

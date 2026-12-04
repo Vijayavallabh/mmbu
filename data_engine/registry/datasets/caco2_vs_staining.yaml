@@ -6,7 +6,9 @@
 # Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 5; worktree r5-micro3) from the
 # primary sources listed in caco2_vs_treatment.yaml (figshare OAI-PMH and record API, DataCite, the descriptor, the zip's
 # central directory read by HTTP range requests; no image was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5);
+# downloaded 2026-12-03 and built 2026-12-04 with caco2_vs_treatment (worktree r5b-micro3): adapter_args.status,
+# verified_counts and cross_entry_check.
 id: caco2_vs_staining
 name: "Caco-2 VirtualStaining (Brightfield vs Fluorescent Staining Dataset) - two-colour viability staining scheme of human Caco-2 cultures: acridine orange + propidium iodide or DiOC6 + propidium iodide"
 version: "figshare article 21971558, version 1 (doi:10.6084/m9.figshare.21971558.v1, published 2023-01-28, the only version):
@@ -46,13 +48,19 @@ license:
     Kaplun D, Kayumov A, Bogachev MI. VirtualStaining Dataset. figshare (2023), doi:10.6084/m9.figshare.21971558.v1 (CC BY
     4.0)"
   generator: null                    # labels = the staining protocol of each series (descriptor Table 1); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 5): a person stamps the row with
-    tools/stamp_ledger_rows.py, together with caco2_vs_treatment (same file). Until then nothing is downloaded, placed or
-    extracted and build_shards refuses the entry; after the stamp an agent fetches the zip from figshare. (1) Licence: CC BY
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, with caco2_vs_treatment,
+    written into the ledger by the user in 25194a5); downloaded 2026-12-03 and built 2026-12-04 (adapter_args.status).
+    (1) Licence: CC BY
     4.0, tier A. (2) Labels are the series' staining protocol (descriptor Table 1: AO/PI for sets 1 and 3, Dio/PI for sets 2
-    and 4), not an annotation; the Set_4 folders spell the token 'DIO_PI', read as the descriptor's 'Dio/PI'. (3) Not a
+    and 4), not an annotation; the Set_4 folders spell the token 'DIO_PI', read as the descriptor's 'Dio/PI'. Each staining
+    scheme occurs in both experiments (dates 19_02_16 and 19_11_15) and with both treatments, so the label is not the date
+    or the treatment. (3) Not a
     GMAI-MMBench source (its Table 4 read 2026-12-03), not in the GMAI-VL-5.5M audit and not named in the MMBU paper;
-    possible_source by the usual rule."
+    possible_source by the usual rule. (4) Channel files the other way round from the descriptor's Data Records
+    (caco2_vs_treatment needs_human item 5): the composite follows the files (red = propidium iodide = <k>.2.jpg, green =
+    acridine orange or DiOC6 = <k>.1.jpg). The DiOC6 files are stored cyan-green and the acridine orange files green; the
+    merge takes each channel's per-pixel band maximum, so that tint does not reach the image. (5) The round-5 doc's 'dead vs
+    all/viable cells per channel' label family is not registered (caco2_vs_treatment needs_human item 6)."
   permission: null
 split:
   official:
@@ -65,9 +73,9 @@ split:
     since: "2026-12-03"
     ruling: "User ruling of 2026-12-01 on the official-split audit: a split that a paper used but never published is
       disclosed as such ('no official split; the paper's split is unpublished')."
-  notes: "One record and one holdout group per field of view, the same groups as caco2_vs_treatment (shared download group):
-    a field is held out of both entries or of neither. If the build's near-duplicate check finds overlapping fields, both
-    entries take holdout_frac 0 (holdout policy of 2026-11-29)."
+  notes: "One record and one holdout group per field of view, the same groups as caco2_vs_treatment (shared download group).
+    The build's near-duplicate check found overlapping fields of one well (caco2_vs_treatment adapter_args), so both
+    entries take holdout_frac 0 (holdout policy of 2026-11-29): every field trains, no MSV-ID item."
 tasks:
   - type: ungrounded_classification
     label_source: "the staining token of the series folder (Set_<n>_<Cam|Ctrl>_<AO_PI|Dio_PI|DIO_PI>_<date>): AO_PI =
@@ -113,14 +121,23 @@ metadata:
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/caco2_vs.py (module name = download_group), shared with caco2_vs_treatment
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/caco2_vs.py, tests/test_caco2_vs_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03, from the download, re-verification and
+    member review of caco2_vs_treatment (one download for the group; its adapter_args.status). adapters.check: 252 records,
+    all train (holdout_frac 0), AO_PI 112 / Dio_PI 140 (Table 1), the same fields and composites as caco2_vs_treatment;
+    the tier-A contact sheet (scratch/qa_tier_a/caco2_vs_staining/sheet.png) viewed: green cells with a few red cells,
+    labels as registered"
+  verified_counts: {records: {train: 252}, groups: {train: 252}, AO_PI: {train: 112}, Dio_PI: {train: 140}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 with caco2_vs_treatment, whose records are the same 252 composites in the same groups
+    (its adapter_args.cross_entry_check): no near-duplicate pair of fields under the dedup rule; overlapping fields of one
+    well found by the crop-tolerant matcher (8 pairs in three series folders, so holdout_frac 0); no copy in 17 fluorescence
+    microscopy entries (197,263 compact images; nearest 0.293) or in MiniVess and BBBC005 (nearest 0.397 and 0.346)."
   mode: staining
   folders: {"Set_1_Cam_AO_PI_19_02_16": 34, "Set_1_Ctrl_AO_PI_19_02_16": 27, "Set_2_Cam_Dio_PI_19_02_16": 41, "Set_2_Ctrl_Dio_PI_19_02_16": 39, "Set_3_Cam_AO_PI_19_11_15": 31, "Set_3_Ctrl_AO_PI_19_11_15": 20, "Set_4_Cam_DIO_PI_19_11_15": 30, "Set_4_Ctrl_DIO_PI_19_11_15": 30}   # fields per series folder (central directory 2026-12-03 = descriptor Table 1)
   expected_size: [1388, 1040]        # descriptor, Usage Notes ('microscopic images 1388×1040 pixels')
+  channels: {red: 2, green: 1}       # .2 = red (propidium iodide), .1 = green (acridine orange / DiOC6): the files, not the descriptor's Data Records order (caco2_vs_treatment.yaml)
+  holdout_frac: 0                    # overlapping fields of one well (caco2_vs_treatment adapter_args): every field trains, as in caco2_vs_treatment
 size_gb: 0.506
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp: the steps of
-  caco2_vs_treatment (one download and member review for the group), then `uv run python -m data_engine.adapters.check
-  caco2_vs_staining --sheet` (tier A sheet in scratch/qa_tier_a/caco2_vs_staining/) and `compact` / `compact --verify`.
-  Counts (Table 1): AO_PI 112 fields (34 + 27 + 31 + 20), Dio_PI 140 (41 + 39 + 30 + 30). Hash-dedup against the reference
-  sets before use (docs/compliance.md section 4)."
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03, with caco2_vs_treatment (one download and member review for
+  the group): adapters.check with the tier-A sheet, compact and compact --verify (adapter_args.status, verified_counts and
+  cross_entry_check). Counts (Table 1 = adapters.check): AO_PI 112 fields (34 + 27 + 31 + 20), Dio_PI 140 (41 + 39 + 30 +
+  30). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
