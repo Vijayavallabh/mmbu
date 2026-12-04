@@ -2216,3 +2216,11 @@
   Track 2: keep Qwen3.5-9B (stronger bases raise T_base; a deliberately weak base would look like metric gaming). Top new
   datasets: SPIDER (HistAI pathology patches, CC BY-NC 4.0, HF gate, ~490 GB stream), ERDES (ocular POCUS, CC BY 4.0), ZN TB
   smear (CC BY 4.0), AIR-LEISH (CC BY 4.0, Zenodo); tools: vLLM 0.32.0 as the scoring stack once parity holds.
+- 2026-12-04 14:25 D1 CLOSED: MSV official_v1cu_f strict on the closed files (n 7,276): sft_t3_08b_v91 0.6831 (bar 0.6693)
+  and kd_t3_08b_v91 0.6884 (bar 0.67985) both pass, so v9.1 is the baseline for both tracks (user decision D1). Replicates
+  0.6860 / 0.6842 / 0.6864 / 0.6784; MSV-OOD v1 (328 items) 0.021-0.070, too small to rank. vLLM 0.32.0 smoke: 0.8B, 9B
+  and the trimmed rc1 package parse 1.000 in both variants. USER DECISIONS (dialog): wave 2 = SPIDER (HistAI, CC BY-NC 4.0,
+  HF click-through gate, ~490 GB stream), ERDES, Ziehl-Neelsen TB smear, AIR-LEISH, registered with the MRI rows (ATLAS
+  2023 pending; M&Ms-2 and MyoPS blocked until permission) in the next usage window; VisionPsy2 pilots of both sizes:
+  scratch/coordinator/jobs/pilot_visionpsy.sh (v9.1 recipe, seed and batch order of sft_t3_08b_v91; own tokenizer files;
+  dev + MSV scoring): sft_t3_vp850m_v91 on GPU 7, sft_t3_vp490m_v91 on GPU 0 after the vLLM 0.32.0 parity job.
