@@ -93,6 +93,24 @@ def test_counting_capped_and_grounded_tasks(tmp_path):
     perception = sum(n for k, n in m["by_task"].items() if k != "metadata")
     assert m["by_task"].get("counting", 0) <= 0.02 * perception + 1
     assert {"grounded_mask", "detection", "grounded_box"} <= set(m["by_task"]) and not m["render_errors"]
+    # every mask row outlines one class and answers its one label (organizer reply 2026-12-04), and that class is the
+    # one the row was balanced on: the plan replayed as build_dataset makes it (class_key on the outlined class)
+    import random
+
+    from data_engine.adapters.core import iter_dataset
+    from eval.harness_replica.parsers import extract_json, extract_tags, strip_think
+    recs = [r for r in iter_dataset(entry, raw, tmp_path / "out" / "work" / "toyset") if r["split"] == "train"]
+    plan = plan_dataset(entry, recs, cfg, random.Random(f"{cfg.seed}:{entry['id']}"))
+    want = Counter(spec["target"].replace("_", " ") for _, kind, spec in plan if kind == "grounded_mask")
+    rows = [json.loads(l) for p in sorted((tmp_path / "out" / "shards" / "toyset").glob("part-*.jsonl"))
+            for l in p.read_text().splitlines()]
+
+    def answer(r):
+        body, c = strip_think(r["messages"][-1]["content"]), r["container"]
+        return extract_tags(body).answer if c == "tags" else (
+            extract_json(body).answer if c.startswith("json:") else body.rsplit("Answer:", 1)[1].strip())
+    got = Counter(answer(r) for r in rows if r["task"] == "grounded_mask")
+    assert got == want and set(got) == {"liver", "lesion x"}
 
 
 def test_plan_is_deterministic():

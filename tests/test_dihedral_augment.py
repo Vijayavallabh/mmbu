@@ -99,7 +99,7 @@ def test_grounded_overlays_are_drawn_in_the_transformed_frame(tmp_path, op):
         base = np.asarray(dihedral_image(Image.open(rec["image"]).convert("RGB"), op)).astype(int)
         changed = np.any(a != base, axis=2)
         inside = np.zeros_like(changed)
-        regions = [(40, 30, 120, 60)] + ([(250, 150, 80, 120)] if kind == "grounded_mask" else [])   # mask: all classes
+        regions = [(40, 30, 120, 60)]                     # the target's region only (a mask outlines one class)
         for r in regions:
             x, y, bw, bh = (int(v) for v in dihedral_box(r, op, 400, 300))
             inside[max(0, y - 6):y + bh + 6, max(0, x - 6):x + bw + 6] = True

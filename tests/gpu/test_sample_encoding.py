@@ -66,7 +66,7 @@ def _samples():
         elif kind == 1:
             out.append(B.detection(ENTRY, REC, rng, "polyp"))
         elif kind == 2:
-            out.append(B.grounded(ENTRY, REC, rng, "grounded_mask"))
+            out.append(B.grounded(ENTRY, dict(REC, mask_labels=REC["mask_labels"][:1]), rng, "grounded_mask"))
         else:
             out.append(B.metadata(ENTRY, REC, rng))
     return out
