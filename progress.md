@@ -2154,3 +2154,16 @@
   vLLM 0.32.0 compat/parity job was stopped and re-queued with the same gate. Fix needs root: reload the driver (reboot,
   or stop every GPU process, then rmmod/modprobe nvidia and restart nvidia-fabricmanager), best after the 0.8B runs
   finish (~11:30-11:45); holding the NVIDIA packages from unattended upgrades until Dec 31 would prevent a repeat.
+- 2026-12-04 10:05 MERGED to registry-v1 (integ-1204b, init 4,215 passed / 105 skipped): msvfix fix 4 d36a1f8 (verifier
+  pass; closure follows registry holdout_groups and ead2020 copies, links it cannot follow fail closed, close is
+  all-or-nothing under the <msv root>/.msv.lock flock, v1cu_msd01 metadata filtered; leaks proof MSV-LEAKS-OK and an
+  independent recomputation 0 leak rows). Rule T3-data MSV bars rescored on the closed files (items_f_f2, n 7,276):
+  SFT >= 0.6693, KD >= 0.67985. v9/EXTENSION_PROCEDURE.txt gained step 5b (lock, close, proof, dev-size rebuild,
+  rescoring); msv_round_v9.sh only calls `eval.msv resolve`, so it can run under `eval.msv locked`. Minor defects left
+  by the verifier (non-blocking): mutant C13 survives the tests; the `locked` wrapper releases the lock if it is killed.
+  For a user decision: (1) 149 MSV rows whose images the model trains on (CATARACTS Video5/7/16, 129 rows in
+  new_v8_ext2; nuinsseg_human 'human oesophagus', 20 rows in new_v5): recommend dropping them; (2) the brain-tumour
+  family is fail-closed after BRATS_026 was dropped, so any future MSV file with brats2021 / ucsf_pdgm / upenn_gbm rows
+  is refused until a person decides (none planned). Queued (driver-gated): MSV-only scoring of sft/kd_t3_08b_v91 and
+  the four replicates on GPU 7 after _d3 (scratch/coordinator/msv_only_eval.sh); the vLLM 0.32.0 job now passes
+  --non-selection compat on smoke items and reads the closed _f2 MSV files.
