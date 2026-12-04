@@ -1,9 +1,11 @@
 """Caco-2 VirtualStaining adapter (caco2_vs_treatment, caco2_vs_staining): series folders -> treatment / staining labels,
 the two-colour merge of the red and green channels, one group per field of view shared by both entries, the layout checks
 (folders, member names, complete triplets, per-folder counts, sizes, split-folder guard), the registry entries, the
-ledger rows and the fetch_config rules, on a synthetic release; a real-data check when the extracted release is on disk."""
+ledger rows and the fetch_config rules, on a synthetic release; a real-data check when the extracted release is on disk,
+and the build's compact caches against adapter_args.verified_counts when they exist (numbers only)."""
 import copy
 import csv
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -12,7 +14,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import caco2_vs as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS, LEDGER, terms_hash
@@ -29,19 +31,22 @@ def _save(path: Path, arr: np.ndarray) -> None:
 
 
 def make_raw(tmp: Path, folders=FOLDERS, gaps=True) -> Path:
-    """Per field: <k>.0.jpg grey-ish RGB, <k>.1.jpg red-tinted, <k>.2.jpg green-tinted; field numbers with a gap."""
+    """As the release (member review 2026-12-03): per field <k>.0.jpg grey-ish RGB, <k>.1.jpg pseudo-coloured green (cyan
+    for the DiOC6 folders) = the green channel, <k>.2.jpg pseudo-coloured red = the red channel; field numbers with a gap."""
     raw = tmp / "raw"
     for i, (folder, n) in enumerate(folders.items()):
         ks = [1, 3, 4, 5][:n] if gaps else list(range(1, n + 1))
         for k in ks:
             base = (10 * i + k) % 200
             _save(raw / folder / f"{k}.0.jpg", np.full((H, W, 3), base, np.uint8))
+            green = np.zeros((H, W, 3), np.uint8)
+            green[..., 1] = np.arange(H, dtype=np.uint8)[:, None] + 2 * base + 20
+            if "Dio" in folder or "DIO" in folder:
+                green[..., 2] = green[..., 1] * 3 // 4                     # DiOC6: cyan-green, as stored
+            _save(raw / folder / f"{k}.1.jpg", green)
             red = np.zeros((H, W, 3), np.uint8)
             red[..., 0] = np.arange(W, dtype=np.uint8)[None, :] + base
-            _save(raw / folder / f"{k}.1.jpg", red)
-            green = np.zeros((H, W, 3), np.uint8)
-            green[..., 1] = np.arange(H, dtype=np.uint8)[:, None] + 2 * base
-            _save(raw / folder / f"{k}.2.jpg", green)
+            _save(raw / folder / f"{k}.2.jpg", red)
     (raw / "_downloads").mkdir(parents=True)
     (raw / "download_log.jsonl").write_text("{}\n")
     return raw
@@ -76,18 +81,43 @@ def test_treatment_and_staining_labels_groups_and_composites(tmp_path):
     with Image.open(rec["image"]) as im:
         assert im.mode == "RGB" and im.size == (W, H)
         a = np.asarray(im)
-    red = np.asarray(Image.open(raw / "Set_4_Cam_DIO_PI_19_11_15" / "3.1.jpg").convert("RGB")).max(axis=2)
-    green = np.asarray(Image.open(raw / "Set_4_Cam_DIO_PI_19_11_15" / "3.2.jpg").convert("RGB")).max(axis=2)
+    red = np.asarray(Image.open(raw / "Set_4_Cam_DIO_PI_19_11_15" / "3.2.jpg").convert("RGB")).max(axis=2)
+    green = np.asarray(Image.open(raw / "Set_4_Cam_DIO_PI_19_11_15" / "3.1.jpg").convert("RGB")).max(axis=2)
     assert np.array_equal(a[..., 0], red) and np.array_equal(a[..., 1], green) and not a[..., 2].any()
     assert Path(rec["image"]).is_relative_to(raw.parent / "work")
+    assert st["red_channel_not_red_dominant"] == 0
 
 
-def test_grey_channel_jpegs_merge_the_same_way(tmp_path):
+def test_grey_red_channel_jpegs_merge_the_same_way(tmp_path):
     raw = make_raw(tmp_path, folders={"Set_1_Cam_AO_PI_19_02_16": 1})
-    grey = np.tile(np.arange(W, dtype=np.uint8) * 20, (H, 1))
-    Image.fromarray(grey, "L").save(raw / "Set_1_Cam_AO_PI_19_02_16" / "1.1.jpg", format="PNG")
-    (rec,), _ = run(T, raw, folders={"Set_1_Cam_AO_PI_19_02_16": 1})
-    assert np.array_equal(np.asarray(Image.open(rec["image"]))[..., 0], grey)
+    grey = np.tile(np.arange(W, dtype=np.uint8) * 20, (H, 1))                # 7 red-channel files are stored grey
+    Image.fromarray(grey, "L").save(raw / "Set_1_Cam_AO_PI_19_02_16" / "1.2.jpg", format="PNG")
+    (rec,), st = run(T, raw, folders={"Set_1_Cam_AO_PI_19_02_16": 1})
+    assert np.array_equal(np.asarray(Image.open(rec["image"]))[..., 0], grey) and st["red_channel_not_red_dominant"] == 1
+
+
+@pytest.mark.parametrize("case", ["mapping_swapped", "release_in_descriptor_order", "green_file_grey", "no_mapping",
+                                  "bad_mapping"])
+def test_channel_mapping_and_pseudo_colour_check(tmp_path, case):
+    """The registered mapping is checked against every field's pseudo-colours: a swapped mapping, a release whose .1 is
+    red (the descriptor's Data Records order) or a green-channel file without its green pseudo-colour stops the adapter."""
+    raw = make_raw(tmp_path)
+    over = {}
+    if case == "mapping_swapped":
+        over = {"channels": {"red": 1, "green": 2}}
+    elif case == "release_in_descriptor_order":
+        f = raw / "Set_2_Ctrl_Dio_PI_19_02_16"
+        (f / "1.1.jpg").rename(f / "x.jpg")
+        (f / "1.2.jpg").rename(f / "1.1.jpg")
+        (f / "x.jpg").rename(f / "1.2.jpg")
+    elif case == "green_file_grey":
+        _save(raw / "Set_1_Cam_AO_PI_19_02_16" / "3.1.jpg", np.full((H, W, 3), 90, np.uint8))
+    elif case == "no_mapping":
+        over = {"channels": None}
+    else:
+        over = {"channels": {"red": 2, "green": 2}}
+    with pytest.raises(AdapterError, match="channels|pseudo-colours"):
+        run(T, raw, **over)
 
 
 @pytest.mark.parametrize("problem", ["folder", "member", "triplet", "counts", "size", "testdir", "rootfile", "missing",
@@ -151,14 +181,15 @@ def test_registry_entries(e):
     a = e["adapter_args"]
     assert e["adapter"] == "custom" and e["source"]["download_group"] == "caco2_vs" and e["split"]["use"] == ["train"]
     assert a["folders"] == TABLE1 and sum(TABLE1.values()) == 252 and a["expected_size"] == [1388, 1040]
-    assert "holdout_frac" not in a and e["split"]["group_key"] == "field of view"
+    assert a["holdout_frac"] == 0 and e["split"]["group_key"] == "field of view"     # overlapping fields (build 2026-12-04)
+    assert a["channels"] == {"red": 2, "green": 1} and m.channel_files(a) == ("2", "1")   # the files, not Data Records
     assert e["split"]["disclosure"]["kind"] == "unpublished"
     (ref,) = e["source"]["download"]
     assert ref["ref"] == "https://ndownloader.figshare.com/files/38982755" and ref["bytes"] == 505793307
     assert ref["md5"] == "4231cc57b26b8bf8c4e6114fc28584ed" and ref["filename"] == "2022-09-06 Dataset Update.zip"
     lic = e["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["commercial_ok"] is True
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and e["mmbu_source_risk"] == "possible_source"
+    assert lic["needs_human"].startswith("(0) STAMPED by the user on 2026-12-03") and e["mmbu_source_risk"] == "possible_source"
     assert e["metadata"]["submodality"] == "differential fluorescent" and e["metadata"]["specimen"] == "homo sapiens"
     natives = {lab["native"] for lab in e["labels"]}
     assert natives == {m.native_of(f, a["mode"]) for f in TABLE1}
@@ -204,3 +235,40 @@ def test_real_layout():
     ctx = Context(T, RAW, RAW.parent / f"{RAW.name}__work", T["adapter_args"])
     fields = m.scan(ctx)
     assert Counter(f for f, _ in fields) == Counter(TABLE1)
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+CACHES = {e["id"]: compact_root() / e["id"] for e in (T, S)}
+
+
+def cached(eid: str) -> list[dict]:
+    return [json.loads(x) for x in (CACHES[eid] / "records.jsonl").read_text().splitlines()]
+
+
+@pytest.mark.parametrize("e", [T, S], ids=["treatment", "staining"])
+def test_real_cache_matches_verified_counts(e):
+    """The cache against adapter_args.verified_counts: records, groups and classes per split, Table 1 per folder, one
+    group per field, every record train (holdout_frac 0), the manifest verified, and the 7 grey red-channel files."""
+    if not (CACHES[e["id"]] / "records.jsonl").is_file():
+        pytest.skip(f"{e['id']} cache not built")
+    recs, vc = cached(e["id"]), e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == {"train": 252}
+    groups = {}
+    for r in recs:
+        groups.setdefault(r["split"], set()).add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"]
+    for lab in e["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    assert Counter(r["relpath"].split("/")[0] for r in recs) == Counter(TABLE1)
+    assert all(r["group"] == r["relpath"] and r["official_split"] == "train" for r in recs)
+    assert all(r["labels"] == [m.native_of(r["relpath"].split("/")[0], e["adapter_args"]["mode"])] for r in recs)
+    assert all(r["size"] == [1280, 959] and not r["mask"] for r in recs)       # 1388 x 1040 at the 1280 cap
+    manifest = json.loads((CACHES[e["id"]] / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    assert manifest["adapter_stats"]["red_channel_not_red_dominant"] == 7
+
+
+@pytest.mark.skipif(not all((CACHES[e["id"]] / "records.jsonl").is_file() for e in (T, S)), reason="caches not built")
+def test_real_caches_hold_the_same_fields_and_groups():
+    t, s = ({r["relpath"]: r for r in cached(e["id"])} for e in (T, S))
+    assert set(t) == set(s) and all(t[k]["group"] == s[k]["group"] and t[k]["split"] == s[k]["split"] for k in t)
