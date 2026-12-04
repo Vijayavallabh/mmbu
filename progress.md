@@ -2167,3 +2167,42 @@
   is refused until a person decides (none planned). Queued (driver-gated): MSV-only scoring of sft/kd_t3_08b_v91 and
   the four replicates on GPU 7 after _d3 (scratch/coordinator/msv_only_eval.sh); the vLLM 0.32.0 job now passes
   --non-selection compat on smoke items and reads the closed _f2 MSV files.
+- 2026-12-04 11:25 MERGED to registry-v1 (integ-1204c, init 4,287 passed / 105 skipped): the round-5 builds, each verifier
+  pass: r5b-micro3 7494a74 (caco2_vs_treatment 252, caco2_vs_staining 252, minivess_vessels_mouse 576 sections,
+  minivess_vessels_rat 69, bbbc005_stain 1,200, bbbc005_focus 19,200, bbbc005_cells 1,200; raw released), r5b-other3
+  450a2af (freiburg_specular_gradability 377, v7labs_kermany_lungs 5,201, mouse_embryo_hfu_seg 1,572 slices) and
+  r5b-mirror3 ab85d25 (pcst_eccentricity / contour_randomness / texture_scale 2,700 each; pcst_cell_nucleus HELD: the
+  processed release stores the whole-cell mask twice and no nucleus mask; bass_2p_boutons 80; brats_ped_subregion 4,700,
+  tier B). Ledger conflict (neighbouring rows) resolved by scratch/coordinator/ledger_merge3.py: 493 rows, 0 changed on
+  both sides, regenerate() identical. 15 of the 16 round-5 entries are now built. For the user: a builder ran system
+  `python3 --version` once (uv-only slip); an earlier attempt's "not on disk anywhere under work/" check has an unknown
+  scope and may have traversed dev_quarantine names (possible second near miss, like the 2026-12-03 entry); BBBC005's
+  page legend is reversed in the files (telling the Broad is optional); pcst_cell_nucleus stays held (drop it, or fetch
+  the full archive later). Raw of the other3 and mirror3 groups is eligible for release under the standing rule.
+  Running: wave-1 + R15 registrations (wf_7e608be2-44c, pending rows only).
+- 2026-12-04 13:10 DRIVER FIXED by the user (~11:55 reload; nvidia-fabricmanager active 12:15). Between them CUDA failed
+  with error 802 (fabric manager not yet up): the four replicate dev scorings failed and the four queued jobs (2B x2, MSV,
+  vLLM 0.32.0) ended at 11:56:57 without output. Relaunched in order per GPU: GPU 1 dev _s2 -> sft_t3_2b_v91_d2; GPU 2
+  dev _s3 -> sft_t3_2b_v91_d3; GPU 0 dev _d2 -> vLLM 0.32.0 compat/parity; GPU 7 dev _d3 -> MSV-only scoring of six v9.1
+  models. ORGANIZER REPLY (afternoon, logged verbatim): metadata lenient, more specific ok, broader not; Track 2 base with
+  default settings; Step-1 base editable until Dec 10; mask-grounded judged as one label per item. Finding: render.py
+  MASK_ALL_CLASSES_PROB = 0.6 trains label sets on most multi-class mask rows, and our MSV has the same mix (MSV mask 0.68
+  vs dev 0.13), so the mismatch was invisible on MSV. Running: mmbu-1204-organizer-rulings (wf_b3235324-e7d: single-concept
+  mask rows in render, tasks, RL reward and an MSV single-concept view; metadata cards at the most specific documented
+  value) and the wave-1 + R15 registrations resumed (wf_7e608be2-44c). Next: data round v9.2 = full re-render with both
+  rulings + round-5 / glaucoma / OCTA entries, then a 0.8B run on it; unseen-source proxy; compliance section 7 wording for
+  the user's approval.
+- 2026-12-04 14:00 USER DECISION D8 (question dialog): compliance.md section 3 amended with the approved text verbatim
+  ("Private-set modality shares (added 2026-12-04, user approval)"): the private per-modality counts or shares as shown on
+  the challenge website, read by a person (never by parsing umap_points.js), may inform data priorities and mixture
+  weights, following the organizers' FAQ. The user reads them off the website and pastes them; until then nothing is
+  ranked by the old MMBU_PLAN section 2 numbers. FAQ logged in docs/office_hours_log.md (dev set updated twice: our
+  quarantined copy predates the 2026-11-10 remote change; the Step-1 form also asks for the HF model repos).
+- 2026-12-04 13:40 vLLM 0.32.0 COMPAT ENV FIXED: every 0.32.0 run had failed at engine start because FlashInfer 0.7.0.post1
+  JIT-compiles its sampling op with $CUDA_HOME/bin/nvcc (host /usr/local/cuda = 12.3, which rejects --compress-mode=size).
+  Prebuilt flashinfer-jit-cache 0.7.0.post1+cu130 is not installable on x86_64 (its meta-package requires the ARM-only
+  sm110a wheel). Fix: envs/compat-vllm032/env.sh points CUDA_HOME at the env's own CUDA 13 toolkit
+  (site-packages/nvidia/cu13) and the lock pins nvidia-cuda-nvcc / nvidia-cuda-crt / nvidia-nvvm to 13.0.88 (humming-kernels
+  had pulled 13.5, mismatching torch's 13.0 runtime). Smoke test of kd_t3_08b_v91 on 0.32.0: parse 1.000, truncation 0,
+  grader strings 0. Full compat + 0.19.1-vs-0.32.0 MSV parity re-running on GPU 0. Replicate dev scores (v9.1 0.8B SFT,
+  n = 5): 0.2990, 0.3032 (_s2), 0.2887 (_s3), 0.2988 (_d2), 0.2993 (_d3); mean 0.2978, SD 0.54 points.

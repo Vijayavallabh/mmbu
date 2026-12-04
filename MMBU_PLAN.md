@@ -19,11 +19,14 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
 ## 2. What drives the design (corrected facts)
 - **Hidden set:** 9,303 items, all full-context and open-ended (the "Hard subset": every original MMBU model scored <10%).
   - **Task mix:** ungrounded classification 68.4%, mask-grounded 15.2%, box-grounded 8.7%, detection 7.7%. Counting is not a separate hidden task.
-  - **Modalities:** light microscopy 1,776, **MRI 1,726 (frontier best 0.136)**, endoscopy 1,656, optical 1,645, X-ray 1,226, CT 562, fluorescence 382, US 202.
+  - **Modalities (source under review, D8: first extracted from the website's umap_points.js, quarantined by
+    compliance.md section 3; the FAQ of 2026-12-04 allows weighting by the private modality shares shown on the website;
+    nothing is ranked or weighted by these numbers: the website shows only the brief, which has no private breakdown,
+    checked 2026-12-04):** light microscopy 1,776, **MRI 1,726 (frontier best 0.136)**, endoscopy 1,656, optical 1,645, X-ray 1,226, CT 562, fluorescence 382, US 202.
   - **Domains:** oncology 2,006 (frontier 0.153), surgery 1,343.
   - **Licensing:** all NC sources are hidden-only. This "private-OOD" split is defined by license, not novelty.
 - **Sampling looks per-class:** submodality totals are multiples of 30, which matches GMAI-MMBench's "30 cases per answer". That works out to ≈5 hidden items per class and ≈23 per source dataset. So covering more *classes* matters more than dataset size.
-- **Leaderboard (private T):** Opus 5.5 0.336 (detection 0.205), GPT-6.1 Sol 0.298 (detection 0.284), Qwen3.8-27B 0.174 (detection 0.010).
+- **MMBU paper v2, private hard split, full context (no public leaderboard is active, user 2026-12-04):** Opus 5.5 0.336 (detection 0.205), GPT-6.1 Sol 0.298 (detection 0.284), Qwen3.8-27B 0.174 (detection 0.010).
   - The 24–29% "metadata correct" figure is Opus-5/Sonnet-5's all-fields-correct rate on a ~900-question subset. It is **not C**; no frontier C has been published.
 - **Judge:** Sonnet-5 with `open_per_dataset_v3`.
   - It sees the question, the true answer, a label set (dev card: the paired closed options plus "None of the above"; the internal variant: all of a dataset's classes plus a policy block) and the **extracted answer**. It does not see the image or the rationale.

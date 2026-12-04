@@ -560,12 +560,21 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             # downloaded. extract.max_gb_per_run bounds one run's new bytes; the remaining members are deferred.
             # extract.zip_password: members with traditional PKWARE encryption (ZipCrypto) are decrypted while they
             # stream (fetchers.zipcrypto_opener), with a password the dataset's publisher prints on its record page.
-            from data_engine.fetchers import _throttled_budget, remote_zip_members, zipcrypto_opener
+            # extract.range_attempts (with range_backoff_max): for a host that refuses connections for minutes at a time
+            # (ftp.ebi.ac.uk, 2026-12-03), every range request and the size request are tried that many times, waiting
+            # 15 s, 30 s, 60 s, ... (at most range_backoff_max s) between tries (fetchers.backoff_wait).
+            from data_engine.fetchers import (_http_size, _pinned_range, _throttled_budget, backoff_wait,
+                                              remote_zip_members, retry_call, zipcrypto_opener)
             left = float(xcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
+            retry = {}
+            if xcfg.get("range_attempts"):
+                n, wait = int(xcfg["range_attempts"]), backoff_wait(cap=float(xcfg.get("range_backoff_max") or 300))
+                retry = {"fetch": _pinned_range(target, attempts=n, wait=wait),
+                         "size": retry_call(lambda: _http_size(target), n, wait)}
             rec = remote_zip_members(target, include_names(xcfg), extract_dest(dest, out.name, xcfg),
                                      out.with_name(out.name + ".members.json"),
                                      _throttled_budget(lambda gb: check_budget(gb, raw_root)),
-                                     max_bytes=left, workers=int(xcfg.get("range_workers") or 2),
+                                     max_bytes=left, workers=int(xcfg.get("range_workers") or 2), **retry,
                                      **({"prime_bytes": int(xcfg["range_prime_bytes"])}
                                         if xcfg.get("range_prime_bytes") else {}),
                                      **({"opener": zipcrypto_opener(str(xcfg["zip_password"]))}

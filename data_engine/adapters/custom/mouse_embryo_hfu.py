@@ -24,8 +24,10 @@ Masks: the BODY and BV (brain ventricle) label volumes, any dtype, binarized at 
 (a shape mismatch skips the volume). Per slice the label map is 1 = body, 2 = brain ventricle painted over the body (the
 ventricles lie inside the head); pieces smaller than min_px are erased. One box per slice: the extent of the body mask
 (ventricles are never boxed: several separate cavities).
-Slices: for each axis of adapter_args.axes, up to slices_per_axis slices evenly spaced over the slices whose body area is
->= min_area px, plus the slice with the largest ventricle area; images are windowed per volume (percentiles
+Slices: for each axis of adapter_args.axes, up to slices_per_axis slices of the run of slices whose body area is >= min_area
+px, by adapter_args.slice_rule ('centres', the member review's choice: the centre of each of slices_per_axis equal parts
+of the run, never the embryo's thin edge sections; 'ends': evenly spaced, first and last kept; pick_slices), plus the
+slice with the largest ventricle area; images are windowed per volume (percentiles
 window_percentiles of all voxels) to uint8, shown with the first remaining voxel axis horizontal, and resampled to square
 pixels from the header's voxel sizes. PNGs go to <raw>/_derived/slices/.
 Group: the acquisition date (the imaging session of one pregnant mouse; the litter), so all volumes of a litter and both
@@ -173,11 +175,24 @@ def to_uint8(vol: np.ndarray, lo_p: float, hi_p: float) -> np.ndarray:
     return (np.clip((x - lo) / (hi - lo), 0, 1) * 255).round().astype(np.uint8)
 
 
-def pick_slices(body_area: np.ndarray, bv_area: np.ndarray | None, k: int, min_area: int) -> list[int]:
+def pick_slices(body_area: np.ndarray, bv_area: np.ndarray | None, k: int, min_area: int, rule: str = "centres") -> list[int]:
+    """The slices of one axis: k of the run of slices whose body area is >= min_area (all of it when it is that short),
+    by rule 'centres' (the centre of each of k equal parts of the run, as brats2021's 'centres') or 'ends' (evenly
+    spaced, first and last kept), plus the slice with the largest ventricle area. The member review (2026-12-04) chose
+    'centres': with k = 2, 'ends' takes the first and last slices of the run, the embryo's thin edge sections (median 3.7 %
+    of the axis' largest body section, 97.8 % of the picks under 25 %), while the centres give median 74 % and none
+    under 25 %."""
     idx = [i for i in range(len(body_area)) if body_area[i] >= min_area]
     if not idx:
         return []
-    picks = [idx[round(j * (len(idx) - 1) / (k - 1))] for j in range(k)] if k > 1 and len(idx) > 1 else [idx[len(idx) // 2]]
+    if rule not in ("centres", "ends"):
+        raise AdapterError(f"mouse_embryo_hfu: unknown slice_rule {rule!r} (centres or ends)")
+    if len(idx) <= k:
+        picks = list(idx)
+    elif rule == "centres":
+        picks = [idx[int((j + 0.5) * len(idx) / k)] for j in range(k)]
+    else:
+        picks = [idx[round(j * (len(idx) - 1) / (k - 1))] for j in range(k)] if k > 1 else [idx[len(idx) // 2]]
     if bv_area is not None and bv_area.max() > 0:
         picks.append(int(np.argmax(bv_area)))
     return sorted(set(picks))
@@ -196,6 +211,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     out_dir.mkdir(parents=True, exist_ok=True)
     axes = [int(x) for x in a.get("axes", [0, 1, 2])]
     k, min_area = int(a.get("slices_per_axis", 2)), int(a.get("min_area", 200))
+    rule = str(a.get("slice_rule", "centres"))
     lo_p, hi_p = (float(x) for x in a.get("window_percentiles", [0.5, 99.5]))
     min_px = {int(c): int(v) for c, v in (a.get("min_px") or {1: 50, 2: 10}).items()}
     for drop, keep in copies.items():                     # a dropped copy must share its twin's voxel grid
@@ -213,12 +229,16 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", vkey.removeprefix("nii_train/").removesuffix(".nii"))
         ctx.stats["volumes"] += 1
         ctx.stats["volumes_with_ventricles"] += int(bv is not None and bool(bv.any()))
+        ctx.stats[f"image_dtype:{vol.dtype}"] += 1           # member review: the stored image dtypes (uint8 or float64)
+        if bv is not None:                                    # member review: ventricle voxels outside the body mask
+            ctx.stats["bv_voxels"] += int(bv.sum())
+            ctx.stats["bv_voxels_outside_body"] += int((bv & ~body).sum())
         for ax in axes:
             other = tuple(d for d in range(3) if d != ax)
             barea = body.sum(axis=other)
             varea = bv.sum(axis=other) if bv is not None else None
             rem = [d for d in range(3) if d != ax]
-            for i in pick_slices(barea, varea, k, min_area):
+            for i in pick_slices(barea, varea, k, min_area, rule):
                 im = np.take(img8, i, axis=ax).T
                 lab = np.where(np.take(body, i, axis=ax).T, 1, 0).astype(np.int32)
                 if bv is not None:

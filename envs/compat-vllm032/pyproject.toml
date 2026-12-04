@@ -7,3 +7,6 @@ dependencies = ["vllm==0.32.0", "transformers==5.19.0", "pillow", "pyyaml>=6.0",
 
 [tool.uv]
 package = false
+# FlashInfer JIT (env.sh points CUDA_HOME at site-packages/nvidia/cu13) needs nvcc and headers of one CUDA minor:
+# humming-kernels asks for an unpinned nvidia-cuda-nvcc (13.5), while torch 2.13.0+cu130 pins the 13.0 runtime.
+constraint-dependencies = ["nvidia-cuda-nvcc==13.0.88", "nvidia-cuda-crt==13.0.88", "nvidia-nvvm==13.0.88"]

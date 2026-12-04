@@ -3,7 +3,10 @@
 Status: drafted by the assistant on 2026-12-04. **User decisions of 2026-12-04 (question dialog, ~07:00):** D1 accept
 v9.1 as the baseline for both tracks, keeping the MSV half; D2 two-stage freeze Dec 15 / Dec 24; D3 all lines A1-A6
 approved, each starting only when its trigger fires; D4 register all of wave 1 plus the R15 masks (stamps stay with
-the user). D5-D8 are still open. Evidence: `docs/research/moonshot_strategy_2026-12-04.md` (report) and
+the user). D5 answered by the organizers on 2026-12-04 (docs/office_hours_log.md): metadata judging is lenient,
+more specific is fine but not broader; Track 2 base measured with default settings; the Step-1 base is editable until
+Dec 10; mask-grounded items are judged as a single label per item. D8 resolved 2026-12-04: compliance.md section 3 now admits private modality shares displayed on the website, but
+the website shows only the brief, which has none, so priorities stay on dev aggregates and the paper. D6 and D7 are open. Evidence: `docs/research/moonshot_strategy_2026-12-04.md` (report) and
 `docs/research/moonshot_2026-12-04_notes/` (six research notes; `internal_levers.md` holds our own measurements).
 Reference model: kd_t3_08b_v91, dev base 0.2992 (T 0.1932, C 0.7232), S3 0.3602 at the trimmed P 729,738,304.
 

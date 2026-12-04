@@ -19,10 +19,15 @@ Image selection, from the COCO image entry's file name alone, before its annotat
 Masks: every annotation of a category in adapter_args.categories ({COCO category name: native}, 'Lung') is a polygon list
 in the original image frame (COCO image width / height). It is scaled to the frame of the image that is read: the raw
 image must be exactly width x height; a cached image must be the size the compaction gives that frame (longest side
-<= the cache's max_side, data_engine.compact), else the image is skipped. All lung polygons are filled into one label map
-(1 = Lung, <raw>/_derived/masks/<v3 stem>.png); one box per annotation (the README's two lung masks per image) from its
-scaled polygon points, kept when >= box_min_area px. Run-length segmentations and other categories (the README's
-'Ignore' class for instruments and markup) are counted in stats, never drawn.
+<= the cache's max_side, data_engine.compact), else the image is skipped. Each annotation is one lung piece (its filled
+polygons). Member review (2026-12-03): 5,198 of the 5,201 used images carry exactly two pieces side by side (the README's
+two lung masks); three carry a third: twice a second outline of one lung (overlapping 87 % and 92 % of the smaller) and
+once a 102-px speck. So pieces that overlap by >= adapter_args.merge_overlap of the smaller piece are merged into one lung
+(stat merge:duplicate_lung_annotation), and pieces smaller than adapter_args.min_piece_frac of the image's largest piece
+are erased (stat drop:lung_speck; the two lungs of an image differ in area at most 2:1). The kept pieces are filled into
+one label map (1 = Lung, <raw>/_derived/masks/<v3 stem>.png); one box per kept piece from its scaled polygon points,
+kept when >= box_min_area px. Run-length segmentations and other categories (the README's 'Ignore' class for instruments
+and markup) are counted in stats, never drawn.
 Group: the patient id of the v3 name (as kermany2018_cxr: '<TOKEN>-<patient>-<n>.jpeg'); the train / holdout slice is
 hashed under holdout_namespace (kermany2018, the images entry's download group) with the same holdout_frac, so every
 patient lands on the same side in both entries.
@@ -145,6 +150,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     out_dir = ctx.raw / "_derived" / "masks"
     out_dir.mkdir(parents=True, exist_ok=True)
     min_area = float(a.get("box_min_area", 16))
+    merge_overlap = float(a.get("merge_overlap", 0.5))
+    min_piece_frac = float(a.get("min_piece_frac", 0.0))
     seen, yielded = set(), 0
     for img in sorted(coco.get("images", []), key=lambda i: str(i["file_name"])):
         base = Path(str(img["file_name"])).name
@@ -179,9 +186,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             continue
         w, h = size
         sx, sy = w / w0, h / h0
-        lab = Image.new("L", (w, h), 0)
-        draw = ImageDraw.Draw(lab)
-        boxes, n_lung = [], 0
+        pieces, n_lung = [], 0                            # [(filled mask, scaled polygons)] of one lung each
         for ann in by_image.get(img["id"], []):
             name = cat_name.get(ann.get("category_id"))
             if name not in cats_wanted:
@@ -196,21 +201,38 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                 ctx.stats["skip_annotation:degenerate_polygon"] += 1
                 continue
             n_lung += 1
+            piece = Image.new("L", (w, h), 0)
+            draw = ImageDraw.Draw(piece)
             for pts in polys:
                 draw.polygon(pts, fill=1)
+            m = np.asarray(piece, dtype=bool)
+            for k, (other, ps) in enumerate(pieces):     # a second outline of one lung: merged into it
+                inter = int(np.logical_and(other, m).sum())
+                if inter and inter >= merge_overlap * min(int(other.sum()), int(m.sum())):
+                    pieces[k] = (other | m, ps + polys)
+                    ctx.stats["merge:duplicate_lung_annotation"] += 1
+                    break
+            else:
+                pieces.append((m, polys))
+        ctx.stats[f"lung_annotations:{n_lung}"] += 1
+        largest = max((int(m.sum()) for m, _ in pieces), default=0)
+        kept = [(m, ps) for m, ps in pieces if m.any() and m.sum() >= min_piece_frac * largest]
+        ctx.stats["drop:lung_speck"] += len(pieces) - len(kept)
+        mask = np.zeros((h, w), dtype=bool)
+        boxes = []
+        for m, polys in kept:
+            mask |= m
             xs = [x for pts in polys for x, _ in pts]
             ys = [y for pts in polys for _, y in pts]
             x0, y0 = max(0.0, min(xs)), max(0.0, min(ys))
             x1, y1 = min(float(w), max(xs)), min(float(h), max(ys))
             if (x1 - x0) * (y1 - y0) >= min_area and x1 - x0 >= 1 and y1 - y0 >= 1:
                 boxes.append([x0, y0, x1 - x0, y1 - y0])
-        ctx.stats[f"lung_annotations:{n_lung}"] += 1
-        mask = np.asarray(lab)
         if not mask.any():
             ctx.stats["skip:no_lung_mask"] += 1
             continue
         mpath = out_dir / f"{Path(rel).stem}.png"
-        lab.save(mpath)
+        Image.fromarray(mask.astype(np.uint8)).save(mpath)
         native = next(iter(cats_wanted.values()))
         m = GROUP.search("/" + rel)
         if not m:
