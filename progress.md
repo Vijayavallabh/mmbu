@@ -2119,3 +2119,13 @@
   data_seed 42); _s2/_s3 continue as GPU-nondeterminism replicates. Organizer e-mail draft for the user:
   docs/organizer_email_2026-12-04.md. COMPLIANCE FLAG for the user: MMBU_PLAN.md section 2's hidden-set modality
   counts (MRI 1,726) equal a number in the quarantined umap text; the report ranks nothing by them (D8).
+- 2026-12-04 04:40 MERGED to registry-v1 (integ-1204, init 4,135 passed / 101 skipped): octa-build 2eabfad (OCTA-500:
+  octa500_disease 264 records, octa500_artery_vein_faz 954 records; verifier pass). Before it, 1268047 repaired a red
+  baseline: the round-5 ledger tests (caco2_vs, minivess, bbbc005) still expected 'pending' after the user's 2026-12-03
+  stamps, so ./init.sh had failed on registry-v1 since 25194a5. The leftover worktree verify-octa-build-merge was removed.
+  msvfix fix 3 (808b943) FAILED verification: registry holdout_groups (promise12 Case13-24 = MSD Task05 scans) not
+  followed by the closure (no current leak, latent), two test gaps, close() compare-and-swap per file only, out-of-repo
+  callers to document; T3-data MSV bars must be rescored on the closed files. Process slips the verifier disclosed: a
+  worker ran system python3 once (empty program) and a find from /home/prachh/work/mmbu traversed directory names
+  inside dev_quarantine (no content read, nothing printed). Fix 4 is queued with the round-5 build resume for the next
+  usage window (06:05); MSV scoring of v9.1 waits for it.
