@@ -7,7 +7,10 @@
 # Registered 2026-12-03 (round 5, docs/manual_downloads_round5_2026-12-01.md section B1 item 9, ruling R6 at its default;
 # worktree r5-micro3) from primary sources only: the BBBC005 page (read 2026-12-03), HTTP HEAD of both zips and their
 # central directories (HTTP range requests, 2026-12-03: 2,146,205 + 282,294 bytes fetched; no image or mask was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, written into the ledger in 25194a5);
+# downloaded 2026-12-03 and built 2026-12-04 with bbbc005_focus and bbbc005_cells (worktree r5b-micro3):
+# adapter_args.status, verified_counts and cross_entry_check. The member review found the stain legend of the BBBC005 page
+# reversed in the files (adapter_args.stains, needs_human item 7).
 id: bbbc005_stain
 name: "BBBC005 synthetic cells - simulated stain of in-focus synthetic fluorescence microscopy images: cell body stain or nuclei stain"
 version: "BBBC005v1 (BBBC005 page: 'Accession number BBBC005 · Version 1'): BBBC005_v1_images.zip 1,882,973,059 bytes
@@ -65,18 +68,30 @@ license:
     Trans Med Imaging 26(7):1010-1016 (2007), doi:10.1109/TMI.2007.896925; Lehmussola A, Ruusuvuori P, Selinummi J, Rajala
     T, Yli-Harja O. Proc IEEE 96(8):1348-1360 (2008), doi:10.1109/JPROC.2008.925490) (CC0 1.0)"
   generator: null                    # synthetic images with labels from the simulation parameters; no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-12-03, round 5, B1 item 9): a person stamps the row with
-    tools/stamp_ledger_rows.py, together with bbbc005_focus, bbbc005_cells (the same two files). Until then nothing is downloaded, placed or
-    extracted and build_shards refuses the entry; after the stamp an agent fetches both zips from data.broadinstitute.org (no
-    manual step). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, pending the user's confirmation at stamp
-    time: BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
+  needs_human: "(0) STAMPED by the user on 2026-12-03 (docs/ledger_decisions/2026-12-03i.json, with bbbc005_focus and
+    bbbc005_cells, written into the ledger by the user in 25194a5); downloaded from data.broadinstitute.org 2026-12-03 and
+    built 2026-12-04 (adapter_args.status). (1) Licence: CC0 1.0, tier A. (2) Ruling R6 applied at its DEFAULT, confirmed by
+    the user's 'defaults' answer of 2026-12-03 14:43 (the stamp note): BBBC005 only; the optional BBBC004 (CC BY-NC-SA 3.0, tier B), BBBC024 and BBBC031 (CC BY 3.0) are not registered.
     (3) Synthetic images: the labels are the simulation's own parameters in the file names (stain, blur, cell count) and the
     simulated foreground, not human annotation; disclosed as synthetic. (4) The Broad publishes no checksum, so the files are
     pinned by bytes, Last-Modified and the central-directory digests that the adapter checks (adapter_args.members_digest).
     (5) Not a source of the GMAI-MMBench benchmark (its Table 4, arXiv 2408.03361, read 2026-12-03, lists no BBBC set), not
     in the GMAI-VL-5.5M audit and not named in the MMBU paper; public since 2012; possible_source by the usual rule (MMBU's
     synthetic-fluorescent bucket, about 540 images, names no source; docs/mmbu_source_coverage.csv lists BBBC005 as a
-    candidate)."
+    candidate). (7) Stain legend, found at the member review (2026-12-04): the BBBC005 page reads 'stain: 1 = cell body
+    stain, 2 = nuclei stain', but in the release w1 is the nuclei stain and w2 the cell body stain: in each of the 600
+    in-focus simulated fields the w1 objects are small round blobs at the positions of the large irregular w2 objects, the
+    w1 ground truth is 21-36 % of the w2 ground truth and lies inside it (>= 99.07 % of its pixels), and one-cell fields
+    give w1 objects of 519-848 px and w2 objects of 1,953-3,887 px (numbers and tier-A sheets). Nuclei sit inside their
+    cells, so the labels follow the files (adapter_args.stains, checked on every field by the adapter); the page's legend
+    is not used. This decides the stain label of this entry and the object of bbbc005_cells; the source.download notes
+    (part of the stamped terms) do not mention the stain. Whether to tell the Broad about the legend is the user's call.
+    (8) Near-duplicate rule hits, disclosed (adapter_args.cross_entry_check): 6,760 pairs of one-cell (C1) frames of
+    different simulated fields, and 788 pairs of C1 frames with near-empty frames of bbbc038_fluorescence,
+    bbbc048_fluorescence and rxrx1_cell_type, fall under the whole-image dedup rule; pixel tests show no copy (blob
+    overlaps), so nothing is excluded and the field holdout stays (the three entries share it). The MSV builder drops
+    any held-out frame within the rule of a training frame of its entry (data_engine.msv.build_msv.train_index), so such
+    C1 frames cannot become MSV-ID items."
   permission: null
 split:
   official:
@@ -91,21 +106,29 @@ split:
     (shared download group)."
 tasks:
   - type: ungrounded_classification
-    label_source: "the stain field of the file name (w1 = cell body stain, w2 = nuclei stain; BBBC005 page) of the 1,200 F1
-      (fully in-focus) images; one label per image"
+    label_source: "the stain field of the file name of the 1,200 F1 (fully in-focus) images, as the files show it: w1 = nuclei
+      stain, w2 = cell body stain (adapter_args.stains; the BBBC005 page's legend reads the reverse, '1 = cell body stain,
+      2 = nuclei stain', which the release contradicts: member review 2026-12-04, needs_human item 7); one label per image"
 labels:
   - native: "cell body stain"
     target: cell body stain
     renderings: [cell body stain, cytoplasmic stain, whole-cell stain]
     synonyms: [cell stain, cytoplasm stain]
-    field: "file name field w1"
-    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('stain 1 = cell body stain, 2 = nuclei stain')"
+    field: "file name field w2"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('stain' field of the file name; 'the nuclei and cell areas were
+      matched to the average nuclei and cell areas from the BBBC006 ... image set'); the w field of this stain from the
+      release itself (member review 2026-12-04: in all 600 in-focus fields the w2 ground truth is the larger foreground,
+      1,953-3,887 px per object in one-cell fields, and contains the w1 foreground), not from the page's legend ('stain 1
+      = cell body stain, 2 = nuclei stain'), which names the stains the other way round"
   - native: "nuclei stain"
     target: nuclear stain
     renderings: [nuclear stain, nuclei stain, DNA stain]
     synonyms: [nucleus stain, nuclear counterstain]
-    field: "file name field w2"
-    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('stain 1 = cell body stain, 2 = nuclei stain')"
+    field: "file name field w1"
+    provenance: "https://bbbc.broadinstitute.org/BBBC005 ('stain' field of the file name); the w field of this stain from
+      the release itself (member review 2026-12-04: in all 600 in-focus fields the w1 ground truth is the smaller foreground,
+      519-848 px per object in one-cell fields, 21-36 % of the w2 foreground and >= 99.07 % inside it), not from the page's
+      legend ('stain 1 = cell body stain, 2 = nuclei stain'), which names the stains the other way round"
 question:
   options_name: "fluorescent stain"
   context: "A computer-simulated fluorescence microscopy image of a population of cultured cells, made with a simulator of
@@ -128,9 +151,44 @@ metadata:
     stain: simulated fluorescence)"
 adapter: custom                      # data_engine/adapters/custom/bbbc005.py (module name = download_group), shared by the three BBBC005 entries
 adapter_args:
-  status: "WRITTEN 2026-12-03 (data_engine/adapters/custom/bbbc005.py, tests/test_bbbc005_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and digests from the
-    central directories of both zips (2026-12-03)"
+  status: "BUILT 2026-12-04 (worktree r5b-micro3), after the user's stamp of 2026-12-03 (docs/ledger_decisions/2026-12-03i.json).
+    Download: `python -m data_engine.download bbbc005_stain bbbc005_focus bbbc005_cells` fetched both zips from
+    data.broadinstitute.org on 2026-12-03 (BBBC005_v1_images.zip 1,882,973,059 bytes, sha256 9ab5e7e1d544...;
+    BBBC005_v1_ground_truth.zip 12,158,428 bytes, sha256 40edbd48e0c2...; the registered sizes; raw/bbbc005/download_log.jsonl),
+    extracted them with fetch_config bbbc005.extract (no synthetic_2_ground_truth/ copy, no .htaccess) and deleted the zips.
+    Re-verified when the build resumed after a usage-limit stop (2026-12-04): the 19,200 images and 1,200 masks have the
+    names, sizes and CRC-32 of the central directories read at registration (the three members_digest values recomputed
+    and equal), and nothing else is on disk but the download log and its markers. Member review (numbers; tier-A sheets in
+    scratch/qa_tier_a/bbbc005_stain/ viewed): images 696 x 520 8-bit grey (mode L), no two files identical (sha256), mean
+    intensity w1 17.2 and w2 53.9 at F1, falling slowly with blur; masks 0 / 255 only, none empty; the stains the other way
+    round from the page's legend (stains below; needs_human item 7). Every blurred image is a filtered copy of its own
+    field's in-focus image (long-hash distance to it 0.00-0.27 at F4-F48, to any other sample's in-focus image >= 0.34), so
+    the simulated field is the right group. adapters.check: 1,200 records, train 1,098 / holdout 102 (fields 549 / 51), 600
+    per class; stain_check passed on all 600 fields; the tier-A contact sheet viewed: small round nuclei labelled 'nuclear
+    stain', large irregular cell bodies labelled 'cell body stain'"
+  verified_counts: {records: {train: 1098, holdout: 102}, groups: {train: 549, holdout: 51}, "nuclei stain": {train: 549, holdout: 51}, "cell body stain": {train: 549, holdout: 51}}   # adapters.check / compact 2026-12-04
+  cross_entry_check: "done 2026-12-04 for the three BBBC005 entries (scratch analysis, numbers only; tools and outputs in
+    /home/prachh/work/mmbu/scratch/agents/r5b-micro3/: tools/xhash.py, tools/bbbc005_blur_groups.py,
+    tools/bbbc005_rule_hits.py, tools/bbbc005_inside_fullres.py, tools/bbbc005_c1_fields.py, tools/bbbc005_ref_pairs.py;
+    out/resume/xhash_bbbc005.json, out/resume/bbbc005_blur_groups.json, out/resume/bbbc005_rule_hits.json,
+    out/resume3/bbbc005_inside_fullres.json, out/resume3/bbbc005_c1_fields.json, out/resume3/bbbc005_ref_pairs.json).
+    (1) Inside the set: all 19,200 images (the records of bbbc005_focus; the F1 images are this entry's and
+    bbbc005_cells'), each in the 8 rotation / flip variants, against every image of another simulated field: 6,760 pairs
+    fall under the dedup rule of data_engine.decontam.index (long hash <= 0.28, an inverted copy >= 0.72, or pHash and
+    dHash both <= 3 bits), all between one-cell (C1) frames of different samples: near-empty images (0.2-2.0 % of the
+    pixels above 16 of 255) whose hashes reduce to one blob near the same place. Not copies: the 25 C1 fields in focus,
+    pair by pair (as stored, turned 180 degrees or mirrored), correlate at most 0.73 (nuclei) and 0.86 (cell bodies), 99 %
+    of pairs below 0.31 and 0.64, where a copied population would give about 1; the blurred pairs reach 0.93 only as two
+    smooth blobs that overlap. Every blurred image is nearer its own field's in-focus image (long-hash distance 0.00-0.27)
+    than any other sample's (>= 0.34), so the field is the group and all 32 images of a field share it. (2) Against the
+    compact images (identity) of 17 fluorescence microscopy entries (197,263 images) and this build's Caco-2 (252) and
+    MiniVess (645) images: no pair under the rule except one-cell frames against near-empty frames of three entries,
+    bbbc038_fluorescence (102 pairs: 102 BBBC005 frames, 2 reference images), bbbc048_fluorescence (634: 32 and 45) and
+    rxrx1_cell_type (52: 52 and 4); at 128 x 128 (Otsu foreground, best of the 8 variants) IoU at most 0.66 and
+    correlation at most 0.91, the overlap of two blobs; one reference image matches up to 51 different simulated fields,
+    and the references record real cells while BBBC005 is a simulation. Nearest otherwise: opencell 0.313, Caco-2 0.346,
+    MiniVess 0.328. No copy in either direction, so no exclusion and no group across entries; the field holdout stays
+    (needs_human item 8)."
   mode: stain
   images_dir: BBBC005_v1_images
   ground_truth_dir: BBBC005_v1_ground_truth
@@ -145,14 +203,19 @@ adapter_args:
     images_all: 2c17fdf376ccc38c5ccc657f7fef0720c68e23d459f711fa3cce65717534c78f
     images_f1: 45e0ab8b82f63fafdc5429ffc4520997cfaa6e85c3fb52b506e06338cfa51184
     ground_truth: 4200b15cb3292f9eaa3a8135ae1077bbc0fc27683763e6f19572e5aac8961f8a
+  # stains: what each w field shows, from the release, NOT the page's legend ('1 = cell body stain, 2 = nuclei stain'):
+  # member review of 2026-12-04 (the 600 in-focus fields' ground truth, numbers; tier-A sheets viewed): the w1 objects are
+  # small round blobs at the positions of the large irregular w2 objects; per field the w1 foreground is 21-36 % of the w2
+  # foreground and >= 99.07 % of it lies inside it (one-cell fields: w1 519-848 px, w2 1,953-3,887 px). Nuclei sit inside
+  # their cells, so w1 = nuclei, w2 = cell bodies. The adapter (stain_check) verifies every field against this mapping.
+  stains: {"1": nuclei, "2": cell body}
 size_gb: 1.895
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-03; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download bbbc005_stain` (http refs; the server publishes no md5, so the download log's sha256 of each zip
-  is the first record of the bytes; both zips extracted with fetch_config bbbc005.extract, then deleted); (2) member review:
-  the extracted names against the central directories recorded in source.download.note (the adapter checks the grid, the
-  ground-truth names and the members_digest of every file it reads); (3) `uv run python -m data_engine.adapters.check
-  bbbc005_stain --sheet` and a look at the sheet (tier A, rendered into scratch/qa_tier_a/bbbc005_stain/); (4) `uv run
-  python -m data_engine.compact bbbc005_stain` and `compact --verify bbbc005_stain`. Records: the 1,200 F1 images, 600 per class. MMBU-source evidence:
+notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03: downloaded (the download log's sha256 of each zip is the first
+  record of the bytes; the server publishes no md5), member-reviewed, checked for identical files and near-duplicates
+  inside the set and against the other fluorescence microscopy entries, compacted and verified (adapter_args.status,
+  verified_counts and cross_entry_check; the steps this note listed before the stamp were run in that order). The member
+  review found the page's stain legend reversed in the files, so the labels follow the files (adapter_args.stains,
+  needs_human item 7). Records: the 1,200 F1 images, 600 per class. MMBU-source evidence:
   public since 2012 (before the MMBU cutoff, 2026-06-04), a candidate for MMBU's synthetic-fluorescent bucket
   (docs/mmbu_source_coverage.csv), not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets
   before use (docs/compliance.md section 4)."
