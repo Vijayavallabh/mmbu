@@ -2129,3 +2129,11 @@
   worker ran system python3 once (empty program) and a find from /home/prachh/work/mmbu traversed directory names
   inside dev_quarantine (no content read, nothing printed). Fix 4 is queued with the round-5 build resume for the next
   usage window (06:05); MSV scoring of v9.1 waits for it.
+- 2026-12-04 07:10 USER DECISIONS (question dialog): D1 accept v9.1 as the baseline for both tracks, keeping rule T3-data's
+  MSV half; D2 two-stage freeze (safe Dec 15, moonshot Dec 24); D3 lines A1-A6 approved with their triggers; D4 register
+  all of wave 1 plus the R15 masks. Recorded in docs/strategy_update_2026-12-04.md and MMBU_PLAN.md section 13.
+  Launched: round-5 builds resumed (wf_1864dde8-286, with a RESUMED note) and msvfix fix 4 (wf_918e7f6b-31b), 06:05.
+  A3 (2B re-test) queued: sft_t3_2b_v91_d2 on GPU 1 after sft_t3_08b_v91_s2 finishes, _d3 on GPU 2 after _s3
+  (scratch/coordinator/jobs/size_2b_v91.sh: the 0.8B recipe on one GPU, same data orders, paired by DATA_SEED).
+  Near miss logged in docs/compliance_incidents.md (a find from /home/prachh/work/mmbu traversed dev_quarantine
+  directory names, nothing printed). HF repo jvv7/mmbu-user still public (anonymous HTTP 200 at 06:47).

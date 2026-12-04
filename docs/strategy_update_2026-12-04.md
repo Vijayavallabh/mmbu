@@ -1,7 +1,9 @@
 # Strategy update 2026-12-04: attack the uncovered three-quarters (PROPOSAL)
 
-Status: **drafted by the assistant on 2026-12-04, awaiting the user's approval.** Nothing marked "needs approval" starts
-before the user says so. Evidence: `docs/research/moonshot_strategy_2026-12-04.md` (report) and
+Status: drafted by the assistant on 2026-12-04. **User decisions of 2026-12-04 (question dialog, ~07:00):** D1 accept
+v9.1 as the baseline for both tracks, keeping the MSV half; D2 two-stage freeze Dec 15 / Dec 24; D3 all lines A1-A6
+approved, each starting only when its trigger fires; D4 register all of wave 1 plus the R15 masks (stamps stay with
+the user). D5-D8 are still open. Evidence: `docs/research/moonshot_strategy_2026-12-04.md` (report) and
 `docs/research/moonshot_2026-12-04_notes/` (six research notes; `internal_levers.md` holds our own measurements).
 Reference model: kd_t3_08b_v91, dev base 0.2992 (T 0.1932, C 0.7232), S3 0.3602 at the trimmed P 729,738,304.
 

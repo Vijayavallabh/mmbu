@@ -2,6 +2,25 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-12-03: directory names under dev_quarantine traversed by a find (near miss, compliance §2)
+
+**What happened.** The msvfix fix-3 worker (workflow wf_e8e33315-b93, 2026-12-03 evening) ran a `find` from
+`/home/prachh/work/mmbu` with `-not -path` filters instead of `-prune`. The traversal walked directory entries inside
+`dev_quarantine/` (and v9, sft, ckpt). The filters kept those entries out of the output: no file content was read and
+no quarantined name was printed or reached the model. The same worker once ran system `python3` with an empty program
+(uv-only rule). Both were found and disclosed by the independent verifier (verify:msvfix3).
+
+**Scale.** Directory listing by the find process only; zero quarantined strings in any transcript, file or log.
+
+**Cause.** The brief forbade reading the quarantine but not recursive listings from a parent directory, and
+`data_engine.guard` checks file reads, not traversals.
+
+**Fixed.** From the fix-4 brief on (2026-12-04), briefs forbid find or any recursive listing from
+`/home/prachh/work/mmbu` or any parent of the quarantine, and require exact paths instead.
+
+**Open.** None required; a Bash hook that refuses recursive listings over `/home/prachh/work/mmbu` is possible if the
+user wants a mechanical guard.
+
 ## 2026-12-01: tier-B/C dataset images sent to the model API (compliance §6)
 
 **Rule.** `docs/compliance.md` §6: "Only Tier-A images may be sent to external APIs." A Claude Code session is an
