@@ -9,7 +9,7 @@ Per dataset (registry entry with an approved ledger row):
     balanced on its rarest label and the item asks about that class (its box, its mask, its detection target), so
     answers are class-uniform like the hidden set (about 30 cases per answer) and like the training shards; a mask item
     outlines that one class and its answer is its one label (organizer reply 2026-12-04: a mask-grounded item is judged
-    as a single label; sets built before then hold label-set mask items, which eval.msv takes out of selection)
+    as a single label; sets built before then hold label-set mask items, which the MSV gate eval/msv takes out of selection)
   - stored image as MMBU stores it: storage resize -> overlay (grounded tasks) -> JPEG at storage geometry; padding and
     pre-resize are left to the harness, as for the hidden set
   - question: a held-out bank skeleton at 100% full context; answer = registry target (native rendering), with the
