@@ -3511,16 +3511,20 @@ bbbc005:
 # `data_engine.download --local` checks bytes, md5 and sha256 again against the registry refs.
 pcst:
   extract:
+    manual_reviewed: true
     # PCST subset (registry pcst_eccentricity, pcst_contour_randomness, pcst_texture_scale, pcst_cell_nucleus): Zenodo 7388245
     # PCST_subsets_processed.tar.gz (2,469,499,015 bytes, md5 15ad15bb..., sha256 c93bb498...) and README_PCST.md (5,463
-    # bytes, md5 8d7dd9fc...), from the user's upload @ 53ae8fa5 or the record. NOT REVIEWED YET: a .tar.gz has no central
-    # directory, and only its first two headers were read before the stamp (pcst_subsets_processed/ and
+    # bytes, md5 8d7dd9fc...), from the user's upload @ 53ae8fa5 or the record. A .tar.gz has no central directory, and only
+    # its first two headers were read before the stamp (pcst_subsets_processed/ and
     # pcst_subsets_processed/001_ecc-0-05_rand-0-10_perlin-2.sav, 1,231,021,659 bytes); the gzip trailer fits one folder
-    # plus 27 such members (and at most 4,608 bytes of further member data). So --local lists the members into
-    # PCST_subsets_processed.tar.gz.members.txt and writes nothing until that list is compared with these rules. Expected:
+    # plus 27 such members (and at most 4,608 bytes of further member data). So --local listed the members into
+    # PCST_subsets_processed.tar.gz.members.txt and wrote nothing until that list was compared with these rules. Expected:
     # pcst_subsets_processed/ and pcst_subsets_processed/<NNN>_ecc-<a>-<b>_rand-<c>-<d>_perlin-<p>.sav for the 27 conditions
     # (KEEP), possibly a DATA_LICENSE (KEEP: the intake reads it for adapter_args.data_license); anything else: stop and
-    # re-review. Then set manual_reviewed: true here and rerun --local (about 33.2 GB written). The subset has no split, so
+    # re-review. MEMBER REVIEW 2026-12-03 (worktree r5b-mirror3, after placement; the list of the md5-checked file, every
+    # header of the stream read, no link or device): the folder and exactly the 27 condition files 001..027, each
+    # 1,231,021,659 bytes (33,237,584,793 bytes), all KEEP; no DATA_LICENSE and no other member (the licence file of the
+    # README's tree belongs to the full PCST.tar.gz, which is not fetched). 27 keep / 0 skip. The subset has no split, so
     # no member is test material. Never placed: the full PCST.tar.gz (21.8 GB; ruling R5) and the MEF files of the same
     # record; a dropped copy stops the group unread.
     exclude: ["PCST.tar.gz", "forced_cell_shape", "mefs.tar.gz", "README_mefs.md", "mefs", "*test*", "*Test*", "*TEST*",

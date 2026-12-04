@@ -35,10 +35,15 @@ conditions with the smallest sha1('pcst::<number>')), so each selected cell appe
 share one group 'cell<NNNNN>'; the side is core's group hash keyed by the download group, so all four entries hold out the
 same cells. Images are written once to <raw>/_derived/png/<condition>/<cell id>.png (RGB, the tensor's channel order).
 
-Masks: binary (0 / 1 or 0 / 255, else the run stops). The README calls the cell mask 'Cytoplasm mask', so it may cover the
-whole cell or only the cytoplasm around the nucleus; the cell is taken as the cell mask with its holes filled, and the
-nucleus must lie inside it (>= 98% of its pixels) and be smaller on >= min_nested_frac of the selected images (stats
-cell_mask_covers_nucleus / cell_mask_excludes_nucleus say which encoding the release uses).
+Masks: binary (0 / 1 or 0 / 255), or soft with the levels a 4x bilinear resize gives a 0 / 255 mask (0, 64, 128, 191, 255;
+thresholded at half coverage, >= 128); any other value stops the run. The README calls the cell mask 'Cytoplasm mask', so
+it may cover the whole cell or only the cytoplasm around the nucleus; in 'masks' mode the cell is taken as the cell mask with
+its holes filled, and the nucleus must lie inside it (>= 98% of its pixels) and be smaller on >= min_nested_frac of the
+selected images (stats cell_mask_covers_nucleus / cell_mask_excludes_nucleus say which encoding the release uses).
+Build of 2026-12-03 (registry adapter_args.status): the released subset is soft and holds the whole-cell mask in BOTH mask
+tensors (identical on every selected image; stats masks_identical, masks_soft), i.e. no nucleus mask. 'parameter' entries
+only check the masks (values, non-empty) and do not use them; 'masks' mode stops when the two tensors are identical on
+every selected image (pcst_cell_nucleus is held in the registry).
 
 Modes (adapter_args.mode): 'parameter' (adapter_args.parameter eccentricity | randomness | perlin; label = label_values of
 the condition's value, formatted with '%g') or 'masks' (label map 1 cytoplasm = filled cell minus nucleus, 2 nucleus,
@@ -77,6 +82,7 @@ STORAGE_DTYPES = {"ByteStorage": "uint8", "CharStorage": "int8", "ShortStorage":
                   "LongStorage": "int64", "HalfStorage": "float16", "FloatStorage": "float32",
                   "DoubleStorage": "float64", "BoolStorage": "bool"}
 MASK_VALUES = {1: "cytoplasm", 2: "nucleus"}
+SOFT_LEVELS = {0, 64, 128, 191, 255}            # 0, 1/4, 1/2, 3/4, 1 of 255: a binary mask after a 4x bilinear resize
 
 
 # ---- the torch.save index, read without torch ----------------------------------------------------------------------
@@ -308,10 +314,15 @@ def select_numbers(common: set[int], k: int) -> list[int]:
 
 
 def binary(mask: np.ndarray, what: str) -> np.ndarray:
+    """A binary mask (0/1 or 0/255) as is; a soft one (values within SOFT_LEVELS: a 0/255 mask resized 4x by bilinear
+    interpolation, the release's encoding) thresholded at half coverage (>= 128). Any other value set stops the run."""
     vals = set(np.unique(mask).tolist())
-    if not vals <= {0, 1} and not vals <= {0, 255}:
-        raise AdapterError(f"pcst: {what} holds values {sorted(vals)[:6]}; expected a binary mask (0/1 or 0/255)")
-    return mask > 0
+    if vals <= {0, 1} or vals <= {0, 255}:
+        return mask > 0
+    if vals <= SOFT_LEVELS:
+        return mask >= 128
+    raise AdapterError(f"pcst: {what} holds values {sorted(vals)[:6]}; expected a binary mask (0/1 or 0/255) or the "
+                       f"bilinear levels {sorted(SOFT_LEVELS)}")
 
 
 def _write_png(arr: np.ndarray, path: Path, overwrite: bool = False) -> None:
@@ -385,16 +396,26 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         raise AdapterError(f"pcst: only {len(chosen)} cell numbers are in every condition; cells_per_condition {p['k']}")
     order = p["mask_order"]
     png_dir, mask_dir = ctx.raw / "_derived" / "png", ctx.raw / "_derived" / "masks"
-    nested = reversed_nested = 0
+    nested = reversed_nested = identical = soft = 0
     rows = []
     for cond, (sav, vals) in sorted(savs.items()):
         with open(sav.path, "rb") as f:
             for n in chosen:
                 img, ma, mb = read_cell(f, sav, numbers[cond][n], p["size"])
-                masks = {order[0]: binary(ma, f"{cond} cell {n} mask 1"), order[1]: binary(mb, f"{cond} cell {n} mask 2")}
+                b1, b2 = binary(ma, f"{cond} cell {n} mask 1"), binary(mb, f"{cond} cell {n} mask 2")
+                identical += int(np.array_equal(ma, mb))
+                soft += int(any(not (set(np.unique(x).tolist()) <= {0, 1} or set(np.unique(x).tolist()) <= {0, 255})
+                                for x in (ma, mb)))
+                if not b1.any() or not b2.any():
+                    raise AdapterError(f"pcst: {cond} cell {n}: an empty mask ({'1' if not b1.any() else '2'})")
+                ident = f"{cond}_{n:05d}"
+                ipath = png_dir / cond / f"{ident}.png"
+                _write_png(np.ascontiguousarray(img), ipath)
+                if p["mode"] == "parameter":     # the label is the condition's level: the masks are only checked above
+                    rows.append((cond, vals, n, ident, ipath, None, None))
+                    continue
+                masks = {order[0]: b1, order[1]: b2}
                 raw_cell, nuc = masks["cell"], masks["nucleus"]
-                if not raw_cell.any() or not nuc.any():
-                    raise AdapterError(f"pcst: {cond} cell {n}: an empty {'cell' if not raw_cell.any() else 'nucleus'} mask")
                 cell = ndimage.binary_fill_holes(raw_cell)
                 nested += int((nuc & cell).sum() >= 0.98 * nuc.sum() and nuc.sum() < cell.sum())
                 nuc_f = ndimage.binary_fill_holes(nuc)
@@ -402,16 +423,19 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                 overlap = (nuc & raw_cell).sum() / nuc.sum()
                 ctx.stats["cell_mask_covers_nucleus" if overlap >= 0.98 else
                           "cell_mask_excludes_nucleus" if overlap <= 0.02 else "cell_mask_partly_covers_nucleus"] += 1
-                ident = f"{cond}_{n:05d}"
-                ipath = png_dir / cond / f"{ident}.png"
-                _write_png(np.ascontiguousarray(img), ipath)
                 rows.append((cond, vals, n, ident, ipath, cell, nuc))
     total = len(rows)
-    ctx.stats["cells_nested_as_ordered"] += nested
-    if nested < p["min_nested_frac"] * total:
-        why = "the masks are in the other order (mask_order reversed)" if reversed_nested >= p["min_nested_frac"] * total \
-            else "the masks are not nested"
-        raise AdapterError(f"pcst: nucleus inside cell for {nested} of {total} selected images: {why}")
+    ctx.stats["masks_identical"] += identical
+    ctx.stats["masks_soft"] += soft
+    if p["mode"] == "masks":
+        if identical == total:
+            raise AdapterError(f"pcst: the two mask tensors are identical on all {total} selected images (the cell mask "
+                               "twice): the release holds no nucleus mask, so no cytoplasm / nucleus map can be built")
+        ctx.stats["cells_nested_as_ordered"] += nested
+        if nested < p["min_nested_frac"] * total:
+            why = "the masks are in the other order (mask_order reversed)" if reversed_nested >= p["min_nested_frac"] * \
+                total else "the masks are not nested"
+            raise AdapterError(f"pcst: nucleus inside cell for {nested} of {total} selected images: {why}")
     for cond, vals, n, ident, ipath, cell, nuc in rows:
         group = f"cell{n:05d}"
         rel = f"{p['root']}/{cond}.sav#{ident}"
