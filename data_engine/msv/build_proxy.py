@@ -72,7 +72,8 @@ REFS_DIR = W / "reference_hashes"
 REF_SIGNS_CACHE = W / "tmp" / "refsigns"         # shared reference sign matrix (as msv_round_v9.sh)
 MSV_ROOT = Path("/home/prachh/work/mmbu/msv")    # written only by `install` / `summarize` under eval.msv.root_lock
 SET_NAME = "unseen_v91"
-PER_DATASET = 100
+PER_DATASET = 110        # the task's "~100 per dataset": at 100 the set held 2,416 Pass-1 items (< 2,500, S5), because
+                         # hash hits emptied hygd_gon and the PCST entries and 3 per group caps ExoDisc and MiniVess rat
 MAX_PER_GROUP = 3
 META_PER_DATASET = 25
 FULL_CHECK_MAX = 20_000
@@ -545,12 +546,12 @@ def build(out: Path, datasets: list[str] | None, workers: int) -> int:
         st["usable_records"], st["checked"] = len(recs), len(chk)
         recs_of[ds], stats_of[ds], plan[ds] = chk, st, sorted({r["image"] for r in chk})
     hashed = {}
-    for ds in use:                                                 # 2. hashes (cached per entry)
+    for ds in use:                                                 # 2. hashes (cached per entry; missing ones added)
         f = work / f"hash_{ds}.json"
-        if f.exists():
-            got = {p: (v[0], _dec(v[1])) for p, v in json.loads(f.read_text()).items()}
-        else:
-            got = hash_paths(plan[ds], workers)
+        got = {p: (v[0], _dec(v[1])) for p, v in json.loads(f.read_text()).items()} if f.exists() else {}
+        missing = [p for p in plan[ds] if p not in got]
+        if missing:
+            got.update(hash_paths(missing, workers))
             f.write_text(json.dumps({p: [v[0], _enc(v[1])] for p, v in got.items()}))
         hashed.update(got)
         print(json.dumps({"stage": "hash", "dataset": ds, "images": len(got), "s": round(time.time() - t0)}), flush=True)
@@ -584,7 +585,11 @@ def build(out: Path, datasets: list[str] | None, workers: int) -> int:
                 res.update({k: (bool(a), bool(b)) for k, a, b in zip(part, rh, th)})
                 print(json.dumps({"stage": "match", "dataset": ds, "done": len(res), "of": len(mine),
                                   "s": round(time.time() - t0)}), flush=True)
-            (work / f"match_{ds}.json").write_text(json.dumps(res))
+            if res:                                                # merged into the entry's cache file, never replaced
+                f = work / f"match_{ds}.json"
+                old = json.loads(f.read_text()) if f.exists() else {}
+                old.update({k: list(v) for k, v in res.items()})
+                f.write_text(json.dumps(old))
             memo.update(res)
     all_items, all_meta, comp = [], [], {}
     for ds in use:                                                 # 4. clean pools, selection, rendering

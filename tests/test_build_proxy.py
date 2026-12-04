@@ -174,7 +174,7 @@ def test_hash_cache_round_trip(tmp_path):
 
 def test_check_set_oversamples_large_entries(monkeypatch):
     entry = {"id": "big", "tasks": [{"type": "ungrounded_classification"}]}
-    recs = [_rec(i, "train", f"g{i % 50}", "AB"[i % 2]) for i in range(400)]
+    recs = [_rec(i, "train", f"g{i % 100}", "AB"[i % 2]) for i in range(1000)]
     assert P.check_set(entry, recs) is recs
     monkeypatch.setattr(P, "FULL_CHECK_MAX", 100)
     sub = P.check_set(entry, recs)
