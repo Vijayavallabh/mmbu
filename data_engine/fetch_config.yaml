@@ -3584,3 +3584,17 @@ idr0042_heart:
     # set). The official test folder held-out_validation/ is a sibling of training/ and is never a ref; these globs repeat
     # the guard in case a listing ever links it below training/.
     exclude: ["*held-out*", "*held_out*", "*heldout*"]
+tang2019_plaques:
+  extract:
+    # Tang 2019 amyloid-beta tiles (registry tang2019_amyloid_plaques): Zenodo 1470797 Tiles.zip (3,266,211,240 bytes)
+    # packs the tiles of the official training, validation and hold-out test sets with one label CSV each (central
+    # directory read 2026-12-04, no member data). Only the TRAINING members are ever requested: include_from
+    # (fetch_lists/tang2019_members.py, built after the stamp from the central directory) lists tiles/train.csv and the
+    # 61,370 tiles/train/ JPEGs, and range_members streams just those by HTTP range requests (fetchers.remote_zip_members);
+    # the zip is never stored and no validation or hold-out byte is transferred. One worker and 16 MB primed runs of
+    # byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests). exclude repeats the guard.
+    include_from: "fetch_lists/tang2019_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["tiles/validation*", "tiles/hold-out*", "*/validation/*", "*/hold-out/*"]

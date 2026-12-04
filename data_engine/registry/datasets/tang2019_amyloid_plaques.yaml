@@ -1,0 +1,164 @@
+# Tang 2019 amyloid-beta plaque tiles ('Interpretable classification of Alzheimer's disease pathologies with a
+# convolutional neural network pipeline'; Tang Z, Chuang KV, DeCarli C, Jin LW, Beckett L, Keiser MJ, Dugger BN; Nat Commun
+# 10:2173 (2019), doi:10.1038/s41467-019-10212-1 = PMC6520374): 256 x 256 px tiles centred on candidate amyloid-beta
+# objects of 43 amyloid-beta (4G8) immunohistochemistry whole-slide images of human temporal gyrus (UC Davis ADRC brain
+# bank), labelled by an expert neuropathologist as cored plaque, diffuse plaque and/or CAA. A Micro-Bench perception
+# source (arXiv 2407.01791, Table 3: 'Tang 2019', CC BY 4.0).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from public
+# primary sources only: the Zenodo record API (record 1470797, files, sizes and md5s), the end records and central
+# directories of Tiles.zip and 'Dataset 1a Development_train.zip' (HTTP range requests, no member data), DataCite, the
+# GitHub repository keiserlab/plaquebox-paper (README, licence, notebooks: code only) and the paper. No image and no label
+# table was opened.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: tang2019_amyloid_plaques
+name: "Tang 2019 amyloid-beta pathology tiles (Zenodo 1470797) - cored plaques, diffuse plaques and cerebral amyloid angiopathy in amyloid-beta immunohistochemistry of human temporal gyrus"
+version: "Zenodo record 1470797 v1.0 (doi:10.5281/zenodo.1470797, concept 10.5281/zenodo.1470796, published 2018-11-01):
+  Tiles.zip, 3,266,211,240 bytes, md5 1420e454def8f09eb945643ba5cfac53; central directory 80,923 entries (10,080,924
+  bytes, sha256 de721e2340b1d742dead8b200b0653803f78dc799d35bab06a61d3ddc2ef6b34; read 2026-12-04): tiles/train/ 61,370
+  JPEGs of 29 WSIs + tiles/train.csv (4,841,620 bytes, CRC-32 96603393); tiles/validation/ 8,630 of 4 WSIs and
+  tiles/hold-out/ 10,873 of 10 WSIs (never fetched)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/1470797
+  paper: https://doi.org/10.1038/s41467-019-10212-1
+  download_group: tang2019_plaques
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/1470797/files/Tiles.zip/content
+      filename: Tiles.zip
+      bytes: 3266211240
+      md5: 1420e454def8f09eb945643ba5cfac53
+      size_gb: 2.45
+      note: "Open access, no login. The zip holds the tiles of all three splits (tiles/train, tiles/validation,
+        tiles/hold-out) and one label CSV per split. Only the training members are ever requested: tiles/train.csv and the
+        61,370 tiles/train/ JPEGs (2,446,100,894 bytes), by HTTP range requests (fetch_config tang2019_plaques.extract
+        range_members with fetch_lists/tang2019_members.json, built after the stamp by
+        data_engine.fetch_lists.tang2019_members from the central directory); the zip itself is never stored and no
+        validation or hold-out byte is transferred. Zenodo answered this server on 2026-12-04 (record API and range
+        requests, HTTP 200/206) after refusing it with HTTP 403 between 2026-11-27 and 2026-12-03. The record's four other
+        files are the whole-slide images (Dataset 1a Development_train.zip 35.3 GB = 29 .svs, Dataset 1b
+        Development_validation.zip, Dataset 2 Hold-out.zip, Dataset 3 CERAD-like hold-out.zip) and are not refs."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the Zenodo record's licence; attribution required, no
+    other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/1470797 (read 2026-12-04) - metadata.license.id 'cc-by-4.0', access_right
+    'open', version 'v1.0', creators Tang Z, Chuang K, DeCarli C, Jin L-W, Beckett L, Keiser M, Dugger B; related
+    identifiers isSupplementTo doi:10.1101/454793 and https://github.com/keiserlab/plaquebox-paper.
+    https://api.datacite.org/dois/10.5281/zenodo.1470797 (read 2026-12-04) - rightsList 'Creative Commons Attribution 4.0'
+    (https://creativecommons.org/licenses/by/4.0), 'Open Access'. Paper (PMC6520374) Data availability: 'We have made the
+    full raw WSI dataset and the annotated plaque-level dataset (10.5281/zenodo.1470797) openly available.' The code
+    repository keiserlab/plaquebox-paper is MIT-licensed (GitHub API, LICENSE.txt). Micro-Bench (arXiv 2407.01791, Table 3)
+    lists 'Tang 2019' under CC BY 4.0. Archival de-identified autopsy tissue (UC Davis ADRC brain bank); nothing restricts
+    training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Tang Z, Chuang KV, DeCarli C, Jin LW, Beckett L, Keiser MJ, Dugger BN. Interpretable classification of
+    Alzheimer's disease pathologies with a convolutional neural network pipeline. Nat Commun 10:2173 (2019),
+    doi:10.1038/s41467-019-10212-1; data: Zenodo (2018), doi:10.5281/zenodo.1470797 (CC BY 4.0)"
+  generator: null                    # labels = one expert neuropathologist's annotations (web tool), not a model
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row with
+    tools/stamp_ledger_rows.py. After the stamp an agent builds fetch_lists/tang2019_members.json (central directory only)
+    and range-fetches the training members (no manual step while Zenodo answers the server; if it refuses again, the user
+    downloads Tiles.zip into raw/tang2019_plaques/_downloads/, its md5 1420e454def8f09eb945643ba5cfac53 is checked at
+    placement and only the same training members are extracted). (1) Licence: CC BY 4.0, tier A (Zenodo licence field,
+    DataCite). (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
+    (docs/compliance.md section 4); a hit drops the tile. (3) Overlap: wong2022_amyloid_consensus (same lab and UC Davis
+    brain bank, 4G8 stain; Wong's 17 UC Davis slides carry re-coded ids NA6-NA49, so no name-level link to Tang's NAxxxx
+    slides exists): the cross-entry hash dedup between the two entries runs at build. Brittany Dugger and Michael Keiser are
+    not MMBU authors; nobody was contacted."
+  permission: null
+split:
+  official:
+    train: "Development phases I-II, training set: 61,370 tiles of 29 WSIs (paper Table 2: cored 2,141, diffuse 48,123,
+      CAA 2,227 positive tiles; 'randomly split ... into training (from 29 WSIs) and validation (from 4 WSIs) sets, while
+      stratifying by case'); Tiles.zip tiles/train/ + tiles/train.csv"
+    val: "validation set: 8,630 tiles of 4 WSIs (tiles/validation/); never fetched"
+    test: "Phase III hold-out test set: 10,873 tiles of 10 other WSIs (tiles/hold-out/), and the CERAD-like hold-out of 20
+      WSIs (not tiled); never fetched"
+  use: [train]
+  group_key: wsi
+  notes: "Only the official training tiles are fetched. Every training tile is 'train' here; the group-hash holdout
+    (MSV-ID, default 0.08) is by WSI (case), the tile folder name. The 3,462 'neg_' tiles are the IHC-negative tiles of the
+    training WSIs (paper: '66,030 annotated and 3970 IHC-negative' tiles in development)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "train.csv: a class is present when its column's score exceeds 0.99 (the authors' rule, plaquebox notebook
+      2.1); one record per tile with exactly one present class, labelled with that column name. Tiles with none ('neg_'
+      tiles, 'not sure' or 'flag') or with two or more classes (a 128-micron tile can hold several objects) are skipped"
+labels:
+  - native: "cored"
+    target: cored plaque
+    renderings: [cored plaque, cored amyloid plaque, cored amyloid-beta plaque]
+    synonyms: [cored, dense-core plaque]
+    field: "train.csv column 'cored' (score > 0.99); 2,141 positive training tiles (paper Table 2)"
+    provenance: "plaquebox-paper notebook '2.1) CNN Models - Model Training and Development' (image_classes =
+      ['cored','diffuse','CAA']; columns read with data_info.loc[:,'cored'], 'diffuse', 'CAA'; labels = raw > 0.99); paper
+      PMC6520374 ('annotated ... into three major categories - cored plaques, diffuse plaques, or CAA'; Table 2 'Cored plaque'
+      2141 in training)"
+  - native: "diffuse"
+    target: diffuse plaque
+    renderings: [diffuse plaque, diffuse amyloid plaque, diffuse amyloid-beta plaque]
+    synonyms: [diffuse]
+    field: "train.csv column 'diffuse' (score > 0.99); 48,123 positive training tiles (paper Table 2)"
+    provenance: "plaquebox-paper notebook 2.1 (column 'diffuse'); paper PMC6520374 Table 2 ('Diffuse plaque' 48,123 in
+      training)"
+  - native: "CAA"
+    target: CAA
+    renderings: [CAA, cerebral amyloid angiopathy]
+    synonyms: [cerebral amyloid angiopathy, vascular amyloid]
+    field: "train.csv column 'CAA' (score > 0.99); 2,227 positive training tiles (paper Table 2)"
+    provenance: "plaquebox-paper notebook 2.1 (column 'CAA'); paper PMC6520374 Table 2 ('CAA' 2,227 in training) and
+      Introduction (cerebral amyloid angiopathy, CAA)"
+question:
+  options_name: "amyloid-beta pathology"
+  context: "A 256 x 256 pixel (128 micron) tile centred on a candidate amyloid-beta deposit, from a colour-normalized
+    whole-slide image of amyloid-beta (4G8) immunohistochemistry of human superior and middle temporal gyrus scanned at 20x"
+metadata:
+  medical_domain: [neurology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: brain
+  stain: "amyloid-beta immunohistochemistry (4G8 antibody)"
+  per_class_overrides: {}
+  provenance: "Zenodo 1470797 description ('5 um formalin fixed, paraffin embedded sections of the superior and middle
+    temporal gyrus from human brain ... stained with an amyloid-beta antibody (4G8 ...) ... digitized using an Aperio AT2 up
+    to 40x magnification'; 'color-normalized and segmented to 256x256 pixel image tiles'); paper PMC6520374 ('×20
+    magnification, a single 256 × 256 pixel tile (128 microns)'). Vocabulary from data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696): light microscopy / whole slide imaging, domains neurology and pathology, body part brain"
+adapter: custom                      # data_engine/adapters/custom/tang2019_plaques.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tang2019_plaques.py, tests/test_tang2019_plaques_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
+    Tiles.zip central directory"
+  root: tiles                        # include_from members are extracted into the group dir (tiles/train/..., tiles/train.csv)
+  name_column: imagename             # tile file name column (plaquebox notebooks 1.3 and 2.1)
+  classes: [cored, diffuse, CAA]     # label columns = the registered natives
+  threshold: 0.99                    # a class is present when its score exceeds this (notebook 2.1)
+  expected_positives: {cored: 2141, diffuse: 48123, CAA: 2227}   # paper Table 2, training row; a mismatch raises for review
+  expected_size: [256, 256]          # 'segmented 256x256 pixel tiles' (Zenodo description); checked per image
+  members_sha256: 643161b3c0e6047a06e65a12b71874d15d8d5beeede19c39ab0c72576d7385d7   # sha256 of the 61,371 selected member names joined by newlines (registration read)
+  wsi_tiles: {"NA4009-02_AB": 3897, "NA4072-02_AB": 344, "NA4137-02_AB": 157, "NA4144-02_AB": 3256, "NA4185-02_AB": 2021,
+    "NA4229-02_AB": 2132, "NA4259-02_AB": 2345, "NA4312-02_AB": 2583, "NA4471-02_AB": 2081, "NA4619-02_AB": 4377,
+    "NA4711-02_AB": 2081, "NA4722-02_AB": 1311, "NA4749-02_AB": 2223, "NA4751-02_AB": 3028, "NA4757-02_AB": 2835,
+    "NA4885-02_AB17-24": 2956, "NA4898-02_AB17-24": 1137, "NA4918-02_AB17-24": 3816, "NA4951-02_AB17-24": 3689,
+    "NA5001_2AB": 2419, "NA5002_2AB": 1340, "NA5003_2AB": 625, "NA5004_02_AB": 4021, "NA5005-02_AB-002": 2162,
+    "NA_4865_02_AB1-40": 121, "NA_4871_02_AB": 78, "NA_4882_02_AB": 407, "NA_4883_02_AB": 253,
+    "NA_4888_02_AB17-24": 3675}    # training tiles per WSI folder (central directory 2026-12-04; 61,370 in all, 3,462 'neg_')
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by WSI
+size_gb: 2.45
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.fetch_lists.tang2019_members` (ledger-gated; central directory only; writes the 61,371-member include
+  list and checks it against wsi_tiles and members_sha256); (2) `uv run python -m data_engine.download
+  tang2019_amyloid_plaques` (range-fetches only those members); (3) `uv run python -m data_engine.adapters.check
+  tang2019_amyloid_plaques --sheet` (tier A: the sheet renders into scratch/qa_tier_a/tang2019_amyloid_plaques/; confirm
+  the CSV columns, the 0.99 threshold against Table 2's positives and whether tiles carry a drawn box); (4) `uv run python
+  -m data_engine.compact tang2019_amyloid_plaques` and `--verify`. Expected: 61,370 training tiles of 29 WSIs; records =
+  tiles with exactly one class (fewer than 52,491 = 2,141 + 48,123 + 2,227, as multi-class tiles are skipped).
+  MMBU-source evidence: a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU
+  paper; hence possible_source. Overlap: no other registry entry holds these slides (registry grep 2026-12-04);
+  wong2022_amyloid_consensus comes from the same lab and brain bank (see needs_human). Hash-dedup against the reference
+  sets (Micro-Bench included) before use (docs/compliance.md section 4)."
