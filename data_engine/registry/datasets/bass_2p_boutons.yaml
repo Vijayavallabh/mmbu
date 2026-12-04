@@ -206,6 +206,14 @@ notes: "BUILT 2026-12-04 after the user's stamp of 2026-12-03 (worktree r5b-mirr
   verified (adapter_args.status, verified_counts and cross_entry_check); the build steps that this note listed before the
   stamp were run in that order. Raw files released 2026-12-04T06:53:55 under the user's standing OK, after compact --verify
   (raw/bass_2p_boutons/RAW_RELEASED: 1,636,847,204 bytes freed; download_log.jsonl kept); the cache serves every later read.
+  Cross-entry addendum 2026-12-04 (scratch/agents/r5b-mirror3/scripts/micro_xhash_addendum.py, outputs in
+  scratch/agents/r5b-mirror3/xcheck/): adapter_args.cross_entry_check lists minivess_vessels_mouse, minivess_vessels_rat,
+  caco2_vs_staining, caco2_vs_treatment and hpa_scc2021 as not compared (no cache at that check); once the parallel build
+  had cached them, the 80 projections in the 8 rotation / flip variants against minivess_vessels_mouse (576 images),
+  minivess_vessels_rat (69), caco2_vs_staining and caco2_vs_treatment (252 each), same rule: no pair within it and no
+  pixel-identical image; nearest long-hash distances 0.391 (Caco-2), 0.399 (MiniVess mouse) and 0.418 (MiniVess rat),
+  largest 0.577. hpa_scc2021 still has no cache. adapter_args stays as built: any change to it would make the cache of
+  this released group stale.
   Inside the set: no two of the 80 projections are pixel-identical and no pair is within the dedup rule (long hash in 8
   rotation / flip variants, nearest 0.323, Image33 / Image34, consecutive stacks; pHash / dHash: none). Registration of
   2026-12-03 (round 5 B1 item 2). What was read: the Zenodo record API and versions of 215600, the DataCite record, the paper

@@ -277,7 +277,13 @@ notes: "BUILD 2026-12-03/04 (worktree r5b-mirror3; a usage limit stopped the fir
   cell at least 11.7 of 255, median 20.1; silhouette IoU at most 0.964), and the tier-A sheet of the closest pairs
   (scratch/qa_tier_a/pcst_eccentricity/hit_pairs.png) shows different nuclei, edges and textures. No cells are merged
   (numbers in scratch/agents/r5b-mirror3/xcheck/pcst_pairs.json). Against the related microscopy entries:
-  adapter_args.cross_entry_check of the three built entries. The raw folder (35.7 GB) stays while pcst_cell_nucleus is held:
+  adapter_args.cross_entry_check of the three built entries, which lists caco2_vs_staining, caco2_vs_treatment, hpa_scc2021,
+  minivess_vessels_mouse and minivess_vessels_rat as not compared (no cache at that check). Cross-entry addendum 2026-12-04
+  (scratch/agents/r5b-mirror3/scripts/micro_xhash_addendum.py, outputs in scratch/agents/r5b-mirror3/xcheck/): once the
+  parallel build had cached them, the 2,700 images in the 8 rotation / flip variants against caco2_vs_staining and
+  caco2_vs_treatment (252 images each), minivess_vessels_mouse (576) and minivess_vessels_rat (69), same rule: no pair within
+  it and no pixel-identical image; nearest long-hash distances 0.379 (Caco-2), 0.387 (MiniVess mouse) and 0.407 (MiniVess
+  rat), largest 0.604. hpa_scc2021 still has no cache. The raw folder (35.7 GB) stays while pcst_cell_nucleus is held:
   compact.release_raw refuses a group with a training_hold. Registration of 2026-12-03 (round 5 B1 item 1). What was read:
   (a) the Zenodo record API and versions of 7388245 and the DataCite record (licence fields, files with sizes and md5s); (b)
   README_PCST.md from the user's upload (md5 equal to the record's); (c) the user's upload at 53ae8fa5 by HTTP range requests
