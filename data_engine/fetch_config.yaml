@@ -3613,3 +3613,18 @@ hbfmid:
     # sha256) and set manual_reviewed: true; valid/ and test/ (official validation and test splits) are never written.
     exclude: ["*/valid", "*/valid/*", "*/test", "*/test/*", "valid/*", "test/*", "__MACOSX", "*/__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+tbx11k:
+  extract:
+    # TBX11K (registry tbx11k_cxr_class, tbx11k_tb_area): the authors' Google Drive file TBX11K.zip (3,306,757,175 bytes;
+    # no checksum published). The training and validation images share imgs/{health,sick,tb}, so the member list is built
+    # AFTER the stamp by fetch_lists/tbx11k_members.py (ledger-gated: the central directory, whose name digest must equal
+    # the registered one, and the one member lists/TBX11K_train.txt): the 6,600 training images, that list,
+    # annotations/json/TBX11K_train.json and README.md. Until it exists the archive is deferred; then only its members are
+    # requested, by HTTP range requests (the zip is never stored). Never transferred: the validation images and TBX11K_val.*,
+    # imgs/test/ (3,302 challenge test images), imgs/extra/ (other public sets), all_* and trainval files, xml, code/ and the
+    # PDF; the excludes repeat that as a second guard (tests/test_tbx11k_adapter.py).
+    include_from: "fetch_lists/tbx11k_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "*all_*", "*_only_tb*", "*test*", "*_val.*", "*trainval*",
+              "TBX11K/annotations/xml", "TBX11K/code", "*.pdf", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
