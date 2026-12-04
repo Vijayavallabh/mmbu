@@ -3559,3 +3559,14 @@ brats_ped:
     # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
     exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+chula_parasite_egg11:
+  extract:
+    manual_reviewed: true
+    # Chula-ParasiteEgg-11 (registry chula_parasite_egg11): the training zip Chula-ParasiteEgg-11.zip (9,116,654,386 bytes,
+    # LFS sha256 22b395b3...) from the authors' Hugging Face repo @ a74be060 (route 1) or the user's Zenodo 15866298 download
+    # (route 2, --local). Member review 2026-12-04, BEFORE any fetch, on the central directory read by HTTP range requests
+    # (11,004 entries, sha256 of the names 04a03b7a...; no member data): 3 directory entries,
+    # Chula-ParasiteEgg-11/Chula-ParasiteEgg-11/labels.json (5,258,995 bytes) and .../data/<type>_<NNNN>.jpg, 1,000 per type
+    # for the 11 types: 11,001 keep / 0 skip. The zip holds no test material (the test set is a separate archive that no ref
+    # names); the globs are guards. Checked against the real member names (tests/test_chula_parasite_egg11_adapter.py).
+    exclude: ["*_test*", "*test_labels*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]

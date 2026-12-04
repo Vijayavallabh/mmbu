@@ -1,0 +1,211 @@
+# Chula-ParasiteEgg-11, the dataset of the ICIP 2022 Challenge on Parasitic Egg Detection and Classification in Microscopic
+# Images (Anantrasirichai N, Chalidabhongse TH, Palasuwan D, Naruenatthanaset K, Kobchaisawat T, Nunthanasup N, Boonpeng K,
+# Ma X, Achim A; IEEE ICIP 2022, doi:10.1109/ICIP46576.2022.9897267, arXiv 2208.06063): faecal-smear microscopy images of
+# 11 helminth egg types, 1,000 training images per type, with egg boxes in a COCO-style labels.json. One label space: the
+# egg type (image label and box labels) of the 11,000 official training images.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; worktree w1-infect) from
+# primary sources only: the IEEE DataPort competition page (doi:10.21227/vyh8-4h71), which names two download routes,
+# 'HuggingFace or Zenodo'; the authors' Hugging Face dataset repo it links (API metadata, tree listing with sizes and LFS
+# sha256, and the dataset card README.md at the pinned revision); the arXiv abstract; and, by HTTP range requests only, the
+# central directory of the training zip (1,788,629 bytes read, no member data). zenodo.org refuses this server (HTTP 403,
+# 2026-12-04), so the Zenodo record 15866298 was not read here; its licence and file names are those the coverage research
+# read on 2026-12-04 (docs/research/moonshot_2026-12-04_notes/coverage_gaps.md, Q3).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched, placed or extracted.
+id: chula_parasite_egg11
+name: "Chula-ParasiteEgg-11 (ICIP 2022 parasitic egg detection and classification challenge) - helminth egg type and egg
+  boxes, official training set"
+version: "Hugging Face dataset repo pui-nantheera/Parasitic_Egg_Detection_and_Classification_in_Microscopic_Images at revision
+  a74be06041ac93c4fb7492a4dc14a0a40a35048b (lastModified 2025-07-11T19:35:05Z, the head on 2026-12-04): Chula-ParasiteEgg-11.zip
+  9,116,654,386 bytes, LFS sha256 22b395b3bb87819dad8969520c8c9ba161724d6742c280487be0460e02cc57df (the training set; the
+  repo's Chula-ParasiteEgg-11_test.zip and test_labels_200.json are never fetched). The same files as Zenodo record 15866298
+  (published 2025-07-11; Chula-ParasiteEgg-11.zip 9.1 GB, Chula-ParasiteEgg-11_test.zip 2.4 GB, test_labels_200.json)"
+mmbu_source_risk: possible_source   # open since the ICIP 2022 challenge (2022), re-released 2025-07-11, before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://ieee-dataport.org/competitions/parasitic-egg-detection-and-classification-microscopic-images
+  paper: https://doi.org/10.1109/ICIP46576.2022.9897267
+  download_group: chula_parasite_egg11
+  download:
+    - method: http
+      ref: "https://huggingface.co/datasets/pui-nantheera/Parasitic_Egg_Detection_and_Classification_in_Microscopic_Images/resolve/a74be06041ac93c4fb7492a4dc14a0a40a35048b/Chula-ParasiteEgg-11.zip"
+      filename: Chula-ParasiteEgg-11.zip
+      bytes: 9116654386
+      sha256: 22b395b3bb87819dad8969520c8c9ba161724d6742c280487be0460e02cc57df
+      size_gb: 9.117
+      note: "The authors' Hugging Face copy, which the official competition page (doi:10.21227/vyh8-4h71, Instructions: 'The
+        alternative way to download the dataset: HuggingFace or Zenodo') links; not gated, card licence MIT. Size and LFS
+        sha256 from the repo tree API at the pinned revision (read 2026-12-04); the resolve URL serves byte ranges (206).
+        Fetched by the server after the stamp (`uv run python -m data_engine.download chula_parasite_egg11`), checked
+        against bytes and sha256, extracted under fetch_config chula_parasite_egg11. Central directory (range reads
+        2026-12-04, 11,004 entries, sha256 of the names 04a03b7a...): Chula-ParasiteEgg-11/Chula-ParasiteEgg-11/labels.json
+        (5,258,995 bytes, CRC-32 f1584319) and data/<type>_<NNNN>.jpg, 1,000 per type for the 11 types (NNNN 0001-1000),
+        plus 3 directory entries; no test, validation or other member, no encryption. Route 2 (the coordinator's plan):
+        the user downloads Chula-ParasiteEgg-11.zip from Zenodo record 15866298 (zenodo.org refuses this server) into
+        raw/chula_parasite_egg11/_downloads/ and `data_engine.download --local chula_parasite_egg11` checks the same bytes
+        and sha256 (an md5-only copy that differs is not used). Never fetched by either route: Chula-ParasiteEgg-11_test.zip
+        and test_labels_200.json (the challenge test material)."
+license:
+  terms: "MIT License (the licence of the authors' Hugging Face dataset repo, card metadata 'license: mit', and of Zenodo
+    record 15866298, field 'MIT License'): use, copy, modify and distribute with the copyright and permission notice; no
+    other condition"
+  url: https://opensource.org/license/mit
+  evidence: "https://huggingface.co/api/datasets/pui-nantheera/Parasitic_Egg_Detection_and_Classification_in_Microscopic_Images
+    (read 2026-12-04): sha a74be060..., private false, gated false, cardData.license 'mit', tags 'license:mit'; README.md at
+    that revision (2,566 bytes, git blob fe1ca960...): front matter 'license: mit', the category_id 0-10 table (labels below)
+    and 'Please cite the following paper if you use the dataset or methods after the competition: N. Anantrasirichai, T. H.
+    Chalidabhongse, D. Palasuwan, K. Naruenatthanaset, T. Kobchaisawat, N. Nunthanasup, K. Boonpeng, X. Ma and A. Achim,
+    ICIP 2022 Challenge on Parasitic Egg Detection and Classification in Microscopic Images: Dataset, Methods and Results,
+    IEEE ICIP2022'. https://ieee-dataport.org/competitions/parasitic-egg-detection-and-classification-microscopic-images
+    (read 2026-12-04; the URL of IEEE DataPort node 8959): submitted by Nantheera Anantrasirichai, DOI 10.21227/vyh8-4h71,
+    'Datasets contain 11 parasitic egg types. Each category has 1,000 images.' with the same category_id table, links to the
+    Hugging Face repo above and to https://zenodo.org/records/15866298. Zenodo record 15866298: licence 'MIT License', files
+    Chula-ParasiteEgg-11.zip 9.1 GB, Chula-ParasiteEgg-11_test.zip 2.4 GB, test_labels_200.json (coverage research of
+    2026-12-04, not re-read: zenodo.org answers this server with HTTP 403). The coverage research also read 'Creative Commons
+    Attribution' on IEEE DataPort; both are attribution-only. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Anantrasirichai N, Chalidabhongse TH, Palasuwan D, Naruenatthanaset K, Kobchaisawat T, Nunthanasup N,
+    Boonpeng K, Ma X, Achim A. ICIP 2022 Challenge on Parasitic Egg Detection and Classification in Microscopic Images:
+    Dataset, Methods and Results. IEEE ICIP 2022, doi:10.1109/ICIP46576.2022.9897267; data: Chula-ParasiteEgg-11 (MIT
+    License), IEEE DataPort doi:10.21227/vyh8-4h71, Zenodo record 15866298"
+  generator: null                    # egg boxes and types labelled by the challenge organisers (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
+    'chula_parasite_egg11 - Chula-ParasiteEgg-11 (ICIP 2022 parasitic egg challenge), MIT, tier A; training zip only from
+    the authors' Hugging Face repo @ a74be060 (or the user's Zenodo download), sha256-checked; never the test zip or
+    test_labels_200.json; 11 egg types, image label and boxes; holdout 0.08 by image.' Until the stamp nothing is fetched.
+    (1) Route: the coordinator planned a user download from Zenodo (zenodo.org refuses this server); the official
+    competition page also names the authors' Hugging Face copy, which this server reaches, so the server can fetch the
+    training zip itself after the stamp (route 1). The user may still choose route 2 (source.download note). (2) Licence:
+    MIT on the Hugging Face card and the Zenodo record; tier A. (3) Split: the official training set only; the test archive
+    and the 200-label test file are never referenced by any ref. (4) Labels: the 11 category names of the card and the
+    competition page; the adapter refuses a labels.json whose category names, image count or per-type counts differ.
+    (5) MMBU source: a public challenge dataset since 2022, not named by the MMBU paper or by GMAI-MMBench, and no parasite-egg
+    entry exists in the registry (coverage research Q2-Q3): possible_source."
+  permission: null
+split:
+  official:
+    train: "Chula-ParasiteEgg-11.zip: the 11,000 training images (1,000 per egg type) with labels.json (HF card and
+      competition page: 'Each category has 1,000 images'; central directory of the zip)"
+    test: "Chula-ParasiteEgg-11_test.zip and test_labels_200.json (the challenge's test material): never fetched (no ref
+      names them); a copy under <raw> or <raw>/_downloads stops the adapter (adapter_args.never_open)"
+  use: [train]
+  group_key: image
+  notes: "Official split by archive: training zip vs test zip. No validation set is released and no slide, sample or
+    patient id is given, so the MSV-ID holdout is a hash slice by image (holdout_frac 0.08, the default); images of one
+    slide may fall on both sides of it (disclosed here; it affects MSV-ID only, never the official test split)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the category of the image's boxes in labels.json (every training image holds eggs of one type; the file
+      name begins with that type's name, checked per image by the adapter)"
+  - type: grounded_box
+    label_source: "labels.json annotations: bbox [x, y, width, height] in pixels with category_id 0-10"
+  - type: detection
+    label_source: "the same boxes, all eggs of the image"
+labels:
+  - native: "Ascaris lumbricoides"
+    target: "Ascaris lumbricoides"
+    renderings: [Ascaris lumbricoides, Ascaris lumbricoides egg]
+    synonyms: [roundworm egg, Ascaris egg]
+    field: "labels.json categories, category_id 0"
+    provenance: "https://huggingface.co/datasets/pui-nantheera/Parasitic_Egg_Detection_and_Classification_in_Microscopic_Images
+      README.md @ a74be060 ('category_id 0: Ascaris lumbricoides'); IEEE DataPort doi:10.21227/vyh8-4h71 Instructions (same)"
+  - native: "Capillaria philippinensis"
+    target: "Capillaria philippinensis"
+    renderings: [Capillaria philippinensis, Capillaria philippinensis egg]
+    synonyms: [Capillaria egg]
+    field: "labels.json categories, category_id 1"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 1: Capillaria philippinensis')"
+  - native: "Enterobius vermicularis"
+    target: "Enterobius vermicularis"
+    renderings: [Enterobius vermicularis, Enterobius vermicularis egg]
+    synonyms: [pinworm egg, Enterobius egg]
+    field: "labels.json categories, category_id 2"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 2: Enterobius vermicularis')"
+  - native: "Fasciolopsis buski"
+    target: "Fasciolopsis buski"
+    renderings: [Fasciolopsis buski, Fasciolopsis buski egg]
+    synonyms: [giant intestinal fluke egg]
+    field: "labels.json categories, category_id 3"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 3: Fasciolopsis buski')"
+  - native: "Hookworm egg"
+    target: "Hookworm egg"
+    renderings: [Hookworm egg, hookworm]
+    synonyms: [hookworm ovum]
+    field: "labels.json categories, category_id 4"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 4: Hookworm egg')"
+  - native: "Hymenolepis diminuta"
+    target: "Hymenolepis diminuta"
+    renderings: [Hymenolepis diminuta, Hymenolepis diminuta egg]
+    synonyms: [rat tapeworm egg]
+    field: "labels.json categories, category_id 5"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 5: Hymenolepis diminuta')"
+  - native: "Hymenolepis nana"
+    target: "Hymenolepis nana"
+    renderings: [Hymenolepis nana, Hymenolepis nana egg]
+    synonyms: [dwarf tapeworm egg]
+    field: "labels.json categories, category_id 6"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 6: Hymenolepis nana')"
+  - native: "Opisthorchis viverrine"
+    target: "Opisthorchis viverrine"
+    renderings: [Opisthorchis viverrine, Opisthorchis viverrini, Opisthorchis viverrini egg]
+    synonyms: [Southeast Asian liver fluke egg]
+    field: "labels.json categories, category_id 7 (the release spells the species 'viverrine'; the binomial is Opisthorchis
+      viverrini)"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 7: Opisthorchis viverrine')"
+  - native: "Paragonimus spp"
+    target: "Paragonimus spp"
+    renderings: [Paragonimus spp, Paragonimus spp., Paragonimus egg]
+    synonyms: [lung fluke egg]
+    field: "labels.json categories, category_id 8"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 8: Paragonimus spp')"
+  - native: "Taenia spp. egg"
+    target: "Taenia spp. egg"
+    renderings: [Taenia spp. egg, Taenia egg]
+    synonyms: [taeniid egg, tapeworm egg]
+    field: "labels.json categories, category_id 9"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 9: Taenia spp. egg')"
+  - native: "Trichuris trichiura"
+    target: "Trichuris trichiura"
+    renderings: [Trichuris trichiura, Trichuris trichiura egg]
+    synonyms: [whipworm egg]
+    field: "labels.json categories, category_id 10"
+    provenance: "HF README.md @ a74be060 and IEEE DataPort doi:10.21227/vyh8-4h71 ('category_id 10: Trichuris trichiura')"
+question:
+  options_name: "parasite egg type"
+  context: "A brightfield light microscopy image of a faecal smear sample examined for intestinal parasitic infection"
+metadata:
+  medical_domain: [infectious disease]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: null
+  body_part: null
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://huggingface.co/datasets/pui-nantheera/Parasitic_Egg_Detection_and_Classification_in_Microscopic_Images
+    README.md @ a74be060 ('11 types of parasitic eggs from faecal smear samples'; 'Diagnosis of intestinal parasites is
+    usually based on direct examination in the laboratory'; 'automate routine faecal examination'); arXiv 2208.06063
+    abstract ('Manual examination of faecal smear samples to identify the existence of parasitic eggs ... intestinal
+    parasitic infections'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): light
+    microscopy, submodality brightfield (an ordinary microscope examination of a smear); domain infectious disease. specimen null: the
+    sources read do not state whose faecal samples were imaged (some of the 11 species also infect animals), so no species is
+    supervised. body_part null: a stool sample has no taxonomy body part. stain null: no staining is stated (direct smears)"
+adapter: custom                      # data_engine/adapters/custom/chula_parasite_egg11.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/chula_parasite_egg11.py; tests/test_chula_parasite_egg11_adapter.py
+    on a synthetic release); NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the
+    central directory of the training zip (source.download note)"
+  root: Chula-ParasiteEgg-11/Chula-ParasiteEgg-11   # <raw>/<root>/{labels.json, data/}, written by data_engine.download after the stamp
+  per_type: 1000                     # images per egg type (card: 'Each category has 1,000 images'; central directory: 0001-1000 per type)
+  never_open: ["Chula-ParasiteEgg-11_test.zip", "test_labels_200.json", "Chula-ParasiteEgg-11_test"]
+  holdout_frac: 0.08
+size_gb: 9.117
+notes: "Registration of 2026-12-04 (coverage wave 1, decision D4). What was read: the IEEE DataPort competition page, the
+  authors' Hugging Face repo metadata, tree and card at a74be060, the arXiv abstract of 2208.06063, and by HTTP range requests
+  the end record and central directory of Chula-ParasiteEgg-11.zip (no member data). Build after the stamp, in this order:
+  (1) `uv run python -m data_engine.download chula_parasite_egg11` (route 1; bytes and sha256 checked) or the user's Zenodo
+  download plus `--local` (route 2); (2) adapter check and sheet (tier A: images may be viewed in
+  scratch/qa_tier_a/chula_parasite_egg11/; confirm that the boxes sit on eggs and record the box format check); (3) hash-dedup
+  against the reference sets (docs/compliance.md section 4), compact and verify. Value: the first helminth-egg training data
+  (coverage research Q3 rank 6, infectious disease, brightfield). The coverage research found no parasite-egg entry in the
+  registry or candidates (local grep 2026-12-04). Hash-dedup against the reference sets before use."
