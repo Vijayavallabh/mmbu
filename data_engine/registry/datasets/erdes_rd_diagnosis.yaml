@@ -26,9 +26,9 @@ source:
       filename: clips.zip
       bytes: 1943106518
       md5: bc8fc972c099244d0f56a77c3140c015
-      needs_human: "AFTER THE LEDGER STAMP ONLY. zenodo.org serves its files to people, not to this server (data
-        downloads answer 403; registration of 2026-12-04 read only the record API and range requests on the central
-        directories), so the user downloads clips.zip and splits.zip from the record page into raw/erdes/_downloads/
+      needs_human: "AFTER THE LEDGER STAMP ONLY. Zenodo files are a user download (zenodo.org has refused this
+        server's file downloads since 2026-11-26, data_engine/download.py; on 2026-12-04 it answered the record API and
+        the range requests on the two central directories), so the user downloads clips.zip and splits.zip from the record page into raw/erdes/_downloads/
         and runs `uv run python -m data_engine.download --local erdes_rd_diagnosis`. That checks bytes and md5 and
         extracts only the members of fetch_lists/erdes_split.json (the 1,890 training clips and the 15 split lists):
         no validation or test clip of any task is ever written."

@@ -3580,7 +3580,7 @@ erdes:
   extract:
     manual_reviewed: false
     # ERDES (registry erdes_rd_diagnosis, erdes_macular_status): Zenodo record 18644370, downloaded by the user after the
-    # stamp (zenodo.org serves files to people, not to this server) into raw/erdes/_downloads/: clips.zip (1,943,106,518
+    # stamp (zenodo.org has refused this server's file downloads since 2026-11-26) into raw/erdes/_downloads/: clips.zip (1,943,106,518
     # bytes) and splits.zip (64,816 bytes), bytes and md5 declared in the registry refs. include_from: only the members of
     # fetch_lists/erdes_split.json are ever written, i.e. the 1,890 training clips (every task list that names them puts
     # them in train; identical copies resolved) and the 15 split lists. The 3,407 clips that a val or test list names and
