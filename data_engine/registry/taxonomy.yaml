@@ -84,6 +84,10 @@ domains:
   - cardiology
   - nephrology
   - endocrinology
+  # Fig. 8 (v1 numbering: the domain ring of 'Modality and submodality within MMBU') and Fig. 2 name 'Gynecology'.
+  # It is narrower than 'obstetrics & gynecology' and is used for gynecologic, non-obstetric sources (organizer e-mail
+  # 2026-12-04: metadata is judged leniently, more specific is ok but not broader); obstetric sources keep O&G.
+  - gynecology
   # laboratory (Fig. 3c)
   - pathology
   - biology
@@ -109,6 +113,14 @@ body_parts_examples:   # Fig. 3d top-15; free text otherwise (95 regions in tota
   - shoulder
 
 specimen_examples:     # paper shows "human"; others are generic biological terms
+  # Section 3.3 names the specimen types 'human tissue, human fluid, human smear'. They are more specific than the
+  # organism, so human sections (histopathology, tissue microarrays, ex vivo specimens), smears (blood, bone marrow,
+  # cervical, semen) and fluids (wet semen preparations, urine) use them; in vivo imaging and cultured human cells keep
+  # the organism (organizer e-mail 2026-12-04: more specific is ok but not broader). The paper documents no prepared
+  # form for other organisms, so those keep the organism name.
+  - human tissue
+  - human fluid
+  - human smear
   - homo sapiens
   - mus musculus
   - danio rerio

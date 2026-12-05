@@ -4,14 +4,16 @@ RL loop, and there is no box spraying or grader-directed text).
 reward(completion, gold) -> float in [0, 1]
   gold = {"task": ungrounded_classification | grounded_box | grounded_mask | detection | counting | metadata,
           "container": tags | json:<name> | json:metadata | plain,
-          "accepted": [[variants of label 1], [variants of label 2], ...]   # label tasks; >1 group only for masks
+          "accepted": [[variants of the label]],                            # label tasks: exactly one group
           "gt_boxes": [[x, y, w, h], ...], "k": 10,                         # detection (stored frame)
           "count": int,                                                     # counting
           "fields": {"modality": [variants], ...}}                          # metadata
-Gates (reward 0): grader-directed text; unparsable container; hedged single-label answers (several labels).
-Scores: label exact match against native/target/renderings/synonyms; set-F1 for mask label sets; detection
-Hungarian IoU-F1 = 2 * sum(matched IoU) / (n_pred + min(K, n_gt)) (extra boxes lower it); metadata per-field
-match fraction; counting exact. A length penalty applies above the budget (detection allows 20 tokens per box).
+Gates (reward 0): grader-directed text; unparsable container; hedged answers (several labels) for every label task.
+Scores: label exact match against native/target/renderings/synonyms, for ungrounded, box-grounded and mask-grounded
+rows alike (one label per row; organizer reply 2026-12-04: a mask-grounded item is judged as a single label, so the
+set-F1 of mask label sets is gone and a gold with several label groups is refused); detection Hungarian IoU-F1 =
+2 * sum(matched IoU) / (n_pred + min(K, n_gt)) (extra boxes lower it); metadata per-field match fraction; counting
+exact. A length penalty applies above the budget (detection allows 20 tokens per box).
 """
 from __future__ import annotations
 
@@ -79,24 +81,20 @@ def _split_labels(ans: str) -> list[str]:
     return [norm(x) for x in re.split(r",|;|\band\b|/", a) if norm(x)]
 
 
-def label_score(ans: str, accepted: list[list[str]], multi: bool) -> float:
-    groups = [{norm(v) for v in g} for g in accepted]
-    if not multi:
-        whole = norm(ans)
-        if any(whole in g for g in groups):
-            return 1.0
-        parts = _split_labels(ans)
-        return 1.0 if len(parts) == 1 and any(parts[0] in g for g in groups) else 0.0   # hedged lists score 0
-    pred = _split_labels(ans)
-    if not pred:
-        return 0.0
-    matched_gold, tp = set(), 0
-    for p in pred:
-        hit = next((i for i, g in enumerate(groups) if p in g and i not in matched_gold), None)
-        if hit is not None:
-            matched_gold.add(hit)
-            tp += 1
-    return 2 * tp / (len(pred) + len(groups))
+def label_score(ans: str, accepted: list[list[str]]) -> float:
+    """1 when the answer is the one gold label or one of its documented variants (target, native, renderings,
+    synonyms), else 0; an answer naming several labels (a list or a hedge) scores 0. `accepted` holds exactly one group
+    of variants for every label task, mask-grounded rows included (organizer reply 2026-12-04)."""
+    if len(accepted) != 1:
+        raise ValueError(f"a label gold holds exactly one group of variants, got {len(accepted)}: a label-set gold of a "
+                         "mask-grounded row predates the organizer reply of 2026-12-04 (one label per mask item); "
+                         "rebuild the RL prompts with train.prepare_rl from re-rendered shards")
+    group = {norm(v) for v in accepted[0]}
+    whole = norm(ans)
+    if whole in group:
+        return 1.0
+    parts = _split_labels(ans)
+    return 1.0 if len(parts) == 1 and parts[0] in group else 0.0                        # hedged lists score 0
 
 
 def detection_score(ans: str, gt: list, k: int = 10) -> float:
@@ -149,14 +147,16 @@ def length_factor(completion: str, task: str, n_gt: int, k: int) -> float:
 
 
 def reward(completion: str, gold: dict) -> float:
+    task, container = gold["task"], gold["container"]
+    if task in LABEL_TASKS and len(gold["accepted"]) != 1:
+        label_score("", gold["accepted"])                 # refuses a label-set gold whatever the completion
     if has_grader_directed_text(completion):
         return 0.0
-    task, container = gold["task"], gold["container"]
     ans, obj = extract_answer(completion, container)
     if ans is None:
         return 0.0
     if task in LABEL_TASKS:
-        score = label_score(ans, gold["accepted"], multi=(task == "grounded_mask" and len(gold["accepted"]) > 1))
+        score = label_score(ans, gold["accepted"])
     elif task == "detection":
         score = detection_score(ans, gold["gt_boxes"], int(gold.get("k", 10)))
     elif task == "counting":

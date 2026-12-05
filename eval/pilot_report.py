@@ -9,8 +9,8 @@ provenance is refused unless --non-selection compat|smoke is given (recorded in 
 
 Correctness per item, as eval.harness_replica.score decides it, plus the judge:
   detection         max IoU >= 0.5 against the GT boxes (scoring.detection_correct)
-  mask (multi)      normalized label-set equality, else the judge verdict
-  other label items exact or documented-synonym match, else the judge verdict (local v3 judge, keyed by item id)
+  label items       exact or documented-synonym match, else the judge verdict (local v3 judge, keyed by item id);
+                    mask-grounded items too (one label per item, organizer reply 2026-12-04; no label-set equality)
 Reports, per run: parse rate, truncation, accuracy per task kind and overall; and for every run after the first, the
 paired difference to the first run on the shared items with a bootstrap 95% interval (resampling items).
 """
@@ -35,13 +35,7 @@ def item_correct(item: dict, pred: dict, verdict: int | None) -> tuple[bool, boo
     kind = route_task(item["task"])
     if kind is TaskKind.DETECTION:
         return detection_correct(parse_boxes(ex.answer), [tuple(b) for b in item.get("gt_boxes", [])]), ex.ok
-    ans = _norm(ex.answer or "")
-    if kind is TaskKind.SEG_MULTI:
-        pred_set = {_norm(x) for x in (ex.answer or "").split(",") if x.strip()}
-        gold_set = {_norm(x) for x in item["answer"].split(",") if x.strip()}
-        ok = bool(pred_set) and pred_set == gold_set
-    else:
-        ok = ans in {_norm(item["answer"])} | {_norm(s) for s in item.get("synonyms", [])}
+    ok = _norm(ex.answer or "") in {_norm(item["answer"])} | {_norm(s) for s in item.get("synonyms", [])}
     return ok or verdict == 1, ex.ok
 
 

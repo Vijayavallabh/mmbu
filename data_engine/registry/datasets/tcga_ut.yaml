@@ -117,17 +117,18 @@ question:
   context: "A 256 x 256 pixel patch (0.5 to 1.0 micrometres per pixel) of a hematoxylin and eosin stained, formalin-fixed paraffin-embedded human tissue section from a diagnostic whole slide image"
 metadata:
   medical_domain: [oncology, pathology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'paraffin-embedded human tissue section' (question.context, written from the source's documentation); per_class_overrides Breast_invasive_carcinoma body_part 'breast' -> 'breast tissue' (arXiv 2606.06696 Fig. 3d tissue/specimen category)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: multiple organs         # fallback only, never emitted: every class sets body_part in per_class_overrides (null where the site varies)
   stain: hematoxylin and eosin
   per_class_overrides:               # body_part = the TCGA study's dominant primary site (GDC projects and cases API primary_site; READ: rectum 91, rectosigmoid junction 72 of 172 cases); null for DLBC (nodal and extranodal sites), PCPG (adrenal and extra-adrenal), SARC (many soft-tissue and visceral sites) and SKCM (128 of its 337 TCGA-UT slides are metastases at varied sites)
     "Adrenocortical_carcinoma": {body_part: adrenal gland}
     "Bladder_Urothelial_Carcinoma": {body_part: urinary bladder}
     "Brain_Lower_Grade_Glioma": {body_part: brain}
-    "Breast_invasive_carcinoma": {body_part: breast}
+    "Breast_invasive_carcinoma": {body_part: breast tissue}
     "Cervical_squamous_cell_carcinoma_and_endocervical_adenocarcinoma": {body_part: uterine cervix}
     "Cholangiocarcinoma": {body_part: bile duct}
     "Colon_adenocarcinoma": {body_part: colon}

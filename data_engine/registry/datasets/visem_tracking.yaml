@@ -158,6 +158,7 @@ question:
     stage"
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human fluid', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'wet preparation of human semen' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: phase contrast
   submodality_note: "Set 2026-11-27 from the contact sheet and the fetched frames, as the audit rule asked (null until the
@@ -167,7 +168,7 @@ metadata:
     Consistent with the descriptor, which names the microscope (Olympus CX31, 400x, heated stage, IDS UEye UI-2210C camera)
     and states 'According to the WHO recommendations light microscope equipped with phase-contrast optics is necessary for
     all examinations of unstained preparations of fresh semen', with motility assessed 'following the WHO recommendations'."
-  specimen: homo sapiens
+  specimen: human fluid
   body_part: semen
   stain: null                        # unstained wet preparations of fresh semen
   per_class_overrides: {}

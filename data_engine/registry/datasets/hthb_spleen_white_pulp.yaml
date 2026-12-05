@@ -142,11 +142,12 @@ question:
     immunohistochemistry with a brown chromogen and hematoxylin counterstain, digitized on a brightfield slide scanner"
 metadata:
   medical_domain: [pathology, hematology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'tissue microarray core' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: "a 1 mm tissue microarray core cut from a slide scan (the HPA scans every stained tissue microarray section);
     the taxonomy has no tissue microarray entry"
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: spleen
   stain: "immunohistochemistry (3,3'-diaminobenzidine, brown; the antibody differs per image) with hematoxylin counterstain"
   per_class_overrides: {}

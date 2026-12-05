@@ -119,13 +119,14 @@ question:
     vitro fertilization procedure"   # the class ('sperm') is not named (registry QA); the ICSI procedure is a form of IVF
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human fluid', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human semen sample' (question.context, written from the source's documentation) (sperm in medium during intracytoplasmic sperm injection)."
   modality: light microscopy
   submodality: null
   submodality_note: "Frames of ICSI procedure videos (DataCite description: 'The images were selected from videos of
     Intracytoplasmic Sperm Injection (ICSI) procedures'; 'blurry microscopic images of minuscule sperm, with spatially uneven
     contrast and light variations'). ICSI microscopes commonly use relief contrast (Hoffman modulation), but no source read
     names the optics, so no submodality is asserted. Revisit from the contact sheet or the paper's methods."
-  specimen: homo sapiens
+  specimen: human fluid
   body_part: semen
   stain: null                        # live, unstained spermatozoa during ICSI
   per_class_overrides: {}

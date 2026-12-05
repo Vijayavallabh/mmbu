@@ -105,10 +105,11 @@ metadata:
   - radiology
   - pulmonology
   - oncology
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): body_part 'chest' -> 'lung' (arXiv 2606.06696 Fig. 3d body part; section 3.3 anatomical-site example 'lung'): the source documents lung CT (LIDC-IDRI, the Lung Image Database Consortium thoracic CT collection of lung nodules; question.context 'showing the lungs')."
   modality: ct
   submodality: spiral ct
   specimen: homo sapiens
-  body_part: chest
+  body_part: lung
   stain: null
   per_class_overrides: {}
   provenance: 'Armato et al. 2011 (PMC3041807): ''1018 helical thoracic CT scans'' from 1010 patients, standard-dose diagnostic

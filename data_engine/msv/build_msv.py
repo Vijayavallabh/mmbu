@@ -7,7 +7,9 @@ Per dataset (registry entry with an approved ledger row):
   - dropped if they hash-match a reference set (benchmarks / dev) or a TRAINING image of the same dataset
   - per task: class-balanced, at most `per_class` items per class and `max_items` per task; a multi-label record is
     balanced on its rarest label and the item asks about that class (its box, its mask, its detection target), so
-    answers are class-uniform like the hidden set (about 30 cases per answer) and like the training shards
+    answers are class-uniform like the hidden set (about 30 cases per answer) and like the training shards; a mask item
+    outlines that one class and its answer is its one label (organizer reply 2026-12-04: a mask-grounded item is judged
+    as a single label; sets built before then hold label-set mask items, which the MSV gate eval/msv takes out of selection)
   - stored image as MMBU stores it: storage resize -> overlay (grounded tasks) -> JPEG at storage geometry; padding and
     pre-resize are left to the harness, as for the hidden set
   - question: a held-out bank skeleton at 100% full context; answer = registry target (native rendering), with the
@@ -32,7 +34,7 @@ from data_engine.decontam.hashing import hash_image
 from data_engine.decontam.index import Deduper, RefIndex, candidate_variants
 from data_engine.harness_view import ViewConfig, storage_resize
 from data_engine.overlay import draw_boxes, draw_mask, sample_box_style, sample_mask_style
-from data_engine.render import MASK_ALL_CLASSES_PROB, MASK_ALL_MAX_COVERAGE, _region_mask, _resize_mask, load_image
+from data_engine.render import _region_mask, _resize_mask, load_image
 
 BANK = Path(__file__).resolve().parent / "question_bank.yaml"
 TASK_STRINGS = {"ungrounded_classification": "classification", "grounded_box": "fine-grained classification (from detection)",
@@ -153,20 +155,17 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
                     answers = [label_variants(entry, r["box_labels"][i])[0]]
                     q = rng.choice(bank["grounded"]).format(context=ctx, opt=entry["question"]["options_name"],
                                                            region=rng.choice(bank["region_phrases_box"]))
-                else:
+                else:                                  # one concept, one label (data_engine.render, 2026-12-04)
                     present = sorted(set(r.get("mask_labels") or [s["label"] for s in r.get("segments") or []]))
                     single = [cls] if cls in present else [rng.choice(present)]       # the balanced class (as in training)
-                    if len(present) > 1 and rng.random() >= MASK_ALL_CLASSES_PROB:     # same mix as training shards
-                        present = single
-                    mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
-                    if len(present) > 1 and mask.mean() > MASK_ALL_MAX_COVERAGE:      # whole-scene maps: one class
-                        present = single
-                        mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
+                    if len(present) > 1:
+                        rng.random()                   # the former all-classes draw: later draws stay unchanged
+                    mask = _resize_mask(_region_mask(r, set(single), raw_size), img.size)
                     if not mask.any():
                         stats["skip:empty_mask"] += 1
                         continue
                     img = draw_mask(img, mask, sample_mask_style(rng))
-                    answers = [label_variants(entry, p)[0] for p in present]
+                    answers = [label_variants(entry, single[0])[0]]
                     q = rng.choice(bank["grounded"]).format(context=ctx, opt=entry["question"]["options_name"],
                                                            region=rng.choice(bank["region_phrases_mask"]))
                 synonyms = sorted({s for a in answers for s in label_variants(entry, a)[1]})

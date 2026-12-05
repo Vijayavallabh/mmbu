@@ -86,11 +86,12 @@ question:
   context: "An axial or coronal slice from a computed tomography scan of the human head"   # both planes are rendered (adapter_args.axes; 965 of the 1,714 records are coronal reformats); corrected 2026-12-01 from 'An axial slice ...'
 metadata:
   medical_domain: [otolaryngology, radiology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): body_part 'head and neck' -> 'nasal cavity and paranasal sinuses' (anatomical site per arXiv 2606.06696 section 3.3): the source documents nasal cavity and paranasal sinus segmentation (NasalSeg) on head CT."
   modality: ct
   submodality: conventional ct
   submodality_note: null
   specimen: homo sapiens
-  body_part: head and neck
+  body_part: nasal cavity and paranasal sinuses
   stain: null
   per_class_overrides: {}
   provenance: "doi:10.1038/s41597-024-04176-1 Methods ('The NasalSeg dataset consists of 130 head CT scans collected from 130

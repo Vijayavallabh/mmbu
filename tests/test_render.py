@@ -64,12 +64,24 @@ def _label_set(answer: str) -> frozenset:
     return frozenset(p.strip() for p in a.split(","))
 
 
-def test_grounded_mask_label_sets(tmp_path):
-    seen = {_label_set(_answer(render(ENTRY, _rec(tmp_path), "grounded_mask", random.Random(seed), tmp_path / "out", PLAIN)))
-            for seed in range(30)}
-    assert frozenset({"instrument", "polyp"}) in seen                          # all outlined classes
-    assert seen & {frozenset({"polyp"}), frozenset({"instrument"})}           # single outlined class
-    assert seen <= {frozenset({"instrument", "polyp"}), frozenset({"polyp"}), frozenset({"instrument"})}
+def test_grounded_mask_outlines_one_class_and_answers_its_label(tmp_path):
+    """Organizer reply 2026-12-04 (a mask-grounded item is judged as a single label): every sample of a record with
+    two classes outlines one class, the planned one when the task names it, and answers that one label; the overlay
+    touches only that class's region (stored frame: polyp x 100-200, y 50-150; instrument x 300-450, y 250-300)."""
+    seen = set()
+    for seed in range(30):
+        for spec in ({}, {"target": "polyp"}, {"target": "instrument"}):
+            s = render(ENTRY, _rec(tmp_path), "grounded_mask", random.Random(seed), tmp_path / "out", PLAIN, spec)
+            label = _label_set(_answer(s))
+            assert len(label) == 1 and label <= {"polyp", "instrument"}
+            assert not spec or label == {spec["target"]}
+            seen |= label
+            changed = np.any(np.asarray(Image.open(s["images"][0]).convert("RGB")).astype(int) != 60, axis=2)
+            inside = np.zeros_like(changed)
+            x0, y0, x1, y1 = (95, 45, 205, 155) if label == {"polyp"} else (295, 245, 455, 305)
+            inside[y0:y1, x0:x1] = True
+            assert changed.any() and not (changed & ~inside).any(), (seed, spec, label)
+    assert seen == {"polyp", "instrument"}
 
 
 def test_harness_steps_order_and_written_views(tmp_path):

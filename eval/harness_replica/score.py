@@ -5,7 +5,10 @@ Gold rows (items.jsonl): {"id", "task", "answer", "options": [...], "gt_boxes": 
 Pred rows (preds.jsonl): output of run_hf / run_vllm.
 
 Classification is scored deterministically here (exact / documented synonym, normalized) as a fast proxy;
-decision-grade runs send `judge_requests.jsonl` to the local v3 judge or Sonnet (feat-015).
+decision-grade runs send `judge_requests.jsonl` to the local v3 judge or Sonnet (feat-015). Mask-grounded items are
+scored the same way: the organizers judge them as a single label per item (reply of 2026-12-04), so a list of labels is
+no exact match (the judge's Gate 1 rejects a hedge across labels), and eval.msv keeps label-set mask items out of the
+filtered files.
 --items is read through eval.msv.resolve (an MSV set only as its filtered file; refused without one); predictions of
 items that the filtered file does not hold are not scored (counted as not_in_items). An item file without MSV provenance
 (e.g. a compat or smoke copy) is refused unless --non-selection compat|smoke is given; the report then records it.
@@ -53,13 +56,7 @@ def score(items: dict, preds: list[dict], strict_json: bool = True) -> tuple[dic
             ok = parse_int(ex.answer) == int(g["answer"])
         else:
             accepted = {_norm(g["answer"])} | {_norm(s) for s in g.get("synonyms", [])}
-            ans = _norm(ex.answer or "")
-            if kind is TaskKind.SEG_MULTI:
-                pred_set = {_norm(x) for x in (ex.answer or "").split(",") if x.strip()}
-                gold_set = {_norm(x) for x in g["answer"].split(",") if x.strip()}
-                ok = bool(pred_set) and pred_set == gold_set
-            else:
-                ok = ans in accepted
+            ok = _norm(ex.answer or "") in accepted     # mask items too: one label per item (organizer reply 2026-12-04)
             judge_requests.append({"id": p["id"], "prompt": judge_prompt_v3(g.get("options", []), g.get("question", ""),
                                                                             g["answer"], ex.answer)})
         stats[key]["correct"] += int(ok)
