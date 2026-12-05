@@ -1,18 +1,21 @@
 """Ziehl-Neelsen sputum smear adapter (registry entry zn_tb_sputum_bacilli; download_group zn_tb_smear).
 
-Layout after the stamp: the server fetches Raw_Sputum_Microscopy_Dataset.zip (Mendeley Data 34gymtj5yc version 9; bytes
-and sha256 in the registry ref) and extracts only the members of fetch_lists/zn_tb_smear_members.json (fetch_config
-zn_tb_smear include_from) into <raw>/:
-  images/train/sputum_train_<NNNN>.(jpg|png)   the 1,149 current training images (the image of each stem whose zip
-                                               timestamp equals its label file's); never a val or test file and never
-                                               one of the 212 leftover images of the version 5-7 archive
+Layout after the stamp: the server requests only the members of fetch_lists/zn_tb_smear_members.json from
+Raw_Sputum_Microscopy_Dataset.zip (Mendeley Data 34gymtj5yc version 9) by HTTP range requests (fetch_config zn_tb_smear
+include_from + range_members; the archive is never stored) and writes them into <raw>/:
+  images/train/sputum_train_<NNNN>.(jpg|png)   the 619 kept training images: the current image of each training stem
+                                               (the one whose zip timestamp equals its label file's), minus the 530
+                                               whose bytes equal a validation or test image of an earlier version of
+                                               the record (zn_tb_smear_training_exclude.json); never a val or test
+                                               file, never one of the 212 leftover images, never an excluded image
   labels/train/sputum_train_<NNNN>.txt         their YOLO label files ('class cx cy w h', class 0)
 
 Check, before an image is opened (AdapterError): the files under images/ and labels/ are exactly the listed members, with
 their sizes. A leftover image shares its stem with a current one, so the generic yolo adapter would give it the current
-image's boxes; it must never be on disk, nor any val or test file.
+image's boxes; it must never be on disk, nor any val, test or excluded file. Registry training_exclude repeats the
+excluded stems for the shard build.
 
-Records: the generic yolo adapter (adapter_args names, split_from dir: the train folder; holdout_frac 0). The 31
+Records: the generic yolo adapter (adapter_args names, split_from dir: the train folder; holdout_frac 0). The 19 kept
 training images whose label file is empty give no record (keep_empty false): they show no bacillus.
 """
 from __future__ import annotations
@@ -44,7 +47,7 @@ def check_members(raw: Path, listing: dict) -> None:
     extra, missing = sorted(set(found) - set(want)), sorted(set(want) - set(found))
     if extra:
         raise AdapterError(f"zn_tb_smear: {len(extra)} file(s) under images/ or labels/ are not listed training members "
-                           f"(e.g. {extra[:3]}); a val, test or leftover file must never be extracted")
+                           f"(e.g. {extra[:3]}); a val, test, leftover or excluded file must never be extracted")
     if missing:
         raise AdapterError(f"zn_tb_smear: {len(missing)} listed member(s) missing (e.g. {missing[:3]})")
     bad = sorted(n for n in want if found[n] != want[n])

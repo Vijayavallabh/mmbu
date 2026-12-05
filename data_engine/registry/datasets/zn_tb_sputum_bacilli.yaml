@@ -5,17 +5,24 @@
 # Registered 2026-12-04 (coverage wave 2 misc, worktree w2-misc; docs/research/latest_sweep_2026-12-04/memo.md section 4
 # item 4) from metadata only: the Mendeley public API (the record of every version 1-9, licence, file list with sizes
 # and sha256) and the central directory of the version-9 archive (HTTP range requests through Mendeley's redirect to its
-# public S3 bucket; no member data). No image or label file was read.
+# public S3 bucket; no member data). No image or label file was read. Fix round 2026-12-05 (worktree w2-misc): the
+# central directories of every earlier archive of versions 1-7 were read the same way (no member data): every version
+# has its own official split, so version-9 training images that an earlier version had in validation or test are
+# excluded (training_exclude; needs_human (2)), and the server fetch requests the listed members only (range_members).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
 id: zn_tb_sputum_bacilli
 name: "Ziehl-Neelsen-stained sputum smear microscopy (Surabaya): Mycobacterium tuberculosis bacillus boxes, training
   images"
 version: "Mendeley Data 34gymtj5yc version 9 (doi:10.17632/34gymtj5yc.9, published 2026-05-23; same two files as
-  version 8 of 2026-05-08). Earlier versions (public API, 2026-12-04): v1 2026-03-30, v2 2026-04-02, v3 2026-04-08, v4
-  2026-04-13 ('A raw and CIELAB-enhanced dataset ...': Hayear.zip and processed_cielab.zip, train and val folders only;
-  1,338 images per the v3 text), v5 2026-04-27, v6 2026-04-28, v7 2026-04-29 (renamed 'A Comprehensive Raw Dataset ...':
-  metadata.csv and Raw_Sputum_Microscopy_Dataset.zip with train/val/test; 1,338 images in v5, 1,438 from v6), v8
-  2026-05-08 (the current files). Training members: data_engine/fetch_lists/zn_tb_smear_members.json"
+  version 8 of 2026-05-08). Earlier versions (public API and the archives' central directories, 2026-12-04 and
+  2026-12-05), each with an official train/val/test split of its own: v1 2026-03-30, v2 2026-04-02, v3 2026-04-08 and v4
+  2026-04-13 ('A raw and CIELAB-enhanced dataset ...': Hayear.zip, 1,338 images, train/val/test 856/214/268, re-zipped
+  for v2 with the same members; processed_cielab.zip, CIELAB-enhanced copies under the Hayear names, train and val only
+  in v1, all three folders in v2-4; v4 adds preprocessing.py); v5 2026-04-27 (renamed 'A Comprehensive Raw Dataset
+  ...': metadata.csv and Raw_Sputum_Microscopy_Dataset.zip, the same 1,338 images and partition under sputum_<split>_
+  <NNNN> names); v6 2026-04-28 and v7 2026-04-29 (1,438 images, 1,149/142/147, assigned differently); v8 2026-05-08
+  (the current files: the same 1,438 images, assigned again). Training members:
+  data_engine/fetch_lists/zn_tb_smear_members.json; excluded training stems: zn_tb_smear_training_exclude.json"
 mmbu_source_risk: possible_source   # first public 2026-03-30 (version 1), before the 2026-06-04 MMBU submission
 source:
   url: https://data.mendeley.com/datasets/34gymtj5yc/9
@@ -29,10 +36,12 @@ source:
       sha256: b2eeb9113d7bc900289a7c1fb77c9b6a5b1d5ce19f05436a0da8c5639d655e14
       size_gb: 0.566
       note: "Version 9's archive (size and sha256 from https://data.mendeley.com/public-api/datasets/34gymtj5yc, 2026-12-04;
-        a 302 to Mendeley's public S3 bucket). Fetched by the server after the stamp; only the 2,298 members of
-        fetch_lists/zn_tb_smear_members.json (1,149 training images and their label files) are extracted, then the
-        archive is deleted. Never extracted: images/val, images/test, labels/val, labels/test and the 212 leftover
-        images. metadata.csv (Image_ID, Data_Split, Background_Color, Camera_System) is not needed and not fetched."
+        a 302 to Mendeley's public S3 bucket). Fetched by the server after the stamp, member by member: only the 1,238
+        members of fetch_lists/zn_tb_smear_members.json (the 619 kept training images and their label files) are
+        requested by HTTP range requests (fetch_config zn_tb_smear range_members, fetchers.mendeley_file_source), each
+        CRC-checked; the archive is never stored, so its sha256 is not checked on that route. Never transferred:
+        images/val, images/test, labels/val, labels/test, the 212 leftover images and the 530 excluded training images.
+        metadata.csv (Image_ID, Data_Split, Background_Color, Camera_System) is not needed and not fetched."
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the data licence of Mendeley Data 34gymtj5yc
     (every version 1-9); attribution required, no other condition"
@@ -52,28 +61,58 @@ license:
     Microscopy Images for Mycobacterium tuberculosis Detection. Mendeley Data, V9 (2026), doi:10.17632/34gymtj5yc.9
     (CC BY 4.0)"
   generator: null                    # 'manually annotated bounding-box labels' (record); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, worktree w2-misc). Stamp line: 'zn_tb_sputum_bacilli -
-    Ziehl-Neelsen sputum smears (Mendeley 34gymtj5yc v9), CC BY 4.0, tier A; the server fetches the 565.6 MB archive
-    (sha256 checked) and extracts only the 1,149 training images (the current image of each stem) and their labels;
-    val, test and leftover images never extracted; no holdout.' (1) Leftovers: 212 stems hold two images, and only the
-    one with its label file's timestamp (2026-05-07) is the labelled image; the other (2026-04-26, from versions 5-7) is
-    never extracted. 106 of those leftovers are byte copies of images now filed under other names, some in val or test,
-    so the files were renamed and re-split between versions. (2) Recommended (needs a docs/compliance.md section 4
-    addition, as corn_pro_test): hash the version-9 val and test images as a reference set and drop matching training
-    images, because re-encoded copies across the split cannot be ruled out from names. (3) Tasks: grounded boxes,
-    detection and counting assume every bacillus in an image is boxed; the sheet review at intake checks it (drop
-    detection and counting otherwise). (4) Groups: no smear id in the names, several fields per smear likely, so
-    holdout_frac 0 (holdout policy of 2026-11-29). (5) MMBU source: first public 2026-03-30: possible_source."
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, fixed 2026-12-05, worktree w2-misc). Stamp line:
+    'zn_tb_sputum_bacilli - Ziehl-Neelsen sputum smears (Mendeley 34gymtj5yc v9), CC BY 4.0, tier A; the server
+    range-fetches only the 619 kept training images and their labels (the 1,149 version-9 training images minus the 530
+    that an earlier version of the record had in validation or test: option (a) of (2)); val, test, leftover and
+    excluded images never transferred; no holdout.' Stamping it means option (a), with the docs/compliance.md section 4
+    addition proposed for it. (1) Leftovers: 212 stems hold two images, and only the one with its label file's timestamp
+    (2026-05-07) is the labelled image; the other (2026-04-26, from versions 5-7) is never transferred. All 212 leftovers
+    are byte copies (size and CRC-32) of the current image of another stem, 67 of them filed in another split folder, so
+    the files were renamed and re-split between versions. (2) RULING WITH THE STAMP, cross-version splits: every earlier
+    archive has an official train/val/test split (versions 1-5: 856/214/268 of 1,338 images; versions 6-7: 1,149/142/147
+    of 1,438, assigned differently from version 9). All 1,149 version-9 training images are byte-identical to version
+    6-7 images (there 918 train, 118 val, 113 test); 294 were TEST images in an earlier version (113 in versions 6-7, 216
+    in versions 1-5) and 530 were validation or test images. Byte identity accounts for every earlier image (every image
+    of the raw archives of versions 1, 2-4, 5 and 6-7 equals a version-9 image; the CIELAB archives carry the Hayear
+    names, splits and label files), so the exact match finds every copy and no hashed reference set is needed for it.
+    Options: (a) DEFAULT, implemented (the RAM precedent of 2026-11-28): drop the 530, train on 619
+    (training_exclude, zn_tb_smear_training_exclude.json; never fetched); (b) drop only the 294 earlier test images,
+    train on 855 (rebuild with `zn_tb_smear_members build --drop test`; same section 4 addition, test only); (c) skip
+    the entry (reject the row). (3) Optional, as for corn_pro_test: byte identity cannot see a re-encoded copy (e.g. a
+    .jpg and a .png of one field) across version 9's own folders; hashing version 9's val and test images as a reference
+    set would catch it (a further section 4 addition; not implemented). (4) Tasks: grounded boxes, detection and
+    counting assume every bacillus in an image is boxed; the sheet review at intake checks it (drop detection and
+    counting otherwise). (5) Groups: no smear id in the names, several fields per smear likely, so holdout_frac 0
+    (holdout policy of 2026-11-29). (6) MMBU source: first public 2026-03-30: possible_source. (7) Provenance, for the
+    sheet: in versions 1-5, 1,200 of the 1,338 images were named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg' (the naming
+    of a Roboflow export), 118 'Screenshot_<n>.png' and 20 'frame<n>.jpg'; the record names the authors' two cameras
+    and no third-party source."
   permission: null
 split:
   official:
-    train: "images/train and labels/train: 1,149 stems (the record's split; metadata.csv also has a Data_Split field)"
-    val: "images/val and labels/val: 142 stems; never trained on (organizer ruling 2026-10-19), never extracted"
-    test: "images/test and labels/test: 147 stems; never used, never extracted"
+    train: "images/train and labels/train of version 9: 1,149 stems (the record's split; metadata.csv also has a
+      Data_Split field). Trained on: the 619 whose image no earlier version had in validation or test (training_exclude)"
+    val: "images/val and labels/val: 142 stems; never trained on (organizer ruling 2026-10-19), never transferred"
+    test: "images/test and labels/test: 147 stems; never used, never transferred"
   use: [train]
   group_key: image
-  notes: "Version 9's partition only. Versions 1-4 had train and val folders only and versions 5-7 another file set, so
-    earlier partitions do not apply. holdout_frac 0: no smear grouping is known, so no MSV-ID rows from this entry."
+  notes: "Every version of the record has an official split, and they differ: versions 1-5 856/214/268 of 1,338 images,
+    versions 6-7 1,149/142/147 of 1,438 assigned differently, version 9 the same counts assigned again (only version 1's
+    CIELAB archive lacks a test folder). Version 9's partition is used, minus every training image that an earlier
+    version had in validation or test (530 of 1,149, exact byte match: fetch_lists/zn_tb_smear_members.py), as for the
+    RAM releases (docs/compliance.md section 4, 2026-11-28; the user's ruling with the stamp, needs_human (2)).
+    holdout_frac 0: no smear grouping is known, so no MSV-ID rows from this entry."
+training_exclude:                    # data_engine.build_shards.apply_exclusions; these stems are also never fetched
+  ids_file: zn_tb_smear_training_exclude.json
+  pattern: "(?<![0-9A-Za-z_])(sputum_train_\\d{4})(?![0-9A-Za-z_])"
+  since: "2026-12-05"
+  reason: "Cross-version split overlap (needs_human (2), default (a), pending the user's ruling and a docs/compliance.md
+    section 4 addition): the 530 version-9 training stems whose image is byte-identical (size and CRC-32 in the central
+    directories) to a validation or test image of an earlier version of the record (294 of them test images: 113 in
+    versions 6-7, 216 in versions 1-5), with the version, partition and member of every earlier copy in
+    data_engine/fetch_lists/zn_tb_smear_training_exclude.json. They are never listed for extraction; this list drops them
+    again at shard build."
 tasks:
   - type: grounded_box
     label_source: "the YOLO label file of the image (labels/train/<stem>.txt, class 0); one box per bacillus"
@@ -110,9 +149,10 @@ metadata:
     taxonomy (data_engine/registry/taxonomy.yaml): light microscopy, brightfield, infectious disease and pulmonology"
 adapter: custom                      # data_engine/adapters/custom/zn_tb_smear.py: member check, then the generic yolo adapter
 adapter_args:
-  status: "WRITTEN 2026-12-04 at registration; tests/test_zn_tb_smear_adapter.py runs it on a synthetic release. Intake:
-    the fetch (sha256), the include_from extraction, the member check, then the sheet (tier A: images may be viewed in
-    scratch/qa_tier_a/zn_tb_sputum_bacilli/) for box completeness and the class"
+  status: "WRITTEN 2026-12-04 at registration, fixed 2026-12-05; tests/test_zn_tb_smear_adapter.py runs it on a synthetic
+    release. Intake: the range fetch of the listed members (CRC-32 each), the member check, then the sheet (tier A:
+    images may be viewed in scratch/qa_tier_a/zn_tb_sputum_bacilli/) for box completeness, the class and the
+    provenance note of needs_human (7)"
   images_root: images
   split_from: dir                    # images/train/... -> train; val and test are never on disk
   names: ["Mycobacterium tuberculosis"]
@@ -120,7 +160,9 @@ adapter_args:
 size_gb: 0.566
 notes: "Registration of 2026-12-04. Central directory of the version-9 archive (3,096 entries): 1,650 images and 1,438
   label files (train 1,149, val 142, test 147; 31, 5 and 5 empty), 212 stems with a .jpg and a .png (one current, one
-  leftover; fetch_lists/zn_tb_smear_members.py). Training images: 1,057 jpg and 92 png. Value: infectious-disease
-  microscopy, where fine-tuning cost the most (memo section 4). Related: the AI-TB-ZN candidate (Uganda, msv_ood) is a
-  different set. Build after the stamp: fetch, extract, member check, sheet review, hash-dedup against the reference
-  sets (docs/compliance.md section 4), compact and verify."
+  leftover; fetch_lists/zn_tb_smear_members.py). Version-9 training images: 1,057 jpg and 92 png; kept after the
+  cross-version exclusion (2026-12-05, default (a)): 619, 575 jpg and 44 png, 19 of them with an empty label file
+  (855 under option (b)). Value: infectious-disease microscopy, where fine-tuning cost the most (memo section 4).
+  Related: the AI-TB-ZN candidate (Uganda, msv_ood) is a different set. Build after the stamp: range fetch of the
+  listed members, member check, sheet review, hash-dedup against the reference sets (docs/compliance.md section 4),
+  compact and verify."
