@@ -19,10 +19,19 @@ Checks before any record: each fold CSV's git blob SHA-1 equals adapter_args.lab
 repeated identical row inside one fold counts once); the training WSIs number adapter_args.expected_wsis and the images
 fall in adapter_args.expected_images; every named image is on disk and no other image is; each image's size equals
 adapter_args.expected_size.
+
+Tang 2019 case overlap (user ruling 2026-12-04, 'Exclude 2 slides + hash'; adapter_args.tang_overlap): the UC Davis
+slides holdout_slides (NA6, NA21) are Tang 2019 hold-out cases and never train. When a training fold names one, the
+entry's registry training_exclude must drop it at shard build (its ids file lists the slide id and its pattern finds the
+id in the record group); otherwise the build stops here. training_case_slides (NA42) are Tang TRAINING cases: whether
+the folds name them is counted (stats tang_case_slide:<id>:in_training_folds / :not_in_training_folds), which decides
+the training_hold of tang2019_amyloid_plaques.
 """
 from __future__ import annotations
 
 import hashlib
+import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Iterator
@@ -33,6 +42,8 @@ from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom.tang2019_plaques import present, read_csv
 
 IGNORED = {".DS_Store", "Thumbs.db"}
+FETCH_LISTS = Path(__file__).resolve().parents[2] / "fetch_lists"     # build_shards.FETCH_LISTS (training_exclude ids)
+SLIDE_ID = re.compile(r"(?<![A-Za-z0-9])NA\d+(?=UCD)")      # 'NA6' in the WSI folder 'NA6UCDtemporalgyri _4G8'
 
 
 def git_blob_sha1(path: Path) -> str:
@@ -71,6 +82,34 @@ def fold_rows(ctx: Context) -> dict[str, dict]:
     return out
 
 
+def excluded_slides(entry: dict, wsi: str) -> set[str]:
+    """Slide ids that the entry's registry training_exclude drops for the records of `wsi`: build_shards.apply_exclusions
+    reads the same ids file (data_engine/fetch_lists/) and finds its pattern in the record group 'wsi_<WSI>'."""
+    te = entry.get("training_exclude") or {}
+    name = str(te.get("ids_file") or "")
+    if not name or Path(name).name != name or not (FETCH_LISTS / name).is_file() or not te.get("pattern"):
+        return set()
+    ids = {str(i) for i in json.loads((FETCH_LISTS / name).read_text())["ids"]}
+    return set(re.findall(str(te["pattern"]), f"wsi_{wsi}")) & ids
+
+
+def check_tang_overlap(ctx: Context, wsis) -> None:
+    """User ruling 2026-12-04 (module docstring): stop when a training fold names a Tang hold-out slide that the
+    registry training_exclude does not drop; count whether the folds name each Tang training-case slide."""
+    cfg = ctx.args.get("tang_overlap") or {}
+    named: dict[str, str] = {}
+    for w in sorted(wsis):
+        for s in SLIDE_ID.findall(w):
+            named.setdefault(s, w)
+    for s in sorted({str(x) for x in cfg.get("holdout_slides") or []} & set(named)):
+        if s not in excluded_slides(ctx.entry, named[s]):
+            raise AdapterError(f"wong2022: a training fold names {named[s]!r}, Tang 2019 hold-out case slide {s}, and the "
+                               "registry training_exclude does not drop it (user ruling 2026-12-04)")
+        ctx.stats[f"tang_holdout_slide:{s}:in_training_folds_excluded"] += 1
+    for s in sorted(str(x) for x in cfg.get("training_case_slides") or {}):
+        ctx.stats[f"tang_case_slide:{s}:{'in' if s in named else 'not_in'}_training_folds"] += 1
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     split = "train"                                  # the phase-one training folds only (registry split.official)
     if not ctx.usable(split):                        # before any file is read
@@ -87,6 +126,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     lo, hi = (int(x) for x in a.get("expected_images") or (0, 0))
     if not lo <= len(rows) <= hi:
         raise AdapterError(f"wong2022: the folds name {len(rows)} images, registered range [{lo}, {hi}]")
+    check_tang_overlap(ctx, wsis)
     root = ctx.raw / str(a.get("images_root") or "tile_seg/blobs")
     if not root.is_dir():
         raise AdapterError(f"wong2022: {root} is missing (fetch the include_from members first)")

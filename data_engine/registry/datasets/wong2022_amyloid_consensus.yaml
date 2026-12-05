@@ -97,10 +97,27 @@ license:
     blocked. (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
     (docs/compliance.md section 4); a hit drops the image. Linked in the Micro-Bench dataset table, so mmbu_source_risk is
     confirmed_source (registry convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed
-    2026-12-05 after the verifier of 2026-12-04). (3) Overlap: tang2019_amyloid_plaques comes from the same lab and
-    the UC Davis brain bank (4G8 stain); Wong's slide ids are re-coded (NA6-NA49), so no name-level link exists, and the
-    cross-entry hash dedup between the two entries runs at build. Nobody was contacted (no author of the study is an MMBU
-    author)."
+    2026-12-05 after the verifier of 2026-12-04). (3) Tang 2019 case overlap, user ruling of 2026-12-04 ('Exclude 2 slides
+    + hash'): tang2019_amyloid_plaques comes from the same lab, UC Davis brain bank and 4G8 stain, and Wong's slide ids
+    are re-coded (NA6-NA49), so cases were matched on the two clinical tables (Tang Supplementary Tables 1-2, Wong
+    Additional file 2). (a) NA6 and NA21 match Tang's CERAD-like hold-out cases 20 and 16 on age, sex, PMI, NIA-Reagan
+    stage, Braak stage and CERAD score: excluded from training by slide id (training_exclude,
+    data_engine/fetch_lists/wong2022_tang_holdout_overlap.json); the adapter stops if a training fold names them and
+    training_exclude does not drop them. (b) Tang's official hold-out tiles (10,873 tiles of 10 WSIs, tiles/hold-out/ of
+    Tiles.zip, the release's only tiled hold-out set) become the reference set tang2019_test after the tang2019 stamp; this
+    entry keeps a training_hold until that set is installed, so every Wong image that copies a Tang hold-out tile is dropped
+    at build (no Tang tile is byte-identical to a Wong image, CRC-32 check of both central directories on 2026-12-05, so
+    the perceptual hashes do this). (c) NA42 matches Tang TRAINING case 42 on all fields but Thal phase (Wong 5, Tang 3).
+    NA42 is a Wong phase-one WSI (its folder is in the phase-one-only unnormalized_tile_seg.zip, central directory
+    2026-12-05), so it is one of the 20 training WSIs or one of the 9 phase-one hold-out test WSIs; only the training-fold
+    CSVs tell, after this stamp, and the adapter counts tang_case_slide:NA42:in_training_folds or :not_in_training_folds.
+    In the training folds: both entries train on that case (copies between two training entries weigh the case twice but
+    are not test material; build_shards deduplicates against the reference sets only, so no build step removes them). Not
+    in them: NA42 is Wong evaluation material and Tang case 42 is excluded from tang2019 training by slide under the same
+    rule (tang2019's training_hold waits for this count). Tang hold-out case 25 is a weaker second candidate for NA42 (it
+    agrees on age, sex, NIA-Reagan stage, Thal phase, Braak stage and CERAD score, not on PMI, 5.0 h vs 4 h, nor on CAA,
+    score 0 at the MTG vs present on the slide); if NA42 is case 25, the tang2019_test hashes drop its copied tiles. Nobody
+    was contacted (no author of the study is an MMBU author)."
   permission: null
 split:
   official:
@@ -189,7 +206,30 @@ adapter_args:
   expected_wsis: 20                  # phase-one training WSIs (paper)
   expected_images: [12000, 15000]    # about 67% of 20,099 (paper); the exact count is first known from the fold CSVs at build
   expected_size: [256, 256]          # 'center cropped to provide a 256 × 256 pixel image' (paper); checked per image
+  tang_overlap:                      # user ruling 2026-12-04 ('Exclude 2 slides + hash'); checked by the adapter
+    holdout_slides: [NA6, NA21]      # Tang CERAD-like hold-out cases 20 and 16: a fold naming them needs training_exclude
+    training_case_slides: {NA42: 42} # Tang TRAINING case 42: in the training folds or not is counted (tang2019 hold)
   # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by WSI
+training_exclude:                    # data_engine.build_shards.apply_exclusions (whole WSIs dropped at shard build)
+  ids_file: wong2022_tang_holdout_overlap.json
+  pattern: "(?<![A-Za-z0-9])NA\\d+(?=UCD)"
+  since: "2026-12-04"
+  reason: "User ruling of 2026-12-04 ('Exclude 2 slides + hash'), following the cross-dataset test overlap rule of
+    docs/compliance.md section 4: Wong slides NA6 and NA21 are Tang 2019 official hold-out test cases (the CERAD-like
+    hold-out, Supplementary Table 2 cases 20 and 16: age, sex, PMI, NIA-Reagan stage, Braak stage and CERAD score agree).
+    Their record groups (whole WSIs 'NA6UCDtemporalgyri _4G8' and 'NA21UCDtemporalgyri _4G8') are dropped at shard build.
+    The Tang CERAD-like hold-out is released as whole-slide images only, so no tile hash can catch these slides. Evidence
+    and derivation: data_engine/fetch_lists/wong2022_tang_holdout_overlap.json."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-05"
+  reason: "User ruling of 2026-12-04 ('Exclude 2 slides + hash'), part (b): this entry enters training only after the dedup
+    against the reference set tang2019_test, Tang 2019's 10,873 official hold-out tiles (tiles/hold-out/ of the approved
+    Tiles.zip; data_engine.fetch_lists.tang2019_test_reference), as ARCADE, IDRiD and the other cross-dataset test sets of
+    docs/compliance.md section 4. Wong's 17 UC Davis slides come from Tang's brain bank and stain; the clinical tables tie
+    only NA6 and NA21 to hold-out cases (training_exclude) and NA42 to a training case, and the tile hashes catch copies of
+    the 10 tiled hold-out WSIs that the tables cannot. Lift the hold once tang2019_test.npz is installed in
+    reference_hashes/ and registered in build_reference_hashes.TEST_SPLIT_SETS (both after the tang2019 stamp). If
+    tang2019 is never approved, the user decides whether this entry trains without that dedup."
 size_gb: 0.4
 notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
   -m data_engine.download wong2022_amyloid_consensus` (fetches the four fold CSVs; the zip ref is deferred until the member
@@ -198,9 +238,12 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   python -m data_engine.adapters.check wong2022_amyloid_consensus --sheet` (tier A: the sheet renders into
   scratch/qa_tier_a/wong2022_amyloid_consensus/; confirm the columns, the value range of the floating-point labels and
   whether images carry a drawn box), then record the exact image count in expected_images; (5) `uv run python -m
-  data_engine.compact wong2022_amyloid_consensus` and `--verify`. MMBU-source evidence: a Micro-Bench perception source (same
+  data_engine.compact wong2022_amyloid_consensus` and `--verify` (its manifest's adapter_stats carry
+  tang_case_slide:NA42:*, which decides tang2019's training_hold); (6) build only after tang2019_test is installed (this
+  entry's training_hold). MMBU-source evidence: a Micro-Bench perception source (same
   lab family as MMBU), public since 2021; not named in the MMBU paper, but linked in the Micro-Bench dataset table (arXiv
   2407.01791, Table 3: 'Wong 2022'), hence confirmed_source (registry convention: every source linked there is
   confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry
-  entry holds these slides except possibly tang2019_amyloid_plaques (same lab and brain bank, see needs_human). Hash-dedup
-  against the reference sets (Micro-Bench included) before use (docs/compliance.md section 4)."
+  entry holds these slides except tang2019_amyloid_plaques (same lab and brain bank; NA6, NA21 and NA42 matched to Tang
+  cases, see needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
+  (docs/compliance.md section 4)."

@@ -181,3 +181,60 @@ def test_split_disclosure_cv_all_test():
     assert d["kind"] == "cv_all_test" and d["since"] == "2026-12-05" and "four cross-validation folds" in d["ruling"]
     assert split_phrase(E).startswith("official cross-validation folds, all used for training (the official test sets are "
                                       "never used); holdout by ")
+
+
+# ---- Tang 2019 case overlap (user ruling 2026-12-04, 'Exclude 2 slides + hash') ----------------------------------------
+NA6, NA42 = "NA6UCDtemporalgyri _4G8", "NA42UCDtemporalgyri _4G8"
+
+
+def _folds_with(wsi: str) -> dict:
+    return {**FOLDS, 3: [(f"{wsi}/{wsi}_2_3_4.jpg", 1.0, 0.0, 0.0)]}         # a third WSI in fold 3
+
+
+def test_tang_holdout_slide_in_the_folds_is_dropped_by_training_exclude(tmp_path):
+    from data_engine.build_shards import apply_exclusions
+    raw, shas = make_raw(tmp_path, folds=_folds_with(NA6))
+    recs, st = run(raw, shas, expected_wsis=3)
+    assert st["tang_holdout_slide:NA6:in_training_folds_excluded"] == 1
+    assert st["tang_case_slide:NA42:not_in_training_folds"] == 1
+    assert f"wsi_{NA6}" in {r["group"] for r in recs}
+    stats = Counter()
+    kept = apply_exclusions(E, [r for r in recs if r["split"] == "train"] + [r for r in recs if r["split"] != "train"], stats)
+    assert f"wsi_{NA6}" not in {r["group"] for r in kept} and stats["training_exclude:wong2022_tang_holdout_overlap.json:groups"] == 1
+    assert {r["group"] for r in kept} == {r["group"] for r in recs} - {f"wsi_{NA6}"}
+
+
+@pytest.mark.parametrize("broken", ["no_training_exclude", "pattern", "ids_file"])
+def test_tang_holdout_slide_without_its_exclusion_stops_the_build(tmp_path, broken):
+    raw, shas = make_raw(tmp_path, folds=_folds_with(NA6))
+    e = copy.deepcopy(E)
+    if broken == "no_training_exclude":
+        del e["training_exclude"]
+    elif broken == "pattern":
+        e["training_exclude"]["pattern"] = r"(?<![A-Za-z0-9])cw\d+"
+    else:
+        e["training_exclude"]["ids_file"] = "no_such_list.json"
+    with pytest.raises(AdapterError, match="NA6"):
+        run(raw, shas, entry=e, expected_wsis=3)
+
+
+def test_tang_training_case_slide_is_counted(tmp_path):
+    raw, shas = make_raw(tmp_path, folds=_folds_with(NA42))
+    recs, st = run(raw, shas, expected_wsis=3)
+    assert st["tang_case_slide:NA42:in_training_folds"] == 1 and not st["tang_case_slide:NA42:not_in_training_folds"]
+    assert f"wsi_{NA42}" in {r["group"] for r in recs}                        # NA42 is not excluded (ruling part c)
+
+
+def test_tang_overlap_registry():
+    import json as _json
+    a = E["adapter_args"]["tang_overlap"]
+    assert a == {"holdout_slides": ["NA6", "NA21"], "training_case_slides": {"NA42": 42}}
+    te = E["training_exclude"]
+    ids = _json.loads((m.FETCH_LISTS / te["ids_file"]).read_text())
+    assert ids["ids"] == ["NA21", "NA6"] and ids["contained_in"] == ["wong2022_amyloid_consensus"]
+    assert te["since"] == "2026-12-04" and "test" in te["reason"]
+    for s in a["holdout_slides"]:
+        assert m.excluded_slides(E, f"{s}UCDtemporalgyri _4G8") == {s}
+    assert m.excluded_slides(E, NA42) == set() and m.excluded_slides(E, "NA60UCDtemporalgyri _4G8") == set()
+    from package.model_card import EVAL_OVERLAP
+    assert EVAL_OVERLAP.search(te["reason"])                                  # the card's evaluation-overlap wording

@@ -3597,7 +3597,9 @@ tang2019_plaques:
     # directory read 2026-12-04, no member data). Only the TRAINING members are ever requested: include_from
     # (fetch_lists/tang2019_members.py, built after the stamp from the central directory) lists tiles/train.csv and the
     # 61,370 tiles/train/ JPEGs, and range_members streams just those by HTTP range requests (fetchers.remote_zip_members);
-    # the zip is never stored and no validation or hold-out byte is transferred. One worker and 16 MB primed runs of
+    # the zip is never stored and this group fetch transfers no validation or hold-out byte (the 10,873 hold-out tiles are
+    # read once, for hashing only, by data_engine.fetch_lists.tang2019_test_reference into raw/tang2019_plaques/
+    # _reference_only/: reference set tang2019_test, user ruling 2026-12-04). One worker and 16 MB primed runs of
     # byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests). On this route exclude is NOT a
     # guard: download.py's http range_members path requests exactly the include_from names and never matches them against
     # extract.exclude (only the HF range path, _hf_range_members, does). The guard is the list builder

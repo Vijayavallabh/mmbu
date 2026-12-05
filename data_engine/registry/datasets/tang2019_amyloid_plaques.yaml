@@ -9,6 +9,9 @@
 # directories of Tiles.zip and 'Dataset 1a Development_train.zip' (HTTP range requests, no member data), DataCite, the
 # GitHub repository keiserlab/plaquebox-paper (README, licence, notebooks: code only) and the paper. No image and no label
 # table was opened.
+# Fix round 2026-12-05 (verifier of 2026-12-04, user ruling 'Exclude 2 slides + hash'): the official hold-out tiles become
+# the reference set tang2019_test (read once for hashing, after the stamp), and a training_hold waits for the Wong NA42
+# check; see needs_human (3).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
 id: tang2019_amyloid_plaques
 name: "Tang 2019 amyloid-beta pathology tiles (Zenodo 1470797) - cored plaques, diffuse plaques and cerebral amyloid angiopathy in amyloid-beta immunohistochemistry of human temporal gyrus"
@@ -33,8 +36,10 @@ source:
         tiles/hold-out) and one label CSV per split. Only the training members are ever requested: tiles/train.csv and the
         61,370 tiles/train/ JPEGs (2,446,100,894 bytes), by HTTP range requests (fetch_config tang2019_plaques.extract
         range_members with fetch_lists/tang2019_members.json, built after the stamp by
-        data_engine.fetch_lists.tang2019_members from the central directory); the zip itself is never stored and no
-        validation or hold-out byte is transferred. Zenodo answered this server on 2026-12-04 (record API and range
+        data_engine.fetch_lists.tang2019_members from the central directory); the zip itself is never stored and this
+        group fetch transfers no validation or hold-out byte. The 10,873 hold-out tiles (images only, never
+        tiles/hold-out.csv) are read once, for hashing only, by data_engine.fetch_lists.tang2019_test_reference into a
+        reference-only folder (reference set tang2019_test, user ruling 2026-12-04), then deleted. Zenodo answered this server on 2026-12-04 (record API and range
         requests, HTTP 200/206) after refusing it with HTTP 403 between 2026-11-27 and 2026-12-03. The record's four other
         files are the whole-slide images (Dataset 1a Development_train.zip 35.3 GB = 29 .svs, Dataset 1b
         Development_validation.zip, Dataset 2 Hold-out.zip, Dataset 3 CERAD-like hold-out.zip) and are not refs."
@@ -67,10 +72,30 @@ license:
     DataCite). (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
     (docs/compliance.md section 4); a hit drops the tile. Linked in the Micro-Bench dataset table, so mmbu_source_risk is
     confirmed_source (registry convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed
-    2026-12-05 after the verifier of 2026-12-04). (3) Overlap: wong2022_amyloid_consensus (same lab and UC Davis
-    brain bank, 4G8 stain; Wong's 17 UC Davis slides carry re-coded ids NA6-NA49, so no name-level link to Tang's NAxxxx
-    slides exists): the cross-entry hash dedup between the two entries runs at build. Brittany Dugger and Michael Keiser are
-    not MMBU authors; nobody was contacted."
+    2026-12-05 after the verifier of 2026-12-04). (3) Wong 2022 case overlap, user ruling of 2026-12-04 ('Exclude 2
+    slides + hash'): wong2022_amyloid_consensus comes from the same lab, UC Davis brain bank and 4G8 stain, with re-coded
+    slide ids (NA6-NA49), so cases were matched on the two clinical tables (Supplementary Tables 1-2, Wong Additional file
+    2). (a) Wong NA6 and NA21 are this release's CERAD-like hold-out cases 20 and 16 (Supplementary Table 2; Dataset 3,
+    whole-slide images only): excluded from wong2022 training by slide id (its training_exclude; its adapter stops when a
+    training fold names them without it). (b) This release's official hold-out tiles become the reference set
+    tang2019_test after this stamp: the 10,873 JPEGs of the 10 hold-out WSIs in tiles/hold-out/ of Tiles.zip (central
+    directory 2026-12-04; 484,560,075 bytes; the release tiles no other hold-out set, Dataset 3 'was color-normalized but
+    not segmented'), images only, never tiles/hold-out.csv, range-read from the approved Tiles.zip into
+    raw/tang2019_plaques/_reference_only/tang2019_test/ by data_engine.fetch_lists.tang2019_test_reference, hashed
+    (build_reference_hashes kind 'images'), then deleted, and registered in build_reference_hashes.TEST_SPLIT_SETS when its
+    npz is installed (registering it earlier would stop every shard build), so any training tile of any entry that copies a
+    Tang hold-out tile is dropped. (c) Wong NA42 matches this entry's TRAINING case 42 on age, sex, PMI, NIA-Reagan stage,
+    Braak stage and CERAD score, not on Thal phase (Wong 5, Tang 3). NA42 is a Wong phase-one WSI (unnormalized_tile_seg.zip
+    listing, 2026-12-05), so it is one of Wong's 20 training WSIs or one of its 9 phase-one hold-out test WSIs; only Wong's
+    training-fold CSVs tell, after the wong2022 stamp (its adapter counts tang_case_slide:NA42:in_training_folds or
+    :not_in_training_folds). This entry keeps a training_hold until that is known and tang2019_test is installed. In Wong's
+    training folds: both entries train on the case (copies between two training entries weigh it twice but are not test
+    material; build_shards deduplicates against the reference sets only, so no build step removes them). Not in them: case
+    42's WSI folder is excluded from this entry by training_exclude under the same rule before the hold is lifted (no file
+    read so far ties Tang case numbers to WSI folder names; identify it first). Hold-out case 25 is a weaker candidate for
+    NA42 (it agrees on Thal phase but not on PMI, 5.0 h vs 4 h, nor on CAA, score 0 at the MTG vs present on the slide);
+    if NA42 is case 25, the tang2019_test hashes drop its copied Wong images. Brittany Dugger and Michael Keiser are not
+    MMBU authors; nobody was contacted."
   permission: null
 split:
   official:
@@ -79,7 +104,8 @@ split:
       stratifying by case'); Tiles.zip tiles/train/ + tiles/train.csv"
     val: "validation set: 8,630 tiles of 4 WSIs (tiles/validation/); never fetched"
     test: "Phase III hold-out test set: 10,873 tiles of 10 other WSIs (tiles/hold-out/), and the CERAD-like hold-out of 20
-      WSIs (not tiled); never fetched"
+      WSIs (not tiled); never trained on. The 10,873 hold-out tiles are read once, images only, for the reference set
+      tang2019_test (hashed, then deleted; user ruling 2026-12-04); the CERAD-like WSIs are never fetched"
   use: [train]
   group_key: wsi
   notes: "Only the official training tiles are fetched. Every training tile is 'train' here; the group-hash holdout
@@ -151,6 +177,19 @@ adapter_args:
     "NA_4865_02_AB1-40": 121, "NA_4871_02_AB": 78, "NA_4882_02_AB": 407, "NA_4883_02_AB": 253,
     "NA_4888_02_AB17-24": 3675}    # training tiles per WSI folder (central directory 2026-12-04; 61,370 in all, 3,462 'neg_')
   # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by WSI
+  reference_test_set:                # the official hold-out tiles as a reference set (data_engine.fetch_lists.tang2019_test_reference)
+    name: tang2019_test
+    tiles: 10873                     # tiles/hold-out/<WSI>/<WSI>_<row>_<col>.jpg_<k>.jpg, 10 WSIs (central directory 2026-12-04)
+    names_sha256: 6024dd4b98e70035fcff418e0cbbcf268994ade902c030a86292af58033c046e   # sorted member names joined by newlines
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-05"
+  reason: "User ruling of 2026-12-04 ('Exclude 2 slides + hash'), parts (b) and (c); see needs_human (3). Lift the hold
+    when (i) the reference set tang2019_test (this release's 10,873 hold-out tiles) is installed in reference_hashes/ and
+    registered in build_reference_hashes.TEST_SPLIT_SETS, and (ii) Wong slide NA42, which matches this entry's training
+    case 42 on everything but Thal phase, is placed: the wong2022 compact manifest's adapter_stats hold
+    tang_case_slide:NA42:in_training_folds (both entries train on the case; lift) or :not_in_training_folds (NA42 is Wong
+    evaluation material: exclude case 42's WSI folder from this entry by training_exclude first, under the same rule). If
+    wong2022_amyloid_consensus is never approved, its partitions do not matter and (ii) falls away."
 size_gb: 2.45
 notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
   -m data_engine.fetch_lists.tang2019_members` (ledger-gated; central directory only; writes the 61,371-member include
@@ -158,11 +197,18 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   tang2019_amyloid_plaques` (range-fetches only those members); (3) `uv run python -m data_engine.adapters.check
   tang2019_amyloid_plaques --sheet` (tier A: the sheet renders into scratch/qa_tier_a/tang2019_amyloid_plaques/; confirm
   the CSV columns, the 0.99 threshold against Table 2's positives and whether tiles carry a drawn box); (4) `uv run python
-  -m data_engine.compact tang2019_amyloid_plaques` and `--verify`. Expected: 61,370 training tiles of 29 WSIs; records =
-  tiles with exactly one class (fewer than 52,491 = 2,141 + 48,123 + 2,227, as multi-class tiles are skipped).
+  -m data_engine.compact tang2019_amyloid_plaques` and `--verify`; (5) the reference set tang2019_test: `uv run python -m
+  data_engine.fetch_lists.tang2019_test_reference --list` (central directory only), then without --list (10,873 hold-out
+  tiles into raw/tang2019_plaques/_reference_only/tang2019_test/), stage it with
+  build_reference_hashes.build_test_split_spec('tang2019_test', tang2019_test_reference.SPEC) into
+  reference_hashes_staging/, check it, install the npz with the TEST_SPLIT_SETS entry (tang2019_test_reference.ENTRY_CODE),
+  delete the tiles by hand and run `--confirm-deleted`; (6) lift the training_hold as its reason says. Expected: 61,370
+  training tiles of 29 WSIs; records = tiles with exactly one class (fewer than 52,491 = 2,141 + 48,123 + 2,227, as
+  multi-class tiles are skipped).
   MMBU-source evidence: a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU
   paper, but linked in the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Tang 2019'), hence confirmed_source
   (registry convention: every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k,
-  cellcognition_golgi). Overlap: no other registry entry holds these slides (registry grep 2026-12-04);
-  wong2022_amyloid_consensus comes from the same lab and brain bank (see needs_human). Hash-dedup against the reference
-  sets (Micro-Bench included) before use (docs/compliance.md section 4)."
+  cellcognition_golgi). Overlap: no other registry entry holds these slides (registry grep 2026-12-04) except
+  wong2022_amyloid_consensus (same lab and brain bank; its NA6, NA21 and NA42 matched to cases of this release, see
+  needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
+  (docs/compliance.md section 4)."
