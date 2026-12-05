@@ -84,10 +84,16 @@ license:
     set would catch it (a further section 4 addition; not implemented). (4) Tasks: grounded boxes, detection and
     counting assume every bacillus in an image is boxed; the sheet review at intake checks it (drop detection and
     counting otherwise). (5) Groups: no smear id in the names, several fields per smear likely, so holdout_frac 0
-    (holdout policy of 2026-11-29). (6) MMBU source: first public 2026-03-30: possible_source. (7) Provenance, for the
-    sheet: in versions 1-5, 1,200 of the 1,338 images were named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg' (the naming
-    of a Roboflow export), 118 'Screenshot_<n>.png' and 20 'frame<n>.jpg'; the record names the authors' two cameras
-    and no third-party source."
+    (holdout policy of 2026-11-29). (6) MMBU source: first public 2026-03-30: possible_source. (7) PROVENANCE, CHECK
+    BEFORE THE STAMP: in versions 1-5, 1,200 of the 1,338 images were named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg'
+    (a Roboflow export of files named tuberculosis-phone-<n>.jpg), 118 'Screenshot_<n>.png' and 20 'frame<n>.jpg'; the
+    record names the authors' two cameras and no third-party source. A web search (2026-12-05; the page itself answered
+    this server with HTTP 403, so this is unverified) finds the Roboflow Universe project 'Detection of Tuberculosis
+    from phone Camera Images' (universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images; CC BY
+    4.0 and version 1 with 861/244/119 train/valid/test images per the search result) holding a file
+    tuberculosis-phone-0218.jpg. If those are the same images, most of this set is third-party material with its own
+    attribution and its own official split (one more independently drawn split under the RAM precedent) and a
+    further possible MMBU source: the user compares the two and rules before stamping."
   permission: null
 split:
   official:
