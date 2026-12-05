@@ -158,17 +158,20 @@ def ungrounded(entry, rec, rng) -> dict:
 
 
 def grounded(entry, rec, rng, kind: str) -> dict:
-    """kind: grounded_box (one label) | grounded_mask (true label set, comma-separated)."""
+    """kind: grounded_box | grounded_mask. Both answer exactly one label, the registry target of the one outlined class
+    (the box's label; the mask's one class, data_engine.render): the organizers judge a mask-grounded item as a single
+    label (reply of 2026-12-04, docs/office_hours_log.md), so a view with several mask classes is refused. The prompt
+    keeps the organizers' mask suffix (SUFFIX_MULTI, 'label or labels'), whose answer is then that one label."""
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     q = entry["question"]
     phrases = T.REGION_PHRASES_BOX if kind == "grounded_box" else T.REGION_PHRASES_MASK
     question = build_context(entry, level, rng) + _stem("GROUNDED_STEMS", rng).format(opt=q["options_name"], region=rng.choice(phrases))
     natives = rec["box_labels"][:1] if kind == "grounded_box" else sorted(set(rec["mask_labels"]))
-    labels = [label_target(entry, n) for n in natives]
-    answer = ", ".join(labels)
+    if len(natives) != 1:
+        raise ValueError(f"{kind} answers exactly one label, got {natives!r} for {rec.get('relpath') or rec['image']}")
+    answer = label_target(entry, natives[0])
     rationale = rng.choice(T.RATIONALE_GROUNDED).format(label=answer)
-    s = _finalize(entry, rec, kind, question, rationale, answer, rng,
-                  json_value=labels if (kind == "grounded_mask" and len(labels) > 1) else None)
+    s = _finalize(entry, rec, kind, question, rationale, answer, rng)
     s["context_level"] = level
     return s
 
