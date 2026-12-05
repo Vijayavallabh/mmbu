@@ -79,10 +79,11 @@ question:
   context: "An image region of human colon tissue stained with hematoxylin and eosin, cut from a whole slide image region at 20x objective magnification (about 0.5 micrometres per pixel)"   # records are 256 x 256 patches, 224 x 224 count crops and 96-256 px windows
 metadata:
   medical_domain: [pathology, gastroenterology, oncology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human colon tissue' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: colon
   stain: hematoxylin and eosin
   per_class_overrides: {}

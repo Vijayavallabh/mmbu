@@ -121,10 +121,11 @@ question:
   context: "A clinical computed tomography image of a human cadaveric temporal bone specimen, cropped around the inner ear"
 metadata:
   medical_domain: [otolaryngology, radiology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'cadaveric temporal bone specimen' (question.context, written from the source's documentation) (an ex vivo human tissue specimen, not a living patient)."
   modality: ct
   submodality: conventional ct
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: temporal bone
   stain: null
   per_class_overrides: {}

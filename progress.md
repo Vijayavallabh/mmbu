@@ -2232,3 +2232,11 @@
   past 0.19.1 scores stand; release validation (dry run, MMBU_EVAL.md versions, the three dev examples) uses
   envs/compat-vllm032. Note: the mask-rulings worker has meanwhile filtered the live MSV v1cu files to single-concept mask
   items (items_f_f2 7,276 -> 6,778), so later MSV numbers are on the new file set.
+- 2026-12-04 15:00 ACCOUNT SWITCH (user /login): the old account's 5-hour limit (reset 17:50) had cut off the rule-fix
+  verifier and the three wave-1 registration verifiers at ~14:45. Both workflows stopped and resumed from their runs
+  (cached work reused): mmbu-1204-organizer-rulings (wf_b3235324-e7d; mask and meta work done, one verifier passed) and
+  mmbu-1204-wave1-registrations (wf_7e608be2-44c; three registrars done). New batch launched now instead of at 17:55:
+  mmbu-1204-wave2-proxy-devrev (wf_d3f317f6-ad7): SPIDER registration; ERDES, ZN TB smear, AIR-LEISH, ATLAS 2023 (pending)
+  and M&Ms-2, MyoPS (blocked) registrations; the unseen-source proxy MSV set (S5); the dev-revision check through the
+  sanctioned module (FAQ: dev updated twice). GPU jobs unaffected: 2B _d2/_d3 (GPUs 1, 2), VisionPsy2 pilots 850M (GPU 7)
+  and 490M (GPU 0).

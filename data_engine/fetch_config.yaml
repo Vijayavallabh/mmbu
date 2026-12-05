@@ -3361,23 +3361,28 @@ cataract1k:
 # ---- Glaucoma round (registered 2026-12-02, worktree glaucoma-r6; every ledger row pending, nothing downloaded) -------
 chaksu:
   extract:
-    # Chákṣu IMAGE (registry chaksu_glaucoma): figshare 20123135 Train.zip (8,629,271,653 bytes, md5 116970c4...), the
-    # official TRAINING archive; Test.zip (the official test set) is not a ref and is never fetched. Central directory read
-    # 2026-12-02 (range requests, no member data): 49,241 entries, 172.7 GB uncompressed, almost all of it the experts'
-    # annotation images (folders 2.0 to 5.0, large TIFFs). range_members: only the include_from members
-    # (fetch_lists/chaksu_members.py, built after the ledger stamp through the ledger gate: the 1,009 photographs of
-    # Train/1.0_Original_Fundus_Images/{Bosch,Forus,Remidio}/ and the decision tables Train/6.0_Glaucoma_Decision/Majority/
-    # <device>.csv and Glaucoma_Decision_Comparison_<device>_majority.csv; about 1.2 GB compressed) are requested by HTTP
-    # range requests through figshare's signed storage redirect (fetchers.figshare_file_source), so the archive is never
-    # stored and no annotation image is transferred. Until the list exists the ref is deferred (download: include_from not
-    # built yet). exclude repeats, as a second guard on the whole-file route, the folders no registered entry uses, any
-    # Test folder and the macOS / R files the archive carries.
+    # Chákṣu IMAGE (registry chaksu_glaucoma; chaksu_optic_disc and chaksu_optic_cup, R15, registered 2026-12-04): figshare
+    # 20123135 Train.zip (8,629,271,653 bytes, md5 116970c4...), the official TRAINING archive; Test.zip (the official test
+    # set) is not a ref and is never fetched. Central directory read 2026-12-02 (range requests, no member data): 49,241
+    # entries, 172.7 GB uncompressed, almost all of it the experts' annotation images (folders 2.0 to 5.0, large TIFFs).
+    # range_members: only the include_from members (fetch_lists/chaksu_members.py, built after the ledger stamp through the
+    # ledger gate: the 1,009 photographs of Train/1.0_Original_Fundus_Images/{Bosch,Forus,Remidio}/ and the decision tables
+    # Train/6.0_Glaucoma_Decision/Majority/<device>.csv and Glaucoma_Decision_Comparison_<device>_majority.csv, about 1.2 GB
+    # compressed, and, for each approved optic disc / cup entry, its 1,009 STAPLE masks
+    # Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/<device>/<Disc|Cup>/STAPLE/<stem>.png, 4.8 / 3.2 MB compressed) are
+    # requested by HTTP range requests through figshare's signed storage redirect (fetchers.figshare_file_source), so the
+    # archive is never stored and no other annotation image is transferred. Until the list exists the ref is deferred
+    # (download: include_from not built yet). exclude repeats, as a second guard on the whole-file route, the folders no
+    # registered entry uses (2.0 to 4.0, and the Majority, Mean, Median and Overlay folders of 5.0), any Test folder and the
+    # macOS / R files the archive carries.
     include_from: "fetch_lists/chaksu_members.json"
     range_members: true
     range_workers: 2
     exclude: ["Test", "*/Test/*", "Train/2.0_Doctors_Annotations", "Train/3.0_Doctors_Annotations_Binary_OD_OC",
-              "Train/4.0_OD_CO_Fusion_Images", "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE", "__MACOSX",
-              "*/.DS_Store", ".DS_Store", "*.Rhistory", "*/._*"]
+              "Train/4.0_OD_CO_Fusion_Images", "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/*/Majority",
+              "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/*/Mean", "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/*/Median",
+              "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/*/Overlay", "__MACOSX", "*/.DS_Store", ".DS_Store",
+              "*.Rhistory", "*/._*"]
 hygd:
   extract:
     # HYGD (registry hygd_gon): PhysioNet hillel-yaffe-glaucoma-dataset 1.1.0, the project zip (124,214,721 bytes) from the
@@ -3391,7 +3396,8 @@ papila:
     # PAPILA (registry papila_diagnosis): figshare 14798004 v2 PAPILA.zip (590,857,635 bytes, md5 7d73fc51...). Central
     # directory read 2026-12-02 (range requests, no member data): 2,969 files under
     # 'PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f/': FundusImages/ (488 photographs), ClinicalData/ (two
-    # workbooks), ExpertsSegmentations/Contours/ (contour text files, kept for a later optic disc / cup entry),
+    # workbooks), ExpertsSegmentations/Contours/ (contour text files: papila_optic_disc and papila_optic_cup, R15,
+    # registered 2026-12-04; the 11 macOS copies 'RET... 2.txt' are extracted too, for the member review's comparison),
     # ExpertsSegmentations/ImagesWithContours/ (copies of the photographs with both experts' contours burned in),
     # HelpCode/kfold/ (the paper's fold indices, kept: the split disclosure cites them), HelpCode/Examples.ipynb,
     # Examples.html and utils.py, README.md and .DS_Store files. No split folder: the release's only partition is the fold
@@ -3645,3 +3651,17 @@ cryoet_pombe:
       - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/111/golgi_apparatus-1.0_segmentationmask.zarr/1/*"
       - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/112/multivesicular_body-1.0_segmentationmask.zarr/1/*"
       - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/114/membrane-1.0_segmentationmask.zarr/1/*"
+# ---- Coverage wave 1 (registered 2026-12-04, worktree w1-r15; every ledger row pending, nothing placed) ----------------
+fetus_framework:
+  extract:
+    manual_reviewed: true
+    # Dataset for Fetus Framework (registry fetus_framework_plane, fetus_framework_structures): Mendeley Data n2rbrb9t4f v1,
+    # 1,685 single files, no folder archive. AFTER the ledger stamp, `python -m data_engine.fetch_lists.fetus_framework_files
+    # place` writes exactly the files of fetch_lists/fetus_framework_files.json that an approved entry uses (the 1,371
+    # frames of the two Training&Validation folders, 0-1371 without 1290.png, and ObjectDetection.xlsx; size and API sha256
+    # checked) to raw/fetus_framework/_downloads/<name>; `data_engine.download --local <entry>` then hashes and logs them
+    # (nothing to extract). The globs stop the group, unread, if a frame of the official test sets (External 1372-1527,
+    # Internal 1528-1683), the test copy 1290.png, a file in a subfolder, an archive or OS metadata lies in _downloads.
+    # Checked against the 1,372 listed names and the 312 test names (tests/test_fetus_framework_adapter.py).
+    exclude: ["1290.png", "137[2-9].png", "13[89][0-9].png", "1[45][0-9][0-9].png", "16[0-7][0-9].png", "168[0-3].png",
+              "*/*", "*.zip", "*.rar", "*.7z", "*.tar", "*.tar.gz", "*.tgz", "__MACOSX", ".DS_Store", "Thumbs.db"]

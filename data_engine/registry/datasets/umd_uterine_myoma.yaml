@@ -43,7 +43,8 @@ question:
   options_name: "finding"
   context: "A sagittal T2-weighted magnetic resonance image of the adult human female pelvis centred on the uterus, acquired at 3 tesla"
 metadata:
-  medical_domain: [obstetrics & gynecology, radiology]
+  medical_domain: [gynecology, radiology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (uterine myoma MRI)."
   modality: mri
   submodality: structural mri
   submodality_note: null

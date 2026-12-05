@@ -22,6 +22,16 @@ dropped immediately.
 - **Labels:** `native` is the verbatim string in the dataset's files, with cosmetic cleanup only; never merge or split
   classes. Also give `target`, optional `renderings`/`synonyms`, and `provenance` (file or URL) for every label.
 - **Metadata card:** values come from the paper taxonomy (`data_engine/registry/taxonomy.yaml`), each with provenance.
+  Pass 2 is judged leniently, but a broader value does not count (organizer e-mail of 2026-12-04), so each field takes
+  the most specific value that the source documents and the paper's vocabulary supports:
+  - **Specimen:** human sections, tissue microarrays and ex vivo specimens are `human tissue`; blood, bone marrow,
+    cervical and semen smears are `human smear`; wet semen preparations and urine are `human fluid` (paper section 3.3).
+    In vivo imaging and cultured human cells keep `homo sapiens`, and other organisms keep the organism name.
+  - **Body part:** use the organ when every image shows one documented organ (`lung` for lung CT, not `chest`), and
+    `breast tissue` for breast histopathology (paper Fig. 3d).
+  - **Medical domain:** use `gynecology` for gynecologic sources; `obstetrics & gynecology` is kept for obstetric ones.
+  - When a card's value is narrowed later, the reason goes in `metadata.specificity_provenance`.
+    `tests/test_metadata_specificity.py` checks these rules.
 - **Context sentence:** follows MMBU rules (specimen, modality, stain or contrast, preparation, site) and never names
   a disease.
 - **Validate** with `uv run python -m data_engine.registry.validate` and `uv run python -m data_engine.registry.qa`.

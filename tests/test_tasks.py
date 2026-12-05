@@ -6,6 +6,7 @@ import pytest
 from data_engine.guard import has_grader_directed_text
 from data_engine.tasks import build as B
 from eval.harness_replica.parsers import extract_json, extract_tags, parse_boxes
+from eval.harness_replica.prompts import SUFFIX_MULTI
 
 ENTRY = {
     "id": "example_endo", "mmbu_source_risk": "possible_source",
@@ -59,10 +60,23 @@ def test_detection_area_sorted_capped_and_pixel_ints():
     assert areas == sorted(areas, reverse=True)
 
 
-def test_grounded_mask_uses_true_label_set():
-    s = B.grounded(ENTRY, REC, random.Random(3), "grounded_mask")
-    body = _strip_think(_assistant(s))
-    assert "Barrett's esophagus" in body and "polyp" in body
+def test_grounded_mask_answers_the_one_outlined_label():
+    """Organizer reply 2026-12-04: a mask-grounded item is judged as a single label. The view that render passes holds
+    the one outlined class; its registry target is the whole answer in every container (a plain string, never a list),
+    under the organizers' mask suffix; a view with several mask classes is refused."""
+    containers = set()
+    for seed in range(40):
+        s = B.grounded(ENTRY, dict(REC, mask_labels=["barretts"]), random.Random(seed), "grounded_mask")
+        body = _strip_think(_assistant(s))
+        c = s["container"]
+        ans = extract_tags(body).answer if c == "tags" else (extract_json(body).answer if c.startswith("json:") else body.rsplit("Answer:", 1)[1].strip())
+        assert ans == "Barrett's esophagus" and "polyp" not in body, (c, body)
+        if c == "tags":
+            assert SUFFIX_MULTI in s["messages"][-2]["content"]
+        containers.add(c.split(":")[0])
+    assert containers == {"tags", "json", "plain"}
+    with pytest.raises(ValueError, match="exactly one label"):
+        B.grounded(ENTRY, REC, random.Random(3), "grounded_mask")
 
 
 def test_metadata_is_image_only_json_with_requested_keys():
