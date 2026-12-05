@@ -164,13 +164,21 @@ def _sample_label_texts(entry: dict, sample: dict, view: dict, kind: str) -> lis
     return out
 
 
+def _documentation_key(key: str) -> bool:
+    """A metadata key that documents the card instead of describing the image: provenance, *_provenance (e.g.
+    specificity_provenance) and *_note (e.g. submodality_note). Free text never rendered into a sample."""
+    return key == "provenance" or key.endswith(("_provenance", "_note"))
+
+
 def mentions_laterality(entry: dict, rec: dict, sample: dict, view: dict, kind: str) -> bool:
+    """Does the sample's text, the labels of its classes or a metadata value of the card (its class override applied;
+    documentation keys are not metadata values, _documentation_key) mention laterality?"""
     meta = dict(entry.get("metadata") or {})
     native = (rec.get("labels") or [None])[0]
     meta.update(((entry.get("metadata") or {}).get("per_class_overrides") or {}).get(native, {}) or {})
     texts = [str(m.get("content") or "") for m in sample.get("messages") or []]
     texts += _sample_label_texts(entry, sample, view, kind)
-    texts += [str(v) for k, v in meta.items() if k not in ("per_class_overrides", "provenance") and v]
+    texts += [str(v) for k, v in meta.items() if k != "per_class_overrides" and not _documentation_key(k) and v]
     return any(LATERALITY.search(t) for t in texts)
 
 
