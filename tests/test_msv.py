@@ -64,8 +64,9 @@ def test_msv_detection_and_mask_items(tmp_path):
     det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
     seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
     assert det and all(i["gt_boxes"] in ([[30, 20, 60, 40]], [[120, 100, 80, 50]]) for i in det)
-    answers = [frozenset(i["answer"].split(", ")) for i in seg]                     # all classes or one class
-    assert seg and all(a and a <= {"lesion x", "liver"} for a in answers)
+    # one outlined class, one label (organizer reply 2026-12-04), listed among the options: the class each record was
+    # balanced on (every record holds both classes, equally frequent: the tie goes to the first name, lesion_x)
+    assert seg and all(i["answer"] == "lesion x" and f") {i['answer']}" in " ".join(i["options"]) for i in seg)
 
 
 def test_msv_max_per_group_caps_items_per_patient(tmp_path):

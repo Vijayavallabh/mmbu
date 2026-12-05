@@ -107,10 +107,11 @@ question:
     eyepiece of a light microscope with a 20x objective"
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'stained human semen smear' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: brightfield
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human smear
   body_part: semen
   stain: "modified hematoxylin and eosin"   # per the dataset authors' group (Gul et al. 2026, PMC13706106), citing Ilhan et al. 2020; verify on the contact sheet
   per_class_overrides: {}

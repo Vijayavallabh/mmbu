@@ -23,6 +23,9 @@ SUFFIX_SINGLE = (
     "inside <answer> tags, for example <answer>glioblastoma</answer>. Do not\n"
     "include a letter, rationale, or additional explanation inside the tags."
 )
+# SUFFIX_MULTI is the organizers' wording for mask-grounded ('from segmentation') items and stays verbatim. They judge
+# such an item as a single label (reply of 2026-12-04, docs/office_hours_log.md): our training targets, RL reward and
+# scorers answer and accept one label under it, and the JSON containers' SEG_MULTI text below mirrors it unchanged.
 SUFFIX_MULTI = (
     "Output format: After your rationale, output the applicable class label or\n"
     "labels inside <answer> tags. If multiple labels apply, separate them with a\n"

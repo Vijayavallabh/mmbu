@@ -3,7 +3,9 @@
 Pass 1 (answer score a_i): detection by IoU >= 0.5 in code (max IoU over predicted x ground-truth boxes); every other
 task by the judge (local replica of the official judge, verbatim dev-card v3 prompt; scoring.judge_prompt_v3), with a
 normalized exact match (or a documented synonym, where the item lists them) counted as correct without a judge call, as
-eval.pilot_report does. The judge sees only the extracted answer, never the rationale.
+eval.pilot_report does. The judge sees only the extracted answer, never the rationale. Mask-grounded items follow the
+same rule: the organizers judge them as a single label per item (reply of 2026-12-04), so an answer listing several
+labels is never an exact match (it used to be when it equalled the gold label set).
 
 Pass 2 (field credit m_ik): the official metadata judge is an LLM whose prompt is not published; this is the
 deterministic proxy used for MSV (eval.metadata_eval / train.rewards): single-valued fields match the gold value or one
@@ -43,11 +45,7 @@ def needs_judge(item: dict, p1: Pass1) -> bool:
 def exact_match(item: dict, p1: Pass1) -> bool:
     if not p1.ok:
         return False
-    kind = route_task(item["task"])
-    if kind is TaskKind.SEG_MULTI:
-        pred = {norm_answer(x) for x in p1.text.split(",") if x.strip()}
-        gold = {norm_answer(x) for x in str(item["answer"]).split(",") if x.strip()}
-        return bool(pred) and pred == gold
+    # every label item, mask-grounded ones included: one label per item (organizer reply 2026-12-04); a list is no match
     accepted = {norm_answer(str(item["answer"]))} | {norm_answer(s) for s in item.get("synonyms", [])}
     return norm_answer(p1.text) in accepted
 

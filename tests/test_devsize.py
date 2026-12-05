@@ -69,7 +69,7 @@ def msv(tmp_path, monkeypatch):
         _item(src, 2, "acdc_structures", "fine-grained classification (from detection)", (288, 512),
               answer="left ventricle", options=["A) left ventricle", "B) myocardium", "C) None of the above"]),
         _item(src, 3, "acdc_structures", "fine-grained classification (from segmentation)", (512, 410),
-              answer="myocardium, right ventricle",
+              answer="myocardium",                    # one label per mask item (organizer reply 2026-12-04)
               options=["A) myocardium", "B) right ventricle", "C) left ventricle", "D) None of the above"]),
         _item(src, 4, "pannuke_lung", "classification", (256, 256), answer="neoplastic",
               options=["A) neoplastic", "B) inflammatory", "C) None of the above"],

@@ -71,11 +71,12 @@ question:
   context: "A colour-normalized tile cut from a region of interest of a whole slide image of a formalin-fixed, paraffin-embedded human breast tissue section stained with hematoxylin and eosin, resampled to about 0.5 micrometres per pixel"
 metadata:
   medical_domain: [oncology, pathology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'paraffin-embedded human breast tissue section' (question.context, written from the source's documentation); body_part 'breast' -> 'breast tissue', the tissue/specimen body-part category of arXiv 2606.06696 Fig. 3d (listed apart from the organ 'breast'): the images are sections of human breast tissue."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
-  specimen: homo sapiens
-  body_part: breast
+  specimen: human tissue
+  body_part: breast tissue
   stain: hematoxylin and eosin
   per_class_overrides: {}
   provenance: "https://doi.org/10.1093/bioinformatics/btz083 Sec. 2.1 ('151 hematoxylin and eosin stained whole-slide images (WSIs) corresponding to 151 histologically-confirmed breast cancer cases. These images of formalin-fixed paraffin-embedded tissues were acquired from the Cancer Genome Atlas'; 'A representative region of interest (ROI) was selected within each slide'); GDC files API (2026-10-18: data_category 'Biospecimen', data_type 'Slide Image', experimental_strategy 'Diagnostic Slide', project TCGA-BRCA; case primary_site 'Breast'); https://github.com/PathologyDataScience/BCSS README ('download the dataset at 0.25 MPP resolution'); Drive folder name rgbs_colorNormalized (the paper applied Reinhard colour normalization, Sec. 2.7); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696). As for bracs_roi_* and pannuke_*, ROIs cut from whole slide images use 'light microscopy' / 'whole slide imaging'."

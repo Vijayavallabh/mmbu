@@ -23,8 +23,9 @@ overlap applies build_shards' decision rule exactly (staging.score: Deduper over
 SET_MATCH_RULES with the dihedral rows, the near-exact rule and the candidate-side de-padded hash; whole-group drops) to
 the compact-cache records of both FETAL_PLANES_DB entries (official training partition; a hit there is a duplicate across
 FETAL_PLANES_DB's own patient split or a false positive) and of every other obstetric ultrasound training entry of the
-registry (metadata modality 'ultrasound' and medical_domain 'obstetrics & gynecology': FOCUS and the fetal head biometry
-set once built, HC18, FASSD, JNU-IFM, ...): a hit there is a FETAL_PLANES_DB test image re-annotated by that dataset (its
+registry (metadata modality 'ultrasound' and medical_domain 'obstetrics & gynecology', or 'gynecology', which the
+2026-12-04 specificity audit gave the gynecologic ultrasound entries, so the candidate set is unchanged: FOCUS and the
+fetal head biometry set once built, HC18, FASSD, JNU-IFM, ...): a hit there is a FETAL_PLANES_DB test image re-annotated by that dataset (its
 best distance tells copies from look-alikes). Counts only (docs/compliance.md section 4: hit statistics are logged only as
 counts), printed and written to OVERLAP_LOG, with each candidate's nearest long-hash distance to the set. sample estimates
 what the install changes elsewhere. check, overlap and sample merge their counts into STAGING/fpdb_test.json.
@@ -59,7 +60,7 @@ STAGING = G.STAGING
 OVERLAP_LOG = Path("/home/prachh/work/mmbu/logs/fpdb_test_overlap.json")
 WORKERS = 4                              # shared node: at most 4 hashing processes
 GROUP = "test"                           # the one reference group: hits are never attributed to a plane
-US, OBGYN = "ultrasound", "obstetrics & gynecology"
+US, OBGYN = "ultrasound", ("obstetrics & gynecology", "gynecology")   # gynecology: narrowed from O&G on 2026-12-04
 
 
 def expected_ids(names: list[str] | None = None) -> dict[str, str]:
@@ -96,13 +97,16 @@ def score(index: RefIndex, records: list[dict], workers: int = WORKERS) -> dict:
 
 
 def obstetric_entries(entries: dict | None = None) -> list[str]:
-    """Registry obstetric ultrasound training entries (modality 'ultrasound', medical_domain 'obstetrics & gynecology')
-    other than FETAL_PLANES_DB's own."""
+    """Registry obstetric and gynecologic ultrasound training entries (modality 'ultrasound', medical_domain
+    'obstetrics & gynecology' or 'gynecology') other than FETAL_PLANES_DB's own."""
     from data_engine.registry.ledger import load_entries
     entries = load_entries() if entries is None else entries
+
+    def domains(e: dict) -> set:
+        d = (e.get("metadata") or {}).get("medical_domain") or []
+        return {d} if isinstance(d, str) else set(d)
     return sorted(eid for eid, e in entries.items() if (e.get("metadata") or {}).get("modality") == US
-                  and OBGYN in ((e.get("metadata") or {}).get("medical_domain") or [])
-                  and e.get("role", "train") == "train" and eid not in F.ENTRIES)
+                  and domains(e) & set(OBGYN) and e.get("role", "train") == "train" and eid not in F.ENTRIES)
 
 
 def overlap(npz: Path = STAGING / f"{SET_NAME}.npz", out: Path | None = OVERLAP_LOG, workers: int = WORKERS) -> dict:

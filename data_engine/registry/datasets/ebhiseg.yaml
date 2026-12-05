@@ -54,10 +54,11 @@ question:
   context: "A 224 x 224 pixel bright-field microscope camera image of a hematoxylin and eosin stained section of a human colorectal endoscopic biopsy, captured at 400x magnification (40x objective)"
 metadata:
   medical_domain: [oncology, pathology, gastroenterology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'section of a human colorectal endoscopic biopsy' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: brightfield
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: colon
   stain: "hematoxylin and eosin"
   per_class_overrides: {}

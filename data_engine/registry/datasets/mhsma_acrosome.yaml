@@ -127,6 +127,7 @@ question:
     semen sample, captured at 400x or 600x magnification"
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human fluid', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'semen sample' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: null
   submodality_note: "Unstained live spermatozoa imaged on an inverted microscope (Olympus IX70 with an Olympus DP71 camera, at
@@ -136,7 +137,7 @@ metadata:
     on the crops and the contact sheet: relief-like shading (one flank of the head bright, the other dark) on a plain grey
     background, as a modulation or interference contrast gives, but which one cannot be told from the crops, so it stays null
     until the HSMA-DS methods text is read."
-  specimen: homo sapiens
+  specimen: human fluid
   body_part: semen
   stain: null                        # unstained: 'non-stained and low-resolution images' (MHSMA paper abstract, PMID 31059902)
   per_class_overrides: {}

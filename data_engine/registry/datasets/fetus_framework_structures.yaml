@@ -1,0 +1,259 @@
+# Dataset for Fetus Framework (Mendeley Data n2rbrb9t4f, version 1, published 2022-09-21; Shenzhen People's Hospital; Cui C,
+# Dong F; paper: Lin Q, Zhou Y, Shi S, ..., Xu J, Dong F. How much can AI see in early pregnancy: A multi-center study of
+# fetus head characterization in week 10-14 in ultrasound using deep learning. Comput Methods Programs Biomed 226:107170
+# (2022), doi:10.1016/j.cmpb.2022.107170, PMID 36272307): 2D mid-sagittal first-trimester (11-14 weeks) ultrasound frames
+# with boxes of nine fetal structures (ObjectDetection.xlsx) and a standard / non-standard plane folder label. Label space:
+# the nine structures (boxes). The plane label of the same frames is fetus_framework_plane (download_group fetus_framework,
+# size counted once).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; worktree w1-r15) from
+# primary sources only: the Mendeley public API (dataset record, folder listing, every file's size and sha256), the paper's
+# PubMed record (abstract), the PNG headers of 8 training frames and the central directory of ObjectDetection.xlsx (HTTP
+# range requests on Mendeley's storage, 2026-12-04; no pixel, cell or string of the workbook was read).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: fetus_framework_structures
+name: "Dataset for Fetus Framework - boxes of nine fetal head and neck structures (thalami, midbrain, palate, 4th ventricle, cisterna magna, nuchal translucency, nasal tip, nasal skin, nasal bone) on first-trimester mid-sagittal ultrasound frames (Shenzhen People's Hospital; training folders)"
+version: "Mendeley Data n2rbrb9t4f version 1 (doi:10.17632/n2rbrb9t4f.1, published 2022-09-21, the only version; API
+  modified_on 2022-09-21): 1,685 files, 384,462,908 bytes: 1,684 PNG frames <n>.png in seven folders and
+  ObjectDetection.xlsx (346,685 bytes, sha256 e0845ae267ae34b7e691da4796657f29588dae2bd610ab98ea20f194b7f06787) at the
+  dataset root; per-file sizes and sha256 from the public API (2026-12-04)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/n2rbrb9t4f/1
+  paper: https://doi.org/10.1016/j.cmpb.2022.107170
+  download_group: fetus_framework
+  notes: "Route: Mendeley Data's public files, fetched one by one after the stamp by the ledger-gated placement module
+    data_engine/fetch_lists/fetus_framework_files.py from its list fetus_framework_files.json (built from the API's record
+    and folders listing; every file with its Mendeley file id, size and sha256). Mendeley serves no folder archive, and the
+    'Download All' zip (https://data.mendeley.com/public-api/zip/n2rbrb9t4f/download/1) answered HTTP 502 on 2026-12-04 and
+    would hold the test folders too. A file URL answers with a redirect to Mendeley's public S3 bucket
+    (prod-dcd-datasets-public-files-eu-west-1). Listed: the 1,371 frames of the two Training&Validation folders (0-1371
+    without 1290.png, which is byte-identical to the internal test frame 1660.png, equal sha256 in the API) and
+    ObjectDetection.xlsx. The 312 frames of the Internal Test Set (1528-1683) and External Test Set (1372-1527) folders are
+    never listed or fetched.
+    Folder layout (API folders listing, 2026-12-04): Set1-Training&Validation Sets CNN/Standard 812 frames (0-811),
+    Set2-Training&Validation Sets ANN Scoring system/Standard 249 (812-1060) and Non-standard 311 (1061-1371), External
+    Test Set/Standard 64 (1372-1435) and Non-standard 92 (1436-1527), Internal Test Set/Standard 72 (1528-1599) and
+    Non-standard 84 (1600-1683); every name is unique across folders. PNG headers of 8 training frames (range reads): RGB,
+    8 bits, 673-729 x 415-507 px."
+  download:
+    - method: manual
+      ref: https://data.mendeley.com/datasets/n2rbrb9t4f/1
+      bytes: 312077834
+      size_gb: 0.312
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it); no person is needed for the files. `uv run
+        python -m data_engine.fetch_lists.fetus_framework_files place` (ledger gate per entry and file URL; guards
+        assert_dataset_not_excluded, assert_not_quarantined, check_budget) fetches the 1,372 files of
+        data_engine/fetch_lists/fetus_framework_files.json (the 1,371 training frames and ObjectDetection.xlsx,
+        312,077,834 bytes; sha256 of the sorted names 97a3feb1e4c2057ec903c741a6abf70f386b6e9430e18a850fb6f6b11f269b97)
+        one by one from their Mendeley public-files URLs (redirects to Mendeley's public S3 bucket only), checks each
+        file's size and API sha256 and writes raw/fetus_framework/_downloads/<name>; then `uv run python -m
+        data_engine.download --local fetus_framework_structures` hashes and logs them (fetch_config fetus_framework:
+        nothing to extract; its globs stop the group if a test frame lies there). No per-file refs: 1,371 of them would
+        overflow this entry's ledger download_refs cell (the csv module's 131,072-character field limit)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Mendeley Data record; attribution
+    required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (read 2026-12-04) - data_licence {short_name 'CC BY
+    4.0', full_name 'Creative Commons Attribution 4.0 International', url 'http://creativecommons.org/licenses/by/4.0',
+    description 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the
+    CC BY license, and indicate if changes were made ...'}; version 1 the only version; available true, confidential false;
+    institutions [Shenzhen People's Hospital]; contributors Chen Cui, Fajin Dong; description 'Objective: To investigate if
+    artificial intelligence can identify fetus intracranial structures in pregnancy weeks 11-14; This dataset contains 1528
+    2D sagittal-view ultrasound images of 1519 females collected from Shenzhen People's Hospital. Data was used for
+    standard/non-standard (S-NS) plane classification, a key step for NT measurement and Down Syndrome assessment. An
+    external dataset with 156 images from the Longhua branch of Shenzhen People's Hospital was also provided to test AI
+    performance. Annotations for nine key structures (thalami, midbrain, palate, 4th ventricle, cisterna magna, nuchal
+    translucency (NT), nasal tip, nasal skin, and nasal bone) could be found in ObjectDetection.xlsx file.' The paper
+    (PubMed 36272307 abstract) describes the same data (1,528 frames of 1,519 women; the 156 Longhua frames as an external
+    test). The frames are the hospital's own examinations (no third-party content is named); nothing restricts training
+    use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Cui C, Dong F. Dataset for Fetus Framework. Mendeley Data, V1 (2022), doi:10.17632/n2rbrb9t4f.1 (CC BY 4.0);
+    paper: Lin Q, Zhou Y, Shi S, Zhang Y, Yin S, Liu X, Peng Q, Huang S, Jiang Y, Cui C, She R, Xu J, Dong F. How much can
+    AI see in early pregnancy: A multi-center study of fetus head characterization in week 10-14 in ultrasound using deep
+    learning. Comput Methods Programs Biomed 226:107170 (2022), doi:10.1016/j.cmpb.2022.107170"
+  generator: null                    # boxes drawn by the hospital's sonographers (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-r15). Stamp line:
+    'fetus_framework_structures - Dataset for Fetus Framework (Mendeley n2rbrb9t4f v1), CC BY 4.0, tier A; the 1,371 frames
+    of the two Training&Validation folders plus ObjectDetection.xlsx placed file by file from Mendeley by
+    data_engine/fetch_lists/fetus_framework_files.py (size and API sha256 checked); the internal and external (Longhua) test sets are never fetched; boxes of nine structures; holdout by frame.'
+    Until the stamp nothing is downloaded, placed or extracted. (1) Licence: CC BY 4.0, tier A (Mendeley record). (2) Split:
+    the release HAS an official partition (folders), which the coverage notes did not record: two Training&Validation
+    folders (1,372 frames) and two test sets, Internal (156 frames, Shenzhen) and External (156 frames, Longhua branch). Only
+    the Training&Validation folders are used; both test sets are never fetched, so the 156 external Longhua frames are held
+    out as the coverage notes ask, and so are the internal test frames (compliance section 4: official test splits are never
+    used). The authors' training / validation division inside those folders is unpublished, so the disclosure states that
+    the trained release includes the paper's validation frames (split.disclosure.inseparable_eval, the imagetaad precedent).
+    (3) Train / test copy: training frame 1290.png (Set2, Non-standard) is byte-identical to internal test frame 1660.png
+    (equal sha256 in the API), so it is never listed or fetched and its box rows are skipped unread. Re-encoded copies cannot be seen without
+    the test frames; hashing the official test frames as a reference set (as corn_pro_test or sars_cov2_ct_test) would need a
+    docs/compliance.md section 4 line approved by the user: the user's call, not part of this stamp. (4) Identical training
+    frames (API sha256): 134.png = 458.png (Set1) and 1104.png = 1105.png (Set2 Non-standard); the identical-file rule keeps
+    the first copy when the labels agree (adapter_args.identical_groups). (5) Labels: the workbook is first read at the
+    member review after the stamp, which sets adapter_args.box_table, label_values and rows_outside_training; the natives
+    are the record's nine structure names and are renamed there if the workbook spells them differently. (6) Not a source of
+    the GMAI-MMBench benchmark (its source table, arXiv 2408.03361, has no first-trimester set) and not named in the MMBU
+    paper; possible_source by the usual rule. docs/research/moonshot_2026-12-04_notes/coverage_gaps.md: a discovery find
+    with no benchmark link, an adjacent-vocabulary stand-in for MMBU's unidentified transvaginal early-pregnancy source."
+  permission: null
+split:
+  official:
+    train: "Set1-Training&Validation Sets CNN/Standard (frames 0-811) and Set2-Training&Validation Sets ANN Scoring
+      system/Standard (812-1060) and Non-standard (1061-1371): the release's training and validation material, 1,372 frames;
+      the authors' division into training and validation frames inside these folders is not published. 1290.png (a copy of
+      the test frame 1660.png) is never fetched, so 1,371 frames are listed"
+    test: "Internal Test Set/Standard and Non-standard (frames 1528-1683, 156; Shenzhen People's Hospital) and External Test
+      Set/Standard and Non-standard (1372-1527, 156; the Longhua branch, the paper's external test): never listed or fetched; a
+      test frame number below <raw> stops the adapter"
+  use: [train]
+  group_key: image
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    inseparable_eval: "it includes the paper's validation frames; the paper's train/validation division is unpublished"
+    since: "2026-12-04"
+    ruling: "User ruling of 2026-12-01 on the official-split audit (unpublished paper splits), as for imagetaad: the release's
+      two Training&Validation folders hold the paper's training and validation frames without saying which is which, so all
+      are trained on and the disclosure says so; the official internal and external test sets are never fetched."
+  notes: "Group = the frame ('_downloads/<n>.png'), the same in fetus_framework_plane (shared download group, so a frame is
+    held out of both entries or of neither); the default group-hash holdout (MSV-ID) applies. The release names no woman or
+    examination: 1,528 internal frames come from 1,519 women (record description), so at most 9 women have two frames. The
+    build's near-duplicate check (long hash in the 8 rotation / flip variants, numbers only) looks for frames of one
+    examination; if it finds any, both entries take holdout_frac 0 (holdout policy of 2026-11-29) rather than a regrouping
+    round."
+tasks:
+  - type: grounded_box
+    label_source: "ObjectDetection.xlsx at the dataset root: the boxes of the nine structures ('Annotations for nine key
+      structures (thalami, midbrain, palate, 4th ventricle, cisterna magna, nuchal translucency (NT), nasal tip, nasal skin,
+      and nasal bone) could be found in ObjectDetection.xlsx file', record description); one box per row, joined to its frame
+      by the frame number (adapter_args.box_table, set at the member review)"
+  - type: detection
+    label_source: "the same boxes, every box of one structure on a frame (K <= 10, docs/compliance.md section 7)"
+labels:
+  - native: "thalami"
+    target: thalami
+    renderings: [thalami, thalamus, fetal thalami]
+    synonyms: [thalamic nuclei]
+    field: "a box row of ObjectDetection.xlsx with this structure (its workbook string mapped by adapter_args.label_values at
+      the member review)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description: 'Annotations for nine key
+      structures (thalami, ...)'); Lin et al. 2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract: 'nine fetus
+      intracranial structures: thalami, midbrain, palate, 4th ventricle, cisterna magna, nuchal translucency (NT), nasal tip,
+      nasal skin, and nasal bone')"
+  - native: "midbrain"
+    target: midbrain
+    renderings: [midbrain, mesencephalon]
+    synonyms: [fetal midbrain]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'midbrain'); Lin et al. 2022,
+      doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "palate"
+    target: palate
+    renderings: [palate, fetal palate]
+    synonyms: [maxillary palate]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'palate'); Lin et al. 2022,
+      doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "4th ventricle"
+    target: fourth ventricle
+    renderings: [fourth ventricle, 4th ventricle]
+    synonyms: [fetal fourth ventricle]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, '4th ventricle'); Lin et al.
+      2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "cisterna magna"
+    target: cisterna magna
+    renderings: [cisterna magna]
+    synonyms: [cerebellomedullary cistern]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'cisterna magna'); Lin et al.
+      2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "nuchal translucency"
+    target: nuchal translucency
+    renderings: [nuchal translucency, NT]
+    synonyms: [nuchal translucency space]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'nuchal translucency (NT)');
+      Lin et al. 2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "nasal tip"
+    target: nasal tip
+    renderings: [nasal tip, tip of the nose]
+    synonyms: [nose tip]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'nasal tip'); Lin et al. 2022,
+      doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "nasal skin"
+    target: nasal skin
+    renderings: [nasal skin, skin over the nasal bridge]
+    synonyms: [skin of the nose]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'nasal skin'); Lin et al.
+      2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+  - native: "nasal bone"
+    target: nasal bone
+    renderings: [nasal bone, fetal nasal bone]
+    synonyms: [os nasale]
+    field: "a box row of ObjectDetection.xlsx with this structure (label_values)"
+    provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description, 'nasal bone'); Lin et al.
+      2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307 abstract)"
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of a sagittal section through the fetal head and upper body from a
+    first-trimester screening examination at 11 to 14 weeks of gestation"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal head
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/public-api/datasets/n2rbrb9t4f (record description: '1528 2D sagittal-view ultrasound
+    images of 1519 females', 'fetus intracranial structures in pregnancy weeks 11-14'; categories 'Fetus', 'Ultrasound');
+    Lin et al. 2022, doi:10.1016/j.cmpb.2022.107170 (PubMed 36272307: 'fetus head characterization in week 10-14',
+    'sagittal view'); 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/fetus_framework.py (module name = download_group), shared with fetus_framework_plane
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/fetus_framework.py, tests/test_fetus_framework_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
+    Mendeley API listing (folders, names, sizes, sha256)"
+  mode: structures
+  files_dir: _downloads
+  files_list: fetch_lists/fetus_framework_files.json   # every frame (and the workbook) must carry the listed (API) sha256; the adapter checks it
+  folders:                           # training folders and their frame numbers (API folders listing, 2026-12-04); every number is one file '<n>.png'
+    - {folder: "Set1-Training&Validation Sets CNN/Standard", first: 0, last: 811, plane: "Standard"}
+    - {folder: "Set2-Training&Validation Sets ANN Scoring system/Standard", first: 812, last: 1060, plane: "Standard"}
+    - {folder: "Set2-Training&Validation Sets ANN Scoring system/Non-standard", first: 1061, last: 1371, plane: "Non-standard"}
+  test_ranges: [[1372, 1683]]        # External Test Set 1372-1527 and Internal Test Set 1528-1683: never fetched; such a file on disk raises, such a box row is skipped unread
+  not_fetched: {"1290.png": "byte-identical to Internal Test Set/Non-standard/1660.png (sha256 6d487d0b68ab2859496765639e1bb9bf237bc4211eda25f4b70608a54eb655b3, both 157,112 bytes, API 2026-12-04)"}
+  expected_files: 1371
+  # identical training frames (equal sha256 in the API, 2026-12-04); the adapter hashes every frame and stops unless it finds
+  # exactly these groups; a group keeps its first frame when the labels agree and is dropped whole when they differ
+  identical_groups:
+    - ["134.png", "458.png"]         # Set1 Standard, 121,065 bytes, sha256 fccf65e6...
+    - ["1104.png", "1105.png"]       # Set2 Non-standard, 486,537 bytes, sha256 f0722af0...
+  box_table: null                    # set at the member review: {sheet, image, label, x0, y0, x1, y1 | w, h, format, image_pattern}
+  label_values: null                 # set at the member review: {workbook class string: native}
+  rows_outside_training: null        # set at the member review: rows naming a test frame or 1290.png (skipped unread)
+  expected_kept_counts: null         # set at the member review: frames per structure after the identical-file rule
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_plane
+size_gb: 0.312
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.fetch_lists.fetus_framework_files place` (1,372 files, each size- and sha256-checked; fetus_framework_plane
+  uses the same 1,371 frames) and `uv run python -m data_engine.download --local fetus_framework_structures`; (2) member review: open ObjectDetection.xlsx and set adapter_args.box_table, label_values,
+  rows_outside_training and expected_kept_counts (rename a native only if the workbook spells it differently; check which
+  frames carry boxes, e.g. Set1 only, and that no box row names a frame outside the folders); (3) numeric checks of the
+  frames: burned-in text, scanner overlays or calipers outside the fan (black them out as in hc18 / chaksu if they carry
+  identifiers), and a near-duplicate check inside the release (long hash, 8 rotation / flip variants) for frames of one
+  examination (split.notes); (4) `uv run python -m data_engine.adapters.check fetus_framework_structures --sheet` and a look
+  at the sheet (tier A, rendered into scratch/qa_tier_a/fetus_framework_structures/); (5) `uv run python -m
+  data_engine.compact fetus_framework_structures` and `compact --verify`. size_gb: the 1,371 frames (311,731,149 bytes) and
+  the workbook. Content: 2D mid-sagittal ultrasound frames at 11-14 weeks of the fetal head, neck and upper body (the NT
+  plane); the record and the paper call the nine structures intracranial, although NT and the nasal structures lie outside
+  the skull. MMBU-source evidence: public since 2022-09-21 (before the MMBU cutoff, 2026-06-04), not named in the MMBU paper
+  or GMAI-MMBench's source table; hence possible_source. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

@@ -37,9 +37,10 @@ question:
   context: "A 224 x 224 pixel tile from a whole-slide image of a hematoxylin and eosin stained, formalin-fixed, paraffin-embedded section of human colorectal mucosa"
 metadata:
   medical_domain: [gastroenterology, pathology, oncology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'section of human colorectal mucosa' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: whole slide imaging
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: colon
   stain: "hematoxylin and eosin"
   per_class_overrides: {}
