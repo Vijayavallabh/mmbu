@@ -69,8 +69,9 @@ license:
     training images are fetched. The validation images share the class folders, so the member list is built after the stamp
     from the release's TBX11K_train.txt (fetch_lists/tbx11k_members.py, ledger-gated); validation and test images are never
     requested. (3) Labels: the folder tokens health /
-    sick / tb (README of the release, read at build) and the authors' box classes; the targets spell the folder tokens out as
-    the project page's class names (registry QA lists 'health' -> 'healthy' for review). (4) MMBU source: not named by the MMBU
+    sick / tb (README of the release, read at build) and the authors' box classes ActiveTuberculosis /
+    ObsoletePulmonaryTuberculosis are the natives and the targets (fix of 2026-12-05: targets are the dataset-native
+    strings); the project page's class names (Healthy, Sick & Non-TB, TB, Active TB, Latent TB) are documented synonyms. (4) MMBU source: not named by the MMBU
     paper or by GMAI-MMBench (its TB sources are other sets); public since 2020: possible_source. (5) No checksum is
     published; the archive size and member CRC-32s pin the content."
   permission: null
@@ -91,26 +92,28 @@ tasks:
     label_source: "the image's folder in lists/TBX11K_train.txt (health/, sick/ or tb/)"
 labels:
   - native: "health"
-    target: "healthy"
-    renderings: [health, healthy, Healthy]
-    synonyms: [normal, no tuberculosis]
+    target: "health"                 # the dataset-native folder token is the target (fix of 2026-12-05); readable forms are synonyms
+    renderings: [health]
+    synonyms: [healthy, Healthy, normal, no tuberculosis]
     field: "folder imgs/health/ (file names h<N>.png)"
-    provenance: "https://mmcheng.net/tb/ split table ('Non-TB: Healthy 3,000 / 800 / 1,200') and 'four categories of
-      healthy, active TB, latent TB, and unhealthy but non-TB'; central directory of TBX11K.zip (imgs/health/, 3,800 files)"
+    provenance: "central directory of TBX11K.zip (imgs/health/, 3,800 files: the native string and target);
+      https://mmcheng.net/tb/ split table ('Non-TB: Healthy 3,000 / 800 / 1,200') and 'four categories of healthy, active
+      TB, latent TB, and unhealthy but non-TB' (the synonyms healthy and Healthy)"
   - native: "sick"
-    target: "sick & non-TB"
-    renderings: [sick, sick & non-TB, Sick & Non-TB, sick but non-TB]
-    synonyms: [unhealthy but non-TB, non-TB disease]
+    target: "sick"                   # native folder token (fix of 2026-12-05)
+    renderings: [sick]
+    synonyms: [sick & non-TB, Sick & Non-TB, sick but non-TB, unhealthy but non-TB, non-TB disease]
     field: "folder imgs/sick/ (file names s<N>.png)"
-    provenance: "https://mmcheng.net/tb/ split table ('Sick & Non-TB 3,000 / 800 / 1,200') and 'unhealthy but non-TB';
-      central directory of TBX11K.zip (imgs/sick/, 3,800 files)"
+    provenance: "central directory of TBX11K.zip (imgs/sick/, 3,800 files: the native string and target);
+      https://mmcheng.net/tb/ split table ('Sick & Non-TB 3,000 / 800 / 1,200') and 'unhealthy but non-TB' (the synonyms)"
   - native: "tb"
-    target: "TB"
-    renderings: [tb, TB, tuberculosis]
-    synonyms: [pulmonary tuberculosis, TB chest X-ray]
+    target: "tb"                     # native folder token (fix of 2026-12-05)
+    renderings: [tb]
+    synonyms: [TB, tuberculosis, pulmonary tuberculosis, TB chest X-ray]
     field: "folder imgs/tb/ (file names tb<N>.png)"
-    provenance: "https://mmcheng.net/tb/ split table ('TB: Active TB 473, Latent TB 104, Active & Latent TB 23' in train);
-      central directory of TBX11K.zip (imgs/tb/, 800 files)"
+    provenance: "central directory of TBX11K.zip (imgs/tb/, 800 files: the native string and target);
+      https://mmcheng.net/tb/ split table ('TB: Active TB 473, Latent TB 104, Active & Latent TB 23' in train) and the
+      paper's title ('Revisiting Computer-Aided Tuberculosis Diagnosis'): the synonyms TB and tuberculosis"
 question:
   options_name: "chest X-ray class"
   context: "A chest X-ray, resized to 512 x 512, from a hospital chest radiograph collection"

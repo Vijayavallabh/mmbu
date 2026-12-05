@@ -39,6 +39,8 @@ def test_registry_entry(eid):
     assert (ref["method"], ref["ref"], ref["bytes"], ref["md5"]) == (
         "http", "https://ndownloader.figshare.com/files/42415056", 4649777630, "c8aec0e86dda12ade5d122c302e9074d")
     assert [lab["native"] for lab in e["labels"]] == ["tryp"]
+    # targets are the dataset-native strings (fix of 2026-12-05); the readable forms are synonyms
+    assert all(lab["target"] == lab["native"] for lab in e["labels"]) and "trypanosome" in e["labels"][0]["synonyms"]
     assert split_phrase(e) == "official training split; holdout by video"
     a = e["adapter_args"]
     assert (a["microscope"], a["expected_frames"]) == {"tryp_trypanosome_dic": ("IX83", 392),

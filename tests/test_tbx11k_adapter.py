@@ -41,6 +41,11 @@ def test_registry_entry(eid):
     assert {"TBX11K/imgs/test", "TBX11K/lists/TBX11K_val.txt", "TBX11K/annotations/json/TBX11K_val.json"} <= set(a["never_open"])
     assert {k: int(v) for k, v in a["expected"].items()} == tm.TRAIN_COUNTS
     assert [lab["native"] for lab in e["labels"]] == (list(m.FOLDERS) if eid.endswith("class") else list(m.BOX_NATIVES))
+    # targets are the dataset-native strings (fix of 2026-12-05); the project page's class names are synonyms
+    assert all(lab["target"] == lab["native"] for lab in e["labels"])
+    readable = {"health": "healthy", "sick": "sick & non-TB", "tb": "TB", "ActiveTuberculosis": "active tuberculosis",
+                "ObsoletePulmonaryTuberculosis": "obsolete pulmonary tuberculosis"}
+    assert all(readable[lab["native"]] in lab["synonyms"] for lab in e["labels"])
     assert split_phrase(e) == "official training split; holdout by image"
 
 

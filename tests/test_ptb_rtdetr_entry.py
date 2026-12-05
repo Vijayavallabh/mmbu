@@ -31,6 +31,9 @@ def test_registry_entry():
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "manual" and ref["ref"] == "https://zenodo.org/records/8358829"
     assert [lab["native"] for lab in ENTRY["labels"]] == NAMES == ENTRY["adapter_args"]["names"]
+    # targets are the dataset-native strings (fix of 2026-12-05: no singularised plurals; the singulars are synonyms)
+    assert [lab["target"] for lab in ENTRY["labels"]] == NAMES
+    assert {"white blood cell", "red blood cell", "platelet"} <= {s for lab in ENTRY["labels"] for s in lab["synonyms"]}
     assert split_phrase(ENTRY) == "official training split; no holdout"
 
 

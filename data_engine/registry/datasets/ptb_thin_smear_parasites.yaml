@@ -93,24 +93,24 @@ tasks:
       every image (largest first)"
 labels:
   - native: "white blood cells"
-    target: "white blood cell"
-    renderings: [white blood cell, white blood cells, WBC]
-    synonyms: [leukocyte]
+    target: "white blood cells"      # the native (provisional) string is the target (fix of 2026-12-05); the singular is a synonym
+    renderings: [white blood cells]
+    synonyms: [white blood cell, WBC, leukocyte]
     field: "provisional: the paper's category name; the release's string replaces it at intake"
     provenance: "PMC10846087 Methods ('Nine categories of labels were used: white blood cells (n = 3,338), red blood cells
       (n = 1,887,781), platelets (n = 48,520), Trypanosoma brucei (n = 2,773), and red blood cells infected by P. falciparum
       (n = 43,545), P. ovale (n = 4,651), P. vivax (n = 4,115), P. malariae (n = 2,732), and Babesia divergens (n = 5,142)');
       DataCite description of doi:10.5281/zenodo.8358829 (same list)"
   - native: "red blood cells"
-    target: "red blood cell"
-    renderings: [red blood cell, red blood cells, RBC]
-    synonyms: [erythrocyte, uninfected red blood cell]
+    target: "red blood cells"        # native (provisional) string (fix of 2026-12-05)
+    renderings: [red blood cells]
+    synonyms: [red blood cell, RBC, erythrocyte, uninfected red blood cell]
     field: "provisional (as above)"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
   - native: "platelets"
-    target: "platelet"
-    renderings: [platelet, platelets]
-    synonyms: [thrombocyte]
+    target: "platelets"              # native (provisional) string (fix of 2026-12-05)
+    renderings: [platelets]
+    synonyms: [platelet, thrombocyte]
     field: "provisional (as above)"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
   - native: "Trypanosoma brucei"

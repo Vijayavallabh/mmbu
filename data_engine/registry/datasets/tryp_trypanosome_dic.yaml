@@ -63,8 +63,9 @@ license:
     tier A. (2) Split: the official partition is by frame, not by video: of the 89 training videos, 84 also give frames to
     the validation and 86 to the test partition (central directory names). Training uses the training partition only, as the
     organizers advised; the MSV-ID holdout is by video. (3) Labels: the release's YOLO class 0, named 'tryp' in the authors'
-    YOLOv7 data config (the native string; the target 'trypanosome' spells out that abbreviation, a rename that the
-    registry QA lists for review); the COCO category name in train.json is read at build and recorded. (4) MMBU
+    YOLOv7 data config: the native string and the target (fix of 2026-12-05: targets are the dataset-native strings; the
+    readable 'trypanosome' and the species name are documented synonyms); the COCO category name in train.json is read at
+    build and recorded. (4) MMBU
     source: not named by the MMBU paper or by GMAI-MMBench; open since 2023: possible_source."
   permission: null
 split:
@@ -90,13 +91,16 @@ tasks:
     label_source: "the number of boxes of the frame"
 labels:
   - native: "tryp"
-    target: "trypanosome"
-    renderings: [tryp, trypanosome, Trypanosoma brucei brucei]
-    synonyms: [trypanosome parasite, Trypanosoma brucei, African trypanosome]
+    target: "tryp"                   # the dataset-native string is the target (fix of 2026-12-05); readable forms are synonyms
+    renderings: [tryp]
+    synonyms: [trypanosome, Trypanosoma brucei brucei, Trypanosoma brucei, trypanosome parasite, African trypanosome]
     field: "YOLO class 0 of the label files"
     provenance: "https://github.com/esla/TrypanosomeParasiteDetection/blob/983025b6296d351b59fd8fbdc31bb9b7a653c4f7/yolov7/tryp_config_yamls/data/coco_tryp.yaml
-      ('nc: 1', \"names: ['tryp']\"); PMC10584977 Abstract ('microscopy images of unstained thick blood smears containing the
-      Trypanosoma brucei brucei parasite'; 'bounding box annotations for tightly enclosed regions containing the parasite')"
+      ('nc: 1', \"names: ['tryp']\": the native string and target); PMC10584977 Abstract ('microscopy images of unstained
+      thick blood smears containing the Trypanosoma brucei brucei parasite'; 'bounding box annotations for tightly enclosed
+      regions containing the parasite') and title ('Tryp: a dataset of microscopy images of unstained thick blood smears for
+      trypanosome detection'): the synonyms trypanosome, Trypanosoma brucei brucei, Trypanosoma brucei and trypanosome
+      parasite; African trypanosome is the common name of Trypanosoma brucei"
 question:
   options_name: "parasite"
   context: "A frame of a microscopy video of an unstained thick blood smear from a mouse infected with Trypanosoma brucei
