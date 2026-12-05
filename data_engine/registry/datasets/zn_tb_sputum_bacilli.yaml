@@ -19,8 +19,8 @@ version: "Mendeley Data 34gymtj5yc version 9 (doi:10.17632/34gymtj5yc.9, publish
   2026-04-13 ('A raw and CIELAB-enhanced dataset ...': Hayear.zip, 1,338 images, train/val/test 856/214/268, re-zipped
   for v2 with the same members; processed_cielab.zip, CIELAB-enhanced copies under the Hayear names, train and val only
   in v1, all three folders in v2-4; v4 adds preprocessing.py); v5 2026-04-27 (renamed 'A Comprehensive Raw Dataset
-  ...': metadata.csv and Raw_Sputum_Microscopy_Dataset.zip, the same 1,338 images and partition under sputum_<split>_
-  <NNNN> names); v6 2026-04-28 and v7 2026-04-29 (1,438 images, 1,149/142/147, assigned differently); v8 2026-05-08
+  ...': metadata.csv and Raw_Sputum_Microscopy_Dataset.zip, the same 1,338 images and partition under
+  sputum_<split>_<NNNN> names); v6 2026-04-28 and v7 2026-04-29 (1,438 images, 1,149/142/147, assigned differently); v8 2026-05-08
   (the current files: the same 1,438 images, assigned again). Training members:
   data_engine/fetch_lists/zn_tb_smear_members.json; excluded training stems: zn_tb_smear_training_exclude.json"
 mmbu_source_risk: possible_source   # first public 2026-03-30 (version 1), before the 2026-06-04 MMBU submission
@@ -142,9 +142,14 @@ question:
     with a digital microscope camera"
 metadata:
   medical_domain: [infectious disease, pulmonology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata
+    is judged leniently, more specific is ok but not broader), applied 2026-12-05 when the ruling was merged into this
+    branch: specimen 'homo sapiens' -> 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human
+    tissue, human fluid, human smear'): the documented preparation is a 'Ziehl-Neelsen-stained sputum smear' (record
+    description; question.context)."
   modality: light microscopy
   submodality: brightfield
-  specimen: homo sapiens
+  specimen: human smear
   body_part: sputum
   stain: "ziehl-neelsen"
   per_class_overrides: {}
