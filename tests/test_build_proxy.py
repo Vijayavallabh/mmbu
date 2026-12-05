@@ -201,3 +201,48 @@ def test_rule_text_names_the_rows_and_partial_checks():
     assert "holdout slice first (3 rows)" in mixed and "(7 rows, unseen by v9.1-lineage models only)" in mixed
     assert "the 300 drafted candidates of 80000 records" in mixed
     assert P.rule_text({"id": "o", "role": "msv_ood"}, Counter()).startswith("role msv_ood")
+
+
+def test_v91_list_is_the_frozen_v91_training_list():
+    """v9/datasets_v9x.txt gains every later extension, so the builder reads the frozen v9.1 list (410 registry entries;
+    comment lines ignored); extension 4's entries, which this proxy is made of, are not in it."""
+    v91 = P.v91_entries()
+    assert len(v91) == 410 == len(set(v91)) and P.V91_LIST.parent == P.Path(P.__file__).resolve().parent
+    reg = P.Path(P.__file__).resolve().parents[1] / "registry" / "datasets"
+    assert not [d for d in v91 if not (reg / f"{d}.yaml").is_file()]
+    assert not {"hygd_gon", "octa500_disease", "chaksu_glaucoma", "bbbc005_focus", "pcst_texture_scale"} & set(v91)
+    assert {"acdc_diagnosis", "riva_pap_smear_cells"} <= set(v91)
+
+
+def test_v91_training_index_refuses_other_signatures(tmp_path, monkeypatch):
+    """The v9.1 training index is the content the v9.1 MSV round matched against (V91_INDEX_KEY): a later round that
+    re-signs a v9.1 entry under the same file names stops the build instead of matching against other images."""
+    import hashlib
+    import json
+    rng = np.random.default_rng(0)
+    (tmp_path / "list.txt").write_text("# frozen\nb\na\n")
+    plan, sigs = {"chunk": 2, "datasets": {}}, tmp_path / "sigs"
+    sigs.mkdir()
+    packed = []
+    for ds, n in (("a", 3), ("b", 1), ("c_later", 2)):
+        plan["datasets"][ds] = {"n": n, "digest": f"d_{ds}"}
+        for s in range(0, n, 2):
+            k = min(2, n - s)
+            lh = rng.integers(0, 256, (k, 128), dtype=np.uint8)
+            np.savez(sigs / f"{ds}.{s:08d}.npz", ds_digest=np.array(f"d_{ds}"), ok=np.ones(k, bool),
+                     ph=rng.integers(0, 2 ** 63, k, dtype=np.uint64), dh=rng.integers(0, 2 ** 63, k, dtype=np.uint64),
+                     lh=lh)
+            if ds != "c_later":
+                packed.append(lh)
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    key = hashlib.sha1(np.ascontiguousarray(np.concatenate(packed)).tobytes()).hexdigest()[:20]
+    for name, val in (("V91_LIST", tmp_path / "list.txt"), ("V91_PLAN", tmp_path / "plan.json"), ("V91_SIGS", sigs),
+                      ("V91_SIGNS", tmp_path / "none"), ("V91_INDEX_KEY", key), ("V91_INDEX_ROWS", 4)):
+        monkeypatch.setattr(P, name, val)
+    monkeypatch.setattr(P.v91_entries, "__defaults__", (tmp_path / "list.txt",))
+    idx, info = P.v91_training_index()
+    assert len(idx) == 4 and info["entries"] == 2 and info["content_key"] == key and info["signs"] == "private"
+    np.savez(sigs / "b.00000000.npz", ds_digest=np.array("d_b"), ok=np.ones(1, bool), ph=np.zeros(1, np.uint64),
+             dh=np.zeros(1, np.uint64), lh=np.zeros((1, 128), np.uint8))          # b re-signed by a later round
+    with pytest.raises(SystemExit, match="not v9.1's"):
+        P.v91_training_index()

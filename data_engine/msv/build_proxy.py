@@ -62,11 +62,18 @@ import yaml
 
 W = Path("/home/prachh/work/mmbu")
 V9 = W / "v9"
-V91_LIST = V9 / "datasets_v9x.txt"              # the v9.1 training entries (sft/v91 = sft/v9 at V9_READY 836,312)
-V91_PLAN = V9 / "jobs" / "v9x.json"              # dedup plan of those entries: chunk sizes and candidate digests
+# The v9.1 training entries, frozen: v9/datasets_v9x.txt gains every later extension (extension 4 added 21 entries on
+# 2026-12-05, the glaucoma, OCTA-500 and round-5 entries this proxy is made of), so it is no longer the v9.1 list.
+V91_LIST = Path(__file__).resolve().with_name("v91_entries.txt")
+V91_PLAN = V9 / "jobs" / "v9x.json"              # dedup plan: chunk sizes and candidate digests (read-only)
 V91_SIGS = V9 / "sigs"                           # <entry>.<start:08d>.npz: raw hashes of every training candidate
 V91_SIGNS = V9 / "trainsigns"                    # signs_<key>_<rows>.npy, read-only memory map when present
-V91_VERIFY = V9 / "verify_v9.json"
+# Content of the v9.1 training index: sha1 prefix of the packed long hashes of the 410 entries' candidates, as the v9.1
+# MSV round (extension 3) built it on 2026-12-02 (v9/trainsigns/signs_<key>_<rows>.npy). A later round that re-signs a
+# v9.1 entry (other candidates under the same file names) changes it, and the build stops instead of matching against
+# training images other than v9.1's.
+V91_INDEX_KEY, V91_INDEX_ROWS = "9be4688047ceff999e18", 2_894_117
+V91_VERIFY = V9 / "verify_v9.json"               # v9.1's until a later round's assemble step rewrites it
 V91_FREEZE = W / "sft" / "v91" / "FREEZE_MANIFEST.json"
 REFS_DIR = W / "reference_hashes"
 REF_SIGNS_CACHE = W / "tmp" / "refsigns"         # shared reference sign matrix (as msv_round_v9.sh)
@@ -92,8 +99,8 @@ SE_P = (0.02, 0.05, 0.07, 0.10, 0.20, 0.30, 0.50)
 
 
 # --- entries --------------------------------------------------------------------------------------------------------
-def v91_entries() -> list[str]:
-    return sorted(set(V91_LIST.read_text().split()))
+def v91_entries(path: Path = V91_LIST) -> list[str]:
+    return sorted({x.strip() for x in path.read_text().splitlines() if x.strip() and not x.startswith("#")})
 
 
 def source_keys(i: str, entries: dict, src) -> set[str]:
@@ -403,9 +410,12 @@ def v91_training_index():
                 owner.append(np.full(int(ok.sum()), k, np.int32))
     packed = np.ascontiguousarray(np.concatenate(lh), dtype=np.uint8)
     n = len(packed)
+    key = hashlib.sha1(packed.tobytes()).hexdigest()[:20]
+    if (key, n) != (V91_INDEX_KEY, V91_INDEX_ROWS):
+        raise SystemExit(f"v9.1 training index: content {key} ({n:,} rows), not v9.1's {V91_INDEX_KEY} "
+                         f"({V91_INDEX_ROWS:,}): a later round re-signed a v9.1 entry; nothing matched")
     idx = RefIndex(np.concatenate(ph), np.concatenate(dh), packed, np.full(n, "train_v9"),
                    np.concatenate(owner).astype(str), np.full(n, "raw"))   # ref_id: the v9.1 entry's index in `want`
-    key = hashlib.sha1(packed.tobytes()).hexdigest()[:20]
     cached = V91_SIGNS / f"signs_{key}_{n}.npy"
     idx._signs = np.load(cached, mmap_mode="r") if cached.exists() else _signs(packed)
     return idx, {"rows": n, "entries": len(want), "unreadable_candidates": unread, "plan": str(V91_PLAN),
@@ -427,15 +437,14 @@ def reference_index():
 
 
 def index_key() -> str:
-    """Content key of the reference files and of the v9.1 list, plan and signatures (cached matches stay valid while
-    it holds)."""
+    """Content key of the reference files and of the v9.1 training index (cached matches stay valid while it holds; the
+    v9.1 index is checked against V91_INDEX_KEY whenever it is built, so later rounds' plan and signature files of other
+    entries leave the key unchanged)."""
     h = hashlib.sha1()
-    for p in sorted(REFS_DIR.glob("*.npz")) + [V91_LIST, V91_PLAN]:
+    for p in sorted(REFS_DIR.glob("*.npz")):
         st = p.stat()
         h.update(f"{p.name}\t{st.st_size}\t{st.st_mtime_ns}\n".encode())
-    for p in sorted(V91_SIGS.glob("*.npz")):
-        st = p.stat()
-        h.update(f"{p.name}\t{st.st_size}\t{st.st_mtime_ns}\n".encode())
+    h.update(f"v91\t{_sha256(V91_LIST)}\t{V91_INDEX_KEY}\t{V91_INDEX_ROWS}\n".encode())
     return h.hexdigest()
 
 
