@@ -12,6 +12,40 @@
  },
  "github_commit": "4af67e0b9f4667edbae75a64a819884ee14d7a3b",
  "rule": "a clip trains only when every task list naming it puts it in train; identical copies per module docstring",
+ "task_folders": {
+  "non_rd_vs_rd": [
+   "Non_Retinal_Detachment/Normal",
+   "Non_Retinal_Detachment/Posterior_Vitreous_Detachment",
+   "Retinal_Detachment/Macula_Detached/Bilateral",
+   "Retinal_Detachment/Macula_Detached/TD",
+   "Retinal_Detachment/Macula_Intact/ND",
+   "Retinal_Detachment/Macula_Intact/TD"
+  ],
+  "macula_detached_vs_intact": [
+   "Retinal_Detachment/Macula_Detached/Bilateral",
+   "Retinal_Detachment/Macula_Detached/TD",
+   "Retinal_Detachment/Macula_Intact/ND",
+   "Retinal_Detachment/Macula_Intact/TD"
+  ],
+  "normal_vs_pvd": [
+   "Non_Retinal_Detachment/Normal",
+   "Non_Retinal_Detachment/Posterior_Vitreous_Detachment"
+  ],
+  "normal_vs_rd": [
+   "Non_Retinal_Detachment/Normal",
+   "Retinal_Detachment/Macula_Detached/Bilateral",
+   "Retinal_Detachment/Macula_Detached/TD",
+   "Retinal_Detachment/Macula_Intact/ND",
+   "Retinal_Detachment/Macula_Intact/TD"
+  ],
+  "pvd_vs_rd": [
+   "Non_Retinal_Detachment/Posterior_Vitreous_Detachment",
+   "Retinal_Detachment/Macula_Detached/Bilateral",
+   "Retinal_Detachment/Macula_Detached/TD",
+   "Retinal_Detachment/Macula_Intact/ND",
+   "Retinal_Detachment/Macula_Intact/TD"
+  ]
+ },
  "tasks": {
   "non_rd_vs_rd": {
    "train": {
@@ -87,63 +121,78 @@
  "split_lists": {
   "splits/non_rd_vs_rd/train.csv": {
    "bytes": 203978,
-   "sha256": "e3849a4113aaae1e7ffcc8dbda65598362a8d5322be905f606c1417099eaaacc"
+   "sha256": "e3849a4113aaae1e7ffcc8dbda65598362a8d5322be905f606c1417099eaaacc",
+   "extracted": true
   },
   "splits/non_rd_vs_rd/val.csv": {
    "bytes": 22710,
-   "sha256": "6d653168bd35d17c33a076f7979346f88e11e67207dcc0c9e2ede776dede7477"
+   "sha256": "6d653168bd35d17c33a076f7979346f88e11e67207dcc0c9e2ede776dede7477",
+   "extracted": false
   },
   "splits/non_rd_vs_rd/test.csv": {
    "bytes": 56554,
-   "sha256": "71639d3370097be88ce828e0bc282818a2b613eeee4b5c74d45a711932f65a50"
+   "sha256": "71639d3370097be88ce828e0bc282818a2b613eeee4b5c74d45a711932f65a50",
+   "extracted": false
   },
   "splits/macula_detached_vs_intact/train.csv": {
    "bytes": 21050,
-   "sha256": "2118456bc8674911767412bf8bb8d6ef0804ecba3ba9ebb0c96065f6f0142040"
+   "sha256": "2118456bc8674911767412bf8bb8d6ef0804ecba3ba9ebb0c96065f6f0142040",
+   "extracted": true
   },
   "splits/macula_detached_vs_intact/val.csv": {
    "bytes": 2365,
-   "sha256": "a9232fbd092bca6540601fc75b85fe887e2ead01accc6d4c2ed215173055dffc"
+   "sha256": "a9232fbd092bca6540601fc75b85fe887e2ead01accc6d4c2ed215173055dffc",
+   "extracted": false
   },
   "splits/macula_detached_vs_intact/test.csv": {
    "bytes": 5898,
-   "sha256": "ab9e359bef19447d5d56bafb2872e30a720b1aa8bb06ff01de59e33d76f9ea00"
+   "sha256": "ab9e359bef19447d5d56bafb2872e30a720b1aa8bb06ff01de59e33d76f9ea00",
+   "extracted": false
   },
   "splits/normal_vs_pvd/train.csv": {
    "bytes": 182794,
-   "sha256": "2ecd5234b01d4ea0e42006d1847f16179b2680d8b656a664313c7632b1b8b4ba"
+   "sha256": "2ecd5234b01d4ea0e42006d1847f16179b2680d8b656a664313c7632b1b8b4ba",
+   "extracted": true
   },
   "splits/normal_vs_pvd/val.csv": {
    "bytes": 20366,
-   "sha256": "1c8b4955000a18730ee101a10eeff85e6ca618f9729ab449f6415a09e07b0ab8"
+   "sha256": "1c8b4955000a18730ee101a10eeff85e6ca618f9729ab449f6415a09e07b0ab8",
+   "extracted": false
   },
   "splits/normal_vs_pvd/test.csv": {
    "bytes": 50802,
-   "sha256": "5d7753566fb1efab7a6acf276684df2a74815e01cfafd8a79fe0ba34b77b07ea"
+   "sha256": "5d7753566fb1efab7a6acf276684df2a74815e01cfafd8a79fe0ba34b77b07ea",
+   "extracted": false
   },
   "splits/normal_vs_rd/train.csv": {
    "bytes": 170624,
-   "sha256": "5ad2dc78aa5c58704c0e428559f8638a7c3d2faee9bf4c05f86c0e6ff09df065"
+   "sha256": "5ad2dc78aa5c58704c0e428559f8638a7c3d2faee9bf4c05f86c0e6ff09df065",
+   "extracted": true
   },
   "splits/normal_vs_rd/val.csv": {
    "bytes": 18850,
-   "sha256": "00e7ab37ba847b62e1532b403d7829231dec3bfe9595c98f47460712da90e664"
+   "sha256": "00e7ab37ba847b62e1532b403d7829231dec3bfe9595c98f47460712da90e664",
+   "extracted": false
   },
   "splits/normal_vs_rd/test.csv": {
    "bytes": 47256,
-   "sha256": "065c3b809b9f4c6f3f5f44b5f8a7f720963b07b1a641b6f526d5011c9bf22303"
+   "sha256": "065c3b809b9f4c6f3f5f44b5f8a7f720963b07b1a641b6f526d5011c9bf22303",
+   "extracted": false
   },
   "splits/pvd_vs_rd/train.csv": {
    "bytes": 54503,
-   "sha256": "ecd808decf019e41cbbaa925d15cefd3cf29f67b172d391962837f8b93ed9716"
+   "sha256": "ecd808decf019e41cbbaa925d15cefd3cf29f67b172d391962837f8b93ed9716",
+   "extracted": true
   },
   "splits/pvd_vs_rd/val.csv": {
    "bytes": 6123,
-   "sha256": "a77101785ed7a2b8145f2d5760992eedbb2f3cd35cf8757813d1169547a4c408"
+   "sha256": "a77101785ed7a2b8145f2d5760992eedbb2f3cd35cf8757813d1169547a4c408",
+   "extracted": false
   },
   "splits/pvd_vs_rd/test.csv": {
    "bytes": 15199,
-   "sha256": "3709144617c18b11049f9e07d1b0942c5ddfb562524abb30f229d92db56dc21c"
+   "sha256": "3709144617c18b11049f9e07d1b0942c5ddfb562524abb30f229d92db56dc21c",
+   "extracted": false
   }
  },
  "train_clips": [
@@ -9708,7 +9757,7 @@
    "Retinal_Detachment/Macula_Intact/TD": 18
   }
  },
- "sha256_of_names": "f509b344f2a53cd07fc3927be9c0683b8d224c33531d90b73651da4edd063c43",
+ "sha256_of_names": "49c007f8669c8f976d4813a98c183fc2f47af50a2d1cdbb8b250d2d92bf3d076",
  "members": [
   "clips/Non_Retinal_Detachment/Normal/164267_00006.mp4",
   "clips/Non_Retinal_Detachment/Normal/164267_00007.mp4",
@@ -11600,20 +11649,10 @@
   "clips/Retinal_Detachment/Macula_Intact/TD/102769_00092.mp4",
   "clips/Retinal_Detachment/Macula_Intact/TD/102769_00106.mp4",
   "clips/Retinal_Detachment/Macula_Intact/TD/102769_00110.mp4",
-  "splits/macula_detached_vs_intact/test.csv",
   "splits/macula_detached_vs_intact/train.csv",
-  "splits/macula_detached_vs_intact/val.csv",
-  "splits/non_rd_vs_rd/test.csv",
   "splits/non_rd_vs_rd/train.csv",
-  "splits/non_rd_vs_rd/val.csv",
-  "splits/normal_vs_pvd/test.csv",
   "splits/normal_vs_pvd/train.csv",
-  "splits/normal_vs_pvd/val.csv",
-  "splits/normal_vs_rd/test.csv",
   "splits/normal_vs_rd/train.csv",
-  "splits/normal_vs_rd/val.csv",
-  "splits/pvd_vs_rd/test.csv",
-  "splits/pvd_vs_rd/train.csv",
-  "splits/pvd_vs_rd/val.csv"
+  "splits/pvd_vs_rd/train.csv"
  ]
 }

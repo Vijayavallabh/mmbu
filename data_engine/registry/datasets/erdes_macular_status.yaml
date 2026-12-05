@@ -30,8 +30,9 @@ source:
         server's file downloads since 2026-11-26, data_engine/download.py; on 2026-12-04 it answered the record API and
         the range requests on the two central directories), so the user downloads clips.zip and splits.zip from the record page into raw/erdes/_downloads/
         and runs `uv run python -m data_engine.download --local erdes_rd_diagnosis`. That checks bytes and md5 and
-        extracts only the members of fetch_lists/erdes_split.json (the 1,890 training clips and the 15 split lists):
-        no validation or test clip of any task is ever written."
+        extracts only the members of fetch_lists/erdes_split.json (the 1,890 training clips and the five training
+        lists splits/<task>/train.csv): no validation or test clip of any task, and no validation or test list, is ever
+        written."
       note: "5,393 central-directory entries: 5,381 mp4 clips in six folders, one macOS .DS_Store (never extracted) and
         the folder entries. erdes_metadata.csv / erdes_metadata.json are not needed and are not fetched."
     - method: manual
@@ -40,7 +41,9 @@ source:
       bytes: 64816
       md5: c5630e3f056ce358dcd384aaed946e64
       note: "the 15 official lists splits/<task>/{train,val,test}.csv (path,label); read at registration from the
-        authors' GitHub copy, whose 15 files equal these members in size and CRC-32"
+        authors' GitHub copy, whose 15 files equal these members in size and CRC-32. Only the five train.csv lists are
+        extracted (the adapter re-derives the training clips from them); the sha256 values of all 15 stay in
+        fetch_lists/erdes_split.json for reference"
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of Zenodo record 18644370;
     attribution required, no other condition"

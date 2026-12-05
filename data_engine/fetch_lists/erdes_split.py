@@ -23,8 +23,15 @@ extraction): a copy group with any member outside the training rule above never 
 folders that give different labels to an entry (Normal vs PVD; Macula_Intact vs Macula_Detached) never trains; any
 other group keeps its first member by name, and the other copies are never extracted.
 
-The JSON's 'members' (zip member names: the training clips and the 15 lists) is the include_from list of fetch_config
-group erdes: nothing else is ever extracted from the archives the user downloads.
+Coverage (checked at build): each task's three lists name every clip of the folders the task covers (TASK_FOLDERS)
+and no other clip, so 'every task list that names the clip puts it in train' equals 'the clip is in the train list of
+every task covering its folder' (trainable_from_train_lists). The training set therefore follows from the five
+train.csv lists alone, and the build checks that both derivations agree.
+
+The JSON's 'members' (zip member names: the training clips and the five training lists splits/<task>/train.csv) is the
+include_from list of fetch_config group erdes: nothing else is ever extracted from the archives the user downloads. The
+ten validation and test lists are never extracted; their sizes and sha256 values stay in 'split_lists' (extracted
+false) for reference.
 """
 from __future__ import annotations
 
@@ -64,6 +71,15 @@ TASK_LABEL = {
     "normal_vs_pvd": lambda leaf: 1 if leaf.endswith("/Posterior_Vitreous_Detachment") else 0,
     "normal_vs_rd": lambda leaf: 1 if leaf.startswith("Retinal_Detachment/") else 0,
     "pvd_vs_rd": lambda leaf: 1 if leaf.startswith("Retinal_Detachment/") else 0,
+}
+# the folders each task's lists name: all their clips and nothing else (checked at build; create_data_splits.py TASKS)
+_RD = tuple(leaf for leaf in LEAVES if leaf.startswith("Retinal_Detachment/"))
+TASK_FOLDERS = {
+    "non_rd_vs_rd": tuple(LEAVES),
+    "macula_detached_vs_intact": _RD,
+    "normal_vs_pvd": ("Non_Retinal_Detachment/Normal", "Non_Retinal_Detachment/Posterior_Vitreous_Detachment"),
+    "normal_vs_rd": ("Non_Retinal_Detachment/Normal",) + _RD,
+    "pvd_vs_rd": ("Non_Retinal_Detachment/Posterior_Vitreous_Detachment",) + _RD,
 }
 EXPECTED = {"clips": 5381, "task_rows": {"non_rd_vs_rd": (3873, 431, 1077), "macula_detached_vs_intact": (360, 41, 101),
                                          "normal_vs_pvd": (3512, 391, 976), "normal_vs_rd": (3413, 377, 945),
@@ -124,13 +140,28 @@ def parse_lists(lists: dict[str, dict[str, bytes]], expected_rows: dict | None =
     return where
 
 
+def trainable_from_train_lists(where: dict[str, dict[str, str]]) -> set[str]:
+    """The clips that the train list of every task covering their folder names (TASK_FOLDERS), from parse_lists output
+    of the five train.csv lists alone (the adapter's derivation; the val and test lists are never extracted)."""
+    def covering(clip: str) -> set[str]:
+        return {k for k, f in TASK_FOLDERS.items() if clip.rsplit("/", 1)[0] in f}
+    return {c for c, t in where.items() if {k for k, s in t.items() if s == "train"} == covering(c)}
+
+
 def select(clips_cd: list[dict], where: dict[str, dict[str, str]], expected_clips: int | None = None) -> dict:
     clips = {m["name"][len("clips/"):]: m for m in clips_cd if m["name"].endswith(".mp4")}
     if (expected_clips and len(clips) != expected_clips) or set(clips) != set(where):
         raise ListError("erdes: the split lists and clips.zip do not name the same clips")
     if any(c.rsplit("/", 1)[0] not in LEAVES for c in clips):
         raise ListError("erdes: a clip lies outside the six labelled folders")
+    for c, t in where.items():
+        if set(t) != {k for k, f in TASK_FOLDERS.items() if c.rsplit("/", 1)[0] in f}:
+            raise ListError(f"erdes: {c} is named by the lists of {sorted(t)}, not exactly by the tasks covering its "
+                            "folder (TASK_FOLDERS)")
     trainable = {c for c, t in where.items() if set(t.values()) == {"train"}}
+    train_only = {c: {k: s for k, s in t.items() if s == "train"} for c, t in where.items()}
+    if trainable != trainable_from_train_lists(train_only):
+        raise ListError("erdes: the training lists alone do not give the strict rule's training clips")
     groups = defaultdict(list)
     for c, m in clips.items():
         groups[(m["size"], m["crc"])].append(c)
@@ -164,14 +195,17 @@ def build(clips_cd: list[dict], splits_cd: list[dict], splits_dir: Path | None =
     lists = split_lists(splits_cd, splits_dir)
     where = parse_lists(lists, expected and expected["task_rows"])
     sel = select(clips_cd, where, expected and expected["clips"])
-    csv_meta = {f"splits/{t}/{s}.csv": {"bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+    csv_meta = {f"splits/{t}/{s}.csv": {"bytes": len(b), "sha256": hashlib.sha256(b).hexdigest(),
+                                        "extracted": s == "train"}
                 for t, by in lists.items() for s, b in by.items()}
-    members = sorted(["clips/" + c["clip"] for c in sel["train_clips"]] + list(csv_meta))
+    members = sorted(["clips/" + c["clip"] for c in sel["train_clips"]]
+                     + [m for m, v in csv_meta.items() if v["extracted"]])
     tasks = {t: {s: dict(sorted(Counter(r["label"] for r in csv.DictReader(io.StringIO(lists[t][s].decode()))).items()))
                  for s in SPLITS} for t in TASKS}
     return {"record": f"https://zenodo.org/records/{RECORD}", "files": FILES, "github_commit": COMMIT,
             "rule": "a clip trains only when every task list naming it puts it in train; identical copies per module "
-                    "docstring", "tasks": tasks, "split_lists": csv_meta, **sel,
+                    "docstring", "task_folders": {t: list(f) for t, f in TASK_FOLDERS.items()}, "tasks": tasks,
+            "split_lists": csv_meta, **sel,
             "sha256_of_names": hashlib.sha256("\n".join(members).encode()).hexdigest(), "members": members}
 
 

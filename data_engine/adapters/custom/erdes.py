@@ -3,13 +3,16 @@
 Layout after the user's download (Zenodo record 18644370: clips.zip and splits.zip into raw/erdes/_downloads/) and
 `data_engine.download --local`, which extracts only the members of fetch_lists/erdes_split.json (fetch_config erdes):
   <raw>/clips/<leaf>/<random_id>_<counter>.mp4   the 1,890 training clips of erdes_split.json, nothing else
-  <raw>/splits/<task>/{train,val,test}.csv       the 15 official split lists (columns path,label)
+  <raw>/splits/<task>/train.csv                  the 5 official training lists (columns path,label); the 10
+                                                 validation and test lists are never extracted
 <leaf> is one of the six labelled folders of the paper's Figure 5 (erdes_split.LEAVES).
 
 Checks, all before a clip is opened (AdapterError, so a partial or changed copy never becomes a record set):
-  - every split list's sha256 equals the one recorded at registration (erdes_split.json 'split_lists');
-  - the training set recomputed from those lists (a clip trains only when every list naming it puts it in train, then
-    the identical-copy rules) equals erdes_split.json 'train_clips';
+  - the five training lists are the only files under splits/, and each one's sha256 equals the one recorded at
+    registration (erdes_split.json 'split_lists');
+  - the training set recomputed from those five lists (a clip trains only when it is in the train list of every task
+    covering its folder, erdes_split.TASK_FOLDERS, which at registration equalled 'every list naming it puts it in
+    train' over all 15 lists; then the identical-copy rules) equals erdes_split.json 'train_clips';
   - the mp4 files under clips/ are exactly 'train_clips' (names and byte sizes): no validation or test clip of any task
     is on disk, and none is missing;
   - no two training clips are byte-identical (sha256): copies were resolved at registration from the CRC-32 of the
@@ -59,9 +62,19 @@ def _sha256(path: Path) -> str:
 
 
 def check_lists(raw: Path, listing: dict) -> dict[str, dict[str, bytes]]:
-    """The 15 lists on disk, each equal (sha256) to the registration's copy."""
+    """The extracted split lists (the members of erdes_split.json that are split lists: the five train.csv files), each
+    equal (sha256) to the registration's copy; no other file may lie under splits/ (the validation and test lists are
+    never extracted, so one on disk means the extraction did not follow the list)."""
+    want = [m for m in listing["members"] if m in listing["split_lists"]]
+    if not want or any(not m.endswith("/train.csv") for m in want):
+        raise AdapterError(f"erdes: the member list must name the training lists only, not {sorted(want)[:3]}")
+    found = sorted(Path(d, f).relative_to(raw).as_posix() for d, _, fs in os.walk(raw / "splits") for f in fs)
+    extra = sorted(set(found) - set(want))
+    if extra:
+        raise AdapterError(f"erdes: {extra[:3]} under splits/ are not extracted lists; only the training lists are")
     out: dict[str, dict[str, bytes]] = {}
-    for member, meta in listing["split_lists"].items():
+    for member in want:
+        meta = listing["split_lists"][member]
         path = raw / member
         if not path.is_file():
             raise AdapterError(f"erdes: split list {member} is missing")
@@ -74,16 +87,17 @@ def check_lists(raw: Path, listing: dict) -> dict[str, dict[str, bytes]]:
 
 
 def training_clips(lists: dict[str, dict[str, bytes]], listing: dict) -> dict[str, int]:
-    """{clip below clips/: bytes} from the lists (strict rule) minus the copies dropped at registration; must equal
-    erdes_split.json 'train_clips'."""
-    if set(lists) != set(erdes_split.TASKS):
-        raise AdapterError(f"erdes: split lists for tasks {sorted(lists)}, expected {sorted(erdes_split.TASKS)}")
+    """{clip below clips/: bytes} from the five training lists (strict rule through erdes_split.TASK_FOLDERS) minus the
+    copies dropped at registration; must equal erdes_split.json 'train_clips'."""
+    if set(lists) != set(erdes_split.TASKS) or any(set(v) != {"train"} for v in lists.values()):
+        raise AdapterError(f"erdes: split lists {sorted((t, sorted(v)) for t, v in lists.items())}, expected the "
+                           f"train list of each task {sorted(erdes_split.TASKS)}")
     rows = {t: tuple(sum(listing["tasks"][t][s].values()) for s in erdes_split.SPLITS) for t in erdes_split.TASKS}
     try:
         where = erdes_split.parse_lists(lists, rows)
     except erdes_split.ListError as e:
         raise AdapterError(str(e)) from e
-    trainable = {c for c, t in where.items() if set(t.values()) == {"train"}}
+    trainable = erdes_split.trainable_from_train_lists(where)
     dropped = {c for v in listing["dropped"].values() for c in v}
     want = {c["clip"]: int(c["bytes"]) for c in listing["train_clips"]}
     if trainable - dropped != set(want):

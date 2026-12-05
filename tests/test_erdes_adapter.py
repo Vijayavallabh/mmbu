@@ -1,7 +1,8 @@
 """ERDES (erdes_rd_diagnosis, erdes_macular_status): registry entries, ledger rows, the committed training list
 (fetch_lists/erdes_split.json), the list builder's rules on a synthetic release (strict cross-task rule, identical
-copies), and the adapter on a synthetic release (lists, clips encoded with PyAV): only listed training clips are read,
-labels come from the folders, and a validation / test clip on disk, a changed list or a duplicate clip stop the run."""
+copies, task coverage), and the adapter on a synthetic release (the five training lists, clips encoded with PyAV): only
+listed training clips are read, labels come from the folders, the validation and test lists are neither extracted nor
+needed, and a validation / test clip or list on disk, a changed list or a duplicate clip stop the run."""
 import copy
 import io
 import json
@@ -16,7 +17,7 @@ import pytest
 import yaml
 
 from data_engine.adapters.core import AdapterError, iter_dataset
-from data_engine.download import _extract_cfg, download_dataset, include_names
+from data_engine.download import _excluded, _extract_cfg, download_dataset, include_names
 from data_engine.fetch_lists import erdes_split
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
@@ -76,8 +77,13 @@ def test_committed_list_is_consistent():
     assert not dropped & set(clips) and len(dropped) == 84
     assert sum(LISTING["counts"]["train_per_folder"].values()) == 1890
     assert all(c.rsplit("/", 1)[0] in erdes_split.LEAVES for c in clips)
-    members = sorted(["clips/" + c for c in clips] + list(LISTING["split_lists"]))
-    assert members == LISTING["members"] and len(LISTING["split_lists"]) == 15
+    lists = sorted(m for m, v in LISTING["split_lists"].items() if v["extracted"])
+    assert len(LISTING["split_lists"]) == 15 and lists == sorted(f"splits/{t}/train.csv" for t in erdes_split.TASKS)
+    assert all(not v["extracted"] for m, v in LISTING["split_lists"].items() if not m.endswith("/train.csv"))
+    members = sorted(["clips/" + c for c in clips] + lists)
+    assert members == LISTING["members"] and len(members) == 1895
+    assert not [m for m in members if m.endswith(("/val.csv", "/test.csv"))]
+    assert LISTING["task_folders"] == {t: list(f) for t, f in erdes_split.TASK_FOLDERS.items()}
     import hashlib
     assert hashlib.sha256("\n".join(members).encode()).hexdigest() == LISTING["sha256_of_names"]
     for t, rows in erdes_split.EXPECTED["task_rows"].items():
@@ -88,6 +94,9 @@ def test_extract_rules_take_only_the_list():
     cfg = _extract_cfg("erdes")
     assert cfg["manual_reviewed"] is False and cfg["include_from"] == "fetch_lists/erdes_split.json"
     assert include_names(cfg) == frozenset(LISTING["members"])
+    assert not [n for n in include_names(cfg) if n.startswith("splits/") and not n.endswith("/train.csv")]
+    assert not any(_excluded(m, cfg["exclude"]) for m in LISTING["members"])
+    assert all(_excluded(f"splits/{t}/{s}.csv", cfg["exclude"]) for t in erdes_split.TASKS for s in ("val", "test"))
 
 
 # ---- synthetic release -------------------------------------------------------------------------------------------------
@@ -145,7 +154,7 @@ def _cd(files: dict[str, bytes]) -> list[dict]:
 @pytest.fixture(scope="module")
 def release(tmp_path_factory):
     """(raw, listing path, clip bytes): every clip encoded once per seed, copies byte-identical; only the clips that the
-    builder keeps and the 15 lists are 'extracted' into raw, as --local does with include_from."""
+    builder keeps and the five training lists are 'extracted' into raw, as --local does with include_from."""
     tmp = tmp_path_factory.mktemp("erdes")
     enc = tmp / "enc"
     data = {}
@@ -183,6 +192,24 @@ def test_builder_rules(release):
                                   "label_conflict_copies": [f"{NORMAL}/1_00005.mp4", f"{PVD}/2_00001.mp4"],
                                   "duplicate_copy": [f"{MITD}/6_00001.mp4"]}
     assert listing["counts"]["in_an_eval_list"] == 2
+    assert [m for m in listing["members"] if m.startswith("splits/")] == sorted(f"splits/{t}/train.csv"
+                                                                                for t in erdes_split.TASKS)
+
+
+def test_builder_refuses_lists_that_do_not_cover_their_folders(tmp_path):
+    """The adapter derives the training set from the train lists through TASK_FOLDERS; a task whose lists leave out a
+    clip of its folders would break that, so the build refuses it."""
+    lists = _lists()
+    lists["normal_vs_pvd"]["train"] = b"".join(line + b"\n" for line in lists["normal_vs_pvd"]["train"].splitlines()
+                                              if not line.startswith(f"{NORMAL}/1_00003.mp4".encode()))
+    cd = _cd({f"splits/{t}/{s}.csv": b for t, by in lists.items() for s, b in by.items()})
+    for t, by in lists.items():
+        for s, b in by.items():
+            (tmp_path / t).mkdir(exist_ok=True)
+            (tmp_path / t / f"{s}.csv").write_bytes(b)
+    clips_cd = _cd({"clips/" + c: b"x" * (i + 1) for i, c in enumerate(sorted(CLIPS))})
+    with pytest.raises(erdes_split.ListError, match="not exactly by the tasks covering its folder"):
+        erdes_split.build(clips_cd, cd, tmp_path, expected=None)
 
 
 def test_builder_refuses_a_list_that_differs_from_the_record(release, tmp_path):
@@ -236,9 +263,19 @@ def test_adapter_refuses_a_changed_list(release, tmp_path):
     raw, lpath, _ = release
     bad = tmp_path / "raw"
     shutil.copytree(raw, bad)
-    p = bad / "splits" / "normal_vs_rd" / "test.csv"
+    p = bad / "splits" / "normal_vs_rd" / "train.csv"
     p.write_bytes(p.read_bytes() + b"\n")
     with pytest.raises(AdapterError, match="differs from the list read at registration"):
+        list(iter_dataset(_entry("erdes_rd_diagnosis", lpath), bad, tmp_path / "w", Counter(), source="raw"))
+
+
+def test_adapter_needs_no_validation_or_test_list_and_refuses_one_on_disk(release, tmp_path):
+    raw, lpath, _ = release
+    assert sorted(p.name for p in (raw / "splits").rglob("*.csv")) == ["train.csv"] * 5
+    bad = tmp_path / "raw"
+    shutil.copytree(raw, bad)
+    (bad / "splits" / "pvd_vs_rd" / "val.csv").write_bytes(b"path,label\n")
+    with pytest.raises(AdapterError, match="not extracted lists"):
         list(iter_dataset(_entry("erdes_rd_diagnosis", lpath), bad, tmp_path / "w", Counter(), source="raw"))
 
 
