@@ -26,7 +26,7 @@ source:
       note: "download.php (read 2026-12-04): 'The full dataset with disease, vendor scanner and pathology is released.
         Please fill the form to access the data'; 'The download of the training, validation and test data can be carried
         out directly by filling in this form.' Submitting the form is the user's outward-facing action (the clause-1
-        request of 2026-12-04, docs/permission_emails_2026-12-04.md draft 1). Only the 160 training studies are ever
+        request drafted 2026-12-04, docs/permission_emails_2026-12-04.md draft 1). Only the 160 training studies are ever
         placed; validation and test studies are never extracted."
 license:
   terms: "M&Ms Dataset Research Use Agreement (custom): research purposes only; non-academic research use only after the
@@ -58,9 +58,10 @@ license:
     Medical Imaging 40(12):3543-3554 (2021). doi:10.1109/TMI.2021.3090082"
   generator: null
   needs_human: "BLOCKED (tier C, registered 2026-12-04, worktree w2-misc): our use is non-academic research (for-profit
-    affiliation), which clause 1 allows only after the organizers approve the described use. The request was sent by the
-    user on 2026-12-04 (docs/permission_emails_2026-12-04.md draft 1, extending the M&Ms approval of 2026-11-28). When
-    the written approval arrives: record it in license.permission (the ledger row then turns pending), then stamp. Stamp
+    affiliation), which clause 1 allows only after the organizers approve the described use. Request drafted 2026-12-04
+    (docs/permission_emails_2026-12-04.md draft 1, extending the M&Ms approval of 2026-11-28); the user sends it (the
+    repo holds no record that it was sent). BLOCKED until a written approval is logged: record it in license.permission
+    (the ledger row then turns pending), then stamp. Stamp
     line for then: 'mnms2_structures and mnms2_pathology - M&Ms-2 (ub.edu/mnms-2), M&Ms Research Use Agreement with the
     organizers' clause-1 approval of <date>, tier C with permission; you download via the form; the 160 training studies
     only, LV/MYO/RV masks on SA and LA ED/ES slices and the study pathology; holdout by subject.' At intake: fix

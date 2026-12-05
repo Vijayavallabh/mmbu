@@ -57,9 +57,9 @@ license:
     the MyoPS 2020 challenge ('The data are downloaded for this sole purpose and cannot be used in another context'),
     needs a handwritten signature of a permanent faculty member, and its retention clause required deletion within 36
     months after September 2020. Signing it would not cover our use, so only a written exception from the organizers can
-    unblock it: requested by the user on 2026-12-04 (docs/permission_emails_2026-12-04.md draft 3, to
-    myops2020@aliyun.com, cc myops2020@gmail.com). If an exception arrives: quote it in license.permission (the row then
-    turns pending), then stamp. Stamp line for then: 'myops2020_cardiac - MyoPS 2020 (zmiclab), Data Access Agreement
+    unblock it. Request drafted 2026-12-04 (docs/permission_emails_2026-12-04.md draft 3, to myops2020@aliyun.com, cc
+    myops2020@gmail.com); the user sends it (the repo holds no record that it was sent). BLOCKED until a written
+    exception is logged: quote it in license.permission (the row then turns pending), then stamp. Stamp line for then: 'myops2020_cardiac - MyoPS 2020 (zmiclab), Data Access Agreement
     with the organizers' written exception of <date>, tier C with permission; the 25 training cases only, never the test
     cases or the released test gold standard; LV/RV blood pool, myocardium, scar and edema masks on the sequence that
     images each; holdout by patient.' At intake: training_subjects, file suffixes and label values from the release."
