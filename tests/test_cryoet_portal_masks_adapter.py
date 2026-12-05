@@ -188,3 +188,19 @@ def test_real_layout():
     ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
     for run, r in E["adapter_args"]["runs"].items():
         m.check_run(ctx, run, r)
+
+
+def test_excluded_ground_truth_is_documented_and_never_fetched():
+    """Deposition 10000 holds 129 ground-truth masks in 13 classes (GraphQL 2026-12-04); the registry uses 128 in 12
+    classes and documents the 129th ('membrane-enclosed lumen', TS_0008, annotation 113) as excluded."""
+    a = E["adapter_args"]
+    ex = a["excluded_ground_truth"]
+    assert ex == {"TS_0008": {"membrane-enclosed lumen": {"annotation": 113, "reason": ex["TS_0008"]["membrane-enclosed lumen"]["reason"]}}}
+    assert "membrane-enclosed lumen" not in a["runs"]["TS_0008"]["annotations"] and "membrane-enclosed lumen" not in a["object_files"]
+    n_registered = sum(len(r["annotations"]) for r in a["runs"].values())
+    n_excluded = sum(len(v) for v in ex.values())
+    assert (n_registered, n_excluded) == (128, 1) and len(a["object_files"]) + n_excluded == 13
+    keys = load_config()["cryoet_pombe"]["s3"]["include_keys"]
+    lumen = "TS_0008/Reconstructions/VoxelSpacing13.480/Annotations/113/membrane_enclosed_lumen-1.0_segmentationmask.zarr/1/0/0/0"
+    assert not any(fnmatch.fnmatchcase(lumen, p) for p in keys)
+    assert "129 ground-truth" in E["license"]["needs_human"]

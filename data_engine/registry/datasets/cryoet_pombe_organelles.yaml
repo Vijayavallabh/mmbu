@@ -6,8 +6,10 @@
 # correction', '2D CNN prediction + manual correction', 'manual segmentation'; groundTruthStatus true). CC0.
 # SUBSET CHOICE (recorded, task 'depositions with organelle or particle annotations'): of the 140 non-simulated portal datasets
 # with ground truth (GraphQL, 2026-12-04), most carry particle points (flagellar motors, ribosomes) already represented by
-# czii_cryoet_particles; DS-10000/10001 carry the widest organelle mask vocabulary (12 classes, 128 run-object masks) on 20
-# tomograms at one voxel size. The deposition-10351 re-annotations of the same runs and the automated membrain-seg / FNET
+# czii_cryoet_particles; DS-10000/10001 carry the widest organelle mask vocabulary on 20 tomograms at one voxel size:
+# deposition 10000 holds 129 ground-truth run-object masks in 13 classes. 128 masks in 12 classes are registered; the
+# 129th, 'membrane-enclosed lumen' on TS_0008 alone, is left out with its reason in adapter_args.excluded_ground_truth
+# (verifier 2026-12-04; corrected 2026-12-05, the first registration said 12 classes and 128 masks in all). The deposition-10351 re-annotations of the same runs and the automated membrain-seg / FNET
 # masks are not used (one ground truth per object). Only the bin-2 level (26.96 A voxels) of each tomogram and mask is fetched.
 # Overlap: czii_cryoet_particles is DS-10440 (a lysate phantom), no shared tomogram; the CZII challenge test datasets DS-10445
 # and DS-10446 (deposition 10310) are official test material and stay unregistered. No other registry entry holds EMPIAR-10988.
@@ -61,9 +63,11 @@ license:
     CryoET Data Portal datasets 10000 and 10001 (CC0)"
   generator: null                    # ground truth = CNN-assisted segmentation with manual correction or manual segmentation
   needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row with
-    tools/stamp_ledger_rows.py; after the stamp an agent fetches level 1 of the 20 tomograms and 128 masks (about 2.8 GB; no
-    manual step). (1) Licence: CC0, tier A, as czii_cryoet_particles. (2) Subset choice and overlap recorded in the header;
-    the CZII challenge test datasets DS-10445/10446 stay unregistered. (3) New dependency numcodecs (blosc chunks of the
+    tools/stamp_ledger_rows.py; after the stamp an agent fetches level 1 of the 20 tomograms and the 128 registered masks
+    (about 2.8 GB; no manual step). (1) Licence: CC0, tier A, as czii_cryoet_particles. (2) Subset choice and overlap
+    recorded in the header; the CZII challenge test datasets DS-10445/10446 stay unregistered. Deposition 10000 holds 129
+    ground-truth masks in 13 classes; the one 'membrane-enclosed lumen' mask (TS_0008, annotation 113) is left out: one
+    mask on one tomogram, and a generic GO class that names no organelle (adapter_args.excluded_ground_truth). (3) New dependency numcodecs (blosc chunks of the
     portal's OME-Zarr), added with uv. Not a Micro-Bench source; reference-hash dedup at build as for every entry."
   permission: null
 split:
@@ -192,6 +196,19 @@ adapter_args:
   slab: 3                            # planes averaged per image (noise)
   window: [1, 99]                    # percentiles mapped to 0 and 255
   min_px: 200                        # mask pixels of an object in a slice for a record
+  excluded_ground_truth:             # deposition-10000 ground truth left out on purpose (not in runs, never fetched)
+    TS_0008:
+      "membrane-enclosed lumen":
+        annotation: 113              # Annotations/113/membrane_enclosed_lumen-1.0_segmentationmask.zarr (portal id 1717)
+        reason: "The 129th ground-truth mask of deposition 10000 (GraphQL 2026-12-04: objectName 'membrane-enclosed lumen',
+          objectId GO:0031974, annotationMethod 'manual segmentation', groundTruthStatus true; run TS_0008 only). Left out:
+          (1) one mask on one of 20 tomograms gives at most 3 records (slices at 25/50/75% depth), all in one run group, so
+          the class can be neither balanced nor held out; (2) GO:0031974 is a generic cellular-component class (the volume
+          enclosed by a membrane) that names no organelle, the deposition does not say which compartment it outlines, and
+          TS_0008 also carries registered masks of organelles that enclose a lumen (Golgi apparatus, endoplasmic reticulum,
+          mitochondrion, vesicle), so a single-concept mask row 'membrane-enclosed lumen' (organizer ruling 2026-12-04) would
+          be ambiguous. fetch_config cryoet_pombe.s3.include_keys never names annotation 113, and the adapter raises on any
+          annotation folder that a run does not register."
   object_files:                      # objectName -> file stem of <stem>-1.0_segmentationmask.zarr
     "Golgi apparatus": golgi_apparatus
     "cytoplasm": cytoplasm
@@ -252,5 +269,6 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   python -m data_engine.adapters.check cryoet_pombe_organelles --sheet` (tier A: sheet into scratch/qa_tier_a/
   cryoet_pombe_organelles/; confirm the masks sit on the organelles at bin 2); (3) `uv run python -m data_engine.compact
   cryoet_pombe_organelles` and `--verify`. Expected: 20 runs x 3 slices; records = (slice, object) pairs with >= 200 mask
-  pixels (at most 384). MMBU-source evidence: MMBU has a cryo-electron tomography submodality whose sources are unnamed;
+  pixels (at most 384 = 128 registered masks x 3 slices; the 129th ground-truth mask of deposition 10000 is excluded,
+  adapter_args.excluded_ground_truth). MMBU-source evidence: MMBU has a cryo-electron tomography submodality whose sources are unnamed;
   the portal is the main public cryo-ET archive; hence possible_source."
