@@ -56,13 +56,54 @@ def test_member_rules_keep_every_training_member():
     assert hashlib.sha256("\n".join(REAL_MEMBERS).encode()).hexdigest() == \
         "04a03b7a258b2b11f950427600b502c1618e50e9b166c68938a8e83e2d016098"     # central directory read 2026-12-04
     cfg = _extract_cfg("chula_parasite_egg11")
-    assert cfg["manual_reviewed"] is True and not cfg.get("include_from")
+    # no manual_reviewed key at all: its presence (true or false) makes the group manual-drop, and route 1 would only print
+    # a human action instead of fetching (verification of 2026-12-04; fixed 2026-12-05)
+    assert "manual_reviewed" not in cfg and not cfg.get("include_from")
     files = [n for n in REAL_MEMBERS if not n.endswith("/")]
     assert len(files) == 11001 and all(_wanted(n, False, cfg["exclude"], None) for n in files)
     for name in ("Chula-ParasiteEgg-11_test.zip", "test_labels_200.json", "Chula-ParasiteEgg-11_test/data/x.jpg",
                  "__MACOSX/x", f"{ROOT}/.DS_Store", f"{ROOT}/data/._a.jpg"):
         assert _excluded(name, cfg["exclude"]), name
     assert not _excluded("Chula-ParasiteEgg-11.zip", cfg["exclude"])
+
+
+def _route1_dry_run(tmp_path, monkeypatch, ledger):
+    """data_engine.download._download_ref on the registered ref, dry run, network blocked (nothing can be fetched)."""
+    import socket
+
+    from data_engine import download as d
+    from data_engine.guard import ComplianceError
+    from data_engine.registry.ledger import load_entries
+
+    def no_net(*a, **k):
+        raise RuntimeError("network blocked in this test")
+    monkeypatch.setattr(socket.socket, "connect", no_net)
+    monkeypatch.setattr(socket, "create_connection", no_net)
+    entries = load_entries()
+    log = {"files": [], "human_actions": [], "skipped": [], "deferred": [], "flags": []}
+    (ref,) = entries["chula_parasite_egg11"]["source"]["download"]
+    try:
+        d._download_ref("chula_parasite_egg11", entries["chula_parasite_egg11"], ref, tmp_path / "chula_parasite_egg11",
+                        tmp_path, ledger, entries, True, False, log)
+    except ComplianceError as e:
+        log["raised"] = str(e)
+    return log, ref
+
+
+def test_route1_fetches_the_pinned_ref_after_the_stamp(tmp_path, monkeypatch):
+    """Route 1 is not a manual-drop group: before the stamp the ledger gate refuses (no human action is printed instead),
+    and with the row as a stamp would leave it (an in-memory copy; the ledger file is not touched) the dry run plans the
+    pinned Hugging Face resolve URL."""
+    ledger = load_ledger()
+    if ledger["chula_parasite_egg11"]["status"] != "approved":
+        log, _ = _route1_dry_run(tmp_path, monkeypatch, ledger)
+        assert "ledger row is pending" in log["raised"] and not log["human_actions"] and not log["files"]
+    sim = copy.deepcopy(ledger)
+    sim["chula_parasite_egg11"].update(status="approved", approved_by="test-simulation", approved_date="2026-12-05")
+    log, ref = _route1_dry_run(tmp_path, monkeypatch, sim)
+    assert not log.get("raised") and not log["human_actions"]
+    assert log["files"] == [{"ref": ref["ref"], "dry_run": True,
+                             "out": str(tmp_path / "chula_parasite_egg11" / "_downloads" / "Chula-ParasiteEgg-11.zip")}]
 
 
 # ---- synthetic release ---------------------------------------------------------------------------------------------------

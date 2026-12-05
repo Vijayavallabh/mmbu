@@ -3583,7 +3583,6 @@ brats_ped:
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
 chula_parasite_egg11:
   extract:
-    manual_reviewed: true
     # Chula-ParasiteEgg-11 (registry chula_parasite_egg11): the training zip Chula-ParasiteEgg-11.zip (9,116,654,386 bytes,
     # LFS sha256 22b395b3...) from the authors' Hugging Face repo @ a74be060 (route 1) or the user's Zenodo 15866298 download
     # (route 2, --local). Member review 2026-12-04, BEFORE any fetch, on the central directory read by HTTP range requests
@@ -3591,6 +3590,13 @@ chula_parasite_egg11:
     # Chula-ParasiteEgg-11/Chula-ParasiteEgg-11/labels.json (5,258,995 bytes) and .../data/<type>_<NNNN>.jpg, 1,000 per type
     # for the 11 types: 11,001 keep / 0 skip. The zip holds no test material (the test set is a separate archive that no ref
     # names); the globs are guards. Checked against the real member names (tests/test_chula_parasite_egg11_adapter.py).
+    # No manual_reviewed key (fix of 2026-12-05): data_engine.download treats a group whose extract block has that key,
+    # true or false, as a manual-drop group, and an http ref of such a group only prints a human action (_download_ref), so
+    # route 1 would never fetch. Route 1, after the stamp: `uv run python -m data_engine.download chula_parasite_egg11`
+    # fetches the pinned resolve URL, checks bytes and sha256 and extracts under these globs. Route 2, only if the user
+    # downloads the zip instead: `--local chula_parasite_egg11` checks bytes and sha256 and writes <zip>.members.txt, then
+    # stops; once that list equals the review above (11,001 keep / 0 skip), add 'manual_reviewed: true' here and rerun
+    # --local, which extracts. Both routes were dry-run with the network blocked on 2026-12-05 (registry notes).
     exclude: ["*_test*", "*test_labels*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
 tryp:
   extract:

@@ -71,12 +71,23 @@ license:
     License), IEEE DataPort doi:10.21227/vyh8-4h71, Zenodo record 15866298"
   generator: null                    # egg boxes and types labelled by the challenge organisers (paper); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
-    'chula_parasite_egg11 - Chula-ParasiteEgg-11 (ICIP 2022 parasitic egg challenge), MIT, tier A; training zip only from
-    the authors' Hugging Face repo @ a74be060 (or the user's Zenodo download), sha256-checked; never the test zip or
-    test_labels_200.json; 11 egg types, image label and boxes; holdout 0.08 by image.' Until the stamp nothing is fetched.
+    'chula_parasite_egg11 - Chula-ParasiteEgg-11 (ICIP 2022 parasitic egg challenge), MIT, tier A; route 1: the server
+    fetches the training zip from the authors' Hugging Face repo @ a74be060 (bytes and sha256 checked, extracted under
+    fetch_config); route 2 only if the user downloads the same zip from Zenodo instead (--local, member list compared
+    with the review before extraction); never the test zip or test_labels_200.json; 11 egg types, image label and boxes;
+    holdout 0.08 by image.' Until the stamp nothing is fetched.
     (1) Route: the coordinator planned a user download from Zenodo (zenodo.org refuses this server); the official
-    competition page also names the authors' Hugging Face copy, which this server reaches, so the server can fetch the
-    training zip itself after the stamp (route 1). The user may still choose route 2 (source.download note). (2) Licence:
+    competition page also names the authors' Hugging Face copy, which this server reaches, so the server fetches the
+    training zip itself after the stamp (route 1, the default). Fixed 2026-12-05 after the verification of 2026-12-04: the
+    fetch_config block carried manual_reviewed: true, and data_engine.download treats any group with that key as a
+    manual-drop group whose http refs only print a human action, so route 1 never fetched; the key is removed. Dry runs
+    with the network blocked (2026-12-05; scratch/agents/w1infect-fix/sim_chula_routes.log): with the pending row the
+    ledger gate refuses; with an in-memory copy of the row marked approved (a simulation, never written) the run plans the
+    pinned resolve URL into raw/chula_parasite_egg11/_downloads/Chula-ParasiteEgg-11.zip. Route 2 stays available:
+    --local checks bytes and sha256 and writes the member list, then stops; after comparing it with the review (11,001
+    keep / 0 skip) the coordinator adds manual_reviewed: true to the block and reruns --local, which extracts (simulated on
+    a synthetic zip: 23 of 24 members extracted, the test-named member not). Add the key only for route 2, since it
+    turns route 1 off. (2) Licence:
     MIT on the Hugging Face card and the Zenodo record; tier A. (3) Split: the official training set only; the test archive
     and the 200-label test file are never referenced by any ref. (4) Labels: the 11 category names of the card and the
     competition page; the adapter refuses a labels.json whose category names, image count or per-type counts differ.
@@ -203,8 +214,10 @@ size_gb: 9.117
 notes: "Registration of 2026-12-04 (coverage wave 1, decision D4). What was read: the IEEE DataPort competition page, the
   authors' Hugging Face repo metadata, tree and card at a74be060, the arXiv abstract of 2208.06063, and by HTTP range requests
   the end record and central directory of Chula-ParasiteEgg-11.zip (no member data). Build after the stamp, in this order:
-  (1) `uv run python -m data_engine.download chula_parasite_egg11` (route 1; bytes and sha256 checked) or the user's Zenodo
-  download plus `--local` (route 2); (2) adapter check and sheet (tier A: images may be viewed in
+  (1) `uv run python -m data_engine.download chula_parasite_egg11` (route 1; bytes and sha256 checked, then extracted under
+  fetch_config, which has no manual_reviewed key so that this route fetches: license.needs_human item 1) or, only if the
+  user downloads the zip from Zenodo instead, `--local` (route 2: the member list is written and compared with the review,
+  then manual_reviewed: true is added and --local rerun); (2) adapter check and sheet (tier A: images may be viewed in
   scratch/qa_tier_a/chula_parasite_egg11/; confirm that the boxes sit on eggs and record the box format check); (3) hash-dedup
   against the reference sets (docs/compliance.md section 4), compact and verify. Value: the first helminth-egg training data
   (coverage research Q3 rank 6, infectious disease, brightfield). The coverage research found no parasite-egg entry in the
