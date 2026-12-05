@@ -10,6 +10,9 @@
 # article API (files, size, md5), DataCite (licence), the paper (PMC10584977 through Europe PMC) and the authors' code repo
 # (github.com/esla/TrypanosomeParasiteDetection @ 983025b6, BSD-3-Clause: the YOLOv7 data config naming the class); the zip
 # was read only by HTTP range requests (end record and central directory, 923,597 bytes, no member data).
+# Fix round 2026-12-05: video overlap counts corrected (88 training videos; 83 shared with validation, 85 with test), and
+# the user's ruling of 2026-12-04 ('Hash test frames') recorded: the 612 official test images become the hash-only reference
+# set tryp_test, and both Tryp entries carry a training_hold until the dedup against it has run (license.needs_human (5)).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
 id: tryp_trypanosome_phase
 name: "Tryp - Trypanosoma brucei brucei boxes in unstained thick blood smears, CKX53 phase-contrast frames (official training partition)"
@@ -56,17 +59,32 @@ license:
     Neve W. Tryp: a dataset of microscopy images of unstained thick blood smears for trypanosome detection. Sci Data 10, 716
     (2023), doi:10.1038/s41597-023-02608-y; data: figshare doi:10.6084/m9.figshare.22825787 (CC BY 4.0)"
   generator: null                    # parasites boxed by annotators and reviewed (paper, Data annotation); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line (covers
-    both Tryp rows): 'tryp_trypanosome_dic + tryp_trypanosome_phase - Tryp (figshare 22825787), CC BY 4.0, tier A; only the
-    official training partition (1,893 frames) by HTTP range requests, never validation, test, negatives or videos; one
-    entry per microscope (IX83 DIC 392 frames, CKX53 phase contrast 1,501); holdout 0.08 by video.' (1) Licence: CC BY 4.0,
-    tier A. (2) Split: the official partition is by frame, not by video: of the 89 training videos, 84 also give frames to
-    the validation and 86 to the test partition (central directory names). Training uses the training partition only, as the
-    organizers advised; the MSV-ID holdout is by video. (3) Labels: the release's YOLO class 0, named 'tryp' in the authors'
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
+    Stamp line (covers both Tryp rows): 'tryp_trypanosome_dic + tryp_trypanosome_phase - Tryp (figshare 22825787), CC BY
+    4.0, tier A; only the official training partition (1,893 frames) by HTTP range requests, never validation, negatives or
+    videos; the 612 official test frames only as the hash-only reference set tryp_test (images only, range-fetched from
+    this archive, hashed, then deleted; user ruling 2026-12-04, its docs/compliance.md section 4 line to be added by the
+    user), and both entries train only after the dedup against it (training_hold); one entry per microscope (IX83 DIC 392
+    frames, CKX53 phase contrast 1,501); holdout 0.08 by video.' (1) Licence: CC BY 4.0, tier A. (2) Split: the official
+    partition is by frame, not by video: of the 88 training videos, 83 also give frames to the validation and 85 to the
+    test partition, 87 to one or both (video ids positive_video_<NNN> in the central-directory names; corrected on
+    2026-12-05 from 89 / 84 / 86). Training uses the training partition only, as the organizers advised; the MSV-ID holdout
+    is by video. (3) Labels: the release's YOLO class 0, named 'tryp' in the authors'
     YOLOv7 data config: the native string and the target (fix of 2026-12-05: targets are the dataset-native strings; the
     readable 'trypanosome' and the species name are documented synonyms); the COCO category name in train.json is read at
     build and recorded. (4) MMBU
-    source: not named by the MMBU paper or by GMAI-MMBench; open since 2023: possible_source."
+    source: not named by the MMBU paper or by GMAI-MMBench; open since 2023: possible_source. (5) USER RULING 2026-12-04
+    ('Hash test frames'): the test frames come from 85 of the 88 training videos, so a training frame can be a near-copy of
+    a test frame. The official test frames become the reference set tryp_test (hash only, never trained on;
+    data_engine/decontam/build_reference_hashes.py TEST_SPLIT_SETS, kind 'images', as arcade_test): the 612 JPEG frames
+    Tryp/positive_images/test/images/positive_video_<NNN>_<frame>.jpg of the approved Tryp.zip (329,655,988 bytes,
+    central directory read 2026-12-04; never the 612 label files or test.json), range-fetched after the stamp and the
+    section 4 line into raw/tryp/_reference_only/tryp_test (outside the adapter's paths), hashed with the reference
+    variants, then deleted. The test images cannot be told apart by microscope before they are read (frame size), so the
+    set holds all 612 and serves both entries. build_shards and build_msv drop every training or MSV frame that matches;
+    both entries keep their training_hold until tryp_test is installed and that dedup has run. Expected reference rows: 612
+    images (the TEST_SPLIT_SETS entry is added only once its npz exists, since build_shards refuses a registered set
+    without one)."
   permission: null
 split:
   official:
@@ -74,8 +92,10 @@ split:
       at 1,360 x 1,024 (resolution A, tryp_trypanosome_dic) and 1,501 CKX53 frames at 1,920 x 1,080 (1,068, resolution B) or
       720 x 404 (433, resolution C) - this entry"
     val: "Tryp/positive_images/validation/: 610 frames (Table 2). Never fetched (not on the member list)"
-    test: "Tryp/positive_images/test/: 612 frames (Table 2). Never fetched (not on the member list); a copy below <raw> or
-      <raw>/_downloads stops the adapter (adapter_args.never_open)"
+    test: "Tryp/positive_images/test/: 612 frames (Table 2; 612 images, 612 label files and test.json in the central
+      directory). Never fetched for training (not on the member list); a copy below <raw> or <raw>/_downloads stops the
+      adapter (adapter_args.never_open). Its 612 images, never a label file, become the hash-only reference set tryp_test
+      (user ruling 2026-12-04, license.needs_human (5)): received into raw/tryp/_reference_only/tryp_test, hashed, deleted"
   use: [train]
   group_key: video_id
   notes: "Official partition by frame (paper Table 2); the frames of one video fall into several partitions (registry
@@ -130,12 +150,25 @@ adapter_args:
   never_open: ["Tryp/positive_images/validation", "Tryp/positive_images/test", "Tryp/negative_images", "Tryp/videos",
                "Tryp.zip"]
   holdout_frac: 0.08
+training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
+  since: "2026-12-05"
+  reason: "User ruling of 2026-12-04 ('Hash test frames'; license.needs_human (5)): the official test frames come from 85 of
+    the 88 training videos, so the 612 test images are hashed as the reference set tryp_test (TEST_SPLIT_SETS, hash only)
+    and build_shards' dedup drops every matching training frame. Lift this hold (delete the block, record the counts in
+    notes) only when tryp_test is installed in reference_hashes/ and registered in TEST_SPLIT_SETS under the
+    docs/compliance.md section 4 line recording the user's approval, and the dedup against it has run for both Tryp
+    entries."
 size_gb: 1.001
 notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the paper
   (PMC10584977), the authors' code repo, and by HTTP range requests the end record and central directory of Tryp.zip (no
   member data). Build after the stamp: (1) `uv run python -m data_engine.download tryp_trypanosome_phase` (range requests of
   the listed training members only, fetch_config tryp); (2) adapter check of both Tryp entries and a sheet (tier A: images may
   be viewed in scratch/qa_tier_a/tryp_trypanosome_phase/; confirm that the boxes sit on parasites and that frame size separates
-  the microscopes); (3) hash-dedup against the reference sets (docs/compliance.md section 4), compact and verify. Value: the
+  the microscopes); (3) the test-frame reference set (license.needs_human (5); after the user's section 4 line): a
+  reference-only receiver like data_engine/fetch_lists/arcade_test_reference.py (ledger gate, size check, central-directory
+  layout check, then only the 612 test images by CRC-checked range requests into raw/tryp/_reference_only/tryp_test),
+  build_reference_hashes into staging, staged dedup counts for both entries (counts only), install the npz, add the
+  TEST_SPLIT_SETS entry, delete the frames and confirm; (4) hash-dedup against the reference sets including tryp_test
+  (docs/compliance.md section 4), lift the training_hold, compact and verify. Value: the
   only trypanosome training data besides the trypanosome class of the Plasmodium / Trypanosoma / Babesia set (registry
   ptb_thin_smear_parasites), in a new submodality pairing (DIC and phase-contrast blood microscopy)."

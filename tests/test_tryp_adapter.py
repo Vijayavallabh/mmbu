@@ -55,6 +55,25 @@ def test_ledger_row_pending_or_human_stamped(eid):
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
 
 
+@pytest.mark.parametrize("eid", IDS)
+def test_test_frames_ruling_holds_the_entry(eid, tmp_path):
+    """User ruling of 2026-12-04 ('Hash test frames'): the 612 official test images become the hash-only reference set
+    tryp_test, and both entries stay out of shard builds (training_hold) until the dedup against it has run. Video
+    overlap counts from the central-directory names (fix round 2026-12-05)."""
+    from data_engine.build_shards import build_dataset
+    from data_engine.decontam.build_reference_hashes import TEST_SPLIT_SETS
+    e = ENTRIES[eid]
+    nh = " ".join(e["license"]["needs_human"].split())
+    assert "of the 88 training videos, 83 also give frames to the validation and 85 to the test partition" in nh
+    assert all(s in nh for s in ("Hash test frames", "tryp_test", "the 612 JPEG frames", "never the 612 label files"))
+    assert "tryp_test" in e["split"]["official"]["test"] and "positive_images/test" in e["adapter_args"]["never_open"][1]
+    hold = e.get("training_hold")
+    assert hold and hold["since"] == "2026-12-05" and "tryp_test" in hold["reason"] and "section 4" in hold["reason"]
+    assert "tryp_test" not in TEST_SPLIT_SETS        # registered only once its npz exists, after the user's section 4 line
+    with pytest.raises(SystemExit, match="training_hold"):
+        build_dataset(e, tmp_path, tmp_path, None)
+
+
 def test_member_list_is_the_training_partition_only():
     names = LIST["members"]
     assert LIST["n_members"] == len(names) == 3787 and LIST["archive_members"] == 6455
