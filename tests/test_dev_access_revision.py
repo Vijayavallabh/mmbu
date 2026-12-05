@@ -181,3 +181,41 @@ def test_build_dev_one_snapshot_and_refusals(tmp_path, monkeypatch):
     (tmp_path / "o").mkdir()
     assert B.main(["--set", "mmbu_dev", "--dev-dir", str(old), "--out-dir", str(tmp_path / "o"), "--workers", "1"]) == 0
     assert len(set(RefIndex.load([tmp_path / "o" / "mmbu_dev.npz"]).ref_id.tolist())) == 2
+
+
+def test_build_dev_revision_set(tmp_path, monkeypatch):
+    """A later dev revision is a reference set of its own (DEV_REVISION_SETS, 2026-12-05): hashed from its own
+    side-by-side snapshot folder only, under its own set name, and required by every shard build beside mmbu_dev."""
+    import data_engine.decontam.build_reference_hashes as B
+    from data_engine.build_shards import required_reference_sets
+    from data_engine.decontam.index import RefIndex
+    name = "mmbu_dev_cf3445eb"
+    assert B.DEV_REVISION_SETS[name].startswith("cf3445eb") and len(B.DEV_REVISION_SETS[name]) == 40
+    assert {B.DEV_SET, name} <= required_reference_sets()
+    q = tmp_path / "quarantine"
+    monkeypatch.setattr(B, "DEV_DIR", q)
+    old, new = q / "mmbu-public", q / f"mmbu-public@{B.DEV_REVISION_SETS[name][:12]}"
+    assert B.dev_revision_dir(name) == new
+    for snap, seeds in ((old, (1, 2)), (new, (3, 4, 5))):
+        (snap / ".cache" / "huggingface" / "download").mkdir(parents=True)
+        for i, s in enumerate(seeds):
+            _png(snap / "images" / f"img_{i}.png", s)
+    out = tmp_path / "o"
+    out.mkdir()
+    with pytest.raises(SystemExit, match="mmbu_dev only"):          # a revision set has a fixed folder
+        B.main(["--set", name, "--dev-dir", str(old), "--out-dir", str(out)])
+    with pytest.raises(SystemExit, match="its own snapshot folder"):
+        B.build_dev(out_dir=out, dev_dir=old, workers=1, set_name=name)
+    with pytest.raises(SystemExit, match="not the dev set"):
+        B.build_dev(out_dir=out, dev_dir=new, workers=1, set_name="mmbu_dev_other")
+    assert B.main(["--set", name, "--out-dir", str(out), "--workers", "1"]) == 0
+    assert sorted(p.name for p in out.iterdir()) == [f"{name}.npz"]
+    idx = RefIndex.load([out / f"{name}.npz"])
+    assert set(idx.ref_set.tolist()) == {name} and len(set(idx.ref_id.tolist())) == 3
+    assert B.main(["--set", "mmbu_dev", "--dev-dir", str(new), "--out-dir", str(out), "--workers", "1"]) == 0
+    dev = RefIndex.load([out / "mmbu_dev.npz"])                     # same images, other set name and opaque ids
+    assert sorted(dev.ph.tolist()) == sorted(idx.ph.tolist()) and not set(dev.ref_id.tolist()) & set(idx.ref_id.tolist())
+    import shutil
+    shutil.rmtree(new)
+    with pytest.raises(SystemExit, match="no snapshot folder"):
+        B.build_dev(out_dir=out, workers=1, set_name=name)

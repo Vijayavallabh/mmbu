@@ -35,9 +35,10 @@ ROOT = Path("/home/prachh/work/mmbu")
 
 def required_reference_sets() -> set[str]:
     """docs/compliance.md section 4: every training image is deduplicated against ALL reference sets before first use.
-    The set names live in the quarantine-allowed builder module, the only code allowed to name the benchmarks."""
-    from data_engine.decontam.build_reference_hashes import DEV_SET, REFERENCE_SETS, TEST_SPLIT_SETS
-    return set(REFERENCE_SETS) | set(TEST_SPLIT_SETS) | {DEV_SET}
+    The set names live in the quarantine-allowed builder module, the only code allowed to name the benchmarks. The dev
+    set counts once per revision we hold (DEV_SET and DEV_REVISION_SETS, 2026-12-05)."""
+    from data_engine.decontam.build_reference_hashes import DEV_REVISION_SETS, DEV_SET, REFERENCE_SETS, TEST_SPLIT_SETS
+    return set(REFERENCE_SETS) | set(TEST_SPLIT_SETS) | {DEV_SET} | set(DEV_REVISION_SETS)
 REGISTRY = Path(__file__).resolve().parent / "registry" / "datasets"
 FETCH_LISTS = Path(__file__).resolve().parent / "fetch_lists"
 # Official-test TCGA patients of training datasets that are not on the adapter-pinned tcga_test_patients.json (OCELOT
