@@ -110,6 +110,7 @@ question:
     lens and a 20x electronic eyepiece"
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human fluid', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'wet film of human semen' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: null
   submodality_note: "Videos from a WLJY-9000 computer-aided sperm analysis system under a 20x objective and a 20x electronic
@@ -117,7 +118,7 @@ metadata:
     no source read states the optics, so no submodality is asserted. Revisited 2026-11-27 on the contact sheet and frames
     (e.g. S_0050_0001.png): light grey background, dark heads with faint bright rims and faint tails, which positive phase
     contrast and slightly defocused bright field both produce, so it stays null."
-  specimen: homo sapiens
+  specimen: human fluid
   body_part: semen
   stain: null                        # wet film of semen for motility analysis; no staining is described
   per_class_overrides: {}

@@ -82,10 +82,11 @@ question:
     for a T-cell surface marker with a brown chromogen and hematoxylin counterstain, from a whole slide image"   # marker names (CD3/CD8) kept in metadata.stain: the QA flags acronyms in contexts
 metadata:
   medical_domain: [pathology, oncology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human tissue section' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: null                    # varies per slide (breast, colon or prostate: training_labels.csv 'organ'); kept per record
                                      # (field cancer_type) because metadata cards hold one value per entry or class
   stain: "CD3 or CD8 immunohistochemistry (DAB) with hematoxylin"

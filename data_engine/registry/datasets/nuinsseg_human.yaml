@@ -43,10 +43,11 @@ question:
   context: "A 512 x 512 pixel field of view of a hematoxylin and eosin stained human tissue section, acquired with a 40x objective on a brightfield whole slide scanning microscope"
 metadata:
   medical_domain: [pathology, biology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human tissue section' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: null                    # varies by tissue folder; per-image value in adapter_args.folders
   stain: hematoxylin and eosin
   per_class_overrides: {}

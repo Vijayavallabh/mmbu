@@ -41,7 +41,8 @@ question:
   options_name: "surgical action"
   context: "A color video frame from gynecologic laparoscopic surgery showing the human pelvic cavity"
 metadata:
-  medical_domain: [surgery, obstetrics & gynecology]
+  medical_domain: [surgery, gynecology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (gynecologic laparoscopic surgery)."
   modality: endoscopy
   submodality: laparoscopy
   specimen: homo sapiens

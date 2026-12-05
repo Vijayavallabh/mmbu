@@ -72,11 +72,12 @@ question:
   context: "A bright-field light microscopy image crop of a 4 micrometre formalin-fixed, paraffin-embedded human breast tissue section stained with hematoxylin and eosin, captured with a 40x oil objective and centred on one annotated cell"
 metadata:
   medical_domain: [oncology, pathology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'paraffin-embedded human breast tissue section' (question.context, written from the source's documentation); body_part 'breast' -> 'breast tissue', the tissue/specimen body-part category of arXiv 2606.06696 Fig. 3d (listed apart from the organ 'breast'): the images are sections of human breast tissue."
   modality: light microscopy
   submodality: brightfield
   submodality_note: null
-  specimen: homo sapiens
-  body_part: breast
+  specimen: human tissue
+  body_part: breast tissue
   stain: hematoxylin and eosin
   per_class_overrides: {}
   provenance: "Aksac et al., BMC Res Notes 12:82 (2019), PMC6373078, Data description: 'The images were captured under brightfield illumination with a Zeiss 40× oil objective on a Ziess Axiophot microscope through a 10× magnifier to a Spot Pursuit PR3440 camera'; '0.514 µm × 0.527 µm per pixel at 40×'; 'the dimension is 1360 × 1024 pixels'; 'All specimens were breast tissue fixed in 10% neutral buffered formalin (pH 7.4) for 12 h, processed in graded ethanol/xylene to Surgiplast paraffin. All sections were cut at 4 microns thickness, deparaffinized and stained with Harris’ hematoxylin and 1% eosin'; 'The dataset currently contains four malignant tumors (breast cancer)', hence oncology; 'prepared and digitized at the University of Calgary'. These are camera images taken through a microscope, not whole slide scans, so light microscopy / brightfield is used, as for breakhis. Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."

@@ -35,9 +35,13 @@ from data_engine.harness_view import (DIHEDRAL_OPS, ViewConfig, dihedral_box, di
 from data_engine.overlay import draw_boxes, draw_mask, sample_box_style, sample_mask_style
 from data_engine.tasks import build as B
 
-MASK_ALL_CLASSES_PROB = 0.6     # mask-grounded: outline every annotated class (label-set answer) vs one class
-MASK_ALL_MAX_COVERAGE = 0.5     # ...but never when those classes cover most of the image (whole-scene label maps,
-                                # e.g. surgical scenes): a label list for the whole frame is not a grounded question
+# Mask-grounded samples outline exactly ONE class, the one the sample was planned for (build_shards.class_key, passed as
+# task_spec['target']), and answer its one label, as box-grounded samples do: the organizers judge a mask-grounded item
+# as a single label (reply of 2026-12-04, docs/office_hours_log.md; docs/compliance.md section 7). Until then a record
+# with several classes outlined every class and answered the label set in 60% of its samples (MASK_ALL_CLASSES_PROB),
+# unless those classes covered over half of the image. The draw that made that choice is still taken (_render), so
+# every later draw of a sample is unchanged: a sample that outlined one class renders byte for byte as before, and only
+# the former label-set samples change.
 # eval/rotation_probe.LATERALITY, widened so that snake_case labels ('kidney_left') and digits count as word boundaries
 LATERALITY = re.compile(r"(?<![a-z])(left|right|lateral|laterality|bilateral|unilateral|contralateral|ipsilateral|lv|rv)"
                         r"(?![a-z])", re.IGNORECASE)
@@ -237,15 +241,13 @@ def _render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg:
         i = rng.choice(want) if want else rng.randrange(len(sboxes))
         img = draw_boxes(img, [sboxes[i]], sample_box_style(rng))
         view.update(boxes=[list(sboxes[i])], box_labels=[rec["box_labels"][i]])
-    elif kind == "grounded_mask":
+    elif kind == "grounded_mask":                          # one concept (see the note above LATERALITY)
         present = sorted(set(rec.get("mask_labels") or [s["label"] for s in rec.get("segments") or []]))
         target = task_spec.get("target") if task_spec.get("target") in present else None
-        single = [target] if target else [rng.choice(present)]
-        chosen = present if (len(present) == 1 or rng.random() < MASK_ALL_CLASSES_PROB) else single
+        chosen = [target] if target else [rng.choice(present)]
+        if len(present) > 1:
+            rng.random()                                   # the former all-classes draw: later draws stay unchanged
         mask = _stored_mask(rec, set(chosen), raw_size, stored_pre, op)
-        if len(chosen) > 1 and mask.mean() > MASK_ALL_MAX_COVERAGE:
-            chosen = single
-            mask = _stored_mask(rec, set(chosen), raw_size, stored_pre, op)
         if not mask.any():
             raise ValueError(f"empty region mask for {rec['relpath']}")
         img = draw_mask(img, mask, sample_mask_style(rng))
