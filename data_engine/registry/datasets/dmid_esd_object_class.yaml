@@ -11,13 +11,20 @@
 # and, by HTTP range requests only, the RAR5 file headers of DMID-ESD.rar (the quick-open record and the 4,609
 # headers it does not cache: 669,335 bytes for the main header and the quick-open record, then at most 1 KiB per walked
 # header; no member data).
+# Fix round 2026-12-05 (verification of 2026-12-04; user ruling of 2026-12-04 'Keep as tier B': keep tier B and disclose
+# the origin): the 366 original images are the images of the GMAI-MMBench source 'Bacteria detection with darkfield
+# microscopy' (a Heilbronn University bachelor-thesis set; the same files, by name and byte size, as the Kaggle dataset
+# yangcaosb/darkfield-segnet, licence 'Unknown', uploaded 2022-11-01, before DMID-ESD v1 of 2023-02-26). The entry is
+# tagged confirmed_source, the attribution discloses the origin, and a training_hold keeps it out of shard builds until a
+# crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST has run, as for Lizard
+# (license.needs_human (4) and (7)).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
 id: dmid_esd_object_class
 name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object type of the single-object crops"
 version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
   40122634) 345,550,307 bytes md5 98dff6aa7e901cd76766f8d123164f07, the article's only file; RAR5 file headers: 12,161
   files, sha256 of the sorted names 372fd4eb..."
-mmbu_source_risk: nc_hidden_only     # tier B (non-commercial); not an MMBU source itself (the GMAI darkfield set is another release)
+mmbu_source_risk: confirmed_source   # a GMAI-MMBench source: the 366 originals are the images of 'Bacteria detection with darkfield microscopy' (the same files as Kaggle yangcaosb/darkfield-segnet); tier B (needs_human 4)
 source:
   url: https://doi.org/10.6084/m9.figshare.22179311.v2
   paper: https://doi.org/10.1016/j.bspc.2025.108595
@@ -59,21 +66,56 @@ license:
   attribution: "Lu G, Fan Z, Gao M, Chen J, Meng Q, Yang H, Sun H, Jiang T, Yao Y, Grzegorzek M, Li C. DMID-ESD: A Benchmark
     Darkfield Microscopy Image Dataset for Erythrocytes and Spirochaete Detection and Classification. Biomedical Signal
     Processing and Control 112, 108595 (2026), doi:10.1016/j.bspc.2025.108595; data: MIaMIA Group, DMID-ESD, figshare
-    doi:10.6084/m9.figshare.22179311.v2"
+    doi:10.6084/m9.figshare.22179311.v2. Origin of the images: the 366 original images, from which the object crops are
+    cut, are the images of the dataset 'Bacteria detection with darkfield microscopy', gathered and annotated for a
+    bachelor thesis at Heilbronn University (described in Wieczorek M, Wojtas N, IVUS 2022, CEUR-WS Vol-3611, paper 22;
+    also published on Kaggle as yangcaosb/darkfield-segnet, licence not stated), a source of the GMAI-MMBench benchmark"
   generator: null                    # objects annotated by the authors (paper abstract: 'fully annotated images'); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
-    'dmid_esd_object_class - DMID-ESD darkfield erythrocyte / spirochaete crops (figshare 22179311 v2), non-commercial use per
-    the authors' paper over the record's CC BY 4.0, tier B, nc_hidden_only; whole RAR (no split exists), md5-checked; the
-    11,062 sub-images labelled by folder; holdout 0.' (1) Licence: the record says CC BY 4.0, the paper says 'freely
-    available for non-commercial use'; tier B applies the narrower statement (if the user reads the record's licence as
-    operative, tier A and possible_source). (2) Split: none is released (no split folder in the file headers; the paper's
-    benchmark splits are not part of the release); training uses all crops, and the MSV-ID holdout is 0 because crops of
-    one original image cannot be grouped (no source-image id; holdout policy of 2026-11-29). (3) Labels: the two folder
-    names, verbatim. (4) MMBU source: the GMAI-MMBench darkfield source is a different release (a Heilbronn University
-    thesis set on Kaggle, licence not found; coverage research Q3), so the risk is the tier-B default nc_hidden_only. (5)
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
+    Stamp line: 'dmid_esd_object_class - DMID-ESD darkfield erythrocyte / spirochaete crops (figshare 22179311 v2),
+    non-commercial use per the authors' paper over the record's CC BY 4.0, tier B (user ruling 2026-12-04: keep tier B,
+    disclose the origin); confirmed_source: its 366 original images are the images of the GMAI-MMBench source 'Bacteria
+    detection with darkfield microscopy' (Heilbronn University thesis set; the same files as Kaggle
+    yangcaosb/darkfield-segnet, licence Unknown), disclosed in the attribution; whole RAR (no split exists), md5-checked;
+    the 11,062 sub-images labelled by folder; trains only after the crop-tolerant check of the crops' source images against
+    GMAI-MMBench VAL and TEST (training_hold; its docs/compliance.md section 4 line to be added by the user); holdout 0.'
+    (1) Licence: the record says CC BY 4.0, the paper says 'freely available for non-commercial use'; tier B applies the
+    narrower statement, and the user kept tier B on 2026-12-04 after the origin (4) was found (the upstream thesis set
+    states no terms). (2) Split: none is released (no split folder in the file headers; the paper's benchmark splits are
+    not part of the release); training uses all crops, and the MSV-ID holdout is 0 because no source-image id is released
+    for the crops (holdout policy of 2026-11-29; the tracing of (7a) could later group them). (3) Labels: the two folder
+    names, verbatim. (4) ORIGIN (verification of 2026-12-04; corrected 2026-12-05): the 366 files of DMID-ESD/original
+    images/ equal, by name and byte size, the 366 images of the Kaggle dataset yangcaosb/darkfield-segnet ('Darkfield_SegNet',
+    licence 'Unknown', uploaded 2022-11-01, before DMID-ESD v1 of 2023-02-26; compared from the Kaggle API file listing and
+    the RAR5 file headers only, no image read: scratch/agents/verify-w1infect/dmid_vs_kaggle_darkfield_sizes.json, 366 of
+    366 equal). They are the images of the GMAI-MMBench source 'Bacteria detection with darkfield microscopy': 366 darkfield
+    images with masks of erythrocytes, spirochaetes and background, gathered and annotated for a bachelor thesis at
+    Heilbronn University (Wieczorek M, Wojtas N, IVUS 2022, CEUR-WS Vol-3611, paper 22: 'Bacteria detection with darkfield
+    microscopy' dataset gathered and annotated as part of a bachelor thesis of university Heilbronn, Germany. The dataset
+    contains 366 images from the darkfield microscopy with manually created masks labelling 3 abstract classes:
+    background, spirochaete and erythrocytes'). The DMID-ESD record and paper abstract do not name that origin. The
+    registration of 2026-12-04 called the GMAI source a different release; that was wrong. So the entry is a GMAI-MMBench
+    source and is tagged confirmed_source (was nc_hidden_only), as Lizard's DigestPath regions; training on a benchmark
+    source is allowed with disclosure and dedup (docs/compliance.md section 4), and the attribution names the origin. (5)
     The paper's 11,794 annotated images are the archive's 11,794 PNG files (11,062 crops, 366 original images and
     366 masks); the 366 label files (XML, presumably the boxes of the original images) and the masks can give a
-    detection / mask entry once readme.docx and the XML class names are read at intake. (6) Tier B: no image of this entry may be viewed through an external API (compliance section 6); checks are numeric."
+    detection / mask entry once readme.docx and the XML class names are read at intake. (6) Tier B: no image of this entry may be viewed through an external API (compliance section 6); checks are numeric. (7) CROP-TOLERANT
+    CHECK BEFORE TRAINING (as Lizard's, docs/compliance.md section 4, user approval 2026-12-01; data_engine/decontam/
+    crop_match.py): the 11,062 crops are cut from the 366 original images, and a GMAI-MMBench item shows a whole source
+    image (resized, the annotated area possibly marked), so whole-image hashes of a crop cannot meet it. After the stamp
+    and after a section 4 line recording the user's approval of this check (proposed in the fix round of 2026-12-05),
+    training side first: (a) every crop is located in its original image (the XML label files' boxes, confirmed by pixel
+    comparison; numbers only), which gives each crop its source image; a crop that cannot be located is dropped; (b) the
+    366 originals (whole fields, with many more keypoints than a small crop) are reduced to crop_match.features in a query
+    file for this entry, and the matcher's cutoff is checked on DMID-ESD training images only (synthetic positives: the
+    originals inside a larger canvas, resized, with drawn outlines; negatives: the other originals of the same microscope);
+    if it does not hold for darkfield fields, the hold stays and the user is asked. Then (c) the reference-hash builder's
+    crop-match mode runs against gmai_val and gmai_test (every image read and processed, raw files deleted, no benchmark
+    hash, id or metadata kept, counts only), and (d) every crop of a matching original is dropped through training_exclude
+    (ids_file data_engine/fetch_lists/dmid_esd_crop_drop.json); the training_hold is lifted only then. The standard
+    whole-image dedup of the crops against every reference set runs as usual. Since the originals are the source's own
+    images, crops of every original that the benchmark shows are expected to drop; the counts are known only after the
+    run and never steer data weighting."
   permission: null
 split:
   official: "none: the release has no split (RAR5 file headers: no train, validation or test folder)"
@@ -124,11 +166,23 @@ adapter_args:
   expected: {erythrocytes: 5397, spirochaete: 5665}   # RAR5 file headers, 2026-12-04
   prefixes: {erythrocytes: ero, spirochaete: spi}
   holdout_frac: 0
+training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
+  since: "2026-12-05"
+  reason: "Crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST (license.needs_human (4) and
+    (7); user ruling of 2026-12-04 'Keep as tier B'): the 366 original images are the images of the GMAI-MMBench source
+    'Bacteria detection with darkfield microscopy', and the 11,062 crops cut from them cannot be matched to a benchmark item
+    that shows a whole image by whole-image hashes. The originals are matched scale- and crop-tolerantly (crop_match, the
+    reference-hash builder's crop-match mode) under a docs/compliance.md section 4 line recording the user's approval of
+    this check, and every crop of a matching original is dropped through a training_exclude list (counts only). Lift this
+    hold (delete the block, record the counts in notes) only when that check has run and its drops are in place."
 size_gb: 0.346
 notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the Stevens research
   portal page of the paper, Crossref, and by HTTP range requests the RAR5 main header, the quick-open record and the
   uncached file headers (no member data). Build after the stamp: (1) `uv run python -m data_engine.download
   dmid_esd_object_class` (bytes and md5 checked; RAR extracted under fetch_config dmid_esd); (2) read readme.docx (what the
-  masks and label files hold), then the adapter check (tier B: numeric checks only, no image viewing); (3) hash-dedup against
-  the reference sets (docs/compliance.md section 4), compact and verify. Value: the only darkfield blood-microscopy training
+  masks and label files hold), then the adapter check (tier B: numeric checks only, no image viewing); (3) the
+  crop-tolerant check of license.needs_human (7) (crop tracing, query features of the 366 originals, cutoff check on
+  training images, crop-match runs against gmai_val and gmai_test, training_exclude list), once the user's section 4 line
+  exists; (4) hash-dedup against the reference sets (docs/compliance.md section 4), lift the training_hold, compact and
+  verify. ORIGIN (fix round 2026-12-05): the originals are the GMAI-MMBench source's images (license.needs_human (4)). Value: the only darkfield blood-microscopy training
   data with a spirochaete class (coverage research table A rank 4; the GMAI darkfield source's vocabulary)."

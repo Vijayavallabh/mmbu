@@ -27,7 +27,11 @@ def test_registry_entry():
     assert lic["tier"] == "B" and lic["commercial_ok"] is False and lic["permission"] is None
     assert "non-commercial" in lic["terms"] and "CC BY 4.0" in lic["terms"]
     assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'dmid_esd_object_class - " in lic["needs_human"]
-    assert ENTRY["mmbu_source_risk"] == "nc_hidden_only"
+    # the 366 originals are the images of the GMAI-MMBench source 'Bacteria detection with darkfield microscopy' (verification
+    # of 2026-12-04; user ruling 'Keep as tier B': tier B kept, origin disclosed), so the entry is a benchmark source
+    assert ENTRY["mmbu_source_risk"] == "confirmed_source"
+    assert all(s in lic["attribution"] for s in ("Bacteria detection with darkfield microscopy", "Heilbronn University",
+                                                 "yangcaosb/darkfield-segnet", "GMAI-MMBench"))
     (ref,) = ENTRY["source"]["download"]
     assert (ref["method"], ref["ref"], ref["bytes"], ref["md5"]) == (
         "http", "https://ndownloader.figshare.com/files/40122634", 345550307, "98dff6aa7e901cd76766f8d123164f07")
@@ -41,6 +45,22 @@ def test_ledger_row_pending_or_human_stamped():
     row = load_ledger()["dmid_esd_object_class"]
     assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "B" and row["status"] in ("pending", "approved")
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
+
+
+def test_crop_tolerant_check_holds_the_entry(tmp_path):
+    """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so the entry stays out of shard
+    builds (training_hold) until the crop-tolerant check of their source images against GMAI-MMBench VAL and TEST has run
+    and its drops are in place through a training_exclude list (Lizard's check, docs/compliance.md section 4)."""
+    from data_engine.build_shards import build_dataset
+    nh = " ".join(ENTRY["license"]["needs_human"].split())
+    assert all(s in nh for s in ("(4) ORIGIN", "366 of 366 equal", "keep tier B, disclose the origin",
+                                 "(7) CROP-TOLERANT CHECK", "gmai_val and gmai_test", "dmid_esd_crop_drop.json"))
+    hold = ENTRY.get("training_hold")
+    assert hold and hold["since"] == "2026-12-05"
+    assert all(s in hold["reason"] for s in ("crop-tolerant", "GMAI-MMBench VAL and TEST", "section 4", "training_exclude"))
+    assert "training_exclude" not in ENTRY                 # written only by the check's result
+    with pytest.raises(SystemExit, match="training_hold"):
+        build_dataset(ENTRY, tmp_path, tmp_path, None)
 
 
 def test_extract_rules():
