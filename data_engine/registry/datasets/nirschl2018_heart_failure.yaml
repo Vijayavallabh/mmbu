@@ -17,7 +17,7 @@ version: "IDR idr0042-nirschl-wsideeplearning, experimentA (public since 2018-04
   sha256 32027e31889ff09360853be410868a670269c64fdedf68e84812d9f5fbc5e7ef): 1,144 training PNGs (training/fold_1 770,
   training/test_fold_1 374) and 1,155 held-out test PNGs (held-out_validation, never fetched); IDR metadata at GitHub
   IDR/idr0042-nirschl-wsideeplearning commit 21d8b89e78e6ec215ea3dc44726aa4fa8f001df4 (read 2026-12-04)"
-mmbu_source_risk: possible_source
+mmbu_source_risk: confirmed_source
 source:
   url: https://idr.openmicroscopy.org/search/?query=Name:idr0042
   paper: https://doi.org/10.1371/journal.pone.0192726
@@ -69,9 +69,15 @@ license:
     tools/stamp_ledger_rows.py. Until then nothing is downloaded or placed; after the stamp an agent crawls the training
     folder from EBI (no manual step). (1) Licence: CC BY 4.0, tier A (IDR study file). (2) A Micro-Bench source: the
     reference-hash dedup against the Micro-Bench reference set runs at build (docs/compliance.md section 4); a hit drops the
-    patient's whole group. (3) Jeffrey Nirschl is an MMBU author: public route only, nobody contacted. (4) Labels are the
+    patient's whole group. Linked in the Micro-Bench dataset table, so mmbu_source_risk is confirmed_source (registry
+    convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed 2026-12-05 after the verifier
+    of 2026-12-04). (3) Jeffrey Nirschl is an MMBU author: public route only, nobody contacted. (4) Labels are the
     patient-level clinical class (file-name token fal / nrm); the paper moved two non-failing donors with severe tissue
-    pathology to the failing class for its 'abnormal or heart failure' analysis, which the file names may not reflect."
+    pathology to the failing class for its 'abnormal or heart failure' analysis, which the file names may not reflect.
+    (5) Split disclosure: training/test_fold_1 is the paper's validation fold (one fold of its three-fold, patient-level
+    cross-validation of the training set) and is trained on together with training/fold_1; disclosed as 'official
+    cross-validation folds, all used for training (the official test sets are never used)' under ruling 2 of 2026-12-01
+    (split.disclosure kind cv_all_test, as c_nmc_2019 and picai_*); held-out_validation is never used."
   permission: null
 split:
   official:
@@ -84,6 +90,15 @@ split:
     Control Description); the release keeps that split, so only the training folders are refs (no patient is in both; the
     file-name patient ids of the two sets are disjoint, listing check 2026-12-04). Every training ROI is 'train' here; the
     group-hash holdout (MSV-ID, default 0.08) is by patient (file-name token 1), eleven ROIs per patient."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-05"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2, as for c_nmc_2019 and picai_*: the release's
+      training set is one fold of the paper's three-fold, patient-level cross-validation, training/fold_1 (770 ROIs, about
+      70 patients: 'Each model was trained on ~770 images from ~70 patients') and training/test_fold_1 (374 ROIs, the
+      paper's validation fold: 'evaluated on the validation fold of ~35 patients'), and both are trained on; the official
+      held-out test set (held-out_validation, 105 patients) is never used. Disclosed as 'official cross-validation folds,
+      all used for training (the official test sets are never used)'."
 tasks:
   - type: ungrounded_classification
     label_source: "the class token of the file name <patient>_<0|1>_<fal|nrm>_<roi>_0.png (fal = failing, code 0; nrm =
@@ -143,6 +158,7 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   scratch/qa_tier_a/nirschl2018_heart_failure/) - the adapter checks every PNG's SHA-1 against SHA1SUMS, the folder and
   class counts and the image size; confirm expected_size on the first read; (3) `uv run python -m data_engine.compact
   nirschl2018_heart_failure` and `--verify`. Expected records: 1,144 (fal 517, nrm 627; 104 patients). MMBU-source evidence:
-  a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU paper; hence
-  possible_source. Overlap: no other registry entry holds idr0042 or these Penn cardiac slides (registry grep 2026-12-04).
+  a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU paper, but linked in
+  the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Nirschl 2018'), hence confirmed_source (registry convention:
+  every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry entry holds idr0042 or these Penn cardiac slides (registry grep 2026-12-04).
   Hash-dedup against the reference sets (Micro-Bench included) before use (docs/compliance.md section 4)."

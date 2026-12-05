@@ -142,7 +142,7 @@ def test_registry_entry():
     assert E["source"]["download"][1]["sha256"] == "32027e31889ff09360853be410868a670269c64fdedf68e84812d9f5fbc5e7ef"
     lic = E["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and E["mmbu_source_risk"] == "possible_source"
+    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and E["mmbu_source_risk"] == "confirmed_source"
     assert E["metadata"]["modality"] == "light microscopy" and E["metadata"]["stain"] == "hematoxylin and eosin"
 
 
@@ -170,3 +170,12 @@ def test_real_layout():
     ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
     rois = m.scan(ctx)
     assert len(rois) == 1144
+
+
+def test_split_disclosure_cv_all_test():
+    """training/test_fold_1 is the paper's validation fold, trained on with fold_1 (ruling 2 of 2026-12-01)."""
+    from package.model_card import split_disclosure, split_phrase
+    d = split_disclosure(E)
+    assert d["kind"] == "cv_all_test" and d["since"] == "2026-12-05" and "validation fold" in d["ruling"]
+    assert split_phrase(E) == ("official cross-validation folds, all used for training (the official test sets are never "
+                               "used); holdout by patient")

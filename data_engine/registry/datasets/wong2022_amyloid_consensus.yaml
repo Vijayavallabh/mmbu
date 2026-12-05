@@ -18,7 +18,7 @@ version: "OSF project xh2jd (doi:10.17605/OSF.IO/XH2JD), Google Drive add-on fil
   Google Drive md5 24ae3b0bbecf205566a24e4a7bf4dcd1, modified 2021-04-14; central directory 802,456 entries, 108,712,692
   bytes, sha256 792a5afeb84d0619945e7986cd2340474dec5f21d29631691a46556ee91e618b, read 2026-12-04); labels from GitHub
   keiserlab/consensus-learning-paper at commit 2d204362569489b9ab4c861b6cb6c5b819659ada (2021-12-18)"
-mmbu_source_risk: possible_source
+mmbu_source_risk: confirmed_source
 source:
   url: https://osf.io/xh2jd/
   paper: https://doi.org/10.1186/s40478-022-01365-0
@@ -95,7 +95,9 @@ license:
     available to use', 'openly and without restriction') are read as unrestricted use, tier A, as for nih_chestxray14;
     Micro-Bench's 'CC BY 4.0' is secondary. If you read it as unclear terms instead, the entry becomes tier C and is
     blocked. (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
-    (docs/compliance.md section 4); a hit drops the image. (3) Overlap: tang2019_amyloid_plaques comes from the same lab and
+    (docs/compliance.md section 4); a hit drops the image. Linked in the Micro-Bench dataset table, so mmbu_source_risk is
+    confirmed_source (registry convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed
+    2026-12-05 after the verifier of 2026-12-04). (3) Overlap: tang2019_amyloid_plaques comes from the same lab and
     the UC Davis brain bank (4G8 stain); Wong's slide ids are re-coded (NA6-NA49), so no name-level link exists, and the
     cross-entry hash dedup between the two entries runs at build. Nobody was contacted (no author of the study is an MMBU
     author)."
@@ -114,6 +116,14 @@ split:
     performed four-fold cross-validation ... each fold always had a distinct set of images'); the adapter checks that the
     folds are disjoint and span 20 WSIs. Every image is 'train' here; the group-hash holdout (MSV-ID, default 0.08) is by
     WSI (the image name's folder)."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-05"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2, as for c_nmc_2019 and picai_*: the phase-one
+      training data (20 WSIs) comes as the authors' four cross-validation folds (csvs/phase1/cross_validation/
+      val_fold_<k>_thresholding_2.csv; 'each fold always had a distinct set of images'), and every fold is trained on; the
+      phase-one hold-out test set (9 WSIs) and the phase-two images (14 WSIs) are never used. Disclosed as 'official
+      cross-validation folds, all used for training (the official test sets are never used)'."
 tasks:
   - type: ungrounded_classification
     label_source: "consensus-of-two floating-point labels of the fold CSVs (columns cored, diffuse, CAA; an image's value is
@@ -189,6 +199,8 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   scratch/qa_tier_a/wong2022_amyloid_consensus/; confirm the columns, the value range of the floating-point labels and
   whether images carry a drawn box), then record the exact image count in expected_images; (5) `uv run python -m
   data_engine.compact wong2022_amyloid_consensus` and `--verify`. MMBU-source evidence: a Micro-Bench perception source (same
-  lab family as MMBU), public since 2021; not named in the MMBU paper; hence possible_source. Overlap: no other registry
+  lab family as MMBU), public since 2021; not named in the MMBU paper, but linked in the Micro-Bench dataset table (arXiv
+  2407.01791, Table 3: 'Wong 2022'), hence confirmed_source (registry convention: every source linked there is
+  confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry
   entry holds these slides except possibly tang2019_amyloid_plaques (same lab and brain bank, see needs_human). Hash-dedup
   against the reference sets (Micro-Bench included) before use (docs/compliance.md section 4)."

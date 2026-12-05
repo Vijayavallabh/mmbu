@@ -163,7 +163,7 @@ def test_registry_entry():
     assert ref["filename"] == "Tiles.zip" and ref["md5"] == "1420e454def8f09eb945643ba5cfac53" and ref["bytes"] == 3266211240
     lic = E["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and E["mmbu_source_risk"] == "possible_source"
+    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and E["mmbu_source_risk"] == "confirmed_source"
 
 
 def test_ledger_row_matches_the_registry_and_is_not_agent_stamped():

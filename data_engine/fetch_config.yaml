@@ -3598,7 +3598,12 @@ tang2019_plaques:
     # (fetch_lists/tang2019_members.py, built after the stamp from the central directory) lists tiles/train.csv and the
     # 61,370 tiles/train/ JPEGs, and range_members streams just those by HTTP range requests (fetchers.remote_zip_members);
     # the zip is never stored and no validation or hold-out byte is transferred. One worker and 16 MB primed runs of
-    # byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests). exclude repeats the guard.
+    # byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests). On this route exclude is NOT a
+    # guard: download.py's http range_members path requests exactly the include_from names and never matches them against
+    # extract.exclude (only the HF range path, _hf_range_members, does). The guard is the list builder
+    # (fetch_lists/tang2019_members.py): any member outside the known layout raises, validation and hold-out members are
+    # never selected, and the per-WSI counts and the name digest must equal adapter_args.wsi_tiles and members_sha256.
+    # exclude applies only when a placed local Tiles.zip is extracted (download.extract checks include and exclude).
     include_from: "fetch_lists/tang2019_members.json"
     range_members: true
     range_workers: 1

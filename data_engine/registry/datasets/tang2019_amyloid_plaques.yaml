@@ -17,7 +17,7 @@ version: "Zenodo record 1470797 v1.0 (doi:10.5281/zenodo.1470797, concept 10.528
   bytes, sha256 de721e2340b1d742dead8b200b0653803f78dc799d35bab06a61d3ddc2ef6b34; read 2026-12-04): tiles/train/ 61,370
   JPEGs of 29 WSIs + tiles/train.csv (4,841,620 bytes, CRC-32 96603393); tiles/validation/ 8,630 of 4 WSIs and
   tiles/hold-out/ 10,873 of 10 WSIs (never fetched)"
-mmbu_source_risk: possible_source
+mmbu_source_risk: confirmed_source
 source:
   url: https://zenodo.org/records/1470797
   paper: https://doi.org/10.1038/s41467-019-10212-1
@@ -65,7 +65,9 @@ license:
     downloads Tiles.zip into raw/tang2019_plaques/_downloads/, its md5 1420e454def8f09eb945643ba5cfac53 is checked at
     placement and only the same training members are extracted). (1) Licence: CC BY 4.0, tier A (Zenodo licence field,
     DataCite). (2) A Micro-Bench source: the reference-hash dedup against the Micro-Bench reference set runs at build
-    (docs/compliance.md section 4); a hit drops the tile. (3) Overlap: wong2022_amyloid_consensus (same lab and UC Davis
+    (docs/compliance.md section 4); a hit drops the tile. Linked in the Micro-Bench dataset table, so mmbu_source_risk is
+    confirmed_source (registry convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed
+    2026-12-05 after the verifier of 2026-12-04). (3) Overlap: wong2022_amyloid_consensus (same lab and UC Davis
     brain bank, 4G8 stain; Wong's 17 UC Davis slides carry re-coded ids NA6-NA49, so no name-level link to Tang's NAxxxx
     slides exists): the cross-entry hash dedup between the two entries runs at build. Brittany Dugger and Michael Keiser are
     not MMBU authors; nobody was contacted."
@@ -159,6 +161,8 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   -m data_engine.compact tang2019_amyloid_plaques` and `--verify`. Expected: 61,370 training tiles of 29 WSIs; records =
   tiles with exactly one class (fewer than 52,491 = 2,141 + 48,123 + 2,227, as multi-class tiles are skipped).
   MMBU-source evidence: a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU
-  paper; hence possible_source. Overlap: no other registry entry holds these slides (registry grep 2026-12-04);
+  paper, but linked in the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Tang 2019'), hence confirmed_source
+  (registry convention: every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k,
+  cellcognition_golgi). Overlap: no other registry entry holds these slides (registry grep 2026-12-04);
   wong2022_amyloid_consensus comes from the same lab and brain bank (see needs_human). Hash-dedup against the reference
   sets (Micro-Bench included) before use (docs/compliance.md section 4)."

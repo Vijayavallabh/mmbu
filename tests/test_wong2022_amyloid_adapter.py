@@ -149,7 +149,7 @@ def test_registry_entry():
     assert a["expected_wsis"] == 20 and a["threshold"] == 0.99 and all(lab["provenance"] for lab in E["labels"])
     lic = E["license"]
     assert lic["tier"] == "A" and lic["permission"] is None and lic["needs_human"].startswith("(0) LEDGER STAMP PENDING")
-    assert E["mmbu_source_risk"] == "possible_source"
+    assert E["mmbu_source_risk"] == "confirmed_source"
 
 
 def test_ledger_row_matches_the_registry_and_is_not_agent_stamped():
@@ -172,3 +172,12 @@ RAW = raw_dir(E)
 def test_real_folds():
     rows = m.fold_rows(Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"]))
     assert 12000 <= len(rows) <= 15000
+
+
+def test_split_disclosure_cv_all_test():
+    """The four training folds are all trained on; the phase-one test set and phase two never (ruling 2 of 2026-12-01)."""
+    from package.model_card import split_disclosure, split_phrase
+    d = split_disclosure(E)
+    assert d["kind"] == "cv_all_test" and d["since"] == "2026-12-05" and "four cross-validation folds" in d["ruling"]
+    assert split_phrase(E).startswith("official cross-validation folds, all used for training (the official test sets are "
+                                      "never used); holdout by ")
