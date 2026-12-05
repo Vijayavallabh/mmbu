@@ -155,9 +155,14 @@ question:
     hospital parasitology laboratory"
 metadata:
   medical_domain: [infectious disease, hematology]
+  specificity_provenance: "2026-12-05 (fix round, after the merge of the 2026-12-04 specificity audit; organizer e-mail of
+    2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen
+    'homo sapiens' -> 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human
+    fluid, human smear'): the documented preparation is 'May-Grunwald-Giemsa-stained human thin blood smear'
+    (question.context, from PMC10846087 Methods), as for nlm_malaria_thin_pf_smears."
   modality: light microscopy
   submodality: brightfield
-  specimen: homo sapiens
+  specimen: human smear
   body_part: blood
   stain: "may-grunwald-giemsa"
   per_class_overrides: {}
@@ -165,7 +170,7 @@ metadata:
     smears from the Montpellier University Hospital collection'; 'pictures were taken with a FlexCam C1 microscope camera
     (Leica) attached to a Leica DM 2000 microscope ... at x1,000 magnification'; patients' smears from parasitology
     laboratories). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): light microscopy,
-    brightfield, domains infectious disease and hematology (as nlm_malaria_*), specimen homo sapiens, body_part blood, stain
+    brightfield, domains infectious disease and hematology (as nlm_malaria_*), specimen human smear (specificity_provenance), body_part blood, stain
     the paper's MGG"
 adapter: yolo                        # data_engine/adapters/generic.py yolo; args finalized at intake (layout unknown before placement)
 adapter_args:

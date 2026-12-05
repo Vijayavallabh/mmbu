@@ -88,7 +88,7 @@ license:
     list cites the Kaggle set [39] (licence 'Unknown', 2022-11-14) and the Roboflow Universe project [40] (terms not read)
     as image collections. If the images come from them, their terms are unknown, which compliance section 5 puts in tier C
     (unclear terms) unless the user rules otherwise. The user decides at the stamp: an explicit ruling to keep tier A on
-    the record's CC BY 4.0 (disclosed with the two cited sources, as the BTCV-Cervix exception was), or reject the row (or
+    the record's CC BY 4.0 (disclosed with the two cited sources, like the cervix-CT exception of docs/compliance.md section 5), or reject the row (or
     re-register it as tier C, blocked). Until then nothing is placed. (2) Split:
     official train / valid / test folders; only train is written. The record has no training-only archive: its
     'Download All' zip also carries valid/ and test/, which are never extracted or opened (fetch_config hbfmid excludes;
