@@ -44,10 +44,11 @@ question:
   context: "A bright-field light microscopy image of a paraffin-embedded human breast tissue section obtained by surgical excision and stained with hematoxylin and eosin"
 metadata:
   medical_domain: [oncology, pathology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'paraffin-embedded human breast tissue section' (question.context, written from the source's documentation); body_part 'breast' -> 'breast tissue', the tissue/specimen body-part category of arXiv 2606.06696 Fig. 3d (listed apart from the organ 'breast'): the images are sections of human breast tissue."
   modality: light microscopy
   submodality: brightfield
-  specimen: homo sapiens
-  body_part: breast
+  specimen: human tissue
+  body_part: breast tissue
   stain: hematoxylin and eosin
   per_class_overrides: {}
   provenance: "TBME 2016 preprint Sec. II (samples collected by surgical open biopsy, standard paraffin process, stained with hematoxylin and eosin; Olympus BX-50 microscope with Samsung SCC-131AN camera at 40x/100x/200x/400x; 700x460 PNG) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"

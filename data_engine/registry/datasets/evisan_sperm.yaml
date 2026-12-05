@@ -79,11 +79,12 @@ question:
   context: "A frame from a 200x light-microscopy video of a human semen sample"   # names the specimen, not the class (as visem_tracking: 'human semen'); both kept sequences are among the first 3,000 frames, taken at 200x (readme); 'Semen samples were used to obtain image datasets' (record description)
 metadata:
   medical_domain: [andrology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human fluid', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human semen sample' (question.context, written from the source's documentation)."
   modality: light microscopy
   submodality: null
   submodality_note: "Not stated by the record or the readme (Olympus CX31, 200x for the kept frames); the frames show a grey
     background with dark heads in light halos and thin tails, but the optics are not named, so no submodality is asserted"
-  specimen: homo sapiens
+  specimen: human fluid
   body_part: semen
   stain: null                        # motile sperm, so unstained wet preparations (record description: 'The sequences of motile sperm data were acquired using a microscope')
   per_class_overrides: {}

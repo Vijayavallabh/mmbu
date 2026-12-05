@@ -97,11 +97,12 @@ question:
     third-trimester prenatal screening examination"
 metadata:
   medical_domain: [obstetrics & gynecology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): body_part 'chest' -> 'heart' (an organ; anatomical site per arXiv 2606.06696 section 3.3): the source documents the fetal four-chamber view for cardiac biometry (FOCUS: Four-chamber Ultrasound Image Dataset for Fetal Cardiac Biometric Measurement)."
   modality: ultrasound
   submodality: b-mode
   submodality_note: null
   specimen: homo sapiens
-  body_part: chest
+  body_part: heart
   stain: null
   per_class_overrides: {}
   provenance: "Zenodo record description ('the four-chamber view ultrasound is a crucial imaging plane used in second-trimester
