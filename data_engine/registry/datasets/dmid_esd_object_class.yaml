@@ -100,8 +100,8 @@ license:
     The paper's 11,794 annotated images are the archive's 11,794 PNG files (11,062 crops, 366 original images and
     366 masks); the 366 label files (XML, presumably the boxes of the original images) and the masks can give a
     detection / mask entry once readme.docx and the XML class names are read at intake. (6) Tier B: no image of this entry may be viewed through an external API (compliance section 6); checks are numeric. (7) CROP-TOLERANT
-    CHECK BEFORE TRAINING (as Lizard's, docs/compliance.md section 4, user approval 2026-12-01; data_engine/decontam/
-    crop_match.py): the 11,062 crops are cut from the 366 original images, and a GMAI-MMBench item shows a whole source
+    CHECK BEFORE TRAINING (as Lizard's, docs/compliance.md section 4, user approval 2026-12-01;
+    data_engine/decontam/crop_match.py): the 11,062 crops are cut from the 366 original images, and a GMAI-MMBench item shows a whole source
     image (resized, the annotated area possibly marked), so whole-image hashes of a crop cannot meet it. After the stamp
     and after a section 4 line recording the user's approval of this check (proposed in the fix round of 2026-12-05),
     training side first: (a) every crop is located in its original image (the XML label files' boxes, confirmed by pixel
