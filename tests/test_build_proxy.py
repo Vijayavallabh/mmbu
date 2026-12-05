@@ -133,6 +133,8 @@ def test_mask_items_outline_one_concept_and_answer_one_label(tmp_path):
     det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
     # every record holds both classes, so each is balanced on its rarest label (build_shards.class_key; tie: name)
     assert seg and {i["answer"] for i in seg} == {"lesion x"}                    # one label, never a label set
+    from eval.msv import label_set_item
+    assert not any(label_set_item(i) for i in seg)                              # the MSV gate keeps every one
     assert det and all(i["gt_boxes"] == [[120, 100, 80, 50]] for i in det)
     assert abs(len(seg) - len(det)) <= 1                                         # tasks share the cap evenly
 

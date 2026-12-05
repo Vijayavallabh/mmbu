@@ -6,8 +6,9 @@ A5 triggers) are measured on sources the models have never seen. It decides v9.1
 being unseen once a later data round trains on it (per-row `proxy_rule` / `unseen_until` below).
 
 Entries (`select`): ledger row approved; role train without training_hold, or role msv_ood; at least one MSV task type;
-not in the v9.1 training list (V91_LIST: the 410 entries of sft/v91/full.jsonl, i.e. v9/verify_v9.json per_dataset,
-836,312 rows as in sft/v91/FREEZE_MANIFEST.json); no source shared with a v9.1 entry (the eval.msv source identity:
+not in the v9.1 training list (V91_LIST, data_engine/msv/v91_entries.txt: the 410 entries of v9/verify_v9.json
+per_dataset at v9.1, 836,312 rows as in sft/v91/FREEZE_MANIFEST.json, frozen because v9/datasets_v9x.txt gains every
+later extension); no source shared with a v9.1 entry (the eval.msv source identity:
 holdout namespace, download group, source-entry prefixes and mapped groups) and no tie to one through a link the identity
 cannot follow (eval.msv UNFOLLOWED_LINKS); a verified compact cache. Every other entry outside v9.1 is listed with the
 reason it is not used.
@@ -17,8 +18,10 @@ Records, per entry:
   - every record is hash-checked (an entry with more than FULL_CHECK_MAX records: its drafted candidates, OVERSAMPLE x the
     quota) against every reference set (reference_hashes/*.npz with their set rules, dihedral rows and the candidate
     de-padded hashes) and against the v9.1 training index (raw hashes of every v9.1 training candidate: the plan v9x
-    signatures that the MSV rounds use); a hit drops the record's whole group (patient, case, video, plate), an
-    unreadable image drops the record. Matched once per distinct image content (sibling entries share images);
+    signatures that the MSV rounds use, read-only, for the 410 v9.1 entries only and refused unless their content is
+    the one the v9.1 MSV round matched against, V91_INDEX_KEY); a hit drops the record's whole group (patient, case,
+    video, plate), an unreadable image drops the record. Matched once per distinct image content (sibling entries
+    share images);
   - holdout records of a role-train entry are also matched against the entry's own training images: a near-duplicate
     that crossed the group split drops its holdout group, so holdout rows stay unseen when the entry joins training;
   - selection: at most PER_DATASET Pass-1 items per entry, round robin over its MSV tasks and, within a task, over its
@@ -775,7 +778,19 @@ def summarize(root: Path, wait: float) -> int:
     return 0
 
 
+def no_hugepage_madvise() -> None:
+    """numpy madvises transparent huge pages for large arrays; with THP defrag 'madvise' on this node every match
+    block's multi-GB temporaries then wait for synchronous compaction (on 2026-12-05 the match stage ran ~10x slower
+    until NUMPY_MADVISE_HUGEPAGE=0, as train/sft.sh and data_engine/adapters/custom/tiger.py set it)."""
+    try:
+        from numpy._core.multiarray import _set_madvise_hugepage
+    except ImportError:                                     # numpy < 2
+        from numpy.core.multiarray import _set_madvise_hugepage
+    _set_madvise_hugepage(False)
+
+
 def main(argv=None) -> int:
+    no_hugepage_madvise()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("select")
