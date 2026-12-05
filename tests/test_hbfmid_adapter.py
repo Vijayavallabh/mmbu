@@ -30,6 +30,16 @@ def test_registry_entry():
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'hbfmid_fracture - " in lic["needs_human"]
+    # chain of title (verification of 2026-12-04, fix round 2026-12-05): the record names no image source, and the article
+    # cites a Kaggle set with licence Unknown and a Roboflow Universe project; the stamp line says so plainly (tier C under
+    # docs/compliance.md section 5 unless the user rules otherwise at the stamp)
+    nh, ev = (" ".join(lic[k].split()) for k in ("needs_human", "evidence"))
+    stamp = nh.split("Stamp line: ", 1)[1].split("' (1)", 1)[0]
+    assert all(t in stamp for t in ("CHAIN OF TITLE IS UNCLEAR", "licence Unknown", "vuppalaadithyasairam/bone-fracture-"
+                                    "detection-using-xrays", "fyp-l87nq/bone-fracture-detection-rkuqr", "section 5",
+                                    "tier C unless the user rules otherwise"))
+    assert all(t in ev for t in ("README.roboflow.txt", "b365cb65", "further permission may be required", "[39]", "[40]"))
+    assert "not stated; nothing restricts training use" not in ev
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "manual" and "xwfs6xbk47" in ref["ref"]
     a = ENTRY["adapter_args"]
