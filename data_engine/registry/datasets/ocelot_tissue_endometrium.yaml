@@ -187,8 +187,8 @@ split:
 tasks:
 - type: grounded_mask
   label_source: 'annotations/train/tissue/NNN.png: label map of the tissue patch with 1 = Background, 2 = Cancer Area, 255 = Unknown
-    (challenge Datasets page). One region per class present; Unknown pixels are never a region (mask-grounded rows answer the true
-    label set)'
+    (challenge Datasets page). One region per class present; Unknown pixels are never a region (a mask-grounded row outlines one
+    class and answers its one label, organizer reply of 2026-12-04)'
 - type: grounded_box
   label_source: one connected region (>= min_area px) of one class in the same label map; answer = its class
 - type: ungrounded_classification
