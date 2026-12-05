@@ -173,12 +173,16 @@ labels:
 question:
   options_name: "amyloid-beta pathology"
   context: "A 256 x 256 pixel image centred on a candidate amyloid-beta deposit, from a colour-normalized whole-slide image
-    of amyloid-beta immunohistochemistry of human temporal cortex scanned at 20x"
+    of a formalin-fixed, paraffin-embedded tissue section of human temporal cortex, immunostained for amyloid-beta and
+    scanned at 20x"
 metadata:
+  specificity_provenance: "2026-12-05, applying the 2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader) to this entry, registered before the audit: specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is a tissue section (paper PMC9052651 Materials and methods:
+    'Slides were derived from formalin-fixed paraffin-embedded sections and stained with an antibody directed against Aβ';
+    question.context, which now names the section)."
   medical_domain: [neurology, pathology]
   modality: light microscopy
   submodality: whole slide imaging
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: brain
   stain: "amyloid-beta immunohistochemistry (4G8, NAB228 or 6E10 antibody by site)"
   per_class_overrides: {}

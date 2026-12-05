@@ -122,13 +122,17 @@ labels:
       non-failing patients, 627 ROIs)"
 question:
   options_name: "clinical heart failure status"
-  context: "A region of interest from an H&E-stained whole-slide image of formalin-fixed, paraffin-embedded transmural left
-    ventricular free wall myocardium of an adult human heart, scanned at 20x and viewed at 5x"
+  context: "A region of interest from an H&E-stained whole-slide image of a fixed, paraffin-embedded tissue section of
+    transmural left ventricular free wall myocardium of an adult human heart, scanned at 20x and viewed at 5x"
 metadata:
+  specificity_provenance: "2026-12-05, applying the 2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader) to this entry, registered before the audit: specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is a paraffin-embedded tissue section (idr0042-study.txt:
+    'transmural tissue from the left ventricular free wall were fixed in 4% paraformaldehyde and later processed, embedded
+    in paraffin, sectioned and stained with hematoxylin and eosin (H&E)'; question.context). The context's 'formalin-fixed'
+    became 'fixed' (the study file names 4% paraformaldehyde)."
   medical_domain: [cardiology, pathology]
   modality: light microscopy
   submodality: whole slide imaging
-  specimen: homo sapiens
+  specimen: human tissue
   body_part: heart
   stain: "hematoxylin and eosin"
   per_class_overrides: {}
