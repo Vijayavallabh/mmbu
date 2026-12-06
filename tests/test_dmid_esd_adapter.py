@@ -41,6 +41,31 @@ def test_registry_entry():
     assert split_phrase(ENTRY).startswith("no official split")
 
 
+def test_inventory_line_carries_the_whole_origin_sentence(tmp_path):
+    """tools/training_inventory.py keeps the first 400 characters of every attribution (a cap shared by all datasets and
+    left unchanged); the origin of the images comes first in this entry's attribution, so the inventory line carries the
+    whole origin sentence (verifier of 2026-12-06: after the citation it was cut to '...Origin of the images: th')."""
+    import json
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import training_inventory as T
+    att = ENTRY["license"]["attribution"]
+    end = "(licence not stated)."
+    assert att.startswith("Origin of the images: ") and end in att
+    origin = att[: att.index(end) + len(end)]
+    assert all(s in origin for s in ("366 original images", "GMAI-MMBench", "'Bacteria detection with darkfield microscopy'",
+                                     "Heilbronn University", "CEUR-WS Vol-3611, paper 22",
+                                     "the same files, by name and byte size, as the Kaggle upload yangcaosb/darkfield-segnet"))
+    assert "also published on Kaggle" not in att
+    assert all(s in att[len(origin):] for s in ("Lu G, Fan Z", "doi:10.1016/j.bspc.2025.108595", "doi:10.6084/m9.figshare.22179311.v2"))
+    sh = tmp_path / "shards" / "dmid_esd_object_class"
+    sh.mkdir(parents=True)
+    (sh / "manifest.json").write_text(json.dumps({"dataset_id": "dmid_esd_object_class", "samples": 5,
+                                                  "by_task": {"ungrounded_classification": 5}, "adapter_stats": {}}))
+    (row,) = T.build(tmp_path / "shards", ["train"])
+    assert row["attribution"] == att[:400] and row["attribution"].startswith(origin)
+
+
 def test_ledger_row_pending_or_human_stamped():
     row = load_ledger()["dmid_esd_object_class"]
     assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "B" and row["status"] in ("pending", "approved")
