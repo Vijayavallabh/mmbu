@@ -56,3 +56,27 @@ def test_null_submodality_needs_a_documented_gap():
     assert any("not in paper taxonomy" in x for x in validate_entry(e))
     e["metadata"]["submodality_note"] = "plain radiography has no paper submodality"
     assert validate_entry(e) == []
+
+
+# grounded_mask task notes written before the organizer reply of 2026-12-04 that still say a mask row or item answers
+# the label set. Editing a note changes the entry's build digest (v9 build_inputs 'entry'), so each forces a re-render
+# with unchanged output; they are corrected when their entries are next edited. The list may only shrink.
+STALE_MASK_NOTES = {"isic2016_task2b", "ribfrac_fracture_type", "puma_nuclei", "puma_tissue",
+                    *(f"monusac2020_{t}" for t in ("breast", "kidney", "lung", "prostate")),
+                    *(f"ocelot_tissue_{t}" for t in ("bladder", "headneck", "kidney", "prostate", "stomach"))}
+
+
+def test_mask_task_notes_describe_one_label_per_item():
+    """Organizer reply of 2026-12-04: a mask-grounded item is judged as a single label; every mask row outlines one class
+    and answers its one label (data_engine.render, data_engine.msv.build_msv). No grounded_mask task note outside
+    STALE_MASK_NOTES says that mask rows answer a label set, and every entry listed there still does (remove it once
+    corrected). glenda_endometriosis, isic2018_task1_2 and ocelot_tissue_endometrium were corrected on 2026-12-05; text
+    inside adapter_args, the compact cache key, stays as written and is marked superseded by a YAML comment
+    (glenda_endometriosis)."""
+    import re
+    from data_engine.registry.ledger import load_entries
+    stale = re.compile(r"(rows|items?)('s)? (answer|carry) the (true )?label set|label-set answer|item's label set|"
+                       r"true label set\b(?! =)|all present types", re.I)
+    found = {eid for eid, e in load_entries().items() for t in e.get("tasks") or []
+             if t.get("type") == "grounded_mask" and stale.search(str(t.get("label_source") or ""))}
+    assert found == STALE_MASK_NOTES, (sorted(found - STALE_MASK_NOTES), sorted(STALE_MASK_NOTES - found))

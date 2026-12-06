@@ -124,6 +124,29 @@ def test_laterality_samples_are_never_transformed(tmp_path):
     assert not LATERALITY.search("leftover") and not LATERALITY.search("LVOT") and not LATERALITY.search("bright")
 
 
+def test_documentation_keys_of_the_card_are_not_scanned_for_laterality(tmp_path):
+    """Laterality is read from metadata VALUES (a stain naming 'the right antecubital vein' counts, also through a class
+    override), never from the card's documentation keys: provenance, *_provenance (specificity_provenance, free text
+    since 2026-12-04) and *_note (submodality_note). A metadata sample of such a card is transformed."""
+    from data_engine.render import mentions_laterality
+    rec = _rec(tmp_path)
+    cfg = ViewConfig(**PLAIN, dihedral_prob=1.0)
+    entry = _entry()
+    entry["metadata"].update(provenance="left and right lobes", submodality_note="left null (no submodality)",
+                             specificity_provenance="body_part 'abdomen' -> 'left upper quadrant' (bilateral)")
+    s = render(entry, rec, "metadata", random.Random(7), tmp_path / "doc", cfg)
+    assert s.get("dihedral") in DIHEDRAL_OPS and "dihedral_skip" not in s
+    view = dict(rec)
+    assert not mentions_laterality(entry, rec, s, view, "metadata")
+    for meta in ({"stain": "contrast through the right antecubital vein"},
+                 {"per_class_overrides": {"liver": {"body_part": "left lobe of the liver"}}}):
+        lat = json.loads(json.dumps(entry))
+        lat["metadata"].update(meta)
+        assert mentions_laterality(lat, rec, s, view, "metadata"), meta
+        s2 = render(lat, rec, "metadata", random.Random(7), tmp_path / "lat", cfg)
+        assert "dihedral" not in s2 and s2["dihedral_skip"] == "laterality", meta
+
+
 def test_probability_eligibility_and_determinism(tmp_path):
     cfg = ViewConfig(dihedral_prob=0.3)
     entry = _entry()
