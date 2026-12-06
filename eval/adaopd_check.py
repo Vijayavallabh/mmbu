@@ -673,6 +673,14 @@ def cmd_summarize(a) -> int:
         "comparison": {"vqa_teacher_g_hat": 0.64, "report_teacher_g_hat": 3.05, "ours_g_hat_sampled": g,
                        "ours_minus_vqa": g - 0.64, "specialist_band_2_nats": g > 2.0},
     }
+    if a.compare_tag is not None:                 # the same samples scored under another prompt rendering
+        cmeta = json.loads((d / f"score_meta{a.compare_tag}.json").read_text())
+        cres = summarize(prompts, samples, _read_jsonl(d / f"scores{a.compare_tag}.jsonl"), cmeta["eos_ids"], a.tau)
+        result["sensitivity"] = {"scores": f"scores{a.compare_tag}.jsonl",
+                                 "prompt_ids": cmeta.get("prompt_ids", "processor"),
+                                 "g_hat_sampled": cres["modes"]["sampled"]["g_hat"],
+                                 "g_hat_ci95_by_prompt": cres["modes"]["sampled"]["g_hat_ci95_by_prompt"],
+                                 "g_hat_greedy": cres["modes"]["greedy"]["g_hat"], "mu_0": cres["decision"]["mu_0"]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(result, indent=1))
     print(json.dumps({"g_hat_sampled": g, "ci95": res["modes"]["sampled"]["g_hat_ci95_by_prompt"],
@@ -711,6 +719,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True)
     p.add_argument("--tau", type=float, default=TAU)
     p.add_argument("--tag", default="")
+    p.add_argument("--compare-tag", default=None, help="also summarize scores<compare-tag>.jsonl as a sensitivity")
     a = ap.parse_args(argv)
     return {"prompts": cmd_prompts, "sample": cmd_sample, "score": cmd_score, "summarize": cmd_summarize}[a.cmd](a)
 
