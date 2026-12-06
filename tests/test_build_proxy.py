@@ -244,6 +244,23 @@ def test_v91_list_is_the_frozen_v91_training_list():
     assert {"acdc_diagnosis", "riva_pap_smear_cells"} <= set(v91)
 
 
+def test_v91_info_reads_the_verify_file_only_while_it_is_v91s(tmp_path, monkeypatch):
+    import json
+    (tmp_path / "list.txt").write_text("# frozen\na\nb\n")
+    monkeypatch.setattr(P, "V91_LIST", tmp_path / "list.txt")
+    monkeypatch.setattr(P.v91_entries, "__defaults__", (tmp_path / "list.txt",))
+    monkeypatch.setattr(P, "V91_VERIFY", tmp_path / "verify.json")
+    monkeypatch.setattr(P, "V91_FREEZE", tmp_path / "freeze.json")
+    (tmp_path / "freeze.json").write_text(json.dumps({"rows": 7, "verify": {"frozen_full.jsonl_sha256": "abc"}}))
+    (tmp_path / "verify.json").write_text(json.dumps({"per_dataset": {"a": {"rows": 3}, "b": {"rows": 4}}}))
+    info = P.v91_info()
+    assert info["verify"] == {"entries_with_rows": 2, "rows": 7} and info["freeze_rows"] == 7
+    assert info["entries"] == 2 and info["frozen_full_sha256"] == "abc"
+    (tmp_path / "verify.json").write_text(json.dumps({"per_dataset": {"a": {"rows": 3}, "b": {"rows": 4},
+                                                                      "c_later": {"rows": 9}}}))
+    assert "a later round's file" in P.v91_info()["verify"]["note"]
+
+
 def test_v91_training_index_refuses_other_signatures(tmp_path, monkeypatch):
     """The v9.1 training index is the content the v9.1 MSV round matched against (V91_INDEX_KEY): a later round that
     re-signs a v9.1 entry under the same file names stops the build instead of matching against other images."""

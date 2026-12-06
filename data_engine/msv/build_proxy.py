@@ -661,19 +661,31 @@ def _sha256(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
 
 
+def v91_info() -> dict:
+    """The frozen v9.1 list, with v9.1's rows from sft/v91/FREEZE_MANIFEST.json and, only while v9/verify_v9.json is
+    still v9.1's (it lists exactly the v9.1 entries), that file's counts; a later round's assemble step rewrites it."""
+    v91 = v91_entries()
+    out = {"list": str(V91_LIST), "list_sha256": _sha256(V91_LIST), "entries": len(v91)}
+    try:
+        per = json.loads(V91_VERIFY.read_text()).get("per_dataset") or {}
+    except (OSError, ValueError):
+        per = None
+    if per is not None and set(per) == set(v91):
+        out["verify"] = {"entries_with_rows": sum(1 for d in v91 if (per.get(d) or {}).get("rows", 0) > 0),
+                         "rows": sum((per.get(d) or {}).get("rows", 0) for d in v91)}
+    elif per is not None:
+        out["verify"] = {"note": f"{V91_VERIFY} lists {len(per)} entries: a later round's file, not v9.1's (v9.1's rows "
+                                 "are freeze_rows)"}
+    freeze = json.loads(V91_FREEZE.read_text()) if V91_FREEZE.is_file() else {}
+    out.update(freeze_rows=freeze.get("rows"),
+               frozen_full_sha256=(freeze.get("verify") or {}).get("frozen_full.jsonl_sha256"))
+    return out
+
+
 def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: dict) -> dict:
     from data_engine.msv.build_msv import BANK
     from eval.msv import load_sources
     src = load_sources()
-    v91 = v91_entries()
-    rows = {}
-    try:
-        per = json.loads(V91_VERIFY.read_text()).get("per_dataset") or {}
-        rows = {"entries_with_rows": sum(1 for d in v91 if (per.get(d) or {}).get("rows", 0) > 0),
-                "rows": sum((per.get(d) or {}).get("rows", 0) for d in v91), "list_equals_verify": set(per) == set(v91)}
-    except (OSError, ValueError):
-        pass
-    freeze = json.loads(V91_FREEZE.read_text()) if V91_FREEZE.is_file() else {}
     ds = {}
     for d in use:
         e = entries[d]
@@ -702,9 +714,7 @@ def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: 
                       "oversample": OVERSAMPLE, "seed": SEED, "mask_items": "single concept, one label",
                       "order": "round robin over tasks, then classes; holdout records first, then training split",
                       "proxy_rule": PROXY_RULES},
-            "v91": {"list": str(V91_LIST), "list_sha256": _sha256(V91_LIST), "entries": len(v91), "verify": rows,
-                    "freeze_rows": freeze.get("rows"),
-                    "frozen_full_sha256": (freeze.get("verify") or {}).get("frozen_full.jsonl_sha256")},
+            "v91": v91_info(),
             "datasets": ds, "excluded": dict(sorted(why.items()))}
 
 
@@ -809,6 +819,7 @@ def summarize(root: Path, wait: float) -> int:
         items = read_items(dest / "items.jsonl", root)
         meta = read_items(dest / "metadata_items.jsonl", root)
         man = json.loads((dest / "manifest.json").read_text())
+        man["v91"] = v91_info()                         # also corrects a build-time block read from a later round's file
         man["filtered"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **counts(items, meta, entries)}
         (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     print(json.dumps({k: v for k, v in man["filtered"].items() if not k.startswith("per_dataset")}, indent=1))
