@@ -10,7 +10,8 @@
 # IMAGE_MIN/MAX_TOKEN_NUM matched to the shipped processor, norm_bbox none (our boxes are plain pixel text),
 # non-thinking prefix on (empty think block in the labels, as the shipped template renders it), checkpoints
 # about hourly with only the latest kept (resumable via --resume_from_checkpoint). After training, the FP32 masters
-# of the linear-attention tensors are extracted from the final ZeRO checkpoint (package/fp32_from_zero.py).
+# of the linear-attention tensors are extracted from the final ZeRO checkpoint (package/fp32_from_zero.py; frozen ones,
+# e.g. under TRAINABLE=mlp_gate_up, keep the base model's FP32 values).
 set -eo pipefail
 cd "$(dirname "$0")/.."
 source train/trainable_args.sh
