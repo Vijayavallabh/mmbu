@@ -5,6 +5,8 @@ apply verbatim; reply with the item numbers you approve (or edits). Nothing here
 
 ## 1. Section 7, "Labels" bullet (organizer ruling of 2026-12-04: mask-grounded items are judged as one label)
 
+**APPROVED by the user on 2026-12-06 ("Approve proposals 1 and 2") and applied verbatim.**
+
 The current bullet already says to "switch to a single label if organizers confirm single-concept judging"; the code
 switched (rule-mask, merged 2026-12-05). This text records it. It is the rule-mask verifier's corrected wording (the
 worker's draft overstated what our scorers do).
@@ -18,6 +20,8 @@ with
 > - **Labels:** exactly one label for every row: ungrounded, box-grounded and mask-grounded. The organizers confirmed on 2026-12-04 that a mask-grounded item is judged as a single label per item (`docs/office_hours_log.md`), so a mask-grounded row outlines one class and answers that class's registry target label, as a box-grounded row does. The RL reward accepts only that label or a documented synonym (a list or a hedge scores 0), and our scorers never count a list of labels as an exact match (such an answer goes to the judge). MSV mask items whose reference is a label set are kept out of selection (`eval.msv`). Shards rendered before the reply (v9, v9.1) hold label-set mask rows until they are re-rendered, and the reward refuses RL prompt files built from them.
 
 ## 2. Section 3, metadata vocabulary bullet (organizer e-mail of 2026-12-04: "more specific is ok but not broader")
+
+**APPROVED by the user on 2026-12-06 ("Approve proposals 1 and 2") and applied verbatim.**
 
 The rule-meta worker's draft, without Fig. 2, plus the verifier's point about body parts. Fig. 2 of the paper is an
 item-level benchmark example (question, options, per-item metadata); I recommend not adding it as a vocabulary source.
@@ -40,7 +44,10 @@ Drafted by the fix round now running (2026-12-05); added here when its verifiers
 - DMID-ESD: crop-tolerant check against GMAI-MMBench VAL and TEST, as Lizard has it (your ruling "Keep as tier B").
 - Ziehl-Neelsen TB smear: earlier versions' validation and test images (new finding, decision below).
 
-## Decision needed: Ziehl-Neelsen TB smear (zn_tb_sputum_bacilli)
+## Decided: Ziehl-Neelsen TB smear (zn_tb_sputum_bacilli)
+
+**USER RULING 2026-12-06: option (a)** (drop every version-9 training image that was a validation or test image in any
+earlier version; 619 training images remain). The section 4 text that records it is still to be approved (section 3 above).
 
 The wave-2 verifier found that the current release (v9) reshuffled the split. All 1,149 v9 training images are byte
 copies of v7 images. 294 of them were official TEST images in an earlier version (113 in v7, 216 in v1-v5), and 530
