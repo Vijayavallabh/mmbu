@@ -1,0 +1,142 @@
+# ATLAS 2023: A Tumour and Liver Automatic Segmentation dataset (Quinton, Popoff, Presles, Leclerc, Meriaudeau, Nodari,
+# Lopez, Pellegrinelli, Chevallier, Ginhac, Vrigneaud, Alberini; Data 2023, 8(5), 79, doi:10.3390/data8050079; MICCAI
+# 2023 REMIA challenge, https://atlas-challenge.u-bourgogne.fr): T1 contrast-enhanced liver MRI of 90 patients with
+# unresectable hepatocellular carcinoma before radioembolisation (University Hospital Dijon), with liver and tumour label
+# maps. Training set: the 60 oldest patients (2012-2020); the 30-patient test set is never downloaded.
+# Registered 2026-12-04 (coverage wave 2, worktree w2-misc; docs/strategy_update_2026-12-04.md section 5 wave 2;
+# docs/permission_emails_2026-12-04.md section 2) from primary sources: the challenge site's home, dataset and
+# participation pages, and the paper (open-access copy on HAL, hal-04347130, CC BY 4.0; MDPI answered 403). The data sit
+# behind a registered-user login: nothing was requested or downloaded, and the training archive's layout is unknown here.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+id: atlas2023_liver_tumor
+name: "ATLAS 2023: Tumour and Liver Automatic Segmentation on contrast-enhanced MRI (liver and tumour masks, training set)"
+version: "ATLAS challenge training set (60 patients, released 2023-04-21; NIfTI images and labels plus
+  patient_info_train.json); archive name, size and checksum recorded at placement"
+mmbu_source_risk: nc_hidden_only    # CC BY-NC-SA 4.0: non-commercial sources sit only in MMBU's hidden set
+source:
+  url: https://atlas-challenge.u-bourgogne.fr/dataset
+  paper: https://doi.org/10.3390/data8050079
+  download_group: atlas2023
+  download:
+    - method: manual
+      ref: https://atlas-challenge.u-bourgogne.fr/dataset
+      needs_human: "AFTER THE LEDGER STAMP ONLY. The datasets 'are only available to registered users': the user signs up
+        at https://atlas-challenge.u-bourgogne.fr ('create an account using a valid institutional email address'; wording
+        for a purpose field in docs/permission_emails_2026-12-04.md section 2), downloads the TRAINING set only (60
+        patients, images, liver and tumour labels in NIfTI, patient_info_train.json; never the 30-patient test set or
+        patient_info_test.json) and places the archive(s) unextracted in raw/atlas2023/_downloads/, noting each file's
+        name and size here. `uv run python -m data_engine.download --local atlas2023_liver_tumor` then hashes and lists
+        the members; nothing is extracted before the member review (fetch_config atlas2023)."
+      note: "Layout unknown before placement (login wall). The participation page's Docker example shows 'MRIImages/
+        im0.nii.gz'; adapter_args below assume imagesTr/im<N>.nii.gz with labelsTr/lb<N>.nii.gz and are finalized at
+        intake."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), as the ATLAS dataset page states;
+    mandatory citation of the ATLAS paper"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://atlas-challenge.u-bourgogne.fr/dataset (read 2026-12-04): 'The datasets are only available to
+    registered users.' ... 'The CC BY-NC-SA 4.0 license lets participants remix, adapt, and build upon the ATLAS dataset
+    non-commercially, as long as they credit the ATLAS dataset and license their new creations under identical terms.';
+    https://atlas-challenge.u-bourgogne.fr/ 'Latest News': 'Refer to the following citation for any use of the ATLAS
+    datasets: F. Quinton, R. Popoff, B. Presles, ... Data 2023, 8(5), 79.' Paper (HAL hal-04347130, the article itself
+    CC BY 4.0): 'Dataset License: License under CC-BY-NC-SA agreement'; 'The ATLAS dataset will be released in two parts:
+    the first part, which is the training dataset for the ATLAS challenge, will be available from April 2023, and the
+    second part, which is the testing dataset ... will be downloadable from 2025.' No other terms are shown before
+    sign-up; any terms shown at sign-up are read by the user and recorded here before the download."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "F. Quinton, R. Popoff, B. Presles, S. Leclerc, F. Meriaudeau, G. Nodari, O. Lopez, J. Pellegrinelli, O.
+    Chevallier, D. Ginhac, J.-M. Vrigneaud, J.-L. Alberini. A Tumour and Liver Automatic Segmentation (ATLAS) Dataset on
+    Contrast-Enhanced Magnetic Resonance Imaging for Hepatocellular Carcinoma. Data 2023, 8(5), 79.
+    doi:10.3390/data8050079 (dataset CC BY-NC-SA 4.0)"
+  generator: null                    # labels delineated by an experienced MRI radiologist (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, worktree w2-misc). Stamp line: 'atlas2023_liver_tumor -
+    ATLAS 2023 liver MRI (atlas-challenge.u-bourgogne.fr), CC BY-NC-SA 4.0, tier B, nc_hidden_only; you register on the
+    site and download the 60-patient training set only (never the test set); liver and tumour masks on axial slices,
+    holdout by patient.' (1) Sign-up is an outward-facing action: yours (docs/permission_emails_2026-12-04.md section 2);
+    if the sign-up shows further terms, paste them into the session before the download. (2) ShareAlike: the entry joins
+    the NC-SA group of the licence decision of 2026-11-27 (model released CC BY-NC-SA 4.0). (3) Labels: 1 = the liver
+    outside the tumour ('healthy liver'), 2 = tumour (necrosis inside a tumour is tumour); mask rows outline one class.
+    (4) Layout and the image / label pairing are finalized at intake; the test set must not be in the drop."
+  permission: null
+split:
+  official:
+    train: "the training set: the 60 oldest patients (2012-2020), one CE-MRI and one label map each"
+    test: "the 30 most recent patients (2020-2023), released when the site closed (end of 2025): never downloaded"
+  use: [train]
+  group_key: patient_id
+  notes: "One image per patient (paper: 'Each exam results in three to five CE-MR images, one image is selected to be
+    added to the dataset'), so the patient is the image volume; the holdout is by patient (default fraction). No
+    validation set is defined."
+tasks:
+  - type: grounded_mask
+    label_source: "the label map of the patient's volume (0 background, 1 healthy liver, 2 tumour), cut along the axial
+      slices; single-concept rows: one class outlined, one label"
+  - type: grounded_box
+    label_source: "box around one connected component of one label on the rendered slice, derived from the label map"
+  - type: detection
+    label_source: "boxes of the tumour components or the liver on the rendered slice, from the label map; K<=10"
+labels:
+  - native: "liver"
+    target: "liver"
+    renderings: [liver, healthy liver]
+    synonyms: [hepatic parenchyma, liver parenchyma]
+    provenance: "https://doi.org/10.3390/data8050079 (open copy https://hal.science/hal-04347130) section 2.4: 'A label is assigned to each voxel of the image
+      depending on its location: 0 for the background, 1 for the healthy liver and 2 for the tumour'; 'For the liver
+      segmentation, the whole liver was considered; extra-hepatic arteries and gallbladder were excluded';
+      https://atlas-challenge.u-bourgogne.fr/dataset ('60 corresponding labels for liver and tumor')"
+  - native: "tumor"
+    target: "tumor"
+    renderings: [tumor, tumour, liver tumor, liver tumour]
+    synonyms: [hepatocellular carcinoma, HCC, liver lesion]
+    provenance: "https://doi.org/10.3390/data8050079 section 2.4 ('2 for the tumour'; 'For the tumour segmentation, all tumours were
+      considered'; 'necrosis has been classified as tumour if located within the tumour and as liver otherwise');
+      https://atlas-challenge.u-bourgogne.fr/dataset ('labels for liver and tumor'); all patients have unresectable HCC
+      (paper section 2.2)"
+question:
+  options_name: "anatomical structure or lesion"
+  context: "An axial slice of a T1-weighted contrast-enhanced magnetic resonance image of the human upper abdomen
+    covering the liver"
+metadata:
+  medical_domain: [oncology, radiology, gastroenterology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: liver
+  stain: "gadolinium-based contrast agent"
+  per_class_overrides: {}
+  provenance: "https://atlas-challenge.u-bourgogne.fr/dataset ('The CE-MRI (gadolinium-based contrast agents) images ...
+    were mainly acquired on five Siemens 1.5T and 3T MRI machines. Few acquisitions were made on General Electric (GE)
+    1.5T MRI machines. Each acquisition is T1-weighted in the transversal axis with an ultrafast gradient echo
+    sequence'; 'a 3D image of 44 to 136 transversal slices of the thorax and abdomen covering the entire liver and
+    tumor'); paper Table 4 (training set: arterial 33, portal venous 10, delayed 8 patients; phase unspecified for some).
+    Field values from the arXiv 2606.06696 taxonomy: mri, structural mri, oncology / radiology / gastroenterology (as
+    msd_task03_liver)"
+adapter: nifti_seg                   # data_engine/adapters/generic.py nifti_seg; provisional args, finalized at intake
+adapter_args:
+  status: "PROVISIONAL 2026-12-04: the layout is behind the login. tests/test_atlas2023_entry.py runs these args on a
+    synthetic release. At intake, after the member review: set images / label_pair from the real names (each image must
+    pair with exactly one label map of the same grid), check orientation on mid-liver slices (liver on the viewer's
+    left, as msd_task03_liver), read mask values with np.unique, and add a speck rule if tiny islands appear"
+  images: "**/imagesTr/im*.nii.gz"
+  label_pair: {from: "imagesTr/im", to: "labelsTr/lb"}
+  mask_values: {1: liver, 2: tumor}
+  intensity: mri
+  axes: [axial]
+  max_slices: 12
+  min_area: 30
+  box_min_area: 16
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  split_default: unknown             # an image outside imagesTr is never used
+  group_from: image                  # one volume per patient
+size_gb: null
+notes: "Registration of 2026-12-04. 90 patients with unresectable HCC treated by TARE (October 2012 - February 2023);
+  training = 60 oldest. Volumes: 44-136 axial slices, 0.68-1.41 mm pixels, 2-4 mm slices; T1 VIBE / VIBE TWIST / VIBE
+  CAIPIRINHA (Siemens) or LAVA / LAVA FLEX (GE), fat-saturated; one post-contrast phase per patient (arterial, portal or
+  delayed; rarely without contrast). patient_info_train.json gives year, resolution, phase, sequence and manufacturer
+  per patient (not labels). Related: msd_task03_liver (CT, LiTS); no patient overlap expected (Dijon MRI). Build after
+  the stamp: sign-up and download by the user, --local, member review, intake, sheet review (tier B: no image is viewed
+  by an agent or sent to an API; checks are numeric), hash-dedup, compact and verify."
