@@ -9,6 +9,8 @@ files (scratch dir incl. its HF cache). It never extracts questions, options, la
   uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev     # after feat-011 (dev access)
   uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev --dev-dir <snapshot> --out-dir <staging>
       # one side-by-side dev snapshot (sanity/dev_access.py fetch <commit>; build_dev)
+  uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev_cf3445eb --out-dir <staging>
+      # a later dev revision as a reference set of its own (DEV_REVISION_SETS; its snapshot folder only)
   uv run python -m data_engine.decontam.build_reference_hashes --set msd01_test   # after the reference-only re-fetch
 
 Gated sets need the gate accepted on the Hub first (a human action; GMAI-MMBench is authorized in WS0 for
@@ -46,7 +48,16 @@ OUT_DIR = Path("/home/prachh/work/mmbu/reference_hashes")
 SCRATCH = Path("/home/prachh/work/mmbu/scratch")
 DEV_DIR = Path("/home/prachh/work/mmbu/dev_quarantine")
 DEV_SET = "mmbu_dev"
-IMG_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".gif"}
+# Later revisions of the public dev set, each a reference set of its own beside DEV_SET (2026-12-05, data round v9.2):
+# set name -> mmbu/mmbu-public commit. The organizers updated mmbu-public on 2026-11-10 (cf3445eb); DEV_SET holds our copy
+# of 2026-10-03 (069da7bb), and the dev reference must cover both revisions. A revision set is hashed exactly as DEV_SET
+# (build_dev) from its side-by-side snapshot folder (eval/harness_replica/sanity/dev_access.py fetch <commit>:
+# DEV_DIR / 'mmbu-public@<first 12 hex digits>'), under its own set name, so the DEV_SET file stays as it is, every dedup
+# pass and MSV filter recorded against it stays valid, and the new set is matched from the cached candidate signatures
+# like any newly registered set. Registered here only after its .npz is in OUT_DIR (as TEST_SPLIT_SETS).
+DEV_REVISION_SETS = {"mmbu_dev_cf3445eb": "cf3445ebef3544cb974ee48926554502da9efa38"}
+DEV_SNAPSHOT = "mmbu-public"                             # dev_access.SNAPSHOT
+IMG_EXT ={".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".gif"}
 DATA_EXT = {".tsv", ".parquet", ".zip", ".arrow", ".tar", ".tgz", ".gz"} | IMG_EXT
 MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", b"II*\x00", b"MM\x00*", b"RIFF")
 
@@ -601,10 +612,26 @@ def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DI
     return {"set": set_name, "repo": repo, "rows": len(rows), **stats}
 
 
-def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR, workers: int | None = None) -> dict:
+def dev_revision_dir(set_name: str) -> Path:
+    """The side-by-side snapshot folder of a DEV_REVISION_SETS set (dev_access.snapshot_dir(commit))."""
+    return DEV_DIR / f"{DEV_SNAPSHOT}@{DEV_REVISION_SETS[set_name][:12]}"
+
+
+def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path | None = None, workers: int | None = None,
+              set_name: str = DEV_SET) -> dict:
     """mmbu_dev from dev_dir: the whole quarantine (default) or one snapshot folder in it (--dev-dir; 2026-12-04: a
     side-by-side snapshot of a newer revision, eval/harness_replica/sanity/dev_access.py fetch <commit>). Image files are
-    keyed by name, so a whole-quarantine build over two snapshots would keep the first copy of each name: refused."""
+    keyed by name, so a whole-quarantine build over two snapshots would keep the first copy of each name: refused.
+    set_name a DEV_REVISION_SETS set (2026-12-05): that revision's snapshot folder only (dev_revision_dir), hashed the
+    same way under its own set name into <set_name>.npz."""
+    if set_name != DEV_SET:
+        if set_name not in DEV_REVISION_SETS:
+            raise SystemExit(f"{set_name}: not the dev set or a dev revision set ({sorted(DEV_REVISION_SETS)})")
+        want = dev_revision_dir(set_name)
+        if dev_dir is not None and Path(dev_dir).resolve() != want.resolve():
+            raise SystemExit(f"{set_name}: hashed only from its own snapshot folder {want}")
+        dev_dir = want
+    dev_dir = DEV_DIR if dev_dir is None else dev_dir
     assert_not_quarantined(dev_dir)                      # allowed for this module; logged to dev_access.log
     dev_dir, quarantine = Path(dev_dir).resolve(), DEV_DIR.resolve()
     if dev_dir != quarantine and quarantine not in dev_dir.parents:
@@ -613,10 +640,12 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR, workers: int | N
         snaps = [p for p in quarantine.iterdir() if (p / ".cache" / "huggingface").is_dir()]
         if len(snaps) > 1:
             raise SystemExit(f"mmbu_dev: {len(snaps)} dev snapshots in the quarantine; name one with --dev-dir")
+    if not dev_dir.is_dir():
+        raise SystemExit(f"{set_name}: no snapshot folder {dev_dir} (dev_access.py fetch <commit> first)")
     files = [p for p in dev_dir.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT]
-    rows, stats = hash_files("mmbu_dev", files, workers=workers)
-    RefIndex.from_rows(rows).save(out_dir / "mmbu_dev.npz")
-    return {"set": "mmbu_dev", "rows": len(rows), **stats}
+    rows, stats = hash_files(set_name, files, workers=workers)
+    RefIndex.from_rows(rows).save(out_dir / f"{set_name}.npz")
+    return {"set": set_name, "rows": len(rows), **stats}
 
 
 # ---- crop-match mode (local perceptual hashes) ---------------------------------------------------------------------
@@ -786,7 +815,8 @@ def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + sorted(TEST_SPLIT_SETS) + ["mmbu_dev"])
+    ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + sorted(TEST_SPLIT_SETS) + [DEV_SET]
+                    + sorted(DEV_REVISION_SETS))
     ap.add_argument("--out-dir", default=str(OUT_DIR), help="where <set>.npz is written (default: the live reference dir)")
     ap.add_argument("--crop-match", metavar="QUERY_NPZ", help="crop-match mode (section comment): training-side query "
                     "features; writes only the training-side result to --result, never a reference set")
@@ -815,6 +845,8 @@ def main(argv: list[str]) -> int:
         return 0 if res["images"] else 1
     if a.set == "mmbu_dev":
         res = build_dev(out_dir=out, dev_dir=Path(a.dev_dir) if a.dev_dir else DEV_DIR, workers=a.workers)
+    elif a.set in DEV_REVISION_SETS:                     # its own snapshot folder only (dev_revision_dir)
+        res = build_dev(out_dir=out, workers=a.workers, set_name=a.set)
     elif a.set in TEST_SPLIT_SETS:
         res = build_test_split(a.set, out_dir=out, workers=a.workers)
     else:
