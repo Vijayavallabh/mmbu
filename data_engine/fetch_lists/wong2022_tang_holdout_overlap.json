@@ -9,5 +9,29 @@
   "not_in": "No Tang tile is byte-identical to a Wong image (uncompressed size and CRC-32 of every member of both central directories, 2026-12-05), and Dataset 3 has no tiles, so these two slides cannot be caught by the tile hashes of tang2019_test; they are excluded by id."
  },
  "ids": ["NA21", "NA6"],
- "contained_in": ["wong2022_amyloid_consensus"]
+ "contained_in": ["wong2022_amyloid_consensus"],
+ "candidates": {
+  "status": "Open candidate case matches on the same two clinical tables (Tang Supplementary Tables 1-2, Wong Additional file 2): candidates, NOT exclusions. They are not in 'ids', so training_exclude drops nothing for them. Open questions for the user in needs_human (3) of both entries; no file read so far settles them. An answer that excludes a slide or a case puts it into the excluding entry's training_exclude first.",
+  "settled_by": "A key that ties Wong slide ids to Tang case numbers (none read so far; whether the keiserlab/plaquebox-paper data/CSVs files hold one is unknown, as they stay unread until the user decides whether they may be read before the stamp; nobody is contacted unless the user decides so), or an image comparison that reads evaluation material once, for comparison only, and so needs the user's ruling: NA42's images against the Tang Dataset 3 WSIs (crop-tolerant, as data_engine/decontam/crop_match.py), NA28's phase-two images (tile_seg.zip) hashed against Tang's training tiles.",
+  "pairs": [
+   {"wong": "NA42", "tang_case": 42, "tang_table": "Supplementary Table 1", "tang_group": "train", "recorded": "needs_human (3)(c)",
+    "agree": "age (Wong 90+, Tang 92), sex (F), PMI (4 h), NIA-Reagan / ADNC High, Braak VI, CERAD 3, CAA present (Wong Y, Tang CAA score at the MTG 1)",
+    "disagree": "Thal phase (Wong 5, Tang 3)",
+    "if_same_case": "In Wong's training folds: both entries train on the case. Not in them: NA42 is Wong evaluation material and Tang case 42's WSI folder goes into tang2019's training_exclude (tang2019 training_hold (ii); the wong2022 adapter counts tang_case_slide:NA42:*)."},
+   {"wong": "NA42", "tang_case": 25, "tang_table": "Supplementary Table 1", "tang_group": "hold out (tiled, tiles/hold-out/)", "recorded": "needs_human (3)(c)",
+    "agree": "age (Wong 90+, Tang 91), sex (F), NIA-Reagan / ADNC High, Thal phase 5, Braak VI, CERAD 3",
+    "disagree": "PMI (Wong 4 h, Tang 5.0 h); CAA (Wong present, Tang CAA score 0 at the MTG)",
+    "if_same_case": "The tang2019_test hashes drop the Wong images that copy its hold-out tiles."},
+   {"wong": "NA42", "tang_case": 15, "tang_table": "Supplementary Table 2", "tang_group": "hold out (CERAD-like hold-out, Dataset 3, whole-slide images only)", "recorded": "needs_human (3)(d), verifier of 2026-12-06",
+    "agree": "age (Wong 90+, Tang 90), sex (F), NIA-Reagan / ADNC High, Braak VI, CERAD 3, CAA present (Wong Y, Tang CERAD-like CAA score at the MTG 1)",
+    "disagree": "PMI (Wong 4 h, Tang 76.5 h)",
+    "not_compared": "Thal phase (not in Supplementary Table 2)",
+    "if_same_case": "NA42 is Tang test material that no hash can catch (Dataset 3 has no tiles); only a slide exclusion (NA42 in wong2022's training_exclude, as NA6 and NA21) could."},
+   {"wong": "NA28", "wong_partition": "phase two (its folder is in tile_seg.zip but not in the phase-one-only unnormalized_tile_seg.zip): evaluation material, never fetched", "tang_case": 26, "tang_table": "Supplementary Table 1", "tang_group": "train", "recorded": "needs_human (3)(d), verifier of 2026-12-06",
+    "agree": "age 85, sex (F), NIA-Reagan / ADNC High, Braak VI, CERAD 3, CAA absent (Wong N, Tang CAA score at the MTG 0)",
+    "disagree": "PMI (Wong 11 h, Tang 4.0 h)",
+    "not_compared": "Thal phase (not given for NA28; Tang 5)",
+    "if_same_case": "tang2019 would train on a Wong evaluation slide, which no hash catches (phase two is never fetched); Tang case 26's WSI folder would go into tang2019's training_exclude once identified (no file read so far ties Tang case numbers to WSI folder names)."}
+  ]
+ }
 }

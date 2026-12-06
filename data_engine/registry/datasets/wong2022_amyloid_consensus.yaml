@@ -116,8 +116,25 @@ license:
     in them: NA42 is Wong evaluation material and Tang case 42 is excluded from tang2019 training by slide under the same
     rule (tang2019's training_hold waits for this count). Tang hold-out case 25 is a weaker second candidate for NA42 (it
     agrees on age, sex, NIA-Reagan stage, Thal phase, Braak stage and CERAD score, not on PMI, 5.0 h vs 4 h, nor on CAA,
-    score 0 at the MTG vs present on the slide); if NA42 is case 25, the tang2019_test hashes drop its copied tiles. Nobody
-    was contacted (no author of the study is an MMBU author)."
+    score 0 at the MTG vs present on the slide); if NA42 is case 25, the tang2019_test hashes drop its copied tiles. (d) Two
+    more candidate case matches (verifier of 2026-12-06, same two tables), recorded as candidates, not exclusions, in
+    data_engine/fetch_lists/wong2022_tang_holdout_overlap.json; open questions for the user. (i) NA42 vs Tang CERAD-like
+    hold-out case 15 (Supplementary Table 2; Dataset 3): age 90+ vs 90, sex, ADNC High, Braak VI, CERAD 3 and CAA present
+    agree; PMI 4 h vs 76.5 h does not (Table 2 gives no Thal phase). NA42 thus has three Tang candidates (training case 42,
+    hold-out cases 25 and 15). Dataset 3 has no tiles, so if NA42 is case 15 the tang2019_test hashes cannot catch it and
+    only a slide exclusion (NA42 in this entry's training_exclude, as NA6 and NA21) could. Question: exclude NA42 now, or
+    wait for evidence? (ii) Phase-two evaluation slide NA28 vs Tang TRAINING case 26 (Supplementary Table 1): age 85, sex,
+    ADNC High, Braak VI, CERAD 3 and CAA absent agree; PMI 11 h vs 4.0 h does not (NA28 has no Thal phase). If they are the
+    same case, tang2019 would train on a Wong evaluation slide, which no hash catches (this entry never fetches phase two);
+    the remedy under the same rule is Tang case 26's WSI folder in tang2019's training_exclude, once that folder is
+    identified. Question: exclude Tang case 26, or wait for evidence? Either is settled by a key that ties Wong slide ids
+    to Tang case numbers (none read so far; whether the keiserlab/plaquebox-paper data/CSVs files hold one is unknown, as
+    they stay unread until the user decides whether they may be read before the stamp; the authors could say, but nobody
+    is contacted unless the user decides so), or by an image comparison that reads evaluation material once, for
+    comparison only, and so needs the user's ruling: NA42's images against the Tang Dataset 3 WSIs (crop-tolerant, as
+    data_engine/decontam/crop_match.py), and NA28's phase-two images (tile_seg.zip) hashed against Tang's training tiles,
+    which would also find case 26's folder. This entry's training_hold also waits for the user's answers. Nobody was
+    contacted (no author of the study is an MMBU author)."
   permission: null
 split:
   official:
@@ -230,10 +247,13 @@ training_hold:                       # build_shards refuses an entry with a trai
     against the reference set tang2019_test, Tang 2019's 10,873 official hold-out tiles (tiles/hold-out/ of the approved
     Tiles.zip; data_engine.fetch_lists.tang2019_test_reference), as ARCADE, IDRiD and the other cross-dataset test sets of
     docs/compliance.md section 4. Wong's 17 UC Davis slides come from Tang's brain bank and stain; the clinical tables tie
-    only NA6 and NA21 to hold-out cases (training_exclude) and NA42 to a training case, and the tile hashes catch copies of
-    the 10 tiled hold-out WSIs that the tables cannot. Lift the hold once tang2019_test.npz is installed in
-    reference_hashes/ and registered in build_reference_hashes.TEST_SPLIT_SETS (both after the tang2019 stamp). If
-    tang2019 is never approved, the user decides whether this entry trains without that dedup."
+    NA6 and NA21 to hold-out cases (training_exclude) and NA42 to a training case (hold-out cases 25 and 15 are weaker
+    candidates for NA42, and phase-two slide NA28 is a candidate for Tang training case 26; needs_human (3)), and the tile
+    hashes catch copies of the 10 tiled hold-out WSIs that the tables cannot. Lift the hold once tang2019_test.npz is
+    installed in reference_hashes/ and registered in build_reference_hashes.TEST_SPLIT_SETS (both after the tang2019
+    stamp) and the user has answered the open questions of needs_human (3)(d) (2026-12-06; an answer that excludes NA42
+    adds it to training_exclude first). If tang2019 is never approved, the user decides whether this entry trains without
+    that dedup."
 size_gb: 0.4
 notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
   -m data_engine.download wong2022_amyloid_consensus` (fetches the four fold CSVs; the zip ref is deferred until the member
@@ -249,5 +269,5 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   2407.01791, Table 3: 'Wong 2022'), hence confirmed_source (registry convention: every source linked there is
   confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry
   entry holds these slides except tang2019_amyloid_plaques (same lab and brain bank; NA6, NA21 and NA42 matched to Tang
-  cases, see needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
+  cases, and NA42 and NA28 open candidate matches, see needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
   (docs/compliance.md section 4)."
