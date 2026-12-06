@@ -482,7 +482,7 @@ def cmd_score(a) -> int:
     timing = {}
     for tag, path in (("s", a.student), ("t", a.teacher)):
         t0 = time.time()
-        model = AutoModelForImageTextToText.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda").eval()
+        model = AutoModelForImageTextToText.from_pretrained(path, dtype=torch.bfloat16, device_map=a.device).eval()
         t1 = time.time()
         for s in samples:
             ids = s["token_ids"]
@@ -605,6 +605,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("score")
     p.add_argument("--student", required=True)
     p.add_argument("--teacher", required=True)
+    p.add_argument("--device", default="cuda", help="cpu: a dry run of the scoring path only")
     p.add_argument("--dir", required=True)
     p = sub.add_parser("summarize")
     p.add_argument("--dir", required=True)
