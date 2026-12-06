@@ -182,6 +182,11 @@ AUDIT = """
 """
 FOLLOW_UPS = """
     chaos_ct | body_part | abdomen | liver
+    nirschl2018_heart_failure | specimen | homo sapiens | human tissue
+    ptb_thin_smear_parasites | specimen | homo sapiens | human smear
+    tang2019_amyloid_plaques | specimen | homo sapiens | human tissue
+    wong2022_amyloid_consensus | specimen | homo sapiens | human tissue
+    zn_tb_sputum_bacilli | specimen | homo sapiens | human smear
 """
 
 
@@ -292,7 +297,7 @@ def test_every_audited_change_is_in_the_registry(entries):
 
 def test_specificity_provenance_is_recorded_and_outside_the_licence_hash(entries):
     changed = {eid for eid, e in entries.items() if e["metadata"].get("specificity_provenance")}
-    assert changed == {r[0] for r in _table(AUDIT) + _table(FOLLOW_UPS)} and len(changed) == 133
+    assert changed == {r[0] for r in _table(AUDIT) + _table(FOLLOW_UPS)} and len(changed) == 138
     for eid in sorted(changed):
         e = entries[eid]
         note = e["metadata"]["specificity_provenance"]
