@@ -13,9 +13,10 @@
 # header; no member data).
 # Fix round 2026-12-05 (verification of 2026-12-04; user ruling of 2026-12-04 'Keep as tier B': keep tier B and disclose
 # the origin): the 366 original images are the images of the GMAI-MMBench source 'Bacteria detection with darkfield
-# microscopy' (a Heilbronn University bachelor-thesis set; the same files, by name and byte size, as the Kaggle dataset
+# microscopy' (a Heilbronn University bachelor-thesis set; the same files, by name and byte size, as the Kaggle upload
 # yangcaosb/darkfield-segnet, licence 'Unknown', uploaded 2022-11-01, before DMID-ESD v1 of 2023-02-26). The entry is
-# tagged confirmed_source, the attribution discloses the origin, and a training_hold keeps it out of shard builds until a
+# tagged confirmed_source, the attribution discloses the origin (first, so that the 400-character attribution of
+# tools/training_inventory.py carries it whole; 2026-12-06), and a training_hold keeps it out of shard builds until a
 # crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST has run, as for Lizard
 # (license.needs_human (4) and (7)).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
@@ -24,7 +25,7 @@ name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object
 version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
   40122634) 345,550,307 bytes md5 98dff6aa7e901cd76766f8d123164f07, the article's only file; RAR5 file headers: 12,161
   files, sha256 of the sorted names 372fd4eb..."
-mmbu_source_risk: confirmed_source   # a GMAI-MMBench source: the 366 originals are the images of 'Bacteria detection with darkfield microscopy' (the same files as Kaggle yangcaosb/darkfield-segnet); tier B (needs_human 4)
+mmbu_source_risk: confirmed_source   # a GMAI-MMBench source: the 366 originals are the images of 'Bacteria detection with darkfield microscopy' (the same files, by name and byte size, as the Kaggle upload yangcaosb/darkfield-segnet); tier B (needs_human 4)
 source:
   url: https://doi.org/10.6084/m9.figshare.22179311.v2
   paper: https://doi.org/10.1016/j.bspc.2025.108595
@@ -63,20 +64,20 @@ license:
   redistribution_ok: false
   derivatives_ok: true
   commercial_ok: false
-  attribution: "Lu G, Fan Z, Gao M, Chen J, Meng Q, Yang H, Sun H, Jiang T, Yao Y, Grzegorzek M, Li C. DMID-ESD: A Benchmark
-    Darkfield Microscopy Image Dataset for Erythrocytes and Spirochaete Detection and Classification. Biomedical Signal
-    Processing and Control 112, 108595 (2026), doi:10.1016/j.bspc.2025.108595; data: MIaMIA Group, DMID-ESD, figshare
-    doi:10.6084/m9.figshare.22179311.v2. Origin of the images: the 366 original images, from which the object crops are
-    cut, are the images of the dataset 'Bacteria detection with darkfield microscopy', gathered and annotated for a
-    bachelor thesis at Heilbronn University (described in Wieczorek M, Wojtas N, IVUS 2022, CEUR-WS Vol-3611, paper 22;
-    also published on Kaggle as yangcaosb/darkfield-segnet, licence not stated), a source of the GMAI-MMBench benchmark"
+  attribution: "Origin of the images: the 366 original images, from which the crops are cut, are those of the GMAI-MMBench
+    source 'Bacteria detection with darkfield microscopy' (Heilbronn University bachelor thesis; Wieczorek M, Wojtas N,
+    IVUS 2022, CEUR-WS Vol-3611, paper 22), the same files, by name and byte size, as the Kaggle upload
+    yangcaosb/darkfield-segnet (licence not stated). Lu G, Fan Z, Gao M, Chen J, Meng Q, Yang H, Sun H, Jiang T, Yao Y,
+    Grzegorzek M, Li C. DMID-ESD: A Benchmark Darkfield Microscopy Image Dataset for Erythrocytes and Spirochaete Detection
+    and Classification. Biomedical Signal Processing and Control 112, 108595 (2026), doi:10.1016/j.bspc.2025.108595; data:
+    MIaMIA Group, DMID-ESD, figshare doi:10.6084/m9.figshare.22179311.v2"   # origin first: tools/training_inventory.py keeps 400 characters
   generator: null                    # objects annotated by the authors (paper abstract: 'fully annotated images'); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
     Stamp line: 'dmid_esd_object_class - DMID-ESD darkfield erythrocyte / spirochaete crops (figshare 22179311 v2),
     non-commercial use per the authors' paper over the record's CC BY 4.0, tier B (user ruling 2026-12-04: keep tier B,
     disclose the origin); confirmed_source: its 366 original images are the images of the GMAI-MMBench source 'Bacteria
-    detection with darkfield microscopy' (Heilbronn University thesis set; the same files as Kaggle
-    yangcaosb/darkfield-segnet, licence Unknown), disclosed in the attribution; whole RAR (no split exists), md5-checked;
+    detection with darkfield microscopy' (Heilbronn University thesis set; the same files, by name and byte size, as the
+    Kaggle upload yangcaosb/darkfield-segnet, licence Unknown), disclosed first in the attribution; whole RAR (no split exists), md5-checked;
     the 11,062 sub-images labelled by folder; trains only after the crop-tolerant check of the crops' source images against
     GMAI-MMBench VAL and TEST (training_hold; its docs/compliance.md section 4 line to be added by the user); holdout 0.'
     (1) Licence: the record says CC BY 4.0, the paper says 'freely available for non-commercial use'; tier B applies the

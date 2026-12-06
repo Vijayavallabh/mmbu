@@ -11,11 +11,13 @@
 # the release was read: data.yaml's class names are unknown until placement, so the natives below are provisional and the
 # adapter refuses to run until they are replaced (adapter_args.status).
 # Fix round 2026-12-05 (verification of 2026-12-04): CHAIN OF TITLE UNCLEAR. The record does not say where its 641 raw
-# images come from (its licence text warns that 'further permission may be required for any content within the dataset
-# that is identified as belonging to a third party'); README.roboflow.txt (range-read, 1,304 bytes, sha256 = the API's) is a
-# Roboflow export note naming no source; the article's reference list cites, as data sets, a Kaggle set whose licence is
-# 'Unknown' and a Roboflow Universe project whose terms were not read. Under docs/compliance.md section 5 an unclear chain
-# of title is tier C unless the user rules otherwise; the user decides at the stamp (license.needs_human (0) and (1)).
+# images come from (its licence text's 'further permission may be required for any content within the dataset that is
+# identified as belonging to a third party' is boilerplate: Mendeley Data's standard CC BY 4.0 notice, with the same licence
+# id and text on unrelated records; 2026-12-06); README.roboflow.txt (range-read, 1,304 bytes, sha256 = the API's) is a
+# Roboflow export note naming no source; the article's reference list cites, among others, the GRAZPEDWRI-DX data
+# descriptor ([35]) besides a Kaggle set whose licence is 'Unknown' and a Roboflow Universe project whose terms were not
+# read. Under docs/compliance.md section 5 an unclear chain of title is tier C unless the user rules otherwise; the user
+# decides at the stamp among three options (license.needs_human (0) and (1)).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
 id: hbfmid_fracture
 name: "HBFMID (Human Bone Fractures Multi-modal Image Dataset) - fracture boxes by anatomical site, training X-ray images"
@@ -50,8 +52,11 @@ license:
     including 510 for X-ray and 131 for MRI images ... training (449 images), validation (128 images), and testing (64
     images)'. Where the 641 raw images come from is not stated (record text, read again 2026-12-05: 'The dataset primarily
     used 641 raw images, including 510 for X-ray and 131 for MRI images'; no acquisition, hospital, ethics approval or
-    source dataset is named), and the record's licence text adds 'Note that further permission may be required for any
-    content within the dataset that is identified as belonging to a third party.' README.roboflow.txt of the record
+    source dataset is named). The record's licence text ends 'Note that further permission may be required for any
+    content within the dataset that is identified as belonging to a third party.': boilerplate, Mendeley Data's standard
+    CC BY 4.0 notice (the same data_licence id 01d9c749-3c4d-4431-9df3-620b2dcfe144 and text on unrelated records, e.g.
+    34gymtj5yc and 9xxm58dvs3, public API read 2026-12-06), not a statement about this record's images.
+    README.roboflow.txt of the record
     (range-read 2026-12-05 through the public API's download URL: 1,304 bytes, sha256 b365cb65... = the API's
     content_details.sha256_hash): 'Bon Fracture Detection - v2 2023-10-07 8:58pm', 'This dataset was exported via
     roboflow.com on October 7, 2023 at 2:59 PM GMT', 'The dataset includes 1539 images. Fractured bone are annotated in
@@ -59,12 +64,17 @@ license:
     no source, project URL or licence. The related article (Parvin S, Rahman A, Applied Intelligence 2024,
     doi:10.1007/s10489-024-05588-7) is closed access and its publisher page answers this server with a JavaScript challenge
     (verification of 2026-12-04), so its full text and the sentences citing these references were not read; its reference
-    list (Crossref, read 2026-12-04) cites two image collections: [39] 'Sairam VA bone fracture detection using x-rays.
-    Kaggle', https://www.kaggle.com/datasets/vuppalaadithyasairam/bone-fracture-detection-using-xrays (Kaggle API metadata,
-    2026-12-04: licence 'Unknown', last updated 2022-11-14, no description of its own source), and [40] 'fyp (2023) bone
-    fracture detection dataset. Roboflow Universe', https://universe.roboflow.com/fyp-l87nq/bone-fracture-detection-rkuqr
-    (its page answers this server with a Cloudflare challenge; its licence was not read). These are the plausible sources
-    of the images; whether all, some or none come from them is not established."
+    list (Crossref, read 2026-12-04) cites, among others, the GRAZPEDWRI-DX data descriptor [35] (Nagy E, Janisch M, Hrzic
+    F, Sorantin E, Tschauner S, 'A pediatric wrist trauma x-ray dataset (GRAZPEDWRI-DX) for machine learning', Sci Data 9
+    (2022), doi:10.1038/s41597-022-01328-z; registry entry grazpedwri_dx), besides the Kaggle set [39] 'Sairam VA bone
+    fracture detection using x-rays. Kaggle',
+    https://www.kaggle.com/datasets/vuppalaadithyasairam/bone-fracture-detection-using-xrays (Kaggle API metadata,
+    2026-12-04: licence 'Unknown', last updated 2022-11-14, no description of its own source), and the Roboflow Universe
+    project [40] 'fyp (2023) bone fracture detection dataset. Roboflow Universe',
+    https://universe.roboflow.com/fyp-l87nq/bone-fracture-detection-rkuqr (its page answers this server with a Cloudflare
+    challenge; its licence was not read). These are plausible sources of the images (whether [35] is cited as an image
+    source or as related work is unknown, as the citing sentences were not read); whether all, some or none of the images
+    come from them is not established."
   tier: A
   redistribution_ok: true
   derivatives_ok: true
@@ -74,22 +84,29 @@ license:
   generator: null                    # boxes drawn by the authors ('We used annotation techniques to label the image data'); no generated text
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
     Stamp line: 'hbfmid_fracture - HBFMID bone fracture X-rays (Mendeley xwfs6xbk47 v1), CC BY 4.0 on the record, BUT THE
-    CHAIN OF TITLE IS UNCLEAR: the record does not say where its images come from, and the article cites as data sets a
-    Kaggle set with licence Unknown (vuppalaadithyasairam/bone-fracture-detection-using-xrays) and a Roboflow Universe
-    project whose terms were not read (fyp-l87nq/bone-fracture-detection-rkuqr); under docs/compliance.md section 5 that
-    is tier C unless the user rules otherwise, so stamping this row as tier A needs that ruling, else reject it; user
-    download of the record zip, training files only (sha256-checked against Mendeley), never valid/ or test/; MRI images
-    dropped at intake; class names from data.yaml at intake; holdout 0.08 by Roboflow source image.' (1) Licence and chain
+    CHAIN OF TITLE IS UNCLEAR: the record does not say where its images come from (its third-party note is Mendeley Data's
+    standard CC BY 4.0 boilerplate), and the article cites, among others, the GRAZPEDWRI-DX data descriptor [35] (Nagy et
+    al., Sci Data 2022, doi:10.1038/s41597-022-01328-z) besides a Kaggle set with licence Unknown
+    (vuppalaadithyasairam/bone-fracture-detection-using-xrays) and a Roboflow Universe project whose terms were not read
+    (fyp-l87nq/bone-fracture-detection-rkuqr); under docs/compliance.md section 5 that is tier C unless the user rules
+    otherwise. Three options: (a) tier A on the record's CC BY 4.0 by an explicit user ruling, disclosed with the cited
+    sources; (b) reject the row; (c) re-register it as tier C (blocked). Under (a): user download of the record zip,
+    training files only (sha256-checked against Mendeley), never valid/ or test/; MRI images dropped at intake; class
+    names from data.yaml at intake; holdout 0.08 by Roboflow source image.' (1) Licence and chain
     of title: the record's licence is CC BY 4.0 (tier A as registered), but the authors are not shown to hold the rights in
-    the images. What was read (license.evidence): the record text names no source and its licence text warns that third-
-    party content may need further permission; README.roboflow.txt (range-read 2026-12-05) is the Roboflow export note of
+    the images. What was read (license.evidence): the record text names no source (its licence text's note that
+    third-party content may need further permission is Mendeley Data's standard CC BY 4.0 boilerplate, the same licence id
+    and text on unrelated records, not a statement about these images); README.roboflow.txt (range-read 2026-12-05) is the Roboflow export note of
     a project 'Bon Fracture Detection' v2 (exported 2023-10-07, 1,539 images, YOLOv8 boxes, 640x640, 3 versions per
     source image) and names no source, project URL or licence; the article is closed access (not read), and its reference
-    list cites the Kaggle set [39] (licence 'Unknown', 2022-11-14) and the Roboflow Universe project [40] (terms not read)
-    as image collections. If the images come from them, their terms are unknown, which compliance section 5 puts in tier C
-    (unclear terms) unless the user rules otherwise. The user decides at the stamp: an explicit ruling to keep tier A on
-    the record's CC BY 4.0 (disclosed with the two cited sources, like the cervix-CT exception of docs/compliance.md section 5), or reject the row (or
-    re-register it as tier C, blocked). Until then nothing is placed. (2) Split:
+    list cites, among others, the GRAZPEDWRI-DX data descriptor [35] (Nagy et al., Sci Data 2022,
+    doi:10.1038/s41597-022-01328-z; registry entry grazpedwri_dx) besides the Kaggle set [39] (licence 'Unknown',
+    2022-11-14) and the Roboflow Universe project [40] (terms not read) as image collections; the sentences citing them
+    were not read. If the images come from [39] or [40], their terms are unknown, which compliance section 5 puts in tier
+    C (unclear terms) unless the user rules otherwise. The user decides at the stamp among three options: (a) an explicit
+    ruling to keep tier A on the record's CC BY 4.0 (disclosed with the cited sources, like the cervix-CT exception of
+    docs/compliance.md section 5), (b) reject the row, or (c) re-register it as tier C (blocked). Until then nothing is
+    placed. (2) Split:
     official train / valid / test folders; only train is written. The record has no training-only archive: its
     'Download All' zip also carries valid/ and test/, which are never extracted or opened (fetch_config hbfmid excludes;
     adapter_args.never_open stops the adapter on any copy). The
