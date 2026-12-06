@@ -31,7 +31,8 @@ Records, per entry:
   - items are rendered as data_engine.msv.build_msv renders them, except that a mask-grounded item outlines ONE class and
     answers its one label (organizer reply 2026-12-04: a mask-grounded item is judged as a single label);
   - Pass 2: META_PER_DATASET metadata items per entry, holdout records first, at most MAX_PER_GROUP per group.
-Per row: `proxy_rule` holdout | train_split | msv_ood and `unseen_until` (PROXY_RULES); `msv_split` is 'ood'.
+Per row: `proxy_rule` holdout | train_split | msv_ood and `unseen_until` (PROXY_RULES); `v92_status` unseen |
+source_seen | seen (V92_STATUS: data round v9.2 trains 20 of the entries, V92_ADDED); `msv_split` is 'ood'.
 
   uv run python -m data_engine.msv.build_proxy select [--json out.json]           # entries and reasons; reads no image
   uv run python -m data_engine.msv.build_proxy build --out <scratch dir> [--workers 4] [--datasets id ...]
@@ -97,6 +98,24 @@ PROXY_RULES = {
     "train_split": "an official training-split record: unseen only by v9.1-lineage models; it stops being unseen once a "
                    "later data round trains the entry",
     "msv_ood": "an evaluation-only entry (role msv_ood): never trained",
+}
+# The entries that data round v9.2 (v9 extension 4, V9-EXTEND-DONE 2026-12-05) adds to training, frozen as V91_LIST is
+# (V92_LIST, the round's list of new entries, is only compared with it in the manifest). A v9.2-lineage model trained
+# on their training splits: per row `v92_status` (V92_STATUS).
+V92_ROUND = "v9.2 (v9 extension 4, 2026-12-05)"
+V92_LIST = V9 / "datasets_ext4_new_v9.txt"
+V92_ADDED = frozenset({
+    "bass_2p_boutons", "bbbc005_cells", "bbbc005_focus", "bbbc005_stain", "brats_ped_subregion", "caco2_vs_staining",
+    "caco2_vs_treatment", "chaksu_glaucoma", "freiburg_specular_gradability", "hygd_gon", "keh_glaucoma",
+    "minivess_vessels_mouse", "minivess_vessels_rat", "mouse_embryo_hfu_seg", "octa500_artery_vein_faz",
+    "octa500_disease", "papila_diagnosis", "pcst_contour_randomness", "pcst_eccentricity", "pcst_texture_scale",
+    "v7labs_kermany_lungs"})
+V92_STATUS = {
+    "unseen": "v9.2 does not train the entry: unseen by v9.2-lineage models too (until a later round trains it)",
+    "source_seen": "v9.2 trains the entry, and this row's image is a holdout record: a v9.2-lineage model has seen the "
+                   "source, not the image",
+    "seen": "v9.2 trains the entry on its training split, which holds this row's record: unseen by v9.1-lineage models "
+            "only",
 }
 SE_P = (0.02, 0.05, 0.07, 0.10, 0.20, 0.30, 0.50)
 
@@ -170,9 +189,20 @@ def proxy_rule(entry: dict, rec: dict) -> str:
 def unseen_until(entry: dict, rule: str) -> str:
     if rule == "msv_ood":
         return "never trained (role msv_ood)"
+    i = entry["id"]
+    if i in V92_ADDED:
+        if rule == "holdout":
+            return f"source seen from {V92_ROUND} on, which trains {i}; the image stays held out"
+        return f"seen by {V92_ROUND}, which trains {i} on its training split (unseen by v9.1-lineage models only)"
     if rule == "holdout":
-        return f"source seen once a later data round trains {entry['id']}; the image stays held out"
-    return f"stops being unseen once a later data round trains {entry['id']} (unseen by v9.1-lineage models only)"
+        return f"source seen once a later data round trains {i}; the image stays held out"
+    return f"stops being unseen once a later data round trains {i} (unseen by v9.1-lineage models only)"
+
+
+def v92_status(entry: dict, rule: str) -> str:
+    if entry["id"] not in V92_ADDED or rule == "msv_ood":
+        return "unseen"
+    return "source_seen" if rule == "holdout" else "seen"
 
 
 def holdout_first(pool: list[dict], rng: random.Random) -> list[dict]:
@@ -330,7 +360,7 @@ def assemble(entry: dict, clean: list[dict], bank: dict, out_dir: Path, per_data
         if it is None:
             continue
         rule = proxy_rule(entry, rec)
-        it.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule))
+        it.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule), v92_status=v92_status(entry, rule))
         items.append(it)
         stats[f"items:{kind}"] += 1
         stats[f"rule:{rule}"] += 1
@@ -339,7 +369,7 @@ def assemble(entry: dict, clean: list[dict], bank: dict, out_dir: Path, per_data
         m = render_meta(entry, rec, bank, rng, img_dir)
         if m is not None:
             rule = proxy_rule(entry, rec)
-            m.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule))
+            m.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule), v92_status=v92_status(entry, rule))
             meta.append(m)
             stats[f"meta_rule:{rule}"] += 1
     return items, meta, stats
@@ -660,7 +690,12 @@ def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: 
                            "<gpu> <pass1> <sibling> unseen_v91, or eval.harness_replica.run_official --items <pass1> "
                            "--meta-items <pass2>",
                     "scope": "v9.1-lineage models only; for a model trained on any of these entries keep only the rows "
-                             "whose entry it never trained (proxy_rule msv_ood, or entries outside its data)"},
+                             "whose entry it never trained (proxy_rule msv_ood, or entries outside its data): for a "
+                             "v9.2-lineage model the rows with v92_status 'unseen'"},
+            "v92": {"round": V92_ROUND, "adds_to_training": sorted(V92_ADDED & set(use)),
+                    "not_trained_by_v92": sorted(set(use) - V92_ADDED), "v92_status": V92_STATUS,
+                    "frozen_list_equals_round_list": (set(v91_entries(V92_LIST)) == set(V92_ADDED)
+                                                      if V92_LIST.is_file() else None)},
             "bank_status": bank.get("status"), "bank_sha256": _sha256(BANK),
             "rules": {"per_dataset": PER_DATASET, "max_per_group_per_task": MAX_PER_GROUP,
                       "metadata_per_dataset": META_PER_DATASET, "full_check_max_records": FULL_CHECK_MAX,
@@ -685,6 +720,8 @@ def counts(items: list[dict], meta: list[dict], entries: dict) -> dict:
            "per_modality": dict(Counter(mod(i["dataset_id"]) for i in items).most_common()),
            "per_task": dict(Counter(kind(i) for i in items).most_common()),
            "per_rule": dict(Counter(i["proxy_rule"] for i in items).most_common()),
+           "per_v92_status": dict(Counter(i.get("v92_status") for i in items).most_common()),
+           "per_v92_status_pass2": dict(Counter(m.get("v92_status") for m in meta).most_common()),
            "per_dataset": {d: dict(sorted(Counter(kind(i) for i in items if i["dataset_id"] == d).items()))
                            for d in sorted({i["dataset_id"] for i in items})},
            "per_dataset_rule": {d: dict(Counter(i["proxy_rule"] for i in items if i["dataset_id"] == d))

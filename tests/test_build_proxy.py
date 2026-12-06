@@ -109,6 +109,34 @@ def test_assemble_rows_rules_cap_and_holdout_preference(tmp_path):
     assert {i["proxy_rule"] for i in ood} == {"msv_ood"} and all("never trained" in i["unseen_until"] for i in ood)
 
 
+def test_rows_record_whether_data_round_v92_trains_their_entry(tmp_path, monkeypatch):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.3}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    recs = _clean(entry, raw)
+    bank = yaml.safe_load(BANK.read_text())
+    items, meta, _ = P.assemble(entry, recs, bank, tmp_path / "o1", per_dataset=12, max_per_group=1, meta_n=3)
+    assert {i["v92_status"] for i in items + meta} == {"unseen"}
+    monkeypatch.setattr(P, "V92_ADDED", frozenset({"toyset"}))
+    items, meta, _ = P.assemble(entry, recs, bank, tmp_path / "o2", per_dataset=12, max_per_group=1, meta_n=3)
+    assert {(i["proxy_rule"], i["v92_status"]) for i in items} == {("holdout", "source_seen"), ("train_split", "seen")}
+    assert all("v9.2" in i["unseen_until"] for i in items + meta)
+    c = P.counts(items, meta, {"toyset": entry})
+    assert set(c["per_v92_status"]) == {"source_seen", "seen"} and sum(c["per_v92_status_pass2"].values()) == 3
+    entry["role"] = "msv_ood"
+    ood, _, _ = P.assemble(entry, recs, bank, tmp_path / "o3", per_dataset=6, max_per_group=1, meta_n=0)
+    assert {i["v92_status"] for i in ood} == {"unseen"}
+
+
+def test_v92_list_is_the_rounds_new_entries_outside_v91():
+    assert len(P.V92_ADDED) == 21 and not P.V92_ADDED & set(P.v91_entries())
+    reg = P.Path(P.__file__).resolve().parents[1] / "registry" / "datasets"
+    assert not [d for d in P.V92_ADDED if not (reg / f"{d}.yaml").is_file()]
+    if P.V92_LIST.is_file():                                   # the round's own list, where this machine has it
+        assert set(P.v91_entries(P.V92_LIST)) == set(P.V92_ADDED)
+
+
 def _mask_set(raw, n=16):
     (raw / "img").mkdir(parents=True)
     (raw / "msk").mkdir(parents=True)
