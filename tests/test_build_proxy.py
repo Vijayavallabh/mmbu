@@ -293,3 +293,124 @@ def test_v91_training_index_refuses_other_signatures(tmp_path, monkeypatch):
              dh=np.zeros(1, np.uint64), lh=np.zeros((1, 128), np.uint8))          # b re-signed by a later round
     with pytest.raises(SystemExit, match="not v9.1's"):
         P.v91_training_index()
+
+
+# --- unseen_v92 (rule S3'), drop, proof inputs, sharing disclosures -------------------------------------------------
+def test_v92_training_list_is_the_frozen_sft_v92_entries():
+    """unseen_v92 avoids the 427 entries with rows in sft/v92: v9.1's list plus extension 4, without the four v9x
+    entries whose every group the reference dedup dropped (no training row)."""
+    v92, v91 = P.v91_entries(P.V92_TRAIN_LIST), P.v91_entries()
+    assert len(v92) == 427 == len(set(v92)) and P.V92_TRAIN_LIST.parent == P.Path(P.__file__).resolve().parent
+    zero = {"cholec80_cvs_critical_view", "empiar_11759", "kather2016_crc_textures", "osteosarcoma_tumor_assessment"}
+    assert set(v92) == (set(v91) | P.V92_ADDED) - zero
+    assert not {"rxrx1_cell_type", "leon_ncct_stroke", "exodisc_anatomy", "shiraz_petct_lung"} & set(v92)
+    assert P.training_entries(P.SETS["unseen_v92"]) == v92 and P.training_entries(P.SETS["unseen_v91"]) == v91
+    assert P.SETS["unseen_v92"].per_dataset > P.SETS["unseen_v91"].per_dataset == P.PER_DATASET
+    assert P.v91_info()["list"] == "data_engine/msv/v91_entries.txt"            # the repository copy, not a checkout's
+    assert P.v92_info()["list"] == "data_engine/msv/v92_entries.txt"
+    assert P.v92_info()["list_sha256"] == P._sha256(P.V92_TRAIN_LIST)
+
+
+def test_v92_lineage_texts_and_selection_label():
+    entries, ledger, src, state = _toy_registry()
+    use, why = P.select_entries(entries, ledger, ["a_v91"], state, src, label="v9.2")
+    assert use == ["c_new", "f_ood"] and why["b_sibling"].startswith("shares its source with v9.2 entries (a_v91")
+    e = {"id": "t"}
+    assert P.unseen_until(e, "train_split", "v9.2").endswith("(unseen by v9.1- and v9.2-lineage models: neither "
+                                                             "trains the entry)")
+    assert P.unseen_until(e, "holdout", "v9.2").startswith("source seen once a later data round trains t")
+    assert P.unseen_until(e, "msv_ood", "v9.2") == "never trained (role msv_ood)"
+    assert "v9.1-lineage models only" in P.unseen_until(e, "train_split")          # unseen_v91's rows keep their text
+    st = Counter({"rule:train_split": 3, "checked": 3, "usable_records": 3})
+    assert "neither trains the entry" in P.rule_text(e, st, "v9.2") and "v9.1-lineage models only" in P.rule_text(e, st)
+
+
+def test_frozen_index_hashes_the_training_images_once_and_refuses_another_full_jsonl(tmp_path):
+    import json
+    freeze = tmp_path / "sft" / "vx"
+    (freeze / "images" / "entry_a").mkdir(parents=True)
+    paths = []
+    for i in range(3):
+        p = freeze / "images" / "entry_a" / f"{i}.png"
+        scan(i + 1, size=(96, 80)).save(p)
+        paths.append(str(p))
+    full = freeze / "full.jsonl"
+    full.write_text("".join(json.dumps({"images": [p]}) + "\n" for p in paths + paths[:1]))
+    (freeze / "FREEZE_MANIFEST.json").write_text(json.dumps({"rows": 4, "verify": {
+        "frozen_full.jsonl_sha256": P._sha256(full)}}))
+    idx, info = P.frozen_index(freeze, tmp_path / "cache", workers=1)
+    assert len(idx) == 3 and info["images"] == 3 and info["unreadable"] == 0 and set(idx.ref_id) == {"entry_a"}
+    assert P.Path(info["cache"]).is_file()
+    again, _ = P.frozen_index(freeze, tmp_path / "cache", workers=1)            # read back from the cache
+    assert np.array_equal(again.lh, idx.lh) and np.array_equal(again.ph, idx.ph)
+    assert P.match_hits(idx, [P._hash_file(paths[0])[2]]) == [True]             # a training image matches itself
+    full.write_text(full.read_text() + json.dumps({"images": []}) + "\n")
+    with pytest.raises(SystemExit, match="not the frozen"):
+        P.frozen_index(freeze, tmp_path / "cache", workers=1)
+
+
+def _write_rows(path, rows):
+    import json
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def test_drop_removes_whole_groups_from_raw_and_filtered_files_only_under_the_lock(tmp_path):
+    import json
+    from eval.msv import Pair, pair_dropped, root_lock
+    root, ps = tmp_path / "msv", P.SETS["unseen_v91"]
+    d = root / ps.name
+    rows = [{"id": f"x-{i}", "dataset_id": "x", "group": str(i % 3), "image": "/i.jpg"} for i in range(6)]
+    meta = [{"id": f"x-{i}-meta", "dataset_id": "x", "group": str(i), "image": "/i.jpg"} for i in range(3)]
+    _write_rows(d / "items.jsonl", rows)
+    _write_rows(d / "items_f2.jsonl", [r for r in rows if r["group"] != "2"])     # the reference filter dropped group 2
+    _write_rows(d / "metadata_items.jsonl", meta)
+    _write_rows(d / "metadata_items_f2.jsonl", meta)
+    (d / "manifest.json").write_text("{}")
+    (root / ".msv.lock").touch()
+    before = (d / "items_f2.jsonl").read_bytes()
+    with pytest.raises(SystemExit, match="lock is free"):
+        P.drop_groups(root, ps, [("x", "1")], "test")
+    assert (d / "items_f2.jsonl").read_bytes() == before
+    with root_lock(root):
+        assert P.drop_groups(root, ps, [("x", 1)], "near-cutoff training match") == 0
+    ids = lambda n: [json.loads(x)["id"] for x in (d / n).read_text().splitlines()]       # noqa: E731
+    assert ids("items.jsonl") == ["x-0", "x-2", "x-3", "x-5"] and ids("items_f2.jsonl") == ["x-0", "x-3"]
+    assert ids("metadata_items.jsonl") == ids("metadata_items_f2.jsonl") == ["x-0-meta", "x-2-meta"]
+    assert (d / "items_f2.jsonl").read_bytes() == b"".join(x for x in before.splitlines(keepends=True)
+                                                           if b'"group": "1"' not in x)
+    removed = json.loads((d / "manifest.json").read_text())["removed"][0]
+    assert removed["groups"] == [["x", "1"]] and removed["rows"]["items.jsonl"] == ["x-1", "x-4"]
+    assert removed["rows"]["metadata_items_f2.jsonl"] == ["x-1-meta"] and removed["reason"].startswith("near-cutoff")
+    pair = Pair(ps.name, d / "items.jsonl", d / "items_f2.jsonl")
+    assert pair_dropped(pair) == {("x", "2")}                     # the filter's drop stays visible, group 1 is not one
+
+
+def test_shared_rows_and_disclosures(tmp_path):
+    root = tmp_path / "msv"
+    o = [{"id": "o-1", "dataset_id": "o", "group": "1"}, {"id": "o-2", "dataset_id": "o", "group": "2"}]
+    for s, rows in (("ood_v1", o), ("ood_v2", [{"id": "w-1", "dataset_id": "w", "group": "1"}]),
+                    ("new_x", [{"id": "n-9", "dataset_id": "n", "group": "9"}])):
+        _write_rows(root / s / "items.jsonl", rows)
+        _write_rows(root / s / "items_f2.jsonl", rows)
+    task = "classification | o"
+    items = [{"id": "o-1", "dataset_id": "o", "group": "1", "proxy_rule": "msv_ood", "task": task, "answer": "a",
+              "options": ["A) a", "B) None of the above"]},
+             {"id": "o-3", "dataset_id": "o", "group": "2", "proxy_rule": "msv_ood", "task": task, "answer": "b",
+              "options": ["A) c", "B) b", "C) None of the above"]},
+             {"id": "t-1", "dataset_id": "t", "group": "1", "proxy_rule": "holdout", "task": task, "answer": "b",
+              "options": ["A) a", "B) b"]}]
+    meta = [{"id": "w-1", "dataset_id": "w", "group": "1", "proxy_rule": "msv_ood"}]
+    sh = P.shared_with_sets(root, "unseen_vx", items, meta)
+    assert sh["ood_v1"] == {"pass1_ids": 1, "pass2_ids": 0, "groups": 2, "entries": ["o"]}
+    assert sh["ood_v2"] == {"pass1_ids": 0, "pass2_ids": 1, "groups": 1, "entries": ["w"]}
+    assert sh["ood_v1+ood_v2"] == {"pass1_ids": 1, "pass2_ids": 1, "groups": 3, "entries": ["o", "w"]}
+    assert "new_x" not in sh
+    entries = {d: {"metadata": {"modality": "ct"}, "source": {"download_group": d}} for d in "otw"}
+    c = P.counts(items, meta, entries)
+    assert c["two_option_items_answer_A"] == 1 and c["two_option_items_by_dataset"] == {"o": 1, "t": 1}
+    text = P.disclosures({"shared_with_other_sets": sh, "filtered": c}, items + meta)
+    assert text["msv_ood_entries"].startswith("the 2 msv_ood entries (o, w) are the entries of ood_v1/ood_v2: 1 Pass-1 "
+                                              "items and 1 Pass-2 items")
+    assert "ood_v1: 1 / 0 / 2; ood_v2: 0 / 1 / 1" in text["msv_ood_entries"] and "shared_rows" not in text
+    assert text["two_option_items"].startswith("1 two-option items always answer 'A)'")

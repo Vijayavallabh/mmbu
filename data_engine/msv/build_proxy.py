@@ -34,12 +34,26 @@ Records, per entry:
 Per row: `proxy_rule` holdout | train_split | msv_ood and `unseen_until` (PROXY_RULES); `v92_status` unseen |
 source_seen | seen (V92_STATUS: data round v9.2 trains 20 of the entries, V92_ADDED); `msv_split` is 'ood'.
 
+unseen_v92 (`--set unseen_v92`; user rule S3' of 2026-12-06): the successor set for v9.2-lineage decisions, built the
+same way (same rules, bank, seed and single-concept masks) from the approved, built entries outside the frozen v9.2
+training list (V92_TRAIN_LIST: the 427 entries with rows in sft/v92), with PER_DATASET_V92 Pass-1 items per entry. Its
+records are matched against the reference sets, the v9.2 training candidates (V92_INDEX_KEY) and every rendered training
+image of sft/v92 (frozen_index); verify and proof repeat both training checks on the stored images.
+`proof` checks an installed set's filtered files against its lineage's training candidates and every rendered image of
+its frozen training data (sft/v91 or sft/v92) and records the result in manifest.json; `drop` removes whole (dataset_id,
+group) keys from a set's raw and filtered files (only under `eval.msv locked`); `summarize` also records the sha256 of the
+filtered files, the rows shared with other MSV sets and the disclosures (shared msv_ood rows, two-option items).
+
   uv run python -m data_engine.msv.build_proxy select [--json out.json]           # entries and reasons; reads no image
   uv run python -m data_engine.msv.build_proxy build --out <scratch dir> [--workers 4] [--datasets id ...]
   uv run python -m data_engine.msv.build_proxy verify --build <scratch dir>       # stored images vs the v9.1 index
   uv run python -m data_engine.msv.build_proxy install --build <scratch dir> [--wait S]   # takes the MSV root's lock
   uv run python -m eval.msv close --wait 600 --json <log>.json; uv run python -m eval.msv leaks   (EXTENSION_PROCEDURE 5b)
   uv run python -m data_engine.msv.build_proxy summarize [--wait S]                # manifest from the filtered files
+  uv run python -m data_engine.msv.build_proxy proof [--wait S]       # filtered files vs candidates + frozen images
+  uv run python -m eval.msv locked -- uv run python -m data_engine.msv.build_proxy drop --group <dataset_id> <group> \
+      --reason <text>                                                              # then close and leaks
+Every subcommand takes --set unseen_v91 (default) | unseen_v92; build, verify and proof take --cache-dir (FROZEN_CACHE).
 
 `install` writes the set into the MSV root only while it holds the root's lock (eval.msv.root_lock, as `eval.msv
 locked` does; never wrap it in `locked`): it copies the images, writes items.jsonl / metadata_items.jsonl and
@@ -59,6 +73,7 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -118,6 +133,51 @@ V92_STATUS = {
             "only",
 }
 SE_P = (0.02, 0.05, 0.07, 0.10, 0.20, 0.30, 0.50)
+REPO = Path(__file__).resolve().parents[2]
+V91_FREEZE_DIR = W / "sft" / "v91"
+# unseen_v92, the successor set for v9.2-lineage decisions (user rule S3' of 2026-12-06): built the same way from the
+# approved, built entries that the frozen v9.2 training data (sft/v92) does not train on. V92_TRAIN_LIST is the frozen
+# list of the 427 entries with rows in sft/v92 (FREEZE_MANIFEST.json data.rows_per_dataset; the four v9x entries without
+# a training row, whose every group the reference dedup dropped, are not v9.2 training data). Its rows are matched
+# against the v9.2 training candidates (the plan's signatures of those 427 entries, V92_INDEX_KEY) and against every
+# rendered training image of sft/v92 itself (frozen_index).
+V92_TRAIN_LIST = Path(__file__).resolve().with_name("v92_entries.txt")
+V92_FREEZE_DIR = W / "sft" / "v92"
+# Content of the v9.2 training-candidate index (the 427 entries' signatures in plan v9x, 2026-12-06): the 2,938,649 rows
+# of the v9.2 MSV round's index (v9/trainsigns/signs_24be0757d759c3d77e5e_2938649.npy) minus the 11,614 candidates of the
+# four entries without a training row.
+V92_INDEX_KEY, V92_INDEX_ROWS = "4b14e8af50ca0634d4a2", 2_927_035
+FROZEN_CACHE = W / "tmp" / "proxy_frozen"        # hashes of the frozen training images, candidate sign matrices
+PER_DATASET_V92 = 300
+
+
+@dataclass(frozen=True)
+class ProxySet:
+    """One unseen-source proxy set: the lineage whose training data its rows avoid, and its Pass-1 / Pass-2 quotas."""
+    name: str
+    tag: str                 # 'v9.1' | 'v9.2'
+    per_dataset: int
+    meta_per_dataset: int
+    purpose: str
+
+
+SETS = {
+    "unseen_v91": ProxySet(SET_NAME, "v9.1", PER_DATASET, META_PER_DATASET,
+                           "unseen-source proxy for v9.1-lineage decisions (docs/strategy_update_2026-12-04.md, S5); no "
+                           "model scored"),
+    "unseen_v92": ProxySet("unseen_v92", "v9.2", PER_DATASET_V92, META_PER_DATASET,
+                           "unseen-source proxy for v9.2-lineage decisions (docs/strategy_update_2026-12-04.md, rule S3' "
+                           "of 2026-12-06: the successor of unseen_v91's v92_status 'unseen' rows, built the same way "
+                           "before any v9.2 replicate is scored); no model scored"),
+}
+
+
+def repo_rel(p: Path) -> str:
+    """A repository file as its repository path (e.g. data_engine/msv/v91_entries.txt), not this checkout's."""
+    try:
+        return Path(p).resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        return str(p)
 
 
 # --- entries --------------------------------------------------------------------------------------------------------
@@ -134,8 +194,15 @@ def source_keys(i: str, entries: dict, src) -> set[str]:
     return keys
 
 
-def select_entries(entries: dict, ledger: dict, v91: list[str], state, src=None) -> tuple[list[str], dict]:
-    """(entries to use, {entry: reason} for every other entry outside v9.1). state(entry id) -> compact cache state."""
+def training_entries(ps: ProxySet) -> list[str]:
+    """The frozen training list of the set's lineage (v9.1: V91_LIST; v9.2: V92_TRAIN_LIST)."""
+    return v91_entries() if ps.tag == "v9.1" else v91_entries(V92_TRAIN_LIST)
+
+
+def select_entries(entries: dict, ledger: dict, v91: list[str], state, src=None,
+                   label: str = "v9.1") -> tuple[list[str], dict]:
+    """(entries to use, {entry: reason} for every other entry outside the training list `v91` of lineage `label`).
+    state(entry id) -> compact cache state."""
     if src is None:
         from eval.msv import load_sources
         src = load_sources()
@@ -159,9 +226,10 @@ def select_entries(entries: dict, ledger: dict, v91: list[str], state, src=None)
         elif not any(t["type"] in MSV_KINDS for t in e.get("tasks") or []):
             why[i] = "no MSV task type"
         elif shared:
-            why[i] = f"shares its source with v9.1 entries ({', '.join(shared[:4])}{', ...' if len(shared) > 4 else ''})"
+            why[i] = (f"shares its source with {label} entries ({', '.join(shared[:4])}"
+                      f"{', ...' if len(shared) > 4 else ''})")
         elif linked:
-            why[i] = f"tied to v9.1 entries by a link the identity cannot follow ({', '.join(linked[:4])})"
+            why[i] = f"tied to {label} entries by a link the identity cannot follow ({', '.join(linked[:4])})"
         else:
             st = state(i)
             if st.startswith("verified"):
@@ -186,10 +254,20 @@ def proxy_rule(entry: dict, rec: dict) -> str:
     return "holdout" if rec["split"] == "holdout" else "train_split"
 
 
-def unseen_until(entry: dict, rule: str) -> str:
+def seen_by_text(lineage: str) -> str:
+    """Who has not seen a training-split row of a selected entry (the set's lineage and the earlier ones)."""
+    return ("unseen by v9.1-lineage models only" if lineage == "v9.1"
+            else "unseen by v9.1- and v9.2-lineage models: neither trains the entry")
+
+
+def unseen_until(entry: dict, rule: str, lineage: str = "v9.1") -> str:
     if rule == "msv_ood":
         return "never trained (role msv_ood)"
     i = entry["id"]
+    if lineage != "v9.1":
+        if rule == "holdout":
+            return f"source seen once a later data round trains {i}; the image stays held out"
+        return f"stops being unseen once a later data round trains {i} ({seen_by_text(lineage)})"
     if i in V92_ADDED:
         if rule == "holdout":
             return f"source seen from {V92_ROUND} on, which trains {i}; the image stays held out"
@@ -347,7 +425,8 @@ def render_meta(entry: dict, rec: dict, bank: dict, rng: random.Random, img_dir:
 
 
 def assemble(entry: dict, clean: list[dict], bank: dict, out_dir: Path, per_dataset: int = PER_DATASET,
-             max_per_group: int = MAX_PER_GROUP, meta_n: int = META_PER_DATASET) -> tuple[list, list, Counter]:
+             max_per_group: int = MAX_PER_GROUP, meta_n: int = META_PER_DATASET,
+             lineage: str = "v9.1") -> tuple[list, list, Counter]:
     """Pass-1 and Pass-2 items of one entry from its hash-clean records."""
     stats = Counter()
     sel_rng, rng = random.Random(f"{SEED}:{entry['id']}:select"), random.Random(f"{SEED}:{entry['id']}:render")
@@ -360,16 +439,18 @@ def assemble(entry: dict, clean: list[dict], bank: dict, out_dir: Path, per_data
         if it is None:
             continue
         rule = proxy_rule(entry, rec)
-        it.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule), v92_status=v92_status(entry, rule))
+        it.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule, lineage), v92_status=v92_status(entry, rule))
         items.append(it)
         stats[f"items:{kind}"] += 1
         stats[f"rule:{rule}"] += 1
+        stats[f"class:{kind}:{cls}"] += 1
     meta = []
     for rec in meta_pick(clean, sel_rng, meta_n, max_per_group):
         m = render_meta(entry, rec, bank, rng, img_dir)
         if m is not None:
             rule = proxy_rule(entry, rec)
-            m.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule), v92_status=v92_status(entry, rule))
+            m.update(proxy_rule=rule, unseen_until=unseen_until(entry, rule, lineage),
+                     v92_status=v92_status(entry, rule))
             meta.append(m)
             stats[f"meta_rule:{rule}"] += 1
     return items, meta, stats
@@ -421,9 +502,15 @@ def hash_paths(paths: list[str], workers: int) -> dict:
 def v91_training_index():
     """RefIndex of the raw hashes of every v9.1 training candidate (ref_set 'train_v9'), as v9/msv_v9.py builds it; its
     sign matrix is the read-only memory map in V91_SIGNS when one exists for the same content, else private."""
-    from data_engine.decontam.index import RefIndex, _signs
+    return candidate_index(v91_entries(), (V91_INDEX_KEY, V91_INDEX_ROWS), "v9.1")
+
+
+def candidate_index(want: list[str], expect: tuple[str, int], tag: str, signs_dir: Path | None = None):
+    """RefIndex of the raw hashes of every training candidate of the entries `want` (plan V91_PLAN's signatures),
+    refused unless its content is `expect` (sha1 prefix of the packed long hashes, rows). Sign matrix: the read-only map
+    in V91_SIGNS for the same content, else a shared map in signs_dir (shared_signs), else private."""
+    from data_engine.decontam.index import RefIndex, _signs, shared_signs
     plan = json.loads(V91_PLAN.read_text())
-    want = v91_entries()
     lack = sorted(set(want) - set(plan["datasets"]))
     if lack:
         raise SystemExit(f"plan {V91_PLAN} lacks {lack}")
@@ -444,15 +531,108 @@ def v91_training_index():
     packed = np.ascontiguousarray(np.concatenate(lh), dtype=np.uint8)
     n = len(packed)
     key = hashlib.sha1(packed.tobytes()).hexdigest()[:20]
-    if (key, n) != (V91_INDEX_KEY, V91_INDEX_ROWS):
-        raise SystemExit(f"v9.1 training index: content {key} ({n:,} rows), not v9.1's {V91_INDEX_KEY} "
-                         f"({V91_INDEX_ROWS:,}): a later round re-signed a v9.1 entry; nothing matched")
+    if (key, n) != tuple(expect):
+        raise SystemExit(f"{tag} training index: content {key} ({n:,} rows), not {tag}'s {expect[0]} "
+                         f"({expect[1]:,}): a later round re-signed a {tag} entry; nothing matched")
     idx = RefIndex(np.concatenate(ph), np.concatenate(dh), packed, np.full(n, "train_v9"),
-                   np.concatenate(owner).astype(str), np.full(n, "raw"))   # ref_id: the v9.1 entry's index in `want`
+                   np.concatenate(owner).astype(str), np.full(n, "raw"))   # ref_id: the entry's index in `want`
     cached = V91_SIGNS / f"signs_{key}_{n}.npy"
-    idx._signs = np.load(cached, mmap_mode="r") if cached.exists() else _signs(packed)
+    if cached.exists():
+        idx._signs, where = np.load(cached, mmap_mode="r"), str(cached)
+    elif signs_dir is not None:
+        idx._signs, where = shared_signs(packed, signs_dir), str(Path(signs_dir) / f"signs_{key}_{n}.npy")
+    else:
+        idx._signs, where = _signs(packed), "private"
     return idx, {"rows": n, "entries": len(want), "unreadable_candidates": unread, "plan": str(V91_PLAN),
-                 "signs": str(cached) if cached.exists() else "private", "content_key": key}
+                 "signs": where, "content_key": key}
+
+
+class _Serial:
+    """In-process stand-in for a process pool (small inputs, tests)."""
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    @staticmethod
+    def map(fn, xs, chunksize=1):
+        return map(fn, xs)
+
+
+def _raw_hash(path: str) -> tuple | None:
+    """(phash, dhash, packed long hash) of an image's raw variant, None when unreadable."""
+    from data_engine.decontam.index import _hash_one, open_image
+    h = _hash_one((open_image, path))
+    return None if h is None else (int(h[1]), int(h[2]), np.asarray(h[3], np.uint8))
+
+
+def frozen_images(freeze_dir: Path) -> tuple[list[str], dict]:
+    """Every training image of a frozen SFT set (<freeze_dir>/full.jsonl 'images'), refused unless full.jsonl is the
+    frozen file (FREEZE_MANIFEST.json verify 'frozen_full.jsonl_sha256')."""
+    man = json.loads((freeze_dir / "FREEZE_MANIFEST.json").read_text())
+    want = (man.get("verify") or {}).get("frozen_full.jsonl_sha256")
+    full = freeze_dir / "full.jsonl"
+    got = _sha256(full)
+    if not want or got != want:
+        raise SystemExit(f"{full}: sha256 {got}, not the frozen {want}: nothing matched")
+    paths = set()
+    with open(full) as f:
+        for line in f:
+            if line.strip():
+                paths.update(json.loads(line).get("images") or [])
+    return sorted(paths), {"dir": str(freeze_dir), "rows": man.get("rows"), "full_sha256": got}
+
+
+def frozen_index(freeze_dir: Path, cache_dir: Path = FROZEN_CACHE, workers: int = 16):
+    """RefIndex of the raw hashes of every rendered training image of a frozen SFT set (ref_set 'train_frozen', ref_id:
+    the image's entry directory), the images a model of that lineage was trained on. Hashes are cached in cache_dir,
+    keyed by the frozen full.jsonl and the image count."""
+    from data_engine.decontam.index import RefIndex
+    paths, info = frozen_images(freeze_dir)
+    cache = Path(cache_dir) / f"frozen_{freeze_dir.name}_{info['full_sha256'][:16]}_{len(paths)}.npz"
+    if cache.is_file():
+        with np.load(cache, allow_pickle=False) as z:
+            if z["paths"].tolist() != paths:
+                raise SystemExit(f"{cache}: other images than {freeze_dir}/full.jsonl")
+            ok, ph, dh, lh = z["ok"], z["ph"], z["dh"], z["lh"]
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        from data_engine.msv import build_proxy as bp
+        n = len(paths)
+        ok, ph, dh = np.zeros(n, bool), np.zeros(n, np.uint64), np.zeros(n, np.uint64)
+        lh = np.zeros((n, 128), np.uint8)
+        t0 = time.time()
+        with ProcessPoolExecutor(workers) if workers > 1 and n > 64 else _Serial() as ex:
+            for i, h in enumerate(ex.map(bp._raw_hash, paths, chunksize=512)):
+                if h is not None:
+                    ph[i], dh[i], lh[i], ok[i] = h[0], h[1], h[2], True
+                if i % 100_000 == 0:
+                    print(json.dumps({"stage": "frozen_hash", "dir": str(freeze_dir), "done": i, "of": n,
+                                      "s": round(time.time() - t0)}), flush=True)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_name(cache.stem + f".{os.getpid()}.tmp.npz")
+        np.savez(tmp, paths=np.array(paths), ok=ok, ph=ph, dh=dh, lh=lh)
+        os.replace(tmp, cache)
+    owner = np.array([Path(p).parent.name for p in paths])
+    k = int(ok.sum())
+    idx = RefIndex(ph[ok], dh[ok], lh[ok], np.full(k, "train_frozen"), owner[ok], np.full(k, "raw"))
+    return idx, {**info, "images": len(paths), "unreadable": len(paths) - k, "cache": str(cache)}
+
+
+def training_indexes(ps: ProxySet, cache_dir: Path = FROZEN_CACHE, workers: int = 16, frozen: bool | None = None):
+    """[(name, RefIndex, info)] the set's rows must not match: v9.1, the v9.1 training candidates (V91_INDEX_KEY; with
+    frozen=True also every rendered image of sft/v91); v9.2, the v9.2 training candidates (V92_INDEX_KEY) and every
+    rendered training image of sft/v92."""
+    if ps.tag == "v9.1":
+        out = [("v91_training", *v91_training_index())]
+        if frozen:
+            out.append(("v91_frozen", *frozen_index(V91_FREEZE_DIR, cache_dir, workers)))
+        return out
+    out = [("v92_training", *candidate_index(v91_entries(V92_TRAIN_LIST), (V92_INDEX_KEY, V92_INDEX_ROWS), "v9.2"))]
+    if frozen is not False:
+        out.append(("v92_frozen", *frozen_index(V92_FREEZE_DIR, cache_dir, workers)))
+    return out
 
 
 def reference_index():
@@ -469,19 +649,24 @@ def reference_index():
                  "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in refs}}
 
 
-def index_key() -> str:
-    """Content key of the reference files and of the v9.1 training index (cached matches stay valid while it holds; the
-    v9.1 index is checked against V91_INDEX_KEY whenever it is built, so later rounds' plan and signature files of other
-    entries leave the key unchanged)."""
+def index_key(ps: ProxySet | None = None) -> str:
+    """Content key of the reference files and of the lineage's training indexes (cached matches stay valid while it
+    holds; a candidate index is checked against its pinned content key whenever it is built, so later rounds' plan and
+    signature files of other entries leave the key unchanged)."""
     h = hashlib.sha1()
     for p in sorted(REFS_DIR.glob("*.npz")):
         st = p.stat()
         h.update(f"{p.name}\t{st.st_size}\t{st.st_mtime_ns}\n".encode())
-    h.update(f"v91\t{_sha256(V91_LIST)}\t{V91_INDEX_KEY}\t{V91_INDEX_ROWS}\n".encode())
+    if ps is None or ps.tag == "v9.1":
+        h.update(f"v91\t{_sha256(V91_LIST)}\t{V91_INDEX_KEY}\t{V91_INDEX_ROWS}\n".encode())
+    else:
+        man = json.loads((V92_FREEZE_DIR / "FREEZE_MANIFEST.json").read_text())
+        h.update(f"v92\t{_sha256(V92_TRAIN_LIST)}\t{V92_INDEX_KEY}\t{V92_INDEX_ROWS}\t"
+                 f"{(man.get('verify') or {}).get('frozen_full.jsonl_sha256')}\n".encode())
     return h.hexdigest()
 
 
-def rule_text(entry: dict, st: Counter) -> str:
+def rule_text(entry: dict, st: Counter, lineage: str = "v9.1") -> str:
     """How the entry's Pass-1 rows were drawn (manifest 'rule')."""
     partial = "" if st.get("checked", 0) >= st.get("usable_records", 0) else (
         f"; hash-checked: the {st['checked']} drafted candidates of {st['usable_records']} records (above "
@@ -490,12 +675,12 @@ def rule_text(entry: dict, st: Counter) -> str:
         return f"role msv_ood (evaluation-only entry): every record, holdout slice first{partial}"
     hold, train = st.get("rule:holdout", 0), st.get("rule:train_split", 0)
     if not st.get("split:holdout"):
-        text = f"no holdout slice: training-split records only ({train} rows, unseen by v9.1-lineage models only)"
+        text = f"no holdout slice: training-split records only ({train} rows, {seen_by_text(lineage)})"
     elif not train:
         text = f"holdout slice only ({hold} rows)"
     else:
         text = (f"holdout slice first ({hold} rows), then training-split records where the holdout lacked records or "
-                f"groups ({train} rows, unseen by v9.1-lineage models only)")
+                f"groups ({train} rows, {seen_by_text(lineage)})")
     return text + partial
 
 
@@ -524,20 +709,23 @@ def _load_records(entry: dict, work: Path, stats: Counter) -> list[dict]:
     return ok
 
 
-def check_set(entry: dict, recs: list[dict]) -> list[dict]:
+def check_set(entry: dict, recs: list[dict], per_dataset: int = PER_DATASET,
+              meta_n: int = META_PER_DATASET) -> list[dict]:
     """Every record, or for an entry above FULL_CHECK_MAX records its drafted candidates (OVERSAMPLE x the quotas)."""
     if len(recs) <= FULL_CHECK_MAX:
         return recs
     rng = random.Random(f"{SEED}:{entry['id']}:oversample")
     picked = {id(r): r for _, _, r in draft(task_cells(entry, recs, rng), MAX_PER_GROUP * OVERSAMPLE,
-                                            PER_DATASET * OVERSAMPLE)}
-    picked.update({id(r): r for r in meta_pick(recs, rng, META_PER_DATASET * OVERSAMPLE, MAX_PER_GROUP * OVERSAMPLE)})
+                                            per_dataset * OVERSAMPLE)}
+    picked.update({id(r): r for r in meta_pick(recs, rng, meta_n * OVERSAMPLE, MAX_PER_GROUP * OVERSAMPLE)})
     return [r for r in recs if id(r) in picked]
 
 
-def clean_records(entry: dict, recs: list[dict], hashed: dict, hits: dict, stats: Counter) -> list[dict]:
-    """Drop unreadable records, every group with a reference or v9.1-training hit, and (role train) every holdout group
-    with a near-duplicate among the entry's own training images. hits: sha1 -> (reference hit, v9.1 training hit)."""
+def clean_records(entry: dict, recs: list[dict], hashed: dict, hits: dict, stats: Counter,
+                  tag: str = "v91") -> list[dict]:
+    """Drop unreadable records, every group with a reference or training hit, and (role train) every holdout group
+    with a near-duplicate among the entry's own training images. hits: sha1 -> (reference hit, hit on any of the
+    lineage's training indexes, ...per-index hits)."""
     from data_engine.decontam.index import RefIndex
     bad, readable = set(), []
     for r in recs:
@@ -546,12 +734,12 @@ def clean_records(entry: dict, recs: list[dict], hashed: dict, hits: dict, stats
             stats["unreadable"] += 1
             continue
         readable.append(r)
-        ref_hit, tr_hit = hits[sha]
+        ref_hit, tr_hit = hits[sha][:2]
         stats["ref_hit_images"] += ref_hit
-        stats["v91_train_hit_images"] += tr_hit
+        stats[f"{tag}_train_hit_images"] += tr_hit
         if ref_hit or tr_hit:
             bad.add(r["group"])
-    stats["groups_dropped_ref_or_v91"] = len(bad)
+    stats[f"groups_dropped_ref_or_{tag}"] = len(bad)
     keep = [r for r in readable if r["group"] not in bad]
     if entry.get("role") != "msv_ood":
         train = [r for r in readable if r["split"] == "train"]       # every training image of the entry
@@ -566,25 +754,28 @@ def clean_records(entry: dict, recs: list[dict], hashed: dict, hits: dict, stats
     return keep
 
 
-def build(out: Path, datasets: list[str] | None, workers: int) -> int:
+def build(out: Path, datasets: list[str] | None, workers: int, ps: ProxySet | None = None,
+          cache_dir: Path = FROZEN_CACHE) -> int:
     from data_engine.msv.build_msv import BANK
     from data_engine.registry.ledger import load_entries, load_ledger
+    ps = ps or SETS[SET_NAME]
+    tag = ps.tag.replace(".", "")
     entries, ledger = load_entries(), load_ledger()
-    use, why = select_entries(entries, ledger, v91_entries(), cache_states())
+    use, why = select_entries(entries, ledger, training_entries(ps), cache_states(), label=ps.tag)
     if datasets:
         unknown = sorted(set(datasets) - set(use))
         if unknown:
-            raise SystemExit(f"not selectable: {unknown} ({[why.get(d, 'v9.1 entry') for d in unknown]})")
+            raise SystemExit(f"not selectable: {unknown} ({[why.get(d, ps.tag + ' entry') for d in unknown]})")
         use = [d for d in use if d in set(datasets)]
     bank = yaml.safe_load(BANK.read_text())
     work = out / "work"
     work.mkdir(parents=True, exist_ok=True)
-    t0 = time.time()
+    t0, started = time.time(), time.strftime("%Y-%m-%dT%H:%M:%S%z")
     plan, recs_of, stats_of = {}, {}, {}
     for ds in use:                                                 # 1. records and the images to check
         st = Counter()                                             # 'records', 'split:*': the adapter's counts
         recs = _load_records(entries[ds], work / "adapter" / ds, st)
-        chk = check_set(entries[ds], recs)
+        chk = check_set(entries[ds], recs, ps.per_dataset, ps.meta_per_dataset)
         st["usable_records"], st["checked"] = len(recs), len(chk)
         recs_of[ds], stats_of[ds], plan[ds] = chk, st, sorted({r["image"] for r in chk})
     hashed = {}
@@ -597,21 +788,21 @@ def build(out: Path, datasets: list[str] | None, workers: int) -> int:
             f.write_text(json.dumps({p: [v[0], _enc(v[1])] for p, v in got.items()}))
         hashed.update(got)
         print(json.dumps({"stage": "hash", "dataset": ds, "images": len(got), "s": round(time.time() - t0)}), flush=True)
-    key = index_key()                                              # cached matches are valid for these indexes only
+    key = index_key(ps)                                            # cached matches are valid for these indexes only
     info_file = work / "index_info.json"
     info = json.loads(info_file.read_text()) if info_file.exists() else {}
     if info and info.get("key") != key:
-        raise SystemExit(f"{work}: matches were made against other reference / v9.1 files; use a new --out")
+        raise SystemExit(f"{work}: matches were made against other reference / training files; use a new --out")
     memo = {}
     for f in sorted(work.glob("match_*.json")):
         memo.update({k: tuple(v) for k, v in json.loads(f.read_text()).items()})
     todo = sorted({hashed[p][0] for ds in use for p in plan[ds]} - {None} - set(memo))
     if todo:                                                       # 3. match distinct contents (cached per entry)
         ref_idx, ref_info = reference_index()
-        tr_idx, tr_info = v91_training_index()
-        info = {"key": key, "reference_index": ref_info, "v91_training_index": tr_info}
+        trs = training_indexes(ps, cache_dir, workers)
+        info = {"key": key, "reference_index": ref_info, **{f"{n}_index": i for n, _, i in trs}}
         info_file.write_text(json.dumps(info, indent=1) + "\n")
-        print(json.dumps({"stage": "indexes", "references": ref_info["rows"], "v91_training": tr_info["rows"],
+        print(json.dumps({"stage": "indexes", "references": ref_info["rows"], **{n: len(x) for n, x, _ in trs},
                           "to_match": len(todo), "s": round(time.time() - t0)}), flush=True)
         by_sha = {}
         for p, (sha, h) in hashed.items():
@@ -623,8 +814,9 @@ def build(out: Path, datasets: list[str] | None, workers: int) -> int:
             for s in range(0, len(mine), 2048):
                 part = mine[s:s + 2048]
                 hs = [by_sha[k] for k in part]
-                rh, th = match_hits(ref_idx, hs), match_hits(tr_idx, hs)
-                res.update({k: (bool(a), bool(b)) for k, a, b in zip(part, rh, th)})
+                rh, ths = match_hits(ref_idx, hs), [match_hits(x, hs) for _, x, _ in trs]
+                res.update({k: (bool(rh[j]), any(t[j] for t in ths), *(bool(t[j]) for t in ths))
+                            for j, k in enumerate(part)})
                 print(json.dumps({"stage": "match", "dataset": ds, "done": len(res), "of": len(mine),
                                   "s": round(time.time() - t0)}), flush=True)
             if res:                                                # merged into the entry's cache file, never replaced
@@ -636,23 +828,31 @@ def build(out: Path, datasets: list[str] | None, workers: int) -> int:
     all_items, all_meta, comp = [], [], {}
     for ds in use:                                                 # 4. clean pools, selection, rendering
         e, st = entries[ds], stats_of[ds]
-        clean = clean_records(e, recs_of[ds], hashed, memo, st)
-        items, meta, s2 = assemble(e, clean, bank, out)
+        clean = clean_records(e, recs_of[ds], hashed, memo, st, tag)
+        # Pass-1 items the clean pool allows without a cap (the rules' group cap and class round robin): eligible picks
+        st["available_picks"] = len(draft(task_cells(e, clean, random.Random(f"{SEED}:{ds}:select")), MAX_PER_GROUP))
+        shas = {hashed[r["image"]][0] for r in recs_of[ds]} - {None}
+        for j, n in enumerate(k[:-6] for k in info if k.endswith("_index") and k != "reference_index"):
+            st[f"{n}_hit_contents"] = sum(1 for s in shas if len(memo[s]) > 2 + j and memo[s][2 + j])
+        items, meta, s2 = assemble(e, clean, bank, out, ps.per_dataset, MAX_PER_GROUP, ps.meta_per_dataset, ps.tag)
         st.update(s2)
         st.update({"items": len(items), "metadata_items": len(meta)})
         all_items += items
         all_meta += meta
-        comp[ds] = {"rule": rule_text(e, st), **dict(st)}
-        print(json.dumps({"stage": "items", "dataset": ds, **{k: v for k, v in st.items() if not k.startswith("drop")}}),
-              flush=True)
+        comp[ds] = {"rule": rule_text(e, st, ps.tag), **dict(st)}
+        print(json.dumps({"stage": "items", "dataset": ds, **{k: v for k, v in st.items()
+                                                               if not k.startswith(("drop", "class:"))}}), flush=True)
     (out / "items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in all_items))
     (out / "metadata_items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in all_meta))
-    man = manifest_base(entries, ledger, use, why, bank)
+    man = manifest_base(entries, ledger, use, why, bank, ps)
     man.update(composition=comp, n_items=len(all_items), n_metadata_items=len(all_meta),
                counts=counts(all_items, all_meta, entries), build_seconds=round(time.time() - t0),
-               reference_index=info.get("reference_index"), v91_training_index=info.get("v91_training_index"))
+               built={"started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                      "seconds": round(time.time() - t0)},
+               reference_index=info.get("reference_index"),
+               **{k: v for k, v in info.items() if k.endswith("_index") and k != "reference_index"})
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
-    print(f"MSV proxy {SET_NAME}: {len(all_items)} items, {len(all_meta)} metadata items, {len(use)} entries -> {out}")
+    print(f"MSV proxy {ps.name}: {len(all_items)} items, {len(all_meta)} metadata items, {len(use)} entries -> {out}")
     print("MSV-PROXY-BUILD-DONE", flush=True)
     return 0
 
@@ -665,7 +865,7 @@ def v91_info() -> dict:
     """The frozen v9.1 list, with v9.1's rows from sft/v91/FREEZE_MANIFEST.json and, only while v9/verify_v9.json is
     still v9.1's (it lists exactly the v9.1 entries), that file's counts; a later round's assemble step rewrites it."""
     v91 = v91_entries()
-    out = {"list": str(V91_LIST), "list_sha256": _sha256(V91_LIST), "entries": len(v91)}
+    out = {"list": repo_rel(V91_LIST), "list_sha256": _sha256(V91_LIST), "entries": len(v91)}
     try:
         per = json.loads(V91_VERIFY.read_text()).get("per_dataset") or {}
     except (OSError, ValueError):
@@ -682,9 +882,28 @@ def v91_info() -> dict:
     return out
 
 
-def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: dict) -> dict:
+def v92_info() -> dict:
+    """The frozen v9.2 training list (V92_TRAIN_LIST) with sft/v92's rows and frozen full.jsonl sha256."""
+    v92 = v91_entries(V92_TRAIN_LIST)
+    f = V92_FREEZE_DIR / "FREEZE_MANIFEST.json"
+    freeze = json.loads(f.read_text()) if f.is_file() else {}
+    rows = (freeze.get("data") or {}).get("rows_per_dataset") or {}
+    return {"list": repo_rel(V92_TRAIN_LIST), "list_sha256": _sha256(V92_TRAIN_LIST), "entries": len(v92),
+            "list_equals_freeze_datasets": set(v92) == set(rows), "freeze_manifest": str(f),
+            "freeze_rows": freeze.get("rows"), "copied_at": freeze.get("copied_at"),
+            "frozen_full_sha256": (freeze.get("verify") or {}).get("frozen_full.jsonl_sha256"),
+            "candidate_index": {"content_key": V92_INDEX_KEY, "rows": V92_INDEX_ROWS, "plan": str(V91_PLAN)}}
+
+
+def lineage_info(ps: ProxySet) -> tuple[str, dict]:
+    return ("v91", v91_info()) if ps.tag == "v9.1" else ("v92_training", v92_info())
+
+
+def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: dict,
+                  ps: ProxySet | None = None) -> dict:
     from data_engine.msv.build_msv import BANK
     from eval.msv import load_sources
+    ps = ps or SETS[SET_NAME]
     src = load_sources()
     ds = {}
     for d in use:
@@ -694,28 +913,33 @@ def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: 
                  "source": src.namespace.get(d, d), "tier": (ledger.get(d) or {}).get("tier"),
                  "mmbu_source_risk": e.get("mmbu_source_risk"),
                  "tasks": [t["type"] for t in e["tasks"] if t["type"] in MSV_KINDS]}
-    dest = MSV_ROOT / SET_NAME
-    return {"set": SET_NAME, "builder": "data_engine.msv.build_proxy", "purpose":
-            "unseen-source proxy for v9.1-lineage decisions (docs/strategy_update_2026-12-04.md, S5); no model scored",
-            "use": {"pass1": str(dest / "items_f2.jsonl"), "pass2": str(dest / "metadata_items_f2.jsonl"),
-                    "how": "scorers read the filtered files only (eval.msv resolve), e.g. eval/eval_checkpoint.sh <run> "
-                           "<gpu> <pass1> <sibling> unseen_v91, or eval.harness_replica.run_official --items <pass1> "
-                           "--meta-items <pass2>",
-                    "scope": "v9.1-lineage models only; for a model trained on any of these entries keep only the rows "
-                             "whose entry it never trained (proxy_rule msv_ood, or entries outside its data): for a "
-                             "v9.2-lineage model the rows with v92_status 'unseen'"},
-            "v92": {"round": V92_ROUND, "adds_to_training": sorted(V92_ADDED & set(use)),
-                    "not_trained_by_v92": sorted(set(use) - V92_ADDED), "v92_status": V92_STATUS,
-                    "frozen_list_equals_round_list": (set(v91_entries(V92_LIST)) == set(V92_ADDED)
-                                                      if V92_LIST.is_file() else None)},
-            "bank_status": bank.get("status"), "bank_sha256": _sha256(BANK),
-            "rules": {"per_dataset": PER_DATASET, "max_per_group_per_task": MAX_PER_GROUP,
-                      "metadata_per_dataset": META_PER_DATASET, "full_check_max_records": FULL_CHECK_MAX,
-                      "oversample": OVERSAMPLE, "seed": SEED, "mask_items": "single concept, one label",
-                      "order": "round robin over tasks, then classes; holdout records first, then training split",
-                      "proxy_rule": PROXY_RULES},
-            "v91": v91_info(),
-            "datasets": ds, "excluded": dict(sorted(why.items()))}
+    dest = MSV_ROOT / ps.name
+    how = (f"scorers read the filtered files only (eval.msv resolve), e.g. eval/eval_checkpoint.sh <run> <gpu> <pass1> "
+           f"<sibling> {ps.name}, or eval.harness_replica.run_official --items <pass1> --meta-items <pass2>")
+    man = {"set": ps.name, "builder": "data_engine.msv.build_proxy", "purpose": ps.purpose,
+           "use": {"pass1": str(dest / "items_f2.jsonl"), "pass2": str(dest / "metadata_items_f2.jsonl"), "how": how}}
+    if ps.tag == "v9.1":
+        man["use"]["scope"] = ("v9.1-lineage models only; for a model trained on any of these entries keep only the rows "
+                               "whose entry it never trained (proxy_rule msv_ood, or entries outside its data): for a "
+                               "v9.2-lineage model the rows with v92_status 'unseen'")
+        man["v92"] = {"round": V92_ROUND, "adds_to_training": sorted(V92_ADDED & set(use)),
+                      "not_trained_by_v92": sorted(set(use) - V92_ADDED), "v92_status": V92_STATUS,
+                      "frozen_list_equals_round_list": (set(v91_entries(V92_LIST)) == set(V92_ADDED)
+                                                        if V92_LIST.is_file() else None)}
+    else:
+        man["use"]["scope"] = ("v9.2-lineage models (trained on sft/v92 or a subset of it): every row's entry is outside "
+                               "the v9.2 training data and no row's image matches a v9.2 training image; it stops being "
+                               "unseen for a model trained on any of its entries (per-row unseen_until)")
+    man.update({
+        "bank_status": bank.get("status"), "bank_sha256": _sha256(BANK),
+        "rules": {"per_dataset": ps.per_dataset, "max_per_group_per_task": MAX_PER_GROUP,
+                  "metadata_per_dataset": ps.meta_per_dataset, "full_check_max_records": FULL_CHECK_MAX,
+                  "oversample": OVERSAMPLE, "seed": SEED, "mask_items": "single concept, one label",
+                  "order": "round robin over tasks, then classes; holdout records first, then training split",
+                  "proxy_rule": PROXY_RULES},
+        lineage_info(ps)[0]: lineage_info(ps)[1],
+        "datasets": ds, "excluded": dict(sorted(why.items()))})
+    return man
 
 
 def counts(items: list[dict], meta: list[dict], entries: dict) -> dict:
@@ -737,33 +961,70 @@ def counts(items: list[dict], meta: list[dict], entries: dict) -> dict:
            "per_dataset_rule": {d: dict(Counter(i["proxy_rule"] for i in items if i["dataset_id"] == d))
                                 for d in sorted({i["dataset_id"] for i in items})},
            "per_dataset_meta": dict(Counter(m["dataset_id"] for m in meta)),
+           # build_msv.label_set: a single-label entry has no same-dataset distractor, so its options are the answer
+           # then 'None of the above', and the answer is always 'A)'
+           "two_option_items_answer_A": sum(1 for i in items if len(i.get("options") or []) == 2
+                                            and i["options"][0] == f"A) {i.get('answer')}"),
+           "two_option_items_by_dataset": dict(Counter(i["dataset_id"] for i in items
+                                                       if len(i.get("options") or []) == 2)),
            "binomial_se_points": {str(p): round(100 * (p * (1 - p) / n) ** 0.5, 3) for p in SE_P} if n else {},
            "items_for_se_0.5pt": {str(p): int(np.ceil(round(p * (1 - p) / 0.005 ** 2, 6))) for p in SE_P}}
     return out
 
 
 # --- verify, install, summarize -------------------------------------------------------------------------------------
-def verify(build_dir: Path, workers: int) -> int:
-    """Stored item images (Pass 1 and Pass 2) against the v9.1 training index: the zero-hit proof; and against the
-    reference sets (counts only; the reference filter at install is the gate)."""
-    items = [json.loads(x) for x in (build_dir / "items.jsonl").read_text().splitlines() if x.strip()]
-    meta = [json.loads(x) for x in (build_dir / "metadata_items.jsonl").read_text().splitlines() if x.strip()]
-    paths = sorted({i["image"] for i in items + meta})
+def image_check(items: list[dict], ps: ProxySet, workers: int, cache_dir: Path, frozen: bool | None) -> dict:
+    """Stored item images against the lineage's training indexes (the zero-hit proof) and the reference sets (counts
+    only; the reference filter at install is the gate)."""
+    paths = sorted({i["image"] for i in items})
     hashed = hash_paths(paths, workers)
     ok = [p for p in paths if hashed[p][0] is not None]
-    tr_idx, tr_info = v91_training_index()
-    tr = match_hits(tr_idx, [hashed[p][1] for p in ok])
-    del tr_idx
+    hit_tr, by_index, infos = set(), {}, {}
+    for name, idx, info in training_indexes(ps, cache_dir, workers, frozen):
+        hit = {p for p, h in zip(ok, match_hits(idx, [hashed[p][1] for p in ok])) if h}
+        del idx
+        hit_tr |= hit
+        by_index[name], infos[f"{name}_index"] = len(hit), info
     ref_idx, _ = reference_index()
     rf = match_hits(ref_idx, [hashed[p][1] for p in ok])
-    hit_tr = {p for p, h in zip(ok, tr) if h}
-    rep = {"stored_images": len(paths), "unreadable": len(paths) - len(ok), "v91_training_hits": len(hit_tr),
-           "reference_hits": int(sum(rf)), "v91_training_index": tr_info,
-           "v91_training_hit_items": sorted(i["id"] for i in items + meta if i["image"] in hit_tr)}
+    tag = ps.tag.replace(".", "")
+    return {"stored_images": len(paths), "unreadable": len(paths) - len(ok), "training_hits": len(hit_tr),
+            f"{tag}_training_hits": len(hit_tr), "training_hits_by_index": by_index, "reference_hits": int(sum(rf)),
+            **infos, "training_hit_items": sorted(i["id"] for i in items if i["image"] in hit_tr)}
+
+
+def verify(build_dir: Path, workers: int, ps: ProxySet | None = None, cache_dir: Path = FROZEN_CACHE) -> int:
+    """Stored item images (Pass 1 and Pass 2) of a build against the lineage's training indexes (image_check)."""
+    ps = ps or SETS[SET_NAME]
+    items = [json.loads(x) for x in (build_dir / "items.jsonl").read_text().splitlines() if x.strip()]
+    meta = [json.loads(x) for x in (build_dir / "metadata_items.jsonl").read_text().splitlines() if x.strip()]
+    rep = image_check(items + meta, ps, workers, cache_dir, None)
     (build_dir / "verify.json").write_text(json.dumps(rep, indent=1) + "\n")
-    print(json.dumps({k: v for k, v in rep.items() if k != "v91_training_index"}))
-    print("MSV-PROXY-VERIFY-OK" if not hit_tr and len(ok) == len(paths) else "MSV-PROXY-VERIFY-FAILED", flush=True)
-    return 0 if not hit_tr and len(ok) == len(paths) else 1
+    print(json.dumps({k: v for k, v in rep.items() if not k.endswith("_index")}))
+    good = not rep["training_hits"] and not rep["unreadable"]
+    print("MSV-PROXY-VERIFY-OK" if good else "MSV-PROXY-VERIFY-FAILED", flush=True)
+    return 0 if good else 1
+
+
+def proof(root: Path, wait: float, workers: int, ps: ProxySet | None = None, cache_dir: Path = FROZEN_CACHE) -> int:
+    """The installed set's filtered files (as scorers read them) against the lineage's training candidates AND every
+    rendered image of its frozen training data (sft/v91 or sft/v92); the result goes into manifest.json 'proof'."""
+    from eval.msv import read_items, root_lock
+    ps = ps or SETS[SET_NAME]
+    dest = root / ps.name
+    rows = read_items(dest / "items.jsonl", root) + read_items(dest / "metadata_items.jsonl", root)
+    shas = {n: _sha256(dest / n) for n in ("items_f2.jsonl", "metadata_items_f2.jsonl")}
+    rep = image_check(rows, ps, workers, cache_dir, True)
+    good = not rep["training_hits"] and not rep["unreadable"]
+    with root_lock(root, wait):
+        if {n: _sha256(dest / n) for n in shas} != shas:
+            raise SystemExit(f"{dest}: a filtered file changed during the check; run proof again")
+        man = json.loads((dest / "manifest.json").read_text())
+        man["proof"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "files_sha256": shas, "ok": good, **rep}
+        (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
+    print(json.dumps({k: v for k, v in rep.items() if not k.endswith("_index")}))
+    print("MSV-PROXY-PROOF-OK" if good else "MSV-PROXY-PROOF-FAILED", flush=True)
+    return 0 if good else 1
 
 
 def _filter_cmd(report: Path, files: list[Path]) -> list[str]:
@@ -771,14 +1032,18 @@ def _filter_cmd(report: Path, files: list[Path]) -> list[str]:
     return [sys.executable, "-I", FILTER_TOOL, str(report), *map(str, files)]
 
 
-def install(build_dir: Path, root: Path, wait: float) -> int:
-    """Copy the built set into <root>/SET_NAME and run the reference filter, holding the root's lock throughout."""
+def install(build_dir: Path, root: Path, wait: float, ps: ProxySet | None = None) -> int:
+    """Copy the built set into <root>/<set> and run the reference filter, holding the root's lock throughout."""
     from eval.msv import root_lock
-    repo = Path(__file__).resolve().parents[2]
+    ps = ps or SETS[SET_NAME]
+    repo = REPO
     ver = json.loads((build_dir / "verify.json").read_text())
-    if ver["v91_training_hits"] or ver["unreadable"]:
+    if ver.get("training_hits", ver.get("v91_training_hits")) or ver["unreadable"]:
         raise SystemExit(f"{build_dir}/verify.json: not clean; run verify first")
-    dest = root / SET_NAME
+    man = json.loads((build_dir / "manifest.json").read_text())
+    if man.get("set") != ps.name:
+        raise SystemExit(f"{build_dir}: a build of {man.get('set')}, not {ps.name}")
+    dest = root / ps.name
     with root_lock(root, wait) as lock:
         print(f"build_proxy: holding {lock}", file=sys.stderr, flush=True)
         if dest.exists():
@@ -794,8 +1059,7 @@ def install(build_dir: Path, root: Path, wait: float) -> int:
                 if not Path(r["image"]).is_file():
                     raise SystemExit(f"{name}: missing {r['image']}")
             (dest / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
-        man = json.loads((build_dir / "manifest.json").read_text())
-        man["verify"] = {k: v for k, v in ver.items() if k != "v91_training_hit_items"}
+        man["verify"] = {k: v for k, v in ver.items() if not k.endswith("hit_items")}
         man["installed"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "from": str(build_dir), "root": str(root)}
         (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
         report = build_dir / "filter_report.json"
@@ -810,19 +1074,147 @@ def install(build_dir: Path, root: Path, wait: float) -> int:
     return code
 
 
-def summarize(root: Path, wait: float) -> int:
-    """manifest.json 'filtered': counts of the filtered files as scorers read them (eval.msv.read_items)."""
+def shared_with_sets(root: Path, name: str, items: list[dict], meta: list[dict]) -> dict:
+    """Per other MSV set under the root (and, as 'a+b', for the union of the sets sharing entries with this set's
+    msv_ood rows): the rows this set shares with that set's filtered files by item id (Pass 1, Pass 2), the (dataset_id,
+    group) keys both hold and their entries; sets sharing nothing are left out."""
+    from eval.msv import _set_name, is_filtered, item_files
+    mine1, mine2 = {i["id"] for i in items}, {m["id"] for m in meta}
+    groups = {(r["dataset_id"], str(r["group"])) for r in items + meta}
+    ids_of, keys_of = defaultdict(set), defaultdict(set)
+    r = root.resolve()
+    for f in item_files(r):
+        s = _set_name(f.relative_to(r))
+        if not is_filtered(f) or s == name:
+            continue
+        for line in f.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                ids_of[s].add(row.get("id"))
+                keys_of[s].add((row.get("dataset_id"), str(row.get("group"))))
+
+    def share(sets: list[str]) -> dict:
+        ids, keys = set().union(*(ids_of[s] for s in sets)), set().union(*(keys_of[s] for s in sets)) & groups
+        return {"pass1_ids": len(ids & mine1), "pass2_ids": len(ids & mine2), "groups": len(keys),
+                "entries": sorted({d for d, _ in keys})}
+    out = {s: share([s]) for s in sorted(ids_of)}
+    out = {s: v for s, v in out.items() if v["groups"] or v["pass1_ids"] or v["pass2_ids"]}
+    ood = {i["dataset_id"] for i in items + meta if i.get("proxy_rule") == "msv_ood"}
+    with_ood = sorted(s for s, v in out.items() if set(v["entries"]) & ood)
+    if len(with_ood) > 1:
+        out["+".join(with_ood)] = share(with_ood)
+    return out
+
+
+def disclosures(man: dict, items: list[dict]) -> dict:
+    """What a reader of the set's scores must know: msv_ood rows shared with older OOD sets, and the two-option items
+    whose answer is always 'A)' (both read off the filtered files)."""
+    out = {}
+    ood = sorted({i["dataset_id"] for i in items if i.get("proxy_rule") == "msv_ood"})
+    sh = man.get("shared_with_other_sets") or {}
+    union = next((s for s in sh if "+" in s), None) or next((s for s, v in sh.items() if set(v["entries"]) & set(ood)),
+                                                            None)
+    if ood and union:
+        v = sh[union]
+        per = "; ".join(f"{s}: {sh[s]['pass1_ids']} / {sh[s]['pass2_ids']} / {sh[s]['groups']}" for s in union.split("+"))
+        out["msv_ood_entries"] = (
+            f"the {len(ood)} msv_ood entries ({', '.join(ood)}) are the entries of {union.replace('+', '/')}: "
+            f"{v['pass1_ids']} Pass-1 items and {v['pass2_ids']} Pass-2 items are shared with "
+            f"{union.replace('+', ' and ')} by id, and {v['groups']} groups (dataset_id, group) by key (Pass-1 ids / "
+            f"Pass-2 ids / groups per set: {per}); the other rows of these entries are new draws from the same sources, "
+            "so their scores are not independent of the older OOD sets' scores")
+    other = {s: v for s, v in sh.items() if "+" not in s and not (union and s in union.split("+"))}
+    if other:
+        out["shared_rows"] = "; ".join(
+            f"{s}: {v['pass1_ids']} Pass-1 and {v['pass2_ids']} Pass-2 items shared by id, {v['groups']} groups by key "
+            f"({len(v['entries'])} entries)" for s, v in other.items())
+    two = (man.get("filtered") or {}).get("two_option_items_answer_A") or 0
+    if two:
+        by = (man.get("filtered") or {}).get("two_option_items_by_dataset") or {}
+        out["two_option_items"] = (
+            f"{two} two-option items always answer 'A)' (data_engine.msv.build_msv.label_set by design: a single-label "
+            "entry has no same-dataset distractor, so the options are the answer and 'None of the above', the answer "
+            f"first): {', '.join(f'{d} {n}' for d, n in sorted(by.items()))}; a model that always picks 'A)' scores "
+            "100% on them")
+    return out
+
+
+def summarize(root: Path, wait: float, ps: ProxySet | None = None) -> int:
+    """manifest.json 'filtered': counts of the filtered files as scorers read them (eval.msv.read_items), their sha256,
+    the rows shared with other MSV sets and the build time."""
     from data_engine.registry.ledger import load_entries
     from eval.msv import read_items, root_lock
-    entries, dest = load_entries(), root / SET_NAME
+    ps = ps or SETS[SET_NAME]
+    entries, dest = load_entries(), root / ps.name
     with root_lock(root, wait):
         items = read_items(dest / "items.jsonl", root)
         meta = read_items(dest / "metadata_items.jsonl", root)
         man = json.loads((dest / "manifest.json").read_text())
-        man["v91"] = v91_info()                         # also corrects a build-time block read from a later round's file
-        man["filtered"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **counts(items, meta, entries)}
+        key, info = lineage_info(ps)
+        man[key] = info                                 # also corrects a build-time block read from a later round's file
+        man["filtered"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                           "sha256": {n: _sha256(dest / n) for n in ("items_f2.jsonl", "metadata_items_f2.jsonl")},
+                           **counts(items, meta, entries)}
+        man["shared_with_other_sets"] = shared_with_sets(root, ps.name, items, meta)
+        man["disclosures"] = disclosures(man, items + meta)
+        if "built" not in man and man.get("build_seconds") is not None:
+            man["built"] = {"seconds": man["build_seconds"], "installed_at": (man.get("installed") or {}).get("at")}
         (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     print(json.dumps({k: v for k, v in man["filtered"].items() if not k.startswith("per_dataset")}, indent=1))
+    print(json.dumps({"shared_with_other_sets": man["shared_with_other_sets"]}))
+    return 0
+
+
+def _lock_is_held(root: Path) -> bool:
+    """True while another open description holds <root>/.msv.lock (as `eval.msv locked -- <this command>` does)."""
+    import fcntl
+    from eval.msv import LOCK_NAME
+    fd = os.open(root / LOCK_NAME, os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    finally:
+        os.close(fd)                                    # also releases the lock if this call took it
+    return False
+
+
+def _rewrite(path: Path, keep) -> list[dict]:
+    """Keep the lines of a JSONL file for which keep(row) holds (kept lines byte for byte, mode kept, atomic replace);
+    return the removed rows."""
+    data, kept, gone = path.read_bytes(), [], []
+    for line in data.split(b"\n"):
+        if line.strip():
+            (kept if keep(json.loads(line)) else gone).append(line + b"\n")
+    if gone:
+        tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+        tmp.write_bytes(b"".join(kept))
+        os.chmod(tmp, path.stat().st_mode & 0o7777)
+        os.replace(tmp, path)
+    return [json.loads(x) for x in gone]
+
+
+def drop_groups(root: Path, ps: ProxySet, keys: list[tuple[str, str]], reason: str) -> int:
+    """Remove whole (dataset_id, group) keys from the set's raw AND filtered Pass-1 / Pass-2 files and record it in
+    manifest.json 'removed'. A removal at the builder's level (as a training-image hit drops a group at build time), not
+    a reference-filter drop: both files of each pair lose the rows, so the closure (eval.msv) reads no dropped group
+    and other sets keep theirs. Writes only under the root's lock held by `uv run python -m eval.msv locked -- ...`
+    (EXTENSION_PROCEDURE step 5b a); run close and leaks after it."""
+    if not _lock_is_held(root):
+        raise SystemExit(f"{root}: the root's lock is free; run this under `uv run python -m eval.msv locked -- ...`")
+    dest, want = root / ps.name, {(d, str(g)) for d, g in keys}
+    gone = {}
+    for name in ("items.jsonl", "items_f2.jsonl", "metadata_items.jsonl", "metadata_items_f2.jsonl"):
+        rows = _rewrite(dest / name, lambda r: (r.get("dataset_id"), str(r.get("group"))) not in want)
+        gone[name] = sorted(r["id"] for r in rows)
+    man = json.loads((dest / "manifest.json").read_text())
+    man.setdefault("removed", []).append({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "groups": sorted(map(list, want)),
+                                          "reason": reason, "rows": gone,
+                                          "how": "removed from the raw and the filtered files (a builder-level "
+                                                 "exclusion, not a reference-filter drop: the closure propagates "
+                                                 "nothing); image files left in place"})
+    (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
+    print(json.dumps({"set": ps.name, "removed": {k: len(v) for k, v in gone.items()}, "ids": gone}))
     return 0
 
 
@@ -855,25 +1247,40 @@ def main(argv=None) -> int:
     i.add_argument("--wait", type=float, default=600)
     m = sub.add_parser("summarize")
     m.add_argument("--wait", type=float, default=600)
-    for p in (i, m):
+    pr = sub.add_parser("proof")
+    pr.add_argument("--wait", type=float, default=600)
+    pr.add_argument("--workers", type=int, default=16)
+    d = sub.add_parser("drop")
+    d.add_argument("--group", nargs=2, action="append", required=True, metavar=("DATASET_ID", "GROUP"))
+    d.add_argument("--reason", required=True)
+    for p in (i, m, pr, d):
         p.add_argument("--root", type=Path, default=MSV_ROOT)
+    for p in sub.choices.values():
+        p.add_argument("--set", default=SET_NAME, choices=sorted(SETS))
+    for p in (b, v, pr):
+        p.add_argument("--cache-dir", type=Path, default=FROZEN_CACHE)
     a = ap.parse_args(argv)
+    ps = SETS[a.set]
     if a.cmd == "select":
         from data_engine.registry.ledger import load_entries, load_ledger
-        use, why = select_entries(load_entries(), load_ledger(), v91_entries(), cache_states())
+        use, why = select_entries(load_entries(), load_ledger(), training_entries(ps), cache_states(), label=ps.tag)
         res = {"use": use, "excluded": why}
         if a.json:
             a.json.write_text(json.dumps(res, indent=1) + "\n")
         print("\n".join([f"USE {d}" for d in use] + [f"NOT {d}: {r}" for d, r in sorted(why.items())]))
-        print(f"{len(use)} entries selected, {len(why)} other entries outside v9.1")
+        print(f"{len(use)} entries selected, {len(why)} other entries outside {ps.tag}")
         return 0
     if a.cmd == "build":
-        return build(a.out, a.datasets, a.workers)
+        return build(a.out, a.datasets, a.workers, ps, a.cache_dir)
     if a.cmd == "verify":
-        return verify(a.build, a.workers)
+        return verify(a.build, a.workers, ps, a.cache_dir)
     if a.cmd == "install":
-        return install(a.build, a.root, a.wait)
-    return summarize(a.root, a.wait)
+        return install(a.build, a.root, a.wait, ps)
+    if a.cmd == "proof":
+        return proof(a.root, a.wait, a.workers, ps, a.cache_dir)
+    if a.cmd == "drop":
+        return drop_groups(a.root, ps, [tuple(g) for g in a.group], a.reason)
+    return summarize(a.root, a.wait, ps)
 
 
 if __name__ == "__main__":
