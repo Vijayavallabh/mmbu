@@ -92,6 +92,14 @@ OPEN_CHOICES = {
                        "image to the model's own processor, the export's chat template with its shipped thinking default",
     "tau_reference": "tau = 1 nat (the paper's default, kept by its 2B student in both tasks); tau = 0 (its 4B student's "
                      "choice) reported as a sensitivity",
+    "scoring_prompt": "image-conditioned scorings (student and teacher) read the sampler's own prompt token ids: vLLM's "
+                      "chat joins the image placeholder and the text with a newline, the processor's template does not "
+                      "(the template variant is recorded under 'sensitivity'); image-free scorings read the template "
+                      "rendering of the same chat without the image item",
+    "prompt_pool": "A5's would-be training prompts: the proxy's role-train sources (msv_ood entries are evaluation-only), "
+                   "their official training-split records outside the proxy items' groups (an entry whose every "
+                   "training group holds a proxy item falls back to excluding the proxy items' own records), one "
+                   "prompt per group and task, entries in equal shares and tasks round robin within an entry",
 }
 PAPER_REFERENCE = {   # Table S2 (g_hat sampled / greedy, e_bar sampled; nats per fresh token) and the text
     "vqa_teacher": {"pair": "MediX-R1-8B -> Qwen3-VL-2B, PMC-VQA", "g_hat_sampled": 0.64, "g_hat_greedy": 0.75,
