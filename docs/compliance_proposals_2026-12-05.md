@@ -37,6 +37,9 @@ with
 
 ## 3. Section 4, new reference sets and exclusions (from your rulings of 2026-12-04 and 2026-12-06)
 
+**APPROVED by the user on 2026-12-06 ("Approve 3a, 3b with the optional sentence, 3c, 3d") and applied verbatim to the
+section 4 'Cross-dataset test overlap' bullet after the Lizard line, dated 2026-12-06; 3b ends with the optional sentence.**
+
 The fix-round verifiers (2026-12-06) checked each text against the code and the primary sources and corrected the
 fixers' drafts; the texts below are the corrected versions. Each would be appended to the section 4 "Cross-dataset test
 overlap" bullet, after the Lizard line, with `<date>` replaced by the day you approve it. Reply with the letters you
