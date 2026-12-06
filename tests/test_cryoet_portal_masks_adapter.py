@@ -191,8 +191,9 @@ def test_real_layout():
 
 
 def test_excluded_ground_truth_is_documented_and_never_fetched():
-    """Deposition 10000 holds 129 ground-truth masks in 13 classes (GraphQL 2026-12-04); the registry uses 128 in 12
-    classes and documents the 129th ('membrane-enclosed lumen', TS_0008, annotation 113) as excluded."""
+    """Deposition 10000 holds 132 ground-truth masks in 14 classes (live GraphQL API, 2026-12-06): 129 in 13 classes on
+    the 20 DS-10000/10001 runs and 3 'actin filament' masks on DS-10002 runs. The registry uses 128 in 12 classes and
+    documents the 129th on the 20 runs ('membrane-enclosed lumen', TS_0008, annotation 113) as excluded."""
     a = E["adapter_args"]
     ex = a["excluded_ground_truth"]
     assert ex == {"TS_0008": {"membrane-enclosed lumen": {"annotation": 113, "reason": ex["TS_0008"]["membrane-enclosed lumen"]["reason"]}}}
@@ -203,4 +204,7 @@ def test_excluded_ground_truth_is_documented_and_never_fetched():
     keys = load_config()["cryoet_pombe"]["s3"]["include_keys"]
     lumen = "TS_0008/Reconstructions/VoxelSpacing13.480/Annotations/113/membrane_enclosed_lumen-1.0_segmentationmask.zarr/1/0/0/0"
     assert not any(fnmatch.fnmatchcase(lumen, p) for p in keys)
-    assert "129 ground-truth" in E["license"]["needs_human"]
+    nh = " ".join(E["license"]["needs_human"].split())
+    assert "132 ground-truth masks in 14 classes" in nh and "129 ground-truth masks in 13 classes are on the 20" in nh
+    assert "'actin filament' masks on DS-10002 runs 00004, 00011 and 00012" in nh and "128 masks in 12 classes are registered" in nh
+    assert {r["dataset"] for r in a["runs"].values()} == {10000, 10001} and len(a["runs"]) == 20
