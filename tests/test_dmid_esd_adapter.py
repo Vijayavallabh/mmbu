@@ -1,0 +1,123 @@
+"""DMID-ESD (dmid_esd_object_class): registry entry (tier B: the authors' non-commercial statement applied over the record's
+CC BY 4.0), ledger row, the RAR download and its extract rules, and the adapter on a synthetic release: folder labels, the
+per-folder counts and name patterns, and the layout guards. The real-data test runs once the archive is extracted."""
+import copy
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.download import _excluded, _extract_cfg, raw_dir
+from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
+from data_engine.registry.validate import validate_entry
+from package.model_card import split_phrase
+
+ENTRY = yaml.safe_load((DATASETS / "dmid_esd_object_class.yaml").read_text())
+ROOT = "DMID-ESD"
+
+
+def test_registry_entry():
+    assert validate_entry(ENTRY, "dmid_esd_object_class") == []
+    assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "dmid_esd"
+    assert ENTRY["split"]["use"] == ["train"] and ENTRY["split"]["official"].startswith("none")
+    lic = ENTRY["license"]
+    assert lic["tier"] == "B" and lic["commercial_ok"] is False and lic["permission"] is None
+    assert "non-commercial" in lic["terms"] and "CC BY 4.0" in lic["terms"]
+    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'dmid_esd_object_class - " in lic["needs_human"]
+    # the 366 originals are the images of the GMAI-MMBench source 'Bacteria detection with darkfield microscopy' (verification
+    # of 2026-12-04; user ruling 'Keep as tier B': tier B kept, origin disclosed), so the entry is a benchmark source
+    assert ENTRY["mmbu_source_risk"] == "confirmed_source"
+    assert all(s in lic["attribution"] for s in ("Bacteria detection with darkfield microscopy", "Heilbronn University",
+                                                 "yangcaosb/darkfield-segnet", "GMAI-MMBench"))
+    (ref,) = ENTRY["source"]["download"]
+    assert (ref["method"], ref["ref"], ref["bytes"], ref["md5"]) == (
+        "http", "https://ndownloader.figshare.com/files/40122634", 345550307, "98dff6aa7e901cd76766f8d123164f07")
+    a = ENTRY["adapter_args"]
+    assert sorted(a["expected"]) == sorted(lab["native"] for lab in ENTRY["labels"]) == ["erythrocytes", "spirochaete"]
+    assert a["holdout_frac"] == 0 and a["prefixes"] == {"erythrocytes": "ero", "spirochaete": "spi"}
+    assert split_phrase(ENTRY).startswith("no official split")
+
+
+def test_ledger_row_pending_or_human_stamped():
+    row = load_ledger()["dmid_esd_object_class"]
+    assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "B" and row["status"] in ("pending", "approved")
+    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
+
+
+def test_crop_tolerant_check_holds_the_entry(tmp_path):
+    """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so the entry stays out of shard
+    builds (training_hold) until the crop-tolerant check of their source images against GMAI-MMBench VAL and TEST has run
+    and its drops are in place through a training_exclude list (Lizard's check, docs/compliance.md section 4)."""
+    from data_engine.build_shards import build_dataset
+    nh = " ".join(ENTRY["license"]["needs_human"].split())
+    assert all(s in nh for s in ("(4) ORIGIN", "366 of 366 equal", "keep tier B, disclose the origin",
+                                 "(7) CROP-TOLERANT CHECK", "gmai_val and gmai_test", "dmid_esd_crop_drop.json"))
+    hold = ENTRY.get("training_hold")
+    assert hold and hold["since"] == "2026-12-05"
+    assert all(s in hold["reason"] for s in ("crop-tolerant", "GMAI-MMBench VAL and TEST", "section 4", "training_exclude"))
+    assert "training_exclude" not in ENTRY                 # written only by the check's result
+    with pytest.raises(SystemExit, match="training_hold"):
+        build_dataset(ENTRY, tmp_path, tmp_path, None)
+
+
+def test_extract_rules():
+    cfg = _extract_cfg("dmid_esd")
+    for name in ("DMID-ESD/sub-images/erythrocytes/ero_1.png", "DMID-ESD/masks/001.png", "DMID-ESD/readme.docx",
+                 "DMID-ESD/original images/001.png"):
+        assert not _excluded(name, cfg["exclude"]), name
+    for name in ("__MACOSX/DMID-ESD/._x", "DMID-ESD/.DS_Store", "DMID-ESD/Thumbs.db"):
+        assert _excluded(name, cfg["exclude"]), name
+
+
+# ---- synthetic release ---------------------------------------------------------------------------------------------------
+def make_raw(tmp: Path, n_ery=3, n_spi=2) -> Path:
+    raw = tmp / "raw"
+    for folder, prefix, n in (("erythrocytes", "ero", n_ery), ("spirochaete", "spi", n_spi)):
+        d = raw / ROOT / "sub-images" / folder
+        d.mkdir(parents=True)
+        for i in range(1, n + 1):
+            Image.new("RGB", (24, 20), (10 * i, 20, 30)).save(d / f"{prefix}_{i}.png")
+    (raw / ROOT / "masks").mkdir()
+    (raw / ROOT / "readme.docx").write_bytes(b"PK")
+    return raw
+
+
+def run(raw: Path, **args):
+    e = copy.deepcopy(ENTRY)
+    e["adapter_args"].update({"expected": {"erythrocytes": 3, "spirochaete": 2}, **args})
+    stats = Counter()
+    return list(iter_dataset(e, raw, raw.parent / "work", stats, source="raw")), stats
+
+
+def test_records(tmp_path):
+    recs, st = run(make_raw(tmp_path))
+    assert sorted((Path(r["relpath"]).name, r["labels"]) for r in recs) == [
+        ("ero_1.png", ["erythrocytes"]), ("ero_2.png", ["erythrocytes"]), ("ero_3.png", ["erythrocytes"]),
+        ("spi_1.png", ["spirochaete"]), ("spi_2.png", ["spirochaete"])]
+    assert {r["split"] for r in recs} == {"train"} and all(r["official_split"] == "train" for r in recs)
+
+
+@pytest.mark.parametrize("problem", ["count", "prefix", "folder", "top_level"])
+def test_drift_raises(tmp_path, problem):
+    raw = make_raw(tmp_path, n_ery=4 if problem == "count" else 3)
+    if problem == "prefix":
+        (raw / ROOT / "sub-images" / "spirochaete" / "spi_2.png").rename(raw / ROOT / "sub-images" / "spirochaete" / "ero_9.png")
+    if problem == "folder":
+        (raw / ROOT / "sub-images" / "leukocytes").mkdir()
+    if problem == "top_level":
+        (raw / "test").mkdir()
+    with pytest.raises(AdapterError):
+        run(raw)
+
+
+REAL = raw_dir(ENTRY)
+
+
+@pytest.mark.skipif(not raw_available(REAL) or not (REAL / ROOT / "sub-images").is_dir(), reason="DMID-ESD raw not on disk")
+def test_real_counts():
+    sub = REAL / ROOT / "sub-images"
+    got = {d.name: sum(1 for _ in d.iterdir()) for d in sub.iterdir()}
+    assert got == {k: int(v) for k, v in ENTRY["adapter_args"]["expected"].items()}

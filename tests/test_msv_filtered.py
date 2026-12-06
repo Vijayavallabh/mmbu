@@ -1463,6 +1463,40 @@ def test_label_set_mask_items_in_the_inventory_proof_and_close_reports(tmp_path,
     assert not M.label_set_item({"task": SEG, "answer": "liver", "options": []})
 
 
+def test_close_replaces_a_pairs_raw_file_before_its_filtered_file(tmp_path, monkeypatch):
+    """close removes label-set mask items from a pair's raw file before it touches the filtered file. A close stopped
+    between the two replaces (a crash, or a writer that ignores the lock) then leaves a filtered file that still holds the
+    rows, which resolve and the next close refuse (an inconsistent pair: re-filter it), and never a raw file holding a
+    group its filtered file lacks: the closure would read that group (g2, all of whose rows are label-set items) as
+    dropped by the filter and drop its source sample from every other set."""
+    r = tmp_path / "msv"
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    k = _row("k", "g1", task=SEG, answer="liver", options=SEG_OPTS)
+    s1, s2 = (_row(i, g, task=SEG, answer="liver, spleen", options=SEG_OPTS) for i, g in (("s1", "g1"), ("s2", "g2")))
+    _put(r, {"a/items.jsonl": [k, s1, s2], "a/items_f2.jsonl": [k, s1, s2], "b/items.jsonl": [_row("b2", "g2")],
+             "b/items_f2.jsonl": [_row("b2", "g2")]})
+    raw, f2 = r / "a" / "items.jsonl", r / "a" / "items_f2.jsonl"
+    real, done = os.replace, []
+
+    def replace_then_stop(src, dst):
+        if done:
+            raise OSError("stopped between the replaces of a pair")
+        real(src, dst)
+        done.append(Path(dst))
+    monkeypatch.setattr(M.os, "replace", replace_then_stop)
+    with pytest.raises(OSError, match="stopped between"):
+        M.close(r)
+    monkeypatch.setattr(M.os, "replace", real)
+    assert done == [raw] and _ids(raw) == ["k"] and _ids(f2) == ["k", "s1", "s2"] and not list(r.rglob("*.tmp"))
+    assert not M.build_closure(r).groups                       # no group read as dropped: g2 stays in set b
+    assert M.decide(r / "b" / "items_f2.jsonl").read == r / "b" / "items_f2.jsonl"
+    with pytest.raises(M.UnfilteredMSVError, match="mask-grounded items whose reference is a label set"):
+        M.resolve(f2)
+    with pytest.raises(M.UnfilteredMSVError, match="inconsistent raw/filtered pairs"):
+        M.close(r)
+    assert _ids(r / "b" / "items_f2.jsonl") == ["b2"]
+
+
 def test_module_entry_point():
     """python -m eval.msv resolve (the shell scripts' check) exits 1 on a refusal (a path under the real MSV root that
     never exists: only stat calls touch it)."""

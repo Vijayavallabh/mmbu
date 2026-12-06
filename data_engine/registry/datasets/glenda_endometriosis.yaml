@@ -195,8 +195,9 @@ tasks:
   - type: grounded_mask
     label_source: "coco.json segmentations of the frame's annotations (v1.5: 'Merged and color-coded all annotations of
       individual frames in the style of MS COCO format'), cross-checked against the merged colour mask annots/<stem>.png
-      (adapter_args.mask_check); the outlined regions' categories form the true label set. Rectangle annotations give no mask
-      item (adapter_args.rectangles)"
+      (adapter_args.mask_check); a mask item outlines the regions of one category and answers that one category (organizer
+      reply of 2026-12-04: a mask-grounded item is judged as a single label). Rectangle annotations give no mask item
+      (adapter_args.rectangles)"
   - type: grounded_box
     label_source: "one annotation's coco.json bbox with its category (one label)"
   - type: detection
@@ -259,7 +260,7 @@ question:
   context: "A color laparoscopic video frame of the human pelvic cavity recorded during a gynecologic laparoscopic procedure"
 metadata:
   medical_domain: [gynecology, surgery]
-  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (gynecologic laparoscopy for endometriosis)."
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (gynecologic laparoscopy for endometriosis)."
   modality: endoscopy
   submodality: laparoscopy
   submodality_note: null
@@ -314,6 +315,10 @@ adapter_args:
     category colour, every frame's mask categories equal its coco categories, and no category colour spreads more than 5%
     outside its polygons: 0 of 373 frames disagree (2026-11-01). The adapter repeats the check on every run and skips a
     disagreeing frame"
+  # '(true label set)' below predates the organizer reply of 2026-12-04: a multi-category frame's grounded_mask item now
+  # outlines one category and answers its one label (tasks above, data_engine.render). The text stays as it is because
+  # adapter_args is the compact cache key (compact_config_hash) and the glenda raw files are released (RAW_RELEASED):
+  # an edited value would leave this entry without a usable cache.
   ungrounded_rule: "a frame's labels are its sorted coco categories, so only single-category frames (364 of 373; 9 frames
     carry two categories, none three) are ungrounded items (build_shards.eligible: exactly one label; docs/compliance.md
     section 7); multi-category frames give grounded_mask (true label set), grounded_box and detection items only"

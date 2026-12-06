@@ -1,0 +1,158 @@
+# MyoPS 2020 (Myocardial pathology segmentation combining multi-sequence CMR, MICCAI 2020 / STACOM; Fudan University
+# ZMIC lab, Xiahai Zhuang): 45 patients after acute myocardial infarction, each with bSSFP cine (C0), late gadolinium
+# enhancement (LGE) and T2-weighted CMR aligned in a common space, with LV and RV blood pool, LV myocardium, scar and
+# edema labels. One label space: the five classes, shown on the sequence that images them.
+# Registered 2026-12-04 as BLOCKED (worktree w2-misc; docs/strategy_update_2026-12-04.md section 5 wave 2;
+# docs/permission_emails_2026-12-04.md draft 3) from primary sources: the challenge site
+# https://zmiclab.github.io/zxh/0/myops20/ (home, data and FAQ pages), its Data Access Agreement for Participants PDF,
+# and the benchmark paper (arXiv 2201.03186). Nothing was requested or downloaded; no download link was followed.
+# BLOCKED (tier C): the agreement limits use to the MyoPS challenge and needs a permanent-faculty signature.
+id: myops2020_cardiac
+name: "MyoPS 2020: myocardial pathology segmentation on multi-sequence cardiac MRI (blood pools, myocardium, scar,
+  edema; training cases)"
+version: "MyoPS 2020 release (25 training cases with gold standard; 20 test cases); file names and sizes recorded at
+  placement"
+mmbu_source_risk: nc_hidden_only    # agreement-bound research data: never in MMBU's public set
+source:
+  url: https://zmiclab.github.io/zxh/0/myops20/
+  paper: https://arxiv.org/abs/2201.03186
+  download_group: myops2020
+  download:
+    - method: form
+      ref: "https://zmiclab.github.io/zxh/0/myops20/ ('For participants who want to download and use the data, they need
+        to agree with the conditions above and the terms in the registration form (please sign the form and send to the
+        organizers)'; registration form https://zmiclab.github.io/zxh/0/myops20/files/DataAccessAgreementforParticipants_MyoPS.pdf)"
+      size_gb: null
+      note: "The page links 'Agree and download' mirrors (Baidu Pan, MEGA) and a 'non-encryption gold standard dataset';
+        none was followed. Data may be fetched only after a written exception (license.needs_human) and a stamp, and only
+        the training cases are ever placed."
+license:
+  terms: "MyoPS 2020 Data Access Agreement for Participants (custom): use for the MyoPS 2020 challenge analysis only
+    (clause 3), no dissemination to third parties (clause 4), deletion within 36 months after September 2020 (clause
+    5), signed by a permanent faculty member who takes responsibility (clause 6)"
+  url: https://zmiclab.github.io/zxh/0/myops20/files/DataAccessAgreementforParticipants_MyoPS.pdf
+  evidence: "https://zmiclab.github.io/zxh/0/myops20/files/DataAccessAgreementforParticipants_MyoPS.pdf (read 2026-12-04;
+    PDF dated 2020-03-22): '3. Purpose The purpose of disseminating the Data is to perform a multi-institutional analysis
+    of a database of anonymized clinical multi-sequence CMR scans for pathology segmentation. This analysis is taking
+    place in the context of the Myocardial pathology segmentation combining multi-sequence CMR Challenge. The data are
+    downloaded for this sole purpose and cannot be used in another context.' '4. Confidentiality The Recipient(s) and the
+    permanent faculty signing this document commit to not disseminate the Data to any third party.' '5. Retention The
+    Recipient(s) and the permanent faculty signing this document commit to delete their copies of the Data within 36
+    months after the September, 2020.' '6. Permanent faculty at the involved institution. This person takes
+    responsibility for all Recipients (Section 2) to respect the terms of this agreement at his/her institution.' 'Please
+    provide the version with the signatures including a permanent faculty, and email the signed e-copy to:
+    myops2020@aliyun.com and CC to myops2020@gmail.com.' Home page: 'The event is closed, but the MSCMR data with gold
+    standard are available after registration.'"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "X. Zhuang. Multivariate mixture model for myocardial segmentation combining multi-source images. IEEE
+    TPAMI 41(12):2933-2946 (2019); J. Qiu, L. Li, S. Wang, K. Zhang, Y. Chen, S. Yang, X. Zhuang. MyoPS-Net: Myocardial
+    Pathology Segmentation with Flexible Combination of Multi-Sequence CMR Images. Medical Image Analysis 84:102694
+    (2023); L. Li, F. Wu, S. Wang, et al., X. Zhuang. MyoPS: A Benchmark of Myocardial Pathology Segmentation Combining
+    Three-Sequence Cardiac Magnetic Resonance Images. arXiv:2201.03186"
+  generator: null
+  needs_human: "BLOCKED (tier C, registered 2026-12-04, worktree w2-misc): the Data Access Agreement allows use only for
+    the MyoPS 2020 challenge ('The data are downloaded for this sole purpose and cannot be used in another context'),
+    needs a handwritten signature of a permanent faculty member, and its retention clause required deletion within 36
+    months after September 2020. Signing it would not cover our use, so only a written exception from the organizers can
+    unblock it. Request drafted 2026-12-04 (docs/permission_emails_2026-12-04.md draft 3, to myops2020@aliyun.com, cc
+    myops2020@gmail.com); the user sends it (the repo holds no record that it was sent). BLOCKED until a written
+    exception is logged: quote it in license.permission (the row then turns pending), then stamp. Stamp line for then: 'myops2020_cardiac - MyoPS 2020 (zmiclab), Data Access Agreement
+    with the organizers' written exception of <date>, tier C with permission; the 25 training cases only, never the test
+    cases or the released test gold standard; LV/RV blood pool, myocardium, scar and edema masks on the sequence that
+    images each; holdout by patient.' At intake: training_subjects, file suffixes and label values from the release."
+  permission: null
+split:
+  official:
+    train: "25 training cases ('the training set, including validation images and consisting of 25 pairs', arXiv
+      2201.03186 section 3.1)"
+    test: "20 test cases: never used, including any gold standard released later ('non-encryption gold standard')"
+  use: [train]
+  group_key: patient_id
+  notes: "One patient per case, three aligned sequences each: all slices and sequences of a patient share one side of the
+    holdout (group = patient)."
+tasks:
+  - type: grounded_mask
+    label_source: "the case's gold-standard label map (common space of the three sequences), cut along the stored
+      short-axis slice axis; scar is shown on LGE, edema on T2, the blood pools and myocardium on every sequence;
+      single-concept rows: one class outlined, one label"
+  - type: grounded_box
+    label_source: "box around one connected component of one class on the rendered slice, from the label map"
+  - type: detection
+    label_source: "the boxes of the classes visible on that sequence; K<=10"
+labels:
+  - native: "LV blood pool"
+    target: "left ventricular blood pool"
+    renderings: [LV blood pool, left ventricle]
+    synonyms: [left ventricular cavity]
+    field: "provisional: the benchmark paper's class name; the release's documented name replaces it at intake"
+    provenance: "arXiv 2201.03186 section 3.1 ('three observers were employed to manually label the LV blood pool, right
+      ventricular (RV) blood pool, and LV myocardium (Myo) from all the three CMR sequences')"
+  - native: "RV blood pool"
+    target: "right ventricular blood pool"
+    renderings: [RV blood pool, right ventricle]
+    synonyms: [right ventricular cavity]
+    field: "provisional (as above)"
+    provenance: "arXiv 2201.03186 section 3.1 (as above)"
+  - native: "LV myocardium"
+    target: "left ventricular myocardium"
+    renderings: [LV myocardium, myocardium, normal myocardium]
+    synonyms: [Myo]
+    field: "provisional (as above)"
+    provenance: "arXiv 2201.03186 section 3.1 (as above); challenge home page ('the myocardium will be classified into
+      normal, infarcted and edema regions')"
+  - native: "scar"
+    target: "myocardial scar"
+    renderings: [scar, myocardial scar, infarct]
+    synonyms: [infarcted myocardium, myocardial infarction scar]
+    field: "provisional (as above)"
+    provenance: "arXiv 2201.03186 section 3.1 ('LV myocardial scar and edema were manually delineated from LGE and T2 CMR
+      images, respectively'); home page ('the late gadolinium enhancement (LGE) CMR sequence which visualizes MI')"
+  - native: "edema"
+    target: "myocardial edema"
+    renderings: [edema, myocardial edema, oedema]
+    synonyms: [myocardial oedema]
+    field: "provisional (as above)"
+    provenance: "arXiv 2201.03186 section 3.1 (as above); home page ('the T2-weighted CMR which images the acute injury
+      and ischemic regions')"
+question:
+  options_name: "cardiac structure or myocardial pathology"
+  context: "A short-axis slice of a cardiac magnetic resonance image (bSSFP cine, late gadolinium enhancement or
+    T2-weighted) of a patient after acute myocardial infarction, aligned to the other two sequences"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2201.03186 section 3.1 ('The three CMR sequences were all breath-hold, multi-slice, acquired from
+    the cardiac short-axis views using Philips Achieva 1.5T. All patients are male with acute MI'; 'pre-processed using
+    the MvMM method ... to align the three-sequence images into a common space'); challenge FAQ ('The data released here
+    have been pre-processed using the MvMM method'). Field values from the arXiv 2606.06696 taxonomy"
+adapter: custom                      # data_engine/adapters/custom/cmr_native_slices.py (adapter_args.module)
+adapter_args:
+  status: "WRITTEN 2026-12-04 at registration, provisional args; tests/test_cmr_native_slices.py runs the module on
+    synthetic volumes. At intake (only after an exception and a stamp): file suffixes, label values (np.unique) and the
+    scar / edema hierarchy from the release, training_subjects from its partition, display orientation (tier C: numeric
+    checks only)"
+  module: data_engine.adapters.custom.cmr_native_slices
+  labels_glob: "**/*training*_gd.nii.gz"
+  subject_re: "(?P<subject>[0-9]+)_gd\\.nii\\.gz$"
+  training_subjects: null            # REQUIRED before any read: the 25 training case ids
+  images:                            # provisional suffixes; remap folds pathology the sequence does not image into the myocardium
+    - {replace: ["_gd.nii.gz", "_C0.nii.gz"], name: bssfp, remap: {1220: 200, 2221: 200}}
+    - {replace: ["_gd.nii.gz", "_DE.nii.gz"], name: lge, remap: {1220: 200}}
+    - {replace: ["_gd.nii.gz", "_T2.nii.gz"], name: t2, remap: {2221: 200}}
+  mask_values: {500: "LV blood pool", 600: "RV blood pool", 200: "LV myocardium", 2221: "scar", 1220: "edema"}   # provisional; read at intake
+  max_slices: 6
+  min_area: 30
+  box_min_area: 16
+size_gb: null
+notes: "Registration of 2026-12-04 (blocked). The challenge's data page now shows a 2025 Chinese student competition
+  that reuses the 45 MyoPS cases as its training set (another use, not ours); the home page offers registration and
+  mirrors. Value would be the only LGE scar and T2 edema masks in the registry, but only with the organizers' written
+  exception."
