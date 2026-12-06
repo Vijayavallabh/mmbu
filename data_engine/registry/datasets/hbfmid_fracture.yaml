@@ -1,0 +1,171 @@
+# HBFMID, the Human Bone Fractures Multi-modal Image Dataset (Parvin S, Mendeley Data xwfs6xbk47 v1, 2024,
+# doi:10.17632/xwfs6xbk47.1; American International University Bangladesh; related article: Parvin S, Rahman A, 'A real-time
+# human bone fracture detection and classification from multi-modal images using deep learning technique', Applied
+# Intelligence 2024, doi:10.1007/s10489-024-05588-7): 641 X-ray (510) and MRI (131) images of fractures at 11 anatomical
+# sites and of healthy bones, resized to 640 x 640 and boxed, split train 449 / valid 128 / test 64, the training images
+# augmented three times (a Roboflow YOLO export: 1,347 training files). One label space: the fracture boxes of the
+# training X-ray images.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; candidates.csv row
+# 'humanbonefracturesmultimodalimagedataset'; worktree w1-infect) from the Mendeley Data public API only (record metadata,
+# licence, the 3,080-file listing with sizes and sha256, folder names; data_engine/fetch_lists/hbfmid_files.json). No file of
+# the release was read: data.yaml's class names are unknown until placement, so the natives below are provisional and the
+# adapter refuses to run until they are replaced (adapter_args.status).
+# Fix round 2026-12-05 (verification of 2026-12-04): CHAIN OF TITLE UNCLEAR. The record does not say where its 641 raw
+# images come from (its licence text warns that 'further permission may be required for any content within the dataset
+# that is identified as belonging to a third party'); README.roboflow.txt (range-read, 1,304 bytes, sha256 = the API's) is a
+# Roboflow export note naming no source; the article's reference list cites, as data sets, a Kaggle set whose licence is
+# 'Unknown' and a Roboflow Universe project whose terms were not read. Under docs/compliance.md section 5 an unclear chain
+# of title is tier C unless the user rules otherwise; the user decides at the stamp (license.needs_human (0) and (1)).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+id: hbfmid_fracture
+name: "HBFMID (Human Bone Fractures Multi-modal Image Dataset) - fracture boxes by anatomical site, training X-ray images"
+version: "Mendeley Data xwfs6xbk47 version 1 (doi:10.17632/xwfs6xbk47.1, published 2024-12-02): 3,080 files, 41,341,051 bytes;
+  the 2,696 files used are pinned by size and sha256 in data_engine/fetch_lists/hbfmid_files.json"
+mmbu_source_risk: possible_source   # open Mendeley Data record since 2024-12-02, before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://data.mendeley.com/datasets/xwfs6xbk47/1
+  paper: https://doi.org/10.1007/s10489-024-05588-7
+  download_group: hbfmid
+  download:
+    - method: manual
+      ref: https://data.mendeley.com/datasets/xwfs6xbk47/1
+      size_gb: 0.041
+      needs_human: "AFTER THE LEDGER STAMP ONLY. The user downloads the record's files with the page's 'Download All' button
+        (a zip of about 41 MB; the bulk-zip cache URL answers this server with 403) into raw/hbfmid/_downloads/, then
+        `uv run python -m data_engine.download --local hbfmid_fracture` lists the zip's members and extracts nothing until
+        the list is reviewed (fetch_config hbfmid.extract.manual_reviewed); valid/ and test/ are never written."
+      note: "Mendeley Data public API (read 2026-12-04; https://data.mendeley.com/public-api/datasets/xwfs6xbk47 and
+        /folders/1): one tree 'Bone Fractures Detection/' with data.yaml and README.roboflow.txt, train/images 1,347 JPEGs and
+        train/labels 1,347 txt, valid/images 128 and valid/labels 128, test/images 64 and test/labels 64; every file with
+        its size and sha256 (content_details.sha256_hash). The adapter checks every training file against those values."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the record's data licence; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/xwfs6xbk47 (read 2026-12-04): data_licence short_name 'CC BY 4.0',
+    url http://creativecommons.org/licenses/by/4.0, description 'You can share, copy and modify this dataset so long as you
+    give appropriate credit, provide a link to the CC BY license, and indicate if changes were made ...'; contributor
+    Shahnaj Parvin, institution American International University Bangladesh; related link (cites) the Applied
+    Intelligence article. The record's description: 'consists of X-ray and MRI images including the elbow, finger, forearm,
+    humerus, shoulder, femur, shinbone, knee, hipbone, wrist, spinal cord, and some of the healthy bones ... 641 raw images,
+    including 510 for X-ray and 131 for MRI images ... training (449 images), validation (128 images), and testing (64
+    images)'. Where the 641 raw images come from is not stated (record text, read again 2026-12-05: 'The dataset primarily
+    used 641 raw images, including 510 for X-ray and 131 for MRI images'; no acquisition, hospital, ethics approval or
+    source dataset is named), and the record's licence text adds 'Note that further permission may be required for any
+    content within the dataset that is identified as belonging to a third party.' README.roboflow.txt of the record
+    (range-read 2026-12-05 through the public API's download URL: 1,304 bytes, sha256 b365cb65... = the API's
+    content_details.sha256_hash): 'Bon Fracture Detection - v2 2023-10-07 8:58pm', 'This dataset was exported via
+    roboflow.com on October 7, 2023 at 2:59 PM GMT', 'The dataset includes 1539 images. Fractured bone are annotated in
+    YOLOv8 format.', pre-processing (auto-orientation, resize to 640x640 stretch) and the 3-version augmentation; it names
+    no source, project URL or licence. The related article (Parvin S, Rahman A, Applied Intelligence 2024,
+    doi:10.1007/s10489-024-05588-7) is closed access and its publisher page answers this server with a JavaScript challenge
+    (verification of 2026-12-04), so its full text and the sentences citing these references were not read; its reference
+    list (Crossref, read 2026-12-04) cites two image collections: [39] 'Sairam VA bone fracture detection using x-rays.
+    Kaggle', https://www.kaggle.com/datasets/vuppalaadithyasairam/bone-fracture-detection-using-xrays (Kaggle API metadata,
+    2026-12-04: licence 'Unknown', last updated 2022-11-14, no description of its own source), and [40] 'fyp (2023) bone
+    fracture detection dataset. Roboflow Universe', https://universe.roboflow.com/fyp-l87nq/bone-fracture-detection-rkuqr
+    (its page answers this server with a Cloudflare challenge; its licence was not read). These are the plausible sources
+    of the images; whether all, some or none come from them is not established."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Parvin S. Human Bone Fractures Multi-modal Image Dataset (HBFMID). Mendeley Data, V1 (2024),
+    doi:10.17632/xwfs6xbk47.1 (CC BY 4.0); Parvin S, Rahman A. Applied Intelligence (2024), doi:10.1007/s10489-024-05588-7"
+  generator: null                    # boxes drawn by the authors ('We used annotation techniques to label the image data'); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
+    Stamp line: 'hbfmid_fracture - HBFMID bone fracture X-rays (Mendeley xwfs6xbk47 v1), CC BY 4.0 on the record, BUT THE
+    CHAIN OF TITLE IS UNCLEAR: the record does not say where its images come from, and the article cites as data sets a
+    Kaggle set with licence Unknown (vuppalaadithyasairam/bone-fracture-detection-using-xrays) and a Roboflow Universe
+    project whose terms were not read (fyp-l87nq/bone-fracture-detection-rkuqr); under docs/compliance.md section 5 that
+    is tier C unless the user rules otherwise, so stamping this row as tier A needs that ruling, else reject it; user
+    download of the record zip, training files only (sha256-checked against Mendeley), never valid/ or test/; MRI images
+    dropped at intake; class names from data.yaml at intake; holdout 0.08 by Roboflow source image.' (1) Licence and chain
+    of title: the record's licence is CC BY 4.0 (tier A as registered), but the authors are not shown to hold the rights in
+    the images. What was read (license.evidence): the record text names no source and its licence text warns that third-
+    party content may need further permission; README.roboflow.txt (range-read 2026-12-05) is the Roboflow export note of
+    a project 'Bon Fracture Detection' v2 (exported 2023-10-07, 1,539 images, YOLOv8 boxes, 640x640, 3 versions per
+    source image) and names no source, project URL or licence; the article is closed access (not read), and its reference
+    list cites the Kaggle set [39] (licence 'Unknown', 2022-11-14) and the Roboflow Universe project [40] (terms not read)
+    as image collections. If the images come from them, their terms are unknown, which compliance section 5 puts in tier C
+    (unclear terms) unless the user rules otherwise. The user decides at the stamp: an explicit ruling to keep tier A on
+    the record's CC BY 4.0 (disclosed with the two cited sources, like the cervix-CT exception of docs/compliance.md section 5), or reject the row (or
+    re-register it as tier C, blocked). Until then nothing is placed. (2) Split:
+    official train / valid / test folders; only train is written. The record has no training-only archive: its
+    'Download All' zip also carries valid/ and test/, which are never extracted or opened (fetch_config hbfmid excludes;
+    adapter_args.never_open stops the adapter on any copy). The
+    adapter checks every training file against Mendeley's size and sha256. (3) Labels: data.yaml's names are the natives; the
+    provisional site names below are replaced at intake and the adapter refuses until then. (4) Modality: X-ray and MRI
+    images are mixed and the record names no per-image modality; metadata is per entry, so the MRI sources are listed at
+    intake (tier A: images may be viewed in scratch/qa_tier_a/hbfmid_fracture/) and never used (adapter_args.mri_sources,
+    modality_reviewed). (5) Augmentation: each training image appears three times (flips, small rotations, shear,
+    brightness; record description). (6) MMBU source: not named by the MMBU paper or by GMAI-MMBench; possible_source."
+  permission: null
+split:
+  official:
+    train: "Bone Fractures Detection/train/: 449 images, each augmented three times (1,347 files) (record description;
+      API listing)"
+    val: "Bone Fractures Detection/valid/: 128 images. Never written (fetch_config hbfmid.extract.exclude)"
+    test: "Bone Fractures Detection/test/: 64 images. Never written; a copy below <raw> or <raw>/_downloads stops the
+      adapter (adapter_args.never_open)"
+  use: [train]
+  group_key: "source_image (the Roboflow source stem before '.rf.<hash>')"
+  notes: "The three augmentations of a training image share the Roboflow stem; the MSV-ID holdout (holdout_frac 0.08) is by
+    stem, so augmentations never fall on both sides. Several stems repeat across originals (214 stems for 449 originals in
+    the API listing), which merges groups and only coarsens the holdout."
+tasks:
+  - type: grounded_box
+    label_source: "Bone Fractures Detection/train/labels/<file>.txt: YOLO lines 'cls cx cy w h' (or polygons, boxed by their
+      extent), cls indexing data.yaml's names"
+  - type: detection
+    label_source: "the same boxes, all fractures of the image"
+labels:
+  - {native: "elbow", target: "elbow", renderings: [elbow fracture], synonyms: [], field: "provisional: replaced by data.yaml's names at intake", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description ('X-ray and MRI images including the elbow, finger, forearm, humerus, shoulder, femur, shinbone, knee, hipbone, wrist, spinal cord, and some of the healthy bones')"}
+  - {native: "finger", target: "finger", renderings: [finger fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "forearm", target: "forearm", renderings: [forearm fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "humerus", target: "humerus", renderings: [humerus fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "shoulder", target: "shoulder", renderings: [shoulder fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "femur", target: "femur", renderings: [femur fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "shinbone", target: "shinbone", renderings: [shinbone fracture, tibia fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "knee", target: "knee", renderings: [knee fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "hipbone", target: "hipbone", renderings: [hipbone fracture, hip fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+  - {native: "wrist", target: "wrist", renderings: [wrist fracture], synonyms: [], field: "provisional (as above)", provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description (site list above)"}
+question:
+  options_name: "fracture site"
+  context: "A plain radiograph, resized to 640 x 640, from a collection of bone fracture and healthy bone images"
+metadata:
+  medical_domain: [orthopedics]
+  modality: x-ray
+  submodality: null
+  submodality_note: "plain radiography of limbs and hips: no submodality of the arXiv 2606.06696 taxonomy fits (taxonomy gap);
+    the release's MRI images are excluded at intake (license.needs_human (4))"
+  specimen: homo sapiens
+  body_part: appendicular skeleton
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/datasets/xwfs6xbk47/1 description ('X-ray and MRI images including the elbow, finger,
+    forearm, humerus, shoulder, femur, shinbone, knee, hipbone, wrist, spinal cord'; 'resized the image size to 640 X 640').
+    Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): x-ray (the entry keeps only the
+    X-ray images), submodality null (gap), domain orthopedics, specimen homo sapiens, body_part appendicular skeleton (the
+    spinal-cord images are expected among the MRI images; checked at intake)"
+adapter: custom                      # data_engine/adapters/custom/hbfmid.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/hbfmid.py; tests/test_hbfmid_adapter.py on a synthetic release);
+    NOT runnable until intake: after the stamp, placement and member review, (a) copy data.yaml's names into names and the
+    labels' natives (with targets and provenance), (b) list the MRI sources in mri_sources and set modality_reviewed true
+    (or drop the entry if the classes are not fracture sites). The adapter raises until both are done"
+  root: "Bone Fractures Detection"
+  names: ["elbow", "finger", "forearm", "humerus", "shoulder", "femur", "shinbone", "knee", "hipbone", "wrist"]   # PROVISIONAL
+  mri_sources: []
+  modality_reviewed: false
+  never_open: ["Bone Fractures Detection/valid", "Bone Fractures Detection/test"]
+  holdout_frac: 0.08
+size_gb: 0.041
+notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the Mendeley Data public API (metadata, listing, folders)
+  and the related article's Crossref record; no release file. Build after the stamp: (1) the user's 'Download All' zip and
+  `--local` (member list reviewed, manual_reviewed set; valid/ and test/ never written); (2) intake: data.yaml names and MRI
+  sources into adapter_args and labels (registry re-validated, ledger regenerated); (3) adapter check and sheet (tier A:
+  scratch/qa_tier_a/hbfmid_fracture/); (4) hash-dedup against the reference sets (docs/compliance.md section 4; the images are
+  augmented copies, so dedup also folds the three augmentations), compact and verify. Value: fracture boxes on limb
+  radiographs at several sites (coverage research table B rank 7, orthopedics X-ray). CHAIN OF TITLE (fix round 2026-12-05,
+  license.evidence and needs_human (0) / (1)): unclear; tier C under docs/compliance.md section 5 unless the user rules
+  otherwise at the stamp."

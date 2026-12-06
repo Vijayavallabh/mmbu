@@ -66,6 +66,17 @@ The dropped groups are read off the files themselves: the (dataset_id, group) ke
 image, is not a dropped group, as in msv_filter.py), so the closure applies to the output of any filter run. `close`
 rewrites the filtered files (kept lines byte for byte), `leaks` proves that no scored file holds a dropped source sample,
 and every read below refuses a file that does.
+Single-concept mask items (organizer reply 2026-12-04, docs/office_hours_log.md: "Mask grounded is judged as a single
+label per item"). A mask-grounded Pass-1 item whose reference names several labels (label_set_item: its task routes to
+segmentation, its answer is none of its options and holds several comma-separated parts; data_engine.msv.build_msv
+made such items for records with several classes until then) leaves selection: `close` removes it from every filtered
+file, and with it the raw file's label-set rows of every group the filter kept, so that a pair still shows exactly the
+filter's group drops (a group whose rows were all label-set items leaves both files and is not read as dropped; the
+label-set rows of a group the filter dropped stay in the raw file, so that drop stays visible to the closure). The raw
+lines it removes are appended to <root>/work/single_concept/<raw file>.removed (not item files: work/ is skipped).
+resolve() refuses a filtered file or a derived set that holds such an item (until `close` has run, or the set is
+rebuilt from the closed file), and `leaks` fails while a scored file holds one. A checkout without this rule reads the
+closed files consistently too: the label-set rows are simply gone from both files of a pair.
 Close and filter runs never overlap: both hold the exclusive lock <root>/.msv.lock (fcntl.flock; `close` takes it, and
 `python -m eval.msv locked -- <command>` runs a filter run or a whole MSV round under it, LOCK_HELP). close reads every
 file once, computes everything from those bytes, writes every replacement first, then re-hashes EVERY file it read
@@ -148,6 +159,7 @@ from pathlib import Path
 import yaml
 
 from data_engine.guard import ComplianceError
+from eval.harness_replica.prompts import TaskKind, route_task
 
 MSV_ROOT = Path("/home/prachh/work/mmbu/msv")
 REGISTRY = Path(__file__).resolve().parents[2] / "data_engine" / "registry" / "datasets"
@@ -179,6 +191,8 @@ DIRECT_READERS = {
 }
 WRITERS = {"data_engine/msv/build_msv.py": "builds MSV sets from registry records"}
 _YAML = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+ARCHIVE = Path("work") / "single_concept"        # <root>/work/single_concept/<raw file>.removed: label-set rows close took
+_OPTION_PREFIX = re.compile(r"^\s*[A-Za-z][\)\.]\s*")
 
 
 class UnfilteredMSVError(ComplianceError):
@@ -599,6 +613,33 @@ def _closure_refusal(f: Path, held: list, root) -> str:
               f"(docs/compliance.md section 4: the whole case): run `{CLOSE_CMD}` before scoring")
 
 
+# --- single-concept mask items (module docstring) ---------------------------------------------------------------------
+def label_set_item(row: dict) -> bool:
+    """A mask-grounded Pass-1 item whose reference names more than one label: its task routes to segmentation
+    (eval.harness_replica.prompts.route_task), and its answer is none of its options (build_msv lists every label of a
+    set as an option of its own) and holds several comma-separated parts. A one-label answer that holds a comma (e.g.
+    'transition zone, central zone and anterior stroma') is an option, so it stays."""
+    task = row.get("task")
+    if not isinstance(task, str) or route_task(task) is not TaskKind.SEG_MULTI:
+        return False
+    answer = str(row.get("answer") or "").strip()
+    if answer in {_OPTION_PREFIX.sub("", str(o)).strip() for o in row.get("options") or []}:
+        return False                               # one label, listed as an option (it may hold a comma)
+    return sum(1 for part in answer.split(",") if part.strip()) > 1
+
+
+def held_label_sets(path) -> list[tuple]:
+    """(id, dataset_id) of every label-set mask item of `path`."""
+    return [(row.get("id"), row.get("dataset_id")) for _, row in _lines(path) if label_set_item(row)]
+
+
+def _label_set_refusal(f: Path, rows: list) -> str:
+    by_ds = dict(Counter(ds for _, ds in rows).most_common())
+    return (f"{f}: holds {len(rows)} mask-grounded items whose reference is a label set {by_ds}. The organizers judge a "
+            "mask-grounded item as a single label (reply of 2026-12-04, docs/office_hours_log.md), so these items leave "
+            "selection")
+
+
 # --- what a scorer may read -------------------------------------------------------------------------------------------
 def provenance(path) -> dict | None:
     """The msv_source.json entry of a derived item file, or None when its directory records none for it."""
@@ -635,6 +676,10 @@ def _derived(path, root=None) -> tuple[Path | None, str]:
     exposed = held_exposed(path, root)
     if exposed:
         return None, f"{path}: derived set. " + _exposed_refusal(path, exposed, root)
+    own_sets = held_label_sets(path)
+    if own_sets:
+        return None, (f"{path}: derived set. " + _label_set_refusal(path, own_sets)
+                      + ": rebuild the set from the closed filtered file")
     return src, ""
 
 
@@ -647,6 +692,9 @@ def _read_filtered(f: Path, kind: str, root) -> Decision:
     exposed = held_exposed(f, root)
     if exposed:
         return Decision(kind, None, _exposed_refusal(f, exposed, root), "unfollowed")
+    sets = held_label_sets(f)
+    if sets:
+        return Decision(kind, None, _label_set_refusal(f, sets) + f": run `{CLOSE_CMD}` before scoring", "label_set")
     return Decision(kind, f)
 
 
@@ -749,7 +797,8 @@ def _count(path: Path) -> tuple[int, int]:
 
 REFUSED_TEXT = {"no_filtered": "no filtered file", "missing": "filtered file missing",
                 "closure": "holds dropped source samples: run close", "stale": "derived set stale",
-                "unrecorded": "no provenance", "unfollowed": "linked to a dropped case outside the identity: ask"}
+                "unrecorded": "no provenance", "unfollowed": "linked to a dropped case outside the identity: ask",
+                "label_set": "holds label-set mask items: run close"}
 
 
 def inventory(root=None) -> list[dict]:
@@ -858,7 +907,8 @@ def leaks(root=None) -> dict:
                       "rows": len(rows), "leak_rows": len(held), "leak_samples": len({k for _, _, k in held}),
                       "cross_file_rows": len(own_rows), "cross_set_rows": len(held) - len(own_rows),
                       "sibling_rows": sum(1 for _, g, _ in held if g not in cl.groups), "unfollowed_rows": unf,
-                      "leak_by_dataset": dict(Counter(g[0] for _, g, _ in held).most_common())})
+                      "leak_by_dataset": dict(Counter(g[0] for _, g, _ in held).most_common()),
+                      "label_set_rows": sum(1 for _, row in rows if label_set_item(row))})
     for pr in cl.pairs:
         for _, row in _lines(pr.raw):
             if not src.known(row.get("dataset_id")):
@@ -883,6 +933,7 @@ def leaks(root=None) -> dict:
     elsewhere_scored = {k: v for k, v in elsewhere_scored.items() if v}
     problems = pair_problems(cl)
     total = sum(f["leak_rows"] for f in files if f["kind"] != "stale")
+    label_sets = sum(f["label_set_rows"] for f in files if f["kind"] != "stale")
     multi = {k: v for k, v in datasets.items() if len(v) > 1}
     return {
         "root": str(r), "pairs": len(cl.pairs), "sets_with_pairs": len({pr.set for pr in cl.pairs}),
@@ -910,7 +961,8 @@ def leaks(root=None) -> dict:
             {"dataset": ds, "linked_dropped_groups": cl.exposed[ds], "rows_in_scored_files": sum(fs.values()),
              "files": dict(sorted(fs.items()))} for ds, fs in sorted(exposure.items())],
         "unfollowed_links": {ds: dict(sorted(v.items())) for ds, v in sorted(src.unfollowed.items())},
-        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,
+        "label_set_rows": label_sets,
+        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,
     }
 
 
@@ -918,6 +970,7 @@ def format_leaks(rep: dict) -> str:
     lines = [f"{'set':<22} {'file':<42} {'kind':<8} {'rows':>6} {'leaks':>6}  (cross-file / cross-set; sibling)"]
     for f in rep["files"]:
         note = "  [stale: scorers refuse it until it is rebuilt]" if f["kind"] == "stale" else ""
+        note += f"  [{f['label_set_rows']} label-set mask items]" if f.get("label_set_rows") else ""
         lines.append(f"{f['set']:<22} {f['file']:<42} {f['kind']:<8} {f['rows']:>6} {f['leak_rows']:>6}  "
                      f"({f['cross_file_rows']} / {f['cross_set_rows']}; {f['sibling_rows']}){note}")
     sp = rep["spans"]
@@ -939,6 +992,8 @@ def format_leaks(rep: dict) -> str:
         f"dropped group (ask before scoring): "
         + (", ".join(f"{x['dataset']} {x['rows_in_scored_files']} (dropped {x['linked_dropped_groups']})"
                      for x in rep["unfollowed_exposure"]) or "none"),
+        f"label-set mask items in scored files (one label per mask item, organizer reply 2026-12-04; run close): "
+        f"{rep['label_set_rows']}",
         "MSV-LEAKS-OK" if rep["ok"] else "MSV-LEAKS-FOUND"]
     return "\n".join(lines)
 
@@ -987,14 +1042,17 @@ def _snapshot(r: Path) -> dict:
 
 
 def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
-    """Drop every source sample the closure drops from every filtered file under the root (kept lines byte for byte,
-    mode kept, atomic replace; files with nothing to drop are left untouched) and return the per-file rows before and
-    after. Runs under the root's lock (root_lock: MSVBusyError while a filter run or another close holds it; `wait`
-    seconds of patience). Every file is read once, before anything is computed, and the closure and the kept lines come
-    from those bytes. All replacements are written first; then EVERY file read (filtered and raw) is hashed again and,
-    if one no longer has the bytes read, nothing is replaced (all or nothing); each file is hashed once more just
-    before its own replace. A writer ignoring the lock can still land between that last check and the rename (module
-    docstring). Refuses when a raw/filtered pair is inconsistent. Idempotent: the closure of the result is the same."""
+    """Drop every source sample the closure drops from every filtered file under the root (kept lines byte for byte, mode
+    kept, atomic replace; files with nothing to drop are left untouched) and return the per-file rows before and after.
+    Label-set mask items (label_set_item) leave every filtered file too, and the raw file's label-set rows of the groups
+    its filter kept leave the raw file (archived under <root>/work/single_concept/; module docstring); a pair's raw file
+    is replaced before its filtered file. Runs under the root's lock (root_lock: MSVBusyError while a filter run or
+    another close holds it; `wait` seconds of patience). Every file is read once, before anything is computed, and the
+    closure and the kept lines come from those bytes. All replacements are written first; then EVERY file read (filtered
+    and raw) is hashed again and, if one no longer has the bytes read, nothing is replaced (all or nothing); each file
+    is hashed once more just before its own replace. A writer ignoring the lock can still land between that last check
+    and the rename (module docstring). Refuses when a raw/filtered pair is inconsistent. Idempotent: the closure of the
+    result is the same."""
     r = _root(root).resolve()
     with root_lock(r, wait):
         snap = _snapshot(r)
@@ -1003,26 +1061,47 @@ def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
         problems = pair_problems(cl, snap)
         if problems:
             raise UnfilteredMSVError(f"inconsistent raw/filtered pairs (re-filter them first): {problems}")
-        files, plan = [], []
+        raw_of = {pr.filtered: pr.raw for pr in cl.pairs}
+        files, plan, archive = [], [], {}
         for f in sorted(p for p in snap if is_filtered(p)):
             own = _set_name(f.relative_to(r))
             keys = drop_keys(f, cl)
             lines = [(t, row, cl.key(row)) for t, row in _parse(snap[f])]
-            keep = [t for t, _, k in lines if k not in keys]
+            keep = [t for t, row, k in lines if k not in keys and not label_set_item(row)]
             gone = [(row, k) for _, row, k in lines if k in keys]
+            sets = [(t, row) for t, row, k in lines if k not in keys and label_set_item(row)]
             rec = {"set": own, "file": f.relative_to(r).as_posix(), "rows_before": len(lines), "rows_after": len(keep),
                    "removed": len(gone), "removed_samples": len({k for _, k in gone}),
                    "removed_cross_file": sum(1 for _, k in gone if own in cl.dropped[k]),
                    "removed_sibling": sum(1 for row, _ in gone if group_key(row) not in cl.groups),
                    "removed_by_dataset": dict(Counter(row.get("dataset_id") for row, _ in gone).most_common()),
-                   "sha256_before": digest[f], "sha256_after": digest[f], "written": False}
+                   "removed_label_sets": len(sets),
+                   "removed_label_sets_by_dataset": dict(Counter(row.get("dataset_id") for _, row in sets).most_common()),
+                   "sha256_before": digest[f], "sha256_after": digest[f], "written": False,
+                   "raw_file": None, "raw_removed_label_sets": 0, "raw_written": False}
             rec["removed_cross_set"] = rec["removed"] - rec["removed_cross_file"]
+            raw, raw_keep, raw_gone = raw_of.get(f), None, []
+            if raw is not None:                          # the label-set rows of the groups this filter kept and the
+                held = {group_key(row) for _, row, k in lines if k not in keys}      # closure keeps leave the raw file
+                raw_lines = _parse(snap[raw])
+                strip = [label_set_item(row) and group_key(row) in held for _, row in raw_lines]
+                raw_gone = [t for (t, _), x in zip(raw_lines, strip) if x]
+                raw_keep = [t for (t, _), x in zip(raw_lines, strip) if not x]
+                rec.update(raw_file=raw.relative_to(r).as_posix(), raw_rows_before=len(raw_lines),
+                           raw_rows_after=len(raw_keep), raw_removed_label_sets=len(raw_gone),
+                           raw_sha256_before=digest[raw], raw_sha256_after=digest[raw])
             files.append(rec)
-            if gone and not dry_run:
-                plan.append((f, rec, keep))
+            if (gone or sets or raw_gone) and not dry_run:
+                if raw_gone:                             # a pair's raw file is replaced before its filtered file
+                    plan.append((raw, rec, raw_keep, "raw"))
+                    archive[raw] = raw_gone
+                elif sets and raw is None:
+                    archive[f] = [t for t, _ in sets]
+                if gone or sets:
+                    plan.append((f, rec, keep, "filtered"))
         tmps: dict = {}
         try:
-            for f, _, keep in plan:
+            for f, _, keep, _ in plan:
                 tmp = tmps[f] = f.with_name(f.name + ".close.tmp")
                 with open(tmp, "wb") as w:
                     w.writelines(keep)
@@ -1033,14 +1112,23 @@ def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
                     raise UnfilteredMSVError(
                         f"{len(changed)} files changed while close was running (a filter run?): {changed[:5]}; nothing "
                         f"was replaced. {LOCK_HELP}")
+            for src, removed in archive.items():         # the removed label-set lines, kept for the record
+                dest = r / ARCHIVE / (src.relative_to(r).as_posix() + ".removed")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with open(dest, "ab") as w:
+                    w.writelines(removed)
             done = []
-            for f, rec, _ in plan:
+            for f, rec, _, side in plan:
                 if _sha_now(f) != digest[f]:             # compare-and-swap: never undo a write made after the read
                     raise UnfilteredMSVError(
                         f"{f} changed while close was running (a writer that ignored {LOCK_NAME}); it was not replaced, "
                         f"{len(done)} files before it were ({[str(x) for x in done]}). {LOCK_HELP}")
-                os.replace(tmps.pop(f), f)
-                rec.update(sha256_after=sha256(f), written=True)
+                os.replace(tmps[f], f)                   # a failed replace leaves the tmp to the cleanup below
+                del tmps[f]
+                if side == "raw":
+                    rec.update(raw_sha256_after=sha256(f), raw_written=True)
+                else:
+                    rec.update(sha256_after=sha256(f), written=True)
                 done.append(f)
         finally:
             for tmp in tmps.values():
@@ -1049,7 +1137,10 @@ def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
         rep = {"root": str(r), "dry_run": dry_run, "pairs": len(cl.pairs), "dropped_groups": len(cl.groups),
                "dropped_samples": len(cl.dropped), "files": files,
                "rows_before": sum(f["rows_before"] for f in files), "rows_after": sum(f["rows_after"] for f in files),
-               "files_changed": sum(1 for f in files if f["removed"])}
+               "files_changed": sum(1 for f in files if f["removed"] or f["removed_label_sets"]),
+               "label_sets_removed": sum(f["removed_label_sets"] for f in files),
+               "raw_label_sets_removed": sum(f["raw_removed_label_sets"] for f in files),
+               "raw_files_changed": sum(1 for f in files if f["raw_removed_label_sets"])}
         if not dry_run:
             after = leaks(r)
             rep.update(leaks_after=after["leak_rows"], leaks_ok=after["ok"])
@@ -1061,12 +1152,16 @@ def format_close(rep: dict) -> str:
              "removed (cross-file / cross-set; sibling) by dataset"]
     for f in rep["files"]:
         what = (f"-{f['removed']} ({f['removed_cross_file']} / {f['removed_cross_set']}; {f['removed_sibling']}) "
-                f"{f['removed_by_dataset']}" if f["removed"] else "unchanged")
-        lines.append(f"{f['set']:<22} {f['file']:<42} {f['rows_before']:>6} {f['rows_after']:>6}  {what}")
+                f"{f['removed_by_dataset']}" if f["removed"] else "")
+        if f.get("removed_label_sets") or f.get("raw_removed_label_sets"):
+            what += ("; " if what else "") + (f"label sets -{f['removed_label_sets']} (raw -{f['raw_removed_label_sets']}"
+                                              f") {f['removed_label_sets_by_dataset']}")
+        lines.append(f"{f['set']:<22} {f['file']:<42} {f['rows_before']:>6} {f['rows_after']:>6}  {what or 'unchanged'}")
     verb = "to change" if rep["dry_run"] else "changed"
     lines.append(f"{len(rep['files'])} filtered files, {rep['files_changed']} {verb}; rows {rep['rows_before']} -> "
                  f"{rep['rows_after']}; {rep['dropped_groups']} dropped groups = {rep['dropped_samples']} source "
-                 f"samples from {rep['pairs']} pairs"
+                 f"samples from {rep['pairs']} pairs; label-set mask items {rep['label_sets_removed']} (raw files: "
+                 f"{rep['raw_label_sets_removed']} rows in {rep['raw_files_changed']} files)"
                  + ("" if rep["dry_run"] else f"; leaks after: {rep['leaks_after']}"))
     return "\n".join(lines)
 

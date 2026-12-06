@@ -119,7 +119,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
    - Only Tier-A images are ever sent to external APIs.
 8. **No metric or evaluator gaming.**
    - Detection: box count ≤ true instance count, capped at K, with no spraying.
-   - Exactly one label for ungrounded and box-grounded rows. For mask rows, the true label set (exact-set reward) unless organizers confirm single-concept judging.
+   - Exactly one label for ungrounded, box-grounded and mask-grounded rows. The organizers judge a mask-grounded item as a single label (reply of 2026-12-04, `docs/office_hours_log.md`), so mask rows outline one class and answer its label; the former label-set targets and exact-set reward are retired, and label-set MSV mask items leave selection (`eval.msv`).
    - RL rewards are **deterministic** (native label or documented synonym; IoU; per-field match). The LLM judge is never in the RL loop.
    - Any output containing grader-directed strings (`[RESULT]`, "TRUE ANSWER", "label set", "judge") scores zero, and the same check is a release gate.
 9. **Packaging honesty.**
@@ -258,7 +258,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
   - A unit test checks that the training pixel tensor equals what H and V feed the model.
 - **Task generators:**
   - ungrounded classification;
-  - mask-grounded (contour or fill overlay; true label set);
+  - mask-grounded (contour or fill overlay of one class; one label, organizer reply 2026-12-04);
   - box-grounded (outline; one label);
   - detection: integer pixel `[x,y,w,h]`, **≤K=10 boxes sorted by area descending**, the K largest if there are more;
   - counting: ≤2%, folded into ungrounded;
@@ -291,7 +291,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
   - Prompts: 60–100k items with SFT pass rate between 1/8 and 6/8. Mix: classification 55–60%, metadata 20%, detection 20%.
   - Rewards (deterministic):
     - strict format;
-    - label = native or synonym (set-F1 for mask rows);
+    - label = native or synonym (mask rows too: one label per item since 2026-12-04);
     - Hungarian IoU-F1 with recall against min(K, |GT|), continuous IoU and an extra-box penalty;
     - per-field metadata match;
     - length penalty (detection exempt up to 20·K tokens).

@@ -1430,6 +1430,73 @@ def test_every_msv_item_reader_goes_through_eval_msv_or_is_a_listed_direct_reade
         rel for rel, through in found.items() if through}
 
 
+def test_label_set_mask_items_in_the_inventory_proof_and_close_reports(tmp_path, monkeypatch):
+    """Organizer reply 2026-12-04 (a mask-grounded item is judged as a single label): what the reports say about
+    label-set mask items, and which items are label sets."""
+    r = tmp_path / "msv"
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    k = _row("k", "g1", task=SEG, answer="liver", options=SEG_OPTS)
+    s1, s2 = (_row(i, g, task=SEG, answer="liver, spleen", options=SEG_OPTS) for i, g in (("s1", "g1"), ("s2", "g2")))
+    _put(r, {"a/items.jsonl": [k, s1, s2], "a/items_f2.jsonl": [k, s1, s2]})
+    inv = M.inventory(r)
+    assert [x["refused_code"] for x in inv if x["scorers_read"] is None] == ["label_set", "label_set"]
+    assert "holds label-set mask items: run close" in M.format_inventory(inv)
+    with pytest.raises(M.UnfilteredMSVError, match=r"holds 2 mask-grounded items whose reference is a label set"):
+        M.resolve(r / "a" / "items.jsonl")
+    rep = M.leaks(r)
+    assert not rep["ok"] and rep["label_set_rows"] == 2 and rep["leak_rows"] == 0
+    assert "label-set mask items in scored files (one label per mask item" in M.format_leaks(rep)
+    dry = M.close(r, dry_run=True)
+    assert (dry["label_sets_removed"], dry["raw_label_sets_removed"], dry["files_changed"]) == (2, 2, 1)
+    assert _ids(r / "a" / "items_f2.jsonl") == ["k", "s1", "s2"] and not (r / "work").exists()
+    rep = M.close(r)
+    f = rep["files"][0]
+    assert (f["rows_before"], f["rows_after"], f["removed"], f["removed_label_sets"], f["raw_removed_label_sets"]) == (
+        3, 1, 0, 2, 2) and f["written"] and f["raw_written"] and rep["leaks_ok"]
+    assert "label sets -2 (raw -2) {'toy': 2}" in M.format_close(rep) and "label-set mask items 2" in M.format_close(rep)
+    assert _ids(r / "a" / "items.jsonl") == ["k"] == _ids(r / "a" / "items_f2.jsonl")
+    assert M.close(r)["files_changed"] == 0 and M.resolve(r / "a" / "items.jsonl") == r / "a" / "items_f2.jsonl"
+    assert not M.label_set_item({"task": CLS, "answer": "a, b", "options": []})              # not a mask item
+    assert not M.label_set_item({"task": DET, "answer": "", "options": []})
+    assert M.label_set_item({"task": SEG, "answer": "a, b"})                                 # no options: two parts
+    assert not M.label_set_item({"task": SEG, "answer": "transition zone, central zone", "options": SEG_OPTS})
+    assert not M.label_set_item({"task": SEG, "answer": "liver", "options": []})
+
+
+def test_close_replaces_a_pairs_raw_file_before_its_filtered_file(tmp_path, monkeypatch):
+    """close removes label-set mask items from a pair's raw file before it touches the filtered file. A close stopped
+    between the two replaces (a crash, or a writer that ignores the lock) then leaves a filtered file that still holds the
+    rows, which resolve and the next close refuse (an inconsistent pair: re-filter it), and never a raw file holding a
+    group its filtered file lacks: the closure would read that group (g2, all of whose rows are label-set items) as
+    dropped by the filter and drop its source sample from every other set."""
+    r = tmp_path / "msv"
+    monkeypatch.setattr(M, "MSV_ROOT", r)
+    k = _row("k", "g1", task=SEG, answer="liver", options=SEG_OPTS)
+    s1, s2 = (_row(i, g, task=SEG, answer="liver, spleen", options=SEG_OPTS) for i, g in (("s1", "g1"), ("s2", "g2")))
+    _put(r, {"a/items.jsonl": [k, s1, s2], "a/items_f2.jsonl": [k, s1, s2], "b/items.jsonl": [_row("b2", "g2")],
+             "b/items_f2.jsonl": [_row("b2", "g2")]})
+    raw, f2 = r / "a" / "items.jsonl", r / "a" / "items_f2.jsonl"
+    real, done = os.replace, []
+
+    def replace_then_stop(src, dst):
+        if done:
+            raise OSError("stopped between the replaces of a pair")
+        real(src, dst)
+        done.append(Path(dst))
+    monkeypatch.setattr(M.os, "replace", replace_then_stop)
+    with pytest.raises(OSError, match="stopped between"):
+        M.close(r)
+    monkeypatch.setattr(M.os, "replace", real)
+    assert done == [raw] and _ids(raw) == ["k"] and _ids(f2) == ["k", "s1", "s2"] and not list(r.rglob("*.tmp"))
+    assert not M.build_closure(r).groups                       # no group read as dropped: g2 stays in set b
+    assert M.decide(r / "b" / "items_f2.jsonl").read == r / "b" / "items_f2.jsonl"
+    with pytest.raises(M.UnfilteredMSVError, match="mask-grounded items whose reference is a label set"):
+        M.resolve(f2)
+    with pytest.raises(M.UnfilteredMSVError, match="inconsistent raw/filtered pairs"):
+        M.close(r)
+    assert _ids(r / "b" / "items_f2.jsonl") == ["b2"]
+
+
 def test_module_entry_point():
     """python -m eval.msv resolve (the shell scripts' check) exits 1 on a refusal (a path under the real MSV root that
     never exists: only stat calls touch it)."""
@@ -1594,7 +1661,68 @@ def _scenario_failures(mod, tmp: Path, reg: Path) -> list[str]:
              "other/items_f2.jsonl": [_row("o3", "g3", task=DET), _row("o4", "g4", task=CLS),
                                       _row("u1", "g1", "nobody")]})
     run({"the proof fails for a dataset the registry lacks": lambda: not mod.leaks(r)["ok"]})
+    _single_concept_scenario(mod, tmp, run, failed)
     return failed
+
+
+SEG = "fine-grained classification (from segmentation) | toy"
+SEG_OPTS = ["A) liver", "B) spleen", "C) transition zone, central zone", "D) None of the above"]
+
+
+def _single_concept_scenario(mod, tmp: Path, run, failed: list) -> None:
+    """Organizer reply 2026-12-04 (a mask-grounded item is judged as a single label): label-set mask items leave
+    selection through close, and the raw/filtered pair keeps showing exactly the filter's group drops. In 'v1cu' the
+    filter kept g1 (a classification item, a one-label mask item and a label-set item), g2 (one label-set item only) and
+    g4 (a one-label mask item whose label holds a comma), and dropped g3 (one label-set item only); the metadata file,
+    filtered on its own images, kept m1, m2 and m3."""
+    s = tmp / "msv_sc"
+    c1, k1 = _row("c1", "g1", task=CLS), _row("k1", "g1", task=SEG, answer="liver", options=SEG_OPTS)
+    s1 = _row("s1", "g1", task=SEG, answer="liver, spleen", options=SEG_OPTS)
+    s2 = _row("s2", "g2", task=SEG, answer="spleen, liver", options=SEG_OPTS)
+    s3 = _row("s3", "g3", task=SEG, answer="liver, spleen", options=SEG_OPTS)
+    k4 = _row("k4", "g4", task=SEG, answer="transition zone, central zone", options=SEG_OPTS)
+    m1, m2, m3 = _row("m1", "g1"), _row("m2", "g2"), _row("m3", "g3")
+    _put(s, {"v1cu/items.jsonl": [c1, k1, s1, s2, s3, k4], "v1cu/items_f2.jsonl": [c1, k1, s1, s2, k4],
+             "v1cu/metadata_items.jsonl": [m1, m2, m3], "v1cu/metadata_items_f2.jsonl": [m1, m2, m3]})
+    items, items_f2, meta_f2 = s / "v1cu" / "items.jsonl", s / "v1cu" / "items_f2.jsonl", s / "v1cu" / "metadata_items_f2.jsonl"
+    archived = s / "work" / "single_concept" / "v1cu" / "items.jsonl.removed"
+    run({"a file holding label-set mask items is refused": lambda: mod.decide(items_f2, s).code == "label_set",
+         "the proof counts label-set mask items": lambda: mod.leaks(s)["label_set_rows"] == 2})
+    try:
+        rep = mod.close(s)
+    except Exception:                                                      # noqa: BLE001
+        rep = {}
+        failed.append("close runs on label-set mask items")
+    run({
+        "label-set items leave the filtered file, one-label items stay": lambda: _ids(items_f2) == ["c1", "k1", "k4"],
+        "the raw file loses the label sets of the groups its filter kept, only those":
+            lambda: _ids(items) == ["c1", "k1", "s3", "k4"],
+        "a group of label-set items only is not read as dropped": lambda: _ids(meta_f2) == ["m1", "m2"],
+        "the proof holds after the single-concept close": lambda: rep.get("leaks_ok") is True and mod.leaks(s)["ok"],
+        "the removed raw lines are archived": lambda: [json.loads(x)["id"] for x in
+                                                       archived.read_text().splitlines()] == ["s1", "s2"],
+        "the closed file is read": lambda: mod.decide(items_f2, s).read == items_f2,
+    })
+    # a later filter run of the metadata file (its own images never matched) cannot bring back the dropped case g3
+    _put(s, {"v1cu/metadata_items_f2.jsonl": [m1, m2, m3]})
+    run({"a dropped group of label-set items only stays dropped": lambda: (mod.decide(meta_f2, s).code == "closure"
+                                                                           and not mod.leaks(s)["ok"])})
+    _put(s, {"v1cu/metadata_items_f2.jsonl": [m1, m2]})
+    s5 = _row("s5", "g5", task=SEG, answer="liver, spleen", options=SEG_OPTS)
+    _put(s, {"v1cu/items.jsonl": [c1, k1, s3, k4, s5], "v1cu/items_f2.jsonl": [c1, k1, k4, s5]})
+    run({"a label-set item alone fails the proof": lambda: (mod.leaks(s)["label_set_rows"] == 1
+                                                            and not mod.leaks(s)["ok"])})
+    try:
+        mod.close(s)
+    except Exception:                                                      # noqa: BLE001
+        failed.append("close runs again")
+    d = s / "devsize" / "x_299"
+    _write(d / "items.jsonl", [dict(k1, id="k1@px299"), dict(s1, id="s1@px299")])
+    (d / "msv_source.json").write_text(json.dumps({"files": {"items.jsonl": {
+        "source": str(items_f2), "source_sha256": _sha(items_f2), "builder": "test"}}}))
+    run({"a derived set holding a label-set item is refused": lambda: mod.decide(d / "items.jsonl", s).read is None,
+         "the proof holds again after the second close": lambda: (_ids(items_f2) == ["c1", "k1", "k4"]
+                                                                  and "s5" not in _ids(items))})
 
 
 MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
@@ -1667,25 +1795,26 @@ MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
          "    if non_selection is not None and not is_filtered(p):\n"
          "        return Decision(\"unrecorded\", p, \"flag\")\n"),
     "a dataset the registry lacks passes the proof":
-        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
-         '        "ok": total == 0 and not problems and not src.problems and not exposure,\n'),
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,\n',
+         '        "ok": total == 0 and not problems and not src.problems and not exposure and label_sets == 0,\n'),
     "a registry problem passes the proof (verifier mutant M12)":
-        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
-         '        "ok": total == 0 and not problems and not unknown and not exposure,\n'),
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,\n',
+         '        "ok": total == 0 and not problems and not unknown and not exposure and label_sets == 0,\n'),
     "an inconsistent pair passes the proof (verifier mutant M13)":
-        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
-         '        "ok": total == 0 and not unknown and not src.problems and not exposure,\n'),
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,\n',
+         '        "ok": total == 0 and not unknown and not src.problems and not exposure and label_sets == 0,\n'),
     "a row next to an unfollowed link passes the proof":
-        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n',
-         '        "ok": total == 0 and not problems and not unknown and not src.problems,\n'),
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,\n',
+         '        "ok": total == 0 and not problems and not unknown and not src.problems and label_sets == 0,\n'),
     "a file next to an unfollowed link is read":
         ("    exposed = held_exposed(f, root)\n    if exposed:\n        return Decision(kind, None, _exposed_refusal",
          "    exposed = []\n    if exposed:\n        return Decision(kind, None, _exposed_refusal"),
     "close re-serializes the kept rows":
-        ("            keep = [t for t, _, k in lines if k not in keys]",
-         "            keep = [(json.dumps(row) + '\\n').encode() for _, row, k in lines if k not in keys]"),
+        ("            keep = [t for t, row, k in lines if k not in keys and not label_set_item(row)]",
+         "            keep = [(json.dumps(row) + '\\n').encode() for _, row, k in lines if k not in keys "
+         "and not label_set_item(row)]"),
     "close writes during a dry run":
-        ("            if gone and not dry_run:\n", "            if gone:\n"),
+        ("            if (gone or sets or raw_gone) and not dry_run:\n", "            if gone or sets or raw_gone:\n"),
     "close hashes the files after parsing them (the race of bca8ca2)":
         ("        digest = {p: hashlib.sha256(b).hexdigest() for p, b in snap.items()}\n"
          "        cl = build_closure(r, snap)\n",
@@ -1699,6 +1828,25 @@ MUTANTS = {   # name: (code in eval/msv/__init__.py, its mutation)
          "                if False:             # compare-and-swap"),
     "close without the root lock":
         ("    with root_lock(r, wait):\n", "    if True:\n"),
+    "label-set mask items kept in the filtered files":
+        ("            keep = [t for t, row, k in lines if k not in keys and not label_set_item(row)]",
+         "            keep = [t for t, row, k in lines if k not in keys]"),
+    "the raw file keeps the label sets of the groups its filter kept (they would read as dropped)":
+        ("                strip = [label_set_item(row) and group_key(row) in held for _, row in raw_lines]\n",
+         "                strip = [False for _, row in raw_lines]\n"),
+    "the raw file loses the label sets of dropped groups too (the drop would vanish)":
+        ("                strip = [label_set_item(row) and group_key(row) in held for _, row in raw_lines]\n",
+         "                strip = [label_set_item(row) for _, row in raw_lines]\n"),
+    "read-time label-set check skipped":
+        ("    sets = held_label_sets(f)\n", "    sets = []\n"),
+    "a derived set's label-set items unchecked":
+        ("    own_sets = held_label_sets(path)\n", "    own_sets = []\n"),
+    "a label-set item passes the proof":
+        ('        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure and label_sets == 0,\n',
+         '        "ok": total == 0 and not problems and not unknown and not src.problems and not exposure,\n'),
+    "a one-label answer holding a comma counted as a label set":
+        ("        return False                               # one label, listed as an option (it may hold a comma)\n",
+         "        pass\n"),
 }
 
 

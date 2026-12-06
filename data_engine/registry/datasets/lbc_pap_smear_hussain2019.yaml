@@ -36,9 +36,10 @@ question:
   context: "A brightfield light microscopy image at 400x magnification of a human liquid-based cytology preparation of cells collected from the uterine cervix, stained with hematoxylin and eosin"
 metadata:
   medical_domain: [cytology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'liquid-based cytology preparation' (question.context, written from the source's documentation), and the source's title calls the slides 'Liquid based cytology pap smear images'."
   modality: light microscopy
   submodality: brightfield
-  specimen: homo sapiens
+  specimen: human smear
   body_part: cervix
   stain: "hematoxylin and eosin"
   per_class_overrides: {}

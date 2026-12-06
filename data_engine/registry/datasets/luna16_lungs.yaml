@@ -222,11 +222,12 @@ question:
   context: "An axial slice from a helical computed tomography scan of the human chest"
 metadata:
   medical_domain: [radiology, pulmonology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): body_part 'chest' -> 'lung' (arXiv 2606.06696 Fig. 3d body part; section 3.3 anatomical-site example 'lung'): LUNA16 (Lung Nodule Analysis 2016) documents lung CT, and this entry's only label is the lung mask."
   modality: ct
   submodality: spiral ct
   submodality_note: null
   specimen: homo sapiens
-  body_part: chest
+  body_part: lung
   stain: null
   per_class_overrides: {}
   provenance: "Setio et al. 2017 (doi:10.1016/j.media.2017.06.015) Sec. 2: the 888 scans come from LIDC-IDRI, which 'consists of

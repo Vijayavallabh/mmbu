@@ -397,7 +397,7 @@ def test_listed_members_pass_the_extract_rules():
     keep, _ = cm.select(real_like_names())
     assert not [n for n in keep if _excluded(n, exclude)]
     for name in ("Test/1.0_Original_Fundus_Images/Bosch/Image1.JPG", "Train/2.0_Doctors_Annotations/Expert 1/a.jpg",
-                 "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/Forus/Cup/STAPLE/1.png", "__MACOSX/Train/x",
+                 "Train/5.0_OD_OC_Mean_Median_Majority_STAPLE/Forus/Cup/Majority/1.tif", "__MACOSX/Train/x",
                  "Train/6.0_Glaucoma_Decision/.DS_Store", "Train/6.0_Glaucoma_Decision/Expert 5/.Rhistory"):
         assert _excluded(name, exclude), name
 

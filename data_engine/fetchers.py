@@ -567,6 +567,43 @@ def _file_crc(path: Path) -> int:
     return crc
 
 
+# ---- Mendeley Data files: range requests through the public-files redirect into Mendeley's bucket ------------------
+MENDELEY_DOWNLOAD_HOST = "data.mendeley.com"
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+MENDELEY_FILE = re.compile(r"^https://data\.mendeley\.com/public-files/datasets/[0-9a-z]+/files/" + _UUID
+                           + r"/file_downloaded$")
+MENDELEY_STORAGE = re.compile(r"^https://prod-dcd-datasets-public-files-eu-west-1\.s3\.eu-west-1\.amazonaws\.com/"
+                              + _UUID + r"(?:\?|$)")
+
+
+def mendeley_storage_ok(url: str, final: str) -> bool:
+    """Whether `final`, the URL a request for the Mendeley Data public file URL `url`
+    (https://data.mendeley.com/public-files/datasets/<dataset>/files/<file uuid>/file_downloaded) ended at, is an object
+    of Mendeley's public-files bucket. data.mendeley.com answers with a 302 to
+    https://prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com/<object uuid> (unsigned; the object uuid
+    is not the file uuid; seen 2026-12-04 and 2026-12-05 for the zn_tb_sputum_bacilli archives), which serves range
+    requests. Nothing ties the object to the file id, so every request goes through the public-files URL again."""
+    return bool(MENDELEY_FILE.match(url)) and bool(MENDELEY_STORAGE.match(final))
+
+
+def mendeley_file_source(url: str, attempts: int = 5) -> tuple:
+    """(fetch, size) for one Mendeley Data public file by HTTP range requests (e.g. remote_zip_members on a Mendeley
+    zip). Every request goes to the public-files URL and follows its redirect into Mendeley's bucket (mendeley_storage_ok; no
+    other redirect is followed). The size comes from the Content-Range of a one-byte range request (no HEAD)."""
+    if not MENDELEY_FILE.match(url):
+        raise FetchError(f"not a Mendeley Data public file URL: {url!r}")
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0", "User-Agent": "mmbu-data-engine"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        if not mendeley_storage_ok(url, r.geturl()):
+            raise FetchError(f"{url}: redirected outside Mendeley's public-files bucket ({r.geturl()[:80]!r})")
+        if r.status != 206:
+            raise FetchError(f"{url}: server ignored the Range header (HTTP {r.status})")
+        m = re.search(r"/(\d+)$", r.headers.get("Content-Range") or "")
+    if not m:
+        raise FetchError(f"{url}: no total size in Content-Range")
+    return _pinned_range(url, attempts=attempts, follow=mendeley_storage_ok), int(m.group(1))
+
+
 def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, max_bytes: float | None = None,
                        fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26,
                        opener=None, readahead: int = 1 << 16, prime_bytes: int = 0) -> dict:
@@ -585,8 +622,9 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     whose header + data spans are byte-adjacent in the archive (no unlisted byte between them) are requested together,
     in runs of at most prime_bytes, and a member is read from that window (_MemberWindow), so a run of small members
     costs one request instead of three per member (rate-limited hosts); best with workers=1.
-    A figshare download URL is read through figshare_file_source (its signed storage redirect is followed, no other)
-    unless `fetch` is given."""
+    A figshare download URL is read through figshare_file_source (its signed storage redirect is followed, no other),
+    and a Mendeley Data public file URL through mendeley_file_source (its redirect into Mendeley's public-files bucket,
+    no other), unless `fetch` is given."""
     import shutil
     import threading
     import zipfile
@@ -594,6 +632,9 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     want = {str(n).lstrip("/") for n in names}
     if fetch is None and urllib.parse.urlparse(url).netloc.lower() == FIGSHARE_DOWNLOAD_HOST:
         fetch, total = figshare_file_source(url)
+        size = size or total
+    elif fetch is None and urllib.parse.urlparse(url).netloc.lower() == MENDELEY_DOWNLOAD_HOST:
+        fetch, total = mendeley_file_source(url)
         size = size or total
     fetch = fetch or _pinned_range(url)
     size = size or _http_size(url)

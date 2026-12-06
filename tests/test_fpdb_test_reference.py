@@ -246,6 +246,12 @@ def test_entry_code_is_the_staged_spec():
 def test_obstetric_entries_are_the_other_obstetric_ultrasound_entries():
     got = S.obstetric_entries()
     assert not set(got) & set(F.ENTRIES) and {"hc18_fetal_head", "fassd_fetal_abdomen"} <= set(got)
+    # the 2026-12-04 specificity audit narrowed these from 'obstetrics & gynecology' to 'gynecology': still candidates
+    assert {"pfus1_pelvic_floor", "mmotu_otu2d", "mmotu_ceus"} <= set(got)
+    toy = {"a": {"metadata": {"modality": "ultrasound", "medical_domain": ["gynecology", "oncology"]}},
+           "b": {"metadata": {"modality": "ultrasound", "medical_domain": "obstetrics & gynecology"}},
+           "c": {"metadata": {"modality": "ultrasound", "medical_domain": ["radiology"]}}}
+    assert S.obstetric_entries(toy) == ["a", "b"]
 
 
 def test_summary_records_overlap_counts(tmp_path):

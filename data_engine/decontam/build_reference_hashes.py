@@ -7,6 +7,8 @@ files (scratch dir incl. its HF cache). It never extracts questions, options, la
 
   uv run python -m data_engine.decontam.build_reference_hashes --set gmai_test
   uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev     # after feat-011 (dev access)
+  uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev --dev-dir <snapshot> --out-dir <staging>
+      # one side-by-side dev snapshot (sanity/dev_access.py fetch <commit>; build_dev)
   uv run python -m data_engine.decontam.build_reference_hashes --set msd01_test   # after the reference-only re-fetch
 
 Gated sets need the gate accepted on the Hub first (a human action; GMAI-MMBench is authorized in WS0 for
@@ -600,7 +602,17 @@ def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DI
 
 
 def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR, workers: int | None = None) -> dict:
+    """mmbu_dev from dev_dir: the whole quarantine (default) or one snapshot folder in it (--dev-dir; 2026-12-04: a
+    side-by-side snapshot of a newer revision, eval/harness_replica/sanity/dev_access.py fetch <commit>). Image files are
+    keyed by name, so a whole-quarantine build over two snapshots would keep the first copy of each name: refused."""
     assert_not_quarantined(dev_dir)                      # allowed for this module; logged to dev_access.log
+    dev_dir, quarantine = Path(dev_dir).resolve(), DEV_DIR.resolve()
+    if dev_dir != quarantine and quarantine not in dev_dir.parents:
+        raise SystemExit("mmbu_dev: the dev directory must be the dev quarantine or a folder inside it")
+    if dev_dir == quarantine:
+        snaps = [p for p in quarantine.iterdir() if (p / ".cache" / "huggingface").is_dir()]
+        if len(snaps) > 1:
+            raise SystemExit(f"mmbu_dev: {len(snaps)} dev snapshots in the quarantine; name one with --dev-dir")
     files = [p for p in dev_dir.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT]
     rows, stats = hash_files("mmbu_dev", files, workers=workers)
     RefIndex.from_rows(rows).save(out_dir / "mmbu_dev.npz")
@@ -784,8 +796,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--workers", type=int, default=None,
                     help=f"worker processes (default: {CROP_MATCH_WORKERS} in crop-match mode; HASH_WORKERS "
                          f"({HASH_WORKERS}), or VOLUME_WORKERS ({VOLUME_WORKERS}) for a 'volumes' set, in a build)")
+    ap.add_argument("--dev-dir", default=None,
+                    help="mmbu_dev only: the snapshot folder inside the dev quarantine to hash (default: the whole "
+                         "quarantine, refused while it holds several snapshots)")
     a = ap.parse_args(argv)
     out = Path(a.out_dir)
+    if a.dev_dir and a.set != "mmbu_dev":
+        raise SystemExit("--dev-dir is for --set mmbu_dev only")
     if a.crop_match:
         if a.set not in REFERENCE_SETS or not a.result:
             raise SystemExit("--crop-match needs a REFERENCE_SETS --set and --result")
@@ -797,7 +814,7 @@ def main(argv: list[str]) -> int:
                                    "unprocessable", "cutoff", "matched")})
         return 0 if res["images"] else 1
     if a.set == "mmbu_dev":
-        res = build_dev(out_dir=out, workers=a.workers)
+        res = build_dev(out_dir=out, dev_dir=Path(a.dev_dir) if a.dev_dir else DEV_DIR, workers=a.workers)
     elif a.set in TEST_SPLIT_SETS:
         res = build_test_split(a.set, out_dir=out, workers=a.workers)
     else:

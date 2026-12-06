@@ -2240,3 +2240,34 @@
   and M&Ms-2, MyoPS (blocked) registrations; the unseen-source proxy MSV set (S5); the dev-revision check through the
   sanctioned module (FAQ: dev updated twice). GPU jobs unaffected: 2B _d2/_d3 (GPUs 1, 2), VisionPsy2 pilots 850M (GPU 7)
   and 490M (GPU 0).
+- 2026-12-05 04:20 MERGED to registry-v1 0fc0b82 (integ-1205a, init 4,395 passed / 105 skipped, 0 findings; pushed): the
+  organizer-rulings branches rule-mask f136a6f (single-concept mask rows) and rule-meta 66014e5 (most specific metadata
+  values), and w2-devrev b0ea3cf (dev_access revision/fetch/count; the organizers' 2026-11-10 dev revision cf3445eb fetched
+  side by side, its reference hashes staged). DEV REVISION: every comparison model re-scored on cf3445eb (n 3,107) with
+  `dev_score --snapshot` (ae49016; logs/dev_scores/<run>@cf3445ebef35.json); it scores ~6 points higher than the October
+  copy (Pass 1 +7-9, metadata unchanged) but ranks the same. 0.8B v9.1 replicates mean 0.3608 (SD 0.62 pts; October
+  0.2978, SD 0.54); 2B _d2/_d3 0.3814/0.3782 (Oct 0.3164/0.3160); VisionPsy2-850M 0.3514 (-0.94 pts; Oct -0.04); KD 0.3555;
+  9B 0.4255. D6 (rule A3): STAY ON 0.8B; S ratio 2B/0.8B 0.962 (October) and 0.953 (cf3445eb) with replicate means, 0.932
+  soup vs soup (bar 0.985). Both VisionPsy2 pilots fail. Scores before 04:20 used the pre-merge scorer on October and the
+  merged scorer (mask lists never exact) on cf3445eb; cf3445eb is the common basis from now on.
+- 2026-12-05 04:20 S3 SOUP TEST: package.soup (e9a7f7a, uniform float64 average written back per dtype; 7 tests) made
+  soup_t3_08b_v91_dseed {v91, d2, d3}, soup_t3_08b_v91_seed {v91, s2, s3}, soup_t3_2b_v91 {d2, d3} (ckpt/<soup>/export).
+  Dev cf3445eb: 0.3823 / 0.3690 / 0.3933, i.e. +2.14 / +1.14 / +1.35 points over their ingredient means. MSV-ID (v1cu
+  items_f_f2 n 6,778, all runs strict on today's closed files, folder strict_1205; paired per item,
+  scratch/coordinator/soup_test.py -> logs/soup_test_{dseed,seed}.json): dseed Pass 1 -0.54 (95% CI -1.19..+0.12), Pass 2
+  -0.48 (-0.66..-0.31), vs best ingredient -0.89 (-1.70..-0.10); seed Pass 1 -0.13 (-0.74..+0.47), Pass 2 -0.26
+  (-0.41..-0.11); parse 1.000. The pre-registered MSV-ID half of the gate FAILS for both (the proxy half waits for S5): by
+  the rule the safe chain ships the best single checkpoint. Weight averaging trades a little in-distribution fit for a dev
+  gain; changing the gate after seeing dev is the user's decision (C6), to be put to the user with the proxy result.
+- 2026-12-05 04:20 RUNNING: data round v9.2 (wf_892b6161-fb7; full re-render ALLOW_REBUILD of 431 datasets under both
+  rulings, the dev reference covering both revisions, new built entries, MSV recheck/close/leaks, freeze to sft/v92; the
+  build waits whenever memory PSI full avg10 > 5, which the perturb-id jobs keep near 6); fix round (wf_7ded52d8-453:
+  w1-micro and w1-infect with the user's Tang-Wong / Tryp / DMID-ESD rulings, w2-misc, rulings follow-ups); wave-2 resume
+  (wf_d3f317f6-ad7: SPIDER verify, unseen-source proxy S5); S6 resolution test on GPU 7 (scratch/coordinator/jobs/
+  s6_resolution.sh, gates fixed before the run). Safe chain: scratch/coordinator/make_chain_v92.sh (approved schedule:
+  three 0.8B data-order replicates on GPUs 0/1/2, no KD stage, then the 9B Track-2 SFT on 1/2/7) runs after the verified
+  v9.2 freeze. ENVIRONMENT: tests/test_model_card.py's real-v9 tests read live v9/shards and fail while the round
+  rewrites them (6 on integ-1205b, 1 on registry-v1 at 04:15); integ-1205b (dev-snapshot, soup, this entry,
+  docs/compliance_proposals_2026-12-05.md) merges after the round with a clean init. FOR THE USER:
+  docs/compliance_proposals_2026-12-05.md (section 7 Labels, section 3 vocabulary; section 4 texts follow), the ZN TB
+  earlier-version ruling, the soup decision after the proxy, stamps, the Step-1 form (Track 3 base Qwen3.5-0.8B).

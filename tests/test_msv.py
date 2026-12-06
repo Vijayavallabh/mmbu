@@ -64,8 +64,9 @@ def test_msv_detection_and_mask_items(tmp_path):
     det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
     seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
     assert det and all(i["gt_boxes"] in ([[30, 20, 60, 40]], [[120, 100, 80, 50]]) for i in det)
-    answers = [frozenset(i["answer"].split(", ")) for i in seg]                     # all classes or one class
-    assert seg and all(a and a <= {"lesion x", "liver"} for a in answers)
+    # one outlined class, one label (organizer reply 2026-12-04), listed among the options: the class each record was
+    # balanced on (every record holds both classes, equally frequent: the tie goes to the first name, lesion_x)
+    assert seg and all(i["answer"] == "lesion x" and f") {i['answer']}" in " ".join(i["options"]) for i in seg)
 
 
 def test_msv_max_per_group_caps_items_per_patient(tmp_path):
@@ -109,3 +110,38 @@ def test_msv_ood_entries_use_every_record(tmp_path):
     entry["role"] = "msv_ood"
     items, _, _ = build_dataset_items(entry, raw, tmp_path / "b", bank, random.Random(0), per_class=50)
     assert items and {i["msv_split"] for i in items} == {"ood"}
+
+
+def test_msv_mask_items_outline_only_the_class_they_answer(tmp_path, monkeypatch):
+    """A mask item outlines the one class it answers (organizer reply 2026-12-04: one label per mask item), never every
+    class of its record: the drawn region of each item is exactly its answer's region (stored frame = raw frame here).
+    Even records hold both classes (balanced on lesion_x, the rarer), odd records the liver only."""
+    import data_engine.msv.build_msv as bm
+    raw = tmp_path / "raw" / "toyset"
+    (raw / "img").mkdir(parents=True)
+    (raw / "msk").mkdir(parents=True)
+    regions = {"liver": (slice(20, 60), slice(30, 90)), "lesion x": (slice(100, 150), slice(120, 200))}
+    for i in range(24):
+        scan(300 + i, size=(256, 192)).save(raw / "img" / f"s{i}.png")
+        m = np.zeros((192, 256), np.uint8)
+        m[regions["liver"]] = 1
+        if i % 2 == 0:
+            m[regions["lesion x"]] = 2
+        Image.fromarray(m).save(raw / "msk" / f"s{i}.png")
+    entry = _entry({"images_root": "img", "masks_root": "msk", "mask_values": {1: "liver", 2: "lesion_x"}, "min_area": 4,
+                    "holdout_frac": 0.5}, [{"type": "grounded_mask"}], ["liver", "lesion_x"])
+    entry["adapter"] = "image_mask"
+    drawn, real = [], bm.draw_mask
+
+    def spy(img, mask, style):
+        drawn.append(np.asarray(mask, bool).copy())
+        return real(img, mask, style)
+    monkeypatch.setattr(bm, "draw_mask", spy)
+    bank = yaml.safe_load(BANK.read_text())
+    items, _, _ = build_dataset_items(entry, raw, tmp_path / "msv", bank, random.Random(1), per_class=5)
+    seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
+    assert {i["answer"] for i in seg} == {"liver", "lesion x"} and len(drawn) == len(seg)
+    for item, mask in zip(seg, drawn):
+        want = np.zeros((192, 256), bool)
+        want[regions[item["answer"]]] = True
+        assert np.array_equal(mask, want), item["answer"]

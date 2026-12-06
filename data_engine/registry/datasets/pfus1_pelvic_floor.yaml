@@ -170,7 +170,8 @@ question:
   context: "A grayscale two-dimensional transperineal ultrasound frame of the female pelvic floor in the midsagittal plane, cropped to
     the ultrasound cone, from a video recorded while the woman performs a Valsalva manoeuvre"
 metadata:
-  medical_domain: [obstetrics & gynecology]
+  medical_domain: [gynecology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (female pelvic floor ultrasound of patients from general gynecology consultations)."
   modality: ultrasound
   submodality: b-mode
   submodality_note: null

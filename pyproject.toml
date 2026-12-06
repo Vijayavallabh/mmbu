@@ -10,6 +10,7 @@ dependencies = [
     "huggingface-hub>=2.1.1",
     "libarchive-c>=5.3",
     "nibabel>=5.4.2",
+    "numcodecs>=0.17.1",
     "numpy>=2.5.3",
     "pillow>=12.3.0",
     "pyarrow>=25.0.1",

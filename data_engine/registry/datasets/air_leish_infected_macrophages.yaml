@@ -1,0 +1,154 @@
+# AIR-LEISH (Oualha, Fekih-Romdhane, Driss, Abdelkrim, Guizani, Harigua-Souiai and colleagues, Institut Pasteur de
+# Tunis; Scientific Data 2026, doi:10.1038/s41597-026-06676-8, PMC12966434; data Zenodo record 17384855, CC BY 4.0):
+# smartphone photographs through a x100 oil objective of macrophages infected in vitro with Leishmania, with Roboflow
+# polygons of amastigotes, host cells and nuclei (COCO), semantic masks and boxes. One label space: the three classes.
+# Registered 2026-12-04 (coverage wave 2 misc, worktree w2-misc; docs/research/latest_sweep_2026-12-04/memo.md section 4
+# item 5) from metadata only: the Zenodo record API of 17384855 and of its first version 15631663, DataCite, the central
+# directories of both archives (HTTP range requests, no member data), the authors' GitHub repository
+# Harigua/AI_leish_microscopy at commit d67cba71 (code only) and the paper (Europe PMC full text). No image, mask or
+# annotation file was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+id: air_leish_infected_macrophages
+name: "AIR-LEISH: Leishmania-infected macrophages in Giemsa-type stained microscopy (amastigotes, host cells, nuclei)"
+version: "Zenodo record 17384855 (doi:10.5281/zenodo.17384855, published 2025-10-30; second version of concept 15631662,
+  whose first version 15631663 of 2025-06-10 was access 'restricted' under CC BY-SA 4.0 and lists no public file):
+  AIR_LEISH_dataset_v1.zip 997,142,744 bytes md5 467fc13e79fb0eefae5e83fbd46a48e2 (used); AIR-Leish_dataset.zip
+  315,469,222 bytes md5 f2e15f485796871aeccedf2d536cfcba (an earlier 67-image subset; not used)"
+mmbu_source_risk: possible_source   # open since 2025-10-30, before the 2026-06-04 MMBU submission
+source:
+  url: https://doi.org/10.5281/zenodo.17384855
+  paper: https://doi.org/10.1038/s41597-026-06676-8
+  download_group: air_leish
+  download:
+    - method: manual
+      ref: https://zenodo.org/records/17384855
+      filename: AIR_LEISH_dataset_v1.zip
+      bytes: 997142744
+      md5: 467fc13e79fb0eefae5e83fbd46a48e2
+      needs_human: "AFTER THE LEDGER STAMP ONLY. Zenodo files are a user download (zenodo.org has refused this server's
+        file downloads since 2026-11-26, data_engine/download.py; on 2026-12-04 it answered the record API and the range
+        requests on the central directories), so the user downloads AIR_LEISH_dataset_v1.zip (not AIR-Leish_dataset.zip) from the record page into
+        raw/air_leish/_downloads/ and runs `uv run python -m data_engine.download --local air_leish_infected_macrophages`,
+        which checks bytes and md5 and lists the members; extraction waits for the member review (fetch_config
+        air_leish.extract.manual_reviewed)."
+      note: "Central directory (range requests, 2026-12-04): 'AIR LEISH dataset/Set1|Set2/' each with Images/ (90 PNG),
+        Masks/ (Set1 89, Set2 90 PNG) and _annotations.coco.json (928,898 and 7,632,371 bytes); 361 entries. No split
+        folder or list. The second archive's 134 images and masks are byte-identical (size and CRC-32) to members of this
+        one; its own annotation files (Set1_annotations.json, Set2_annotations.json) differ and are not used."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of Zenodo record 17384855;
+    attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/17384855 (read 2026-12-04): metadata.license {'id': 'cc-by-4.0'},
+    access_right 'open', publication_date 2025-10-30; https://api.datacite.org/dois/10.5281/zenodo.17384855: rightsList
+    'Creative Commons Attribution 4.0 International' (cc-by-4.0). Paper (Sci Data, PMC12966434) 'Data Record': 'It is
+    distributed under the CC-BY 4.0 Licence, and was made openly accessible to foster scientific discovery and the
+    development of computational tools. It can be downloaded as a compressed folder (.zip) through the Zenodo platform
+    under the 10.5281/zenodo.17384855.' The earlier version 15631663 (access 'restricted', a ShareAlike licence, no
+    public file) is not used. The code
+    repository (GPL-3.0) is not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Oualha R, Fekih-Romdhane N, Driss D, Abdelkrim YZ, Guizani I, Harigua-Souiai E, et al. AIR-LEISH: A
+    Dataset of Giemsa-Stained Microscopy Images for AI-based Leishmania amastigotes Detection. Scientific Data (2026),
+    doi:10.1038/s41597-026-06676-8; data: Zenodo doi:10.5281/zenodo.17384855 (CC BY 4.0)"
+  generator: null                    # polygons drawn by a domain expert and refined pixel-wise (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, worktree w2-misc). Stamp line:
+    'air_leish_infected_macrophages - AIR-LEISH (Zenodo 17384855), CC BY 4.0, tier A; user download of
+    AIR_LEISH_dataset_v1.zip only; the paper's 70:20:10 split is not in the release, so all 180 images are used with the
+    default image holdout and disclosed as unpublished split; amastigote, host cell and nucleus boxes and masks on 2 x 3
+    tiles.' (1) Split (ruling): the paper split each set 64 / 17 / 9 (training / validation / test), but neither archive
+    has split folders or lists, and the authors' code reads pre-split folders that were never published. Default, as
+    ImageTAAD and Cataract-1K (docs/compliance.md section 4, 2026-12-01): train on the release, disclose 'the paper's
+    split is unpublished' and keep the 8% image holdout as the organizers ask (2026-12-03); alternatives: ask the authors
+    for the lists (your action) and then train on the 128 training images only, or skip the set. At intake the COCO files
+    are checked for a split field. (2) Natives provisional: the paper's class names; the COCO category names replace them
+    at intake, and the mask values are read then (np.unique) and checked on the sheets. (3) Mask rows are single-concept
+    (one class outlined, one label; organizer ruling 2026-12-04). (4) MMBU source: open since 2025-10-30:
+    possible_source."
+  permission: null
+split:
+  official: "the paper's partition ('64, 17 and 9 images in the training, validation, and test sets of each dataset',
+    stratified by amastigote count) is not published: neither Zenodo archive has split folders or lists, and the code
+    repository reads pre-split folders (/set/train, /set/validation, /set/test) that were never released"
+  use: [train]
+  group_key: image
+  disclosure:
+    kind: unpublished
+  notes: "All 180 images are official 'train' under split_default; the holdout (default fraction, by image: all tiles of
+    an image on one side) gives the evaluation part the organizers ask for. Images come from Lab-Tek chamber slides
+    ('an average of six images per Lab-Tek II chamber slide'), but no slide id is in the file names
+    (<date>_CCimage<id>.png for Set1, <date>_CF<id>.png for Set2), so the holdout is by image."
+tasks:
+  - type: grounded_mask
+    label_source: "Masks/<image>.png semantic masks (one value per class), cut to the tile; single-concept rows: one
+      class outlined, one label"
+  - type: grounded_box
+    label_source: "COCO bbox of one instance (_annotations.coco.json), clipped to the tile when at least half of it lies
+      inside"
+  - type: detection
+    label_source: "the COCO boxes of one class in the tile; K<=10 (largest first)"
+labels:
+  - native: "amastigote"
+    target: "amastigote"
+    renderings: [amastigote, Leishmania amastigote, amastigotes]
+    synonyms: [intracellular Leishmania, AM]
+    field: "provisional: the paper's class name; the COCO category name replaces it at intake"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' ('Four object classes were considered: amastigotes, nuclei, host cells
+      and background'; 'amastigotes were annotated as a unique instance/object'); 'Model training' ('to detect three
+      classes, namely AM, HC, NU'); abstract ('8,140 Leishmania amastigotes')"
+  - native: "host cell"
+    target: "host cell"
+    renderings: [host cell, macrophage, infected macrophage]
+    synonyms: [HC]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' (class 'host cells'); 'Data statistics' (host cells per set; 'adjacent
+      host cells were fused during annotation' in Set1)"
+  - native: "nucleus"
+    target: "nucleus"
+    renderings: [nucleus, host cell nucleus, macrophage nucleus]
+    synonyms: [NU, nuclei]
+    field: "provisional (as above)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' (class 'nuclei'); 'Model training' ('three classes, namely AM, HC, NU')"
+question:
+  options_name: "cell or parasite structure"
+  context: "A tile of a brightfield photograph, taken with a smartphone camera through a x100 oil-immersion objective, of
+    cultured human cells stained with a Romanowsky-type stain after in vitro infection"
+metadata:
+  medical_domain: [infectious disease, biology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: in vitro
+  body_part: cells
+  stain: giemsa
+  per_class_overrides: {}
+  provenance: "PMC12966434: title 'Giemsa-Stained Microscopy Images'; 'Sample preparation' (Set1: THP-1-derived
+    macrophages, 'stained using the RAL 555 kit (RAL Diagnostics)'; Set2: human monocyte-derived macrophages from donor
+    buffy coats, 'fixed and stained using May-Grunwald solution (RAL Diagnostics)'); 'Image acquisition' ('LEICA DM1000
+    LED light microscope under a 100 x objective'; 'under oil-immersion, using the front camera of a mobile phone,
+    Samsung Galaxy A35 5G'; 'resized to a standard size of 1,844 x 2,709 pixels, stored in PNG format'). Field values
+    from the arXiv 2606.06696 taxonomy: light microscopy, brightfield, infectious disease and biology; specimen 'in vitro'
+    (infected cell cultures)"
+adapter: custom                      # data_engine/adapters/custom/air_leish.py (module = download_group air_leish)
+adapter_args:
+  status: "WRITTEN 2026-12-04 at registration with provisional label_values and mask_values; tests/test_air_leish_adapter.py
+    runs it on a synthetic release. Intake after the stamp: member review, then set label_values from the COCO
+    categories (Roboflow's extra supercategory row maps to null), mask_values from np.unique of the masks, check the
+    tile size against the amastigote size on the sheets (tier A: images may be viewed in
+    scratch/qa_tier_a/air_leish_infected_macrophages/)"
+  sets:
+    - {root: "AIR LEISH dataset/Set1", annotations: "_annotations.coco.json"}
+    - {root: "AIR LEISH dataset/Set2", annotations: "_annotations.coco.json"}
+  label_values: {amastigote: amastigote, "host cell": "host cell", nucleus: nucleus}
+  mask_values: {1: amastigote, 2: "host cell", 3: nucleus}     # provisional: 'A unique numerical label was assigned to each class: amastigotes, host cells, and nuclei' (paper); read at intake
+  tile_grid: [2, 3]                  # columns x rows: about 922 x 903 px tiles of the 1,844 x 2,709 images
+  min_box_frac: 0.5
+  min_mask_px: 16
+size_gb: 1.0
+notes: "Registration of 2026-12-04. 180 images (Set1 90: THP-1 with L. major; Set2 90: monocyte-derived macrophages with
+  L. infantum); 8,140 amastigotes (Set1 1,540, Set2 6,600), 1,511 host cells and 1,731 nuclei (paper and coverage note).
+  Inter-annotator Dice is reported in the paper. Build after the stamp: user download, --local, member review, intake
+  (label and mask values, COCO split check), adapter check and sheets, hash-dedup against the reference sets
+  (docs/compliance.md section 4), compact and verify."

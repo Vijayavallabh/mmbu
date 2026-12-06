@@ -49,7 +49,8 @@ question:
   options_name: "diagnosis"
   context: "A contrast-enhanced ultrasound image of the human ovary"
 metadata:
-  medical_domain: [obstetrics & gynecology, oncology]
+  medical_domain: [gynecology, oncology]
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (ovarian tumour ultrasound)."
   modality: ultrasound
   submodality: null
   submodality_note: "Contrast-enhanced ultrasound has no entry in the paper taxonomy (ultrasound submodalities: b-mode, 3d ultrasound, color doppler); b-mode would mislabel the contrast-specific display, and the release folder name 'OTU_3d' does not mean 3D ultrasound (README: 'Here, OTU_3d folder indicates OTU_CEUS in paper'). No supervision is better than wrong supervision."

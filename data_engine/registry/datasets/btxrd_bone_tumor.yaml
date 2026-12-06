@@ -1,0 +1,195 @@
+# BTXRD, the Bone Tumor X-ray Radiograph dataset (Yao S, Huang Y, Wang X, Zhang Y, Paixao IC, Wang Z, et al., 'A Radiograph
+# Dataset for the Classification, Localization, and Segmentation of Primary Bone Tumors', Sci Data 12:88, 2025,
+# doi:10.1038/s41597-024-04311-y; figshare 27865398): 3,746 radiographs of limbs and pelvis from three centres (1,879 normal,
+# 1,525 benign and 342 malignant tumour images) with a summary table (centre, age, gender, anatomical site, view, tumour
+# flags, benign / malignant, nine subtypes) and, per tumour image, LabelMe rectangles and polygons. One label space: the
+# tumour subtype (or normal) of the images of centre 1, with the tumour boxes of its tumour images.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; candidates.csv row
+# 'btxrd'; worktree w1-infect) from primary sources only: the figshare article API (file, size, md5), DataCite (licence), the
+# paper (PMC11739492 through Europe PMC) and, by HTTP range requests only, the zip's end record and central directory
+# (621,659 bytes, no member data).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+id: btxrd_bone_tumor
+name: "BTXRD (Bone Tumor X-ray Radiograph dataset) - primary bone tumour subtype or normal, with tumour boxes, centre-1
+  radiographs"
+version: "figshare article 27865398 version 1 (doi:10.6084/m9.figshare.27865398.v1, published 2024-11-20): BTXRD.zip (file
+  50653575) 840,474,929 bytes md5 59132a5036d030580ccade8add8f13df, the article's only file"
+mmbu_source_risk: possible_source   # open figshare record since 2024-11-20, before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://doi.org/10.6084/m9.figshare.27865398.v1
+  paper: https://doi.org/10.1038/s41597-024-04311-y
+  download_group: btxrd
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/50653575
+      filename: BTXRD.zip
+      bytes: 840474929
+      md5: 59132a5036d030580ccade8add8f13df
+      size_gb: 0.84
+      note: "The article's only file (size and md5 from the figshare article API, read 2026-12-04). Open download, no login
+        (paper: 'can be downloaded without any registration'); the download URL redirects to figshare's own storage.
+        Central directory (range reads 2026-12-04, 5,618 entries, sha256 of the names 9b831550...): BTXRD/images/
+        IMG<NNNNNN>.jpeg or .jpg 3,746 files (3,719 .jpeg, 27 .jpg; 896,980,444 bytes), BTXRD/Annotations/IMG<NNNNNN>.json 1,867 LabelMe files (one per
+        tumour image), BTXRD/dataset.xlsx (553,439 bytes; the paper calls it dataset.csv), the folder entries and one Office
+        lock file BTXRD/~$dataset(total).xlsx (165 bytes, never written: fetch_config btxrd). No split, test or
+        validation folder; no encryption."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare article (DataCite rights);
+    attribution required. Applied to the images of centre 1 only (the authors' three hospitals): centres 2 and 3 are images
+    the authors collected from Radiopaedia.org and MedPix, third-party material under those sites' own terms, which the
+    article's licence cannot grant (adapter_args.centers)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.datacite.org/dois/10.6084/m9.figshare.27865398 (read 2026-12-04): rightsList 'Creative Commons
+    Attribution 4.0 International' (cc-by-4.0); the figshare article API returned null licence fields (an API-side change
+    seen since 2026-12-03). Paper (PMC11739492; the article itself is CC BY-NC-ND 4.0): Data Records 'The BTXRD dataset is
+    openly accessible for public use and available on figshare.com ... can be downloaded without any registration'; Data
+    sources 'Center 1 includes three hospitals in China: the First Affiliated Hospital of Guangxi Medical University, the
+    Affiliated Hospital of Youjiang Medical College for Nationalities, and Baise People's Hospital. Center 2 is the
+    Radiopaedia.org online platform, and Center 3 is the MedPix public database'; 'The study complies with the image usage
+    terms of MedPix and Radiopaedia.org'; Ethical clearance 'approved by the Research Ethics Board of the Medical College
+    at Guangxi University (GULL240522)', consent waived. Radiopaedia images are third-party CC BY-NC-SA 3.0 material whose
+    machine-learning use needs Radiopaedia's permission (the reason configs/denylist.yaml excludes 'Brain Tumor MRI Images
+    44 Classes', user decision 2026-10-03); MedPix's terms were not read. Hence centre 1 only."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Yao S, Huang Y, Wang X, Zhang Y, Paixao IC, Wang Z, et al. A Radiograph Dataset for the Classification,
+    Localization, and Segmentation of Primary Bone Tumors. Sci Data 12, 88 (2025), doi:10.1038/s41597-024-04311-y; data:
+    figshare doi:10.6084/m9.figshare.27865398 (CC BY 4.0); centre-1 images only"
+  generator: null                    # labels from histology or two radiology experts, boxes and polygons drawn in LabelMe (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line:
+    'btxrd_bone_tumor - BTXRD bone tumour radiographs (figshare 27865398), CC BY 4.0, tier A; centre 1 only (2,938 images
+    of the authors' hospitals; the 549 Radiopaedia and 259 MedPix images are never used); subtype or normal with LabelMe
+    tumour boxes; no official split, holdout 0.08 by pseudo-patient.' (1) Licence: CC BY 4.0 for the authors' own images;
+    the centre filter is this registration's reading of the third-party provenance the paper states (Radiopaedia: the
+    precedent of 2026-10-03). A ruling to include centre 3 (MedPix) would need MedPix's terms read first. (2) Split: none
+    is published (the paper's 8:2 split for its YOLOv8 baselines was random and is not released); the MSV-ID holdout is a
+    hash slice by pseudo-patient. (3) Labels: the table's subtype column names and 'normal' (tumor = 0); the LabelMe shape
+    labels are counted at build, the box label is the image's subtype. (4) MMBU source: not named by the MMBU paper or by
+    GMAI-MMBench; open since 2024-11-20: possible_source. (5) The image files are unlinked to patients; images of one lesion
+    in several views share a pseudo-patient group."
+  permission: null
+split:
+  official: "none: the release has no split (paper, Data Records; the technical validation's random 8:2 split is not
+    published)"
+  use: [train]
+  group_key: "pseudo_patient (centre, age, gender, subtype and anatomical-site flags; the table has no patient id)"
+  notes: "Only the centre-1 rows are records (2,938: 1,593 normal, 1,110 benign, 235 malignant; paper Table 2). The paper
+    states that 'some may come from the same lesion, as we collected images from different shooting angles (frontal,
+    lateral, and oblique views)', so the holdout groups rows that agree in centre, age, gender, subtype and site flags; this
+    over-groups different patients with equal values, which only coarsens the holdout (holdout_frac 0.08)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "dataset.xlsx: the subtype column set to 1 (exactly one per tumour image), or 'normal' when tumor = 0"
+  - type: grounded_box
+    label_source: "Annotations/IMG<NNNNNN>.json: LabelMe shapes of shape_type 'rectangle' (one per tumour instance), labelled
+      with the image's subtype"
+  - type: detection
+    label_source: "the same rectangles, all tumour instances of the image (detection_ok false when rectangles and polygons
+      differ in number)"
+labels:
+  - native: "normal"
+    target: "normal"
+    renderings: [normal, normal bone, no bone tumor]
+    synonyms: [no tumor, healthy bone]
+    field: "dataset.xlsx tumor = 0 (no benign, malignant or subtype flag)"
+    provenance: "PMC11739492 Table 2 (column 'Normal': centre 1 1,593) and Table 3 (columns 20 tumor, 21 benign, 22
+      malignant); Background ('1,879 normal bone images')"
+  - native: "osteochondroma"
+    target: "osteochondroma"
+    renderings: [osteochondroma]
+    synonyms: [osteocartilaginous exostosis]
+    field: "dataset.xlsx column 23 'osteochondroma'"
+    provenance: "PMC11739492 Table 3 ('23 osteochondroma'); Fig. 5 (subtype counts; 'osteochondroma (754 lesions)')"
+  - native: "multiple osteochondromas"
+    target: "multiple osteochondromas"
+    renderings: [multiple osteochondromas, multiple osteochondromatosis]
+    synonyms: [hereditary multiple exostoses]
+    field: "dataset.xlsx column 24 'multiple osteochondromas'"
+    provenance: "PMC11739492 Table 3 ('24 multiple osteochondromas'); text 'multiple osteochondromatosis (263 lesions)'"
+  - native: "simple bone cyst"
+    target: "simple bone cyst"
+    renderings: [simple bone cyst]
+    synonyms: [unicameral bone cyst]
+    field: "dataset.xlsx column 25 'simple bone cyst'"
+    provenance: "PMC11739492 Table 3 ('25 simple bone cyst'); text 'simple bone cyst (206 lesions)'"
+  - native: "giant cell tumor"
+    target: "giant cell tumor"
+    renderings: [giant cell tumor, giant cell tumor of bone]
+    synonyms: [giant cell tumour, osteoclastoma]
+    field: "dataset.xlsx column 26 'giant cell tumor'"
+    provenance: "PMC11739492 Table 3 ('26 giant cell tumor'); Data collection keyword 'giant cell tumor of bone'"
+  - native: "osteofibroma"
+    target: "osteofibroma"
+    renderings: [osteofibroma]
+    synonyms: [fibroma of bone]
+    field: "dataset.xlsx column 27 'osteofibroma'"
+    provenance: "PMC11739492 Table 3 ('27 osteofibroma'); Data collection keyword 'fibroma of bone'"
+  - native: "synovial osteochondroma"
+    target: "synovial osteochondroma"
+    renderings: [synovial osteochondroma]
+    synonyms: [synovial chondromatosis]
+    field: "dataset.xlsx column 28 'synovial osteochondroma'"
+    provenance: "PMC11739492 Table 3 ('28 synovial osteochondroma'); Fig. 5"
+  - native: "other bt"
+    target: "other bt"
+    renderings: [other bt, other benign bone tumor, other benign tumor]
+    synonyms: []
+    field: "dataset.xlsx column 29 'other bt'"
+    provenance: "PMC11739492 Table 3 ('29 other bt'); Fig. 5 caption (''other bt' represents a collection of several benign
+      tumors with a small number')"
+  - native: "osteosarcoma"
+    target: "osteosarcoma"
+    renderings: [osteosarcoma]
+    synonyms: [osteogenic sarcoma]
+    field: "dataset.xlsx column 30 'osteosarcoma'"
+    provenance: "PMC11739492 Table 3 ('30 osteosarcoma'); text 'osteosarcoma (297 lesions)'"
+  - native: "other mt"
+    target: "other mt"
+    renderings: [other mt, other malignant bone tumor, other malignant tumor]
+    synonyms: []
+    field: "dataset.xlsx column 31 'other mt'"
+    provenance: "PMC11739492 Table 3 ('31 other mt'); Fig. 5 caption (''other mt' represents a collection of several
+      malignant tumors with a small number')"
+question:
+  options_name: "bone tumor type"
+  context: "A plain radiograph of an upper limb, lower limb or the pelvis (frontal, lateral or oblique view) from the picture
+    archive of a hospital orthopaedic imaging collection"
+metadata:
+  medical_domain: [orthopedics, oncology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "plain radiography of the limbs and pelvis: no submodality of the arXiv 2606.06696 taxonomy fits (taxonomy
+    gap, as for other musculoskeletal radiograph entries)"
+  specimen: homo sapiens
+  body_part: appendicular skeleton
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11739492 Abstract ('X-ray scan is the primary tool for detecting bone tumors'; 'Bone Tumor X-ray Radiograph
+    dataset'); Methods ('X-ray images obtained from Center 1 were downloaded in the DICOM format from the PACS'; 'the BTXRD
+    dataset only includes bone tumor images from the upper limbs ..., lower limbs ..., and pelvis'; Table 2 ages 1 to 88
+    years). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): modality x-ray, submodality
+    null (gap), domains orthopedics and oncology (MMBU Fig. 9 domains), specimen homo sapiens, body_part 'appendicular
+    skeleton' (limbs and the pelvic girdle)"
+adapter: custom                      # data_engine/adapters/custom/btxrd.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/btxrd.py; tests/test_btxrd_adapter.py on a synthetic release);
+    NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  root: BTXRD
+  expected_rows: 3746                # paper: 'a summary of the case data for all 3,746 images'
+  expected:                          # paper Table 2: per centre, normal / benign / malignant images
+    "1": {normal: 1593, benign: 1110, malignant: 235}
+    "2": {normal: 259, benign: 214, malignant: 76}
+    "3": {normal: 27, benign: 201, malignant: 31}
+  centers: [1]                       # license.terms: the authors' hospitals only
+  holdout_frac: 0.08
+size_gb: 0.84
+notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the paper
+  (PMC11739492), and by HTTP range requests the zip's end record and central directory (no member data). Build after the
+  stamp: (1) `uv run python -m data_engine.download btxrd_bone_tumor` (bytes and md5 checked; extraction under fetch_config
+  btxrd); (2) adapter check and sheet (tier A: images may be viewed in scratch/qa_tier_a/btxrd_bone_tumor/; confirm that the
+  rectangles sit on the tumours, and record the LabelMe shape labels and the rectangle / polygon pairing from stats); (3)
+  hash-dedup against the reference sets (docs/compliance.md section 4), compact and verify. A mask entry (the LabelMe
+  polygons) can be added later from the same files. Value: the first bone-tumour radiograph training data (coverage research
+  table B rank 2, orthopedics X-ray)."
