@@ -115,3 +115,13 @@ def test_exclude_proxy_prefers_groups_and_falls_back_to_the_proxy_items_records(
     meta = next(i for i in ac.record_item_ids("ds", "b.png") if i.endswith("-meta"))
     assert ac.exclude_proxy("ds", recs, {("ds", "g1"), ("ds", "g2")}, {used, meta})[0] == [recs[2]]
     assert len(ac.record_item_ids("ds", "a.png")) == 5
+
+
+def test_answer_span_mask_marks_the_final_answer_value():
+    pieces = ['{"', 'final', '_answer', '":', ' "', 'nuc', 'lear', '",', ' "', 'rationale', '":', ' "', 'x', '"}', '']
+    m = ac.answer_span_mask(pieces)
+    assert [p for p, k in zip(pieces, m) if k] == [' "', 'nuc', 'lear', '",']   # tokens overlapping '"nuclear"'
+    lst = ['{"final_answer": ', '["a", ', '"b"]', ', "rationale": "y"}']
+    assert ac.answer_span_mask(lst) == [False, True, True, False]
+    assert ac.answer_span_mask(['not json']) == [False]
+    assert ac.answer_span_mask(['{"final_answer": ', 'oops']) == [False, False]

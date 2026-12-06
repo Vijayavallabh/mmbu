@@ -532,8 +532,54 @@ def cmd_score(a) -> int:
 
 
 # --- summary ----------------------------------------------------------------------------------------------------------
+def answer_span_mask(pieces: list[str]) -> list[bool]:
+    """True for the tokens of the reply's "final_answer" value (pieces: each token's text as the cumulative decode
+    adds it). A diagnostic beside the paper's statistic: the labels the image decides vs the JSON and rationale text."""
+    text = "".join(pieces)
+    i = text.find('"final_answer"')
+    if i < 0:
+        return [False] * len(pieces)
+    j = text.find(":", i + len('"final_answer"'))
+    k = j + 1
+    while k < len(text) and text[k].isspace():
+        k += 1
+    try:
+        _, end = json.JSONDecoder().raw_decode(text, k)
+    except ValueError:
+        return [False] * len(pieces)
+    out, pos = [], 0
+    for piece in pieces:
+        a, b = pos, pos + len(piece)
+        out.append(a < end and b > k)
+        pos = b
+    return out
+
+
+def token_pieces(tokenizer, ids: list[int]) -> list[str]:
+    """Each token's text as the cumulative decode adds it (multi-byte characters land on their last token)."""
+    out, prev = [], ""
+    for t in range(len(ids)):
+        cur = tokenizer.decode(ids[:t + 1], skip_special_tokens=True)
+        out.append(cur[len(prev):] if cur.startswith(prev) else cur)
+        prev = cur
+    return out
+
+
+def masked_fresh_mean(rs: list[dict], key: str, want: bool) -> tuple[float | None, int]:
+    s = n = 0
+    for r in rs:
+        m = r.get("answer")
+        if m is None:
+            continue
+        for i, c in enumerate(r["classes"]):
+            if c == "fresh" and m[i] == want:
+                s += r["tok"][key][i]
+                n += 1
+    return (s / n if n else None), n
+
+
 def summarize(prompts: list[dict], samples: list[dict], scores: list[dict], eos_ids: list[int],
-              tau: float = TAU) -> dict:
+              tau: float = TAU, answer_masks: dict | None = None) -> dict:
     kind = {p["id"]: p["kind"] for p in prompts}
     text = {(s["id"], s["mode"]): s for s in samples}
     resp = defaultdict(list)
@@ -543,7 +589,8 @@ def summarize(prompts: list[dict], samples: list[dict], scores: list[dict], eos_
             raise SystemExit(f"{sc['id']} {sc['mode']}: scored tokens differ from the sample")
         resp[sc["mode"]].append({"id": sc["id"], "kind": kind[sc["id"]], "tok": per_token(sc),
                                  "classes": token_classes(sc["token_ids"], eos_ids, sc["peos_t_img"]),
-                                 "n": len(sc["token_ids"]), "truncated": s["finish_reason"] == "length"})
+                                 "n": len(sc["token_ids"]), "truncated": s["finish_reason"] == "length",
+                                 "answer": (answer_masks or {}).get((sc["id"], sc["mode"]))})
     out = {}
     for mode, rs in resp.items():
         lens = sorted(r["n"] for r in rs)
@@ -554,12 +601,19 @@ def summarize(prompts: list[dict], samples: list[dict], scores: list[dict], eos_
             "g_all_tokens": sum(sum(r["tok"]["g"]) for r in rs) / max(1, sum(lens)),
             "e_bar": pooled_fresh_mean(rs, "e"), "A_bar": pooled_fresh_mean(rs, "A"),
             "e_student_bar": pooled_fresh_mean(rs, "e_student"),
+            "responses_g_hat_above_tau": sum(1 for r in rs if fresh_sums(r)[1] and
+                                             fresh_sums(r)[0] / fresh_sums(r)[1] > tau),
             "classes": class_table(rs),
             "per_kind": {k: {"responses": len(g), "g_hat": pooled_fresh_mean(g, "g"), "e_bar": pooled_fresh_mean(g, "e"),
                              "A_bar": pooled_fresh_mean(g, "A"), "fresh_tokens": sum(fresh_sums(r)[1] for r in g)}
                          for k, g in sorted(_group(rs, "kind").items())},
             "per_response_g_hat_quartiles": _quartiles([a / b for a, b in (fresh_sums(r) for r in rs) if b]),
         }
+        if answer_masks:
+            out[mode]["fresh_by_span"] = {
+                name: {k: masked_fresh_mean(rs, k, want)[0] for k in ("g", "e", "A")} | {
+                    "tokens": masked_fresh_mean(rs, "g", want)[1]}
+                for name, want in (("final_answer_value", True), ("json_and_rationale", False))}
     g = out["sampled"]["g_hat"]
     dec = verdict(g, tau)
     dec["ci_upper_below_tau"] = out["sampled"]["g_hat_ci95_by_prompt"][1] <= tau
@@ -585,7 +639,14 @@ def cmd_summarize(a) -> int:
     d = Path(a.dir)
     prompts, samples, scores = (_read_jsonl(d / n) for n in ("prompts.jsonl", "samples.jsonl", f"scores{a.tag}.jsonl"))
     smeta = json.loads((d / f"score_meta{a.tag}.json").read_text())
-    res = summarize(prompts, samples, scores, smeta["eos_ids"], a.tau)
+    masks = None
+    try:                                           # the answer-span split needs the tokenizer (envs/train)
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(smeta["student"])
+        masks = {(s["id"], s["mode"]): answer_span_mask(token_pieces(tok, s["token_ids"])) for s in samples}
+    except ImportError:
+        pass
+    res = summarize(prompts, samples, scores, smeta["eos_ids"], a.tau, masks)
     pm = json.loads((d / "prompts_manifest.json").read_text())
     sam = json.loads((d / "sample_meta.json").read_text())
     g = res["modes"]["sampled"]["g_hat"]
