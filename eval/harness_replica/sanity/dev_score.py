@@ -354,7 +354,7 @@ def score(run: str) -> dict:
         jud_item = {"strict": 0.0, "lenient": 0.0}
         jud_missing = 0
         n = 0
-        c_sum = c_len_sum = allc = trunc = 0.0
+        c_sum = c_len_sum = c_ex_sum = allc = trunc = 0.0
         for p in _read(p2path):
             rec = recs[p["uid"]]
             gold = pass2_gold(rec)
@@ -365,6 +365,8 @@ def score(run: str) -> dict:
             len_credits = {f: meta_field_credit(f, len_vals.get(f), gold[f]) for f in fields}
             c_i = sum(credits.values()) / len(fields) if fields else 0.0
             c_len = sum(len_credits.values()) / len(fields) if fields else 0.0
+            c_ex_sum += sum(meta_field_credit(f, p2.values.get(f), gold[f], narrower=False)
+                            for f in fields) / len(fields) if fields else 0.0
             n += 1
             c_sum += c_i
             c_len_sum += c_len
@@ -402,7 +404,11 @@ def score(run: str) -> dict:
                         "truncated": int(trunc), "field_status": {f: dict(c.most_common()) for f, c in fstat.items()},
                         "per_field_credit": _fmt(per_field), "per_field_credit_lenient_parse": _fmt(per_field_len),
                         "by_modality": _fmt(by_mod),
-                        "matcher": "deterministic taxonomy matcher (proxy for the official LLM metadata judge)"}
+                        "field_credit_strict_exact_match": round(c_ex_sum / max(1, n), 4),
+                        "matcher": "deterministic taxonomy matcher (proxy for the official LLM metadata judge); "
+                                   "documented narrower values match, broader never (organizer ruling 2026-12-04, "
+                                   "official_score.meta_field_credit / meta_narrower); field_credit_strict_exact_match: "
+                                   "the exact rule used before"}
         if mverd is not None:
             res["pass2"]["judge"] = {
                 "field_credit_strict": round(jud_item["strict"] / max(1, n), 4),

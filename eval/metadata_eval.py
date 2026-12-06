@@ -11,9 +11,11 @@ without one (docs/compliance.md section 1); score counts the filtered file's ite
 provenance is refused unless --non-selection compat|smoke is given (score then records it).
 
 The prompt is the item's question plus a JSON answer instruction (the official Pass-2 schema is unknown; the SFT data
-used several JSON containers). Scoring per field reuses the deterministic RL reward's matching (train.rewards):
-taxonomy synonyms for modality / submodality, set semantics for multi-valued medical_domain (Jaccard credit), exact
-normalised match otherwise. Reports mean field credit, all-fields-correct rate, per-field accuracy and parse rate.
+used several JSON containers). Scoring per field is the deterministic matcher official_score.meta_field_credit:
+taxonomy synonyms for modality / submodality, set semantics for multi-valued medical_domain (Jaccard credit),
+normalised match otherwise, and a documented narrower value of the gold value also matches, a broader one never (the
+organizers' ruling of 2026-12-04, eval.harness_replica.meta_narrower; the RL reward train.rewards keeps exact
+matching). Reports mean field credit, all-fields-correct rate, per-field accuracy and parse rate.
 """
 from __future__ import annotations
 
@@ -65,9 +67,12 @@ def parse_obj(text: str, strict: bool = True) -> dict | None:
     return obj if isinstance(obj, dict) else None
 
 
-def score_one(raw: str, gt: dict) -> dict:
+def score_one(raw: str, gt: dict, narrower: bool = True) -> dict:
+    """Field credit of one reply (official_score.meta_field_credit per field: documented narrower values match, broader
+    never; narrower=False is the exact rule used before the organizers' ruling of 2026-12-04)."""
+    from eval.harness_replica.official_score import meta_field_credit
     from eval.harness_replica.parsers import strip_think
-    from train.rewards import metadata_score, norm, _value_set, MULTI_FIELDS
+    from train.rewards import norm
     text = strip_think(raw or "")
     obj = parse_obj(text)
     fields = fields_for(gt)
@@ -77,18 +82,8 @@ def score_one(raw: str, gt: dict) -> dict:
     if isinstance(obj.get("predicted_metadata"), dict):     # official Pass-2 schema
         obj = obj["predicted_metadata"]
     keys = {norm(k).replace(" ", "_"): v for k, v in obj.items()}
-    per = {}
-    for f, variants in fields.items():
-        v = keys.get(f)
-        if v is None:
-            per[f] = 0.0
-        elif f in MULTI_FIELDS:
-            got, want = _value_set(v), _value_set(variants)
-            per[f] = len(got & want) / len(got | want) if got | want else 0.0
-        else:
-            vals = v if isinstance(v, list) else [v]
-            per[f] = 1.0 if {norm(x) for x in vals} & {norm(x) for x in variants} else 0.0
-    credit = metadata_score(obj, fields)
+    per = {f: meta_field_credit(f, keys.get(f), variants, narrower) for f, variants in fields.items()}
+    credit = sum(per.values()) / len(per) if per else 0.0
     return {"parsed": True, "lenient_parsed": True, "credit": credit, "all_correct": all(x >= 0.999 for x in per.values()),
             "per_field": per}
 

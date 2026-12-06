@@ -8,10 +8,13 @@ same rule: the organizers judge them as a single label per item (reply of 2026-1
 labels is never an exact match (it used to be when it equalled the gold label set).
 
 Pass 2 (field credit m_ik): the official metadata judge is an LLM whose prompt is not published; this is the
-deterministic proxy used for MSV (eval.metadata_eval / train.rewards): single-valued fields match the gold value or one
-of its documented taxonomy synonyms (data_engine/registry/taxonomy.yaml) after normalisation; the multi-valued medical
-domain earns the Jaccard index of the value sets. It underestimates the judge where the gold wording differs from our
-vocabulary without a documented synonym, so use it for comparisons between checkpoints, not as an absolute estimate.
+deterministic proxy used for MSV and dev (eval.metadata_eval, eval.strict_rescore, sanity.dev_score): single-valued
+fields match the gold value or one of its documented taxonomy synonyms (data_engine/registry/taxonomy.yaml) after
+normalisation; the multi-valued medical domain earns the Jaccard index of the value sets. Following the organizers'
+ruling of 2026-12-04 ("more specific is ok but not broader"), a documented narrower value of the gold value also
+matches (eval.harness_replica.meta_narrower: one table with provenance), a broader one never does; the RL reward
+(train.rewards) keeps exact matching. It underestimates the judge where the gold wording differs from our vocabulary
+without a documented synonym, so use it for comparisons between checkpoints, not as an absolute estimate.
 """
 from __future__ import annotations
 
@@ -114,17 +117,28 @@ def expand_variants(field: str, parts: list[str]) -> list[str]:
     return out
 
 
-def meta_field_credit(field: str, value: str | None, variants: list[str]) -> float:
-    """Per-field credit (same rule as eval.metadata_eval.score_one): medical_domain -> Jaccard of value sets; other
-    fields -> 1 if the value matches any accepted variant after normalisation. value None (missing / unknown / empty /
-    unparsable) -> 0."""
+def meta_field_credit(field: str, value: str | list | None, variants: list[str], narrower: bool = True) -> float:
+    """Per-field credit (eval.metadata_eval.score_one scores every field with it). variants: the gold value(s) and
+    their documented synonyms. A value matches a variant after normalisation or, with narrower (the organizers' ruling
+    of 2026-12-04: more specific is ok but not broader), when it is a documented narrower value of one
+    (meta_narrower.narrower_values); narrower=False is the exact rule used before the ruling. medical_domain -> Jaccard
+    index of the value sets, a narrower value counting as the gold value it refines; other fields -> 1 if the value (or
+    any item of a list value; the strict parser joins lists into one string) matches. value None (missing / unknown /
+    empty / unparsable) -> 0."""
+    from eval.harness_replica.meta_narrower import lift_to_gold, narrower_values
     from train.rewards import _value_set, norm
     if value is None:
         return 0.0
-    if snake(field) in MULTI_FIELDS:
+    f = snake(field)
+    if f in MULTI_FIELDS:
         got, want = _value_set(value), _value_set(variants)
+        if narrower:
+            got = lift_to_gold(f, got, want)
         return len(got & want) / len(got | want) if got | want else 0.0
-    return 1.0 if norm(value) in {norm(x) for x in variants} else 0.0
+    accepted = {norm(x) for x in variants}
+    if narrower:
+        accepted |= {n for x in variants for n in narrower_values(f, x)}
+    return 1.0 if {norm(x) for x in (value if isinstance(value, list) else [value])} & accepted else 0.0
 
 
 # --- Pass 2 with the local judge (the official metadata judge is an LLM; its prompt is not published) ----------------
