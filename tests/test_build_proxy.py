@@ -414,3 +414,16 @@ def test_shared_rows_and_disclosures(tmp_path):
                                               "items and 1 Pass-2 items")
     assert "ood_v1: 1 / 0 / 2; ood_v2: 0 / 1 / 1" in text["msv_ood_entries"] and "shared_rows" not in text
     assert text["two_option_items"].startswith("1 two-option items always answer 'A)'")
+
+
+def test_class_shares_cap_each_class_at_its_equal_share_of_the_quota():
+    cells = {"ungrounded_classification": {"A": [_rec(i, "train", f"a{i}", "A") for i in range(50)],
+                                           "B": [_rec(100 + i, "train", f"b{i}", "B") for i in range(5)],
+                                           "C": [_rec(200 + i, "train", f"c{i}", "C") for i in range(50)]}}
+    shares = P.class_shares(cells, 60)
+    assert shares == {"ungrounded_classification": 20}
+    assert Counter(c for _, c, _ in P.draft(cells, 3, None, shares)) == {"A": 20, "B": 5, "C": 20}
+    assert Counter(c for _, c, _ in P.draft(cells, 3, 60)) == {"A": 28, "B": 5, "C": 27}   # unseen_v91: big classes fill
+    two = {**cells, "detection": {"A": [_rec(300 + i, "train", f"d{i}", "A", "detection") for i in range(40)]}}
+    assert P.class_shares(two, 60) == {"ungrounded_classification": 10, "detection": 30}
+    assert P.SETS["unseen_v92"].class_share and not P.SETS["unseen_v91"].class_share

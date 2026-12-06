@@ -36,8 +36,9 @@ source_seen | seen (V92_STATUS: data round v9.2 trains 20 of the entries, V92_AD
 
 unseen_v92 (`--set unseen_v92`; user rule S3' of 2026-12-06): the successor set for v9.2-lineage decisions, built the
 same way (same rules, bank, seed and single-concept masks) from the approved, built entries outside the frozen v9.2
-training list (V92_TRAIN_LIST: the 427 entries with rows in sft/v92), with PER_DATASET_V92 Pass-1 items per entry. Its
-records are matched against the reference sets, the v9.2 training candidates (V92_INDEX_KEY) and every rendered training
+training list (V92_TRAIN_LIST: the 427 entries with rows in sft/v92), with PER_DATASET_V92 Pass-1 items per entry and
+each class of a task capped at its equal share of that quota (class_shares; at unseen_v91's cap the round robin kept the
+classes balanced, at the raised cap the majority classes would otherwise fill the entries). Its records are matched against the reference sets, the v9.2 training candidates (V92_INDEX_KEY) and every rendered training
 image of sft/v92 (frozen_index); verify and proof repeat both training checks on the stored images.
 `proof` checks an installed set's filtered files against its lineage's training candidates and every rendered image of
 its frozen training data (sft/v91 or sft/v92) and records the result in manifest.json; `drop` removes whole (dataset_id,
@@ -148,7 +149,11 @@ V92_FREEZE_DIR = W / "sft" / "v92"
 # four entries without a training row.
 V92_INDEX_KEY, V92_INDEX_ROWS = "4b14e8af50ca0634d4a2", 2_927_035
 FROZEN_CACHE = W / "tmp" / "proxy_frozen"        # hashes of the frozen training images, candidate sign matrices
-PER_DATASET_V92 = 300
+# unseen_v92's Pass-1 cap per entry. Its 12 entries (10 with records left after the reference dedup) hold 935 Pass-1 items
+# at unseen_v91's 110 (its v92_status 'unseen' rows); 7 are limited by their groups (3 per group and task) below 300. At
+# 450 with the class shares (class_shares) the set holds about 2,050 (2,053 simulated on the build's clean pools:
+# 1,602 at 300, 1,915 at 400; without the shares 1,874 at 300, but garden_femoral_neck_ct, for one, Type IV 165 of 300).
+PER_DATASET_V92 = 450
 
 
 @dataclass(frozen=True)
@@ -159,6 +164,7 @@ class ProxySet:
     per_dataset: int
     meta_per_dataset: int
     purpose: str
+    class_share: bool = False   # class_shares: each class takes at most its equal share of the per-dataset quota
 
 
 SETS = {
@@ -168,7 +174,7 @@ SETS = {
     "unseen_v92": ProxySet("unseen_v92", "v9.2", PER_DATASET_V92, META_PER_DATASET,
                            "unseen-source proxy for v9.2-lineage decisions (docs/strategy_update_2026-12-04.md, rule S3' "
                            "of 2026-12-06: the successor of unseen_v91's v92_status 'unseen' rows, built the same way "
-                           "before any v9.2 replicate is scored); no model scored"),
+                           "before any v9.2 replicate is scored); no model scored", class_share=True),
 }
 
 
@@ -308,14 +314,16 @@ def task_cells(entry: dict, recs: list[dict], rng: random.Random) -> dict:
     return out
 
 
-def draft(cells: dict, max_per_group: int, limit: int | None = None) -> list[tuple[str, str, dict]]:
+def draft(cells: dict, max_per_group: int, limit: int | None = None,
+          class_cap: dict | None = None) -> list[tuple[str, str, dict]]:
     """(task, class, record) picks: round robin over tasks and, within a task, over its classes; each class gives its next
-    record whose group has fewer than max_per_group picks in that task. All available picks when limit is None."""
+    record whose group has fewer than max_per_group picks in that task. All available picks when limit is None.
+    class_cap {task: n}: a class of that task stops after n picks (class_shares)."""
     st = {}
     for kind, by in cells.items():
         classes = [c for c in by if by[c]]
         if classes:
-            st[kind] = {"classes": classes, "next": 0, "pos": Counter(), "used": Counter()}
+            st[kind] = {"classes": classes, "next": 0, "pos": Counter(), "used": Counter(), "taken": Counter()}
     picks, tasks = [], list(st)
     while tasks and (limit is None or len(picks) < limit):
         alive = []
@@ -327,10 +335,13 @@ def draft(cells: dict, max_per_group: int, limit: int | None = None) -> list[tup
                 j = s["next"] % len(s["classes"])
                 c = s["classes"][j]
                 pool, i = cells[kind][c], s["pos"][c]
+                if class_cap is not None and s["taken"][c] >= class_cap.get(kind, len(pool)):
+                    i = len(pool)                                   # the class has its share: exhausted for the draft
                 while i < len(pool) and s["used"][pool[i]["group"]] >= max_per_group:
                     i += 1
                 if i < len(pool):
                     picks.append((kind, c, pool[i]))
+                    s["taken"][c] += 1
                     s["pos"][c] = i + 1
                     s["used"][pool[i]["group"]] += 1
                     s["next"] = j + 1
@@ -340,6 +351,14 @@ def draft(cells: dict, max_per_group: int, limit: int | None = None) -> list[tup
                 s["next"] = j
         tasks = [k for k in alive if st[k]["classes"]]
     return picks
+
+
+def class_shares(cells: dict, per_dataset: int) -> dict:
+    """{task: ceil(per_dataset / (tasks x classes of the task))}: the equal share of an entry's Pass-1 quota that one class
+    of one task may take, so that a raised per-dataset cap (unseen_v92) does not fill an entry with its majority class;
+    classes with fewer available picks keep all of them."""
+    tasks = [k for k, by in cells.items() if any(by.values())]
+    return {k: -(-per_dataset // (len(tasks) * sum(1 for v in cells[k].values() if v))) for k in tasks}
 
 
 def meta_pick(recs: list[dict], rng: random.Random, n: int, max_per_group: int) -> list[dict]:
@@ -426,13 +445,19 @@ def render_meta(entry: dict, rec: dict, bank: dict, rng: random.Random, img_dir:
 
 def assemble(entry: dict, clean: list[dict], bank: dict, out_dir: Path, per_dataset: int = PER_DATASET,
              max_per_group: int = MAX_PER_GROUP, meta_n: int = META_PER_DATASET,
-             lineage: str = "v9.1") -> tuple[list, list, Counter]:
-    """Pass-1 and Pass-2 items of one entry from its hash-clean records."""
+             lineage: str = "v9.1", class_share: bool = False) -> tuple[list, list, Counter]:
+    """Pass-1 and Pass-2 items of one entry from its hash-clean records (class_share: class_shares caps each class)."""
     stats = Counter()
     sel_rng, rng = random.Random(f"{SEED}:{entry['id']}:select"), random.Random(f"{SEED}:{entry['id']}:render")
     img_dir = out_dir / "images" / entry["id"]
     items = []
-    for kind, cls, rec in draft(task_cells(entry, clean, sel_rng), max_per_group):
+    cells = task_cells(entry, clean, sel_rng)
+    shares = class_shares(cells, per_dataset) if class_share else None
+    for kind, n in (shares or {}).items():
+        stats[f"class_share:{kind}"] = n
+    for kind, cls, _ in draft(cells, max_per_group):                     # eligible picks per class (group cap only)
+        stats[f"eligible:{kind}:{cls}"] += 1
+    for kind, cls, rec in draft(cells, max_per_group, None, shares):
         if len(items) >= per_dataset:
             break
         it = render_item(entry, rec, kind, cls, bank, rng, img_dir, stats)
@@ -834,7 +859,8 @@ def build(out: Path, datasets: list[str] | None, workers: int, ps: ProxySet | No
         shas = {hashed[r["image"]][0] for r in recs_of[ds]} - {None}
         for j, n in enumerate(k[:-6] for k in info if k.endswith("_index") and k != "reference_index"):
             st[f"{n}_hit_contents"] = sum(1 for s in shas if len(memo[s]) > 2 + j and memo[s][2 + j])
-        items, meta, s2 = assemble(e, clean, bank, out, ps.per_dataset, MAX_PER_GROUP, ps.meta_per_dataset, ps.tag)
+        items, meta, s2 = assemble(e, clean, bank, out, ps.per_dataset, MAX_PER_GROUP, ps.meta_per_dataset, ps.tag,
+                                   ps.class_share)
         st.update(s2)
         st.update({"items": len(items), "metadata_items": len(meta)})
         all_items += items
@@ -848,7 +874,9 @@ def build(out: Path, datasets: list[str] | None, workers: int, ps: ProxySet | No
     man.update(composition=comp, n_items=len(all_items), n_metadata_items=len(all_meta),
                counts=counts(all_items, all_meta, entries), build_seconds=round(time.time() - t0),
                built={"started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                      "seconds": round(time.time() - t0)},
+                      "seconds": round(time.time() - t0),
+                      "matches_cached_since": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(
+                          info_file.stat().st_mtime)) if info_file.exists() else None},
                reference_index=info.get("reference_index"),
                **{k: v for k, v in info.items() if k.endswith("_index") and k != "reference_index"})
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
@@ -933,6 +961,10 @@ def manifest_base(entries: dict, ledger: dict, use: list[str], why: dict, bank: 
     man.update({
         "bank_status": bank.get("status"), "bank_sha256": _sha256(BANK),
         "rules": {"per_dataset": ps.per_dataset, "max_per_group_per_task": MAX_PER_GROUP,
+                  "class_share": ("each class of a task takes at most ceil(per_dataset / (tasks x classes)) Pass-1 items "
+                                  "(composition 'class_share:<task>'), so that the raised cap does not fill an entry with "
+                                  "its majority class; a class with fewer available picks keeps all of them"
+                                  if ps.class_share else None),
                   "metadata_per_dataset": ps.meta_per_dataset, "full_check_max_records": FULL_CHECK_MAX,
                   "oversample": OVERSAMPLE, "seed": SEED, "mask_items": "single concept, one label",
                   "order": "round robin over tasks, then classes; holdout records first, then training split",
@@ -1075,9 +1107,10 @@ def install(build_dir: Path, root: Path, wait: float, ps: ProxySet | None = None
 
 
 def shared_with_sets(root: Path, name: str, items: list[dict], meta: list[dict]) -> dict:
-    """Per other MSV set under the root (and, as 'a+b', for the union of the sets sharing entries with this set's
-    msv_ood rows): the rows this set shares with that set's filtered files by item id (Pass 1, Pass 2), the (dataset_id,
-    group) keys both hold and their entries; sets sharing nothing are left out."""
+    """Per other MSV set under the root (and, as 'a+b', for the union of the older OOD sets (ood_*) sharing entries with
+    this set's msv_ood rows): the rows this set shares with that set's filtered files by item id (Pass 1, Pass 2; the same
+    record and task, rendered by its own builder), the (dataset_id, group) keys both hold and their entries; sets sharing
+    nothing are left out."""
     from eval.msv import _set_name, is_filtered, item_files
     mine1, mine2 = {i["id"] for i in items}, {m["id"] for m in meta}
     groups = {(r["dataset_id"], str(r["group"])) for r in items + meta}
@@ -1100,7 +1133,7 @@ def shared_with_sets(root: Path, name: str, items: list[dict], meta: list[dict])
     out = {s: share([s]) for s in sorted(ids_of)}
     out = {s: v for s, v in out.items() if v["groups"] or v["pass1_ids"] or v["pass2_ids"]}
     ood = {i["dataset_id"] for i in items + meta if i.get("proxy_rule") == "msv_ood"}
-    with_ood = sorted(s for s, v in out.items() if set(v["entries"]) & ood)
+    with_ood = sorted(s for s, v in out.items() if s.startswith("ood_") and set(v["entries"]) & ood)
     if len(with_ood) > 1:
         out["+".join(with_ood)] = share(with_ood)
     return out
@@ -1112,8 +1145,8 @@ def disclosures(man: dict, items: list[dict]) -> dict:
     out = {}
     ood = sorted({i["dataset_id"] for i in items if i.get("proxy_rule") == "msv_ood"})
     sh = man.get("shared_with_other_sets") or {}
-    union = next((s for s in sh if "+" in s), None) or next((s for s, v in sh.items() if set(v["entries"]) & set(ood)),
-                                                            None)
+    union = next((s for s in sh if "+" in s), None) or next(
+        (s for s, v in sh.items() if s.startswith("ood_") and set(v["entries"]) & set(ood)), None)
     if ood and union:
         v = sh[union]
         per = "; ".join(f"{s}: {sh[s]['pass1_ids']} / {sh[s]['pass2_ids']} / {sh[s]['groups']}" for s in union.split("+"))
