@@ -1,0 +1,145 @@
+# TBX11K (Liu Y, Wu Y-H, Ban Y, Wang H, Cheng M-M, 'Rethinking Computer-aided Tuberculosis Diagnosis', IEEE CVPR 2020; extended
+# as 'Revisiting Computer-Aided Tuberculosis Diagnosis', IEEE TPAMI 2023): 11,200 chest X-rays (512 x 512) of healthy people,
+# sick people without TB and TB patients, with boxes around the TB areas, split train 6,600 / val 1,800 / test 2,800.
+# This entry: the TB-area boxes (active / latent TB) of the 600 official training TB images. Its sibling tbx11k_cxr_class
+# holds the image class (healthy, sick but non-TB, TB) of all 6,600 training images; both use
+# data_engine/adapters/custom/tbx11k.py (adapter_args.mode).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; candidates.csv row
+# 'tbx11k'; worktree w1-infect) from primary sources only: the project page https://mmcheng.net/tb/ (terms of use, split
+# table, FAQ), the code repo github.com/yun-liu/Tuberculosis (README, LICENSE.md, configs @ 1f39a536) and, by HTTP range
+# requests only, the end record and central directory of the authors' Google Drive file TBX11K.zip (1,306,179 bytes, no
+# member data).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+id: tbx11k_tb_area
+name: "TBX11K tuberculosis chest X-ray dataset - active and latent TB area boxes on the TB images (official training split)"
+version: "TBX11K.zip, Google Drive file 1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR (linked from https://mmcheng.net/tb/ and the
+  README of github.com/yun-liu/Tuberculosis): 3,306,757,175 bytes (Content-Range, 2026-12-04), 13,119 central-directory
+  entries, sha256 of the names in central-directory order 5bac545a...; no checksum is published. Only the members of
+  data_engine/fetch_lists/tbx11k_members.json are requested; that list is built after the stamp from the release's training
+  list (the 6,600 training images, TBX11K_train.txt, TBX11K_train.json and README.md)"
+mmbu_source_risk: possible_source   # public since 2020 (CVPR 2020), before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://mmcheng.net/tb/
+  paper: https://openaccess.thecvf.com/content_CVPR_2020/html/Liu_Rethinking_Computer-Aided_Tuberculosis_Diagnosis_CVPR_2020_paper.html
+  download_group: tbx11k
+  download:
+    - method: http
+      ref: "https://drive.usercontent.google.com/download?id=1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR&export=download&confirm=t"
+      filename: TBX11K.zip
+      bytes: 3306757175
+      size_gb: 1.78
+      note: "The authors' Google Drive file ('Dataset on Google Drive' on the project page and the repo README; the other
+        official route is Baidu Yunpan). The URL answers range requests with 206 and Content-Disposition 'TBX11K.zip'
+        (2026-12-04). The zip is never stored. The training and validation images share imgs/health (3,800), imgs/sick
+        (3,800) and imgs/tb (800), and only the release's split list TBX11K/lists/TBX11K_train.txt tells them apart, so the
+        member list is built AFTER the stamp: `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated)
+        re-reads the central directory (entry count and name digest must match) and that one list member, and lists the
+        6,600 training images with TBX11K_train.txt, TBX11K_train.json and README.md. data_engine.download defers the
+        archive until the list exists, then requests only its members (fetch_config tbx11k.extract.range_members). Never
+        requested: the 1,800 validation images and TBX11K_val.*, imgs/test/ (3,302 images: the online-challenge test set),
+        imgs/extra/ (DA, DB, Montgomery and Shenzhen images), all_* and trainval files, xml, code/ and the PDF. No md5 or
+        sha256 is published; each member's CRC-32 is checked as it streams."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the dataset's terms of use on the project page;
+    attribution required, no other condition (the code repository's own licence covers the code only; evidence)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://mmcheng.net/tb/ (read 2026-12-04; page modified 2026-08-01), section 'Terms of Use': 'This dataset
+    belongs to the Media Computing Lab at Nankai University and is licensed under a Creative Commons Attribution 4.0
+    License' (linking https://creativecommons.org/licenses/by/4.0/legalcode); 'It would be highly appreciated if you can cite
+    our paper when using our dataset'. https://github.com/yun-liu/Tuberculosis LICENSE.md (read 2026-12-04): 'The code is
+    released under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public License for
+    NonCommercial use only'. candidates.csv recorded the code licence as the data licence ('assumed to cover the data');
+    the project page states the data terms separately."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Liu Y, Wu Y-H, Ban Y, Wang H, Cheng M-M. Rethinking Computer-aided Tuberculosis Diagnosis. IEEE CVPR 2020;
+    Liu Y et al. Revisiting Computer-Aided Tuberculosis Diagnosis. IEEE TPAMI 2023 (the repo README's title);
+    data: TBX11K, Media Computing Lab, Nankai University (CC BY 4.0), https://mmcheng.net/tb/"
+  generator: null                    # image classes and TB boxes labelled by radiologists (project page, paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect). Stamp line (covers
+    both TBX11K rows): 'tbx11k_cxr_class + tbx11k_tb_area - TBX11K TB chest X-rays (Nankai, Google Drive file
+    1r-oNYTP...), CC BY 4.0 per the project page's terms of use (the repo's NC-SA LICENSE covers code), tier A; only the
+    6,600 official training images (listed after the stamp from the release's training list), that list, the training
+    json and README by HTTP range requests, never the validation images, imgs/test or imgs/extra; class labels on the 6,600
+    images, TB boxes on their 600 TB images; holdout 0.08 by image.' (1) Licence: the
+    project page's CC BY 4.0 is the dataset's stated term; if the user prefers to read the repo's NC-SA LICENSE as covering
+    the data too, the tier becomes B and mmbu_source_risk nc_hidden_only. (2) Split: official train / val / test; only the
+    training images are fetched. The validation images share the class folders, so the member list is built after the stamp
+    from the release's TBX11K_train.txt (fetch_lists/tbx11k_members.py, ledger-gated); validation and test images are never
+    requested. (3) Labels: the folder tokens health /
+    sick / tb (README of the release, read at build) and the authors' box classes ActiveTuberculosis /
+    ObsoletePulmonaryTuberculosis are the natives and the targets (fix of 2026-12-05: targets are the dataset-native
+    strings); the project page's class names (Healthy, Sick & Non-TB, TB, Active TB, Latent TB) are documented synonyms. (4) MMBU source: not named by the MMBU
+    paper or by GMAI-MMBench (its TB sources are other sets); public since 2020: possible_source. (5) No checksum is
+    published; the archive size and member CRC-32s pin the content."
+  permission: null
+split:
+  official:
+    train: "lists/TBX11K_train.txt: 6,600 images (healthy 3,000, sick but non-TB 3,000, TB 600: active 473, latent 104,
+      active and latent 23; project page split table)"
+    val: "lists/TBX11K_val.txt: 1,800 images (800 / 800 / 200). Never fetched: the member list, built after the stamp from
+      TBX11K_train.txt, names only training images; the adapter stops if an image outside the training list is on disk"
+    test: "imgs/test/: 2,800 TBX11K images plus extra-set images, annotations unreleased (online challenge). Never requested
+      (not on the member list); a copy below <raw> or <raw>/_downloads stops the adapter (adapter_args.never_open)"
+  use: [train]
+  group_key: image
+  notes: "Official split by image (project page). No patient id is released; the MSV-ID holdout is a hash slice by image,
+    keyed by the download group so that both TBX11K entries hold out the same images (holdout_frac 0.08)."
+tasks:
+  - type: grounded_box
+    label_source: "annotations/json/TBX11K_train.json: MS COCO bbox [x, y, width, height] with the category name"
+  - type: detection
+    label_source: "the same boxes, every TB area of the image (the release boxes every TB area of a TB image; 1-few boxes
+      per image)"
+labels:
+  - native: "ActiveTuberculosis"
+    target: "ActiveTuberculosis"     # the dataset-native category name is the target (fix of 2026-12-05)
+    renderings: [ActiveTuberculosis]
+    synonyms: [active tuberculosis, active TB, active pulmonary tuberculosis]
+    field: "TBX11K_train.json category 'ActiveTuberculosis'"
+    provenance: "https://github.com/yun-liu/Tuberculosis/blob/1f39a536c7d156e8018bf5e5300ba6a065fb262c/configs/symformer/symformer_retinanet_r50_fpn_2x_TBX11K.py
+      (\"classes = ('ActiveTuberculosis', 'ObsoletePulmonaryTuberculosis')\", ann_file TBX11K_*.json); https://mmcheng.net/tb/
+      split table ('Active TB') and FAQ ('each TB box only has one label of being active or latent')"
+  - native: "ObsoletePulmonaryTuberculosis"
+    target: "ObsoletePulmonaryTuberculosis"   # native category name (fix of 2026-12-05)
+    renderings: [ObsoletePulmonaryTuberculosis]
+    synonyms: [obsolete pulmonary tuberculosis, latent tuberculosis, latent TB, inactive tuberculosis, healed tuberculosis]
+    field: "TBX11K_train.json category 'ObsoletePulmonaryTuberculosis'"
+    provenance: "same config @ 1f39a536 (class 'ObsoletePulmonaryTuberculosis', the second of num_classes=2); https://mmcheng.net/tb/
+      split table ('Latent TB') and FAQ ('a TB X-ray would have both active TB and latent TB labels'; category_id 3
+      'PulmonaryTuberculosis' marks the unknown-type TB of the test set only)"
+question:
+  options_name: "tuberculosis type"
+  context: "A chest X-ray, resized to 512 x 512, from a hospital chest radiograph collection"
+metadata:
+  medical_domain: [infectious disease, pulmonology]
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://mmcheng.net/tb/ ('Tuberculosis X-ray (TBX11K) dataset. This dataset contains 11200 X-ray images';
+    'X-rays are in the resolution of about 3000 x 3000 ... we decide to only release the X-rays with the resolution of 512
+    x 512'); github.com/yun-liu/Tuberculosis README ('11,200 chest X-ray (CXR) images'). Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): x-ray, submodality 'chest x-ray', domains infectious disease
+    and pulmonology, specimen homo sapiens, body_part chest"
+adapter: custom                      # data_engine/adapters/custom/tbx11k.py (module name = download_group), mode tb_area
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tbx11k.py; tests/test_tbx11k_adapter.py on a synthetic release);
+    NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  mode: tb_area
+  expected: {health: 3000, sick: 3000, tb: 600}   # project page split table, train
+  never_open: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "TBX11K/lists/TBX11K_val.txt",
+               "TBX11K/annotations/json/TBX11K_val.json", "TBX11K.zip"]
+  holdout_frac: 0.08
+size_gb: 1.78
+notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the project page, the code repo (README, LICENSE.md,
+  configs) and by HTTP range requests the zip's end record and central directory (no member data). Build after the stamp:
+  (0) `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated; reads the central directory and the
+  training list only; writes the member list); (1) `uv run python -m data_engine.download tbx11k_tb_area` (range requests of the listed members only, fetch_config
+  tbx11k); (2) read README.md, then the adapter check of both TBX11K entries and a sheet (tier A: images may be viewed in
+  scratch/qa_tier_a/tbx11k_tb_area/); (3) hash-dedup against the reference sets (docs/compliance.md section 4), compact
+  and verify. Value: TB chest X-ray classes and TB-area boxes (coverage research table B rank 5, infectious disease)."
