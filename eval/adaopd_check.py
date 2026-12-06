@@ -49,6 +49,8 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 W = Path("/home/prachh/work/mmbu")
 PROXY_MANIFEST = W / "msv" / "unseen_v91" / "manifest.json"
 PROXY_SETS = ("unseen_v91", "unseen_v92")
