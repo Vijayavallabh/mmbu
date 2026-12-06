@@ -1046,15 +1046,25 @@ def tar_member_name(name: str) -> str:
     return name[2:] if name.startswith("./") else name
 
 
-def tar_locate_member(fetch, total: int, name: str, tail_bytes: int = 2 << 30, chunk: int = 64 << 20):
+def tar_locate_member(fetch, total: int, name: str, tail_bytes: int = 2 << 30, chunk: int = 64 << 20,
+                      head_bytes: int = 64 << 10):
     """(data offset, size) of the regular-file member `name` of a remote plain tar (fetch(start, end) over the whole
-    archive, e.g. concat_fetch of its parts), found by range requests without reading the archive through: the first
-    header block, else the last tail_bytes, scanned backwards in `chunk` pieces for a 512-aligned, checksum-valid header
-    named `name` (a leading './' ignored) whose data ends inside the archive; the last such header wins. None when the
-    member is in neither place (a member in the middle of the archive needs a streaming pass)."""
-    ti = _tar_header(fetch(0, 511))
-    if ti is not None and tar_member_name(ti.name) == name and ti.isreg() and 512 + ti.size <= total:
-        return 512, ti.size
+    archive, e.g. concat_fetch of its parts), found by range requests without reading the archive through: the head,
+    i.e. the first header that carries data, reached by walking past leading zero-size headers (the './' directory entry
+    of 'tar -cf - .', other directories, links, empty files) one 512-byte request each within the first head_bytes;
+    else the last tail_bytes, scanned backwards in `chunk` pieces for a 512-aligned, checksum-valid header named `name`
+    (a leading './' ignored) whose data ends inside the archive; the last such header wins. None when the member is in
+    neither place (a member in the middle of the archive needs a streaming pass)."""
+    o = 0
+    while o + 512 <= min(int(total), int(head_bytes)):
+        ti = _tar_header(fetch(o, o + 511))
+        if ti is None:                                       # end-of-archive zero block or not a header
+            break
+        if tar_member_name(ti.name) == name and ti.isreg() and o + 512 + ti.size <= total:
+            return o + 512, ti.size
+        if ti.size:                                          # the first member with data is another one
+            break
+        o += 512
     end, floor = total - total % 512, max(0, total - int(tail_bytes))
     while end > floor:
         start = max(floor, end - int(chunk))

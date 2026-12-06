@@ -75,6 +75,49 @@ def test_locate_member_at_head_tail_or_not_at_all():
     assert F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=2048, chunk=1024) is None
 
 
+def make_dot_tar(members: list[tuple[str, bytes | None]]) -> bytes:
+    """A tar as 'tar -cf - .' writes it: './' first; a member with data None is a directory entry (size 0)."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as tf:
+        for name, data in [("./", None)] + members:
+            ti = tarfile.TarInfo(name)
+            if data is None:
+                ti.type = tarfile.DIRTYPE
+                tf.addfile(ti)
+            else:
+                ti.size = len(data)
+                tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def test_locate_member_walks_past_leading_zero_size_headers():
+    """The head is the first member with data: the './' entry of 'tar -cf - .', further directories and empty files
+    before it are walked past, one 512-byte request each, so the index is found without a tail scan."""
+    lead = [("./images/", None), ("./images/s0/", None), ("./.keep", b"")]
+    imgs = [("./" + n, d) for n, d in IMGS]
+    blob = make_dot_tar(lead + [("./metadata.json", META)] + imgs)
+    requested = []
+    fetch, total = F.concat_fetch(sources(split(blob, 3000), requested))
+    off, size = F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=2048, chunk=1024)
+    assert (off, size) == (512 * (len(lead) + 2), len(META))            # './', the three lead headers, then its own
+    assert sum(e - s + 1 for _, s, e in requested) == 512 * (len(lead) + 2)       # header blocks only, no tail scan
+    assert fetch(off, off + size - 1) == META
+    # the walk stops at the first member with data: an index after it is found in the tail, or not at all
+    late = make_dot_tar(lead + imgs[:6] + [("./metadata.json", META)] + imgs[6:])
+    fetch, total = F.concat_fetch(sources(split(late, 3000)))
+    assert F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=2048, chunk=1024) is None
+    tail = make_dot_tar(lead + imgs + [("./metadata.json", META)])
+    fetch, total = F.concat_fetch(sources(split(tail, 3000)))
+    off, size = F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=16384, chunk=1024)   # 10 KB padding
+    assert fetch(off, off + size - 1) == META
+    # head_bytes bounds the walk; a directory of that name is never the index
+    fetch, total = F.concat_fetch(sources(split(blob, 3000)))
+    assert F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=2048, chunk=1024, head_bytes=2048) is None
+    odd = make_dot_tar([("./metadata.json/", None)] + imgs)
+    fetch, total = F.concat_fetch(sources(split(odd, 3000)))
+    assert F.tar_locate_member(fetch, total, "metadata.json", tail_bytes=2048, chunk=1024) is None
+
+
 def test_stream_writes_listed_members_only_and_checks_every_part(tmp_path):
     blob = make_tar([("metadata.json", META)] + IMGS)
     pieces = split(blob, 2500)                                            # members cross part boundaries

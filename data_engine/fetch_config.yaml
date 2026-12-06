@@ -3824,13 +3824,14 @@ spider_histai_skin:
     # spider-skin.tar.00 .. .47 (254,858,403,840 bytes, each with its git blob id) of ONE plain tar holding images/
     # (every central and context patch of the official train AND test samples) and metadata.json, so the repository is
     # never snapshotted and no part is stored (download._hf_tar_stream): (1) each part's resolve answer must give the
-    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (first header, else
-    # the last index_tail_mb) into raw/spider_histai_skin/_index/, and the run stops; (3) after the member review
-    # (adapter_args.schema) and `uv run python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_skin`
-    # (official train samples only, at most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a
-    # listed name is any test sample's patch), the archive is read through once and only the listed members are written;
-    # each part's streamed sha256 must give its git blob id again, or the members written from it are deleted.
-    # est_kb_per_member: tar bytes / unique patches is 86-95 KB.
+    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (the first member
+    # with data, past leading zero-size entries such as './', else the last index_tail_mb) into
+    # raw/spider_histai_skin/_index/, and the run stops; (3) after the member review (adapter_args.schema) and `uv run
+    # python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_skin` (official train samples only, at
+    # most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a listed name is any test sample's
+    # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
+    # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
+    # patches is 86-95 KB.
     tar_stream:
       index_member: metadata.json
       index_tail_mb: 2048
@@ -3845,13 +3846,14 @@ spider_histai_colorectal:
     # the 17 parts spider-colorectal.tar.00 .. .16 (88,802,785,280 bytes, each with its git blob id) of ONE plain tar
     # holding images/ (every central and context patch of the official train AND test samples) and metadata.json, so the
     # repository is never snapshotted and no part is stored (download._hf_tar_stream): (1) each part's resolve answer
-    # must give the ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests
-    # (first header, else the last index_tail_mb) into raw/spider_histai_colorectal/_index/, and the run stops; (3)
-    # after the member review (adapter_args.schema) and `uv run python -m data_engine.fetch_lists.spider_histai_lists
-    # keep spider_histai_colorectal` (official train samples only, at most per_class_cap per class, each with its 3 x 3
-    # neighbourhood; refused if a listed name is any test sample's patch), the archive is read through once and only the
-    # listed members are written; each part's streamed sha256 must give its git blob id again, or the members written
-    # from it are deleted. est_kb_per_member: tar bytes / unique patches is 86-95 KB.
+    # must give the ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (the
+    # first member with data, past leading zero-size entries such as './', else the last index_tail_mb) into
+    # raw/spider_histai_colorectal/_index/, and the run stops; (3) after the member review (adapter_args.schema) and `uv
+    # run python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_colorectal` (official train samples
+    # only, at most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a listed name is any test
+    # sample's patch), the archive is read through once and only the listed members are written; each part's streamed
+    # sha256 must give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes /
+    # unique patches is 86-95 KB.
     tar_stream:
       index_member: metadata.json
       index_tail_mb: 2048
@@ -3866,13 +3868,14 @@ spider_histai_thorax:
     # spider-thorax.tar.00 .. .10 (56,372,961,280 bytes, each with its git blob id) of ONE plain tar holding images/
     # (every central and context patch of the official train AND test samples) and metadata.json, so the repository is
     # never snapshotted and no part is stored (download._hf_tar_stream): (1) each part's resolve answer must give the
-    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (first header, else
-    # the last index_tail_mb) into raw/spider_histai_thorax/_index/, and the run stops; (3) after the member review
-    # (adapter_args.schema) and `uv run python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_thorax`
-    # (official train samples only, at most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a
-    # listed name is any test sample's patch), the archive is read through once and only the listed members are written;
-    # each part's streamed sha256 must give its git blob id again, or the members written from it are deleted.
-    # est_kb_per_member: tar bytes / unique patches is 86-95 KB.
+    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (the first member
+    # with data, past leading zero-size entries such as './', else the last index_tail_mb) into
+    # raw/spider_histai_thorax/_index/, and the run stops; (3) after the member review (adapter_args.schema) and `uv run
+    # python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_thorax` (official train samples only, at
+    # most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a listed name is any test sample's
+    # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
+    # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
+    # patches is 86-95 KB.
     tar_stream:
       index_member: metadata.json
       index_tail_mb: 2048
@@ -3887,13 +3890,14 @@ spider_histai_breast:
     # spider-breast.tar.00 .. .16 (86,138,654,720 bytes, each with its git blob id) of ONE plain tar holding images/
     # (every central and context patch of the official train AND test samples) and metadata.json, so the repository is
     # never snapshotted and no part is stored (download._hf_tar_stream): (1) each part's resolve answer must give the
-    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (first header, else
-    # the last index_tail_mb) into raw/spider_histai_breast/_index/, and the run stops; (3) after the member review
-    # (adapter_args.schema) and `uv run python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_breast`
-    # (official train samples only, at most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a
-    # listed name is any test sample's patch), the archive is read through once and only the listed members are written;
-    # each part's streamed sha256 must give its git blob id again, or the members written from it are deleted.
-    # est_kb_per_member: tar bytes / unique patches is 86-95 KB.
+    # ref's bytes, and its LFS sha256 the ref's git_oid; (2) metadata.json is read by range requests (the first member
+    # with data, past leading zero-size entries such as './', else the last index_tail_mb) into
+    # raw/spider_histai_breast/_index/, and the run stops; (3) after the member review (adapter_args.schema) and `uv run
+    # python -m data_engine.fetch_lists.spider_histai_lists keep spider_histai_breast` (official train samples only, at
+    # most per_class_cap per class, each with its 3 x 3 neighbourhood; refused if a listed name is any test sample's
+    # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
+    # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
+    # patches is 86-95 KB.
     tar_stream:
       index_member: metadata.json
       index_tail_mb: 2048

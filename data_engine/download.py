@@ -756,8 +756,9 @@ def _hf_tar_stream(target, ref, dest, raw_root, scfg, dry_run, log) -> None:
     items. Nothing is downloaded whole and no snapshot is taken:
     1. each part's resolve answer (fetchers.hf_file_source with HF_TOKEN, which goes to huggingface.co only) must give
        the registered size, and its LFS sha256 the registered git blob id (fetchers.lfs_blob_oid), before any byte;
-    2. index_member (e.g. metadata.json) is read by range requests (fetchers.tar_locate_member: the first header or the
-       archive's last index_tail_mb) into <group>/_index/; the run then stops until keep_from exists: a person reviews
+    2. index_member (e.g. metadata.json) is read by range requests (fetchers.tar_locate_member: the first member with
+       data, past leading zero-size entries such as './', or the archive's last index_tail_mb) into <group>/_index/,
+       where it stays until the raw release; the run then stops until keep_from exists: a person reviews
        the index and the group's fetch_lists builder writes the list;
     3. keep_from (JSON {"members": [...], "sha256_of_names": ...} below the group dir, kept outside git): the archive is
        read through once (fetchers.tar_stream_members) and only the listed members are written; every part's streamed
