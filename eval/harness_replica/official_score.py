@@ -128,7 +128,12 @@ def meta_field_credit(field: str, value: str | None, variants: list[str]) -> flo
 
 
 # --- Pass 2 with the local judge (the official metadata judge is an LLM; its prompt is not published) ----------------
-FIELD_JUDGE = """You are a conservative biomedical metadata-equivalence judge.
+# Follows the organizers' ruling of 2026-12-04 (docs/office_hours_log.md): "Metadata is not exact matching and more
+# specific is ok but not broader. It is generally lenient." A more specific value within the true value earns 1, a
+# broader one 0. Until 2026-12-06 the prompt asked for the same specificity and gave 0 to a narrower value
+# (eval.judge.field_judge_check.FIELD_JUDGE_V1 keeps that text for comparison). Verdicts are cached by the exact prompt,
+# so a change here makes dev_score judge-meta judge every field again.
+FIELD_JUDGE = """You are a biomedical metadata judge.
 
 You are grading, not answering. Never supply a value yourself. Grade only the text given.
 
@@ -141,11 +146,14 @@ Output rules:
 - Format: Rationale: <brief rationale> [RESULT] <0 or 1>
 - No markdown, JSON, or extra text.
 
-[RESULT] 1 only if the MODEL VALUE names the same {field} as the TRUE VALUE: the same concept, or an unambiguous
-synonym, abbreviation or spelling variant of it, at the same specificity. When the TRUE VALUE lists alternatives
-separated by " | ", matching one of them is enough. When the TRUE VALUE lists several values separated by commas, the
-MODEL VALUE must name the same values.
-[RESULT] 0 for a broader, narrower, related-but-different or hedged ("A or B") value, or for "unknown".
+[RESULT] 1 if the MODEL VALUE names the same {field} as the TRUE VALUE (the same concept, or an unambiguous synonym,
+abbreviation or spelling variant of it) or a more specific {field} within the TRUE VALUE (a part, subtype or subset of
+it; for example TRUE "chest", MODEL "lung"; TRUE "homo sapiens", MODEL "human tissue"; TRUE "obstetrics and
+gynecology", MODEL "gynecology"). When the TRUE VALUE lists alternatives separated by " | ", matching one of them is
+enough. When the TRUE VALUE lists several values separated by commas, the MODEL VALUE must name the same values (each
+one the same or more specific).
+[RESULT] 0 for a broader value (for example TRUE "lung", MODEL "chest"), a related-but-different or hedged ("A or B")
+value, or for "unknown".
 
 Now output exactly one line:
 Rationale:"""
