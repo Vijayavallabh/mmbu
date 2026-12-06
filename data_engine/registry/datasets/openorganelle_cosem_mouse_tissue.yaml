@@ -1,0 +1,299 @@
+# OpenOrganelle / CellMap FIB-SEM organelle segmentations of mouse kidney and liver - official CellMap 2024 training crops.
+# Janelia COSEM / CellMap project team; FIB-SEM volumes and manual organelle annotations released on OpenOrganelle and as the
+# CellMap 2024 Segmentation Challenge collection (doi:10.25378/janelia.c.7456966, CC BY 4.0). Volumes and specimens:
+# metadata.provenance; crops: adapter_args.crops.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from public primary
+# sources only: the AWS Open Data registry entry janelia-cosem, the bucket listing of csc-zipped-data/, DataCite and the figshare
+# collection API (titles of the per-crop articles), the challenge repository's manifests and class table, the zarr metadata
+# (.zarray/.zattrs) of the release, and the end records and central directory of matched_res_no_pad.zip (HTTP range requests).
+# No image voxel and no label voxel was read.
+# CROP CHOICE (recorded, task 'widest class coverage at a manageable size'): a greedy pick over the 265 readable training crops
+# (scratch cellmap_select.py, T=10: up to 10 crops per class and 2 datasets per class, voxels <= 8 nm, crops <= 0.5 GB of EM)
+# gave 36 crops of 10 volumes; the 6 jrc_ut21-1413-003 crops (specimen not stated by the release) and the 2 jrc_cos7-1a
+# crops (the only monkey volume) were dropped so that each entry's specimen is right. Kept: 12 human-cell crops (this file or
+# its sibling) and 16 mouse-tissue crops, 28 crops of 8 volumes, 8,468 members, 451 MB, 22 organelle classes.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: openorganelle_cosem_mouse_tissue
+name: "OpenOrganelle / CellMap FIB-SEM organelle segmentations of mouse kidney and liver - official CellMap 2024 training crops"
+version: "CellMap 2024 Segmentation Challenge release on s3://janelia-cosem-datasets: csc-zipped-data/matched_res_no_pad.zip
+  (42,020,987,070 bytes, LastModified 2025-02-14T15:06:01Z, ETag 232b0311c1c786422b60aae061745251-5010; central directory
+  1,319,617 entries read 2026-12-04); the training-crop manifest of github.com/janelia-cellmap/cellmap-segmentation-challenge
+  (289 training crops of 22 volumes)"
+mmbu_source_risk: possible_source
+source:
+  url: https://openorganelle.janelia.org/
+  paper: https://doi.org/10.1038/s41586-021-03977-3
+  download_group: openorganelle_cellmap
+  download:
+    - method: http
+      ref: https://janelia-cosem-datasets.s3.amazonaws.com/csc-zipped-data/matched_res_no_pad.zip
+      filename: matched_res_no_pad.zip
+      bytes: 42020987070
+      size_gb: 0.45
+      note: "AWS Open Data bucket (us-east-1, anonymous, HTTP range requests). The zip holds every CellMap training crop (labels
+        and the EM around each crop at the label resolution, zarr v2, zstd chunks). Only the members of the 28 chosen crops
+        (both OpenOrganelle entries; fetch_lists/openorganelle_cellmap_members.json, built after the stamp from the central
+        directory and adapter_args.crops, digest group_members_sha256) are requested, by range requests (fetch_config
+        openorganelle_cellmap.extract.range_members): 8,468 members, 451 MB; the zip itself is never stored. The challenge's
+        test crops are not in this release (their annotations are withheld)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the AWS Open Data registry licence of the janelia-cosem
+    datasets and the DataCite rights of the CellMap 2024 Segmentation Challenge collection; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/janelia-cosem.yaml (read 2026-12-04) -
+    'License: CC-BY-4.0', resource 'arn:aws:s3:::janelia-cosem-datasets', ManagedBy Janelia Research Campus.
+    https://api.datacite.org/dois/10.25378/janelia.c.7456966 (read 2026-12-04) - 'CellMap 2024 Segmentation Challenge',
+    rightsList 'Creative Commons Attribution 4.0 International' (cc-by-4.0); description: '289 meticulously annotated training
+    volumes derived from 22 diverse eFIB-SEM datasets ... All data are publicly available on OpenOrganelle'. Figshare API
+    https://api.figshare.com/v2/collections/7456966/articles (read 2026-12-04): per-crop articles 'Manual organelle
+    segmentations (crop<n>) in near-isotropic, reconstructed volume electron microscopy (FIB-SEM) of <specimen> (<volume>)'.
+    Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Heinrich L, Bennett D, Ackerman D, Park W, Bogovic J, Eckstein N, et al. Whole-cell organelle segmentation in
+    volume electron microscopy. Nature 599:141-146 (2021), doi:10.1038/s41586-021-03977-3; CellMap Project Team et al., CellMap
+    2024 Segmentation Challenge, Janelia Research Campus (2024), doi:10.25378/janelia.c.7456966 (CC BY 4.0); OpenOrganelle"
+  generator: null                    # labels = manual annotations by the CellMap annotation team
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row (and the sibling
+    OpenOrganelle row, one download group) with tools/stamp_ledger_rows.py; after the stamp an agent builds the member list and
+    range-fetches the 28 crops (no manual step). (1) Licence: CC BY 4.0, tier A. (2) Crop choice recorded in the header (28 of
+    289 training crops; ut21 and COS-7 crops left out for the metadata card). (3) Overlap: no other registry entry holds these
+    volumes; the EMPIAR SBF-SEM entries are other cells and the CZII entry is cryo-ET (registry grep 2026-12-04). Not a
+    Micro-Bench source; reference-hash dedup at build as for every entry."
+  permission: null
+split:
+  official:
+    train: "CellMap 2024 Segmentation Challenge training crops (train_crop_manifest.csv); this entry uses 16 of them
+      from 3 volumes (jrc_mus-kidney, jrc_mus-liver-zon-1, jrc_mus-liver-zon-2)"
+    test: "the challenge test crops: annotations withheld by the organisers, not in the release, never fetched"
+  use: [train]
+  group_key: volume
+  notes: "Every chosen crop is official training material. Group = the FIB-SEM volume (dataset), so all crops and slices of one
+    cell or tissue volume fall on one side of the MSV-ID holdout (default group-hash fraction); with few volumes the holdout may
+    be empty, which is accepted."
+tasks:
+  - type: grounded_mask
+    label_source: "per crop, slices at 25/50/75% of its depth; for each registered class of the crop with at least 64 annotated
+      pixels (values 1-254; 0 absent, 255 unknown) in the slice, one record with the binary mask of that class and that single
+      label (the organisers' ruling of 2026-12-04: mask-grounded items are judged as one label per item)"
+labels:
+  - native: "ecs"
+    target: extracellular space
+    renderings: [extracellular space]
+    synonyms: [ecs]
+    field: "class array crop<n>/ecs (CellMap class id 1); annotated in 11 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('ecs,1,...,extracellular space'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "pm"
+    target: plasma membrane
+    renderings: [plasma membrane]
+    synonyms: [pm]
+    field: "class array crop<n>/pm (CellMap class id 2); annotated in 11 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('pm,2,...,plasma membrane'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "mito"
+    target: mitochondria
+    renderings: [mitochondria, mitochondrion]
+    synonyms: [mito]
+    field: "class array crop<n>/mito (CellMap class id 50); annotated in 16 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('mito,50,...,mitochondria'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "mito_ribo"
+    target: mitochondrial ribosome
+    renderings: [mitochondrial ribosome, mitoribosome]
+    synonyms: [mito_ribo]
+    field: "class array crop<n>/mito_ribo (CellMap class id 5); annotated in 12 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('mito_ribo,5,...,mitochondrial ribosome'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "golgi"
+    target: Golgi
+    renderings: [Golgi, Golgi apparatus, Golgi complex]
+    synonyms: [golgi]
+    field: "class array crop<n>/golgi (CellMap class id 40); annotated in 3 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('golgi,40,...,Golgi'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "ves"
+    target: vesicle
+    renderings: [vesicle, vesicles]
+    synonyms: [ves]
+    field: "class array crop<n>/ves (CellMap class id 41); annotated in 14 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('ves,41,...,vesicle'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "endo"
+    target: endosome
+    renderings: [endosome, endosomes]
+    synonyms: [endo]
+    field: "class array crop<n>/endo (CellMap class id 42); annotated in 16 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('endo,42,...,endosome'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "lyso"
+    target: lysosome
+    renderings: [lysosome, lysosomes]
+    synonyms: [lyso]
+    field: "class array crop<n>/lyso (CellMap class id 43); annotated in 6 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('lyso,43,...,lysosome'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "ld"
+    target: lipid droplet
+    renderings: [lipid droplet, lipid droplets]
+    synonyms: [ld]
+    field: "class array crop<n>/ld (CellMap class id 44); annotated in 5 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('ld,44,...,lipid droplet'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "perox"
+    target: peroxisome
+    renderings: [peroxisome, peroxisomes]
+    synonyms: [perox]
+    field: "class array crop<n>/perox (CellMap class id 49); annotated in 9 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('perox,49,...,peroxisome'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "er"
+    target: endoplasmic reticulum
+    renderings: [endoplasmic reticulum, ER]
+    synonyms: [er]
+    field: "class array crop<n>/er (CellMap class id 51); annotated in 16 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('er,51,...,endoplasmic reticulum'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "eres"
+    target: endoplasmic reticulum exit site
+    renderings: [endoplasmic reticulum exit site, ER exit site]
+    synonyms: [eres]
+    field: "class array crop<n>/eres (CellMap class id 46); annotated in 1 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('eres,46,...,endoplasmic reticulum exit site'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "ne"
+    target: nuclear envelope
+    renderings: [nuclear envelope]
+    synonyms: [ne]
+    field: "class array crop<n>/ne (CellMap class id 52); annotated in 5 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('ne,52,...,nuclear envelope'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "np"
+    target: nuclear pore
+    renderings: [nuclear pore, nuclear pore complex]
+    synonyms: [np]
+    field: "class array crop<n>/np (CellMap class id 53); annotated in 4 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('np,53,...,nuclear pore'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "nuc"
+    target: nucleus
+    renderings: [nucleus]
+    synonyms: [nuc]
+    field: "class array crop<n>/nuc (CellMap class id 37); annotated in 5 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('nuc,37,...,nucleus'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "chrom"
+    target: chromatin
+    renderings: [chromatin]
+    synonyms: [chrom]
+    field: "class array crop<n>/chrom (CellMap class id 54); annotated in 4 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('chrom,54,...,chromatin'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "hchrom"
+    target: heterochromatin
+    renderings: [heterochromatin]
+    synonyms: [hchrom]
+    field: "class array crop<n>/hchrom (CellMap class id 24); annotated in 4 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('hchrom,24,...,heterochromatin'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "echrom"
+    target: euchromatin
+    renderings: [euchromatin]
+    synonyms: [echrom]
+    field: "class array crop<n>/echrom (CellMap class id 26); annotated in 4 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('echrom,26,...,euchromatin'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "nucpl"
+    target: nucleoplasm
+    renderings: [nucleoplasm]
+    synonyms: [nucpl]
+    field: "class array crop<n>/nucpl (CellMap class id 28); annotated in 4 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('nucpl,28,...,nucleoplasm'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "mt"
+    target: microtubule
+    renderings: [microtubule, microtubules]
+    synonyms: [mt]
+    field: "class array crop<n>/mt (CellMap class id 55); annotated in 3 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('mt,55,...,microtubule'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "cyto"
+    target: cytosol
+    renderings: [cytosol, cytoplasm]
+    synonyms: [cyto]
+    field: "class array crop<n>/cyto (CellMap class id 35); annotated in 16 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('cyto,35,...,cytosol'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+  - native: "bm"
+    target: basement membrane
+    renderings: [basement membrane]
+    synonyms: [bm]
+    field: "class array crop<n>/bm (CellMap class id 63); annotated in 6 of the 16 crops"
+    provenance: "cellmap-segmentation-challenge docs/source/_static/classes.csv ('bm,63,...,basement membrane'); class
+      list of each crop from the release's zarr groups (central directory 2026-12-04)"
+question:
+  options_name: "organelle"
+  context: "A slice through a focused ion beam scanning electron microscopy (FIB-SEM) volume of high-pressure-frozen, resin-embedded mouse kidney or liver tissue, at 8 nm voxels"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: scanning em
+  specimen: mus musculus
+  body_part: null
+  stain: null                        # heavy-metal en bloc contrast (osmium, uranyl); no stain in the taxonomy sense
+  per_class_overrides: {}
+  provenance: "Figshare collection 7456966 article titles (specimen of each volume: jrc_mus-kidney ('mouse kidney'), jrc_mus-liver-zon-1 and jrc_mus-liver-zon-2 ('mouse liver acinus'));
+    Heinrich et al. 2021 (FIB-SEM of high-pressure-frozen, freeze-substituted samples, 'eFIB-SEM'). Vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696): electron microscopy / scanning em (FIB-SEM is a scanning EM),
+    domain biology; body part: null: the entry mixes kidney and liver crops, so the body part is not asked (a single value would be wrong for half the items)"
+adapter: custom                      # data_engine/adapters/custom/openorganelle_cellmap.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/openorganelle_cellmap.py, tests/test_openorganelle_cellmap_adapter.py
+    on a synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Geometry from the
+    release's zarr metadata and central directory"
+  slice_fracs: [0.25, 0.5, 0.75]     # slices per crop (fraction of its depth)
+  min_px: 64                         # annotated pixels of a class in a slice for a record
+  group_members_sha256: 55b46cab09b6210b9103d571e2d74fad6beaa25986f7e76a8a30d5365752c1be   # both entries' 8,468 selected members (registration read)
+  crops:                             # crop id -> volume, label / EM levels (equal voxel size), crop shape and EM offset (voxels, z y x), EM chunk shape, classes
+    "129": {dataset: jrc_mus-kidney, label_scale: s0, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [300, 300, 300],
+      raw_start: [9946, 2554, 5801], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, lyso, er, cyto, perox, bm, mito_ribo]}
+    "156": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [300, 300, 300],
+      raw_start: [316, 2181, 10300], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, lyso, er, ne, np, nuc, chrom, hchrom, echrom, nucpl, cyto, perox, bm, mito_ribo]}
+    "158": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [11989, 3804, 6418], raw_chunks: [64, 128, 128], classes: [mito, golgi, ves, endo, er, ne, nuc, cyto, perox, mito_ribo]}
+    "160": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [10162, 5895, 9225], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, endo, er, cyto, bm, mito_ribo]}
+    "161": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [8501, 5510, 5601], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, golgi, ves, endo, ld, er, cyto, mito_ribo]}
+    "162": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [10550, 7102, 4768], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, er, ne, np, nuc, chrom, hchrom, echrom, nucpl, mt, cyto]}
+    "163": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [11048, 1085, 3019], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, er, cyto, bm]}
+    "165": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [10363, 3225, 4363], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, endo, er, cyto, bm]}
+    "166": {dataset: jrc_mus-kidney, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [100, 100, 100],
+      raw_start: [98, 4574, 7656], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, er, cyto, bm]}
+    "277": {dataset: jrc_mus-liver-zon-1, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [14813, 7688, 15571], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, lyso, er, ne, np, nuc, chrom, hchrom, echrom, nucpl, cyto, perox, mito_ribo]}
+    "298": {dataset: jrc_mus-liver-zon-1, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [14595, 10472, 12745], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, ld, er, cyto, perox, mito_ribo]}
+    "313": {dataset: jrc_mus-liver-zon-1, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [24352, 12942, 10300], raw_chunks: [64, 128, 128], classes: [mito, golgi, ves, endo, lyso, er, mt, cyto, perox, mito_ribo]}
+    "321": {dataset: jrc_mus-liver-zon-1, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [25298, 13850, 4750], raw_chunks: [64, 128, 128], classes: [ecs, pm, mito, ves, endo, lyso, er, eres, ne, np, nuc, chrom, hchrom, echrom, nucpl, cyto, mito_ribo]}
+    "325": {dataset: jrc_mus-liver-zon-1, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [18400, 17442, 11749], raw_chunks: [64, 128, 128], classes: [mito, ves, endo, ld, er, mt, cyto, perox, mito_ribo]}
+    "368": {dataset: jrc_mus-liver-zon-2, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [33300, 14730, 18500], raw_chunks: [128, 128, 128], classes: [mito, ves, endo, ld, er, cyto, perox, mito_ribo]}
+    "376": {dataset: jrc_mus-liver-zon-2, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
+      raw_start: [34700, 16770, 5800], raw_chunks: [128, 128, 128], classes: [mito, ves, endo, lyso, ld, er, cyto, perox, mito_ribo]}
+size_gb: 0.29
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamps of both OpenOrganelle rows: (1)
+  `uv run python -m data_engine.fetch_lists.openorganelle_cellmap_members` (ledger-gated; central directory only; checks the
+  digest); (2) `uv run python -m data_engine.download openorganelle_cosem_mouse_tissue` (range-fetches only those members); (3) `uv run python -m
+  data_engine.adapters.check openorganelle_cosem_mouse_tissue --sheet` (tier A: sheet into scratch/qa_tier_a/openorganelle_cosem_mouse_tissue/; confirm the EM contrast
+  and that masks sit on the organelles); (4) `uv run python -m data_engine.compact openorganelle_cosem_mouse_tissue` and `--verify`. Expected: 16
+  crops x 3 slices; records = (slice, class) pairs with >= 64 annotated pixels. MMBU-source evidence: none direct; FIB-SEM
+  organelle data in MMBU's scanning-EM submodality and the widest open EM organelle vocabulary; hence possible_source."

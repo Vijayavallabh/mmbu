@@ -1,0 +1,274 @@
+# CryoET Data Portal subset: S. pombe organelle segmentations (DeePiCt; de Teresa-Trueba I, Goetz SK, Mattausch A, et al.,
+# 'Convolutional networks for supervised mining of molecular patterns within cellular context', Nat Methods 20:284-294 (2023),
+# doi:10.1038/s41592-022-01746-2; tomograms EMPIAR-10988): portal datasets DS-10000 ('S. pombe cells with defocus') and DS-10001
+# ('S. pombe cells from Volta Phase Plate'), 20 cryo-electron tomograms of Schizosaccharomyces pombe cells (FIB-milled
+# lamellae) with ground-truth organelle segmentation masks of annotation deposition 10000 ('3D CNN prediction + manual
+# correction', '2D CNN prediction + manual correction', 'manual segmentation'; groundTruthStatus true). CC0.
+# SUBSET CHOICE (recorded, task 'depositions with organelle or particle annotations'): of the 140 non-simulated portal datasets
+# with ground truth (GraphQL, 2026-12-04), most carry particle points (flagellar motors, ribosomes) already represented by
+# czii_cryoet_particles; DS-10000/10001 carry the widest organelle mask vocabulary on 20 tomograms at one voxel size:
+# deposition 10000 holds 129 ground-truth run-object masks in 13 classes. 128 masks in 12 classes are registered; the
+# 129th, 'membrane-enclosed lumen' on TS_0008 alone, is left out with its reason in adapter_args.excluded_ground_truth
+# (verifier 2026-12-04; corrected 2026-12-05, the first registration said 12 classes and 128 masks in all). The deposition-10351 re-annotations of the same runs and the automated membrain-seg / FNET
+# masks are not used (one ground truth per object). Only the bin-2 level (26.96 A voxels) of each tomogram and mask is fetched.
+# Overlap: czii_cryoet_particles is DS-10440 (a lysate phantom), no shared tomogram; the CZII challenge test datasets DS-10445
+# and DS-10446 (deposition 10310) are official test material and stay unregistered. No other registry entry holds EMPIAR-10988.
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from the portal's
+# public GraphQL API (datasets, runs, tomograms, annotations, annotation files: metadata only) and zarr metadata (.zattrs,
+# .zarray). No tomogram voxel and no mask voxel was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: cryoet_pombe_organelles
+name: "CryoET Data Portal DS-10000 and DS-10001 - organelle segmentations in cryo-electron tomograms of S. pombe cells (DeePiCt ground truth)"
+version: "CryoET Data Portal datasets 10000 and 10001, Tomograms/100 (raw WBP, 13.48 A) of 20 runs and the ground-truth
+  segmentation masks of annotation deposition 10000 (annotation ids 102-112 and 114 by object), OME-Zarr level 1; GraphQL
+  API read 2026-12-04"
+mmbu_source_risk: possible_source
+source:
+  url: https://cryoetdataportal.czscience.com/datasets/10001
+  paper: https://doi.org/10.1038/s41592-022-01746-2
+  download_group: cryoet_pombe
+  download:
+    - method: s3
+      ref: s3://cryoet-data-portal-public/10000/
+      size_gb: 1.4
+      note: "Public bucket (AWS Open Data, us-west-2, anonymous), mirrored at https://files.cryoetdataportal.cziscience.com/10000/.
+        10 runs TS_026-TS_045 (defocus). Fetch ONLY (fetch_config cryoet_pombe.s3.include_keys): level 1 of Tomograms/100/<run>.zarr (bin 2,
+        26.96 A voxels) with its .zattrs, and level 1 of the registered ground-truth masks Annotations/<id>/<object>-1.0_
+        segmentationmask.zarr; never the frames, tilt series, level-0/2 data, MRC copies, other tomograms or model
+        annotations"
+    - method: s3
+      ref: s3://cryoet-data-portal-public/10001/
+      size_gb: 1.4
+      note: "Public bucket (AWS Open Data, us-west-2, anonymous), mirrored at https://files.cryoetdataportal.cziscience.com/10001/.
+        10 runs TS_0001-TS_0010 (Volta phase plate). Fetch ONLY (fetch_config cryoet_pombe.s3.include_keys): level 1 of Tomograms/100/<run>.zarr (bin 2,
+        26.96 A voxels) with its .zattrs, and level 1 of the registered ground-truth masks Annotations/<id>/<object>-1.0_
+        segmentationmask.zarr; never the frames, tilt series, level-0/2 data, MRC copies, other tomograms or model
+        annotations"
+license:
+  terms: "CC0 1.0 (public domain dedication) for all data and annotations on the CryoET Data Portal (portal Data Submission
+    Policy, AWS Open Data registry entry); the portal asks users to acknowledge data providers and publications"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://cryoetdataportal.czscience.com/data-submission-policy - submitted data become public and 'anyone will be able
+    to access it subject to a CC0 license'; https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/cryoet-data-portal.yaml
+    - 'License: CC0', resource 'arn:aws:s3:::cryoet-data-portal-public' (both as read for czii_cryoet_particles, 2026-11-26).
+    GraphQL API (2026-12-04): datasets 10000 and 10001, annotation deposition 10000, annotationPublication 'EMPIAR-10988,
+    EMD-14412, ..., 10.1101/2022.04.12.488077'. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "de Teresa-Trueba I, Goetz SK, Mattausch A, Stojanovska F, Zimmerli CE, Toro-Nahuelpan M, Cheng DWC, Tollervey F,
+    Pape C, Beck M, Diz-Munoz A, Kreshuk A, Mahamid J, Zaugg JB. Convolutional networks for supervised mining of molecular
+    patterns within cellular context. Nat Methods 20:284-294 (2023), doi:10.1038/s41592-022-01746-2; data: EMPIAR-10988 and
+    CryoET Data Portal datasets 10000 and 10001 (CC0)"
+  generator: null                    # ground truth = CNN-assisted segmentation with manual correction or manual segmentation
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row with
+    tools/stamp_ledger_rows.py; after the stamp an agent fetches level 1 of the 20 tomograms and the 128 registered masks
+    (about 2.8 GB; no manual step). (1) Licence: CC0, tier A, as czii_cryoet_particles. (2) Subset choice and overlap
+    recorded in the header; the CZII challenge test datasets DS-10445/10446 stay unregistered. Deposition 10000 holds 129
+    ground-truth masks in 13 classes; the one 'membrane-enclosed lumen' mask (TS_0008, annotation 113) is left out: one
+    mask on one tomogram, and a generic GO class that names no organelle (adapter_args.excluded_ground_truth). (3) New dependency numcodecs (blosc chunks of the
+    portal's OME-Zarr), added with uv. Not a Micro-Bench source; reference-hash dedup at build as for every entry."
+  permission: null
+split:
+  official:
+    train: "none: the portal datasets publish no split (DeePiCt trained and evaluated on its own partition of these tomograms)"
+  use: [train]
+  group_key: run
+  notes: "No official split (disclosed as such). Group = run (one tomogram, one lamella); the default group-hash holdout
+    (MSV-ID) holds out whole tomograms, as the organisers asked on 2026-12-03 ('keep some part of the dataset held out').
+    Each record is one slice of one tomogram with one object's mask."
+tasks:
+  - type: grounded_mask
+    label_source: "per run, slices at 25/50/75% of the bin-2 depth (mean of 3 planes); for each registered ground-truth mask with
+      at least 200 pixels in the slice, one record with that object's binary mask and its single label"
+labels:
+  - native: "Golgi apparatus"
+    target: Golgi apparatus
+    renderings: [Golgi apparatus, Golgi]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005794), annotation id 111, file golgi_apparatus-1.0_segmentationmask.zarr; 10 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'Golgi apparatus',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "cytoplasm"
+    target: cytoplasm
+    renderings: [cytoplasm]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005737), annotation id 102, file cytoplasm-1.0_segmentationmask.zarr; 20 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'cytoplasm',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "endoplasmic reticulum"
+    target: endoplasmic reticulum
+    renderings: [endoplasmic reticulum, ER]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005783), annotation id 106, file endoplasmic_reticulum-1.0_segmentationmask.zarr; 17 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'endoplasmic reticulum',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "lipid droplet"
+    target: lipid droplet
+    renderings: [lipid droplet]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005811), annotation id 110, file lipid_droplet-1.0_segmentationmask.zarr; 2 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'lipid droplet',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "membrane"
+    target: membrane
+    renderings: [membrane, membranes]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0016020), annotation id 114, file membrane-1.0_segmentationmask.zarr; 15 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'membrane',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "microtubule"
+    target: microtubule
+    renderings: [microtubule, microtubules]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005874), annotation id 105, file microtubule-1.0_segmentationmask.zarr; 3 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'microtubule',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "mitochondrion"
+    target: mitochondrion
+    renderings: [mitochondrion, mitochondria]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005739), annotation id 103, file mitochondrion-1.0_segmentationmask.zarr; 9 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'mitochondrion',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "multivesicular body"
+    target: multivesicular body
+    renderings: [multivesicular body, MVB]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005771), annotation id 112, file multivesicular_body-1.0_segmentationmask.zarr; 4 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'multivesicular body',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "nuclear envelope"
+    target: nuclear envelope
+    renderings: [nuclear envelope]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005635), annotation id 107, file nuclear_envelope-1.0_segmentationmask.zarr; 9 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'nuclear envelope',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "nucleus"
+    target: nucleus
+    renderings: [nucleus]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005634), annotation id 108, file nucleus-1.0_segmentationmask.zarr; 9 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'nucleus',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "vacuole"
+    target: vacuole
+    renderings: [vacuole]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0005773), annotation id 109, file vacuole-1.0_segmentationmask.zarr; 11 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'vacuole',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+  - native: "vesicle"
+    target: vesicle
+    renderings: [vesicle, vesicles]
+    synonyms: []
+    field: "annotation objectName (objectId GO:0031982), annotation id 104, file vesicle-1.0_segmentationmask.zarr; 19 of 20 runs"
+    provenance: "CryoET Data Portal GraphQL API (2026-12-04): annotations of datasets 10000/10001 with objectName 'vesicle',
+      groundTruthStatus true, depositionId 10000, annotationPublication EMPIAR-10988 / doi:10.1101/2022.04.12.488077"
+question:
+  options_name: "organelle"
+  context: "A slice through a cryo-electron tomogram of a FIB-milled lamella of vitrified fission yeast (Schizosaccharomyces
+    pombe) cells, binned to about 2.7 nm per voxel"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: cryo-electron tomography
+  specimen: schizosaccharomyces pombe
+  body_part: cells
+  stain: null                        # unstained vitrified sample
+  per_class_overrides: {}
+  provenance: "GraphQL API datasets 10000 and 10001 (organismName 'Schizosaccharomyces pombe', sampleType
+    'primary_cell_culture'); de Teresa-Trueba et al. 2023 (cryo-FIB lamellae of S. pombe). Vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696): electron microscopy / cryo-electron tomography, domain biology,
+    body part cells; specimen given at species level (more specific than 'none')"
+adapter: custom                      # data_engine/adapters/custom/cryoet_portal_masks.py (adapter_args.module)
+adapter_args:
+  module: data_engine.adapters.custom.cryoet_portal_masks
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/cryoet_portal_masks.py, tests/test_cryoet_portal_masks_adapter.py on
+    a synthetic OME-Zarr release); NOT run on the release: the ledger row is pending and nothing is downloaded"
+  root: _fetch/s3
+  voxel_dir: "13.480"
+  voxel_A: 13.48
+  level: "1"                         # bin 2 (26.96 A); level 0 is 8x larger, level 2 too coarse for vesicles
+  slice_fracs: [0.25, 0.5, 0.75]
+  slab: 3                            # planes averaged per image (noise)
+  window: [1, 99]                    # percentiles mapped to 0 and 255
+  min_px: 200                        # mask pixels of an object in a slice for a record
+  excluded_ground_truth:             # deposition-10000 ground truth left out on purpose (not in runs, never fetched)
+    TS_0008:
+      "membrane-enclosed lumen":
+        annotation: 113              # Annotations/113/membrane_enclosed_lumen-1.0_segmentationmask.zarr (portal id 1717)
+        reason: "The 129th ground-truth mask of deposition 10000 (GraphQL 2026-12-04: objectName 'membrane-enclosed lumen',
+          objectId GO:0031974, annotationMethod 'manual segmentation', groundTruthStatus true; run TS_0008 only). Left out:
+          (1) one mask on one of 20 tomograms gives at most 3 records (slices at 25/50/75% depth), all in one run group, so
+          the class can be neither balanced nor held out; (2) GO:0031974 is a generic cellular-component class (the volume
+          enclosed by a membrane) that names no organelle, the deposition does not say which compartment it outlines, and
+          TS_0008 also carries registered masks of organelles that enclose a lumen (Golgi apparatus, endoplasmic reticulum,
+          mitochondrion, vesicle), so a single-concept mask row 'membrane-enclosed lumen' (organizer ruling 2026-12-04) would
+          be ambiguous. fetch_config cryoet_pombe.s3.include_keys never names annotation 113, and the adapter raises on any
+          annotation folder that a run does not register."
+  object_files:                      # objectName -> file stem of <stem>-1.0_segmentationmask.zarr
+    "Golgi apparatus": golgi_apparatus
+    "cytoplasm": cytoplasm
+    "endoplasmic reticulum": endoplasmic_reticulum
+    "lipid droplet": lipid_droplet
+    "membrane": membrane
+    "microtubule": microtubule
+    "mitochondrion": mitochondrion
+    "multivesicular body": multivesicular_body
+    "nuclear envelope": nuclear_envelope
+    "nucleus": nucleus
+    "vacuole": vacuole
+    "vesicle": vesicle
+  runs:                              # run -> portal dataset, level-0 size (z y x), ground-truth annotation id per object
+    TS_0001: {dataset: 10001, size_zyx: [1000, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "microtubule": 105, "mitochondrion": 103, "vesicle": 104}}
+    TS_0002: {dataset: 10001, size_zyx: [1000, 927, 959],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "nuclear envelope": 107, "nucleus": 108, "vacuole": 109, "vesicle": 104}}
+    TS_0003: {dataset: 10001, size_zyx: [1000, 927, 959],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "vacuole": 109, "vesicle": 104}}
+    TS_0004: {dataset: 10001, size_zyx: [1000, 927, 959],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "vacuole": 109, "vesicle": 104}}
+    TS_0005: {dataset: 10001, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "microtubule": 105, "vesicle": 104}}
+    TS_0006: {dataset: 10001, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
+    TS_0007: {dataset: 10001, size_zyx: [500, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "nuclear envelope": 107, "nucleus": 108}}
+    TS_0008: {dataset: 10001, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "vesicle": 104}}
+    TS_0009: {dataset: 10001, size_zyx: [500, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "nuclear envelope": 107, "nucleus": 108, "vacuole": 109, "vesicle": 104}}
+    TS_0010: {dataset: 10001, size_zyx: [1000, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
+    TS_026: {dataset: 10000, size_zyx: [1000, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "multivesicular body": 112, "vacuole": 109, "vesicle": 104}}
+    TS_027: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "nuclear envelope": 107, "nucleus": 108, "vacuole": 109, "vesicle": 104}}
+    TS_028: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "lipid droplet": 110, "multivesicular body": 112, "vacuole": 109, "vesicle": 104}}
+    TS_029: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "mitochondrion": 103, "vacuole": 109, "vesicle": 104}}
+    TS_030: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "vesicle": 104}}
+    TS_034: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "mitochondrion": 103, "multivesicular body": 112, "vacuole": 109, "vesicle": 104}}
+    TS_037: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"cytoplasm": 102, "membrane": 114, "multivesicular body": 112, "nuclear envelope": 107, "nucleus": 108, "vacuole": 109, "vesicle": 104}}
+    TS_041: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "lipid droplet": 110, "membrane": 114, "microtubule": 105, "vacuole": 109, "vesicle": 104}}
+    TS_043: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
+    TS_045: {dataset: 10000, size_zyx: [500, 928, 960],
+      annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "mitochondrion": 103, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
+size_gb: 2.8
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp: (1) `uv run python -m
+  data_engine.download cryoet_pombe_organelles` (s3 include_keys: level 1 of the 20 tomograms and 128 masks); (2) `uv run
+  python -m data_engine.adapters.check cryoet_pombe_organelles --sheet` (tier A: sheet into scratch/qa_tier_a/
+  cryoet_pombe_organelles/; confirm the masks sit on the organelles at bin 2); (3) `uv run python -m data_engine.compact
+  cryoet_pombe_organelles` and `--verify`. Expected: 20 runs x 3 slices; records = (slice, object) pairs with >= 200 mask
+  pixels (at most 384 = 128 registered masks x 3 slices; the 129th ground-truth mask of deposition 10000 is excluded,
+  adapter_args.excluded_ground_truth). MMBU-source evidence: MMBU has a cryo-electron tomography submodality whose sources are unnamed;
+  the portal is the main public cryo-ET archive; hence possible_source."

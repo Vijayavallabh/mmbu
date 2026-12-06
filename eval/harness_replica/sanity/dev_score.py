@@ -29,6 +29,8 @@ taxonomy matcher for metadata fields).
   CUDA_VISIBLE_DEVICES=2 uv run --project envs/train --no-sync python -m eval.harness_replica.sanity.dev_score \
       judge --run <run>
   uv run python -m eval.harness_replica.sanity.dev_score score --run <run>      # -> logs/dev_scores/<run>.json
+  ... dev_score --snapshot <40-hex commit> <subcommand> --run <run> ...   # a side-by-side snapshot (use_snapshot):
+                                                                         # run name and score file get '@<12 hex>'
 """
 from __future__ import annotations
 
@@ -60,6 +62,22 @@ ROOT = DEV / "mmbu-public"
 RUNS = DEV / "runs"
 SCORES = Path("/home/prachh/work/mmbu/logs/dev_scores")
 BASIS = "docs/compliance.md section 2 (e), user approval 2026-11-26"
+
+
+def use_snapshot(commit: str | None) -> str:
+    """Score a side-by-side snapshot instead of the live copy (added 2026-12-05). The organizers updated the public dev
+    set on 2026-11-10 (commit cf3445eb...); dev_access.fetch(<commit>) keeps that version beside the October copy that
+    every earlier score used. With a full 40-hex commit, ROOT becomes dev_access.snapshot_dir(commit) and the returned
+    tag '@<first 12 hex digits>' is appended to the run name, so the run's private outputs (RUNS/<run>@<tag>/) and its
+    aggregate file (logs/dev_scores/<run>@<tag>.json) never mix with scores of the live copy. Without a commit: the live
+    copy and an empty tag. Same sanctioned use as scoring the live copy (docs/compliance.md section 2 (e))."""
+    global ROOT
+    if commit is None:
+        ROOT = DEV / "mmbu-public"
+        return ""
+    from eval.harness_replica.sanity.dev_access import snapshot_dir
+    ROOT = snapshot_dir(commit)           # refuses anything but a full 40-hex commit hash
+    return "@" + commit[:12]
 
 
 # --- dev records (in memory only) -----------------------------------------------------------------------------------
@@ -145,7 +163,7 @@ def infer(model: str, run: str, gpu_mem: float = 0.85, passes=(1, 2), limit: int
     t_load = time.time()
     images = [load_image(r) for r in recs]
     llm = load_llm(model, gpu_mem)
-    meta = {"model": model, "run": run, "n": len(recs), "pass1_container": PASS1_CONTAINER,
+    meta = {"model": model, "run": run, "n": len(recs), "dev_snapshot": ROOT.name, "pass1_container": PASS1_CONTAINER,
             "pass1_answer_key": PASS1_ANSWER_KEY, "max_new_tokens": MAX_NEW_TOKENS, "max_model_len": MAX_MODEL_LEN,
             "decoding": "temperature 0, seed 0, n 1", "images": "original, RGB, processor resizes",
             "chat_template": "model's own, shipped thinking default", "opened_think": {},
@@ -284,7 +302,7 @@ def score(run: str) -> dict:
                  "settings": {k: meta.get(k) for k in ("pass1_container", "pass1_answer_key", "max_new_tokens",
                                                        "max_model_len", "decoding", "images", "chat_template",
                                                        "opened_think", "vllm")},
-                 "timing_s": meta.get("timing_s"), "n_items": meta["n"]}
+                 "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name}
     p1path = RUNS / run / "pass1.jsonl"
     T = None
     if p1path.exists():
@@ -414,6 +432,9 @@ def schema() -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--snapshot", default=None, metavar="COMMIT",
+                    help="full 40-hex commit of a side-by-side dev snapshot (dev_access fetch <commit>); "
+                         "default: the live copy")
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("infer")
     i.add_argument("--model", required=True)
@@ -433,6 +454,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--run", required=True)
     sub.add_parser("schema")
     a = ap.parse_args(argv)
+    tag = use_snapshot(a.snapshot)
+    if tag and getattr(a, "run", None):
+        a.run += tag
     if a.cmd == "infer":
         out = infer(a.model, a.run, a.gpu_mem, tuple(a.passes), a.limit)
     elif a.cmd == "judge":

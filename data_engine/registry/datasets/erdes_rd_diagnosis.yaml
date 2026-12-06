@@ -1,0 +1,160 @@
+# ERDES (Eye Retinal DEtachment ultraSound; Ozkut, Navard, Adhikari, Situ-LaCasse, Acuna, Yarnish, Yilmaz; arXiv
+# 2508.04735v2, 2026-03-04; data Zenodo record 18644370, CC BY 4.0): point-of-care ocular ultrasound video clips from the
+# University of Arizona emergency department (2010-2022), labelled per clip by folder. This entry: the diagnosis level
+# (Normal / Posterior_Vitreous_Detachment / Retinal_Detachment); erdes_macular_status holds the macular status of the RD
+# clips. Both share download_group erdes, the adapter (data_engine/adapters/custom/erdes.py) and the training list.
+# Registered 2026-12-04 (coverage wave 2 misc, worktree w2-misc; docs/research/latest_sweep_2026-12-04/memo.md section 4
+# item 3) from metadata only: the Zenodo record API (files, sizes, md5, licence), DataCite, the central directories of
+# clips.zip and splits.zip (HTTP range requests, no member data), the authors' GitHub repository OSUPCVLab/ERDES at
+# commit 4af67e0b (README, data-split code and the 15 split lists, each byte-identical to the splits.zip member) and the
+# arXiv paper. No clip was read.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+id: erdes_rd_diagnosis
+name: "ERDES: ocular point-of-care ultrasound clips for retinal detachment (diagnosis: normal, posterior vitreous
+  detachment, retinal detachment)"
+version: "Zenodo record 18644370 (doi:10.5281/zenodo.18644370; created 2026-02-23, only version of concept 18644369):
+  clips.zip 1,943,106,518 bytes md5 bc8fc972c099244d0f56a77c3140c015, splits.zip 64,816 bytes md5
+  c5630e3f056ce358dcd384aaed946e64; training list data_engine/fetch_lists/erdes_split.json (1,890 clips)"
+mmbu_source_risk: possible_source   # public since 2025-07-31 (GitHub README 'Release of the dataset'), on Hugging Face since 2025-08-08, before the 2026-06-04 MMBU submission
+source:
+  url: https://doi.org/10.5281/zenodo.18644370
+  paper: https://arxiv.org/abs/2508.04735
+  download_group: erdes
+  download:
+    - method: manual
+      ref: https://zenodo.org/records/18644370
+      filename: clips.zip
+      bytes: 1943106518
+      md5: bc8fc972c099244d0f56a77c3140c015
+      needs_human: "AFTER THE LEDGER STAMP ONLY. Zenodo files are a user download (zenodo.org has refused this
+        server's file downloads since 2026-11-26, data_engine/download.py; on 2026-12-04 it answered the record API and
+        the range requests on the two central directories), so the user downloads clips.zip and splits.zip from the record page into raw/erdes/_downloads/
+        and runs `uv run python -m data_engine.download --local erdes_rd_diagnosis`. That checks bytes and md5 and
+        extracts only the members of fetch_lists/erdes_split.json (the 1,890 training clips and the five training
+        lists splits/<task>/train.csv): no validation or test clip of any task, and no validation or test list, is ever
+        written."
+      note: "5,393 central-directory entries: 5,381 mp4 clips in six folders, one macOS .DS_Store (never extracted) and
+        the folder entries. erdes_metadata.csv / erdes_metadata.json are not needed and are not fetched."
+    - method: manual
+      ref: https://zenodo.org/records/18644370
+      filename: splits.zip
+      bytes: 64816
+      md5: c5630e3f056ce358dcd384aaed946e64
+      note: "the 15 official lists splits/<task>/{train,val,test}.csv (path,label); read at registration from the
+        authors' GitHub copy, whose 15 files equal these members in size and CRC-32. Only the five train.csv lists are
+        extracted (the adapter re-derives the training clips from them); the sha256 values of all 15 stay in
+        fetch_lists/erdes_split.json for reference"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of Zenodo record 18644370;
+    attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/18644370 (read 2026-12-04): metadata.license {'id': 'cc-by-4.0'},
+    access_right 'open', publication_date 2026-02-23; https://api.datacite.org/dois/10.5281/zenodo.18644370: rightsList
+    'Creative Commons Attribution 4.0 International' (cc-by-4.0, legalcode URL) and 'Copyright (C) 2026 The Authors.'
+    (the copyright notice the CC BY grant is made under). Paper (arXiv 2508.04735v2, itself 'License: CC BY 4.0'): 'we
+    publicly release the ERDES dataset, labels, training scripts, and pre-trained models under a permissive license' and
+    'The ERDES dataset, including all ultrasound video clips, pre-defined splits, and metadata files, is publicly
+    available on Zenodo at https://doi.org/10.5281/zenodo.18644370'. The GitHub repository (code) is GPL-3.0; only its
+    copies of the split lists were read, and the build reads the record's own splits.zip."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ozkut Y, Navard P, Adhikari S, Situ-LaCasse E, Acuna J, Yarnish A, Yilmaz A. ERDES: A Benchmark Video
+    Dataset for Retinal Detachment and Macular Status Classification in Ocular Ultrasound. arXiv:2508.04735 (2025); data:
+    Zenodo doi:10.5281/zenodo.18644370 (CC BY 4.0)"
+  generator: null                    # labels by three clinical experts with a fourth reviewing (paper); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, worktree w2-misc). Stamp line: 'erdes_rd_diagnosis
+    and erdes_macular_status - ERDES ocular POCUS clips (Zenodo 18644370), CC BY 4.0, tier A; user download of clips.zip
+    and splits.zip; only the 1,890 clips that every official task list puts in train (strict rule), 3 frames per clip,
+    no holdout.' (1) Split rule (default, as ARCADE and IDRiD): the five tasks were split separately at clip level, so
+    3,407 of the 5,381 clips sit in a val or test list of some task; a clip trains only when every list naming it says
+    train (1,974), less 84 identical copies (73 copies of evaluation clips, 2 with conflicting labels Normal vs PVD, 9
+    redundant copies): 1,890 clips (Normal 1,563, PVD 236, RD 91: macula detached 56, macula intact 35). Alternative,
+    not recommended: each entry's own primary task (non_rd_vs_rd 3,873 clips, macula_detached_vs_intact 360), which
+    trains on clips that other tasks test on. (2) Frames: each frame takes its clip's label; the paper notes that PVD
+    'appears in fewer frames', so some PVD frames may not show the membrane (keep, or drop the PVD class). (3) Groups:
+    patient identifiers were removed (paper), clips of one encounter cannot be grouped, so holdout_frac is 0 (holdout
+    policy of 2026-11-29) and only the official lists separate the clips. (4) MMBU source: public on GitHub and Hugging
+    Face since 2025-07/08: possible_source."
+  permission: null
+split:
+  official:
+    train: "per task, the train list of splits/<task>/train.csv (72%); five binary tasks split separately ('stratified
+      sampling with a fixed random seed of 42 and a 72%/8%/20% ratio'): non_rd_vs_rd 3,873, macula_detached_vs_intact
+      360, normal_vs_pvd 3,512, normal_vs_rd 3,413, pvd_vs_rd 826 clips"
+    val: "splits/<task>/val.csv (8%): never trained on (organizer ruling 2026-10-19); never extracted"
+    test: "splits/<task>/test.csv (20%): never used; never extracted"
+  use: [train]
+  group_key: clip_id
+  notes: "Strict rule: a clip is used only when every task list that names it puts it in train (data_engine/fetch_lists/
+    erdes_split.json: 1,974 such clips, 1,890 after the identical-copy rules). Splits are at clip level and patient
+    identifiers were removed ('multiple clips from the same patient may appear across training, validation, and test
+    sets', paper), so clips of a patient whose other clips are official test clips can still train; reference-hash
+    dedup (docs/compliance.md section 4) applies as usual. holdout_frac 0: no MSV-ID rows from this entry."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the clip's folder (paper: 'Labels were recorded at clip level through folder assignment');
+      Retinal_Detachment covers its four subfolders (Macula_Detached/Bilateral and TD, Macula_Intact/ND and TD)"
+labels:
+  - native: "Normal"
+    target: "normal"
+    renderings: [normal, normal eye, no retinal detachment]
+    synonyms: [normal ocular ultrasound, attached retina]
+    provenance: "arXiv 2508.04735v2 'Data Record' ('Within the Non_Retinal_Detachment category, the clips are further
+      subdivided by Posterior_Vitreous_Detachment (PVD) and Normal'; Table 3 Normal 4,233) and 'Class Labelling' ('A
+      normal eye on ultrasound shows the retina as a smooth, thin echogenic line closely opposed to the posterior
+      globe/choroid, without any mobile membranes'); folder clips/Non_Retinal_Detachment/Normal/ in the clips.zip
+      central directory"
+  - native: "Posterior_Vitreous_Detachment"
+    target: "posterior vitreous detachment"
+    renderings: [posterior vitreous detachment, PVD]
+    synonyms: [vitreous detachment]
+    provenance: "arXiv 2508.04735v2 'Data Record' (folder Posterior_Vitreous_Detachment, 'PVD'; Table 3 646) and 'Class
+      Labelling' ('PVD is seen as a thin, mobile echogenic membrane within the vitreous that is not tethered to the
+      optic nerve'); folder clips/Non_Retinal_Detachment/Posterior_Vitreous_Detachment/"
+  - native: "Retinal_Detachment"
+    target: "retinal detachment"
+    renderings: [retinal detachment, RD]
+    synonyms: [detached retina]
+    provenance: "arXiv 2508.04735v2 'Data Record' ('At the top level, video clips are grouped into two primary
+      categories: Non_Retinal_Detachment ... and Retinal_Detachment'; Table 3 RD 502) and 'Class Labelling' ('The
+      ultrasound findings of RD include the presence of a bright, uniformly thick, echogenic membrane tethered to the
+      optic nerve'); folder clips/Retinal_Detachment/"
+question:
+  options_name: "ocular ultrasound diagnosis"
+  context: "A frame from a point-of-care B-mode ultrasound video clip of a human eye, scanned through the closed eyelid
+    with a high-frequency linear transducer in an emergency department and cropped to the ocular globe"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: ultrasound
+  submodality: b-mode
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2508.04735v2 'Data Acquisition' ('Ocular ultrasound clips were acquired using a variety of
+    ultrasound devices: Mindray/Zonare (45%), Philips (30%), GE (20%), and Sonosite (5%). High-frequency linear broadband
+    array transducers, ranging from 5 MHz to 12 MHz'; 'performed by POCUS trained physicians at the University of
+    Arizona, in the Emergency Department setting'; 'A water-soluble ultrasound gel was applied over the closed eyelid')
+    and 'Pre-processing' (YOLOv8 crop to the ocular region of interest); adult patients ('>= 18 years'). Field values
+    from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): ultrasound, b-mode, ophthalmology"
+adapter: custom                      # data_engine/adapters/custom/erdes.py (module = download_group erdes)
+adapter_args:
+  status: "WRITTEN 2026-12-04 at registration; tests/test_erdes_adapter.py runs it on a synthetic release (lists,
+    clips encoded with PyAV). Intake after the stamp: --local extraction, then the adapter's checks (lists equal to the
+    registration's, clips on disk exactly the 1,890 training clips with their sizes, no two byte-identical), the
+    container frame counts and display sizes reviewed, then the sheet (tier A: frames may be viewed in
+    scratch/qa_tier_a/erdes_rd_diagnosis/)"
+  mode: diagnosis
+  frames_per_clip: 3                 # centres of three equal parts (clips hold 3-638 frames, mean 92: paper Table 6)
+  jpeg_quality: 95
+  holdout_frac: 0                    # no patient grouping possible (identifiers removed); holdout policy of 2026-11-29
+size_gb: 1.95
+notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of the globe (YOLOv8 crop, padded to a
+  multiple of 16), 7-56 fps, 0.12-25.5 s (paper Table 6); device text overlays were cropped away by the authors. The
+  release names clips <random_id>_<counter>.mp4 with one random id per folder (6 ids in the central directory), so names
+  carry no patient or encounter. Identical copies (same size and CRC-32 in the central directory): 142 groups (136
+  pairs, 6 triples), 8 of them across folders (3 Normal/PVD, 1 Macula_Intact/Macula_Detached, 4 Macula_Intact TD/ND);
+  the rules are in fetch_lists/erdes_split.py. Build after the stamp: user download, --local, adapter checks, sheet
+  review, hash-dedup against the reference sets (docs/compliance.md section 4), compact and verify."

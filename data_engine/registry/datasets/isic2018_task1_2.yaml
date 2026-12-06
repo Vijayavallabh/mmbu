@@ -60,7 +60,8 @@ tasks:
 - type: grounded_mask
   label_source: Task 2 attribute masks ISIC_<image_id>_attribute_<attribute_name>.png, attribute_name in {pigment_network,
     negative_network, streaks, milia_like_cyst, globules}; 255 = attribute present; 5 masks per image, many all-zero (skip);
-    attributes may overlap, so mask-grounded rows carry the true label set
+    attributes may overlap; a mask-grounded row outlines one attribute and answers its one label (organizer reply of
+    2026-12-04, a mask-grounded item is judged as a single label)
 - type: detection
   label_source: Task 1 lesion masks ISIC_<image_id>_segmentation.png (255 = inside the primary lesion; one contiguous region
     per image) converted to one 'lesion' bounding box per image
