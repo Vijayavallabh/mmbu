@@ -1,6 +1,6 @@
 import json
 
-from eval.pilot_report import main, paired_diff
+from eval.pilot_report import item_correct, main, paired_diff
 
 
 def test_report_scores_items_and_pairs_runs(tmp_path, capsys):
@@ -28,3 +28,19 @@ def test_paired_diff_interval_brackets_mean():
     b = {str(i): {"ok": True} for i in range(100)}
     d = paired_diff(a, b, boot=500)
     assert d["ci95"][0] <= d["diff"] <= d["ci95"][1] and d["n"] == 100
+
+
+def test_mask_items_are_scored_as_one_label():
+    """Organizer reply 2026-12-04: a mask-grounded item is judged as a single label. Its answer matches exactly or as a
+    documented synonym, else only by the judge; a list of labels is no match, and a one-label answer that holds a comma
+    must come in its own order (no label-set equality)."""
+    seg = "fine-grained classification (from segmentation) | toy"
+    item = {"id": "m1", "task": seg, "answer": "liver", "synonyms": ["hepar"]}
+    tag = lambda t: {"id": "m1", "raw": f"<answer>{t}</answer>"}                       # noqa: E731
+    assert item_correct(item, tag("Liver"), None) == (True, True)
+    assert item_correct(item, tag("hepar"), None) == (True, True)                     # a documented synonym
+    assert item_correct(item, tag("liver, spleen"), None) == (False, True)            # a label list
+    assert item_correct(item, tag("liver, spleen"), 1) == (True, True)                # the judge accepted it
+    zone = {"id": "m2", "task": seg, "answer": "transition zone, central zone", "synonyms": []}
+    assert item_correct(zone, tag("transition zone, central zone"), None)[0]
+    assert not item_correct(zone, tag("central zone, transition zone"), None)[0]

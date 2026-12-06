@@ -3581,6 +3581,228 @@ brats_ped:
     # (syn51929861, never fetched) or its folder out: dropped here, it stops the group unread.
     exclude: ["*ValidationData*", "*Validation*", "*validation*", "*Test*", "*test*", "*TEST*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- Coverage wave 1, Micro-Bench sources and EM (registered 2026-12-04, worktree w1-micro; every ledger row pending or
+# blocked, nothing downloaded) -----------------------------------------------------------------------------------------
+idr0042_heart:
+  crawl:
+    # IDR idr0042 (registry nirschl2018_heart_failure): the only directory ref is the EBI web directory .../training/
+    # (fold_1/ 770 + test_fold_1/ 374 PNGs, listing 2026-12-04; 'test_fold_1' is a cross-validation fold of the TRAINING
+    # set). The official test folder held-out_validation/ is a sibling of training/ and is never a ref; these globs repeat
+    # the guard in case a listing ever links it below training/.
+    exclude: ["*held-out*", "*held_out*", "*heldout*"]
+tang2019_plaques:
+  extract:
+    # Tang 2019 amyloid-beta tiles (registry tang2019_amyloid_plaques): Zenodo 1470797 Tiles.zip (3,266,211,240 bytes)
+    # packs the tiles of the official training, validation and hold-out test sets with one label CSV each (central
+    # directory read 2026-12-04, no member data). Only the TRAINING members are ever requested: include_from
+    # (fetch_lists/tang2019_members.py, built after the stamp from the central directory) lists tiles/train.csv and the
+    # 61,370 tiles/train/ JPEGs, and range_members streams just those by HTTP range requests (fetchers.remote_zip_members);
+    # the zip is never stored and this group fetch transfers no validation or hold-out byte (the 10,873 hold-out tiles are
+    # read once, for hashing only, by data_engine.fetch_lists.tang2019_test_reference into raw/tang2019_plaques/
+    # _reference_only/: reference set tang2019_test, user ruling 2026-12-04). One worker and 16 MB primed runs of
+    # byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests). On this route exclude is NOT a
+    # guard: download.py's http range_members path requests exactly the include_from names and never matches them against
+    # extract.exclude (only the HF range path, _hf_range_members, does). The guard is the list builder
+    # (fetch_lists/tang2019_members.py): any member outside the known layout raises, validation and hold-out members are
+    # never selected, and the per-WSI counts and the name digest must equal adapter_args.wsi_tiles and members_sha256.
+    # exclude applies only when a placed local Tiles.zip is extracted (download.extract checks include and exclude).
+    include_from: "fetch_lists/tang2019_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["tiles/validation*", "tiles/hold-out*", "*/validation/*", "*/hold-out/*"]
+wong2022_amyloid:
+  extract:
+    # Wong 2022 amyloid-beta consensus labels (registry wong2022_amyloid_consensus): OSF xh2jd tile_seg.zip (Google Drive
+    # add-on served by files.osf.io, 21,515,070,530 bytes, range requests honoured) holds all 802,410 candidate images of the
+    # 43 WSIs (central directory read 2026-12-04, no member data). Only the images named by the four phase-one TRAINING
+    # fold CSVs (the entry's GitHub refs) are ever requested: include_from (fetch_lists/wong2022_members.py, built after
+    # the stamp from those CSVs and the central directory) and range_members stream just those by HTTP range requests;
+    # the zip is never stored, the test and phase-two images are never named. image_details.csv is not needed.
+    include_from: "fetch_lists/wong2022_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["tile_seg/image_details.csv"]
+openorganelle_cellmap:
+  extract:
+    # OpenOrganelle / CellMap 2024 Segmentation Challenge training crops (registry openorganelle_cosem_human_cells and
+    # openorganelle_cosem_mouse_tissue): s3://janelia-cosem-datasets/csc-zipped-data/matched_res_no_pad.zip
+    # (42,020,987,070 bytes; AWS Open Data, anonymous, range requests) holds every training crop as zarr v2 (labels + the EM
+    # around each crop). Only the 28 chosen crops are ever requested: include_from (fetch_lists/openorganelle_cellmap_members.py,
+    # built after the stamps from the central directory and both entries' adapter_args.crops; 8,468 members, 451 MB,
+    # digest group_members_sha256) and range_members stream just those by HTTP range requests; the zip is never stored.
+    include_from: "fetch_lists/openorganelle_cellmap_members.json"
+    range_members: true
+    range_workers: 2
+cryoet_pombe:
+  s3:
+    # CryoET Data Portal DS-10000 and DS-10001 (registry cryoet_pombe_organelles; two s3 refs, keys relative to each
+    # dataset prefix; run names TS_0xx and TS_00xx do not collide). Each prefix holds frames, tilt series, several
+    # tomograms per run (MRC and OME-Zarr, levels 0-2) and ground-truth plus model annotations. include_keys keeps only
+    # level 1 (bin 2) of the raw tomogram Tomograms/100/<run>.zarr with its .zattrs, and level 1 of the ground-truth masks of
+    # annotation deposition 10000, whose annotation id is fixed per object (102 cytoplasm ... 114 membrane, GraphQL
+    # 2026-12-04); the deposition-10351 re-annotations use other ids, the membrain-seg / FNET masks are model output, and
+    # neither is ever fetched. fnmatch '*' spans '/', so '<arr>/1/*' covers .zarray and every chunk key of level 1.
+    include_keys:
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Tomograms/100/TS_*.zarr/.zattrs"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Tomograms/100/TS_*.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/102/cytoplasm-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/103/mitochondrion-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/104/vesicle-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/105/microtubule-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/106/endoplasmic_reticulum-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/107/nuclear_envelope-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/108/nucleus-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/109/vacuole-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/110/lipid_droplet-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/111/golgi_apparatus-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/112/multivesicular_body-1.0_segmentationmask.zarr/1/*"
+      - "TS_*/Reconstructions/VoxelSpacing13.480/Annotations/114/membrane-1.0_segmentationmask.zarr/1/*"
+chula_parasite_egg11:
+  extract:
+    # Chula-ParasiteEgg-11 (registry chula_parasite_egg11): the training zip Chula-ParasiteEgg-11.zip (9,116,654,386 bytes,
+    # LFS sha256 22b395b3...) from the authors' Hugging Face repo @ a74be060 (route 1) or the user's Zenodo 15866298 download
+    # (route 2, --local). Member review 2026-12-04, BEFORE any fetch, on the central directory read by HTTP range requests
+    # (11,004 entries, sha256 of the names 04a03b7a...; no member data): 3 directory entries,
+    # Chula-ParasiteEgg-11/Chula-ParasiteEgg-11/labels.json (5,258,995 bytes) and .../data/<type>_<NNNN>.jpg, 1,000 per type
+    # for the 11 types: 11,001 keep / 0 skip. The zip holds no test material (the test set is a separate archive that no ref
+    # names); the globs are guards. Checked against the real member names (tests/test_chula_parasite_egg11_adapter.py).
+    # No manual_reviewed key (fix of 2026-12-05): data_engine.download treats a group whose extract block has that key,
+    # true or false, as a manual-drop group, and an http ref of such a group only prints a human action (_download_ref), so
+    # route 1 would never fetch. Route 1, after the stamp: `uv run python -m data_engine.download chula_parasite_egg11`
+    # fetches the pinned resolve URL, checks bytes and sha256 and extracts under these globs. Route 2, only if the user
+    # downloads the zip instead: `--local chula_parasite_egg11` checks bytes and sha256 and writes <zip>.members.txt, then
+    # stops; once that list equals the review above (11,001 keep / 0 skip), add 'manual_reviewed: true' here and rerun
+    # --local, which extracts. Both routes were dry-run with the network blocked on 2026-12-05 (registry notes).
+    exclude: ["*_test*", "*test_labels*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+tryp:
+  extract:
+    # Tryp (registry tryp_trypanosome_dic, tryp_trypanosome_phase): figshare 22825787 v1 Tryp.zip (4,649,777,630 bytes, md5
+    # c8aec0e8...). Only the 3,787 members of fetch_lists/tryp_members.json (the official training partition:
+    # Tryp/positive_images/train/{images,labels}/ and train.json, 1,001,035,593 bytes) are requested, by HTTP range requests
+    # through figshare's signed storage redirect (fetchers.figshare_file_source); the zip is never stored, and validation/,
+    # test/, negative_images/ and videos/ (3.2 GB) are never transferred. The excludes repeat that as a second guard; they
+    # were checked against the real member names (tests/test_tryp_adapter.py).
+    include_from: "fetch_lists/tryp_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["Tryp/positive_images/validation", "Tryp/positive_images/test", "Tryp/negative_images", "Tryp/videos",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+btxrd:
+  extract:
+    # BTXRD (registry btxrd_bone_tumor): figshare 27865398 v1 BTXRD.zip (840,474,929 bytes, md5 59132a50...), fetched whole
+    # by the server and extracted. Central directory read 2026-12-04 (range requests, no member data): BTXRD/images/ 3,746
+    # JPEGs, BTXRD/Annotations/ 1,867 LabelMe json, BTXRD/dataset.xlsx, folder entries and the Office lock file
+    # 'BTXRD/~$dataset(total).xlsx' (165 bytes), which is never written. The release has no split, so no member is test
+    # material; the test / validation globs are guards (tests/test_btxrd_adapter.py).
+    exclude: ["*~$*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+ptb_rtdetr:
+  extract:
+    manual_reviewed: false
+    # Plasmodium / Trypanosoma / Babesia thin smears (registry ptb_thin_smear_parasites): Zenodo record 8358829, downloaded by
+    # the user (zenodo.org refuses this server) into raw/ptb_rtdetr/_downloads/. The record's files were not listed here
+    # (no route from this server): --local lists each archive into <archive>.members.txt and extracts nothing until the
+    # coordinator has reviewed that list against the paper's partitions (training / validation vs the 170-smear test set)
+    # and set manual_reviewed: true. These globs, written before any member list was seen, keep the validation and test
+    # sets and the model weights out (only the training images are ever extracted); a loose test or model file in
+    # _downloads/ stops the group unread.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val", "*/val/*", "val/*", "*/valid", "*/valid/*", "valid/*", "*/validation",
+              "*/validation/*", "validation/*", "*Validation*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX",
+              "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+hbfmid:
+  extract:
+    manual_reviewed: false
+    # HBFMID (registry hbfmid_fracture): Mendeley Data xwfs6xbk47 v1, the user's 'Download All' zip (about 41 MB) in
+    # raw/hbfmid/_downloads/ (the bulk-zip cache URL answers this server with 403; no archive checksum is published). The
+    # record's tree from the public API (2026-12-04): 'Bone Fractures Detection/{train,valid,test}/{images,labels}/',
+    # data.yaml, README.roboflow.txt. --local lists the zip into <zip>.members.txt and extracts nothing until the
+    # coordinator has compared that list with fetch_lists/hbfmid_files.json (the training files, with Mendeley's sizes and
+    # sha256) and set manual_reviewed: true; valid/ and test/ (official validation and test splits) are never written.
+    exclude: ["*/valid", "*/valid/*", "*/test", "*/test/*", "valid/*", "test/*", "__MACOSX", "*/__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+tbx11k:
+  extract:
+    # TBX11K (registry tbx11k_cxr_class, tbx11k_tb_area): the authors' Google Drive file TBX11K.zip (3,306,757,175 bytes;
+    # no checksum published). The training and validation images share imgs/{health,sick,tb}, so the member list is built
+    # AFTER the stamp by fetch_lists/tbx11k_members.py (ledger-gated: the central directory, whose name digest must equal
+    # the registered one, and the one member lists/TBX11K_train.txt): the 6,600 training images, that list,
+    # annotations/json/TBX11K_train.json and README.md. Until it exists the archive is deferred; then only its members are
+    # requested, by HTTP range requests (the zip is never stored). Never transferred: the validation images and TBX11K_val.*,
+    # imgs/test/ (3,302 challenge test images), imgs/extra/ (other public sets), all_* and trainval files, xml, code/ and the
+    # PDF; the excludes repeat that as a second guard (tests/test_tbx11k_adapter.py).
+    include_from: "fetch_lists/tbx11k_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "*all_*", "*_only_tb*", "*test*", "*_val.*", "*trainval*",
+              "TBX11K/annotations/xml", "TBX11K/code", "*.pdf", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+dmid_esd:
+  extract:
+    # DMID-ESD (registry dmid_esd_object_class): figshare 22179311 v2 DMID-ESD.rar (345,550,307 bytes, md5 98dff6aa...),
+    # fetched whole by the server after the stamp and extracted through libarchive. File headers read 2026-12-04 (range
+    # requests; quick-open record plus the uncached headers; no member data): 12,161 files: readme.docx, original images/,
+    # masks/, label files/ (XML) and sub-images/{erythrocytes,spirochaete}/ (PNG). The release has no split, so no member
+    # is test material; only OS metadata is excluded (tests/test_dmid_esd_adapter.py).
+    exclude: ["__MACOSX", "*/__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- ERDES (registered 2026-12-04, worktree w2-misc; both ledger rows pending, nothing placed) -------------------------
+erdes:
+  extract:
+    manual_reviewed: false
+    # ERDES (registry erdes_rd_diagnosis, erdes_macular_status): Zenodo record 18644370, downloaded by the user after the
+    # stamp (zenodo.org has refused this server's file downloads since 2026-11-26) into raw/erdes/_downloads/: clips.zip (1,943,106,518
+    # bytes) and splits.zip (64,816 bytes), bytes and md5 declared in the registry refs. include_from: only the members of
+    # fetch_lists/erdes_split.json are ever written, i.e. the 1,890 training clips (every task list that names them puts
+    # them in train; identical copies resolved) and the five training lists splits/<task>/train.csv, from which the
+    # adapter re-derives the training set (erdes_split.TASK_FOLDERS). The 3,407 clips that a val or test list names, 84
+    # other copies and the ten val and test lists are never extracted (the lists' sha256 values stay in the JSON for
+    # reference; exclude repeats the lists as a second guard). Validation and test clips share folders and name patterns
+    # with training clips, so no glob can guard them: the list is the guard, and the adapter refuses any clip or split
+    # list on disk that is not on it. Both central directories were read at registration (range requests): set
+    # manual_reviewed true at intake once --local's member lists keep exactly those 1,895 members.
+    include_from: "fetch_lists/erdes_split.json"
+    exclude: ["splits/*/val.csv", "splits/*/test.csv", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db",
+              "Thumbs.db"]
+# ---- Ziehl-Neelsen sputum smears (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing fetched) ---------
+zn_tb_smear:
+  extract:
+    # Registry zn_tb_sputum_bacilli: Mendeley Data 34gymtj5yc version 9, Raw_Sputum_Microscopy_Dataset.zip (565,551,183
+    # bytes; central directory read 2026-12-04 and 2026-12-05 by range requests, 3,096 entries), fetched by the server
+    # after the stamp. range_members: only the include_from members (fetch_lists/zn_tb_smear_members.py, default
+    # --drop val_and_test: 1,238 members, the 619 kept training images, each the image whose zip timestamp equals its
+    # label file's, and their label files) are requested by HTTP range requests through Mendeley's redirect into its
+    # public-files bucket (fetchers.mendeley_file_source), so no byte of images/val, images/test, labels/val, labels/test,
+    # the 212 leftover images of versions 5-7 or the 530 training images whose bytes equal a validation or test image of
+    # an earlier version (zn_tb_smear_training_exclude.json) is transferred, and the zip is never stored. Each member is
+    # CRC-checked while it streams; the ref's sha256 cannot be checked on this route. One worker. exclude repeats val and
+    # test as a second guard (it applies on the whole-file route).
+    include_from: "fetch_lists/zn_tb_smear_members.json"
+    range_members: true
+    range_workers: 1
+    exclude: ["*/val/*", "*/test/*", "*/Val/*", "*/Test/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db",
+              "Thumbs.db"]
+# ---- AIR-LEISH (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing placed) ---------------------------
+air_leish:
+  extract:
+    manual_reviewed: false
+    # Registry air_leish_infected_macrophages: Zenodo record 17384855, downloaded by the user after the stamp (zenodo.org
+    # has refused this server's file downloads since 2026-11-26) into raw/air_leish/_downloads/: AIR_LEISH_dataset_v1.zip only
+    # (997,142,744 bytes, md5 in the registry ref). Central directory read 2026-12-04 by range requests (361 entries):
+    # 'AIR LEISH dataset/Set1|Set2/' with Images/, Masks/ and _annotations.coco.json; no split folder, so no member is
+    # test material and every member is extracted after the review. The record's other archive, AIR-Leish_dataset.zip
+    # (an earlier 67-image subset with its own annotation files), is never used: dropped in _downloads it stops the group
+    # unread, and its folder name never extracts.
+    exclude: ["AIR-Leish_dataset.zip", "AIR-Leish_dataset/*", "*Set1_annotations.json", "*Set2_annotations.json",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+# ---- ATLAS 2023 liver MRI (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing placed) -----------------
+atlas2023:
+  extract:
+    manual_reviewed: false
+    # Registry atlas2023_liver_tumor: the ATLAS challenge training set (60 patients), downloaded by the user after the
+    # stamp from https://atlas-challenge.u-bourgogne.fr/dataset (registered users only) into raw/atlas2023/_downloads/.
+    # The archive layout is behind the login: --local lists it into <archive>.members.txt and extracts nothing until the
+    # review sets manual_reviewed. The 30-patient test set and patient_info_test.json are never placed: these globs stop
+    # the group if a test archive or test member is dropped (the 'metric_calculation' code folder is not test data).
+    exclude: ["*imagesTs*", "*labelsTs*", "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*",
+              "*/Thumbs.db", "Thumbs.db"]
 # ---- Coverage wave 1 (registered 2026-12-04, worktree w1-r15; every ledger row pending, nothing placed) ----------------
 fetus_framework:
   extract:

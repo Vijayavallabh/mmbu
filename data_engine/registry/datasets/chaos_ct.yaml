@@ -63,10 +63,11 @@ question:
 metadata:
   medical_domain:
   - radiology
+  specificity_provenance: "2026-12-05 follow-up of the 2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): body_part 'abdomen' -> 'liver' (an organ; anatomical site per arXiv 2606.06696 section 3.3): the source annotates only the liver on the CT scans (https://zenodo.org/records/3431873: 'In CT cases only livers were annotated'; CHAOS_Submission_Manual_new.pdf Table 1, CT column 'Liver x>0'), and this entry's only label is the liver, as msd_task03_liver and msd_task08_hepaticvessel record 'liver' for portal venous phase liver CT."
   modality: ct
   submodality: spiral ct
   specimen: homo sapiens
-  body_part: abdomen
+  body_part: liver
   stain: null
   per_class_overrides: {}
   provenance: https://chaos.grand-challenge.org/Data/ ('The CT images were acquired from upper abdomen area of the patients

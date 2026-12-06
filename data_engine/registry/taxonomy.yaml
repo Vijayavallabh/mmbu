@@ -84,7 +84,7 @@ domains:
   - cardiology
   - nephrology
   - endocrinology
-  # Fig. 8 (v1 numbering: the domain ring of 'Modality and submodality within MMBU') and Fig. 2 name 'Gynecology'.
+  # Fig. 8 (v1 numbering: the domain ring of 'Modality and submodality within MMBU') names 'Gynecology'.
   # It is narrower than 'obstetrics & gynecology' and is used for gynecologic, non-obstetric sources (organizer e-mail
   # 2026-12-04: metadata is judged leniently, more specific is ok but not broader); obstetric sources keep O&G.
   - gynecology

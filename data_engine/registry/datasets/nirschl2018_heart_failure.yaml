@@ -1,0 +1,168 @@
+# Nirschl 2018 heart-failure H&E ('A deep-learning classifier identifies patients with clinical heart failure using
+# whole-slide images of H&E tissue'; Nirschl JJ, Janowczyk A, Peyster EG, Frank R, Margulies KB, Feldman MD, Madabhushi A;
+# PLoS ONE 13(4): e0192726 (2018), doi:10.1371/journal.pone.0192726 = PMC5882098): 2,299 regions of interest of left
+# ventricular H&E whole-slide images of 209 patients (end-stage heart failure or organ donors without heart failure),
+# released by the Image Data Resource as idr0042 (CC BY 4.0). Label space: the patient's clinical class (failing vs
+# non-failing). A Micro-Bench perception source (arXiv 2407.01791, Table 3: 'Nirschl 2018', CC BY 4.0).
+# Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from public
+# primary sources only: the IDR study file and file-path list of github.com/IDR/idr0042-nirschl-wsideeplearning (commit
+# 21d8b89e78e6, 2020-12-03), the EBI FTP directory listings and checksum file of the release, and the paper (PMC5882098).
+# Only listings, the study metadata and SHA1SUMS were read; no image and no annotation table was opened. Public routes
+# only: Jeffrey Nirschl is an MMBU author and nobody was contacted.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+id: nirschl2018_heart_failure
+name: "Nirschl 2018 heart failure H&E (IDR idr0042) - regions of interest of left ventricular myocardium from patients with end-stage clinical heart failure or donor hearts without heart failure"
+version: "IDR idr0042-nirschl-wsideeplearning, experimentA (public since 2018-04-12, data DOI 10.17867/10000113); EBI FTP
+  https://ftp.ebi.ac.uk/pub/databases/IDR/idr0042-nirschl-wsideeplearning/ with SHA1SUMS of 2018-02-21 (192,979 bytes,
+  sha256 32027e31889ff09360853be410868a670269c64fdedf68e84812d9f5fbc5e7ef): 1,144 training PNGs (training/fold_1 770,
+  training/test_fold_1 374) and 1,155 held-out test PNGs (held-out_validation, never fetched); IDR metadata at GitHub
+  IDR/idr0042-nirschl-wsideeplearning commit 21d8b89e78e6ec215ea3dc44726aa4fa8f001df4 (read 2026-12-04)"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://idr.openmicroscopy.org/search/?query=Name:idr0042
+  paper: https://doi.org/10.1371/journal.pone.0192726
+  download_group: idr0042_heart
+  download:
+    - method: http
+      ref: https://ftp.ebi.ac.uk/pub/databases/IDR/idr0042-nirschl-wsideeplearning/training/
+      size_gb: 0.165
+      note: "Web directory (EBI FTP over HTTPS, no login), crawled by data_engine.download: the release's training set
+        only, two sub-folders of the authors' three-fold cross-validation, both part of the IDR dataset 'training'
+        (github.com/IDR/idr0042-nirschl-wsideeplearning scripts/make_filePaths_from_original_data.py: ASSAYS
+        'training/fold_1' -> 'training', 'training/test_fold_1' -> 'training', 'held-out_validation' -> 'test').
+        Listing read 2026-12-04: fold_1/ 770 PNGs (about 110 MB), test_fold_1/ 374 PNGs (about 54 MB), no other file
+        or folder; names <patient>_<0|1>_<fal|nrm>_<roi>_0.png. 'test_fold_1' is the held-in fold of the authors'
+        cross-validation, not the official test set. The official test set held-out_validation/ (1,155 PNGs of 105 other
+        patients) is not a ref, is never fetched, and the adapter refuses its files."
+    - method: http
+      ref: https://ftp.ebi.ac.uk/pub/databases/IDR/idr0042-nirschl-wsideeplearning/SHA1SUMS
+      filename: SHA1SUMS
+      bytes: 192979
+      sha256: 32027e31889ff09360853be410868a670269c64fdedf68e84812d9f5fbc5e7ef
+      md5: 37ed6d3a0540bc56d265dcb3e0b3a114
+      size_gb: 0.0002
+      note: "The release's checksum file (2,307 lines: SHA-1 of every training, test and information file; read
+        2026-12-04). The adapter checks each training PNG against it. The test lines are only names and hashes."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the IDR study licence of idr0042 ('Study License CC
+    BY 4.0', copyright Nirschl et al.); attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://github.com/IDR/idr0042-nirschl-wsideeplearning/blob/21d8b89e78e6ec215ea3dc44726aa4fa8f001df4/idr0042-study.txt
+    (read 2026-12-04) - 'Study License CC BY 4.0', 'Study License URL https://creativecommons.org/licenses/by/4.0/', 'Study
+    Copyright Nirschl et al', 'Study Data Publisher University of Dundee', 'Study Data DOI
+    https://doi.org/10.17867/10000113', 'Study Public Release Date 2018-04-12'; Study Description: 'Prospective informed
+    consent for research use of heart tissue was obtained from all transplant or LVAD recipients and next-of-kin in the
+    case of organ donors. All patient data and images were de-identified ... All study procedures were approved or waived
+    by the University of Pennsylvania Institutional Review Board'. PMC5882098 (doi:10.1371/journal.pone.0192726): open
+    access article under the Creative Commons Attribution License; data uploaded to the Image Data Resource (idr0042).
+    Micro-Bench (arXiv 2407.01791, Table 3) lists 'Nirschl 2018' under CC BY 4.0. De-identified images; nothing restricts
+    training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Nirschl JJ, Janowczyk A, Peyster EG, Frank R, Margulies KB, Feldman MD, Madabhushi A. A deep-learning
+    classifier identifies patients with clinical heart failure using whole-slide images of H&E tissue. PLoS ONE 13(4):
+    e0192726 (2018), doi:10.1371/journal.pone.0192726; data: Image Data Resource idr0042, doi:10.17867/10000113 (CC BY 4.0)"
+  generator: null                    # labels = the patient's clinical class (failing / non-failing), recorded by the authors
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-04, coverage wave 1, decision D4): a person stamps the row with
+    tools/stamp_ledger_rows.py. Until then nothing is downloaded or placed; after the stamp an agent crawls the training
+    folder from EBI (no manual step). (1) Licence: CC BY 4.0, tier A (IDR study file). (2) A Micro-Bench source: the
+    reference-hash dedup against the Micro-Bench reference set runs at build (docs/compliance.md section 4); a hit drops the
+    patient's whole group. Linked in the Micro-Bench dataset table, so mmbu_source_risk is confirmed_source (registry
+    convention, as kather2016_crc_textures, nct_crc_he_100k and cellcognition_golgi; changed 2026-12-05 after the verifier
+    of 2026-12-04). (3) Jeffrey Nirschl is an MMBU author: public route only, nobody contacted. (4) Labels are the
+    patient-level clinical class (file-name token fal / nrm); the paper moved two non-failing donors with severe tissue
+    pathology to the failing class for its 'abnormal or heart failure' analysis, which the file names may not reflect.
+    (5) Split disclosure: training/test_fold_1 is the paper's validation fold (one fold of its three-fold, patient-level
+    cross-validation of the training set) and is trained on together with training/fold_1; disclosed as 'official
+    cross-validation folds, all used for training (the official test sets are never used)' under ruling 2 of 2026-12-01
+    (split.disclosure kind cv_all_test, as c_nmc_2019 and picai_*); held-out_validation is never used."
+  permission: null
+split:
+  official:
+    train: "training: 104 patients, 1,144 ROIs (57 non-failing patients with 627 ROIs, 47 failing patients with 517 ROIs;
+      PMC5882098 Results; IDR filePaths 'Dataset:name:training' = training/fold_1 + training/test_fold_1)"
+    test: "held-out_validation: 105 patients, 1,155 ROIs ('Dataset:name:test'); never fetched or read"
+  use: [train]
+  group_key: patient
+  notes: "The authors allocated patients at random to training and held-out test before any image analysis (IDR Quality
+    Control Description); the release keeps that split, so only the training folders are refs (no patient is in both; the
+    file-name patient ids of the two sets are disjoint, listing check 2026-12-04). Every training ROI is 'train' here; the
+    group-hash holdout (MSV-ID, default 0.08) is by patient (file-name token 1), eleven ROIs per patient."
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all_test
+    since: "2026-12-05"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2, as for c_nmc_2019 and picai_*: the release's
+      training set is one fold of the paper's three-fold, patient-level cross-validation, training/fold_1 (770 ROIs, about
+      70 patients: 'Each model was trained on ~770 images from ~70 patients') and training/test_fold_1 (374 ROIs, the
+      paper's validation fold: 'evaluated on the validation fold of ~35 patients'), and both are trained on; the official
+      held-out test set (held-out_validation, 105 patients) is never used. Disclosed as 'official cross-validation folds,
+      all used for training (the official test sets are never used)'."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class token of the file name <patient>_<0|1>_<fal|nrm>_<roi>_0.png (fal = failing, code 0; nrm =
+      non-failing, code 1; the two tokens must agree); one label per ROI, the patient's clinical class"
+labels:
+  - native: "fal"
+    target: heart failure
+    renderings: [heart failure, failing heart, clinical heart failure]
+    synonyms: [end-stage heart failure, failing]
+    field: "file-name token 3 'fal' (code token 2 = 0); 517 training ROIs of 47 patients (listing 2026-12-04 = paper)"
+    provenance: "IDR idr0042 filePaths (github.com/IDR/idr0042-nirschl-wsideeplearning experimentA/idr0042-experimentA-filePaths.tsv,
+      e.g. training/fold_1/33381_0_fal_7_0.png) and EBI SHA1SUMS; PMC5882098 Methods ('heart failure (Fal)', 'end-stage
+      heart failure', ischemic and idiopathic dilated cardiomyopathy) and Results (training: 47 failing patients, 517 ROIs)"
+  - native: "nrm"
+    target: non-failing heart
+    renderings: [non-failing heart, no heart failure, normal heart function]
+    synonyms: [non-failing, donor heart without heart failure]
+    field: "file-name token 3 'nrm' (code token 2 = 1); 627 training ROIs of 57 patients (listing 2026-12-04 = paper)"
+    provenance: "IDR idr0042 filePaths and EBI SHA1SUMS (e.g. training/fold_1/<patient>_1_nrm_<roi>_0.png); idr0042-study.txt
+      ('brain dead, organ donors with no history of heart failure (non-failing, NF)'); PMC5882098 Results (training: 57
+      non-failing patients, 627 ROIs)"
+question:
+  options_name: "clinical heart failure status"
+  context: "A region of interest from an H&E-stained whole-slide image of a fixed, paraffin-embedded tissue section of
+    transmural left ventricular free wall myocardium of an adult human heart, scanned at 20x and viewed at 5x"
+metadata:
+  specificity_provenance: "2026-12-05, applying the 2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader) to this entry, registered before the audit: specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is a paraffin-embedded tissue section (idr0042-study.txt:
+    'transmural tissue from the left ventricular free wall were fixed in 4% paraformaldehyde and later processed, embedded
+    in paraffin, sectioned and stained with hematoxylin and eosin (H&E)'; question.context). The context's 'formalin-fixed'
+    became 'fixed' (the study file names 4% paraformaldehyde)."
+  medical_domain: [cardiology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: human tissue
+  body_part: heart
+  stain: "hematoxylin and eosin"
+  per_class_overrides: {}
+  provenance: "idr0042-study.txt (Protocol Description: 'transmural tissue from the left ventricular free wall were fixed in
+    4% paraformaldehyde and later processed, embedded in paraffin, sectioned and stained with hematoxylin and eosin (H&E)';
+    'Whole-slide images were acquired at 20x magnification using an Aperio ScanScope slide scanner. Images were
+    down-sampled to 5x magnification'; 'Experiment Imaging Method bright-field microscopy'; 'Average Image Dimension
+    (XYZCT): 250 x 250 x 1 x 3 x 1'; Study Organism Homo sapiens); PMC5882098 (eleven ROIs per patient). Vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696): light microscopy / whole slide imaging, domains cardiology and
+    pathology"
+adapter: custom                      # data_engine/adapters/custom/idr0042_heart.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/idr0042_heart.py, tests/test_idr0042_heart_adapter.py on a
+    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the EBI
+    directory listings and SHA1SUMS"
+  root: "_downloads/pub_databases_IDR_idr0042-nirschl-wsideeplearning_training"   # the crawl folder of the training ref
+  sha1sums: "_downloads/SHA1SUMS"
+  folders: {fold_1: 770, test_fold_1: 374}   # PNGs per training sub-folder (listing 2026-12-04); another folder or count raises
+  expected_classes: {fal: 517, nrm: 627}     # ROIs per class (listing = paper)
+  expected_patients: {fal: 47, nrm: 57}      # patients per class (listing = paper)
+  expected_size: [250, 250]          # 'Average Image Dimension (XYZCT): 250 x 250' (study file); checked on the release, a mismatch raises
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by patient
+size_gb: 0.165
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
+  -m data_engine.download nirschl2018_heart_failure` (crawls training/ and fetches SHA1SUMS; held-out_validation/ is not
+  a ref); (2) `uv run python -m data_engine.adapters.check nirschl2018_heart_failure --sheet` (tier A: the sheet renders into
+  scratch/qa_tier_a/nirschl2018_heart_failure/) - the adapter checks every PNG's SHA-1 against SHA1SUMS, the folder and
+  class counts and the image size; confirm expected_size on the first read; (3) `uv run python -m data_engine.compact
+  nirschl2018_heart_failure` and `--verify`. Expected records: 1,144 (fal 517, nrm 627; 104 patients). MMBU-source evidence:
+  a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU paper, but linked in
+  the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Nirschl 2018'), hence confirmed_source (registry convention:
+  every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry entry holds idr0042 or these Penn cardiac slides (registry grep 2026-12-04).
+  Hash-dedup against the reference sets (Micro-Bench included) before use (docs/compliance.md section 4)."

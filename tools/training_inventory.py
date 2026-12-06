@@ -108,7 +108,9 @@ Do not edit by hand.
 
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): {refs}.
-  - `mmbu_dev` is the public MMBU dev set, read only by the quarantined builder.
+  - `mmbu_dev` is the public MMBU dev set as of our copy of 2026-10-03, and `mmbu_dev_cf3445eb` the same set at the
+    organizers' revision of 2026-11-10 (commit cf3445eb); both revisions are hashed, read only by the quarantined
+    builder.
   - The test-split sets guard against test overlap across training datasets: ChestX-Det test, NIH ChestX-ray14
     official test, Medical Segmentation Decathlon Task01 BrainTumour test, the ARCADE official test frames of both
     objectives, syntax and stenosis (the two objectives re-export shared frames), the IDRiD official testing images

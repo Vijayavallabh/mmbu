@@ -1123,7 +1123,8 @@ def close(root=None, dry_run: bool = False, wait: float = 0.0) -> dict:
                     raise UnfilteredMSVError(
                         f"{f} changed while close was running (a writer that ignored {LOCK_NAME}); it was not replaced, "
                         f"{len(done)} files before it were ({[str(x) for x in done]}). {LOCK_HELP}")
-                os.replace(tmps.pop(f), f)
+                os.replace(tmps[f], f)                   # a failed replace leaves the tmp to the cleanup below
+                del tmps[f]
                 if side == "raw":
                     rec.update(raw_sha256_after=sha256(f), raw_written=True)
                 else:
