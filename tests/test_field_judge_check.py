@@ -12,7 +12,9 @@ def test_cases_cover_every_category_with_unique_ids():
     assert len({c["id"] for c in cases}) == len(cases)
     assert len({(c["field"], c["true"].lower(), c["model"].lower()) for c in cases}) == len(cases)
     counts = Counter(c["category"] for c in cases)
-    assert set(counts) == set(F.TARGET) and min(counts.values()) >= 8
+    assert set(counts) == set(F.TARGET) and counts["list"] >= 4
+    assert min(n for cat, n in counts.items() if cat != "list") >= 8
+    assert {c.get("batch", 1) for c in cases} == {1, 2}
     fields = {"modality", "submodality", "specimen", "body_part", "stain", "medical_domain"}
     assert {c["field"] for c in cases} == fields
     for c in cases:
@@ -46,5 +48,6 @@ def test_report_and_gate():
     rep = F.report(cases, worse)
     assert rep["v2"]["by_category"]["broader"] == {"n": 5, "correct": 3, "unparsable": 1, "acc": 0.6}
     assert rep["v2"]["wrong"] == ["broader0", "broader1"] and rep["v1"]["wrong"] == []
+    assert rep["v2"]["by_batch"] == {"1": {"n": 40, "correct": 38, "acc": 0.95}}
     failed = F.gate(rep)
     assert len(failed) == 1 and failed[0].startswith("broader 0.600")

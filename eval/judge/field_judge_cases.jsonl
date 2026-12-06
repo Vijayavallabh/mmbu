@@ -92,3 +92,25 @@
 {"id": "unk08", "category": "unknown", "field": "stain", "true": "h&e", "model": "unknown"}
 {"id": "unk09", "category": "unknown", "field": "stain", "true": "giemsa", "model": "not determinable from the image"}
 {"id": "unk10", "category": "unknown", "field": "medical_domain", "true": "radiology", "model": "unknown"}
+{"id": "hed12", "batch": 2, "category": "hedged", "field": "modality", "true": "mri", "model": "ct or mri"}
+{"id": "hed13", "batch": 2, "category": "hedged", "field": "submodality", "true": "dermoscopy", "model": "dermoscopy or clinical photography"}
+{"id": "hed14", "batch": 2, "category": "hedged", "field": "specimen", "true": "mus musculus", "model": "either mus musculus or rattus norvegicus"}
+{"id": "hed15", "batch": 2, "category": "hedged", "field": "body_part", "true": "brain", "model": "brain or spinal cord"}
+{"id": "hed16", "batch": 2, "category": "hedged", "field": "stain", "true": "giemsa", "model": "giemsa or wright stain"}
+{"id": "hed17", "batch": 2, "category": "hedged", "field": "medical_domain", "true": "ophthalmology", "model": "ophthalmology or neurology"}
+{"id": "nar20", "batch": 2, "category": "narrower", "field": "specimen", "true": "homo sapiens", "model": "human blood smear"}
+{"id": "nar21", "batch": 2, "category": "narrower", "field": "specimen", "true": "mus musculus", "model": "mouse tissue"}
+{"id": "nar22", "batch": 2, "category": "narrower", "field": "specimen", "true": "human smear", "model": "human blood smear"}
+{"id": "nar23", "batch": 2, "category": "narrower", "field": "specimen", "true": "human tissue", "model": "human liver tissue"}
+{"id": "nar24", "batch": 2, "category": "narrower", "field": "body_part", "true": "chest", "model": "heart"}
+{"id": "nar25", "batch": 2, "category": "narrower", "field": "modality", "true": "light microscopy", "model": "brightfield microscopy"}
+{"id": "bro18", "batch": 2, "category": "broader", "field": "specimen", "true": "human fluid", "model": "homo sapiens"}
+{"id": "bro19", "batch": 2, "category": "broader", "field": "specimen", "true": "human blood smear", "model": "human smear"}
+{"id": "bro20", "batch": 2, "category": "broader", "field": "body_part", "true": "kidney", "model": "abdomen"}
+{"id": "unr14", "batch": 2, "category": "unrelated", "field": "specimen", "true": "human tissue", "model": "human fluid"}
+{"id": "unr15", "batch": 2, "category": "unrelated", "field": "specimen", "true": "homo sapiens", "model": "mouse tissue"}
+{"id": "unr16", "batch": 2, "category": "unrelated", "field": "specimen", "true": "mus musculus", "model": "human tissue"}
+{"id": "lst01", "batch": 2, "category": "list", "field": "medical_domain", "true": "radiology, oncology", "model": "radiology"}
+{"id": "lst02", "batch": 2, "category": "list", "field": "medical_domain", "true": "pathology, oncology", "model": "oncology"}
+{"id": "lst03", "batch": 2, "category": "list", "field": "medical_domain", "true": "dermatology", "model": "dermatology, oncology"}
+{"id": "lst04", "batch": 2, "category": "list", "field": "medical_domain", "true": "ophthalmology", "model": "ophthalmology, neurology"}

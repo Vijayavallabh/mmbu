@@ -6,13 +6,17 @@ Cases (field_judge_cases.jsonl, beside this file): hand-written (field, true val
 metadata vocabulary (data_engine/registry/taxonomy.yaml: the MMBU paper's Figs. 3, 8 and 10 and section 3.3) and
 generic biomedical terms, never from the dev set or any benchmark. None repeats an example named in the prompt. Each
 case has a category, and the ruling fixes its target verdict: same, synonym and narrower (a more specific value within
-the true value) -> 1; broader, unrelated (including related-but-different siblings), hedged and unknown -> 0. The
+the true value) -> 1; broader, unrelated (including related-but-different siblings), hedged and unknown -> 0; list (a
+medical-domain list that misses or adds a value; the comma-list rule kept from the pre-ruling prompt) -> 0. The
 pre-ruling prompt (FIELD_JUDGE_V1, used until 2026-12-06) is judged against the same targets; it was written to give 0
 to a narrower value. Prompts, decoding and verdict parsing are those of sanity.dev_score judge-meta / score
 (eval.judge.run_local_judge, official_score.parse_field_verdict).
 
 Gate (fixed before the first run): the current prompt reaches GATE_MIN_CATEGORY accuracy in every category and
-GATE_MIN_OVERALL overall, with at most GATE_MAX_UNPARSABLE unparsable replies.
+GATE_MIN_OVERALL overall, with at most GATE_MAX_UNPARSABLE unparsable replies. A first draft of the new prompt failed
+it on batch 1 (it accepted 8 of 11 hedges such as "ct or mri" for "ct"; 2026-12-06); batch 2 (22 cases: hedges,
+organism-to-specimen-type narrowing, specimen siblings and lists) was written before the revised prompt was judged,
+so the revision is also measured on cases it was not written against (report: by_batch).
 
   source envs/train/env.sh && CUDA_VISIBLE_DEVICES=<gpu> uv run --project envs/train --no-sync \
       python -m eval.judge.field_judge_check --model <judge> --out <dir>/field_judge_check.json [--gate]
@@ -26,7 +30,7 @@ from collections import defaultdict
 from pathlib import Path
 
 CASES = Path(__file__).with_name("field_judge_cases.jsonl")
-TARGET = {"same": 1, "synonym": 1, "narrower": 1, "broader": 0, "unrelated": 0, "hedged": 0, "unknown": 0}
+TARGET = {"same": 1, "synonym": 1, "narrower": 1, "broader": 0, "unrelated": 0, "hedged": 0, "unknown": 0, "list": 0}
 GATE_MIN_CATEGORY = 0.8
 GATE_MIN_OVERALL = 0.9
 GATE_MAX_UNPARSABLE = 2
@@ -78,20 +82,25 @@ def report(cases: list[dict], verdicts: dict[tuple[str, str], int | None]) -> di
     out = {}
     for ver in VERSIONS:
         cells = defaultdict(lambda: {"n": 0, "correct": 0, "unparsable": 0})
+        batches = defaultdict(lambda: {"n": 0, "correct": 0})
         wrong = []
         for c in cases:
             v = verdicts.get((ver, c["id"]))
-            cell = cells[c["category"]]
+            cell, b = cells[c["category"]], batches[str(c.get("batch", 1))]
             cell["n"] += 1
+            b["n"] += 1
             cell["unparsable"] += v is None
             if v == TARGET[c["category"]]:
                 cell["correct"] += 1
+                b["correct"] += 1
             else:
                 wrong.append(c["id"])
         cats = {k: dict(v, acc=round(v["correct"] / v["n"], 4)) for k, v in sorted(cells.items())}
         n = sum(v["n"] for v in cells.values())
         out[ver] = {"n": n, "acc": round(sum(v["correct"] for v in cells.values()) / max(1, n), 4),
-                    "unparsable": sum(v["unparsable"] for v in cells.values()), "by_category": cats, "wrong": wrong}
+                    "unparsable": sum(v["unparsable"] for v in cells.values()), "by_category": cats,
+                    "by_batch": {k: dict(v, acc=round(v["correct"] / v["n"], 4)) for k, v in sorted(batches.items())},
+                    "wrong": wrong}
     return out
 
 
