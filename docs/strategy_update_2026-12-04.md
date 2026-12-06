@@ -67,10 +67,16 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   bound >= -1.0 point, and soup >= best replicate - 1.0 point; (2) on MSV-ID (v1cu items_f_f2) Pass 1 and Pass 2 each
   >= ingredient mean - 1.0 point; (3) parse rates Pass 1 >= 0.997 and Pass 2 = 1.000. Else the best single replicate,
   chosen on MSV-ID and the proxy. Dev (cf3445eb): one confirming look only, not below the ingredient mean by more than
-  1.52 base points.
+  1.52 base points. Rehearsal on v9.1 (935 v9.2-unseen rows): both soups pass, the data-order soup's best-replicate
+  condition by under one item (-0.963 vs -1.0); power for a data-order-soup-sized gain is 0.65 at 935 items and
+  0.80 at 1,500, so the decision reads a larger successor set (unseen_v92, >= 1,500 items) frozen before scoring.
+- **A4 (user go-ahead 2026-12-06):** evaluation-only WiSE-FT sweep, alpha 0.25 / 0.5 / 0.75 between stock Qwen3.5-9B and
+  sft_t2_9b_v91 (package.wise); gate and choice rule fixed in scratch/coordinator/jobs/a4_wise_sweep.sh before scoring.
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
-- **Triggers read on the proxy (2026-12-06):** A5 (9B leads the 0.8B by >= 2 points) is MET: +6.66 points (CI 5.4..8.0).
+- **Triggers read on the proxy (2026-12-06):** A5's first condition (9B leads the 0.8B by >= 2 points) is MET: +6.66
+  points (CI 5.4..8.0; recomputed by an independent verifier); its second condition, the AdaOPD pre-check (128
+  student samples scored by the teacher without the image, ~15 GPU-minutes), is still to run, so A5 is half-triggered.
   A2 (stock >= fine-tune - 0.5 point in >= 3 modalities) is not met (1 modality; the stock 0.8B parses only 14.5% of
   Pass-1 replies under the official parser). KD vs SFT on the proxy -0.57 (n.s.), consistent with section 7.
 
