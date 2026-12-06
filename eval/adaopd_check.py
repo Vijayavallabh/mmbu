@@ -455,6 +455,32 @@ def cmd_score(a) -> int:
     enc_img = {i: encode(r, True) for i, r in rows.items()}
     enc_txt = {i: encode(r, False) for i, r in rows.items()}
     match = sum(enc_img[s["id"]]["input_ids"][0].tolist() == s["prompt_token_ids"] for s in samples)
+    # vLLM's chat (the official replica and the sampler) joins the image placeholder and the text with a newline, the
+    # processor's own template does not: with --prompt-ids vllm (default) the image-conditioned scorings read exactly
+    # the prompt the student sampled from (the processor's pixels; image tokens marked as the processor marks them).
+    pad_id = proc.tokenizer.convert_tokens_to_ids("<|image_pad|>")
+    vids, diffs = {}, Counter()
+    for s in samples:
+        if vids.setdefault(s["id"], s["prompt_token_ids"]) != s["prompt_token_ids"]:
+            raise SystemExit(f"{s['id']}: the sampled and the greedy response saw different prompts")
+    for i, ids in vids.items():
+        enc = enc_img[i]
+        hf = enc["input_ids"][0].tolist()
+        j = next((k for k in range(min(len(hf), len(ids))) if hf[k] != ids[k]), min(len(hf), len(ids)))
+        diffs[f"len {len(ids) - len(hf):+d}, vLLM token at the first difference {proc.tokenizer.decode(ids[j:j + 1])!r}"
+              if ids != hf else "identical"] += 1
+        if "mm_token_type_ids" in enc and enc["mm_token_type_ids"][0].tolist() != [int(t == pad_id) for t in hf]:
+            raise SystemExit("mm_token_type_ids marks more than the image pad tokens")
+        if sum(t == pad_id for t in ids) != sum(t == pad_id for t in hf):
+            raise SystemExit(f"{i}: vLLM and the processor give the image a different number of tokens")
+        if a.prompt_ids == "vllm":
+            new = dict(enc)
+            new["input_ids"] = torch.tensor([ids], dtype=enc["input_ids"].dtype)
+            new["attention_mask"] = torch.ones_like(new["input_ids"])
+            if "mm_token_type_ids" in enc:
+                new["mm_token_type_ids"] = torch.tensor([[int(t == pad_id) for t in ids]],
+                                                        dtype=enc["mm_token_type_ids"].dtype)
+            enc_img[i] = new
 
     @torch.inference_mode()
     def score(model, enc, resp: list[int]):
@@ -493,13 +519,14 @@ def cmd_score(a) -> int:
         timing[tag] = {"load_s": round(t1 - t0, 1), "score_s": round(time.time() - t1, 1)}
         del model
         torch.cuda.empty_cache()
-    with open(d / "scores.jsonl", "w") as f:
+    with open(d / f"scores{a.tag}.jsonl", "w") as f:
         for s in samples:
             f.write(json.dumps({"id": s["id"], "mode": s["mode"], "token_ids": s["token_ids"],
                                 **res[(s["id"], s["mode"])]}) + "\n")
-    (d / "score_meta.json").write_text(json.dumps({"student": a.student, "teacher": a.teacher, "same_processing": same,
-                                                   "eos_ids": eos_ids, "prompt_ids_match_vllm": match,
-                                                   "responses": len(samples), "timing": timing}, indent=1))
+    (d / f"score_meta{a.tag}.json").write_text(json.dumps({
+        "student": a.student, "teacher": a.teacher, "same_processing": same, "eos_ids": eos_ids,
+        "prompt_ids": a.prompt_ids, "prompt_ids_match_vllm": match, "prompt_diff_vllm_vs_processor": dict(diffs),
+        "responses": len(samples), "timing": timing}, indent=1))
     print(json.dumps({"responses": len(samples), "prompt_ids_match_vllm": match, "timing": timing}))
     return 0
 
@@ -524,6 +551,7 @@ def summarize(prompts: list[dict], samples: list[dict], scores: list[dict], eos_
             "responses": len(rs), "tokens": sum(lens), "mean_tokens": sum(lens) / len(lens),
             "median_tokens": lens[len(lens) // 2], "max_tokens": lens[-1], "truncated": sum(r["truncated"] for r in rs),
             "g_hat": pooled_fresh_mean(rs, "g"), "g_hat_ci95_by_prompt": bootstrap_ci(rs, "g"),
+            "g_all_tokens": sum(sum(r["tok"]["g"]) for r in rs) / max(1, sum(lens)),
             "e_bar": pooled_fresh_mean(rs, "e"), "A_bar": pooled_fresh_mean(rs, "A"),
             "e_student_bar": pooled_fresh_mean(rs, "e_student"),
             "classes": class_table(rs),
@@ -555,14 +583,18 @@ def _quartiles(v: list[float]) -> list[float] | None:
 
 def cmd_summarize(a) -> int:
     d = Path(a.dir)
-    prompts, samples, scores = (_read_jsonl(d / n) for n in ("prompts.jsonl", "samples.jsonl", "scores.jsonl"))
-    smeta = json.loads((d / "score_meta.json").read_text())
+    prompts, samples, scores = (_read_jsonl(d / n) for n in ("prompts.jsonl", "samples.jsonl", f"scores{a.tag}.jsonl"))
+    smeta = json.loads((d / f"score_meta{a.tag}.json").read_text())
     res = summarize(prompts, samples, scores, smeta["eos_ids"], a.tau)
     pm = json.loads((d / "prompts_manifest.json").read_text())
     sam = json.loads((d / "sample_meta.json").read_text())
     g = res["modes"]["sampled"]["g_hat"]
+    import subprocess
+    commit = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "HEAD"],
+                            capture_output=True, text=True).stdout.strip()
     result = {
         "check": "AdaOPD language-style-gap pre-check (strategy update 2026-12-04 row A5, second trigger condition)",
+        "code": {"module": "eval/adaopd_check.py", "commit": commit, "dir": str(d)},
         "definition": DEFINITION, "open_choices": OPEN_CHOICES, "paper_reference": PAPER_REFERENCE,
         "setting": {"student": smeta["student"], "teacher": smeta["teacher"], "same_processing": smeta["same_processing"],
                     "prompts": {k: pm[k] for k in ("n", "seed", "entries_used", "entries_skipped", "composition",
@@ -571,7 +603,10 @@ def cmd_summarize(a) -> int:
                     "sampling": {"sampled": "temperature 1.0, top_p 1.0, top_k off, vLLM, seed base + index",
                                  "greedy": "temperature 0", "max_new_tokens": sam["max_new_tokens"],
                                  "seed_base": sam["seed_base"]},
-                    "prompt_ids_match_vllm": smeta["prompt_ids_match_vllm"], "eos_ids": smeta["eos_ids"],
+                    "prompt_ids": smeta.get("prompt_ids", "processor"),
+                    "prompt_ids_match_vllm": smeta["prompt_ids_match_vllm"],
+                    "prompt_diff_vllm_vs_processor": smeta.get("prompt_diff_vllm_vs_processor"),
+                    "eos_ids": smeta["eos_ids"],
                     "timing": {"sample": sam, "score": smeta["timing"]}},
         **res,
         "comparison": {"vqa_teacher_g_hat": 0.64, "report_teacher_g_hat": 3.05, "ours_g_hat_sampled": g,
@@ -607,10 +642,14 @@ def main(argv=None) -> int:
     p.add_argument("--teacher", required=True)
     p.add_argument("--device", default="cuda", help="cpu: a dry run of the scoring path only")
     p.add_argument("--dir", required=True)
+    p.add_argument("--prompt-ids", choices=("vllm", "processor"), default="vllm",
+                   help="image-conditioned prompts: the sampler's own token ids (default) or the processor's template")
+    p.add_argument("--tag", default="", help="suffix of scores<tag>.jsonl / score_meta<tag>.json")
     p = sub.add_parser("summarize")
     p.add_argument("--dir", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--tau", type=float, default=TAU)
+    p.add_argument("--tag", default="")
     a = ap.parse_args(argv)
     return {"prompts": cmd_prompts, "sample": cmd_sample, "score": cmd_score, "summarize": cmd_summarize}[a.cmd](a)
 
