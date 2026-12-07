@@ -7,7 +7,7 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-07 10:30 (read this first; older sections below)
+## State on 2026-12-07 10:00 (read this first; older sections below)
 
 - registry-v1 at c5b37ec (pushed; init 4,838 passed, 0 findings).
 - SAFE CANDIDATES: Track 3 soup_t3_08b_v92 (rule S3'); Track 2 sft_t2_9b_v92 (dev 0.4329, unseen_v92 base 0.1796,
