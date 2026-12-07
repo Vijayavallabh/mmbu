@@ -18,7 +18,8 @@
 # Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5; worktree w1-micro) from the portal's
 # public GraphQL API (datasets, runs, tomograms, annotations, annotation files: metadata only) and zarr metadata (.zattrs,
 # .zarray). No tomogram voxel and no mask voxel was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); fetched and built
+# 2026-12-07 (worktree w1b-emparasite): adapter_args.status, verified_counts, partial_masks, zarr_voxel_A, slice_range; notes.
 id: cryoet_pombe_organelles
 name: "CryoET Data Portal DS-10000 and DS-10001 - organelle segmentations in cryo-electron tomograms of S. pombe cells (DeePiCt ground truth)"
 version: "CryoET Data Portal datasets 10000 and 10001, Tomograms/100 (raw WBP, 13.48 A) of 20 runs and the ground-truth
@@ -84,8 +85,9 @@ split:
     Each record is one slice of one tomogram with one object's mask."
 tasks:
   - type: grounded_mask
-    label_source: "per run, slices at 25/50/75% of the bin-2 depth (mean of 3 planes); for each registered ground-truth mask with
-      at least 200 pixels in the slice, one record with that object's binary mask and its single label"
+    label_source: "per run, slices at 25/50/75% of the run's annotated bin-2 planes (adapter_args.slice_range; mean of 3
+      planes); for each registered ground-truth mask with at least 200 pixels in the slice, one record with that object's
+      binary mask and its single label"
 labels:
   - native: "Golgi apparatus"
     target: Golgi apparatus
@@ -190,13 +192,46 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/cryoet_portal_masks.py (adapter_args.module)
 adapter_args:
   module: data_engine.adapters.custom.cryoet_portal_masks
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/cryoet_portal_masks.py, tests/test_cryoet_portal_masks_adapter.py on
-    a synthetic OME-Zarr release); NOT run on the release: the ledger row is pending and nothing is downloaded"
+  status: "BUILT 2026-12-07 (worktree w1b-emparasite), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json,
+    in the ledger since 0373654); adapter written 2026-12-04 and extended at the build (partial_masks, zarr_voxel_A,
+    slice_range; tests/test_cryoet_portal_masks_adapter.py). Download: `uv run python -m data_engine.download
+    cryoet_pombe_organelles` (s3 fetcher, fetch_config cryoet_pombe.s3.include_keys) fetched 936 objects, 2,585,513,734
+    bytes (DS-10000 403, DS-10001 533; raw/cryoet_pombe/download_log.jsonl). Member review (numbers;
+    scratch/agents/w1b-emparasite/review_cryoet.json): a fresh listing of both prefixes (34,306 keys) selects under
+    include_keys exactly the 936 files on disk; every size equals the listing; the 832 single-part objects have md5 equal
+    to their ETag (the other 104 carry multipart ETags); per run only the level-1 tomogram (.zattrs, .zarray, float32
+    blosc chunks) and the registered masks (int8, blosc), no other annotation. Findings registered above: partial_masks
+    (TS_0001, TS_0010), zarr_voxel_A (TS_027, TS_029) and slice_range (the lamella fills a band of each tomogram's depth).
+    adapters.check: 297 records, train 266 / holdout 31 (runs 18 / 2; TS_0001 and TS_0008 held out), all 12 classes, 3
+    slices per run, 87 (slice, mask) pairs under min_px skipped; every registered (run, object) pair gives records except
+    Golgi apparatus on TS_0004 and TS_0005 and microtubule on TS_041 (no plane reaches 200 px) and multivesicular body and
+    vacuole on TS_034 (outside its three slices). Tier-A sheets viewed (scratch/qa_tier_a/cryoet_pombe_organelles/:
+    sheet.png, overlay_raw.png, overlay_partial_runs.png): the masks sit on membranes, vesicles, ER, mitochondria, nuclear
+    envelope, nuclei, vacuoles, lipid droplets and cytoplasm, also on the cropped TS_0001 / TS_0010 slices"
+  verified_counts:                   # adapters.check 2026-12-07 (records per split; runs per split; records per class per split)
+    records: {train: 266, holdout: 31}
+    groups: {train: 18, holdout: 2}
+    "Golgi apparatus": {train: 13, holdout: 3}
+    "cytoplasm": {train: 54, holdout: 6}
+    "endoplasmic reticulum": {train: 37, holdout: 6}
+    "lipid droplet": {train: 3}
+    "membrane": {train: 37, holdout: 6}
+    "microtubule": {train: 3, holdout: 2}
+    "mitochondrion": {train: 16, holdout: 4}
+    "multivesicular body": {train: 4}
+    "nuclear envelope": {train: 23}
+    "nucleus": {train: 23}
+    "vacuole": {train: 20}
+    "vesicle": {train: 33, holdout: 4}
   root: _fetch/s3
   voxel_dir: "13.480"
   voxel_A: 13.48
   level: "1"                         # bin 2 (26.96 A); level 0 is 8x larger, level 2 too coarse for vesicles
   slice_fracs: [0.25, 0.5, 0.75]
+  # slice_range (build 2026-12-07): the fractions apply to the run's annotated planes (first..last level-1 plane where a
+  # registered mask holds >= min_px pixels), not to its whole depth: the lamella fills only a band of each tomogram (e.g.
+  # TS_0001 planes 200-292 of 500), and fractions of the whole depth left 251 of 384 (slice, mask) pairs empty
+  slice_range: annotated
   slab: 3                            # planes averaged per image (noise)
   window: [1, 99]                    # percentiles mapped to 0 and 255
   min_px: 200                        # mask pixels of an object in a slice for a record
@@ -213,6 +248,27 @@ adapter_args:
           mitochondrion, vesicle), so a single-concept mask row 'membrane-enclosed lumen' (organizer ruling 2026-12-04) would
           be ambiguous. fetch_config cryoet_pombe.s3.include_keys never names annotation 113, and the adapter raises on any
           annotation folder that a run does not register."
+  partial_masks:                     # ground truth that covers less than its tomogram (found at the build, 2026-12-07)
+    TS_0001:
+      size_yx: [927, 927]            # level-0 y x of the listed masks; the tomogram is 928 x 960 (level 1: 464 x 464 of 464 x 480)
+      objects: ["membrane"]
+      reason: "Found at the build (2026-12-07; the adapter refused the run as registered): the portal stores these
+        ground-truth masks at level-0 shape [1000, 927, 927] (level 1 [500, 464, 464]) while the run's tomogram
+        Tomograms/100 is [1000, 928, 960] (level 1 [500, 464, 480]). Portal metadata read at the build (no voxel): each
+        mask's OME-Zarr .zattrs has scales 13.48 / 26.96 / 53.92 A and no translation, as the tomogram's (13.481 / 26.962 /
+        53.924 A; tomogram_metadata.json offset 0 0 0, identity affine), so the masks start at the tomogram's origin and
+        leave its last 33 columns (and its last level-0 row) unannotated. Alignment checked numerically at level 1
+        (scratch/agents/w1b-emparasite/tools/cryoet_shift.py, mid-depth slab, mask shifted by -24..+24 columns): the
+        membrane mask's mean density is lowest at zero shift (TS_0001 -0.42 standard deviations, next best -0.37; TS_0010
+        -0.37, next best -0.35), as on the full-size runs TS_0002 (-0.54) and TS_0003 (-0.62); the region masks of TS_0010
+        have their boundary minima within 3 columns of zero, where a centred placement would put them near 8. Every record
+        of the run (image and all its masks, also the full-size masks of TS_0001) is cropped to the annotated 464 x 464 at
+        level 1, so no unannotated tomogram column is shown with a mask."
+    TS_0010:
+      size_yx: [927, 927]
+      objects: ["cytoplasm", "endoplasmic reticulum", "membrane", "nuclear envelope", "nucleus", "vesicle"]
+      reason: "As for TS_0001 (its reason): all six registered masks of this run are [1000, 927, 927] at level 0 on the
+        [1000, 928, 960] tomogram, without translation; the run's records are cropped to the annotated 464 x 464 at level 1."
   object_files:                      # objectName -> file stem of <stem>-1.0_segmentationmask.zarr
     "Golgi apparatus": golgi_apparatus
     "cytoplasm": cytoplasm
@@ -249,11 +305,15 @@ adapter_args:
       annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
     TS_026: {dataset: 10000, size_zyx: [1000, 928, 960],
       annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "multivesicular body": 112, "vacuole": 109, "vesicle": 104}}
-    TS_027: {dataset: 10000, size_zyx: [500, 928, 960],
+    # zarr_voxel_A (build 2026-12-07): the OME-Zarr .zattrs of the TS_027 and TS_029 tomograms give 13.49 / 26.98 / 53.96 A
+    # (the other 18 runs 13.481 / 26.962 / 53.924 A); the portal's tomogram_metadata.json (voxel_spacing 13.48, offset 0,
+    # identity affine) and the masks' .zattrs (13.48 / 26.96 A) give 13.48, and the masks have the tomograms' shape: a
+    # header rounding difference, so the scale check uses 13.49 for these two runs only
+    TS_027: {dataset: 10000, size_zyx: [500, 928, 960], zarr_voxel_A: 13.49,
       annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "nuclear envelope": 107, "nucleus": 108, "vacuole": 109, "vesicle": 104}}
     TS_028: {dataset: 10000, size_zyx: [500, 928, 960],
       annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "lipid droplet": 110, "multivesicular body": 112, "vacuole": 109, "vesicle": 104}}
-    TS_029: {dataset: 10000, size_zyx: [500, 928, 960],
+    TS_029: {dataset: 10000, size_zyx: [500, 928, 960], zarr_voxel_A: 13.49,
       annotations: {"cytoplasm": 102, "endoplasmic reticulum": 106, "mitochondrion": 103, "vacuole": 109, "vesicle": 104}}
     TS_030: {dataset: 10000, size_zyx: [500, 928, 960],
       annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "membrane": 114, "vesicle": 104}}
@@ -268,11 +328,19 @@ adapter_args:
     TS_045: {dataset: 10000, size_zyx: [500, 928, 960],
       annotations: {"Golgi apparatus": 111, "cytoplasm": 102, "endoplasmic reticulum": 106, "mitochondrion": 103, "nuclear envelope": 107, "nucleus": 108, "vesicle": 104}}
 size_gb: 2.8
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp: (1) `uv run python -m
-  data_engine.download cryoet_pombe_organelles` (s3 include_keys: level 1 of the 20 tomograms and 128 masks); (2) `uv run
-  python -m data_engine.adapters.check cryoet_pombe_organelles --sheet` (tier A: sheet into scratch/qa_tier_a/
-  cryoet_pombe_organelles/; confirm the masks sit on the organelles at bin 2); (3) `uv run python -m data_engine.compact
-  cryoet_pombe_organelles` and `--verify`. Expected: 20 runs x 3 slices; records = (slice, object) pairs with >= 200 mask
-  pixels (at most 384 = 128 registered masks x 3 slices; the 129th ground-truth mask of deposition 10000 on the 20 runs is
-  excluded, adapter_args.excluded_ground_truth). MMBU-source evidence: MMBU has a cryo-electron tomography submodality whose sources are unnamed;
-  the portal is the main public cryo-ET archive; hence possible_source."
+notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json; worktree w1b-emparasite).
+  The steps this note listed before the stamp were run in order (numbers in adapter_args.status): (1) `uv run python -m
+  data_engine.download cryoet_pombe_organelles` (s3 include_keys: level 1 of the 20 tomograms and the 128 registered masks;
+  936 objects, 2,585,513,734 bytes); (2) the member review and `uv run python -m data_engine.adapters.check
+  cryoet_pombe_organelles --sheet` (tier-A sheets in scratch/qa_tier_a/cryoet_pombe_organelles/, viewed: the masks sit on the
+  organelles at bin 2); (3) `uv run python -m data_engine.compact cryoet_pombe_organelles` and `--verify`: 297 records (train
+  266 / holdout 31), 0 errors, 63.8 MB; verify ok (raw 297 = cache 297, no problem). The build found three things that the
+  registration could not see without voxels, each registered with its evidence and tested: the ground truth of TS_0001
+  (membrane) and TS_0010 (six masks) covers 927 x 927 of the 928 x 960 tomogram (partial_masks; those runs' records are
+  cropped to the annotated 464 x 464 at bin 2); the .zattrs of TS_027 and TS_029 give 13.49 A (zarr_voxel_A); and the
+  FIB-milled lamella fills only a band of each tomogram's depth, so the three slices sample the annotated planes
+  (slice_range: 297 records in all 12 classes instead of 133 records in 11; registered maximum 384 (slice, object) pairs;
+  the 129th ground-truth mask of deposition 10000 on the 20 runs stays excluded, adapter_args.excluded_ground_truth). Raw
+  files: raw/cryoet_pombe (2.59 GB) stay until the coordinator releases them. Next: the reference-set dedup at the shard
+  round (build_shards; docs/compliance.md section 4). MMBU-source evidence: MMBU has a cryo-electron tomography submodality
+  whose sources are unnamed; the portal is the main public cryo-ET archive; hence possible_source."
