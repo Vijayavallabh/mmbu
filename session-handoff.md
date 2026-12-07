@@ -7,6 +7,27 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-07 10:30 (read this first; older sections below)
+
+- registry-v1 at c5b37ec (pushed; init 4,838 passed, 0 findings).
+- SAFE CANDIDATES: Track 3 soup_t3_08b_v92 (rule S3'); Track 2 sft_t2_9b_v92 (dev 0.4329, unseen_v92 base 0.1796,
+  MSV-ID T 0.7377 / C 0.9846) unless the A4 MLP-only 9B passes its gate.
+- RUNNING: sft_t2_9b_v92_mlp training (GPUs 1, 2, 7; logs/a4_mlp_9b_v92.log; export about 17:30), then
+  scratch/coordinator/jobs/a4_mlp_eval.sh (queued; logs/a4_mlp_eval.log). After A4-MLP-EVAL-PREDS-DONE: proxy_score.py
+  pending/judge/report on unseen_v92 with --pair sft_t2_9b_v92 sft_t2_9b_v92_mlp; MSV-ID strict reports in
+  eval/<run>/strict_1205; gate in the a4_mlp_9b_v92.sh header (dOOD >= +2.0, dID >= -1.0 base points, parse >= 0.997,
+  zero truncated replies).
+- S7 workflow wf_4174af9e-8d1 (build + independent verify; branch s7-overlay; outputs scratch/s7). Then Pass-1
+  predictions per variant (run_official into eval/<run>/official_s7_<variant>) for soup_t3_08b_v92 and sft_t2_9b_v92,
+  one judge pass (eval.overlay_stress pending), report (eval.overlay_stress report); A1 triggers if any style costs
+  >= 5 points.
+- S6 leave-datasets-out vocabulary test wf_f4df9a97-7c9, then task #258 (trim choice: ASCII / 64k / 32k, user).
+- NEXT: rc2 packaging after the trim choice and the A4 gate (package.submission, validate_submission, dry run in
+  envs/compat-vllm032); A5 decision (strategy doc: the approved unseen pool shares no modality with the proxy).
+- USER: A5 decision; stamps (wave-1/wave-2 rows; SPIDER HF gates and 'merkel'; HBFMID chain of title; ZN TB Roboflow
+  origin: check the page before stamping); Step-1 form by Dec 10 (docs/step1_form_draft.md); MRI e-mails; HF repo
+  jvv7/mmbu-user private; optionally hold NVIDIA packages.
+
 ## State on 2026-12-06 16:00 (read this first; older sections below)
 
 - registry-v1 at ed7688f (pushed; init 4,671 passed, 0 findings): organizer rulings (single-concept masks, most specific

@@ -2290,3 +2290,17 @@
   a5-adaopd (pre-check). With the aligned judge v9.2 and v9.1 replicate means are equal on dev (0.3664 vs 0.3666). A5
   fully triggered (AdaOPD gap 0.389 nats, pass). A4 MLP-only 9B queued after the 9B export. Running: pre-stamp fixes, tool
   fixes (incl. the October-tie agreement check), S6 vocabulary test (wf_8d770189-fc3).
+- 2026-12-07 10:30 TRACK-2 SAFE CANDIDATE sft_t2_9b_v92 EVALUATED (scratch/coordinator/jobs/t2_9b_v92_eval.sh; proxy
+  scored with proxy_score.py after one judge pass of 811 prompts): dev cf3445eb base 0.4329 (T 0.3502, C 0.7636; judge
+  template 181d6187468b) vs sft_t2_9b_v91 0.4300 (judgev2); MSV-ID strict T 0.7377, C 0.9846; unseen_v92 T 0.0804,
+  C 0.5767, base 0.1796, parse P1 2053/2053; 9B - 0.8B soup on unseen_v92 Pass 1 +2.14 points (CI +0.97..+3.36). Track 2
+  ships it unless A4's MLP-only 9B passes. MERGED registry-v1 c5b37ec (init 4,838 passed, 123 skipped, 0 findings):
+  nits-1207 (Tryp and ZN TB notes record their approved section 4 lines; HBFMID stamp line), the S6 re-test usage
+  (trim_vocab --msv-exclude), proposals doc (3d applied; HBFMID source wording; plaquebox CSVs read, case 42 =
+  NA5002_2AB). RUNNING: A4 MLP-only 9B sft_t2_9b_v92_mlp on GPUs 1, 2, 7 since 08:45 (12,174 steps, about 8.5 h); its
+  gate evaluation waits for the export (scratch/coordinator/jobs/a4_mlp_eval.sh: MSV-ID on GPU 1, unseen_v92 on GPU 2,
+  dev look on GPU 7; log logs/a4_mlp_eval.log). S7 workflow wf_4174af9e-8d1 (eval/overlay_stress.py on branch
+  s7-overlay; styles and trigger fixed before any result, docs/strategy_update_2026-12-04.md). S6 leave-datasets-out
+  vocabulary test wf_f4df9a97-7c9. A5 POOL INVENTORY: no approved, local, unseen source shares a modality with the
+  proxy (kather2016 5,000 and osteosarcoma 1,091 H&E tiles, empiar_11759 67 EM slices, cbs_colocalization 30 simulated
+  images); A5 needs a user decision (strategy doc).
