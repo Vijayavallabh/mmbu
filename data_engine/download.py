@@ -465,6 +465,12 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries)
             from data_engine.fetchers import load_config
             hcfg = (load_config().get(dest.name) or {}).get("hf") or {}
+            if hcfg.get("tar_stream"):                   # a split tar read through once; listed members only
+                _hf_tar_stream(target, ref, dest, raw_root, hcfg["tar_stream"], dry_run, log)
+                return
+            if ref.get("parts"):
+                raise ComplianceError(f"{target}: an hf ref with parts is read only through fetch_config "
+                                      f"{dest.name}.hf.tar_stream (never as a snapshot)")
             if hcfg.get("range_members"):                # one zip of the repo, read member by member (never whole)
                 _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log)
                 return
@@ -718,6 +724,129 @@ def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
         raise BudgetError(f"{rec['deferred']} listed member(s) left for the next run (hf.max_gb_per_run)")
     done_marker.parent.mkdir(parents=True, exist_ok=True)
     done_marker.write_text(json.dumps(rec))
+
+
+def group_file(dest: Path, rel: str | None) -> Path | None:
+    """A file named relative to the group dir (raw/<group>/) by fetch_config, e.g. a list kept outside git."""
+    if not rel:
+        return None
+    p = Path(str(rel))
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise ComplianceError(f"fetch_config path must be a file below the group dir: {rel!r}")
+    return dest / p
+
+
+def load_keep_list(path: Path) -> tuple[frozenset[str], str]:
+    """(member names, names_sha256) of a keep list {"members": [...], "sha256_of_names": ...}; the declared digest must
+    match the members (a list edited by hand without its builder is refused)."""
+    data = json.loads(path.read_text())
+    names = data.get("members") if isinstance(data, dict) else None
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) and n.strip("/") for n in names):
+        raise ValueError(f"{path}: a keep list needs a non-empty 'members' list of names")
+    digest = names_sha256(names)
+    if data.get("sha256_of_names") != digest:
+        raise ValueError(f"{path}: sha256_of_names {data.get('sha256_of_names')} does not match its members ({digest}); "
+                         "rebuild it with the group's fetch_lists builder")
+    return frozenset(n.lstrip("/") for n in names), digest
+
+
+def _hf_tar_stream(target, ref, dest, raw_root, scfg, dry_run, log) -> None:
+    """fetch_config <group>.hf.tar_stream: the hf ref's `parts` (filename, bytes, git_oid, in order) are the pieces of ONE
+    plain tar ('cat <name>.tar.* | tar -x'), e.g. a gated repository whose archive mixes the official training and test
+    items. Nothing is downloaded whole and no snapshot is taken:
+    1. each part's resolve answer (fetchers.hf_file_source with HF_TOKEN, which goes to huggingface.co only) must give
+       the registered size, and its LFS sha256 the registered git blob id (fetchers.lfs_blob_oid), before any byte;
+    2. index_member (e.g. metadata.json) is read by range requests (fetchers.tar_locate_member: the first member with
+       data, past leading zero-size entries such as './', or the archive's last index_tail_mb) into <group>/_index/,
+       where it stays until the raw release; the run then stops until keep_from exists: a person reviews
+       the index and the group's fetch_lists builder writes the list;
+    3. keep_from (JSON {"members": [...], "sha256_of_names": ...} below the group dir, kept outside git): the archive is
+       read through once (fetchers.tar_stream_members) and only the listed members are written; every part's streamed
+       bytes must give its git blob id again, or the members written from it are deleted and the run fails. A listed
+       member that matches extract.exclude, or one never met in the archive, stops the run. The done marker
+       (_downloads/tar_stream.done) is keyed to the list (names_sha256)."""
+    from data_engine.fetchers import (FetchError, concat_fetch, hf_file_source, hf_token, lfs_blob_oid,
+                                      tar_locate_member, tar_stream_members)
+    parts, rev = list(ref.get("parts") or []), str(ref.get("revision") or "")
+    oid_ok = re.compile(r"[0-9a-f]{40}")
+    if not parts or not oid_ok.fullmatch(rev) or any(
+            not p.get("filename") or not int(p.get("bytes") or 0) or not oid_ok.fullmatch(str(p.get("git_oid") or ""))
+            for p in parts):
+        raise ComplianceError(f"{target}: hf.tar_stream needs the ref's parts (filename, bytes, git_oid) at a 40-hex "
+                              "revision")
+    index_name = str(scfg.get("index_member") or "")
+    index_out = dest / "_index" / index_name if index_name else None
+    keep_path = group_file(dest, scfg.get("keep_from"))
+    if keep_path is None:
+        raise ComplianceError(f"{dest.name}.hf.tar_stream needs keep_from (the archive is never extracted whole)")
+    keep = names_sha = None
+    if keep_path.exists():
+        keep, names_sha = load_keep_list(keep_path)
+        hit = sorted(n for n in keep if _excluded(n, _extract_cfg(dest.name).get("exclude") or ()))
+        if hit:
+            raise ComplianceError(f"{keep_path.name}: {len(hit)} listed members match {dest.name}.extract.exclude, "
+                                  f"e.g. {hit[:3]}")
+    done = dest / "_downloads" / "tar_stream.done"
+    if dry_run:
+        log["files"].append({"ref": target, "tar_stream_parts": len(parts), "archive_bytes": sum(int(p["bytes"])
+                             for p in parts), "index_on_disk": bool(index_out and index_out.exists()),
+                             "members_listed": len(keep) if keep is not None else None, "dry_run": True})
+        return
+    if keep is not None and done.exists() and json.loads(done.read_text()).get("names_sha256") == names_sha:
+        log["files"].append(json.loads(done.read_text()))
+        return
+    token = hf_token()
+    if not token:
+        log["human_actions"].append(f"{target}: HF_TOKEN is not set (gated repository: its gate is accepted on the team "
+                                    "account by the user, and the token is set explicitly)")
+        return
+    sources = []
+    for p in parts:
+        fetch, size, meta = hf_file_source(target, str(p["filename"]), rev, token=token)
+        bad = [f"size {size} != {p['bytes']}"] if size != int(p["bytes"]) else []
+        if meta.get("sha256") and lfs_blob_oid(meta["sha256"], size) != p["git_oid"]:
+            bad.append(f"LFS sha256 {meta['sha256']} does not give git blob {p['git_oid']}")
+        if bad:
+            log["flags"].append(f"{target}/{p['filename']}: {'; '.join(bad)} (nothing read; review)")
+            return
+        sources.append((fetch, size))
+    if index_out is not None and not index_out.exists():
+        fetch, total = concat_fetch(sources)
+        found = tar_locate_member(fetch, total, index_name,
+                                  tail_bytes=int(float(scfg.get("index_tail_mb") or 2048) * (1 << 20)))
+        if found is None:
+            log["flags"].append(f"{target}: {index_name} is neither the archive's first member with data (past zero-size "
+                                f"entries) nor within its last {scfg.get('index_tail_mb') or 2048} MB (review: an "
+                                "index-only streaming pass is needed)")
+            raise ExtractStop(f"{index_name} not found by range requests")
+        off, size = found
+        data = fetch(off, off + size - 1) if size else b""
+        index_out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = index_out.with_name(f".{index_out.name}.part")
+        tmp.write_bytes(data)
+        os.replace(tmp, index_out)
+        log["files"].append({"ref": target, "revision": rev, "index_member": index_name, "offset": off, "bytes": size,
+                             "sha256": hashlib.sha256(data).hexdigest(), "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    if keep is None:
+        log["deferred"].append(f"{target}: hf.tar_stream.keep_from {scfg.get('keep_from')} is not built yet (a person "
+                               f"reviews {index_name or 'the index'}, then the group's fetch_lists builder writes it)")
+        return
+    check_budget(len(keep) * float(scfg.get("est_kb_per_member") or 100) / 1e6, raw_root)
+
+    def on_part(i: int, sha: str) -> None:
+        if lfs_blob_oid(sha, int(parts[i]["bytes"])) != parts[i]["git_oid"]:
+            raise FetchError(f"{parts[i]['filename']}: streamed sha256 {sha} does not give git blob {parts[i]['git_oid']}")
+    rec = tar_stream_members(sources, keep, dest, block=int(float(scfg.get("block_mb") or 32) * (1 << 20)),
+                             ahead=int(scfg.get("ahead") or 2), on_part=on_part)
+    rec.update(method="hf_tar_stream", ref=target, revision=rev, keep_from=str(scfg.get("keep_from")),
+               names_sha256=names_sha, time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    if rec["missing"]:
+        log["flags"].append(f"{target}: {rec['missing']} listed members never met in the archive, e.g. "
+                            f"{rec['missing_examples'][:3]} (no done marker; review)")
+        raise ExtractStop("listed members missing from the archive")
+    done.parent.mkdir(parents=True, exist_ok=True)
+    done.write_text(json.dumps(rec))
+    log["files"].append(rec)
 
 
 def _spanned_members(ds_id, entry, dest, raw_root, ledger, entries, xcfg, log, target) -> None:
