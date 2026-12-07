@@ -2330,3 +2330,17 @@
   gates still score these rows (never trained on). Proposed: close them out of MSV-ID selection after the A4 gate is read
   (its comparison is fixed on the current file); the user decides whether it is a near-miss for
   docs/compliance_incidents.md.
+- 2026-12-07 13:00 S7 TRIPS -> A1 RUNNING. S7 (scratch/s7/report.json, report_reps.json): Track-3 soup costs against the
+  control white 4.21, dashed 2.61, cyanfill 5.32 (CI 4.06..6.49), yellowouter 5.35 (4.00..6.68) Pass-1 points (re-render
+  fidelity +0.34, n.s.); single v9.2 replicates are more fragile (cyanfill 5.9-6.1, yellowouter 5.7-6.3, white 4.4-6.2);
+  sft_t2_9b_v92 max 4.92. A1 (D3; spec and pass bar fixed at 12:00 in docs/strategy_update_2026-12-04.md before any A1
+  data): data sft/a1_v92 (a1-data 2784c9d, data_engine.a1_overlay + 25 tests; independently verified by
+  wf_ec602e48-f26): v9.2's rows in v9.2's order with 20,000 grounded rows (10,572 box, 9,428 mask, 244 datasets)
+  re-rendered by exact replay (all 20,000 reproduce their v9.2 image byte for byte with the original sampler; the
+  verifier re-rendered all of them), 10,009 with the marking named in the question; full.jsonl sha256 7085d583.
+  Caveat: the described prompts shift ms-swift's packing, so 33-48% of epoch-1 steps see a different pack than the paired
+  v9.2 run (more data-order noise in A1 - v9.2, mostly for the -0.5-point cell bar). Training
+  (scratch/coordinator/jobs/a1_train.sh, written 12:45; log logs/a1_train.log): a1_t3_08b_v92 (42/42) on GPU 0 since
+  12:51, a1_t3_08b_v92_d2 (2/2) on GPU 2 after the A4 evaluation's proxy block; each then MSV-ID and the S7 variants on
+  its GPU; then one judge pass and the gate scratch/coordinator/a1_gate.py (written before any A1 result; checked for
+  mechanics on non-A1 runs only) -> scratch/a1/gate.json.

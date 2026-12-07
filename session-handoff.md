@@ -7,6 +7,19 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-07 13:00 (read this first; the 10:00 section below still holds)
+
+- registry-v1 at ea0d091 (pushed; init 4,891 passed): stamp batch 2026-12-07a for the user; S6 decided (ASCII trim);
+  eval.overlay_stress (S7); package.identity_check --remap; train.trim_vocab --exclude-datasets.
+- S7 TRIPPED (cyanfill 5.32, yellowouter 5.35 points on the Track-3 soup) -> A1 running: scratch/coordinator/jobs/
+  a1_train.sh (log logs/a1_train.log): a1_t3_08b_v92 on GPU 0 since 12:51 (~7.5 h), a1_t3_08b_v92_d2 on GPU 2 after
+  PROXY-BLOCK-DONE in logs/a4_mlp_eval.log; evaluation and the gate run inside the job (A1-GATE-DONE ->
+  scratch/a1/gate.json; pass rule in docs/strategy_update_2026-12-04.md 'A1 spec'). Do not move sft/v92 or sft/a1_v92.
+- A4: export ~17:45 -> logs/a4_mlp_eval.log blocks on GPUs 1 (MSV), 2 (proxy), 7 (dev); then the proxy judge pass and
+  the gate by hand (proxy_score.py, --pair sft_t2_9b_v92 sft_t2_9b_v92_mlp).
+- After the A4 gate: Track-2 package (rc2_t2) of the winner; close the 76 cholecseg8k video24 rows out of MSV-ID selection
+  (user to classify as near-miss or not).
+
 ## State on 2026-12-07 10:00 (read this first; older sections below)
 
 - registry-v1 at c5b37ec (pushed; init 4,838 passed, 0 findings).
