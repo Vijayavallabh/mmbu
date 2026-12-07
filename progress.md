@@ -2304,3 +2304,13 @@
   vocabulary test wf_f4df9a97-7c9. A5 POOL INVENTORY: no approved, local, unseen source shares a modality with the
   proxy (kather2016 5,000 and osteosarcoma 1,091 H&E tiles, empiar_11759 67 EM slices, cbs_colocalization 30 simulated
   images); A5 needs a user decision (strategy doc).
+- 2026-12-07 11:30 S6 VOCABULARY DECIDED: the ASCII trim stays (P 729,738,304). The leave-datasets-out test
+  (wf_f4df9a97-7c9; design /home/prachh/work/mmbu/scratch/agents/s6leaveout/design_s6leaveout.txt, sha256 b1ca3d02,
+  fixed before any build; independently verified) fails both rank trims: r64k_lo delta base -4.63 (CI -5.77..-3.56;
+  break-even 0.28), r32k_lo -8.16 (CI -9.70..-6.64; break-even 0.44); losses sit on items whose prompt or gold answer
+  re-tokenizes (msd_task04_hippocampus -68 T points, isic2018_task3 -11, cbis_ddsm_density -13/-50, ead2020 -21 at
+  32k). Code: s6-vocab 874dc9d (train.trim_vocab --exclude-datasets + 7 tests; init 4,843 passed at f93c5de), merges in
+  the next integration. Scratch trims soup_t3_08b_v92_r64k_lo/_r32k_lo/_r32k_lotrial (about 1.2 GB each) can go.
+  STAMP BATCH ready for the user: docs/ledger_decisions/2026-12-07a.json (24 rows; dry run passes; independently checked)
+  and 2026-12-07a_holds.md (7 held rows: SPIDER x4 gates and 'merkel', HBFMID chain of title, ZN TB Roboflow origin,
+  Duke split lists).
