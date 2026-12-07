@@ -72,6 +72,24 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   0.80 at 1,500, so the decision reads a larger successor set (unseen_v92, >= 1,500 items) frozen before scoring.
 - **A4 (user go-ahead 2026-12-06):** evaluation-only WiSE-FT sweep, alpha 0.25 / 0.5 / 0.75 between stock Qwen3.5-9B and
   sft_t2_9b_v91 (package.wise); gate and choice rule fixed in scratch/coordinator/jobs/a4_wise_sweep.sh before scoring.
+- **S3' applied (2026-12-06 23:05; logs/s3prime_v92_decision.txt): the Track-3 safe candidate is soup_t3_08b_v92**, the
+  uniform soup of sft_t3_08b_v92, _d2 and _d3. Proxy unseen_v92 (2,053 Pass-1 items, frozen 14:59 before any scoring):
+  soup - mean +1.33 points (95% CI +0.60..+2.08), soup - best +0.73; MSV-ID Pass 1 -0.35 (CI -0.99..+0.29), Pass 2 -0.21;
+  parse P1 >= 0.997, P2 1.000; dev cf3445eb one look +1.11 base points over the replicate mean.
+- **v9.2 vs v9.1 on dev cf3445eb (2026-12-07):** with the Pass-2 metadata judge aligned to the organizers' ruling
+  (judge-align 7911282: narrower values earn credit, broader and hedged values do not; synthetic gate 0.983 vs 0.767 for
+  the old prompt), replicate means are equal: v9.1 (5) base 0.3666, v9.2 (3) 0.3664; Pass 1 0.2710 vs 0.2692; metadata C
+  0.749 vs 0.755. Under the old judge v9.2 looked 0.62 lower because it rejected v9.2's more specific specimen values
+  (0.69 vs 0.87; 0.87 for both after alignment). Soups: v9.2 0.3787, v9.1 seed 0.3756, v9.1 data order 0.3864.
+  Aggregates: logs/dev_scores/<run>@cf3445ebef35.judgev2.json (the old files are kept).
+- **A5 fully triggered (2026-12-07):** the AdaOPD pre-check (eval.adaopd_check, a5-adaopd 6c506c4, verified) measured a
+  teacher-student gap of 0.389 nats per fresh token (CI 0.311..0.470; tau 1 nat): plain on-policy distillation is
+  advisable. The gap sits on the labels (1.05 nats) rather than the text style (0.15). For v9.2-lineage A5 the prompt pool
+  must come from sources absent from v9.2 SFT and kept apart from the proxy's evaluation sources; repeat the check then.
+- **A4 second half started (2026-12-07 01:18):** sft_t2_9b_v92_mlp (train/sft.sh TRAINABLE=mlp_gate_up, a4-mlp 29e0c53,
+  verified) waits for the chain's 9B export, then trains on GPUs 1, 2, 7; its gate is fixed in
+  scratch/coordinator/jobs/a4_mlp_9b_v92.sh (dOOD >= +2 base points on unseen_v92 with dID >= -1 on MSV-ID vs
+  sft_t2_9b_v92, parse P1 >= 0.997, no truncation; else Track 2 ships sft_t2_9b_v92).
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
 - **Triggers read on the proxy (2026-12-06):** A5's first condition (9B leads the 0.8B by >= 2 points) is MET: +6.66
