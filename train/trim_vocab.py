@@ -10,7 +10,9 @@ Kept token set K (ids of the source vocabulary):
      message and every conversation rendered through the chat template), the MSV items under msv/ (their strings and
      the Pass-1 / Pass-2 prompts built from them, rendered through the template), the prompt templates of
      eval/harness_replica/prompts.py and eval/metadata_eval.py, and the chat template's literals and branch renders.
-     No dev-set text is read (the MSV and SFT sets are ours, decontaminated against dev).
+     No dev-set text is read (the MSV and SFT sets are ours, decontaminated against dev). `--exclude-datasets` leaves
+     every MSV row and every SFT row (by the line-aligned <file>.meta.jsonl) of the named datasets out (leave-out
+     tests: the text of those datasets is then unseen by the vocabulary choice, as hidden text would be).
   2. referenced: every added/special token (tokenizer.json and tokenizer_config.json), and every token id named by
      config.json (any nested *_token_id), generation_config.json, special_tokens_map.json and the processor configs.
   3. bytes: the 256 byte-level base tokens.
@@ -49,6 +51,9 @@ was a removed token (or kernel-level numerical noise from the smaller vocabulary
   # unseen_v92's 10), so that the proxy text stays unseen by the vocabulary choice
   ... python -m train.trim_vocab build --margin rank --rank-rows 65536 \\
       --msv-exclude ood_v1 ood_v2 v0_unseen unseen_v91 unseen_v92 ...
+  # leave-out test: the same, with every SFT and MSV row of some MSV-ID datasets left out too (their items become
+  # unseen text for the vocabulary choice; verify needs the same --exclude-datasets)
+  ... python -m train.trim_vocab build --margin rank --rank-rows 32768 --msv-exclude ... --exclude-datasets <ids> ...
   # proofs 1-5 again on an existing trimmed export
   ... python -m train.trim_vocab verify --src <export> --out <trimmed>
   # proof 6: compare greedy predictions of the source and the trimmed model (any env)
@@ -57,11 +62,13 @@ was a removed token (or kernel-level numerical noise from the smaller vocabulary
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import re
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
@@ -606,12 +613,34 @@ def _pass1_container() -> str:
     return getattr(P, "PASS1_CONTAINER", "final_answer_rationale")
 
 
+def sft_meta_path(path: Path) -> Path:
+    """The line-aligned metadata sidecar of an SFT file (full.jsonl -> full.meta.jsonl): one JSON object per row, with
+    the row's dataset_id and sample_id (the stem of the row's first image)."""
+    path = Path(path)
+    return path.with_name(path.name.removesuffix(".jsonl") + ".meta.jsonl")
+
+
+def _sft_row_dataset(row: dict, meta_line: str, path: Path, k: int) -> str | None:
+    """dataset_id of SFT row k (1-based) from its sidecar line; stops on a sidecar that is shorter or misaligned."""
+    if not meta_line.strip():
+        raise ValueError(f"{sft_meta_path(path)} ends before row {k} of {path}")
+    meta = json.loads(meta_line)
+    images, sid = row.get("images") or [], meta.get("sample_id")
+    if images and sid is not None and Path(str(images[0])).stem != str(sid):
+        raise ValueError(f"{path} row {k}: image {images[0]} is not sample_id {sid} of {sft_meta_path(path)}")
+    return meta.get("dataset_id")
+
+
 def iter_corpus(render: Callable[..., str], template: str, sft_paths: Iterable[Path], msv_root: Path | None,
                 max_sft_rows: int | None = None, log: Callable[[str], None] = lambda s: None,
-                msv_exclude: Iterable[str] = ()) -> Iterator[tuple[str, str]]:
+                msv_exclude: Iterable[str] = (), exclude_datasets: Iterable[str] = (),
+                excluded: Counter | None = None) -> Iterator[tuple[str, str]]:
     """(source, text) for every unique corpus string. `render(messages, add_generation_prompt, enable_thinking)` renders
-    a conversation through the source chat template."""
+    a conversation through the source chat template. `exclude_datasets` leaves every MSV row whose dataset_id is named,
+    and every SFT row whose sidecar (sft_meta_path) dataset_id is named, out of the corpus (leave-out tests: their text
+    is then unseen by the vocabulary choice); `excluded` counts the rows left out ('msv:<dataset>', 'sft:<dataset>')."""
     seen: set[bytes] = set()
+    exclude_ds = set(exclude_datasets)
 
     def emit(src, s):
         if not s:
@@ -653,9 +682,14 @@ def iter_corpus(render: Callable[..., str], template: str, sft_paths: Iterable[P
         containers, p1 = _containers(), _pass1_container()
         size = P.size_line(512, 512)
         for f in msv_files(msv_root, msv_exclude):
-            n0 = len(seen)
+            n0, left_out = len(seen), 0
             for line in open(f):
                 row = json.loads(line)
+                if exclude_ds and row.get("dataset_id") in exclude_ds:
+                    left_out += 1
+                    if excluded is not None:
+                        excluded[f"msv:{row['dataset_id']}"] += 1
+                    continue
                 for s in _string_leaves(row):
                     if (r := emit("msv", s)):
                         yield r
@@ -685,30 +719,41 @@ def iter_corpus(render: Callable[..., str], template: str, sft_paths: Iterable[P
                         msgs[-1]["content"] = [img, {"type": "text", "text": text}]
                         if (r := emit("msv_render", render(msgs, True, None))):
                             yield r
-            log(f"msv {f}: {len(seen) - n0} new strings")
+            log(f"msv {f}: {len(seen) - n0} new strings" + (f", {left_out} rows left out" if left_out else ""))
     # SFT rows: every message and the rendered conversation
     for path in sft_paths:
-        n0, rows = len(seen), 0
-        for line in open(path):
-            if max_sft_rows is not None and rows >= max_sft_rows:
-                break
-            rows += 1
-            row = json.loads(line)
-            conv = []
-            for m in row["messages"]:
-                c = m["content"]
-                if isinstance(c, str):
-                    for piece in c.split("<image>"):
-                        if (r := emit("sft", piece)):
-                            yield r
-                    conv.append({"role": m["role"], "content": _image_split(c) if "<image>" in c else c})
-                else:
-                    conv.append(m)
-            if (r := emit("sft_render", render(conv, False, None))):
-                yield r
-            if rows % 100000 == 0:
-                log(f"sft {path}: {rows} rows")
-        log(f"sft {path}: {rows} rows, {len(seen) - n0} new strings")
+        n0, rows, left_out = len(seen), 0, 0
+        with open(path) as fh, (open(sft_meta_path(path)) if exclude_ds else contextlib.nullcontext()) as mh:
+            for line in fh:
+                if max_sft_rows is not None and rows >= max_sft_rows:
+                    break
+                rows += 1
+                row = json.loads(line)
+                if mh is not None:
+                    ds = _sft_row_dataset(row, mh.readline(), path, rows)
+                    if ds in exclude_ds:
+                        left_out += 1
+                        if excluded is not None:
+                            excluded[f"sft:{ds}"] += 1
+                        continue
+                conv = []
+                for m in row["messages"]:
+                    c = m["content"]
+                    if isinstance(c, str):
+                        for piece in c.split("<image>"):
+                            if (r := emit("sft", piece)):
+                                yield r
+                        conv.append({"role": m["role"], "content": _image_split(c) if "<image>" in c else c})
+                    else:
+                        conv.append(m)
+                if (r := emit("sft_render", render(conv, False, None))):
+                    yield r
+                if rows % 100000 == 0:
+                    log(f"sft {path}: {rows} rows")
+            else:
+                if mh is not None and mh.readline().strip():
+                    raise ValueError(f"{sft_meta_path(path)} has more rows than {path}")
+        log(f"sft {path}: {rows} rows, {len(seen) - n0} new strings" + (f", {left_out} rows left out" if left_out else ""))
 
 
 def make_renderer(tokenizer) -> Callable[..., str]:
@@ -934,7 +979,9 @@ def cmd_build(args) -> dict:
     corpus_ids: set[int] = set()
     by_source: dict[str, list[int]] = {}
     t0 = time.time()
-    corpus = iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log, args.msv_exclude)
+    excluded: Counter = Counter()
+    corpus = iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log, args.msv_exclude,
+                         args.exclude_datasets, excluded)
     for chunk in _batched(corpus, 20000):
         encs = old_tok.encode_batch([s for _, s in chunk], add_special_tokens=False)
         for (srcname, s), e in zip(chunk, encs):
@@ -944,6 +991,13 @@ def cmd_build(args) -> dict:
             st[1] += len(e.ids)
     _log(f"corpus: {sum(v[0] for v in by_source.values())} strings, {len(corpus_ids)} distinct tokens "
          f"({time.time() - t0:.0f}s)")
+    left_out = {kind: {d: excluded[f"{kind}:{d}"] for d in sorted(args.exclude_datasets)} for kind in ("sft", "msv")}
+    if args.exclude_datasets:
+        unmatched = sorted(d for d in args.exclude_datasets if not left_out["sft"][d] and not left_out["msv"][d])
+        if unmatched:
+            raise ValueError(f"--exclude-datasets names datasets without any corpus row: {unmatched}")
+        _log(f"left out {sum(left_out['sft'].values())} sft rows and {sum(left_out['msv'].values())} msv rows of "
+             f"{len(args.exclude_datasets)} datasets")
     refs = referenced_ids(src)
     margin = {"full": MARGIN_RANGES, "ascii": ASCII_ONLY_RANGES, "none": (), "rank": ()}[args.margin]
     if args.margin == "rank" and args.rank_merges is not None:
@@ -967,7 +1021,8 @@ def cmd_build(args) -> dict:
         "corpus": {"by_source": {k: {"strings": v[0], "tokens": v[1]} for k, v in by_source.items()},
                    "distinct_tokens": len(corpus_ids), "sft": [str(p) for p in args.sft],
                    "max_sft_rows": args.max_sft_rows, "msv_files": [str(p) for p in msv_files(args.msv, args.msv_exclude)],
-                   "msv_exclude": list(args.msv_exclude)},
+                   "msv_exclude": list(args.msv_exclude), "exclude_datasets": sorted(args.exclude_datasets),
+                   "excluded_rows": left_out},
         "kept_if_margin": alternatives, "referenced": refs})
     _log(f"wrote {out}")
     if not args.no_verify:
@@ -1000,7 +1055,7 @@ def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=Non
     def tee():
         sft = 0
         for src_name, s in iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log,
-                                       args.msv_exclude):
+                                       args.msv_exclude, args.exclude_datasets):
             if not src_name.startswith("sft") or sft < 20000:
                 sft += src_name.startswith("sft")
                 hf_texts.append((src_name, s))
@@ -1196,6 +1251,9 @@ def main(argv=None) -> int:
                        help="top-level MSV sets (folder or file names) left out of the corpus: the unseen-source "
                             "proxies and every OOD set holding their datasets, e.g. ood_v1 ood_v2 v0_unseen "
                             "unseen_v91 unseen_v92")
+        p.add_argument("--exclude-datasets", nargs="*", default=[],
+                       help="dataset_ids whose rows are left out of the corpus: every MSV row with that dataset_id and "
+                            "every SFT row whose sidecar <file>.meta.jsonl names it (leave-out tests)")
         if name == "build":
             p.add_argument("--margin", choices=["full", "ascii", "none", "rank"], default="full",
                            help="safety margin: full = MARGIN_RANGES (default), ascii = printable ASCII only, "
