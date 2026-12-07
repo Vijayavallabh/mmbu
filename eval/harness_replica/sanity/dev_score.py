@@ -37,8 +37,10 @@ taxonomy matcher for metadata fields).
 Refusals (added 2026-12-07, exit status 2): a --run that already ends in '@<12 hex>' unless --snapshot gives that tag
 (the name is then not tagged twice); judge, judge-meta and score of a run whose meta.json dev_snapshot is not the copy
 ROOT points at (runs inferred before 2026-12-05 carry no dev_snapshot and were inferred on the live copy); score without
---score-tag over an aggregate written under another Pass-2 field-judge version (field_judge_version; an aggregate
-written before the version was recorded counts as the v1 prompt).
+--score-tag over an aggregate written under another Pass-2 field-judge version (field_judge_version: the FIELD_JUDGE
+template and the hedge pre-filter; an aggregate written before the version was recorded counts as the v1 prompt).
+Hedge pre-filter (added 2026-12-07): a Pass-2 value that offers alternatives (official_score.hedged_value) is never
+sent to the field judge and scores 0 (docs/compliance.md section 7).
 """
 from __future__ import annotations
 
@@ -58,9 +60,9 @@ from data_engine.guard import assert_not_quarantined
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.official_parse import (PASS2_FIELDS, field_value, last_object, norm_key, parse_pass1,
                                                  parse_pass2)
-from eval.harness_replica.official_score import (FIELD_JUDGE, exact_match, expand_variants, field_judge_prompt,
-                                                 judge_prompt, meta_field_credit, needs_judge, parse_field_verdict,
-                                                 pass1_correct, snake)
+from eval.harness_replica.official_score import (FIELD_JUDGE, HEDGE, exact_match, expand_variants,
+                                                 field_judge_prompt, hedged_value, judge_prompt, meta_field_credit,
+                                                 needs_judge, parse_field_verdict, pass1_correct, snake)
 from eval.harness_replica.parsers import parse_boxes
 from eval.harness_replica.run_official import MAX_MODEL_LEN, MAX_NEW_TOKENS
 from eval.harness_replica.prompts import PASS1_ANSWER_KEY, PASS1_CONTAINER, TaskKind, pass1_messages, pass2_messages, \
@@ -281,11 +283,12 @@ def gold_display(rec: dict, field: str) -> str:
     return " | ".join(p.strip() for p in v.split("|") if p.strip())
 
 
-def _meta_judge_requests(run: str) -> dict[str, str]:
-    """sha -> prompt for every (item, field, value) whose value parsed, under the strict and the lenient parse."""
+def _meta_judge_requests(run: str) -> tuple[dict[str, str], int]:
+    """(sha -> prompt for every (item, field, value) whose value parsed, under the strict and the lenient parse, number
+    of such values left out because they hedge: official_score.hedged_value scores them 0 without a judge call)."""
     opened = bool(_run_meta(run)["opened_think"].get("2"))
     recs = {r["unique_id"]: r for r in records()}
-    out = {}
+    out, hedged = {}, 0
     for p in _read(RUNS / run / "pass2.jsonl"):
         rec = recs[p["uid"]]
         fields = list(pass2_gold(rec))
@@ -293,15 +296,19 @@ def _meta_judge_requests(run: str) -> dict[str, str]:
         lenient = _lenient_pass2(p["raw"], fields, opened)
         for f in fields:
             for v in {strict.get(f), lenient.get(f)} - {None}:
+                if hedged_value(v):
+                    hedged += 1
+                    continue
                 pr = field_judge_prompt(f, gold_display(rec, f), v)
                 out[_sha(pr)] = pr
-    return out
+    return out, hedged
 
 
 def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float = 0.85) -> dict:
     """Pass-2 fields through the local judge (FIELD_JUDGE); verdicts stay in the quarantine (meta_verdicts.jsonl of
     each run, appended; keyed by prompt, so only prompts not judged before are judged). Several runs share one judge
-    load, and a prompt that several runs need is judged once (added 2026-12-06)."""
+    load, and a prompt that several runs need is judged once (added 2026-12-06). A hedged value (official_score.
+    hedged_value) is never sent to the judge; score gives it 0 (added 2026-12-07)."""
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
     runs = [runs] if isinstance(runs, str) else list(dict.fromkeys(runs))
@@ -309,11 +316,13 @@ def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float =
         _run_meta(run)
     need: dict[str, list[str]] = {}
     cached: dict[str, int] = {}
+    hedged: dict[str, int] = {}
     todo: dict[str, str] = {}
     for run in runs:
         out = RUNS / run / "meta_verdicts.jsonl"
         done = {d["prompt_sha"] for d in _read(out)} if out.exists() else set()
-        new = {sha: pr for sha, pr in _meta_judge_requests(run).items() if sha not in done}
+        requests, hedged[run] = _meta_judge_requests(run)
+        new = {sha: pr for sha, pr in requests.items() if sha not in done}
         need[run], cached[run] = list(new), len(done)
         todo.update(new)
     if todo:
@@ -327,9 +336,9 @@ def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float =
                         t, v = got[sha]
                         f.write(json.dumps({"prompt_sha": sha, "verdict": v, "judge_output": t,
                                             "judge_model": model or DEFAULT_JUDGE}) + "\n")
-    out = {"judged_now": len(todo), "cached": sum(cached.values())}
+    out = {"judged_now": len(todo), "cached": sum(cached.values()), "hedged_not_judged": sum(hedged.values())}
     if len(runs) > 1:
-        out["runs"] = {r: {"new": len(need[r]), "cached": cached[r]} for r in runs}
+        out["runs"] = {r: {"new": len(need[r]), "cached": cached[r], "hedged_not_judged": hedged[r]} for r in runs}
     return out
 
 
@@ -364,13 +373,14 @@ def score_path(run: str, score_tag: str | None = None) -> Path:
 
 def field_judge_version() -> dict:
     """How this code scores Pass-2 fields with the judge; recorded in every aggregate (field_judge_version)."""
-    return {"prompt_template_sha1": _sha(FIELD_JUDGE)[:12]}
+    return {"prompt_template_sha1": _sha(FIELD_JUDGE)[:12], "hedge_prefilter_sha1": _sha(HEDGE.pattern)[:12]}
 
 
 def aggregate_field_judge_version(agg: dict) -> dict:
-    """The field-judge version an aggregate was written under: its field_judge_version (from 2026-12-07), else its
-    pass2.judge.prompt_template_sha1 (2026-12-06), else the v1 prompt (eval.judge.field_judge_check.FIELD_JUDGE_V1):
-    aggregates written before either key existed count as v1."""
+    """The field-judge version an aggregate was written under: its field_judge_version (from 2026-12-07: the FIELD_JUDGE
+    template and the hedge pre-filter), else its pass2.judge.prompt_template_sha1 (2026-12-06, no pre-filter), else
+    the v1 prompt (eval.judge.field_judge_check.FIELD_JUDGE_V1): aggregates written before either key existed count as
+    v1."""
     v = agg.get("field_judge_version")
     if isinstance(v, dict):
         return v
@@ -459,6 +469,7 @@ def score(run: str, score_tag: str | None = None) -> dict:
             if mv_path.exists() else None
         jud = {"strict": defaultdict(_cell), "lenient": defaultdict(_cell)}
         jud_item = {"strict": 0.0, "lenient": 0.0}
+        jud_hedged = {"strict": 0, "lenient": 0}
         jud_missing = 0
         n = 0
         c_sum = c_len_sum = c_ex_sum = allc = trunc = 0.0
@@ -497,6 +508,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
                         if v is None:
                             cr.append(0.0)
                             continue
+                        if hedged_value(v):                      # 0 without a judge verdict (2026-12-07)
+                            jud_hedged[mode] += 1
+                            cr.append(0.0)
+                            continue
                         verdict = mverd.get(_sha(field_judge_prompt(f, gold_display(rec, f), v)))
                         jud_missing += verdict is None          # not judged, or judge reply unparsable -> 0
                         cr.append(float(verdict == 1))
@@ -522,7 +537,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
                 "field_credit_lenient_parse": round(jud_item["lenient"] / max(1, n), 4),
                 "per_field_strict": _fmt(jud["strict"]), "per_field_lenient_parse": _fmt(jud["lenient"]),
                 "missing_verdicts": jud_missing, "prompt": "official_score.FIELD_JUDGE (local judge; binary per field)",
-                "prompt_template_sha1": _sha(FIELD_JUDGE)[:12]}
+                "prompt_template_sha1": _sha(FIELD_JUDGE)[:12],
+                "hedged_scored_0": {"strict": jud_hedged["strict"], "lenient_parse": jud_hedged["lenient"]},
+                "hedge_prefilter": "official_score.hedged_value: a value offering alternatives scores 0 unjudged",
+                "hedge_prefilter_sha1": _sha(HEDGE.pattern)[:12]}
             C = jud_item["strict"] / max(1, n)
     if T is not None and C is not None:
         res["base_score_0.8T_0.2C"] = round(0.8 * T + 0.2 * C, 4)
