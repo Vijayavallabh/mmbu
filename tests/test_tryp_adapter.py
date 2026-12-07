@@ -161,7 +161,7 @@ def make_raw(tmp: Path, frames=None, label=None) -> tuple[Path, Path]:
 
 def run(raw: Path, lst: Path, monkeypatch, eid="tryp_trypanosome_dic", **args):
     e = copy.deepcopy(ENTRIES[eid])
-    e["adapter_args"].update({"expected_frames": 2 if eid.endswith("dic") else 2, **args})
+    e["adapter_args"].update({"expected_frames": 2 if eid.endswith("dic") else 2, "exclude_frames": {}, **args})
     monkeypatch.setattr(m, "MEMBERS", lst)
     monkeypatch.setattr(m, "expected_names", lambda path=lst: {n for n in json.loads(lst.read_text())["members"]})
     stats = Counter()
@@ -211,3 +211,89 @@ REAL = raw_dir(ENTRIES["tryp_trypanosome_dic"])
 def test_real_layout():
     base = m.check_layout(REAL, ENTRIES["tryp_trypanosome_dic"]["adapter_args"]["never_open"], m.expected_names())
     assert len(list((base / "images").iterdir())) == 1893
+
+
+# ---- excluded frames (build of 2026-12-07: positive_video_028_0000 is a 1,360 x 1,024 frame of a CKX53 video) -------------
+def test_excluded_frame_leaves_both_entries_and_the_video_size_check(tmp_path, monkeypatch):
+    frames = dict(FRAMES, positive_video_002_0000=(1360, 1024))  # an IX83-sized frame in the CKX53 video 002
+    raw, lst = make_raw(tmp_path, frames)
+    with pytest.raises(AdapterError, match="video positive_video_002 has frames of sizes"):
+        run(raw, lst, monkeypatch, expected_frames=3)
+    ex = {"positive_video_002_0000": "test"}
+    dic, st = run(raw, lst, monkeypatch, expected_frames=3, exclude_frames=ex)   # counted by size (as Table 2), no record
+    assert len(dic) == 2 and st["skip:excluded_frame"] == 1 and "positive_video_002" not in {r["group"] for r in dic}
+    phase, st2 = run(raw, lst, monkeypatch, eid="tryp_trypanosome_phase", exclude_frames=ex)
+    assert len(phase) == 2 and st2["skip:excluded_frame"] == 1
+    assert all(not r["relpath"].endswith("positive_video_002_0000.jpg") for r in dic + phase)
+
+
+def test_excluded_frame_must_be_in_the_training_partition(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path)
+    with pytest.raises(AdapterError, match="exclude_frames"):
+        run(raw, lst, monkeypatch, exclude_frames={"positive_video_009_00000001": "test"})
+
+
+def test_registered_excluded_frames_are_the_same_in_both_entries():
+    ex = [ENTRIES[i]["adapter_args"]["exclude_frames"] for i in IDS]
+    assert ex[0] == ex[1] and sorted(ex[0]) == ["positive_video_028_0000"]
+    assert f"Tryp/positive_images/train/images/positive_video_028_0000.jpg" in LIST["members"]
+
+
+# ---- tiny boxes (build of 2026-12-07: 29 single-click boxes, both sides under 5.2 px; adapter_args.min_box_px) -----------
+def test_tiny_boxes_are_dropped_and_the_frame_kept(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path, label="0 0.5 0.5 0.1 0.2\n0 0.25 0.25 0.0005 0.0005\n")  # 136 x 205 px and 0.7 x 0.5 px
+    recs, st = run(raw, lst, monkeypatch, min_box_px=8)
+    assert len(recs) == 2 and all(r["count"] == 1 and len(r["boxes"]) == 1 for r in recs)
+    assert st["drop:tiny_box"] == 2 and st["frames_with_tiny_box"] == 2
+    keep, _ = run(raw, lst, monkeypatch, min_box_px=0)              # without the rule the sub-pixel box invalidates its frame
+    assert keep == []
+
+
+def test_frame_with_only_tiny_boxes_is_skipped(tmp_path, monkeypatch):
+    raw, lst = make_raw(tmp_path, label="0 0.25 0.25 0.001 0.001\n")
+    recs, st = run(raw, lst, monkeypatch, min_box_px=8)
+    assert recs == [] and st["skip:only_tiny_boxes"] == 2
+
+
+def test_registered_min_box_px():
+    assert [ENTRIES[i]["adapter_args"]["min_box_px"] for i in IDS] == [8, 8]
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+def _cache(eid):
+    from data_engine.adapters.core import compact_root
+    return compact_root() / eid
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_real_cache_matches_verified_counts(eid):
+    """The caches of 2026-12-07 against adapter_args.verified_counts: records, videos and boxes per entry, the same videos
+    held out in both entries, no record of the excluded frame, the manifest verified; the training_hold stays."""
+    from data_engine.adapters.core import compact_config_hash
+    if not (_cache(eid) / "records.jsonl").is_file():
+        pytest.skip(f"{eid} cache not built")
+    e = ENTRIES[eid]
+    recs = [json.loads(x) for x in (_cache(eid) / "records.jsonl").read_text().splitlines()]
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == vc["tryp"]
+    groups = {}
+    for r in recs:
+        groups.setdefault(r["split"], set()).add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    assert sum(len(r["boxes"]) for r in recs) == vc["boxes"] and all(r["count"] == len(r["boxes"]) > 0 for r in recs)
+    assert not any("positive_video_028_0000.jpg" in r["relpath"] for r in recs)
+    manifest = json.loads((_cache(eid) / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    assert manifest["config_hash"] == compact_config_hash(e) and manifest["records"] == len(recs)
+    assert e.get("training_hold") and "tryp_test" in e["training_hold"]["reason"]
+
+
+def test_real_caches_hold_out_videos_consistently():
+    caches = {eid: _cache(eid) / "records.jsonl" for eid in IDS}
+    if not all(p.is_file() for p in caches.values()):
+        pytest.skip("Tryp caches not built")
+    side = {}
+    for eid, p in caches.items():
+        for line in p.read_text().splitlines():
+            r = json.loads(line)
+            assert side.setdefault(r["group"], r["split"]) == r["split"]      # a video is on one side in both entries
