@@ -55,6 +55,25 @@ def test_registry_entry():
     assert "[40] (terms not read), both image collections, and the GRAZPEDWRI-DX data descriptor [35]" in one
     assert "a paper on another dataset that nothing read so far shows to be a source of these images" in one
     assert "(terms not read) as image collections" not in one and "If they come from [39] or [40]" in one
+    # nits of 2026-12-07: the stamp line's chain-of-title sentence and license.evidence follow (1): [39] and [40] are the
+    # image collections (the plausible sources); [35] is a paper on another dataset, not shown to be a source, and is
+    # named apart from them
+    chain = stamp.split("CHAIN OF TITLE IS UNCLEAR: ", 1)[1].split("; it also cites ", 1)
+    assert len(chain) == 2 and "[39]" in chain[0] and "[40]" in chain[0] and "[35]" not in chain[0]
+    assert "a Roboflow Universe project [40] whose terms were not read (fyp-l87nq/bone-fracture-detection-rkuqr), both " \
+           "image collections" in chain[0] and "besides" not in stamp
+    assert chain[1].startswith("the GRAZPEDWRI-DX data descriptor [35] (Nagy et al., Sci Data 2022, "
+                               "doi:10.1038/s41597-022-01328-z), a paper on another dataset not shown to be a source of "
+                               "these images. Under docs/compliance.md section 5 the unclear chain of title is tier C "
+                               "unless the user rules otherwise.")
+    cited = ev.split("its reference list (Crossref, read 2026-12-04) cites, among others, ", 1)[1]
+    sources, rest = cited.split("These two are image collections and plausible sources of the images;", 1)
+    assert "[39]" in sources and "[40]" in sources and "[35]" not in sources
+    assert rest.startswith(" whether all, some or none of the images come from them is not established, as the citing "
+                           "sentences were not read. The list also cites the GRAZPEDWRI-DX data descriptor [35]")
+    assert rest.endswith("a paper on another dataset that nothing read so far shows to be a source of these images (it "
+                         "may be cited as related work).")
+    assert "These are plausible sources" not in ev and "whether [35] is cited as an image source" not in ev
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "manual" and "xwfs6xbk47" in ref["ref"]
     a = ENTRY["adapter_args"]
