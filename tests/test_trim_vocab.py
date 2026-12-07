@@ -484,3 +484,115 @@ def test_greedy_engine_args_follow_the_protocol():
     assert T.greedy_engine_extra("official", None) == {}
     assert T.greedy_engine_extra("official", "triton") == {"gdn_prefill_backend": "triton"}
     assert T.greedy_engine_extra("legacy", "default") == {}
+
+
+# ------------------------------------------------------------------------------- rank-prefix margin (strategy S6)
+def _rank_args(export):
+    tok = json.loads((export / "tokenizer.json").read_text())
+    corpus_ids = {i for s in CORPUS for i in _encode(tok, s)}
+    return tok, (tok, T.added_tokens(export), T.embedding_rows(export), corpus_ids,
+                 list(T.referenced_ids(export).values()))
+
+
+def _applied_ranks(word: list[str], ranks: dict) -> list[int]:
+    """Ranks of the merges the reference BPE applies to one pre-token."""
+    syms, used = list(word), []
+    while len(syms) > 1:
+        cands = [(ranks[p], i) for i, p in enumerate(zip(syms, syms[1:])) if p in ranks]
+        if not cands:
+            break
+        r, i = min(cands)
+        used.append(r)
+        syms[i:i + 2] = [syms[i] + syms[i + 1]]
+    return used
+
+
+def test_rank_prefix_keeps_the_first_merges_corpus_bytes_and_specials(export):
+    tok, args = _rank_args(export)
+    merges, inv = tok["model"]["merges"], {i: t for t, i in tok["model"]["vocab"].items()}
+    plan = T.plan_keep(*args, margin_ranges=(), rank_merges=20)
+    kept = {inv[i] for i in plan.keep if i in inv}
+    assert {a + b for a, b in map(T.split_merge, merges[:20])} <= kept
+    assert all(T.BYTE_ENCODER[b] in kept for b in range(256))
+    assert {inv[i] for s in CORPUS for i in _encode(tok, s)} <= kept
+    assert set(T.added_tokens(export)) <= set(plan.keep)
+    assert T.merge_closure(kept, T.merges_by_result(merges)) == kept          # closed under merge parents
+    assert T.filter_merges(merges, kept)[:20] == merges[:20]                   # the prefix survives in order
+    assert plan.rank_merges == 20 and "rank_prefix" in plan.reasons
+    sizes = [len(T.plan_keep(*args, margin_ranges=(), rank_merges=n).keep) for n in (0, 10, 20, 40, len(merges))]
+    assert sizes == sorted(sizes) and sizes[0] < sizes[-1]
+    assert sizes[-1] == T.embedding_rows(export) - PAD_ROWS                    # the whole prefix keeps every token
+    with pytest.raises(ValueError):
+        T.plan_keep(*args, margin_ranges=(), rank_merges=len(merges) + 1)
+
+
+def test_plan_for_rows_picks_the_largest_prefix_under_the_budget(export):
+    tok, args = _rank_args(export)
+    n_merges = len(tok["model"]["merges"])
+    floor = len(T.plan_keep(*args, margin_ranges=(), rank_merges=0).keep)
+    for target in (floor, floor + 7, floor + 12):
+        plan = T.plan_for_rows(*args, target)
+        assert len(plan.keep) <= target
+        n = plan.rank_merges
+        assert n == n_merges or len(T.plan_keep(*args, margin_ranges=(), rank_merges=n + 1).keep) > target
+    assert T.plan_for_rows(*args, 10 ** 6).rank_merges == n_merges
+    with pytest.raises(ValueError):
+        T.plan_for_rows(*args, floor - 1)
+
+
+def test_rank_prefix_trim_encodes_corpus_and_prefix_text_identically_and_proves_closure(export, tmp_path):
+    tok, args = _rank_args(export)
+    n = 15
+    plan = T.plan_keep(*args, margin_ranges=(), rank_merges=n)
+    out = tmp_path / "rank"
+    report = T.write_trimmed(export, out, plan)
+    assert report["rank_merges"] == n and json.loads((out / "vocab_remap.json").read_text())["rank_merges"] == n
+    new = json.loads((out / "tokenizer.json").read_text())
+    remap, ranks = plan.remap, _ranks(tok)
+    rng = random.Random(1)
+    texts = CORPUS + list(WORDS) + [" ".join(rng.sample(list(WORDS), 3)) for _ in range(50)]
+    same = differ = 0
+    for s in texts:
+        o, m = _encode(tok, s), _encode(new, s)
+        assert _decode(new, m) == _decode(tok, o) == s                    # every text still round-trips (bytes kept)
+        if s in CORPUS or all(r < n for w in _pretokenize(s) for r in _applied_ranks(list(w), ranks)):
+            assert [remap[i] for i in o] == m, s                        # the guarantee: identical encodings
+            same += 1
+        elif [remap.get(i, -1) for i in o] != m:
+            differ += 1
+    assert same and differ                                               # both cases occur in the toy
+    good = T.prove_closure(tok, new, n)
+    assert good["ok"] and good["rank_prefix_intact"] and good["open_parents"] == 0
+    assert good["unproduced_merged_tokens"] == 0 and good["merges_equal_filtered_source_order"]
+    assert T.prove_closure(tok, json.loads((out / "tokenizer.json").read_text()))["ok"]
+    bad = json.loads(json.dumps(new))                    # drop a merged parent token: the closure is open
+    parent = next(a for a, _ in map(T.split_merge, new["model"]["merges"]) if len(T.token_bytes(a)) > 1)
+    del bad["model"]["vocab"][parent]
+    r = T.prove_closure(tok, bad, n)
+    assert not r["ok"] and r["open_parents"] >= 1
+    cut = json.loads(json.dumps(new))                    # a missing prefix merge breaks the prefix guarantee
+    cut["model"]["merges"] = cut["model"]["merges"][1:]
+    r = T.prove_closure(tok, cut, n)
+    assert not r["ok"] and not r["rank_prefix_intact"]
+
+
+def test_msv_files_exclude_leaves_the_named_sets_out(tmp_path):
+    for rel in ("v1cu/items_f_f2.jsonl", "v1cu/metadata_items_f2.jsonl", "unseen_v92/items.jsonl",
+                "unseen_v92/metadata_items.jsonl", "new_v4.jsonl", "v1cu/panel/items.jsonl", "work/items.jsonl"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("")
+
+    def names(fs):
+        return sorted(str(p.relative_to(tmp_path)) for p in fs)
+
+    assert names(T.msv_files(tmp_path)) == ["new_v4.jsonl", "unseen_v92/items.jsonl", "unseen_v92/metadata_items.jsonl",
+                                            "v1cu/items_f_f2.jsonl", "v1cu/metadata_items_f2.jsonl"]
+    assert names(T.msv_files(tmp_path, ["unseen_v92", "new_v4.jsonl"])) == ["v1cu/items_f_f2.jsonl",
+                                                                             "v1cu/metadata_items_f2.jsonl"]
+
+
+@pytest.mark.parametrize("extra", [["--margin", "rank"], ["--margin", "rank", "--rank-merges", "5", "--rank-rows", "9"],
+                                   ["--margin", "ascii", "--rank-rows", "9"]])
+def test_rank_margin_cli_needs_exactly_one_budget(extra):
+    with pytest.raises(SystemExit):
+        T.main(["build", "--src", "a", "--out", "b", *extra])
