@@ -1,0 +1,401 @@
+# SPIDER-Breast (HistAI; Nechaev, Pchelnikov, Ivanova, 'SPIDER: A Comprehensive Multi-Organ Supervised Pathology Dataset
+# and Baseline Models', arXiv 2503.02876 v2, 2025-04-07): 92,892 pathologist-verified central patches of 18 classes from
+# 921 H&E whole slide images, each 224 x 224 px at 20x with the 24 context patches of its 5 x 5 neighbourhood (1,120 x
+# 1,120 px). Label space: the tissue or lesion class of the central patch. The skin, colorectal and thorax sets are
+# their own entries (spider_histai_<organ>, one download group each, one shared adapter module). Registered 2026-12-04
+# (wave 2, worktree w2-spider; docs/research/latest_sweep_2026-12-04/memo.md section 4 item 2) from public sources only:
+# the Hugging Face API metadata and file tree of the gated repository (names, sizes and git blob ids; the API masks the
+# LFS sha256 without access), the public dataset and model cards (README.md, readable without accepting the gate: the
+# dataset page and the /resolve/ endpoint serve it to anonymous requests, while the /raw/ endpoint answers anonymous
+# requests with HTTP 401 and serves only signed-in ones; rechecked 2026-12-06), GitHub HistAI/SPIDER @ 2873ca91 (README,
+# LICENSE) and the paper (arXiv HTML v2). No archive byte was read: the gate is not accepted, and only the user may
+# accept it.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or
+# extracted.
+id: spider_histai_breast
+name: "SPIDER-Breast (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of breast
+  tissue in 18 tissue and lesion classes, with their 3 x 3 neighbourhood"
+version: "Hugging Face dataset histai/SPIDER-breast at revision cd697eb93ff4490eee721d60d24c670cf3db6b7e (repository
+  created 2025-04-07; the tar parts committed 2025-04-07 by 'Add files using upload-large-folder tool'; the pinned
+  revision is the last commit, a README update): 17 parts spider-breast.tar.00 .. .16, 86,138,654,720 bytes in all,
+  read from the API tree at that revision on 2026-12-04. Paper arXiv 2503.02876 v2 (2025-04-07)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/histai/SPIDER-breast
+  paper: https://arxiv.org/abs/2503.02876
+  download_group: spider_histai_breast
+  download:
+    - method: hf
+      ref: histai/SPIDER-breast
+      revision: cd697eb93ff4490eee721d60d24c670cf3db6b7e
+      size_gb: 86.139
+      note: "Gated repository ('gated': 'auto'; page: 'You need to agree to share your Hugging Face information to
+        access this dataset'): only the user accepts the gate, on the team account, and HF_TOKEN is set explicitly. The
+        parts are ONE plain tar ('cat spider-breast.tar.* | tar -xvf -' gives images/ and metadata.json) that mixes the
+        official train and test samples, so they are never downloaded whole or as a snapshot: fetch_config
+        spider_histai_breast.hf.tar_stream reads metadata.json by range requests, the keep list (official train samples
+        only) is built from it, and the archive is then read through once, writing only the listed patches (about 86 GB
+        streamed, at most 21.3 GB kept). git_oid is the git blob id of each part's LFS pointer (API tree): the resolve
+        answer's LFS sha256 and the streamed bytes must both give it (fetchers.lfs_blob_oid)."
+      parts:
+        - {filename: spider-breast.tar.00, bytes: 5368709120, git_oid: 19b1cf1b08f6ae1dd1ce91719a3b38585e8cb655}
+        - {filename: spider-breast.tar.01, bytes: 5368709120, git_oid: cdc8d45bcc8f80e892b8739a8b8a9ccbb9994b96}
+        - {filename: spider-breast.tar.02, bytes: 5368709120, git_oid: 483d121ccab38286e748d7658fe97c9f73a04c57}
+        - {filename: spider-breast.tar.03, bytes: 5368709120, git_oid: dcca8fd5942f48debf978360b39126d0455a1edd}
+        - {filename: spider-breast.tar.04, bytes: 5368709120, git_oid: ba8657450440d7d8e4dcd123869442bfa9851789}
+        - {filename: spider-breast.tar.05, bytes: 5368709120, git_oid: 94a7a263b3b3146ccce7baa3c1f2ed082fb5947d}
+        - {filename: spider-breast.tar.06, bytes: 5368709120, git_oid: 0197085f6134f5f2ad707ead839940bc612ca158}
+        - {filename: spider-breast.tar.07, bytes: 5368709120, git_oid: 541dfdcabf7edbbcf5d3e81236fec98f38202948}
+        - {filename: spider-breast.tar.08, bytes: 5368709120, git_oid: 61fcdbc79f163a87c1937ee66ad660c7d48afead}
+        - {filename: spider-breast.tar.09, bytes: 5368709120, git_oid: eee3140d0262380f52420b88e67582b57dbd7101}
+        - {filename: spider-breast.tar.10, bytes: 5368709120, git_oid: dcd5763751e8e012db9551b5ac83a6bf1728dffb}
+        - {filename: spider-breast.tar.11, bytes: 5368709120, git_oid: f873e60371981ce2f25fabca975360e54850b85b}
+        - {filename: spider-breast.tar.12, bytes: 5368709120, git_oid: c1111d319c2172d6077bef2a3a8ea8b2cfd350ff}
+        - {filename: spider-breast.tar.13, bytes: 5368709120, git_oid: 7e0ad79f90d86eb5911d3457853020027ed197a8}
+        - {filename: spider-breast.tar.14, bytes: 5368709120, git_oid: 75ce62a3b81f377898a55fde5ace788d654ec1a1}
+        - {filename: spider-breast.tar.15, bytes: 5368709120, git_oid: e474327d25b943a898feb27fb6d09ca69bed5256}
+        - {filename: spider-breast.tar.16, bytes: 239308800, git_oid: 7c317d7567070f3c1a1cd8f8af69295ab9ca2b22}
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): attribution, non-commercial use
+    only; the cards and the GitHub README add 'for research use only'"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 (read 2026-12-04 without
+    accepting the gate; the dataset page and the /resolve/ endpoint serve it to anonymous requests, the /raw/ endpoint
+    only to signed-in ones (anonymous: HTTP 401), rechecked 2026-12-06; git blob
+    07f02e76e8ed7520bb757f998b43d4b1e66d42d3, 5,336 bytes): front matter 'license: cc-by-nc-4.0'; 'License - The dataset
+    is licensed under CC BY-NC 4.0 and is for research use only'; 'If you would like to support, sponsor, or obtain a
+    commercial license for the SPIDER data and models, please contact us' (we need none: non-commercial research use).
+    The front matter has no extra_gated_prompt or extra_gated_fields, so the gate is the default auto-approved 'share
+    your Hugging Face information' prompt with no further conditions. HF API
+    https://huggingface.co/api/datasets/histai/SPIDER-breast (2026-12-04): 'gated': 'auto', tag 'license:cc-by-nc-4.0'.
+    GitHub https://github.com/HistAI/SPIDER @ 2873ca91d9b07d71eb98819546f61a713af8c83f: LICENSE (git blob
+    c657cab45c850057a63b3605897f5195f3c4ac02) is the CC BY-NC 4.0 legal code; README 'This project is licensed under CC
+    BY-NC 4.0. The dataset and models are available for research use only.' Paper arXiv 2503.02876 v2, Section 3.1:
+    'curated from proprietary whole slide images (WSIs) with expert pathologist annotations'. The organizers' FAQ
+    (2026-12-04, docs/office_hours_log.md) names HISTAI, the slide collection SPIDER is drawn from, as allowed with
+    disclosure. Nothing restricts training a model for non-commercial research."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Nechaev D, Pchelnikov A, Ivanova E. SPIDER: A Comprehensive Multi-Organ Supervised Pathology Dataset and
+    Baseline Models. arXiv:2503.02876 (2025); data: HistAI, SPIDER-Breast, Hugging Face histai/SPIDER-breast (CC BY-NC
+    4.0)"
+  generator: null                    # pathologist-verified class labels; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, wave 2): a person stamps the row with
+    tools/stamp_ledger_rows.py once the user has accepted the Hugging Face gate of histai/SPIDER-breast on the team
+    account (an outward-facing step only the user takes); the four SPIDER rows can go in one batch. Until both, nothing
+    is downloaded, placed or extracted. Stamp line of the registration: 'spider_histai_breast - SPIDER-Breast (HistAI;
+    HF histai/SPIDER-breast @ cd697eb9, gated, the user accepts), CC BY-NC 4.0 (research use only), tier B,
+    nc_hidden_only; the 17 tar parts (86.1 GB) are streamed once and only official train samples' patches are written
+    (at most 1,500 per class, each with its 3 x 3 neighbourhood; test patches never written); central patch ungrounded
+    and the 672 px neighbourhood box-grounded; held out by slide.' (1) Licence: CC BY-NC 4.0 with 'for research use
+    only' (cards, GitHub README), tier B like the other NC rows; nc_hidden_only. The use is non-commercial research and
+    the released model stays CC BY-NC-SA 4.0. (2) Split: the release's slide-level train / test split (80,858 / 12,034
+    central patches, paper Table 1). Only official train samples are listed; test patches pass through the stream and
+    are never written, and the builder refuses a list that touches any test sample's patch or a slide in both splits.
+    metadata.json also lists the test samples; it is written whole, test records included, to
+    raw/spider_histai_breast/_index/ and stays there until the raw release. The keep-list builder
+    (data_engine/fetch_lists/spider_histai_lists.py) reads each test record as it reads a train record: the class string
+    (an unregistered one stops it), the split value, the slide id, the sample id and the patch names. It counts the test
+    samples, in total and per class, against adapter_args.expected, uses their patch names and slide ids for the two
+    refusals above, and records in keep.json the aggregate counts (test samples included) and the observed class
+    strings; no test record enters the list's samples or members. Their patches are read in the one pass over the
+    archive but never written (the keep list holds train samples only). Holdout (MSV-ID) by slide. (3) Storage: the
+    whole archive is streamed once
+    (86.1 GB read, nothing stored but the listed patches); at most 1,500 train samples per class are kept (27,000
+    samples, at most 21.3 GB of patches with their 3 x 3 neighbourhoods, transient until compaction and the raw
+    release). The four organs go one at a time, so /home stays far above 300 GB free and raw/ inside its 400 GB budget
+    (on 2026-12-06 df -h /home showed 800G available (858 GB) and raw/ held 199 GB). (4) Image decision (evidence in
+    notes): each kept sample gives the 224 px central patch (ungrounded) and the 672 px 3 x 3 neighbourhood with the
+    central patch as the box (box-grounded). (5) metadata.json's layout is defined by the release's own reader,
+    scripts/spider_dataset.py (6,083 bytes, git blob 271a2a0b9cfa2c8c16455024bd76dee02fe999a2, identical in all four
+    repositories, so one schema serves the four entries), which is behind the gate too. After the stamp the member
+    review reads that script as text (never runs it) and the index, confirms adapter_args.schema against the proposal
+    (fetch_lists/spider_histai_lists.py propose), and only then builds the keep list; the adapter then checks the grid
+    order on the pixels (numbers only). (6) Breast: the card's table header says 'Total Patches', but its counts sum to
+    the 92,892 central patches (the central total), so they are central counts as in the other cards. The split is 87:13
+    (80,858 / 12,034), not the paper's nominal 80:20. 'Typical ductal hyperplasia' is HistAI's term (registered with
+    'usual ductal hyperplasia' as a synonym). (7) MMBU-source evidence: public since 2025-04-07 (auto gate), before MMBU
+    v1 (2026-06-04); not named in the MMBU paper; GMAI-MMBench (2024) predates it; possible source by date and lineage
+    (the FAQ names HISTAI), NC licence, hence nc_hidden_only. (8) Dedup: reference-set hashes before first use
+    (docs/compliance.md section 4), then a cross-entry check (numbers only) against bcss, bracs_roi_lesion_type,
+    bracs_roi_subtype, breakhis, brecahad_nuclei, brecahad_tubule, monusac2020_breast, nucls, pannuke_breast,
+    tiger_tissue, tiger_tumor_bulk and tiger_lymphocytes, and the multi-organ sets monuseg_nuclei, nuinsseg_human,
+    nuinsseg_organ, tcga_ut and lysto_lymphocyte_count (CD3/CD8 immunohistochemistry of breast, colon and prostate
+    cancer slides), and across the four SPIDER entries (slide ids must not repeat across organs)."
+  permission: null
+split:
+  official:
+    train: "the samples metadata.json marks as train: 80,858 central patches (paper Table 1); split at the slide level
+      ('patches from the same whole slide image (WSI) do not appear in both training and test sets', card)"
+    test: "the samples marked test: 12,034 central patches; never listed, never written (the stream reads past them;
+      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch)"
+  use: [train]
+  group_key: slide
+  notes: "Holdout (MSV-ID) by slide: the adapter puts both records of a sample (central patch and neighbourhood) in the
+    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08). The kept samples come only from
+    training slides; the official test samples' patches are streamed past (read in the one pass over the archive, never
+    written), and their records stay only in metadata.json, kept in raw/spider_histai_breast/_index/ until the raw
+    release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's training
+    slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as possible."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the sample's class in metadata.json (the central patch's class); record = the 224 x 224 central patch
+      as released"
+  - type: grounded_box
+    label_source: "the same class; record = the 3 x 3 neighbourhood stitched to 672 x 672 px with the central patch as
+      the box [224, 224, 224, 224] (the label covers the boxed patch only; one box, one label)"
+labels:
+  - native: "Adenosis"
+    target: adenosis
+    renderings: ["adenosis"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Adenosis', 2,899 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same
+      table); arXiv 2503.02876v2 Table A6 ('Adenosis')"
+  - native: "Benign phyllodes tumor"
+    target: benign phyllodes tumor
+    renderings: ["benign phyllodes tumor"]
+    synonyms: ["benign phyllodes tumour"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Benign phyllodes tumor', 4,526 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @
+      b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Benign Phyllodes Tumor')"
+  - native: "Ductal carcinoma in situ (high-grade)"
+    target: ductal carcinoma in situ (high-grade)
+    renderings: ["ductal carcinoma in situ (high-grade)", "high-grade ductal carcinoma in situ"]
+    synonyms: ["high-grade DCIS"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Ductal carcinoma in situ (high-grade)', 5,632 central patches);
+      https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6
+      ('Ductal Carcinoma In Situ (High-Grade)')"
+  - native: "Ductal carcinoma in situ (low-grade)"
+    target: ductal carcinoma in situ (low-grade)
+    renderings: ["ductal carcinoma in situ (low-grade)", "low-grade ductal carcinoma in situ"]
+    synonyms: ["low-grade DCIS"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Ductal carcinoma in situ (low-grade)', 5,017 central patches); https://huggingface.co/histai/SPIDER-breast-model
+      README.md @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Ductal Carcinoma In Situ (Low-Grade)')"
+  - native: "Fat"
+    target: fat
+    renderings: ["fat"]
+    synonyms: ["adipose tissue"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Fat', 6,286 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same
+      table); arXiv 2503.02876v2 Table A6 ('Fat')"
+  - native: "Fibroadenoma"
+    target: fibroadenoma
+    renderings: ["fibroadenoma"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Fibroadenoma', 5,243 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570
+      (same table); arXiv 2503.02876v2 Table A6 ('Fibroadenoma')"
+  - native: "Fibrocystic changes"
+    target: fibrocystic changes
+    renderings: ["fibrocystic changes"]
+    synonyms: ["fibrocystic change"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Fibrocystic changes', 5,027 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @
+      b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Fibrocystic Changes')"
+  - native: "Fibrosis"
+    target: fibrosis
+    renderings: ["fibrosis"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Fibrosis', 6,260 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same
+      table); arXiv 2503.02876v2 Table A6 ('Fibrosis')"
+  - native: "Invasive non-special type carcinoma"
+    target: invasive non-special type carcinoma
+    renderings: ["invasive non-special type carcinoma", "invasive carcinoma of no special type"]
+    synonyms: ["invasive ductal carcinoma"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Invasive non-special type carcinoma', 6,142 central patches); https://huggingface.co/histai/SPIDER-breast-model
+      README.md @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Invasive Non-Special Type Carcinoma')"
+  - native: "Lipogranuloma"
+    target: lipogranuloma
+    renderings: ["lipogranuloma"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Lipogranuloma', 4,941 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570
+      (same table); arXiv 2503.02876v2 Table A6 ('Lipogranuloma')"
+  - native: "Lobular invasive carcinoma"
+    target: lobular invasive carcinoma
+    renderings: ["lobular invasive carcinoma", "invasive lobular carcinoma"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Lobular invasive carcinoma', 5,102 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md
+      @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Lobular Invasive Carcinoma')"
+  - native: "Malignant phyllodes tumor"
+    target: malignant phyllodes tumor
+    renderings: ["malignant phyllodes tumor"]
+    synonyms: ["malignant phyllodes tumour"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Malignant phyllodes tumor', 5,271 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md
+      @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Malignant Phyllodes Tumor')"
+  - native: "Necrosis"
+    target: necrosis
+    renderings: ["necrosis"]
+    synonyms: ["necrotic tissue"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Necrosis', 5,396 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same
+      table); arXiv 2503.02876v2 Table A6 ('Necrosis')"
+  - native: "Normal ducts"
+    target: normal ducts
+    renderings: ["normal ducts"]
+    synonyms: ["normal breast ducts"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Normal ducts', 4,891 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570
+      (same table); arXiv 2503.02876v2 Table A6 ('Normal Ducts')"
+  - native: "Normal lobules"
+    target: normal lobules
+    renderings: ["normal lobules"]
+    synonyms: ["normal breast lobules"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Normal lobules', 5,821 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570
+      (same table); arXiv 2503.02876v2 Table A6 ('Normal Lobules')"
+  - native: "Sclerosing adenosis"
+    target: sclerosing adenosis
+    renderings: ["sclerosing adenosis"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Sclerosing adenosis', 3,423 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @
+      b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Sclerosing Adenosis')"
+  - native: "Typical ductal hyperplasia"
+    target: typical ductal hyperplasia
+    renderings: ["typical ductal hyperplasia"]
+    synonyms: ["usual ductal hyperplasia"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Typical ductal hyperplasia', 5,546 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md
+      @ b9d9d570 (same table); arXiv 2503.02876v2 Table A6 ('Typical Ductal Hyperplasia')"
+  - native: "Vessels"
+    target: vessels
+    renderings: ["vessels", "blood vessels"]
+    synonyms: ["vessel"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 ('Dataset Composition':
+      'Vessels', 5,469 central patches); https://huggingface.co/histai/SPIDER-breast-model README.md @ b9d9d570 (same
+      table); arXiv 2503.02876v2 Table A6 ('Vessels')"
+question:
+  options_name: "tissue class"
+  context: "A patch at 20x magnification from a whole slide image of a hematoxylin and eosin stained human breast tissue
+    section"
+metadata:
+  medical_domain: [pathology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: human tissue
+  body_part: breast tissue
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "arXiv 2503.02876v2 Section 3.2 ('We compile a raw dataset consisting of H&E stained WSIs of the same
+    organ type'; 'WSIs are selected from the raw dataset based on their diagnosis'; patches '224x224 ... at 20X
+    magnification'); Section 3.1 ('curated from proprietary whole slide images (WSIs) with expert pathologist
+    annotations'); https://huggingface.co/datasets/histai/SPIDER-breast README.md @ cd697eb9 (SPIDER-breast 'for the
+    breast organ'). The patches are cut from H&E stained sections of human breast tissue on clinical diagnostic slides,
+    hence specimen 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human
+    fluid, human smear'), and body part 'breast tissue', the tissue body-part category of arXiv 2606.06696 Fig. 3d
+    (listed apart from the organ 'breast'): the most specific values that the source documents and the paper's
+    vocabulary support (docs/compliance.md section 3; docs/dataset_spec.md). Submodality 'whole slide imaging' (light
+    microscopy) and the domains from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
+adapter_args:
+  module: data_engine.adapters.custom.spider_histai
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/spider_histai.py,
+    data_engine/fetch_lists/spider_histai_lists.py, tests/test_spider_histai.py on synthetic releases); NOT run on the
+    release: the ledger row is pending, the gate is not accepted and nothing is downloaded"
+  organ: breast
+  keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
+  # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
+  # (keys samples, id, class, slide, split, split_values, central, context, context_layout, path_prefix); the
+  # keep list is refused while it is null
+  schema: null
+  per_class_cap: 1500                  # train samples kept per class (a build draws 300 + 200 per class)
+  views: [central, context3_box]
+  patch_px: 224
+  jpeg_quality: 95                     # the stitched 672 px neighbourhood (JPEG 4:4:4)
+  seam_check_n: 200                    # samples whose pixels test the declared grid order before any record
+  seam_max_ratio: 0.85
+  # expected: the paper's Table 1 (samples, train, test, slides) and the card's class table; any difference stops
+  # the keep-list builder
+  expected:
+    samples: 92892
+    train: 80858
+    test: 12034
+    slides: 921
+    classes:
+      "Adenosis": 2899
+      "Benign phyllodes tumor": 4526
+      "Ductal carcinoma in situ (high-grade)": 5632
+      "Ductal carcinoma in situ (low-grade)": 5017
+      "Fat": 6286
+      "Fibroadenoma": 5243
+      "Fibrocystic changes": 5027
+      "Fibrosis": 6260
+      "Invasive non-special type carcinoma": 6142
+      "Lipogranuloma": 4941
+      "Lobular invasive carcinoma": 5102
+      "Malignant phyllodes tumor": 5271
+      "Necrosis": 5396
+      "Normal ducts": 4891
+      "Normal lobules": 5821
+      "Sclerosing adenosis": 3423
+      "Typical ductal hyperplasia": 5546
+      "Vessels": 5469
+size_gb: 21.3                          # kept patches at most (transient raw); the stream reads 86.1 GB
+notes: "AWAITING THE USER: the HF gate and the ledger stamp (registered 2026-12-04; nothing downloaded). After both, in
+  order: (1) `HF_TOKEN=... uv run python -m data_engine.download spider_histai_breast`: checks every part's size and LFS
+  sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data, past
+  leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_breast/_index/ and stops; (2)
+  `uv run python -m data_engine.fetch_lists.spider_histai_lists propose spider_histai_breast`; a person checks the
+  proposed fields and counts against expected and writes adapter_args.schema; (3) `... spider_histai_lists keep
+  spider_histai_breast` writes raw/spider_histai_breast/_fetch/keep.json (train only, capped, checked against the test
+  patches); (4) the download again: one pass over the parts, only the listed patches written, each part's streamed
+  sha256 checked; (5) `uv run python -m data_engine.adapters.check spider_histai_breast` without a sheet (tier B:
+  numbers only; the seam check runs here), then `data_engine.compact spider_histai_breast` and `compact --verify`, the
+  reference-set dedup and the cross-entry check (needs_human 8), then the raw release. Image decision, with evidence:
+  our training and MSV images are stored at a longest side of at most 512 px, the dev image-size statistic has median
+  512 px and 25th percentile 299 px (compliance section 2 (a); docs/strategy_update_2026-12-04.md), and our checkpoints
+  lose 8-9 MSV points at 299 px and about 15 at 224 px (strategy update section 1; chest items 13-18 at 224 px,
+  progress.md 2026-11-27); a multi-scale storage arm on radiology rows (224-480 px) did not recover the 299-px loss
+  (+1.0, progress.md 2026-11-28). The 672 px neighbourhood is stored at 512 px like most dev images; the paper's own
+  ablation (Table 3) gives higher accuracy with the 3 x 3 context than without it (0.895 vs 0.883 for this organ; 0.902
+  with the full 5 x 5), and the pathologists verified every label with the context in view (Section 3.2: 'Each patch is
+  presented within a 2016x2016 pixel context'). The label covers only the central patch, so the neighbourhood is
+  box-grounded, and the central patch alone (the release's own unit, as convert_to_imagenet's context size 1) stays
+  ungrounded; the build's per-class quotas set the mix. The 3 x 3 choice costs no extra download (the stream is read
+  through either way) and at most 21.3 GB of transient patches against about 2.4 GB for central patches alone."

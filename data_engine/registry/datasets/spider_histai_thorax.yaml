@@ -1,0 +1,351 @@
+# SPIDER-Thorax (HistAI; Nechaev, Pchelnikov, Ivanova, 'SPIDER: A Comprehensive Multi-Organ Supervised Pathology Dataset
+# and Baseline Models', arXiv 2503.02876 v2, 2025-04-07): 78,307 pathologist-verified central patches of 14 classes from
+# 411 H&E whole slide images, each 224 x 224 px at 20x with the 24 context patches of its 5 x 5 neighbourhood (1,120 x
+# 1,120 px). Label space: the tissue or lesion class of the central patch. The skin, colorectal and breast sets are
+# their own entries (spider_histai_<organ>, one download group each, one shared adapter module). Registered 2026-12-04
+# (wave 2, worktree w2-spider; docs/research/latest_sweep_2026-12-04/memo.md section 4 item 2) from public sources only:
+# the Hugging Face API metadata and file tree of the gated repository (names, sizes and git blob ids; the API masks the
+# LFS sha256 without access), the public dataset and model cards (README.md, readable without accepting the gate: the
+# dataset page and the /resolve/ endpoint serve it to anonymous requests, while the /raw/ endpoint answers anonymous
+# requests with HTTP 401 and serves only signed-in ones; rechecked 2026-12-06), GitHub HistAI/SPIDER @ 2873ca91 (README,
+# LICENSE) and the paper (arXiv HTML v2). No archive byte was read: the gate is not accepted, and only the user may
+# accept it.
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or
+# extracted.
+id: spider_histai_thorax
+name: "SPIDER-Thorax (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of thoracic
+  tissue in 14 tissue and lesion classes, with their 3 x 3 neighbourhood"
+version: "Hugging Face dataset histai/SPIDER-thorax at revision 0583a651de34e88293d6924a0081fc2a41d6c1ab (repository
+  created 2025-03-04; the tar parts committed 2025-03-04 by 'Add files using upload-large-folder tool'; the pinned
+  revision is the last commit, a README update): 11 parts spider-thorax.tar.00 .. .10, 56,372,961,280 bytes in all,
+  read from the API tree at that revision on 2026-12-04. Paper arXiv 2503.02876 v2 (2025-04-07)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/histai/SPIDER-thorax
+  paper: https://arxiv.org/abs/2503.02876
+  download_group: spider_histai_thorax
+  download:
+    - method: hf
+      ref: histai/SPIDER-thorax
+      revision: 0583a651de34e88293d6924a0081fc2a41d6c1ab
+      size_gb: 56.373
+      note: "Gated repository ('gated': 'auto'; page: 'You need to agree to share your Hugging Face information to
+        access this dataset'): only the user accepts the gate, on the team account, and HF_TOKEN is set explicitly. The
+        parts are ONE plain tar ('cat spider-thorax.tar.* | tar -xvf -' gives images/ and metadata.json) that mixes the
+        official train and test samples, so they are never downloaded whole or as a snapshot: fetch_config
+        spider_histai_thorax.hf.tar_stream reads metadata.json by range requests, the keep list (official train samples
+        only) is built from it, and the archive is then read through once, writing only the listed patches (about 56 GB
+        streamed, at most 17.8 GB kept). git_oid is the git blob id of each part's LFS pointer (API tree): the resolve
+        answer's LFS sha256 and the streamed bytes must both give it (fetchers.lfs_blob_oid)."
+      parts:
+        - {filename: spider-thorax.tar.00, bytes: 5368709120, git_oid: 784c81343957815daef9c97fafeb72d44647bf73}
+        - {filename: spider-thorax.tar.01, bytes: 5368709120, git_oid: 2b14eb097296d20a9b99bb5505aca165f61a8a64}
+        - {filename: spider-thorax.tar.02, bytes: 5368709120, git_oid: 44a83b793a1c9b6919b98d91da380e1ccca498b0}
+        - {filename: spider-thorax.tar.03, bytes: 5368709120, git_oid: 2db3885f3c66d8379926db303f57bd9ccd18dcbb}
+        - {filename: spider-thorax.tar.04, bytes: 5368709120, git_oid: deded5a85a0e0ab28e1e93453a4d7fcf33608c30}
+        - {filename: spider-thorax.tar.05, bytes: 5368709120, git_oid: b8a6eeedac9eef0d42217525d323ce609016159b}
+        - {filename: spider-thorax.tar.06, bytes: 5368709120, git_oid: 4447814ef7ecbe078654b5a8e9a92d9e7d6a2ddf}
+        - {filename: spider-thorax.tar.07, bytes: 5368709120, git_oid: a969bf7114a20bd8236a1399345d24feffee75a4}
+        - {filename: spider-thorax.tar.08, bytes: 5368709120, git_oid: bf1d376f6a3f76a380611cf05bc5759117c33549}
+        - {filename: spider-thorax.tar.09, bytes: 5368709120, git_oid: 95666e202721ec4ee2256b0f9f955f063064ac4b}
+        - {filename: spider-thorax.tar.10, bytes: 2685870080, git_oid: ec680ddc3eeff9b9cb3b06b36f267453da6aae07}
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): attribution, non-commercial use
+    only; the cards and the GitHub README add 'for research use only'"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 (read 2026-12-04 without
+    accepting the gate; the dataset page and the /resolve/ endpoint serve it to anonymous requests, the /raw/ endpoint
+    only to signed-in ones (anonymous: HTTP 401), rechecked 2026-12-06; git blob
+    08e42c811505989a9781c70d4bd44ed045121c99, 4,969 bytes): front matter 'license: cc-by-nc-4.0'; 'License - The dataset
+    is licensed under CC BY-NC 4.0 and is for research use only'; 'If you would like to support, sponsor, or obtain a
+    commercial license for the SPIDER data and models, please contact us' (we need none: non-commercial research use).
+    The front matter has no extra_gated_prompt or extra_gated_fields, so the gate is the default auto-approved 'share
+    your Hugging Face information' prompt with no further conditions. HF API
+    https://huggingface.co/api/datasets/histai/SPIDER-thorax (2026-12-04): 'gated': 'auto', tag 'license:cc-by-nc-4.0'.
+    GitHub https://github.com/HistAI/SPIDER @ 2873ca91d9b07d71eb98819546f61a713af8c83f: LICENSE (git blob
+    c657cab45c850057a63b3605897f5195f3c4ac02) is the CC BY-NC 4.0 legal code; README 'This project is licensed under CC
+    BY-NC 4.0. The dataset and models are available for research use only.' Paper arXiv 2503.02876 v2, Section 3.1:
+    'curated from proprietary whole slide images (WSIs) with expert pathologist annotations'. The organizers' FAQ
+    (2026-12-04, docs/office_hours_log.md) names HISTAI, the slide collection SPIDER is drawn from, as allowed with
+    disclosure. Nothing restricts training a model for non-commercial research."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Nechaev D, Pchelnikov A, Ivanova E. SPIDER: A Comprehensive Multi-Organ Supervised Pathology Dataset and
+    Baseline Models. arXiv:2503.02876 (2025); data: HistAI, SPIDER-Thorax, Hugging Face histai/SPIDER-thorax (CC BY-NC
+    4.0)"
+  generator: null                    # pathologist-verified class labels; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, wave 2): a person stamps the row with
+    tools/stamp_ledger_rows.py once the user has accepted the Hugging Face gate of histai/SPIDER-thorax on the team
+    account (an outward-facing step only the user takes); the four SPIDER rows can go in one batch. Until both, nothing
+    is downloaded, placed or extracted. Stamp line of the registration: 'spider_histai_thorax - SPIDER-Thorax (HistAI;
+    HF histai/SPIDER-thorax @ 0583a651, gated, the user accepts), CC BY-NC 4.0 (research use only), tier B,
+    nc_hidden_only; the 11 tar parts (56.4 GB) are streamed once and only official train samples' patches are written
+    (at most 1,500 per class, each with its 3 x 3 neighbourhood; test patches never written); central patch ungrounded
+    and the 672 px neighbourhood box-grounded; held out by slide.' (1) Licence: CC BY-NC 4.0 with 'for research use
+    only' (cards, GitHub README), tier B like the other NC rows; nc_hidden_only. The use is non-commercial research and
+    the released model stays CC BY-NC-SA 4.0. (2) Split: the release's slide-level train / test split (63,319 / 14,988
+    central patches, paper Table 1). Only official train samples are listed; test patches pass through the stream and
+    are never written, and the builder refuses a list that touches any test sample's patch or a slide in both splits.
+    metadata.json also lists the test samples; it is written whole, test records included, to
+    raw/spider_histai_thorax/_index/ and stays there until the raw release. The keep-list builder
+    (data_engine/fetch_lists/spider_histai_lists.py) reads each test record as it reads a train record: the class string
+    (an unregistered one stops it), the split value, the slide id, the sample id and the patch names. It counts the test
+    samples, in total and per class, against adapter_args.expected, uses their patch names and slide ids for the two
+    refusals above, and records in keep.json the aggregate counts (test samples included) and the observed class
+    strings; no test record enters the list's samples or members. Their patches are read in the one pass over the
+    archive but never written (the keep list holds train samples only). Holdout (MSV-ID) by slide. (3) Storage: the
+    whole archive is streamed once
+    (56.4 GB read, nothing stored but the listed patches); at most 1,500 train samples per class are kept (21,000
+    samples, at most 17.8 GB of patches with their 3 x 3 neighbourhoods, transient until compaction and the raw
+    release). The four organs go one at a time, so /home stays far above 300 GB free and raw/ inside its 400 GB budget
+    (on 2026-12-06 df -h /home showed 800G available (858 GB) and raw/ held 199 GB). (4) Image decision (evidence in
+    notes): each kept sample gives the 224 px central patch (ungrounded) and the 672 px 3 x 3 neighbourhood with the
+    central patch as the box (box-grounded). (5) metadata.json's layout is defined by the release's own reader,
+    scripts/spider_dataset.py (6,083 bytes, git blob 271a2a0b9cfa2c8c16455024bd76dee02fe999a2, identical in all four
+    repositories, so one schema serves the four entries), which is behind the gate too. After the stamp the member
+    review reads that script as text (never runs it) and the index, confirms adapter_args.schema against the proposal
+    (fetch_lists/spider_histai_lists.py propose), and only then builds the keep list; the adapter then checks the grid
+    order on the pixels (numbers only). (6) Thorax labels: 'Tumor soft' is not defined by the card or the paper
+    (probably a soft-tissue tumour); it keeps the release's words, 'tumor soft', as its only rendering, with no synonym.
+    'Chronic inflammation + fibrosis' is one class. (7) MMBU-source evidence: public since 2025-03-04 (auto gate),
+    before MMBU v1 (2026-06-04); not named in the MMBU paper; GMAI-MMBench (2024) predates it; possible source by date
+    and lineage (the FAQ names HISTAI), NC licence, hence nc_hidden_only. (8) Dedup: reference-set hashes before first
+    use (docs/compliance.md section 4), then a cross-entry check (numbers only) against lc25000_lung, pannuke_lung,
+    monusac2020_lung and hthb_lung_alveolus, the lymph-node sets camelyon16_tumor, camelyon17_tumor and pcam, and the
+    multi-organ sets monuseg_nuclei, nuinsseg_human, nuinsseg_organ and tcga_ut, and across the four SPIDER entries
+    (slide ids must not repeat across organs)."
+  permission: null
+split:
+  official:
+    train: "the samples metadata.json marks as train: 63,319 central patches (paper Table 1); split at the slide level
+      ('patches from the same whole slide image (WSI) do not appear in both training and test sets', card)"
+    test: "the samples marked test: 14,988 central patches; never listed, never written (the stream reads past them;
+      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch)"
+  use: [train]
+  group_key: slide
+  notes: "Holdout (MSV-ID) by slide: the adapter puts both records of a sample (central patch and neighbourhood) in the
+    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08). The kept samples come only from
+    training slides; the official test samples' patches are streamed past (read in the one pass over the archive, never
+    written), and their records stay only in metadata.json, kept in raw/spider_histai_thorax/_index/ until the raw
+    release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's training
+    slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as possible."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the sample's class in metadata.json (the central patch's class); record = the 224 x 224 central patch
+      as released"
+  - type: grounded_box
+    label_source: "the same class; record = the 3 x 3 neighbourhood stitched to 672 x 672 px with the central patch as
+      the box [224, 224, 224, 224] (the label covers the boxed patch only; one box, one label)"
+labels:
+  - native: "Alveoli"
+    target: alveoli
+    renderings: ["alveoli"]
+    synonyms: ["alveolar tissue", "lung parenchyma"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Alveoli', 6,652 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Alveoli')"
+  - native: "Bronchial cartilage"
+    target: bronchial cartilage
+    renderings: ["bronchial cartilage"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Bronchial cartilage', 5,685 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @
+      00521ebe (same table); arXiv 2503.02876v2 Table A5 ('Bronchial Cartilage')"
+  - native: "Bronchial glands"
+    target: bronchial glands
+    renderings: ["bronchial glands"]
+    synonyms: ["bronchial submucosal glands"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Bronchial glands', 4,412 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @
+      00521ebe (same table); arXiv 2503.02876v2 Table A5 ('Bronchial Glands')"
+  - native: "Chronic inflammation + fibrosis"
+    target: chronic inflammation + fibrosis
+    renderings: ["chronic inflammation + fibrosis", "chronic inflammation and fibrosis"]
+    synonyms: ["chronic inflammation with fibrosis"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Chronic inflammation + fibrosis', 6,070 central patches); https://huggingface.co/histai/SPIDER-thorax-model
+      README.md @ 00521ebe (same table); arXiv 2503.02876v2 Table A5 ('Chronic Inflammation + Fibrosis')"
+  - native: "Detritus"
+    target: detritus
+    renderings: ["detritus"]
+    synonyms: ["debris"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Detritus', 5,146 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Detritus')"
+  - native: "Fibrosis"
+    target: fibrosis
+    renderings: ["fibrosis"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Fibrosis', 6,494 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Fibrosis')"
+  - native: "Hemorrhage"
+    target: hemorrhage
+    renderings: ["hemorrhage"]
+    synonyms: ["haemorrhage"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Hemorrhage', 5,247 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe
+      (same table); arXiv 2503.02876v2 Table A5 ('Hemorrhage')"
+  - native: "Lymph node"
+    target: lymph node
+    renderings: ["lymph node"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Lymph node', 6,088 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe
+      (same table); arXiv 2503.02876v2 Table A5 ('Lymph Node')"
+  - native: "Pigment"
+    target: pigment
+    renderings: ["pigment"]
+    synonyms: ["pigment deposits"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Pigment', 5,177 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Pigment')"
+  - native: "Pleura"
+    target: pleura
+    renderings: ["pleura"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Pleura', 4,560 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Pleura')"
+  - native: "Tumor non-small cell"
+    target: tumor non-small cell
+    renderings: ["tumor non-small cell", "non-small cell tumor"]
+    synonyms: ["non-small cell carcinoma", "non-small cell lung cancer"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Tumor non-small cell', 6,445 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @
+      00521ebe (same table); arXiv 2503.02876v2 Table A5 ('Tumor Non-Small Cell')"
+  - native: "Tumor small cell"
+    target: tumor small cell
+    renderings: ["tumor small cell", "small cell tumor"]
+    synonyms: ["small cell carcinoma", "small cell lung cancer"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Tumor small cell', 5,061 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @
+      00521ebe (same table); arXiv 2503.02876v2 Table A5 ('Tumor Small Cell')"
+  - native: "Tumor soft"
+    target: tumor soft
+    renderings: ["tumor soft"]
+    synonyms: []
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Tumor soft', 5,894 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe
+      (same table); arXiv 2503.02876v2 Table A5 ('Tumor Soft')"
+  - native: "Vessel"
+    target: vessel
+    renderings: ["vessel", "blood vessel"]
+    synonyms: ["vessels"]
+    field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
+      (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"
+    provenance: "https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 ('Dataset Composition':
+      'Vessel', 5,376 central patches); https://huggingface.co/histai/SPIDER-thorax-model README.md @ 00521ebe (same
+      table); arXiv 2503.02876v2 Table A5 ('Vessel')"
+question:
+  options_name: "tissue class"
+  context: "A patch at 20x magnification from a whole slide image of a hematoxylin and eosin stained human thoracic
+    tissue section"
+metadata:
+  medical_domain: [pathology, pulmonology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: human tissue
+  body_part: lung
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "arXiv 2503.02876v2 Section 3.2 ('We compile a raw dataset consisting of H&E stained WSIs of the same
+    organ type'; 'WSIs are selected from the raw dataset based on their diagnosis'; patches '224x224 ... at 20X
+    magnification'); Section 3.1 ('curated from proprietary whole slide images (WSIs) with expert pathologist
+    annotations'); https://huggingface.co/datasets/histai/SPIDER-thorax README.md @ 0583a651 (SPIDER-thorax 'for the
+    thorax organ'). The patches are cut from H&E stained sections of human tissue on clinical diagnostic slides, hence
+    specimen 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid,
+    human smear') and the most specific value that the source documents and the paper's vocabulary support
+    (docs/compliance.md section 3; docs/dataset_spec.md). Submodality 'whole slide imaging' (light microscopy), body
+    part 'lung' and the domains from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
+adapter_args:
+  module: data_engine.adapters.custom.spider_histai
+  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/spider_histai.py,
+    data_engine/fetch_lists/spider_histai_lists.py, tests/test_spider_histai.py on synthetic releases); NOT run on the
+    release: the ledger row is pending, the gate is not accepted and nothing is downloaded"
+  organ: thorax
+  keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
+  # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
+  # (keys samples, id, class, slide, split, split_values, central, context, context_layout, path_prefix); the
+  # keep list is refused while it is null
+  schema: null
+  per_class_cap: 1500                  # train samples kept per class (a build draws 300 + 200 per class)
+  views: [central, context3_box]
+  patch_px: 224
+  jpeg_quality: 95                     # the stitched 672 px neighbourhood (JPEG 4:4:4)
+  seam_check_n: 200                    # samples whose pixels test the declared grid order before any record
+  seam_max_ratio: 0.85
+  # expected: the paper's Table 1 (samples, train, test, slides) and the card's class table; any difference stops
+  # the keep-list builder
+  expected:
+    samples: 78307
+    train: 63319
+    test: 14988
+    slides: 411
+    classes:
+      "Alveoli": 6652
+      "Bronchial cartilage": 5685
+      "Bronchial glands": 4412
+      "Chronic inflammation + fibrosis": 6070
+      "Detritus": 5146
+      "Fibrosis": 6494
+      "Hemorrhage": 5247
+      "Lymph node": 6088
+      "Pigment": 5177
+      "Pleura": 4560
+      "Tumor non-small cell": 6445
+      "Tumor small cell": 5061
+      "Tumor soft": 5894
+      "Vessel": 5376
+size_gb: 17.8                          # kept patches at most (transient raw); the stream reads 56.4 GB
+notes: "AWAITING THE USER: the HF gate and the ledger stamp (registered 2026-12-04; nothing downloaded). After both, in
+  order: (1) `HF_TOKEN=... uv run python -m data_engine.download spider_histai_thorax`: checks every part's size and LFS
+  sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data, past
+  leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_thorax/_index/ and stops; (2)
+  `uv run python -m data_engine.fetch_lists.spider_histai_lists propose spider_histai_thorax`; a person checks the
+  proposed fields and counts against expected and writes adapter_args.schema; (3) `... spider_histai_lists keep
+  spider_histai_thorax` writes raw/spider_histai_thorax/_fetch/keep.json (train only, capped, checked against the test
+  patches); (4) the download again: one pass over the parts, only the listed patches written, each part's streamed
+  sha256 checked; (5) `uv run python -m data_engine.adapters.check spider_histai_thorax` without a sheet (tier B:
+  numbers only; the seam check runs here), then `data_engine.compact spider_histai_thorax` and `compact --verify`, the
+  reference-set dedup and the cross-entry check (needs_human 8), then the raw release. Image decision, with evidence:
+  our training and MSV images are stored at a longest side of at most 512 px, the dev image-size statistic has median
+  512 px and 25th percentile 299 px (compliance section 2 (a); docs/strategy_update_2026-12-04.md), and our checkpoints
+  lose 8-9 MSV points at 299 px and about 15 at 224 px (strategy update section 1; chest items 13-18 at 224 px,
+  progress.md 2026-11-27); a multi-scale storage arm on radiology rows (224-480 px) did not recover the 299-px loss
+  (+1.0, progress.md 2026-11-28). The 672 px neighbourhood is stored at 512 px like most dev images; the paper's own
+  ablation (Table 3) gives higher accuracy with the 3 x 3 context than without it (0.960 vs 0.956 for this organ; 0.962
+  with the full 5 x 5), and the pathologists verified every label with the context in view (Section 3.2: 'Each patch is
+  presented within a 2016x2016 pixel context'). The label covers only the central patch, so the neighbourhood is
+  box-grounded, and the central patch alone (the release's own unit, as convert_to_imagenet's context size 1) stays
+  ungrounded; the build's per-class quotas set the mix. The 3 x 3 choice costs no extra download (the stream is read
+  through either way) and at most 17.8 GB of transient patches against about 2.0 GB for central patches alone."

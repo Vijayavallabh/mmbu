@@ -88,6 +88,38 @@ def test_crop_tolerant_check_holds_the_entry(tmp_path):
         build_dataset(ENTRY, tmp_path, tmp_path, None)
 
 
+def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_originals():
+    """docs/compliance.md section 4 carries the user-approved line of 2026-12-06 for this check, ending with the whole-image
+    check of the 366 originals against every reference set (dev included). The stamp line, needs_human (7), the hold and
+    the post-stamp build plan say so and no longer call the line pending (prestamp fixes of 2026-12-07)."""
+    compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
+    approved = ("Added 2026-12-06 (user approval): a crop-tolerant check of the source images of `dmid_esd_object_class` "
+                "against GMAI-MMBench VAL and TEST, as for Lizard.")
+    whole = ("The 366 originals are also hashed whole-image against every reference set, the dev set included, and the "
+             "crops of a matching original are dropped.")
+    assert approved in compliance and whole in compliance.split(approved, 1)[1].split("Added 2026-12-06", 1)[0]
+    nh = " ".join(ENTRY["license"]["needs_human"].split())
+    stamp = nh.split("Stamp line: ", 1)[1].split("' (1)", 1)[0]
+    hold = " ".join(ENTRY["training_hold"]["reason"].split())
+    notes = " ".join(ENTRY["notes"].split())
+    for text in (nh, hold, notes):
+        assert "to be added by the user" not in text and "once the user's section 4 line exists" not in text
+        assert "after a section 4 line recording the user's approval" not in text
+    assert "whole-image check of those 366 originals against every reference set, the dev set included" in stamp
+    assert "docs/compliance.md section 4, user approval 2026-12-06" in stamp
+    seven = nh.split("(7) CROP-TOLERANT", 1)[1]
+    assert "its line of 2026-12-06 approved by the user" in seven and "approved by the user on 2026-12-06" in seven
+    assert "(e) The same section 4 line has the 366 originals also hashed whole-image against every reference set, the dev " \
+           "set included" in seven and "the dev quarantine itself is never read" in seven
+    assert "lifted only after (d) and (e)" in seven
+    assert "line of 2026-12-06 (user approval)" in hold and "whole-image against every reference set, the dev set " \
+           "included" in hold and "only when both checks have run" in hold
+    plan = notes.split("Build after the stamp: ", 1)[1]
+    assert plan.index("(3) the crop-tolerant check") < plan.index("(4) the whole-image check of the 366 originals against "
+                                                                  "every reference set, the dev set included") \
+        < plan.index("(5) hash-dedup of the crops") < plan.index("lift the training_hold")
+
+
 def test_extract_rules():
     cfg = _extract_cfg("dmid_esd")
     for name in ("DMID-ESD/sub-images/erythrocytes/ero_1.png", "DMID-ESD/masks/001.png", "DMID-ESD/readme.docx",

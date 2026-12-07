@@ -386,6 +386,59 @@ def test_drop_removes_whole_groups_from_raw_and_filtered_files_only_under_the_lo
     assert pair_dropped(pair) == {("x", "2")}                     # the filter's drop stays visible, group 1 is not one
 
 
+def test_drop_reaches_an_ordinary_msv_set_directory(tmp_path):
+    """2026-12-07 (new_v9_ext4, freiburg_specular_gradability group 71887): `drop --set <name>` also removes whole groups
+    from an ordinary MSV set directory (built by v9/msv_v9.py, not a proxy set): every raw / filtered pair of that set
+    loses the rows, the removal is recorded in its manifest.json, other sets and image files are untouched, and a set
+    without a manifest or with an item file outside a pair is refused (no copy of a dropped row may stay)."""
+    import json
+    from eval.msv import Pair, pair_dropped, root_lock
+    root = tmp_path / "msv"
+    d, other = root / "new_x_ext4", root / "new_x_ext3"
+    rows = [{"id": f"f-{i}", "dataset_id": "f", "group": str(i % 3), "image": f"/img/{i}.jpg"} for i in range(6)]
+    meta = [{"id": f"f-{i}-meta", "dataset_id": "f", "group": str(i), "image": "/img/m.jpg"} for i in range(3)]
+    for s in (d, other):
+        _write_rows(s / "items.jsonl", rows)
+        _write_rows(s / "items_f2.jsonl", [r for r in rows if r["group"] != "2"])   # the reference filter dropped group 2
+        _write_rows(s / "metadata_items.jsonl", meta)
+        _write_rows(s / "metadata_items_f2.jsonl", meta)
+        (s / "manifest.json").write_text(json.dumps({"builder": "v9/msv_v9.py", "n_items": 6}))
+    (d / "images").mkdir()
+    (d / "images" / "x.jsonl").write_text("not an item file\n")      # image folders are never item files
+    (root / ".msv.lock").touch()
+    before = {p.name: p.read_bytes() for p in other.iterdir()}
+    with pytest.raises(SystemExit, match="lock is free"):
+        P.drop_groups(root, "new_x_ext4", [("f", "1")], "test")
+    with root_lock(root):
+        assert P.main(["drop", "--set", "new_x_ext4", "--root", str(root), "--group", "f", "1",
+                       "--reason", "matches frozen training images near the long-hash cutoff"]) == 0
+    ids = lambda n: [json.loads(x)["id"] for x in (d / n).read_text().splitlines()]       # noqa: E731
+    assert ids("items.jsonl") == ["f-0", "f-2", "f-3", "f-5"] and ids("items_f2.jsonl") == ["f-0", "f-3"]
+    assert ids("metadata_items.jsonl") == ids("metadata_items_f2.jsonl") == ["f-0-meta", "f-2-meta"]
+    man = json.loads((d / "manifest.json").read_text())
+    assert man["builder"] == "v9/msv_v9.py" and man["n_items"] == 6                # the build record is kept as it was
+    (removed,) = man["removed"]
+    assert removed["groups"] == [["f", "1"]] and removed["reason"].startswith("matches frozen training images")
+    assert removed["rows"] == {"items.jsonl": ["f-1", "f-4"], "items_f2.jsonl": ["f-1", "f-4"],
+                               "metadata_items.jsonl": ["f-1-meta"], "metadata_items_f2.jsonl": ["f-1-meta"]}
+    assert pair_dropped(Pair("new_x_ext4", d / "items.jsonl", d / "items_f2.jsonl")) == {("f", "2")}
+    assert {p.name: p.read_bytes() for p in other.iterdir()} == before                  # other sets keep their rows
+    assert (d / "images" / "x.jsonl").read_text() == "not an item file\n"
+    _write_rows(other / "items_det.jsonl", rows)                                      # a raw file without a filtered copy
+    (root / "no_manifest").mkdir()
+    _write_rows(root / "no_manifest" / "items.jsonl", rows)
+    _write_rows(root / "no_manifest" / "items_f2.jsonl", rows)
+    with root_lock(root):
+        for name, why in (("new_x_ext3", "raw / filtered pair"), ("no_manifest", "no manifest.json"),
+                          ("work", "not an MSV set directory"), ("../msv", "not an MSV set directory"),
+                          ("missing", "not an MSV set directory")):
+            with pytest.raises(SystemExit, match=why):
+                P.drop_groups(root, name, [("f", "0")], "test")
+    assert ids("items.jsonl") == ["f-0", "f-2", "f-3", "f-5"]
+    with pytest.raises(SystemExit):
+        P.main(["summarize", "--set", "new_x_ext4", "--root", str(root)])              # only drop takes such a set
+
+
 def test_shared_rows_and_disclosures(tmp_path):
     root = tmp_path / "msv"
     o = [{"id": "o-1", "dataset_id": "o", "group": "1"}, {"id": "o-2", "dataset_id": "o", "group": "2"}]

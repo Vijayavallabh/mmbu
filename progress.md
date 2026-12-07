@@ -2282,3 +2282,11 @@
   +1.69, dID -0.45; alpha 0.5: +3.66 / -2.88). An independent verifier recomputed D6, S3, the proxy numbers and A5 from
   the stored predictions (pass; S3' rehearsal fragile for the data-order soup; October dev totals show unexplained exact
   ties, no decision affected). SAFE CHAIN v9.2 started 14:10 (three 0.8B data-order replicates, then the 9B).
+- 2026-12-07 01:55 SAFE CANDIDATE (Track 3) = soup_t3_08b_v92 by rule S3' (proxy unseen_v92 soup - mean +1.33, CI
+  +0.60..+2.08; MSV-ID -0.35 / -0.21; parse ok; dev +1.11). The v9.2 chain's three 0.8B replicates finished 21:30-21:38;
+  the 9B sft_t2_9b_v92 trains on GPUs 1, 2, 7 (about 08:30). MERGED (registry-v1 ab5a0bf, init 4,739 passed): w2-proxy
+  (unseen_v91 fix, unseen_v92), meta-lenient (matcher credits documented narrower values), wave-1 follow-ups, judge-align
+  (Pass-2 judge follows the ruling; dev re-judged into .judgev2 files), a4-mlp (TRAINABLE=mlp_gate_up, fp32 fix),
+  a5-adaopd (pre-check). With the aligned judge v9.2 and v9.1 replicate means are equal on dev (0.3664 vs 0.3666). A5
+  fully triggered (AdaOPD gap 0.389 nats, pass). A4 MLP-only 9B queued after the 9B export. Running: pre-stamp fixes, tool
+  fixes (incl. the October-tie agreement check), S6 vocabulary test (wf_8d770189-fc3).

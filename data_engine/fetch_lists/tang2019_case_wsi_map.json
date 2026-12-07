@@ -1,0 +1,51 @@
+{
+ "purpose": "Map Tang 2019 (tang2019_amyloid_plaques) supplementary-table case numbers to WSI folder names, to apply the Tang/Wong overlap rule of docs/compliance.md section 4 (added 2026-12-06, text 3a). User approval to read the two CSVs before the stamp: 2026-12-06 ('Yes, read the two plaquebox CSVs before the stamp').",
+ "sources": {
+  "WSI_CERAD.csv": {
+   "url": "https://raw.githubusercontent.com/keiserlab/plaquebox-paper/master/data/CSVs/WSI_CERAD.csv",
+   "bytes": 2318,
+   "sha256": "9448f18d887f6fe230c2e16c116aed039d9a31b5d8ef82828c0c470afae98213"
+  },
+  "CNN_vs_CREAD.csv": {
+   "url": "https://raw.githubusercontent.com/keiserlab/plaquebox-paper/master/data/CSVs/CNN_vs_CREAD.csv",
+   "bytes": 3573,
+   "sha256": "f37f77c03f869f3987d18d57fd5699d784574f6921afc87f58d61ee8080c4400"
+  },
+  "repo_commit": "36d8c17e799a3d46259b4dbf01d53fc1756ebf21 (master, 2019-02-07)",
+  "tables": "Tang et al. 2019 (Nat Commun 10:2173, PMC6520374) Supplementary Tables 1-2 (scratch/agents/verify-w1micro/tang_supp.txt)",
+  "fetched": "2026-12-06, anonymous HTTPS, metadata only (no image data)"
+ },
+ "method": "Table 1 (43 cases of Datasets 1-2) equals the CSVs' first 42 rows in order: case k == row k on (group, CERAD NP score, cored/diffuse/CAA MTG scores) for 42/42 rows; case 43 has no WSI row. Table 2 (20 CERAD-like hold-out cases, Dataset 3, never tiled) is in another order: matched on (CERAD NP, CP, DP, CAA), else on (CP, DP, CAA); cases 12 and 13 match only on CP/DP/CAA (their CERAD NP is swapped between table and CSV); cases 1/2 and 16/20 are pairs with identical scores.",
+ "table1_case_to_wsi": {
+  "25": "NA4133_2_AB (hold out, tiled)",
+  "26": "NA4229-02_AB (train)",
+  "42": "NA5002_2AB (train)"
+ },
+ "table2_case_to_wsi": {
+  "1": [
+   "NA4582-02_AB",
+   "NA4621-02_AB-001"
+  ],
+  "2": [
+   "NA4582-02_AB",
+   "NA4621-02_AB-001"
+  ],
+  "15": [
+   "NA4955-02_AB17-24"
+  ],
+  "16": [
+   "NA4963-02_AB17-24",
+   "NA4659-02_AB"
+  ],
+  "20": [
+   "NA4963-02_AB17-24",
+   "NA4659-02_AB"
+  ]
+ },
+ "consequences": {
+  "NA42": "matches Tang training case 42 = WSI NA5002_2AB (strong: all fields but Thal phase). If Wong's training folds (read after the stamp) do not name NA42, NA5002_2AB is excluded from tang2019 training (section 4 text 3a); no further research needed.",
+  "NA28": "weak candidate Tang training case 26 = WSI NA4229-02_AB (PMI 11 h vs 4.0 h): recorded, no exclusion unless the user asks for the precaution.",
+  "NA42_alt": "weak candidate Tang CERAD-like hold-out case 15 = WSI NA4955-02_AB17-24 (PMI 4 h vs 76.5 h): Dataset 3 is never tiled; no action.",
+  "NA6_NA21": "Tang CERAD-like hold-out cases 20 and 16 = WSIs {NA4963-02_AB17-24, NA4659-02_AB} (which is which is ambiguous); never tiled; NA6 and NA21 are already excluded from wong2022."
+ }
+}
