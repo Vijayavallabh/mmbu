@@ -238,3 +238,23 @@ def test_tang_overlap_registry():
     assert m.excluded_slides(E, NA42) == set() and m.excluded_slides(E, "NA60UCDtemporalgyri _4G8") == set()
     from package.model_card import EVAL_OVERLAP
     assert EVAL_OVERLAP.search(te["reason"])                                  # the card's evaluation-overlap wording
+
+
+def test_tang_candidate_matches_are_recorded_not_excluded():
+    """Verifier of 2026-12-06: NA42 / Tang CERAD-like hold-out case 15 and phase-two slide NA28 / Tang training case 26
+    are candidate matches (open questions for the user), not exclusions; both entries' needs_human and holds name them,
+    and tang2019's version no longer calls its hold-out tiles 'never fetched' (they are read once for tang2019_test)."""
+    import json as _json
+    o = _json.loads((m.FETCH_LISTS / E["training_exclude"]["ids_file"]).read_text())
+    pairs = {(p["wong"], p["tang_case"]): p for p in o["candidates"]["pairs"]}
+    assert set(pairs) == {("NA42", 42), ("NA42", 25), ("NA42", 15), ("NA28", 26)}
+    assert sorted(o["ids"]) == ["NA21", "NA6"] and E["adapter_args"]["tang_overlap"]["holdout_slides"] == ["NA6", "NA21"]
+    assert "76.5 h" in pairs[("NA42", 15)]["disagree"] and "11 h" in pairs[("NA28", 26)]["disagree"]
+    assert pairs[("NA28", 26)]["wong_partition"].startswith("phase two")
+    T = yaml.safe_load((DATASETS / "tang2019_amyloid_plaques.yaml").read_text())
+    for entry in (E, T):
+        nh = " ".join(entry["license"]["needs_human"].split())
+        assert "(d) Two more candidate case matches" in nh and "case 15" in nh and "NA28" in nh and "Question:" in nh
+        assert "(3)(d)" in " ".join(entry["training_hold"]["reason"].split())
+    v = " ".join(T["version"].split())
+    assert "never fetched" not in v.split("tiles/hold-out/")[1] and "reference set tang2019_test" in v

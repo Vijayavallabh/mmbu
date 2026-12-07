@@ -2271,3 +2271,14 @@
   docs/compliance_proposals_2026-12-05.md) merges after the round with a clean init. FOR THE USER:
   docs/compliance_proposals_2026-12-05.md (section 7 Labels, section 3 vocabulary; section 4 texts follow), the ZN TB
   earlier-version ruling, the soup decision after the proxy, stamps, the Step-1 form (Track 3 base Qwen3.5-0.8B).
+- 2026-12-06 16:00 USER APPROVALS: compliance proposals 1 (section 7 Labels) and 2 (section 3 vocabulary) and section 4
+  texts 3a-3d (Tang/Wong overlap, DMID-ESD crop-tolerant check with the whole-image sentence, Tryp test frames, ZN TB
+  earlier-version exclusion option (a)) applied verbatim; reading the plaquebox CSVs approved (Tang case 42 = WSI
+  NA5002_2AB; mapping in scratch/coordinator/tang_case_map/). Soup rule S3' and the A4 sweep approved. MERGED (registry-v1
+  ed7688f, init 4,671 passed): v9.2 data (verifier pass), the fix rounds (all four verifiers pass), rulings follow-ups,
+  dev snapshot scorer, package.soup, docs. RESULTS: proxy unseen_v91 (2,628 items): seed soup +1.65 Pass 1 over its
+  ingredients (CI +0.90..+2.42), data-order soup +0.69 (n.s.); 9B leads the 0.8B by +6.66 (A5 first condition); fine-tuned
+  9B is 4.45 Pass-1 points below stock 9B on unseen sources but far above on metadata; A4 sweep fails (alpha 0.75: dOOD
+  +1.69, dID -0.45; alpha 0.5: +3.66 / -2.88). An independent verifier recomputed D6, S3, the proxy numbers and A5 from
+  the stored predictions (pass; S3' rehearsal fragile for the data-order soup; October dev totals show unexplained exact
+  ties, no decision affected). SAFE CHAIN v9.2 started 14:10 (three 0.8B data-order replicates, then the 9B).

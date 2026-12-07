@@ -18,8 +18,9 @@ name: "Tang 2019 amyloid-beta pathology tiles (Zenodo 1470797) - cored plaques, 
 version: "Zenodo record 1470797 v1.0 (doi:10.5281/zenodo.1470797, concept 10.5281/zenodo.1470796, published 2018-11-01):
   Tiles.zip, 3,266,211,240 bytes, md5 1420e454def8f09eb945643ba5cfac53; central directory 80,923 entries (10,080,924
   bytes, sha256 de721e2340b1d742dead8b200b0653803f78dc799d35bab06a61d3ddc2ef6b34; read 2026-12-04): tiles/train/ 61,370
-  JPEGs of 29 WSIs + tiles/train.csv (4,841,620 bytes, CRC-32 96603393); tiles/validation/ 8,630 of 4 WSIs and
-  tiles/hold-out/ 10,873 of 10 WSIs (never fetched)"
+  JPEGs of 29 WSIs + tiles/train.csv (4,841,620 bytes, CRC-32 96603393); tiles/validation/ 8,630 of 4 WSIs (never
+  fetched) and tiles/hold-out/ 10,873 of 10 WSIs (never trained on: the images only, never tiles/hold-out.csv, are
+  range-read once for hashing as the reference set tang2019_test, then deleted)"
 mmbu_source_risk: confirmed_source
 source:
   url: https://zenodo.org/records/1470797
@@ -94,8 +95,25 @@ license:
     42's WSI folder is excluded from this entry by training_exclude under the same rule before the hold is lifted (no file
     read so far ties Tang case numbers to WSI folder names; identify it first). Hold-out case 25 is a weaker candidate for
     NA42 (it agrees on Thal phase but not on PMI, 5.0 h vs 4 h, nor on CAA, score 0 at the MTG vs present on the slide);
-    if NA42 is case 25, the tang2019_test hashes drop its copied Wong images. Brittany Dugger and Michael Keiser are not
-    MMBU authors; nobody was contacted."
+    if NA42 is case 25, the tang2019_test hashes drop its copied Wong images. (d) Two more candidate case matches
+    (verifier of 2026-12-06, same two tables), recorded as candidates, not exclusions, in
+    fetch_lists/wong2022_tang_holdout_overlap.json; open questions for the user. (i) Wong NA42 vs this release's
+    CERAD-like hold-out case 15 (Supplementary Table 2; Dataset 3): age 90+ vs 90, sex, ADNC High, Braak VI, CERAD 3 and
+    CAA present agree; PMI 4 h vs 76.5 h does not (Table 2 gives no Thal phase). NA42 thus has three candidates here
+    (training case 42, hold-out cases 25 and 15). Dataset 3 has no tiles, so if NA42 is case 15 only a slide exclusion
+    (NA42 in wong2022's training_exclude, as NA6 and NA21) could catch it. Question: exclude NA42 from wong2022 training
+    now, or wait for evidence? (ii) Wong phase-two evaluation slide NA28 vs this entry's TRAINING case 26 (Supplementary
+    Table 1): age 85, sex, ADNC High, Braak VI, CERAD 3 and CAA absent agree; PMI 11 h vs 4.0 h does not (NA28 has no Thal
+    phase). If they are the same case, this entry would train on a Wong evaluation slide, which no hash catches (Wong's
+    phase-two images are never fetched); the remedy under the same rule is case 26's WSI folder in this entry's
+    training_exclude, once that folder is identified. Question: exclude case 26, or wait for evidence? Either is settled
+    by a key that ties Wong slide ids to Tang case numbers (none read so far; whether the keiserlab/plaquebox-paper
+    data/CSVs files hold one is unknown, as they stay unread until the user decides whether they may be read before the
+    stamp; the authors could say, but nobody is contacted unless the user decides so), or by an image comparison that
+    reads evaluation material once, for comparison only, and so needs the user's ruling: NA42's images against the
+    Dataset 3 WSIs (crop-tolerant, as data_engine/decontam/crop_match.py), and NA28's phase-two images (tile_seg.zip)
+    hashed against this entry's training tiles, which would also find case 26's folder. The training_hold also waits for
+    the user's answers. Brittany Dugger and Michael Keiser are not MMBU authors; nobody was contacted."
   permission: null
 split:
   official:
@@ -193,7 +211,9 @@ training_hold:                       # build_shards refuses an entry with a trai
     case 42 on everything but Thal phase, is placed: the wong2022 compact manifest's adapter_stats hold
     tang_case_slide:NA42:in_training_folds (both entries train on the case; lift) or :not_in_training_folds (NA42 is Wong
     evaluation material: exclude case 42's WSI folder from this entry by training_exclude first, under the same rule). If
-    wong2022_amyloid_consensus is never approved, its partitions do not matter and (ii) falls away."
+    wong2022_amyloid_consensus is never approved, its partitions do not matter and (ii) falls away. (iii) The user has
+    answered the open questions of needs_human (3)(d) (candidate matches NA42 / hold-out case 15 and Wong evaluation slide
+    NA28 / training case 26, 2026-12-06); an answer that excludes case 26 puts its WSI folder in training_exclude first."
 size_gb: 2.45
 notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
   -m data_engine.fetch_lists.tang2019_members` (ledger-gated; central directory only; writes the 61,371-member include
@@ -213,6 +233,6 @@ notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). A
   paper, but linked in the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Tang 2019'), hence confirmed_source
   (registry convention: every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k,
   cellcognition_golgi). Overlap: no other registry entry holds these slides (registry grep 2026-12-04) except
-  wong2022_amyloid_consensus (same lab and brain bank; its NA6, NA21 and NA42 matched to cases of this release, see
-  needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
+  wong2022_amyloid_consensus (same lab and brain bank; its NA6, NA21 and NA42 matched to cases of this release, and NA42
+  and NA28 open candidate matches, see needs_human (3)). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
   (docs/compliance.md section 4)."

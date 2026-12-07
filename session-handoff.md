@@ -7,7 +7,33 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-04 04:00 (read this first; older sections below)
+## State on 2026-12-06 16:00 (read this first; older sections below)
+
+- registry-v1 at ed7688f (pushed; init 4,671 passed, 0 findings): organizer rulings (single-concept masks, most specific
+  metadata), data round v9.2, wave-1/wave-2 fix rounds, rulings follow-ups, dev_score --snapshot, package.soup, all
+  compliance texts approved on 2026-12-06 (sections 3, 7 and section 4 texts 3a-3d), strategy rule S3' and the A4 result.
+- SAFE CHAIN RUNNING (scratch/coordinator/chain_v92/chain_v92.sh, log logs/chain_v92.log, code 0fc0b82): three 0.8B
+  data-order replicates sft_t3_08b_v92 (SEED/DATA_SEED 42), _d2, _d3 on GPUs 0/1/2 since 14:12 (~22:15 done), then the 9B
+  sft_t2_9b_v92 on GPUs 1,2,7 (~11 h). No KD stage (strategy section 7). Data sft/v92 (849,656 rows, sha256 7c5bdee5).
+- QUEUED: scratch/coordinator/jobs/chain_v92_eval.sh on GPU 0 (task bzn7yne19): soup of the three replicates
+  (soup_t3_08b_v92), then dev cf3445eb, MSV-ID (strict_1205), proxy unseen_v91 and, once frozen, unseen_v92. Then score
+  with scratch/coordinator/proxy_score.py (one judge pass) and apply rule S3' (docs/strategy_update_2026-12-04.md):
+  soup if proxy (v9.2-unseen) soup >= mean (paired CI lower >= -1.0) and >= best - 1.0, MSV-ID P1/P2 >= mean - 1.0,
+  parse P1 >= 0.997 / P2 1.000; else the best single replicate; dev one look only.
+- RUNNING WORKFLOWS: wf_8b38227d-e58 (SPIDER fixes; wave-1 needs_human/wording), wf_74ea4798-ec7 (proxy fix + successor
+  unseen_v92 frozen before the replicates are scored; metadata matcher 'more specific is ok' per the organizers).
+- DECISIONS 2026-12-05/06: D6 stay on 0.8B; S3 failed on MSV-ID, S3' adopted (user); S6 resolution failed (processor
+  unchanged); A4 sweep failed its gate (Track 2 ships the fine-tuned 9B), its OOD gains trigger A4's MLP gate+up-only
+  9B SFT (next: implement, run after the chain's 9B); A5 half-triggered (9B +6.66 on the proxy; AdaOPD pre-check next,
+  ~15 GPU-min); A2 not triggered.
+- NEXT (coordinator): tasks #251 (Tang case->WSI map into w1-micro: case 42 = NA5002_2AB, scratch/coordinator/
+  tang_case_map/), #253 (tool polish from the tools verifier: dev_score reverse guard + October-tie agreement check;
+  soup/wise robustness), #254 (AdaOPD pre-check), #255 (A4 MLP-only arm), S6 vocabulary (64k/32k, needs the proxy).
+- USER: stamps (wave-1/wave-2 rows; SPIDER HF gates and 'merkel'; HBFMID chain of title; ZN TB Roboflow origin: check the
+  page before stamping); Step-1 form by Dec 10 (docs/step1_form_draft.md: Track 3 Qwen3.5-0.8B, P 729,738,304); MRI
+  e-mails (docs/permission_emails_2026-12-04.md); HF repo jvv7/mmbu-user private; optionally hold NVIDIA packages.
+
+## State on 2026-12-04 04:00
 
 - Strategy proposal awaiting the user: `docs/strategy_update_2026-12-04.md` (decisions D1-D8; report
   `docs/research/moonshot_strategy_2026-12-04.md`, notes `docs/research/moonshot_2026-12-04_notes/`). Core finding: only

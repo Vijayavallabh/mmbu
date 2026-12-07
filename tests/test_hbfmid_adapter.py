@@ -40,6 +40,14 @@ def test_registry_entry():
                                     "tier C unless the user rules otherwise"))
     assert all(t in ev for t in ("README.roboflow.txt", "b365cb65", "further permission may be required", "[39]", "[40]"))
     assert "not stated; nothing restricts training use" not in ev
+    # follow-up of 2026-12-06: the third-party sentence is Mendeley Data's standard CC BY 4.0 notice (boilerplate, same
+    # licence id and text on unrelated records); the article also cites the GRAZPEDWRI-DX data descriptor [35]; the stamp
+    # line keeps the user's three options
+    assert all(t in ev for t in ("boilerplate", "01d9c749-3c4d-4431-9df3-620b2dcfe144", "[35]", "doi:10.1038/s41597-022-01328-z"))
+    assert all(t in stamp for t in ("boilerplate", "GRAZPEDWRI-DX data descriptor [35]", "doi:10.1038/s41597-022-01328-z",
+                                    "(a) tier A on the record's CC BY 4.0", "(b) reject the row",
+                                    "(c) re-register it as tier C"))
+    assert "warns that third" not in nh and "cites two image collections" not in ev
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "manual" and "xwfs6xbk47" in ref["ref"]
     a = ENTRY["adapter_args"]

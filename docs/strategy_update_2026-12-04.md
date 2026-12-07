@@ -56,6 +56,30 @@ Reference model: kd_t3_08b_v91, dev base 0.2992 (T 0.1932, C 0.7232), S3 0.3602 
 | S7 | Overlay style stress test: re-render MSV grounded rows in four untrained styles | Trigger for A1: any style costs >= 5 pts |
 | S8 | Wave-1 registrations (pending rows only; nothing is downloaded before your stamps) and the D5 e-mail draft | your stamps / your send |
 
+Results and rule changes since 2026-12-05 (details in progress.md):
+- **S3 result (2026-12-05/06):** both v9.1 soups fail the MSV-ID half (data-order soup: Pass 1 -0.54, CI -1.19..+0.12; Pass 2
+  -0.48, CI -0.66..-0.31; seed soup: Pass 1 -0.13, Pass 2 -0.26, CI -0.41..-0.11) while beating their ingredient means on
+  dev cf3445eb (+2.14 / +1.14 base) and on the proxy (Pass 1 +0.69, CI -0.04..+1.47 / +1.65, CI +0.90..+2.42).
+- **S3' (user decision 2026-12-06, fixed before any v9.2 replicate existed; replaces S3 for the v9.2 safe candidate):** ship
+  the uniform soup (package.soup) of the three v9.2 data-order replicates (sft_t3_08b_v92, _d2, _d3) if all hold:
+  (1) on the unseen-source proxy rows that v9.2 has not seen (unseen_v91 rows with v92_status 'unseen', or a successor
+  set built the same way before the replicates are scored), Pass-1 soup >= ingredient mean with the paired 95% CI lower
+  bound >= -1.0 point, and soup >= best replicate - 1.0 point; (2) on MSV-ID (v1cu items_f_f2) Pass 1 and Pass 2 each
+  >= ingredient mean - 1.0 point; (3) parse rates Pass 1 >= 0.997 and Pass 2 = 1.000. Else the best single replicate,
+  chosen on MSV-ID and the proxy. Dev (cf3445eb): one confirming look only, not below the ingredient mean by more than
+  1.52 base points. Rehearsal on v9.1 (935 v9.2-unseen rows): both soups pass, the data-order soup's best-replicate
+  condition by under one item (-0.963 vs -1.0); power for a data-order-soup-sized gain is 0.65 at 935 items and
+  0.80 at 1,500, so the decision reads a larger successor set (unseen_v92, >= 1,500 items) frozen before scoring.
+- **A4 (user go-ahead 2026-12-06):** evaluation-only WiSE-FT sweep, alpha 0.25 / 0.5 / 0.75 between stock Qwen3.5-9B and
+  sft_t2_9b_v91 (package.wise); gate and choice rule fixed in scratch/coordinator/jobs/a4_wise_sweep.sh before scoring.
+- **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
+  processor stays the base's own. S6 vocabulary waits for the proxy.
+- **Triggers read on the proxy (2026-12-06):** A5's first condition (9B leads the 0.8B by >= 2 points) is MET: +6.66
+  points (CI 5.4..8.0; recomputed by an independent verifier); its second condition, the AdaOPD pre-check (128
+  student samples scored by the teacher without the image, ~15 GPU-minutes), is still to run, so A5 is half-triggered.
+  A2 (stock >= fine-tune - 0.5 point in >= 3 modalities) is not met (1 modality; the stock 0.8B parses only 14.5% of
+  Pass-1 replies under the official parser). KD vs SFT on the proxy -0.57 (n.s.), consistent with section 7.
+
 ## 4. Needs approval (D3), with triggers fixed now
 | # | Line | Trigger | Pass bar | If it fails |
 |---|---|---|---|---|

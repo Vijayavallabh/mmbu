@@ -5,7 +5,10 @@
 
 Lenient = the scoring our MSV reports used so far: Pass 1 by eval.pilot_report.item_correct (dev-card tags with raw
 fallback, or a whole-reply JSON object under "answer"/"final_answer"; exact/synonym match or the stored judge verdict;
-detection max IoU >= 0.5); Pass 2 by eval.metadata_eval.score_one (flat or nested objects accepted).
+detection max IoU >= 0.5); Pass 2 by eval.metadata_eval.score_one (flat or nested objects accepted). Pass-2 field
+credit is official_score.meta_field_credit in both columns (a documented narrower value matches: the organizers' ruling
+of 2026-12-04); each Pass-2 label also reports strict_exact_match (the exact rule used before the ruling) and
+narrower_changed_items (per field, the items whose strict credit the narrower rule changes).
 Strict = eval.harness_replica.official_parse (Submission Guide "Output parsing": think blocks and code fences removed,
 LAST JSON object, no fallback, Pass-1 key prompts.PASS1_ANSWER_KEY, Pass 2 only predicted_metadata, 'unknown' = 0),
 with the same correctness rules on the strictly extracted answer (official_score). Judge verdicts are reused whenever
@@ -106,10 +109,13 @@ def pass1_report(items: dict, preds: list[dict], verdicts: dict, cache: VerdictC
 
 
 def pass2_report(items: dict, preds: list[dict]) -> dict:
+    """Pass-2 credit under the field matcher (documented narrower values match: organizer ruling of 2026-12-04), with
+    the strict credit under the exact pre-ruling rule and, per field, the number of items whose strict credit the
+    narrower rule changes."""
     from eval.metadata_eval import fields_for, score_one
     n = 0
-    len_c = st_c = 0.0
-    status, fstat = Counter(), Counter()
+    len_c = st_c = ex_c = 0.0
+    status, fstat, changed = Counter(), Counter(), Counter()
     for p in preds:
         it = items.get(p["id"])
         if it is None:
@@ -121,8 +127,13 @@ def pass2_report(items: dict, preds: list[dict]) -> dict:
         p2 = parse_pass2(p["raw"], list(gt), bool(p.get("opened_think")))
         status[p2.status] += 1
         fstat.update(p2.field_status.values())
-        st_c += sum(meta_field_credit(f, p2.values.get(f), variants[f]) for f in gt) / max(1, len(gt))
+        new = {f: meta_field_credit(f, p2.values.get(f), variants[f]) for f in gt}
+        old = {f: meta_field_credit(f, p2.values.get(f), variants[f], narrower=False) for f in gt}
+        changed.update(f for f in gt if new[f] != old[f])
+        st_c += sum(new.values()) / max(1, len(gt))
+        ex_c += sum(old.values()) / max(1, len(gt))
     return {"n": n, "lenient": round(len_c / max(1, n), 4), "strict": round(st_c / max(1, n), 4),
+            "strict_exact_match": round(ex_c / max(1, n), 4), "narrower_changed_items": dict(sorted(changed.items())),
             "strict_parse_fail_rate": round(1 - status["ok"] / max(1, n), 4), "status": dict(status.most_common()),
             "field_status": dict(fstat.most_common())}
 
