@@ -44,9 +44,11 @@ was a removed token (or kernel-level numerical noise from the smaller vocabulary
   # build + proofs 1-5 (CPU; Env A has tokenizers / transformers; proof 5 = closure)
   source envs/train/env.sh && uv run --project envs/train --no-sync python -m train.trim_vocab build \\
       --src /home/prachh/work/mmbu/ckpt/kd96_t3_08b_v6/export --out /home/prachh/work/mmbu/release/trim/kd96_t3_08b_v6
-  # rank-prefix margin at a row budget (largest merge prefix whose plan keeps <= 65,536 rows); proxy sets kept out of
-  # the corpus so that they stay unseen by the vocabulary choice
-  ... python -m train.trim_vocab build --margin rank --rank-rows 65536 --msv-exclude unseen_v91 unseen_v92 ...
+  # rank-prefix margin at a row budget (largest merge prefix whose plan keeps <= 65,536 rows); every unseen-source or
+  # OOD set kept out of the corpus, the proxies AND the sets holding their datasets (ood_v1 / ood_v2 hold 9 of
+  # unseen_v92's 10), so that the proxy text stays unseen by the vocabulary choice
+  ... python -m train.trim_vocab build --margin rank --rank-rows 65536 \\
+      --msv-exclude ood_v1 ood_v2 v0_unseen unseen_v91 unseen_v92 ...
   # proofs 1-5 again on an existing trimmed export
   ... python -m train.trim_vocab verify --src <export> --out <trimmed>
   # proof 6: compare greedy predictions of the source and the trimmed model (any env)
@@ -566,7 +568,8 @@ def _string_leaves(obj, skip=("image", "images", "id", "group")) -> Iterator[str
 
 def msv_files(root: Path, exclude: Iterable[str] = ()) -> list[Path]:
     """MSV item files under root; `exclude` names top-level sets (folder or file names) left out of the corpus, e.g.
-    the unseen-source proxies, so an evaluation on them still sees strings the vocabulary choice never saw."""
+    the unseen-source proxies and every OOD set holding their datasets (ood_v1 ood_v2 v0_unseen unseen_v91
+    unseen_v92), so an evaluation on them still sees strings the vocabulary choice never saw."""
     exclude = set(exclude)
     files = set(root.glob("**/items*.jsonl")) | set(root.glob("**/metadata_items*.jsonl")) | set(root.glob("new_v*.jsonl"))
     return sorted(p for p in files if not ({"panel", "work", "devsize"} & set(p.relative_to(root).parts[:-1]))
@@ -1190,7 +1193,9 @@ def main(argv=None) -> int:
         p.add_argument("--msv", type=Path, default=MSV_DEFAULT)
         p.add_argument("--max-sft-rows", type=int, default=None, help="per SFT file (quick runs)")
         p.add_argument("--msv-exclude", nargs="*", default=[],
-                       help="top-level MSV sets (folder or file names) left out of the corpus, e.g. the proxies")
+                       help="top-level MSV sets (folder or file names) left out of the corpus: the unseen-source "
+                            "proxies and every OOD set holding their datasets, e.g. ood_v1 ood_v2 v0_unseen "
+                            "unseen_v91 unseen_v92")
         if name == "build":
             p.add_argument("--margin", choices=["full", "ascii", "none", "rank"], default="full",
                            help="safety margin: full = MARGIN_RANGES (default), ascii = printable ASCII only, "
