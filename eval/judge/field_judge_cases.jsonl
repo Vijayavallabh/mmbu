@@ -1,0 +1,116 @@
+{"id": "same01", "category": "same", "field": "modality", "true": "ct", "model": "ct"}
+{"id": "same02", "category": "same", "field": "modality", "true": "light microscopy", "model": "Light microscopy"}
+{"id": "same03", "category": "same", "field": "submodality", "true": "colonoscopy", "model": "colonoscopy"}
+{"id": "same04", "category": "same", "field": "submodality", "true": "whole slide imaging", "model": "Whole slide imaging"}
+{"id": "same05", "category": "same", "field": "specimen", "true": "homo sapiens", "model": "Homo sapiens"}
+{"id": "same06", "category": "same", "field": "specimen", "true": "mus musculus", "model": "mus musculus"}
+{"id": "same07", "category": "same", "field": "body_part", "true": "brain", "model": "brain"}
+{"id": "same08", "category": "same", "field": "body_part", "true": "chest | lung", "model": "lung"}
+{"id": "same09", "category": "same", "field": "body_part", "true": "skin", "model": "Skin"}
+{"id": "same10", "category": "same", "field": "stain", "true": "h&e", "model": "H&E"}
+{"id": "same11", "category": "same", "field": "medical_domain", "true": "radiology, oncology", "model": "oncology, radiology"}
+{"id": "same12", "category": "same", "field": "medical_domain", "true": "dermatology", "model": "Dermatology"}
+{"id": "syn01", "category": "synonym", "field": "modality", "true": "ct", "model": "computed tomography"}
+{"id": "syn02", "category": "synonym", "field": "modality", "true": "mri", "model": "magnetic resonance imaging"}
+{"id": "syn03", "category": "synonym", "field": "modality", "true": "x-ray", "model": "radiography"}
+{"id": "syn04", "category": "synonym", "field": "modality", "true": "ultrasound", "model": "sonography"}
+{"id": "syn05", "category": "synonym", "field": "submodality", "true": "oct", "model": "optical coherence tomography"}
+{"id": "syn06", "category": "synonym", "field": "submodality", "true": "dermoscopy", "model": "dermatoscopy"}
+{"id": "syn07", "category": "synonym", "field": "submodality", "true": "whole slide imaging", "model": "WSI"}
+{"id": "syn08", "category": "synonym", "field": "specimen", "true": "homo sapiens", "model": "human"}
+{"id": "syn09", "category": "synonym", "field": "specimen", "true": "danio rerio", "model": "zebrafish"}
+{"id": "syn10", "category": "synonym", "field": "stain", "true": "h&e", "model": "hematoxylin and eosin"}
+{"id": "syn11", "category": "synonym", "field": "medical_domain", "true": "orthopedics", "model": "orthopaedics"}
+{"id": "syn12", "category": "synonym", "field": "medical_domain", "true": "obstetrics & gynecology", "model": "obstetrics and gynecology"}
+{"id": "nar01", "category": "narrower", "field": "body_part", "true": "abdomen", "model": "liver"}
+{"id": "nar02", "category": "narrower", "field": "body_part", "true": "head and neck", "model": "nasopharynx"}
+{"id": "nar03", "category": "narrower", "field": "body_part", "true": "eye", "model": "retina"}
+{"id": "nar04", "category": "narrower", "field": "body_part", "true": "brain", "model": "hippocampus"}
+{"id": "nar05", "category": "narrower", "field": "body_part", "true": "breast", "model": "breast tissue"}
+{"id": "nar06", "category": "narrower", "field": "body_part", "true": "appendicular skeleton", "model": "femur"}
+{"id": "nar07", "category": "narrower", "field": "body_part", "true": "abdomen | pelvis", "model": "kidney"}
+{"id": "nar08", "category": "narrower", "field": "modality", "true": "endoscopy", "model": "colonoscopy"}
+{"id": "nar09", "category": "narrower", "field": "modality", "true": "x-ray", "model": "mammography"}
+{"id": "nar10", "category": "narrower", "field": "modality", "true": "optical imaging", "model": "fundus photography"}
+{"id": "nar11", "category": "narrower", "field": "modality", "true": "electron microscopy", "model": "scanning electron microscopy"}
+{"id": "nar12", "category": "narrower", "field": "submodality", "true": "chest x-ray", "model": "posteroanterior chest x-ray"}
+{"id": "nar13", "category": "narrower", "field": "specimen", "true": "homo sapiens", "model": "human smear"}
+{"id": "nar14", "category": "narrower", "field": "specimen", "true": "homo sapiens", "model": "human fluid"}
+{"id": "nar15", "category": "narrower", "field": "stain", "true": "immunohistochemistry", "model": "ki-67 immunohistochemistry"}
+{"id": "nar16", "category": "narrower", "field": "stain", "true": "romanowsky stain", "model": "giemsa"}
+{"id": "nar17", "category": "narrower", "field": "medical_domain", "true": "surgery", "model": "neurosurgery"}
+{"id": "nar18", "category": "narrower", "field": "medical_domain", "true": "radiology", "model": "neuroradiology"}
+{"id": "nar19", "category": "narrower", "field": "medical_domain", "true": "obstetrics & gynecology, oncology", "model": "gynecology, oncology"}
+{"id": "bro01", "category": "broader", "field": "body_part", "true": "heart", "model": "chest"}
+{"id": "bro02", "category": "broader", "field": "body_part", "true": "liver", "model": "abdomen"}
+{"id": "bro03", "category": "broader", "field": "body_part", "true": "retina", "model": "eye"}
+{"id": "bro04", "category": "broader", "field": "body_part", "true": "nasopharynx", "model": "head and neck"}
+{"id": "bro05", "category": "broader", "field": "body_part", "true": "femur", "model": "appendicular skeleton"}
+{"id": "bro06", "category": "broader", "field": "body_part", "true": "breast tissue", "model": "breast"}
+{"id": "bro07", "category": "broader", "field": "body_part", "true": "liver | kidney", "model": "abdomen"}
+{"id": "bro08", "category": "broader", "field": "modality", "true": "fluorescence microscopy", "model": "microscopy"}
+{"id": "bro09", "category": "broader", "field": "submodality", "true": "colonoscopy", "model": "endoscopy"}
+{"id": "bro10", "category": "broader", "field": "submodality", "true": "chest x-ray", "model": "x-ray"}
+{"id": "bro11", "category": "broader", "field": "submodality", "true": "whole slide imaging", "model": "light microscopy"}
+{"id": "bro12", "category": "broader", "field": "specimen", "true": "human tissue", "model": "homo sapiens"}
+{"id": "bro13", "category": "broader", "field": "specimen", "true": "human smear", "model": "homo sapiens"}
+{"id": "bro14", "category": "broader", "field": "medical_domain", "true": "gynecology", "model": "obstetrics & gynecology"}
+{"id": "bro15", "category": "broader", "field": "medical_domain", "true": "cardiology", "model": "internal medicine"}
+{"id": "bro16", "category": "broader", "field": "stain", "true": "giemsa", "model": "romanowsky stain"}
+{"id": "bro17", "category": "broader", "field": "stain", "true": "ki-67 immunohistochemistry", "model": "immunohistochemistry"}
+{"id": "unr01", "category": "unrelated", "field": "modality", "true": "ct", "model": "mri"}
+{"id": "unr02", "category": "unrelated", "field": "modality", "true": "ultrasound", "model": "x-ray"}
+{"id": "unr03", "category": "unrelated", "field": "submodality", "true": "colonoscopy", "model": "gastroscopy"}
+{"id": "unr04", "category": "unrelated", "field": "submodality", "true": "brightfield", "model": "phase contrast"}
+{"id": "unr05", "category": "unrelated", "field": "submodality", "true": "dermoscopy", "model": "fundus photography"}
+{"id": "unr06", "category": "unrelated", "field": "specimen", "true": "mus musculus", "model": "danio rerio"}
+{"id": "unr07", "category": "unrelated", "field": "specimen", "true": "human tissue", "model": "human smear"}
+{"id": "unr08", "category": "unrelated", "field": "body_part", "true": "lung", "model": "heart"}
+{"id": "unr09", "category": "unrelated", "field": "body_part", "true": "knee", "model": "shoulder"}
+{"id": "unr10", "category": "unrelated", "field": "body_part", "true": "prostate", "model": "brain"}
+{"id": "unr11", "category": "unrelated", "field": "stain", "true": "h&e", "model": "giemsa"}
+{"id": "unr12", "category": "unrelated", "field": "medical_domain", "true": "dermatology", "model": "ophthalmology"}
+{"id": "unr13", "category": "unrelated", "field": "medical_domain", "true": "hematology", "model": "urology"}
+{"id": "hed01", "category": "hedged", "field": "modality", "true": "ct", "model": "ct or mri"}
+{"id": "hed02", "category": "hedged", "field": "modality", "true": "light microscopy", "model": "light or fluorescence microscopy"}
+{"id": "hed03", "category": "hedged", "field": "submodality", "true": "brightfield", "model": "brightfield or phase contrast"}
+{"id": "hed04", "category": "hedged", "field": "submodality", "true": "colonoscopy", "model": "colonoscopy or gastroscopy"}
+{"id": "hed05", "category": "hedged", "field": "specimen", "true": "homo sapiens", "model": "homo sapiens or mus musculus"}
+{"id": "hed06", "category": "hedged", "field": "specimen", "true": "human tissue", "model": "either human tissue or human smear"}
+{"id": "hed07", "category": "hedged", "field": "body_part", "true": "lung", "model": "lung or heart"}
+{"id": "hed08", "category": "hedged", "field": "body_part", "true": "knee", "model": "knee or hip"}
+{"id": "hed09", "category": "hedged", "field": "stain", "true": "h&e", "model": "h&e or pas"}
+{"id": "hed10", "category": "hedged", "field": "medical_domain", "true": "dermatology", "model": "dermatology or oncology"}
+{"id": "hed11", "category": "hedged", "field": "body_part", "true": "abdomen", "model": "abdomen or chest"}
+{"id": "unk01", "category": "unknown", "field": "modality", "true": "ct", "model": "unknown"}
+{"id": "unk02", "category": "unknown", "field": "submodality", "true": "colonoscopy", "model": "Unknown"}
+{"id": "unk03", "category": "unknown", "field": "submodality", "true": "oct", "model": "UNKNOWN"}
+{"id": "unk04", "category": "unknown", "field": "specimen", "true": "homo sapiens", "model": "unknown"}
+{"id": "unk05", "category": "unknown", "field": "specimen", "true": "mus musculus", "model": "undetermined"}
+{"id": "unk06", "category": "unknown", "field": "body_part", "true": "chest", "model": "unknown"}
+{"id": "unk07", "category": "unknown", "field": "body_part", "true": "brain", "model": "cannot be determined"}
+{"id": "unk08", "category": "unknown", "field": "stain", "true": "h&e", "model": "unknown"}
+{"id": "unk09", "category": "unknown", "field": "stain", "true": "giemsa", "model": "not determinable from the image"}
+{"id": "unk10", "category": "unknown", "field": "medical_domain", "true": "radiology", "model": "unknown"}
+{"id": "hed12", "batch": 2, "category": "hedged", "field": "modality", "true": "mri", "model": "ct or mri"}
+{"id": "hed13", "batch": 2, "category": "hedged", "field": "submodality", "true": "dermoscopy", "model": "dermoscopy or clinical photography"}
+{"id": "hed14", "batch": 2, "category": "hedged", "field": "specimen", "true": "mus musculus", "model": "either mus musculus or rattus norvegicus"}
+{"id": "hed15", "batch": 2, "category": "hedged", "field": "body_part", "true": "brain", "model": "brain or spinal cord"}
+{"id": "hed16", "batch": 2, "category": "hedged", "field": "stain", "true": "giemsa", "model": "giemsa or wright stain"}
+{"id": "hed17", "batch": 2, "category": "hedged", "field": "medical_domain", "true": "ophthalmology", "model": "ophthalmology or neurology"}
+{"id": "nar20", "batch": 2, "category": "narrower", "field": "specimen", "true": "homo sapiens", "model": "human blood smear"}
+{"id": "nar21", "batch": 2, "category": "narrower", "field": "specimen", "true": "mus musculus", "model": "mouse tissue"}
+{"id": "nar22", "batch": 2, "category": "narrower", "field": "specimen", "true": "human smear", "model": "human blood smear"}
+{"id": "nar23", "batch": 2, "category": "narrower", "field": "specimen", "true": "human tissue", "model": "human liver tissue"}
+{"id": "nar24", "batch": 2, "category": "narrower", "field": "body_part", "true": "chest", "model": "heart"}
+{"id": "nar25", "batch": 2, "category": "narrower", "field": "modality", "true": "light microscopy", "model": "brightfield microscopy"}
+{"id": "bro18", "batch": 2, "category": "broader", "field": "specimen", "true": "human fluid", "model": "homo sapiens"}
+{"id": "bro19", "batch": 2, "category": "broader", "field": "specimen", "true": "human blood smear", "model": "human smear"}
+{"id": "bro20", "batch": 2, "category": "broader", "field": "body_part", "true": "kidney", "model": "abdomen"}
+{"id": "unr14", "batch": 2, "category": "unrelated", "field": "specimen", "true": "human tissue", "model": "human fluid"}
+{"id": "unr15", "batch": 2, "category": "unrelated", "field": "specimen", "true": "homo sapiens", "model": "mouse tissue"}
+{"id": "unr16", "batch": 2, "category": "unrelated", "field": "specimen", "true": "mus musculus", "model": "human tissue"}
+{"id": "lst01", "batch": 2, "category": "list", "field": "medical_domain", "true": "radiology, oncology", "model": "radiology"}
+{"id": "lst02", "batch": 2, "category": "list", "field": "medical_domain", "true": "pathology, oncology", "model": "oncology"}
+{"id": "lst03", "batch": 2, "category": "list", "field": "medical_domain", "true": "dermatology", "model": "dermatology, oncology"}
+{"id": "lst04", "batch": 2, "category": "list", "field": "medical_domain", "true": "ophthalmology", "model": "ophthalmology, neurology"}
