@@ -62,16 +62,17 @@ then one dev look.
 
 | Date | Step |
 |---|---|
-| Dec 8-9 | You run the stamp batch (and answer the held rows you can). A1 result. Track-2 package (rc2_t2) of the A4 winner. |
-| Dec 9-13 | Agents download and build the stamped datasets (one verified worktree per group), with MSV items, reference-hash dedup and the per-dataset bar. |
+| Dec 8 | You run the stamp batch and answer the held rows you can. A1 result. Track-2 package (rc2_t2) of the A4 winner. |
+| Dec 8-11 | Option S builds of the 19 server-fetchable rows. Your five downloads can come any time before about Dec 15. |
 | Dec 10 | You submit the Step-1 form (draft: docs/step1_form_draft.md). |
-| Dec 14-15 | v9.3 freeze (rows, sha256, GO file), init, merge. Final safe packages (team name, image tag, dev examples). |
-| Dec 15-18 | Moonshot chain: three 0.8B replicates (~8 h, GPUs 0, 1, 2 in parallel), then the 9B (~12 h, GPUs 1, 2, 7). This is earlier than D2's latest start of Dec 21 12:00, which leaves a buffer for one retry. |
-| Dec 18-20 | Gates (soup rule, MSV-ID, proxy, one dev look each); replace or keep the safe candidates. |
-| Dec 20-24 | Package, offline dry run in vLLM 0.32.0, identity checks, freeze; private upload, then public with >= 48 h buffer. |
+| Dec 11-12 | v9.3s freeze; the safe re-run chain starts by Dec 12 12:00. |
+| Dec 13-15 | Option S gates; final safe packages on Dec 15 (team name, image tag, dev examples). |
+| Dec 12-18 | Wave 2, your five downloads, any held rows you answered, and the A1 rows if A1 passed. |
+| Dec 18-21 | Moonshot chain on v9.3 (the latest start under D2 is Dec 21 12:00): three 0.8B replicates (~8 h, GPUs 0, 1, 2 in parallel), then the 9B (~12 h, GPUs 1, 2, 7). |
+| Dec 21-24 | Gates (soup rule, MSV-ID, proxy, one dev look each), package, offline dry run in vLLM 0.32.0, identity checks, freeze; private upload, then public with >= 48 h buffer. |
 
-If stamps arrive after Dec 11, the chain still starts by Dec 21 12:00 with whatever is built and verified by then. If
-nothing new passes, the safe candidates ship.
+Without Option S (stamps after Dec 8), wave 1 joins wave 2 and A1 in the moonshot chain, which can then start as soon as
+its data is frozen (by Dec 21 12:00). If nothing new passes its bars, the safe candidates ship.
 
 ## What I need from you
 
@@ -83,4 +84,5 @@ nothing new passes, the safe candidates ship.
 4. Model card wording for btcv_cervix_organs (an approved exception, not a data-owner permission): 'used under an approved
    exception (on file)' instead of 'written permission from the data owner (on file)'.
 5. Team name, the Step-1 form by Dec 10, and making the HF repo jvv7/mmbu-user private.
-6. Approval of this plan, or changes.
+6. Option S (a safe re-run with wave 1 if you stamp by Dec 8): yes or no.
+7. Approval of this plan, or changes.
