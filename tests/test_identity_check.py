@@ -142,3 +142,78 @@ def test_stage_links_each_folder_under_one_path_and_refuses_real_files(tmp_path)
     with pytest.raises(SystemExit):
         I.stage(a, st)
     assert (p / "stray.txt").exists()
+
+
+# --- trimmed package against the untrimmed export (--remap, token-id spaces) ------------------------------------------
+def _remap(path: Path, keep, source_rows=None) -> Path:
+    doc = {"source": "/x/export", "new_vocab_size": len(keep), "keep": keep}
+    if source_rows is not None:
+        doc["source_rows"] = source_rows
+    path.write_text(json.dumps(doc))
+    return path
+
+
+def test_config_vocab_size_reads_text_config_first(tmp_path):
+    (tmp_path / "config.json").write_text(json.dumps({"vocab_size": 9, "text_config": {"vocab_size": 4}}))
+    assert I.config_vocab_size(tmp_path) == 4
+    (tmp_path / "config.json").write_text(json.dumps({"vocab_size": 9}))
+    assert I.config_vocab_size(tmp_path) == 9
+    assert I.config_vocab_size(tmp_path / "missing") is None
+
+
+def test_load_remap_checks_the_model_vocab_size_and_the_source_rows(tmp_path):
+    import pytest
+    p = _remap(tmp_path / "vocab_remap.json", [0, 1, 3, 5], source_rows=6)
+    assert I.load_remap(p, 4) == ([0, 1, 3, 5], 6)
+    assert I.load_remap(_remap(tmp_path / "r2.json", [0, 2, 7]), 3) == ([0, 2, 7], 8)    # rows from the ids
+    for bad in ((p, 5), (p, None), (_remap(tmp_path / "r3.json", [0, 9], source_rows=6), 2)):
+        with pytest.raises(SystemExit):
+            I.load_remap(*bad)
+    (tmp_path / "r4.json").write_text(json.dumps({"source_rows": 6}))
+    with pytest.raises(SystemExit):
+        I.load_remap(tmp_path / "r4.json", 4)
+
+
+def test_to_source_ids_maps_reply_and_top_k():
+    keep = [0, 1, 3, 5]
+    ids, top = I.to_source_ids([0, 2, 3], [[[0, -0.1], [2, -2.0]], [[2, -0.2]], [[3, -0.3], [1, -1.0]]], keep)
+    assert ids == [0, 3, 5] and top == [[[0, -0.1], [3, -2.0]], [[3, -0.2]], [[5, -0.3], [1, -1.0]]]
+    assert I.to_source_ids([2], [[[2, -0.1]]], None) == ([2], [[[2, -0.1]]])
+
+
+def test_run_refuses_a_remap_of_another_trim_before_loading_vllm(tmp_path):
+    import pytest
+    m = tmp_path / "pkg"
+    m.mkdir()
+    (m / "config.json").write_text(json.dumps({"text_config": {"vocab_size": 3}}))
+    with pytest.raises(SystemExit, match="another trim"):
+        I.run(m, tmp_path / "mmbu_eval.yaml", None, None, tmp_path / "out.jsonl", None,
+              remap=_remap(tmp_path / "vocab_remap.json", [0, 1, 3, 5], source_rows=6))
+    assert not (tmp_path / "out.jsonl").exists()
+
+
+def _run_files(d: Path, name: str, rows: list[dict], space) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    out = d / f"{name}.jsonl"
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    if space != "no record":
+        (d / f"{name}.run.json").write_text(json.dumps({"token_id_space": space}))
+    return out
+
+
+def test_compare_refuses_runs_recorded_in_different_token_id_spaces(tmp_path):
+    import pytest
+    rows = [_row("x", 1, [1, 2, 3])]
+    a = _run_files(tmp_path, "export", rows, 248320)
+    b = _run_files(tmp_path, "repo_unmapped", rows, 127961)
+    with pytest.raises(SystemExit, match="different vocabularies"):
+        I.main(["compare", "--a", str(a), "--b", str(b), "--out", str(tmp_path / "c0.json")])
+    assert not (tmp_path / "c0.json").exists()
+    b2 = _run_files(tmp_path, "repo_remapped", rows, 248320)
+    assert I.main(["compare", "--a", str(a), "--b", str(b2), "--out", str(tmp_path / "c.json")]) == 0
+    res = json.loads((tmp_path / "c.json").read_text())
+    assert res["ok"] and res["token_id_space"] == {"a": 248320, "b": 248320, "checked": True}
+    b3 = _run_files(tmp_path / "old", "repo", rows, "no record")                     # older runs: unchecked
+    assert I.main(["compare", "--a", str(a), "--b", str(b3), "--out", str(tmp_path / "c3.json")]) == 0
+    assert json.loads((tmp_path / "c3.json").read_text())["token_id_space"] == {"a": 248320, "b": None,
+                                                                              "checked": False}
