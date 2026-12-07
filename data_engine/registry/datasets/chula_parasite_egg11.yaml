@@ -264,7 +264,7 @@ notes: "Registration of 2026-12-04 (coverage wave 1, decision D4). What was read
   registry or candidates (local grep 2026-12-04). Hash-dedup against the reference sets before use. BUILT 2026-12-07
   after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json; worktree w1b-emparasite; numbers in
   adapter_args.status): (1) route 1, the pinned zip with the registered bytes and sha256, extracted, then deleted; (2) the
-  adapter check and tier-A sheets: the boxes are COCO [x, y, w, h] in pixels of the stored image and sit on eggs of the
+  adapter check and tier-A sheets: the boxes are COCO [x, y, w, h] in pixels of the image file and sit on eggs of the
   image's type; the 99 boxes across the image border led to the clip rule and the 5 skipped images
   (adapter_args.skip_images); (3) compact and --verify: 10,995 records (train 10,151 / holdout 844), 0 errors, 4.50 GB
   (8,230 images

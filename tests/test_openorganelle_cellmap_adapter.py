@@ -30,14 +30,14 @@ CROP = {"dataset": DS, "label_scale": "s1", "raw_scale": "s0", "voxel_nm": [8.0,
 
 def write_array(d: Path, arr: np.ndarray, chunks, compressor="zstd", skip_zero=True):
     d.mkdir(parents=True, exist_ok=True)
-    meta = {"chunks": list(chunks), "compressor": {"id": compressor, "level": 3}, "dimension_separator": "/", "dtype": "|u1",
-            "fill_value": 0, "filters": None, "order": "C", "shape": list(arr.shape), "zarr_format": 2}
+    meta = {"chunks": list(chunks), "compressor": {"id": compressor, "level": 3}, "dimension_separator": "/",
+            "dtype": arr.dtype.str, "fill_value": 0, "filters": None, "order": "C", "shape": list(arr.shape), "zarr_format": 2}
     (d / ".zarray").write_text(json.dumps(meta))
     codec = pa.Codec("zstd")
     for z in range(0, arr.shape[0], chunks[0]):
         for y in range(0, arr.shape[1], chunks[1]):
             for x in range(0, arr.shape[2], chunks[2]):
-                block = np.zeros(chunks, np.uint8)
+                block = np.zeros(chunks, arr.dtype)
                 part = arr[z:z + chunks[0], y:y + chunks[1], x:x + chunks[2]]
                 block[:part.shape[0], :part.shape[1], :part.shape[2]] = part
                 if skip_zero and not block.any():
@@ -47,11 +47,14 @@ def write_array(d: Path, arr: np.ndarray, chunks, compressor="zstd", skip_zero=T
                 f.write_bytes(codec.compress(block.tobytes(), asbytes=True))
 
 
-def zattrs(d: Path, levels: dict):
+def zattrs(d: Path, levels: dict, encoding: dict | None = None):
     d.mkdir(parents=True, exist_ok=True)
     ds = [{"path": p, "coordinateTransformations": [{"type": "scale", "scale": s}, {"type": "translation", "translation": t}]}
           for p, (s, t) in levels.items()]
-    (d / ".zattrs").write_text(json.dumps({"multiscales": [{"datasets": ds}]}))
+    doc = {"multiscales": [{"datasets": ds}]}
+    if encoding is not None:                                     # a class array's cellmap annotation metadata
+        doc["cellmap"] = {"annotation": {"annotation_type": {"encoding": encoding, "type": "instance_segmentation"}}}
+    (d / ".zattrs").write_text(json.dumps(doc))
 
 
 def make_raw(tmp: Path, crop=CROP):
@@ -70,7 +73,7 @@ def make_raw(tmp: Path, crop=CROP):
     er[:, 0:2, 0:3] = 1                                          # 6 px per slice: below min_px
     for cls, arr in (("mito", mito), ("er", er)):
         write_array(lab / cls / "s1", arr, [4, 4, 4])
-        zattrs(lab / cls, {"s0": ([4.0, 4.0, 4.0], [0, 0, 0]), "s1": ([8.0, 8.0, 8.0], t)})
+        zattrs(lab / cls, {"s0": ([4.0, 4.0, 4.0], [0, 0, 0]), "s1": ([8.0, 8.0, 8.0], t)}, {"absent": 0, "unknown": 255})
     (raw / "download_log.jsonl").write_text("{}\n")
     return raw, em
 
@@ -80,6 +83,7 @@ def entry(**over):
     e["labels"] = [lab for lab in e["labels"] if lab["native"] in ("mito", "er")]
     e["adapter_args"]["crops"] = {"7": dict(CROP, **over)}
     e["adapter_args"]["min_px"] = 20
+    e["adapter_args"]["em_window"] = None                         # raw planes unless a test sets the window
     return e
 
 
@@ -200,3 +204,101 @@ def test_real_layout(eid):
     ctx = Context(e, raw, raw.parent / f"{raw.name}__work", e["adapter_args"])
     for crop, c in e["adapter_args"]["crops"].items():
         m.check_crop(ctx, str(crop), c)
+
+
+# ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
+def _cache(eid):
+    from data_engine.adapters.core import compact_root
+    return compact_root() / eid
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_real_cache_matches_verified_counts(eid):
+    """The caches of 2026-12-07 against adapter_args.verified_counts: records, volumes and classes per split, one label and
+    a binary mask per record, every crop of the entry with records, the manifest verified for this configuration."""
+    from collections import defaultdict
+    from data_engine.adapters.core import compact_config_hash
+    if not (_cache(eid) / "records.jsonl").is_file():
+        pytest.skip(f"{eid} cache not built")
+    e = E[eid]
+    recs = [json.loads(x) for x in (_cache(eid) / "records.jsonl").read_text().splitlines()]
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    for lab in e["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc.get(lab["native"], {})
+    crops = {r["relpath"].split("/")[0] for r in recs}
+    assert crops == {f"crop{c}" for c in e["adapter_args"]["crops"]}
+    for r in recs:
+        assert r["mask_values"] == {"1": r["labels"][0]} and r["mask_labels"] == r["labels"] and r["official_split"] == "train"
+        assert r["group"] == f"volume_{e['adapter_args']['crops'][r['relpath'].split('/')[0][4:]]['dataset']}"
+    manifest = json.loads((_cache(eid) / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    assert manifest["config_hash"] == compact_config_hash(e) and manifest["records"] == len(recs)
+
+
+# ---- label encodings (build of 2026-12-07: crop129/ves of jrc_mus-kidney is uint16 with unknown 65535) ----------------------
+def _uint16_mito(raw: Path, unknown: int = 65535, with_encoding: bool = True):
+    import shutil
+    lab = raw / m.PREFIX / DS / f"{DS}.zarr" / "recon-1" / "labels" / "groundtruth" / "crop7" / "mito"
+    shutil.rmtree(lab)
+    mito = np.zeros(CROP["shape"], np.uint16)
+    mito[:, 2:10, 1:9] = 300                                     # an instance id above 255
+    mito[:, 0, :] = unknown                                      # unknown row
+    write_array(lab / "s1", mito, [4, 4, 4])
+    t = [10.0 + 8.0 * CROP["raw_start"][0], 20.0 + 8.0 * CROP["raw_start"][1], 30.0 + 8.0 * CROP["raw_start"][2]]
+    zattrs(lab, {"s0": ([4.0, 4.0, 4.0], [0, 0, 0]), "s1": ([8.0, 8.0, 8.0], t)},
+           {"absent": 0, "unknown": unknown} if with_encoding else None)
+
+
+def test_uint16_labels_follow_their_encoding(tmp_path):
+    raw, _ = make_raw(tmp_path)
+    _uint16_mito(raw)
+    recs, st = run(raw, entry())
+    assert len(recs) == 3 and {r["labels"][0] for r in recs} == {"mito"}
+    mask = np.array(Image.open(sorted(recs, key=lambda r: r["relpath"])[0]["mask"]))
+    assert mask.sum() == 64 and mask[0].sum() == 0 and set(np.unique(mask)) == {0, 1}
+
+
+@pytest.mark.parametrize("problem", ["no_encoding", "wrong_unknown"])
+def test_label_encoding_drift_raises(tmp_path, problem):
+    raw, _ = make_raw(tmp_path)
+    _uint16_mito(raw, unknown=255 if problem == "wrong_unknown" else 65535, with_encoding=problem != "no_encoding")
+    with pytest.raises(AdapterError, match="encoding"):
+        run(raw, entry())
+
+
+def test_label_dtypes():
+    assert m.EM_DTYPES == ("|u1",) and m.LABEL_DTYPES == ("|u1", "<u2")
+
+
+# ---- EM contrast window and the mouse holdout (build of 2026-12-07) --------------------------------------------------------
+def test_stretch():
+    flat = np.full((4, 4), 200, np.uint8)
+    assert np.array_equal(m.stretch(flat, 1, 99), flat)                        # nothing to stretch
+    narrow = (220 + np.arange(100) % 15).astype(np.uint8).reshape(10, 10)       # 220..234, as jrc_jurkat-1
+    out = m.stretch(narrow, 0, 100)
+    assert out.min() == 0 and out.max() == 255 and out.dtype == np.uint8
+    assert np.array_equal(np.argsort(narrow.ravel(), kind="stable"), np.argsort(out.ravel(), kind="stable"))
+
+
+def test_em_window_stretches_the_plane_only(tmp_path):
+    raw, em = make_raw(tmp_path)
+    e = entry()
+    e["adapter_args"]["em_window"] = [1, 99]
+    recs, _ = run(raw, e)
+    r = sorted(recs, key=lambda r: r["relpath"])[0]
+    img = np.array(Image.open(r["image"]))
+    assert np.array_equal(img, m.stretch(em[4 + 2, 6:18, 2:12], 1, 99)) and "cellmap_slices_w1-99" in r["image"]
+    assert np.array(Image.open(r["mask"])).sum() == 64                         # the mask is unchanged
+    with pytest.raises(AdapterError, match="em_window"):
+        e["adapter_args"]["em_window"] = [99, 1]
+        run(raw, e)
+
+
+def test_registry_windows_and_holdouts():
+    assert [E[i]["adapter_args"]["em_window"] for i in IDS] == [[1, 99], [1, 99]]
+    assert "holdout_frac" not in E[IDS[0]]["adapter_args"] and E[IDS[1]]["adapter_args"]["holdout_frac"] == 0
