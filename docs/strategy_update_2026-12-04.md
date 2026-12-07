@@ -92,6 +92,32 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   sft_t2_9b_v92, parse P1 >= 0.997, no truncation; else Track 2 ships sft_t2_9b_v92).
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
+- **S7 trips (2026-12-07 11:40; scratch/s7/report.json):** on soup_t3_08b_v92 (3,250 rows, all paired, parse 3250/3250)
+  the costs against the control are white 4.21 (CI 2.99..5.45), dashed 2.61, cyanfill 5.32 (4.06..6.49), yellowouter
+  5.35 (4.00..6.68) Pass-1 points; worst cells: yellowouter on boxes 8.29, cyanfill on boxes 6.82, white on masks 5.53.
+  The re-render is faithful (control - original +0.34, CI -0.52..+1.14). sft_t2_9b_v92: max cost 4.92 (no trip), same
+  box weaknesses. A1 is triggered (D3).
+- **A1 spec (fixed 2026-12-07 12:00, before any A1 data, training or result):**
+  - Data sft/a1_v92: sft/v92/full.jsonl (849,656 rows, line order kept) with K = 20,000 grounded rows (grounded_box and
+    grounded_mask; a seeded sample stratified by dataset in proportion to its grounded rows) re-rendered by replaying
+    data_engine.render with the row's own seed. The style sampler consumes the original draws, so the box choice, the
+    transforms, the question and every later draw stay the same and only the overlay changes; a row is replaced only if
+    the unchanged replay reproduces its v9.2 image byte for byte. In half of the K rows (seeded) the question's region
+    phrase names the marking ('the region outlined in blue', 'the area shaded in orange', ...); answers are unchanged.
+  - A1 styles exclude every element of the S7 holdout (the colours white, cyan and yellow; dashed or dotted lines;
+    corner brackets; marks outside the region): colours red, green, blue (0,0,255), magenta, orange (255,128,0), black,
+    purple (128,0,255), uniform; boxes outline 0.4 / translucent rectangle fill 0.3 / outline + fill 0.3, thickness
+    {1,2,3,4,6,8}, alpha U(0.2,0.5); masks contour (inside the mask, as in training) 0.35 / fill 0.35 / contour + fill
+    0.3, thickness {1,2,3,4,6}, alpha U(0.2,0.6).
+  - Training: the v9.2 0.8B recipe, two replicates a1_t3_08b_v92 (SEED and DATA_SEED 42) and a1_t3_08b_v92_d2 (2 and 2),
+    paired with sft_t3_08b_v92 and sft_t3_08b_v92_d2 (same row order and seeds; only the K rows differ).
+  - Pass bar (row A1 made concrete): (1) unseen-style holdout = the S7 variants of the 3,250 MSV-ID grounded rows,
+    pooled over the two styles that tripped S7 (cyanfill, yellowouter; 6,500 item-variants): the mean of the two A1
+    replicates minus the mean of the two paired v9.2 replicates >= +5.0 Pass-1 points, with the paired-bootstrap 95% CI
+    lower bound > 0 (items resampled with their variants); all four styles, the control and the original reported
+    beside it; (2) every other MSV-ID cell (Pass 1 by task type on items_f_f2; Pass 2 C) >= -0.5 points; (3) Pass-1 parse
+    >= 0.997 and Pass-2 parse 1.000. Else drop. The bar is about the size of the gap being repaired (5.3 points), so A1
+    passes only if it recovers nearly all of it.
 - **S6 vocabulary (2026-12-07): fails; the ASCII trim stays (P 729,738,304, x1.20371).** The powered leave-datasets-out
   test (design fixed 09:28 before any build; 10 eligible MSV-ID datasets, 7 modalities, 1,124 Pass-1 and 250 Pass-2 items,
   their SFT and MSV text left out of the trim corpus; verified): 64k rank-prefix trim delta base -4.63 points (95% CI
