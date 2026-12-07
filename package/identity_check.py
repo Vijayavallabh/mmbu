@@ -11,6 +11,8 @@
       --model <submission_dir> --yaml <submission_dir>/mmbu_eval.yaml --p1 p1.jsonl --p2 p2.jsonl --out repo.jsonl \\
       --stage-dir <scratch>/stage
   ...                                                 run --model <export_dir> ... --out export.jsonl --stage-dir <same>
+  #    a package with a reduced vocabulary against its UNTRIMMED export: add --remap <trimmed export>/vocab_remap.json
+  #    to the package's run (see --remap below)
   # 3. compare (any env)
   uv run python -m package.identity_check compare --a export.jsonl --b repo.jsonl --out compare.json
 
@@ -19,6 +21,13 @@ prompt, original image) and the dry run's engine (package.dry_run.engine_args), 
 batch composition cannot change the numerics. It records each reply, its token ids and the top-k logprobs of every
 step. `compare` reports, per pass, how many replies have identical token ids and identical text, and for each
 divergence the step, both tokens and each run's top-1/top-2 logprob margin (near-ties flip under numerical noise).
+
+--remap: a package with a reduced vocabulary (train.trim_vocab) numbers its tokens 0..kept-1, so its token ids differ
+from the untrimmed export's for every token after the first removed one. To compare the package with the UNTRIMMED
+export, run the package with --remap <trimmed export>/vocab_remap.json: its reply and top-k token ids are then recorded
+as the source ids (as train.trim_vocab greedy --remap does), and a remap whose size is not the model's vocab_size is
+refused. Each run records the token-id space of its ids in <out stem>.run.json (`token_id_space`: the remap's source
+rows, else the model's vocab_size), and `compare` refuses two runs whose recorded id spaces differ.
 
 --stage-dir: vLLM keys its torch.compile cache (and FlashInfer's autotune cache) by the model path, so two
 byte-identical folders at different paths are compiled separately, and Inductor's benchmarked kernel choices can then
@@ -151,10 +160,55 @@ def stage(model: Path, stage_dir: Path) -> Path:
     return dst
 
 
+def config_vocab_size(folder: Path) -> int | None:
+    """vocab_size of a model folder's config.json (text_config first, as for Qwen3.5), or None."""
+    try:
+        cfg = json.loads((Path(folder) / "config.json").read_text())
+    except (OSError, ValueError):
+        return None
+    vs = (cfg.get("text_config") or {}).get("vocab_size", cfg.get("vocab_size"))
+    return vs if isinstance(vs, int) and not isinstance(vs, bool) else None
+
+
+def load_remap(path: Path, vocab_size: int | None) -> tuple[list[int], int]:
+    """(keep, source rows) of a train.trim_vocab vocab_remap.json: keep[new id] = source id. Refused when the remap does
+    not map exactly the model's vocab_size ids (the remap of another trim) or the model's size is unknown."""
+    doc = json.loads(Path(path).read_text())
+    keep = doc.get("keep") if isinstance(doc, dict) else None
+    if not (isinstance(keep, list) and keep and all(isinstance(t, int) and not isinstance(t, bool) and t >= 0
+                                                    for t in keep)):
+        raise SystemExit(f"--remap {path}: no `keep` list of token ids (not a train.trim_vocab vocab_remap.json)")
+    if vocab_size is None:
+        raise SystemExit(f"--remap {path}: the model's config.json gives no vocab_size to check the remap against")
+    if len(keep) != vocab_size:
+        raise SystemExit(f"--remap {path}: it maps {len(keep):,} token ids, but the model's vocab_size is "
+                         f"{vocab_size:,}; it belongs to another trim")
+    rows = doc.get("source_rows")
+    rows = rows if isinstance(rows, int) and not isinstance(rows, bool) else max(keep) + 1
+    if max(keep) >= rows:
+        raise SystemExit(f"--remap {path}: source id {max(keep)} outside its {rows:,} source rows")
+    return keep, rows
+
+
+def to_source_ids(ids: list[int], top: list, keep: list[int] | None) -> tuple[list[int], list]:
+    """A reply's token ids and top-k entries ([[id, logprob], ...] per step) in source ids (unchanged without keep)."""
+    if keep is None:
+        return list(ids), top
+    return [keep[t] for t in ids], [[[keep[t], lp] for t, lp in step] for step in top]
+
+
+def run_record_path(out: Path) -> Path:
+    """The run record `run` writes next to its output: <out stem>.run.json."""
+    return Path(out).parent / (Path(out).stem + ".run.json")
+
+
 def run(model: Path, yaml_path: Path, p1: Path | None, p2: Path | None, out: Path, gpu_mem: float | None,
-        logprobs: int = 5, pad: bool = False, stage_dir: Path | None = None) -> dict:
-    """One request at a time, greedy, official-protocol conversations, the yaml's engine settings; fully offline."""
+        logprobs: int = 5, pad: bool = False, stage_dir: Path | None = None, remap: Path | None = None) -> dict:
+    """One request at a time, greedy, official-protocol conversations, the yaml's engine settings; fully offline.
+    remap: vocab_remap.json of a trimmed model; token ids are then recorded as source ids (module docstring)."""
     source = Path(model)
+    vocab_size = config_vocab_size(source)
+    keep, id_rows = load_remap(remap, vocab_size) if remap is not None else (None, vocab_size)
     if stage_dir is not None:
         model = stage(source, stage_dir)
     os.environ["HF_HUB_OFFLINE"] = "1"
@@ -188,13 +242,15 @@ def run(model: Path, yaml_path: Path, p1: Path | None, p2: Path | None, out: Pat
                 c = llm.chat([conv], sp, use_tqdm=False, **chat_kw)[0].outputs[0]
                 top = [[[t, round(lp.logprob, 6)] for t, lp in sorted(step.items(), key=lambda kv: kv[1].rank)]
                        for step in (c.logprobs or [])]
-                f.write(json.dumps({"id": r["id"], "pass": pass_, "raw": c.text, "ids": list(c.token_ids), "top": top,
+                ids, top = to_source_ids(list(c.token_ids), top, keep)
+                f.write(json.dumps({"id": r["id"], "pass": pass_, "raw": c.text, "ids": ids, "top": top,
                                     "finish_reason": c.finish_reason}) + "\n")
                 n += 1
     res = {"model": str(source), "loaded_from": str(model), "yaml": str(yaml_path), "engine_args": engine,
            "deviations": deviations, "n": n, "load_s": round(load_s, 1), "gen_s": round(time.time() - t0, 1),
-           "out": str(out)}
-    (out.parent / (out.stem + ".run.json")).write_text(json.dumps(res, indent=2, default=str) + "\n")
+           "out": str(out), "vocab_size": vocab_size, "remap": str(remap) if remap is not None else None,
+           "token_id_space": id_rows}
+    run_record_path(out).write_text(json.dumps(res, indent=2, default=str) + "\n")
     try:  # shut the engine-core subprocess down explicitly so its GPU memory is released at once
         llm.llm_engine.engine_core.shutdown()
     except Exception:
@@ -236,6 +292,27 @@ def compare_runs(a_rows: list[dict], b_rows: list[dict], max_examples: int = 20)
     return out
 
 
+def id_space(path: Path) -> int | None:
+    """The token-id space recorded by `run` for an output file (its <stem>.run.json), or None for a run without that
+    record (older runs, other tools)."""
+    rec = run_record_path(path)
+    try:
+        v = json.loads(rec.read_text()).get("token_id_space")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def check_id_spaces(a: Path, b: Path) -> dict:
+    """Refuse to compare two runs whose recorded token-id spaces differ (e.g. a trimmed package run without --remap
+    against its untrimmed export: every token after the first removed id would count as a divergence)."""
+    sa, sb = id_space(a), id_space(b)
+    if sa is not None and sb is not None and sa != sb:
+        raise SystemExit(f"{a} and {b} record token ids of different vocabularies ({sa:,} vs {sb:,} ids): run the "
+                         "trimmed model with --remap <its vocab_remap.json> so that both runs record source ids")
+    return {"a": sa, "b": sb, "checked": sa is not None and sb is not None}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -255,6 +332,9 @@ def main(argv=None) -> int:
     r.add_argument("--pad", action="store_true", help="pad images to 512 (pre-Guide replica; not the official protocol)")
     r.add_argument("--stage-dir", type=Path, default=None,
                    help="load the folder through symlinks in <stage-dir>/model (same dir for both runs; see above)")
+    r.add_argument("--remap", type=Path, default=None,
+                   help="vocab_remap.json of a trimmed model (train.trim_vocab): record source token ids, to compare "
+                        "with the untrimmed export")
     c = sub.add_parser("compare")
     c.add_argument("--a", required=True, type=Path)
     c.add_argument("--b", required=True, type=Path)
@@ -263,10 +343,12 @@ def main(argv=None) -> int:
     if a.cmd == "files":
         res = compare_files(a.export, a.repo, a.tensors)
     elif a.cmd == "run":
-        res = run(a.model, a.yaml, a.p1, a.p2, a.out, a.gpu_mem, a.logprobs, a.pad, a.stage_dir)
+        res = run(a.model, a.yaml, a.p1, a.p2, a.out, a.gpu_mem, a.logprobs, a.pad, a.stage_dir, a.remap)
         res["ok"] = True
     else:
+        spaces = check_id_spaces(a.a, a.b)
         res = compare_runs([json.loads(l) for l in open(a.a)], [json.loads(l) for l in open(a.b)])
+        res["token_id_space"] = spaces
     text = json.dumps(res, indent=2, default=str)
     if getattr(a, "out", None) and a.cmd != "run":
         Path(a.out).write_text(text + "\n")
