@@ -31,9 +31,10 @@ reference set is needed for it (build raises if a rebuild finds an earlier image
 version-9 training images are byte-identical to version 6-7 images (918 train, 118 val, 113 test there); 294 were TEST
 images of an earlier version (113 in versions 6-7, 216 in versions 1-5) and 530 were validation or test images.
 
-Conservative default, pending the user's ruling (the RAM precedent, docs/compliance.md section 4, 2026-11-28: the
-validation and test images of independently drawn splits of the same images are a reference set, and matching training
-items are dropped): --drop val_and_test excludes every version-9 training pair whose image equals (size and CRC-32) a
+Default: option (a) of the registry's needs_human (2), the user's ruling of 2026-12-06 (docs/compliance.md section 4,
+its line of 2026-12-06 approved by the user; the RAM precedent of 2026-11-28: the validation and test images of
+independently drawn splits of the same images are a reference set, and matching training items are dropped):
+--drop val_and_test excludes every version-9 training pair whose image equals (size and CRC-32) a
 validation or test image of any earlier raw archive (530 excluded, 619 listed); --drop test excludes only earlier TEST
 images (294 excluded, 855 listed). The excluded stems go to zn_tb_smear_training_exclude.json ('ids' for registry
 training_exclude, each with the version, partition and member name of every earlier copy as provenance) and are never
