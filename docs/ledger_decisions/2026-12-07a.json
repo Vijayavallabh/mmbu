@@ -1,0 +1,32 @@
+{
+ "by": "Vijayavallabh",
+ "stamp": {
+  "ids": [
+   "air_leish_infected_macrophages",
+   "atlas2023_liver_tumor",
+   "btxrd_bone_tumor",
+   "chaksu_optic_cup",
+   "chaksu_optic_disc",
+   "chula_parasite_egg11",
+   "cryoet_pombe_organelles",
+   "dmid_esd_object_class",
+   "erdes_macular_status",
+   "erdes_rd_diagnosis",
+   "fetus_framework_plane",
+   "fetus_framework_structures",
+   "nirschl2018_heart_failure",
+   "openorganelle_cosem_human_cells",
+   "openorganelle_cosem_mouse_tissue",
+   "papila_optic_cup",
+   "papila_optic_disc",
+   "ptb_thin_smear_parasites",
+   "tang2019_amyloid_plaques",
+   "tbx11k_cxr_class",
+   "tbx11k_tb_area",
+   "tryp_trypanosome_dic",
+   "tryp_trypanosome_phase",
+   "wong2022_amyloid_consensus"
+  ],
+  "note": "Wave-1, R15 and wave-2 rows (registered 2026-12-04, fix rounds 2026-12-05/06, pre-stamp fixes verified 2026-12-07; registry-v1 c5b37ec): each row is approved as its needs_human (0) states it (the stamp line where one is given), with that row's licence evidence, split and label rules; held rows and post-stamp steps in docs/ledger_decisions/2026-12-07a_holds.md. Rulings applied: D4 (2026-12-04) and R15 (2026-12-03, Chaksu and PAPILA disc and cup masks); DMID-ESD 'Keep as tier B' (2026-12-04; confirmed GMAI-MMBench source); Tang/Wong 'Exclude 2 slides + hash' (2026-12-04; NA6 and NA21 excluded, reference set tang2019_test, NA42 settled by Wong's training folds); Tryp 'Hash test frames' (2026-12-04; reference set tryp_test). Their docs/compliance.md section 4 lines of 2026-12-06 are in force, and the training_hold of tang2019, wong2022, dmid_esd and both Tryp entries stays until those checks have run. Stamp-time choices at their registered defaults: PAPILA masks = the region inside both experts' contours (GPL-3.0+ under the section 5 bullet of the papila_diagnosis release); no precautionary Tang/Wong exclusion for the weak candidates (NA42 / Tang hold-out case 15, NA28 / Tang training case 26); ERDES keeps both entries and the PVD class under the strict every-list-train rule; AIR-LEISH trains on the release with the unpublished split disclosed and the default image holdout; BTXRD centre 1 only; TBX11K tier A on the project page's CC BY 4.0 (the NC-SA licence covers the code); Wong tier A on the authors' unrestricted-use statements (the nih_chestxray14 basis); Chula route 1 (server fetch of the pinned Hugging Face revision); ATLAS 2023 sign-up and training-set download by the user, any terms shown at sign-up read before the download."
+ }
+}
