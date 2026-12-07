@@ -31,6 +31,8 @@ taxonomy matcher for metadata fields).
   uv run python -m eval.harness_replica.sanity.dev_score score --run <run>      # -> logs/dev_scores/<run>.json
   ... dev_score --snapshot <40-hex commit> <subcommand> --run <run> ...   # a side-by-side snapshot (use_snapshot):
                                                                          # run name and score file get '@<12 hex>'
+  ... dev_score judge-meta --run <run1> <run2> ...    # several runs share one judge load (Pass-2 field judge)
+  ... dev_score score --run <run> --score-tag <tag>   # -> logs/dev_scores/<run>.<tag>.json; <run>.json stays
 """
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -49,9 +52,9 @@ from data_engine.guard import assert_not_quarantined
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.official_parse import (PASS2_FIELDS, field_value, last_object, norm_key, parse_pass1,
                                                  parse_pass2)
-from eval.harness_replica.official_score import (exact_match, expand_variants, field_judge_prompt, judge_prompt,
-                                                 meta_field_credit, needs_judge, parse_field_verdict, pass1_correct,
-                                                 snake)
+from eval.harness_replica.official_score import (FIELD_JUDGE, exact_match, expand_variants, field_judge_prompt,
+                                                 judge_prompt, meta_field_credit, needs_judge, parse_field_verdict,
+                                                 pass1_correct, snake)
 from eval.harness_replica.parsers import parse_boxes
 from eval.harness_replica.run_official import MAX_MODEL_LEN, MAX_NEW_TOKENS
 from eval.harness_replica.prompts import PASS1_ANSWER_KEY, PASS1_CONTAINER, TaskKind, pass1_messages, pass2_messages, \
@@ -257,20 +260,37 @@ def _meta_judge_requests(run: str) -> dict[str, str]:
     return out
 
 
-def judge_meta(run: str, model: str | None = None, gpu_mem: float = 0.85) -> dict:
-    """Pass-2 fields through the local judge (FIELD_JUDGE); verdicts stay in the quarantine (meta_verdicts.jsonl)."""
+def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float = 0.85) -> dict:
+    """Pass-2 fields through the local judge (FIELD_JUDGE); verdicts stay in the quarantine (meta_verdicts.jsonl of
+    each run, appended; keyed by prompt, so only prompts not judged before are judged). Several runs share one judge
+    load, and a prompt that several runs need is judged once (added 2026-12-06)."""
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
-    out = RUNS / run / "meta_verdicts.jsonl"
-    done = {d["prompt_sha"] for d in _read(out)} if out.exists() else set()
-    todo = [(sha, pr) for sha, pr in _meta_judge_requests(run).items() if sha not in done]
+    runs = [runs] if isinstance(runs, str) else list(dict.fromkeys(runs))
+    need: dict[str, list[str]] = {}
+    cached: dict[str, int] = {}
+    todo: dict[str, str] = {}
+    for run in runs:
+        out = RUNS / run / "meta_verdicts.jsonl"
+        done = {d["prompt_sha"] for d in _read(out)} if out.exists() else set()
+        new = {sha: pr for sha, pr in _meta_judge_requests(run).items() if sha not in done}
+        need[run], cached[run] = list(new), len(done)
+        todo.update(new)
     if todo:
-        texts, verdicts = run_judge([pr for _, pr in todo], model or DEFAULT_JUDGE, gpu_mem)
-        with open(out, "a") as f:
-            for (sha, _), t, v in zip(todo, texts, verdicts):
-                f.write(json.dumps({"prompt_sha": sha, "verdict": v, "judge_output": t,
-                                    "judge_model": model or DEFAULT_JUDGE}) + "\n")
-    return {"judged_now": len(todo), "cached": len(done)}
+        shas = list(todo)
+        texts, verdicts = run_judge([todo[s] for s in shas], model or DEFAULT_JUDGE, gpu_mem)
+        got = dict(zip(shas, zip(texts, verdicts)))
+        for run in runs:
+            if need[run]:
+                with open(RUNS / run / "meta_verdicts.jsonl", "a") as f:
+                    for sha in need[run]:
+                        t, v = got[sha]
+                        f.write(json.dumps({"prompt_sha": sha, "verdict": v, "judge_output": t,
+                                            "judge_model": model or DEFAULT_JUDGE}) + "\n")
+    out = {"judged_now": len(todo), "cached": sum(cached.values())}
+    if len(runs) > 1:
+        out["runs"] = {r: {"new": len(need[r]), "cached": cached[r]} for r in runs}
+    return out
 
 
 # --- aggregate score --------------------------------------------------------------------------------------------------
@@ -292,7 +312,18 @@ def _lenient_pass2(raw: str, fields: list[str], opened: bool) -> dict[str, str |
     return {f: field_value(low.get(norm_key(f).lower()))[0] for f in fields}
 
 
-def score(run: str) -> dict:
+def score_path(run: str, score_tag: str | None = None) -> Path:
+    """logs/dev_scores/<run>.json, or <run>.<score_tag>.json with a score tag (added 2026-12-06), so a re-score under
+    changed scoring (e.g. a new FIELD_JUDGE prompt) is written beside the earlier aggregate instead of over it."""
+    if score_tag is None:
+        return SCORES / f"{run}.json"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", score_tag):
+        raise ValueError(f"score tag {score_tag!r}: letters, digits, '_' and '-' only")
+    return SCORES / f"{run}.{score_tag}.json"
+
+
+def score(run: str, score_tag: str | None = None) -> dict:
+    out_path = score_path(run, score_tag)            # a bad tag is refused before any file is read
     recs = {r["unique_id"]: r for r in records()}
     meta = _meta(run)
     opened1, opened2 = bool(meta["opened_think"].get("1")), bool(meta["opened_think"].get("2"))
@@ -303,6 +334,8 @@ def score(run: str) -> dict:
                                                        "max_model_len", "decoding", "images", "chat_template",
                                                        "opened_think", "vllm")},
                  "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name}
+    if score_tag is not None:
+        res["score_tag"] = score_tag
     p1path = RUNS / run / "pass1.jsonl"
     T = None
     if p1path.exists():
@@ -414,14 +447,15 @@ def score(run: str) -> dict:
                 "field_credit_strict": round(jud_item["strict"] / max(1, n), 4),
                 "field_credit_lenient_parse": round(jud_item["lenient"] / max(1, n), 4),
                 "per_field_strict": _fmt(jud["strict"]), "per_field_lenient_parse": _fmt(jud["lenient"]),
-                "missing_verdicts": jud_missing, "prompt": "official_score.FIELD_JUDGE (local judge; binary per field)"}
+                "missing_verdicts": jud_missing, "prompt": "official_score.FIELD_JUDGE (local judge; binary per field)",
+                "prompt_template_sha1": _sha(FIELD_JUDGE)[:12]}
             C = jud_item["strict"] / max(1, n)
     if T is not None and C is not None:
         res["base_score_0.8T_0.2C"] = round(0.8 * T + 0.2 * C, 4)
         res["base_score_C_source"] = "pass2.judge.field_credit_strict" if "judge" in res["pass2"] else \
             "pass2.field_credit_strict (deterministic matcher)"
     SCORES.mkdir(parents=True, exist_ok=True)
-    (SCORES / f"{run}.json").write_text(json.dumps(res, indent=1))
+    out_path.write_text(json.dumps(res, indent=1))
     return res
 
 
@@ -453,16 +487,18 @@ def main(argv: list[str] | None = None) -> int:
     j.add_argument("--model", default=None)
     j.add_argument("--gpu-mem", type=float, default=0.85)
     jm = sub.add_parser("judge-meta")
-    jm.add_argument("--run", required=True)
+    jm.add_argument("--run", required=True, nargs="+", help="one or more runs; they share one judge load")
     jm.add_argument("--model", default=None)
     jm.add_argument("--gpu-mem", type=float, default=0.85)
     s = sub.add_parser("score")
     s.add_argument("--run", required=True)
+    s.add_argument("--score-tag", default=None, metavar="TAG",
+                   help="write logs/dev_scores/<run>.<TAG>.json instead of <run>.json (keeps the earlier aggregate)")
     sub.add_parser("schema")
     a = ap.parse_args(argv)
     tag = use_snapshot(a.snapshot)
     if tag and getattr(a, "run", None):
-        a.run += tag
+        a.run = [r + tag for r in a.run] if isinstance(a.run, list) else a.run + tag
     if a.cmd == "infer":
         out = infer(a.model, a.run, a.gpu_mem, tuple(a.passes), a.limit)
     elif a.cmd == "judge":
@@ -470,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "judge-meta":
         out = judge_meta(a.run, a.model, a.gpu_mem)
     elif a.cmd == "score":
-        r = score(a.run)
+        r = score(a.run, a.score_tag)
         out = {k: r[k] for k in ("run", "base_score_0.8T_0.2C") if k in r}
         out.update({f"pass1_{k}": r["pass1"][k] for k in ("accuracy_strict", "parse_ok_rate") if "pass1" in r})
         out.update({f"pass2_{k}": r["pass2"][k] for k in ("field_credit_strict", "parse_ok_rate") if "pass2" in r})
