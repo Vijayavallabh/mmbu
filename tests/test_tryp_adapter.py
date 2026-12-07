@@ -69,9 +69,45 @@ def test_test_frames_ruling_holds_the_entry(eid, tmp_path):
     assert "tryp_test" in e["split"]["official"]["test"] and "positive_images/test" in e["adapter_args"]["never_open"][1]
     hold = e.get("training_hold")
     assert hold and hold["since"] == "2026-12-05" and "tryp_test" in hold["reason"] and "section 4" in hold["reason"]
-    assert "tryp_test" not in TEST_SPLIT_SETS        # registered only once its npz exists, after the user's section 4 line
+    assert "tryp_test" not in TEST_SPLIT_SETS        # registered only once its npz exists (built after the stamp)
     with pytest.raises(SystemExit, match="training_hold"):
         build_dataset(e, tmp_path, tmp_path, None)
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_section_4_line_is_approved(eid):
+    """docs/compliance.md section 4 carries the user-approved tryp_test line of 2026-12-06. The stamp line, needs_human (5),
+    the hold and the post-stamp build plan say so, no longer call the line pending, and name what remains: the stamp, the
+    tryp_test reference set build and the dedup (wording of 2026-12-07)."""
+    compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
+    line = compliance.split("Added 2026-12-06 (user approval): the Tryp official test frames (`tryp_test`: the 612 JPEG "
+                            "images of Tryp/positive_images/test/images/ in the approved Tryp.zip", 1)
+    assert len(line) == 2 and "`tryp_trypanosome_dic` and `tryp_trypanosome_phase` enter training only after that " \
+                              "dedup." in line[1].split("Added 2026-12-06", 1)[0]
+    e = ENTRIES[eid]
+    nh = " ".join(e["license"]["needs_human"].split())
+    hold = " ".join(e["training_hold"]["reason"].split())
+    notes = " ".join(e["notes"].split())
+    for text in (nh, hold, notes):
+        assert "to be added by the user" not in text and "after the user's section 4 line" not in text
+        assert "section 4 line recording the user's approval" not in text and "after the stamp and the section 4" not in text
+    stamp = nh.split("Stamp line (covers both Tryp rows): '", 1)[1].split("by video.'", 1)[0]
+    assert "hashed, then deleted; user ruling 2026-12-04; docs/compliance.md section 4, user approval 2026-12-06)" in stamp
+    zero = nh.split("(1) Licence", 1)[0]
+    assert "The section 4 line for tryp_test was approved by the user on 2026-12-06 and is in docs/compliance.md" in zero
+    assert "what remains is the stamp, then the tryp_test reference set build of (5) and the dedup of both entries " \
+           "against it, after which the training_hold is lifted." in zero
+    five = nh.split("(5) USER RULING 2026-12-04", 1)[1]
+    assert five.startswith(" ('Hash test frames'; docs/compliance.md section 4, its line of 2026-12-06 approved by the user)")
+    assert "range-fetched after the stamp (the section 4 line is in place since 2026-12-06)" in five
+    assert "The docs/compliance.md section 4 line for tryp_test was approved by the user on 2026-12-06; what remains is " \
+           "the stamp, the tryp_test reference set build (receiver, hashes, install, TEST_SPLIT_SETS entry) and the " \
+           "dedup." in hold and "registered in TEST_SPLIT_SETS under that line" in hold
+    plan = notes.split("Build after the stamp: ", 1)[1]
+    assert "(3) the test-frame reference set (license.needs_human (5); its docs/compliance.md section 4 line was approved " \
+           "by the user on 2026-12-06)" in plan
+    assert plan.index("(3) the test-frame reference set") < plan.index("(4) hash-dedup against the reference sets including "
+                                                                       "tryp_test") < plan.index("lift the training_hold")
 
 
 def test_member_list_is_the_training_partition_only():
