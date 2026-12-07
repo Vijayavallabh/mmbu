@@ -33,6 +33,7 @@ taxonomy matcher for metadata fields).
                                                                          # run name and score file get '@<12 hex>'
   ... dev_score judge-meta --run <run1> <run2> ...    # several runs share one judge load (Pass-2 field judge)
   ... dev_score score --run <run> --score-tag <tag>   # -> logs/dev_scores/<run>.<tag>.json; <run>.json stays
+  ... dev_score agree --runs <A> <B> [--snapshot C]   # Pass-1 agreement counts per task group (stdout only)
 
 Refusals (added 2026-12-07, exit status 2): a --run that already ends in '@<12 hex>' unless --snapshot gives that tag
 (the name is then not tagged twice); judge, judge-meta and score of a run whose meta.json dev_snapshot is not the copy
@@ -361,6 +362,24 @@ def _lenient_pass2(raw: str, fields: list[str], opened: bool) -> dict[str, str |
     return {f: field_value(low.get(norm_key(f).lower()))[0] for f in fields}
 
 
+def _pass1_verdicts(run: str) -> dict[str, int | None]:
+    vpath = RUNS / run / "verdicts.jsonl"
+    return {d["prompt_sha"]: d["verdict"] for d in _read(vpath)} if vpath.exists() else {}
+
+
+def _pass1_item(rec: dict, raw: str | None, opened: bool, verdicts: dict) -> tuple:
+    """(item, parsed answer, judge state, verdict, correct) of one Pass-1 reply, in memory only. judge state: '' when
+    no verdict is needed (detection, an exact match or no parsed answer), 'unjudged' when one is needed but missing
+    (counts as wrong), 'judged' otherwise (an unparsable verdict is None and counts as wrong)."""
+    item, p1 = item_for(rec), parse_pass1(raw, PASS1_ANSWER_KEY, opened)
+    v, state = None, ""
+    if needs_judge(item, p1):
+        sha = _sha(judge_prompt(item, p1))
+        state = "judged" if sha in verdicts else "unjudged"
+        v = verdicts.get(sha)
+    return item, p1, state, v, pass1_correct(item, p1, v)
+
+
 def score_path(run: str, score_tag: str | None = None) -> Path:
     """logs/dev_scores/<run>.json, or <run>.<score_tag>.json with a score tag (added 2026-12-06), so a re-score under
     changed scoring (e.g. a new FIELD_JUDGE prompt) is written beside the earlier aggregate instead of over it."""
@@ -410,8 +429,7 @@ def score(run: str, score_tag: str | None = None) -> dict:
     meta = _run_meta(run)
     recs = {r["unique_id"]: r for r in records()}
     opened1, opened2 = bool(meta["opened_think"].get("1")), bool(meta["opened_think"].get("2"))
-    vpath = RUNS / run / "verdicts.jsonl"
-    verdicts = {d["prompt_sha"]: d["verdict"] for d in _read(vpath)} if vpath.exists() else {}
+    verdicts = _pass1_verdicts(run)
     res: dict = {"run": run, "model": meta["model"], "basis": BASIS, "scored_at": dt.datetime.now().isoformat(),
                  "settings": {k: meta.get(k) for k in ("pass1_container", "pass1_answer_key", "max_new_tokens",
                                                        "max_model_len", "decoding", "images", "chat_template",
@@ -428,17 +446,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
         n = correct = trunc = n_exact = n_judged = n_unjudged = n_bad_verdict = n_str_box = 0
         for p in _read(p1path):
             rec = recs[p["uid"]]
-            item, p1 = item_for(rec), parse_pass1(p["raw"], PASS1_ANSWER_KEY, opened1)
-            v = None
-            if needs_judge(item, p1):
-                sha = _sha(judge_prompt(item, p1))
-                if sha not in verdicts:
-                    n_unjudged += 1
-                else:
-                    v = verdicts[sha]
-                    n_judged += 1
-                    n_bad_verdict += v is None
-            ok = pass1_correct(item, p1, v)
+            item, p1, state, v, ok = _pass1_item(rec, p["raw"], opened1, verdicts)
+            n_unjudged += state == "unjudged"
+            n_judged += state == "judged"
+            n_bad_verdict += state == "judged" and v is None
             n += 1
             correct += ok
             trunc += bool(p.get("truncated"))
@@ -551,6 +562,51 @@ def score(run: str, score_tag: str | None = None) -> dict:
     return res
 
 
+_AGREE = ("both", "a_only", "b_only", "neither")
+
+
+def agree(run_a: str, run_b: str) -> dict:
+    """Aggregate agreement of two runs' Pass-1 correctness on one dev copy (added 2026-12-07): per task group and over
+    all items both runs answered, the counts of items both runs get right, only A, only B and neither (the correctness
+    of score: strict parse, exact match, detection IoU or the stored judge verdict; an unjudged item counts as wrong),
+    and of items with the same raw reply or the same parsed answer. Only these counts leave the quarantine; nothing per
+    item is printed or written."""
+    if run_a == run_b:
+        raise Refused("agree needs two different runs")
+    metas = {run: _run_meta(run) for run in (run_a, run_b)}
+    recs = {r["unique_id"]: r for r in records()}
+    from eval.harness_replica.official_score import norm_answer
+    per: dict[str, dict] = {}
+    totals: dict[str, dict] = {}
+    for run in (run_a, run_b):
+        opened, verdicts, rows = bool(metas[run]["opened_think"].get("1")), _pass1_verdicts(run), {}
+        for p in _read(RUNS / run / "pass1.jsonl"):
+            rec = recs[p["uid"]]
+            _, p1, state, _, ok = _pass1_item(rec, p["raw"], opened, verdicts)
+            rows[p["uid"]] = (task_group(rec["task"]), bool(ok), state, p["raw"],
+                              norm_answer(p1.text) if p1.ok and p1.text is not None else None)
+        per[run] = rows
+        totals[run] = {"n": len(rows), "correct": sum(r[1] for r in rows.values()),
+                       "unjudged": sum(r[2] == "unjudged" for r in rows.values())}
+    a, b = per[run_a], per[run_b]
+    cells: dict[str, Counter] = defaultdict(Counter)
+    for uid in a.keys() & b.keys():
+        (task, ok_a, _, raw_a, ans_a), (_, ok_b, _, raw_b, ans_b) = a[uid], b[uid]
+        kind = "both" if ok_a and ok_b else "a_only" if ok_a else "b_only" if ok_b else "neither"
+        for key in (task, "all"):
+            c = cells[key]
+            c["n"] += 1
+            c[kind] += 1
+            c["same_reply"] += raw_a == raw_b
+            c["same_answer"] += ans_a is not None and ans_a == ans_b
+    fmt = {k: {f: cells[k][f] for f in ("n", *_AGREE, "same_reply", "same_answer")} for k in sorted(cells)}
+    return {"runs": {"a": run_a, "b": run_b}, "dev_snapshot": ROOT.name, "basis": BASIS,
+            "per_run": {"a": totals[run_a], "b": totals[run_b]},
+            "items_in_one_run_only": {"a": len(a.keys() - b.keys()), "b": len(b.keys() - a.keys())},
+            "overall": fmt.pop("all", {}), "by_task": fmt,
+            "note": "counts only; per-item replies, answers and verdicts stay in the quarantine"}
+
+
 def schema() -> dict:
     """Key names, value types and non-empty counts of the dev records (no values)."""
     types, nonempty = Counter(), Counter()
@@ -586,6 +642,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--run", required=True)
     s.add_argument("--score-tag", default=None, metavar="TAG",
                    help="write logs/dev_scores/<run>.<TAG>.json instead of <run>.json (keeps the earlier aggregate)")
+    ag = sub.add_parser("agree", help="aggregate Pass-1 agreement of two runs (counts per task group only)")
+    ag.add_argument("--runs", required=True, nargs=2, metavar=("A", "B"))
+    ag.add_argument("--snapshot", dest="agree_snapshot", default=None, metavar="COMMIT",
+                    help="as the top-level --snapshot (either place)")
     sub.add_parser("schema")
     a = ap.parse_args(argv)
     try:
@@ -596,9 +656,14 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _dispatch(a: argparse.Namespace) -> int:
-    tag = use_snapshot(a.snapshot)
+    commit, sub_commit = a.snapshot, getattr(a, "agree_snapshot", None)
+    if commit and sub_commit and commit != sub_commit:
+        raise Refused(f"two different --snapshot commits: {commit} and {sub_commit}")
+    tag = use_snapshot(commit or sub_commit)
     if getattr(a, "run", None):
         a.run = [run_name(r, tag) for r in a.run] if isinstance(a.run, list) else run_name(a.run, tag)
+    if getattr(a, "runs", None):
+        a.runs = [run_name(r, tag) for r in a.runs]
     if a.cmd == "infer":
         out = infer(a.model, a.run, a.gpu_mem, tuple(a.passes), a.limit)
     elif a.cmd == "judge":
@@ -613,6 +678,8 @@ def _dispatch(a: argparse.Namespace) -> int:
         if "judge" in r.get("pass2", {}):
             out["pass2_judge_field_credit_strict"] = r["pass2"]["judge"]["field_credit_strict"]
             out["pass2_judge_field_credit_lenient_parse"] = r["pass2"]["judge"]["field_credit_lenient_parse"]
+    elif a.cmd == "agree":
+        out = agree(*a.runs)
     else:
         out = schema()
     print(json.dumps(out, indent=1))
