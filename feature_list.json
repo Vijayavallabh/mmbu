@@ -452,8 +452,8 @@
       "checks": [
         "All release gates green"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "rc1 2026-12-01 (rc1_t3_08b, rc1_t2_9b; progress.md). rc2 Track-3 rehearsal 2026-12-07 (workflow wf_891d03eb-fa9, independently verified): release/rc2_t3_08b_ascii from release/trim/soup_t3_08b_v92_ascii, P 729,738,304 (x1.20371); offline dry run in envs/compat-vllm032 (vLLM 0.32.0, the official runner): Pass 1 1000/1000, Pass 2 600/600 (3,103 fields), 0 truncated, 0.264 s/question one at a time; identity vs the untrimmed soup 1600/1600 replies identical (package.identity_check run --remap); validate_submission 0 errors (3 placeholders: team name, image tag, dev examples); script scratch/rc2/rc2_t3.sh. S6 vocabulary trims 64k/32k failed the powered leave-out test, so the ASCII trim is final. Dependencies are superseded by docs/strategy_update_2026-12-04.md (the v9.x data rounds replaced feat-027's v3 delta; feat-023 is arm A6, not triggered)."
     },
     {
       "id": "feat-029",

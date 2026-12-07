@@ -2314,3 +2314,19 @@
   STAMP BATCH ready for the user: docs/ledger_decisions/2026-12-07a.json (24 rows; dry run passes; independently checked)
   and 2026-12-07a_holds.md (7 held rows: SPIDER x4 gates and 'merkel', HBFMID chain of title, ZN TB Roboflow origin,
   Duke split lists).
+- 2026-12-07 11:50 MERGED registry-v1 aaf2a26 (init 4,838 passed, 0 findings): the stamp batch
+  docs/ledger_decisions/2026-12-07a.json (24 ready rows, dry run passes, independently checked; nothing stamped) with its
+  holds file (7 held rows), and the 10:00 notes. RC2 TRACK-3 REHEARSAL (wf_891d03eb-fa9, verified):
+  release/rc2_t3_08b_ascii, P 729,738,304; vLLM 0.32.0 offline dry run P1 1000/1000, P2 600/600, 0 truncated; identity
+  vs the untrimmed soup 1600/1600; validate 0 errors (placeholders: team name, official image tag, dev examples from the
+  sanity module). Fixed on the way: package.identity_check run --remap (pkg-rc2 48b9ee6; without it every trimmed package
+  compares as diverged). For the final package: re-derive the dry-run request files from the current _f2 MSV files (rc1's
+  include 152 Pass-1 / 37 Pass-2 items no longer in them) and settle the tier-C card wording of btcv_cervix_organs (an
+  approved exception, not a data-owner permission) with the user. S7 BUILD verified (wf_4174af9e-8d1; s7-overlay
+  6fa820d): 3,250 of 3,328 grounded rows x 5 variants in scratch/s7 (16,206 of 16,250 files byte-identical to the
+  verifier's own rendering; control vs stored image within JPEG noise); predictions, judge and report run in
+  scratch/coordinator/jobs/s7_eval.sh on GPU 0 since 11:10. HYGIENE: v1cu items_f_f2 holds 76 cholecseg8k video24 rows;
+  video24 is a Cholec80-CVS baseline test video and leaves cholecseg8k training since d53c3de (2026-11-27), but MSV-ID
+  gates still score these rows (never trained on). Proposed: close them out of MSV-ID selection after the A4 gate is read
+  (its comparison is fixed on the current file); the user decides whether it is a near-miss for
+  docs/compliance_incidents.md.
