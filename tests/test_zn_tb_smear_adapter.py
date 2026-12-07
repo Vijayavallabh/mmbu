@@ -48,6 +48,48 @@ def test_registry_entry():
     assert te["ids_file"] == zn.EXCLUDE_OUT.name and te["since"] == "2026-12-05"
 
 
+def test_ruling_and_section_4_line_recorded():
+    """The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line the same day. The stamp
+    line, needs_human (0) and (2), the training_exclude reason, the split notes, the notes and the member-list builder
+    record both and no longer call them pending; the Roboflow-origin question (needs_human (7)) stays open for the
+    stamp (wording of 2026-12-07)."""
+    compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
+    line = compliance.split("Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set (`zn_tb_sputum_bacilli`, "
+                            "Mendeley Data 34gymtj5yc version 9)", 1)
+    assert len(line) == 2 and "so 619 training images remain (600 with at least one box)" in line[1]
+    nh = " ".join(ENTRY["license"]["needs_human"].split())
+    reason = " ".join(ENTRY["training_exclude"]["reason"].split())
+    split_notes = " ".join(ENTRY["split"]["notes"].split())
+    notes = " ".join(ENTRY["notes"].split())
+    builder = " ".join(zn.__doc__.split())
+    for text in (nh, reason, split_notes, notes, builder):
+        assert "pending the user's ruling" not in text and "RULING WITH THE STAMP" not in text
+        assert "section 4 addition proposed" not in text and "the user's ruling with the stamp" not in text
+        assert "default (a)" not in text and "same section 4 addition" not in text
+    stamp = nh.split("Stamp line: '", 1)[1].split("no holdout.'", 1)[0]
+    assert "option (a) of (2), the user's ruling of 2026-12-06; docs/compliance.md section 4, user approval " \
+           "2026-12-06)" in stamp
+    zero = nh.split("(1) Leftovers", 1)[0]
+    assert "The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line the same day " \
+           "('Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set')" in zero
+    assert "what remains before the stamp is the provenance question of (7), which stays open." in zero
+    two = nh.split("(2) ", 1)[1].split("(3) Optional", 1)[0]
+    assert two.startswith("USER RULING 2026-12-06: option (a) (docs/compliance.md section 4, its line of 2026-12-06 "
+                          "approved by the user). Cross-version splits:")
+    assert "train on 619 (training_exclude, zn_tb_smear_training_exclude.json; never fetched), CHOSEN on 2026-12-06" in two
+    assert "train on 855" in two and "not chosen; (c) skip the entry (reject the row), not chosen." in two
+    seven = nh.split("(7) PROVENANCE, CHECK BEFORE THE STAMP:", 1)[1]           # the origin question stays open
+    assert "Roboflow Universe project" in seven and seven.endswith("the user compares the two and rules before stamping.")
+    assert reason.startswith("Cross-version split overlap (needs_human (2)): option (a), the user's ruling of 2026-12-06, "
+                             "recorded in docs/compliance.md section 4 by the line of 2026-12-06 that the user approved: "
+                             "the 530 version-9 training stems")
+    assert "(docs/compliance.md section 4: the RAM line of 2026-11-28 and this set's line of 2026-12-06, user approval; " \
+           "option (a), the user's ruling of 2026-12-06, needs_human (2))" in split_notes
+    assert "(2026-12-05; option (a), the user's ruling of 2026-12-06): 619" in notes and "(b), not chosen" in notes
+    assert "Default: option (a) of the registry's needs_human (2), the user's ruling of 2026-12-06 (docs/compliance.md " \
+           "section 4, its line of 2026-12-06 approved by the user;" in builder
+
+
 def test_ledger_row_and_gate(tmp_path):
     row = load_ledger()[EID]
     assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "A" and row["status"] in ("pending", "approved")

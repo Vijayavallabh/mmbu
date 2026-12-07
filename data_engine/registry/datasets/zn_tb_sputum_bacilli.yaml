@@ -9,6 +9,9 @@
 # central directories of every earlier archive of versions 1-7 were read the same way (no member data): every version
 # has its own official split, so version-9 training images that an earlier version had in validation or test are
 # excluded (training_exclude; needs_human (2)), and the server fetch requests the listed members only (range_members).
+# Ruling of 2026-12-06: the user chose option (a) of needs_human (2) and approved its docs/compliance.md section 4 line
+# the same day (wording updated 2026-12-07, worktree nits-1207); the Roboflow-origin question of needs_human (7) stays
+# open for the stamp.
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
 id: zn_tb_sputum_bacilli
 name: "Ziehl-Neelsen-stained sputum smear microscopy (Surabaya): Mycobacterium tuberculosis bacillus boxes, training
@@ -64,25 +67,30 @@ license:
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, fixed 2026-12-05, worktree w2-misc). Stamp line:
     'zn_tb_sputum_bacilli - Ziehl-Neelsen sputum smears (Mendeley 34gymtj5yc v9), CC BY 4.0, tier A; the server
     range-fetches only the 619 kept training images and their labels (the 1,149 version-9 training images minus the 530
-    that an earlier version of the record had in validation or test: option (a) of (2)); val, test, leftover and
-    excluded images never transferred; no holdout.' Stamping it means option (a), with the docs/compliance.md section 4
-    addition proposed for it. (1) Leftovers: 212 stems hold two images, and only the one with its label file's timestamp
-    (2026-05-07) is the labelled image; the other (2026-04-26, from versions 5-7) is never transferred. All 212 leftovers
-    are byte copies (size and CRC-32) of the current image of another stem, 67 of them filed in another split folder, so
-    the files were renamed and re-split between versions. (2) RULING WITH THE STAMP, cross-version splits: every earlier
-    archive has an official train/val/test split (versions 1-5: 856/214/268 of 1,338 images; versions 6-7: 1,149/142/147
-    of 1,438, assigned differently from version 9). All 1,149 version-9 training images are byte-identical to version
-    6-7 images (there 918 train, 118 val, 113 test); 294 were TEST images in an earlier version (113 in versions 6-7, 216
-    in versions 1-5) and 530 were validation or test images. Byte identity accounts for every earlier image (every image
-    of the raw archives of versions 1, 2-4, 5 and 6-7 equals a version-9 image; the CIELAB archives carry the Hayear
-    names, splits and label files), so the exact match finds every copy and no hashed reference set is needed for it.
-    Options: (a) DEFAULT, implemented (the RAM precedent of 2026-11-28): drop the 530, train on 619
-    (training_exclude, zn_tb_smear_training_exclude.json; never fetched); (b) drop only the 294 earlier test images,
-    train on 855 (rebuild with `zn_tb_smear_members build --drop test`; same section 4 addition, test only); (c) skip
-    the entry (reject the row). (3) Optional, as for corn_pro_test: byte identity cannot see a re-encoded copy (e.g. a
-    .jpg and a .png of one field) across version 9's own folders; hashing version 9's val and test images as a reference
-    set would catch it (a further section 4 addition; not implemented). (4) Tasks: grounded boxes, detection and
-    counting assume every bacillus in an image is boxed; the sheet review at intake checks it (drop detection and
+    that an earlier version of the record had in validation or test: option (a) of (2), the user's ruling of
+    2026-12-06; docs/compliance.md section 4, user approval 2026-12-06); val, test, leftover and excluded images never
+    transferred; no holdout.' The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line
+    the same day ('Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set'); what remains before the stamp
+    is the provenance question of (7), which stays open. (1) Leftovers: 212 stems hold two images, and only the
+    one with its label file's timestamp (2026-05-07) is the labelled image; the other (2026-04-26, from
+    versions 5-7) is never transferred. All 212 leftovers are byte copies (size and CRC-32) of the current
+    image of another stem, 67 of them filed in another split folder, so the files were renamed and re-split
+    between versions. (2) USER RULING 2026-12-06: option (a) (docs/compliance.md section 4, its line of
+    2026-12-06 approved by the user). Cross-version splits: every earlier archive has an official
+    train/val/test split (versions 1-5: 856/214/268 of 1,338 images; versions 6-7: 1,149/142/147 of 1,438,
+    assigned differently from version 9). All 1,149 version-9 training images are byte-identical to version 6-7
+    images (there 918 train, 118 val, 113 test); 294 were TEST images in an earlier version (113 in versions
+    6-7, 216 in versions 1-5) and 530 were validation or test images. Byte identity accounts for every earlier
+    image (every image of the raw archives of versions 1, 2-4, 5 and 6-7 equals a version-9 image; the CIELAB
+    archives carry the Hayear names, splits and label files), so the exact match finds every copy and no hashed
+    reference set is needed for it. The options put to the user: (a) the RAM precedent of 2026-11-28,
+    implemented: drop the 530, train on 619 (training_exclude, zn_tb_smear_training_exclude.json; never
+    fetched), CHOSEN on 2026-12-06; (b) drop only the 294 earlier test images, train on 855 (rebuild with
+    `zn_tb_smear_members build --drop test`), not chosen; (c) skip the entry (reject the row), not chosen.
+    (3) Optional, as for corn_pro_test: byte identity cannot see a re-encoded copy (e.g. a .jpg and a .png of
+    one field) across version 9's own folders; hashing version 9's val and test images as a reference set would
+    catch it (a further section 4 addition; not implemented). (4) Tasks: grounded boxes, detection and counting
+    assume every bacillus in an image is boxed; the sheet review at intake checks it (drop detection and
     counting otherwise). (5) Groups: no smear id in the names, several fields per smear likely, so holdout_frac 0
     (holdout policy of 2026-11-29). (6) MMBU source: first public 2026-03-30: possible_source. (7) PROVENANCE, CHECK
     BEFORE THE STAMP: in versions 1-5, 1,200 of the 1,338 images were named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg'
@@ -107,18 +115,19 @@ split:
     versions 6-7 1,149/142/147 of 1,438 assigned differently, version 9 the same counts assigned again (only version 1's
     CIELAB archive lacks a test folder). Version 9's partition is used, minus every training image that an earlier
     version had in validation or test (530 of 1,149, exact byte match: fetch_lists/zn_tb_smear_members.py), as for the
-    RAM releases (docs/compliance.md section 4, 2026-11-28; the user's ruling with the stamp, needs_human (2)).
+    RAM releases (docs/compliance.md section 4: the RAM line of 2026-11-28 and this set's line of 2026-12-06, user
+    approval; option (a), the user's ruling of 2026-12-06, needs_human (2)).
     holdout_frac 0: no smear grouping is known, so no MSV-ID rows from this entry."
 training_exclude:                    # data_engine.build_shards.apply_exclusions; these stems are also never fetched
   ids_file: zn_tb_smear_training_exclude.json
   pattern: "(?<![0-9A-Za-z_])(sputum_train_\\d{4})(?![0-9A-Za-z_])"
   since: "2026-12-05"
-  reason: "Cross-version split overlap (needs_human (2), default (a), pending the user's ruling and a docs/compliance.md
-    section 4 addition): the 530 version-9 training stems whose image is byte-identical (size and CRC-32 in the central
-    directories) to a validation or test image of an earlier version of the record (294 of them test images: 113 in
-    versions 6-7, 216 in versions 1-5), with the version, partition and member of every earlier copy in
-    data_engine/fetch_lists/zn_tb_smear_training_exclude.json. They are never listed for extraction; this list drops them
-    again at shard build."
+  reason: "Cross-version split overlap (needs_human (2)): option (a), the user's ruling of 2026-12-06, recorded in
+    docs/compliance.md section 4 by the line of 2026-12-06 that the user approved: the 530 version-9 training stems
+    whose image is byte-identical (size and CRC-32 in the central directories) to a validation or test image of an
+    earlier version of the record (294 of them test images: 113 in versions 6-7, 216 in versions 1-5), with the
+    version, partition and member of every earlier copy in data_engine/fetch_lists/zn_tb_smear_training_exclude.json.
+    They are never listed for extraction; this list drops them again at shard build."
 tasks:
   - type: grounded_box
     label_source: "the YOLO label file of the image (labels/train/<stem>.txt, class 0); one box per bacillus"
@@ -172,8 +181,9 @@ size_gb: 0.566
 notes: "Registration of 2026-12-04. Central directory of the version-9 archive (3,096 entries): 1,650 images and 1,438
   label files (train 1,149, val 142, test 147; 31, 5 and 5 empty), 212 stems with a .jpg and a .png (one current, one
   leftover; fetch_lists/zn_tb_smear_members.py). Version-9 training images: 1,057 jpg and 92 png; kept after the
-  cross-version exclusion (2026-12-05, default (a)): 619, 575 jpg and 44 png, 19 of them with an empty label file
-  (855 under option (b)). Value: infectious-disease microscopy, where fine-tuning cost the most (memo section 4).
+  cross-version exclusion (2026-12-05; option (a), the user's ruling of 2026-12-06): 619, 575 jpg and 44 png, 19 of
+  them with an empty label file (855 under option (b), not chosen). Value: infectious-disease microscopy, where
+  fine-tuning cost the most (memo section 4).
   Related: the AI-TB-ZN candidate (Uganda, msv_ood) is a different set. Build after the stamp: range fetch of the
   listed members, member check, sheet review, hash-dedup against the reference sets (docs/compliance.md section 4),
   compact and verify."
