@@ -6,41 +6,52 @@ the stock model on unseen sources while far better on metadata).
 
   theta(alpha) = (1 - alpha) * theta_base + alpha * theta_ft
 
-per tensor in float64, written back in the fine-tuned export's dtype (BF16 rounded to nearest even, the stock FP32
-tensors such as linear_attn.A_log stay FP32). The output keeps the fine-tuned export's file layout, tensor set and
-non-tensor files (tokenizer, chat template, processor and generation configs, index), so it is served exactly like the
-export; tensors that only the base has (the stock checkpoint's MTP head, never loaded for generation) are ignored and
-listed in wise_report.json. Every export tensor must exist in the base with the same shape and dtype; integer tensors
-must be identical. numpy only (no torch in the root env).
+per tensor in float64, written back in the fine-tuned export's dtype (BF16 rounded to nearest even straight from the
+float64 value, soup.f64_to_bf16, since 2026-12-07; the stock FP32 tensors such as linear_attn.A_log stay FP32). The
+output keeps the fine-tuned export's file layout, tensor set and non-tensor files (tokenizer, chat template, processor
+and generation configs, index), so it is served exactly like the export; tensors that only the base has (the stock
+checkpoint's MTP head, never loaded for generation) are ignored and listed in wise_report.json. Every export tensor
+must exist in the base with the same shape and dtype; integer tensors must be identical.
+
+Added 2026-12-07: a tensor name in two safetensors files of either input, and a base and fine-tuned checkpoint that are
+one directory or hold byte-identical safetensors files, are refused; every source file is opened once for the whole
+job (soup.Sources; before, a handle was opened per chunk); the output is written to a staging folder beside --out that
+becomes --out only when complete (soup.staged_output), so a refusal mid-write leaves no partial output; and
+wise_report.json records every input file's sha256 (for a file of a Hugging Face snapshot, a symlink to
+blobs/<sha256>, the LFS blob id, which is the sha256 of its content, without reading it again). numpy only (no torch in
+the root env).
 
   uv run python -m package.wise --base <stock snapshot dir> --ft <export dir> --alpha 0.5 --out <dir> [--track 2]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import shutil
+import re
 import struct
 import sys
 from pathlib import Path
 
-import numpy as np
-
-from package.safetensors_io import DTYPE_BYTES, numel, read_header
-from package.soup import CHUNK, FLOAT, INT, _decode, _encode, _sha256
+from package.safetensors_io import DTYPE_BYTES, numel
+from package.soup import CHUNK, FLOAT, INT, Sources, _decode, _encode, _sha256, refuse_busy, staged_output
 
 SKIP = {"export_report.json", "soup_report.json", "wise_report.json"}
+_BLOB = re.compile(r"[0-9a-f]{64}")
 
 
-def index(d: Path) -> dict[str, tuple[Path, str, list, int]]:
-    """name -> (file, dtype, shape, absolute data start) over every safetensors file of a directory (symlinks followed;
-    the first file in sorted order wins if a name repeats)."""
+def index(d: Path, src: Sources) -> dict[str, tuple[Path, str, list, int]]:
+    """name -> (file, dtype, shape, absolute data start) over every safetensors file of a directory (symlinks
+    followed); a name in two files is refused."""
     out: dict[str, tuple[Path, str, list, int]] = {}
+    where: dict[str, str] = {}
     for f in sorted(Path(d).glob("*.safetensors")):
-        f = f.resolve()
-        h, base = read_header(f)
+        h, base = src.header(f)
         for n, m in h.items():
-            out.setdefault(n, (f, m["dtype"], list(m["shape"]), base + m["data_offsets"][0]))
+            if n in out:
+                raise ValueError(f"{d}: tensor {n} is in both {where[n]} and {f.name}")
+            out[n] = (f.resolve(), m["dtype"], list(m["shape"]), base + m["data_offsets"][0])
+            where[n] = f.name
     if not out:
         raise ValueError(f"{d}: no safetensors files")
     return out
@@ -60,8 +71,19 @@ def check(base: dict, ft: dict) -> list[str]:
     return sorted(set(base) - set(ft))
 
 
-def _write(ft_file: Path, base: dict, ft: dict, alpha: float, out: Path) -> None:
-    h, _ = read_header(ft_file)
+def input_digest(p: Path, src: Sources) -> dict:
+    """The sha256 of an input file: for a file of a Hugging Face snapshot (a symlink to blobs/<64 hex>) the LFS blob
+    id, which is the sha256 of the content, else computed through the file's one handle."""
+    p = Path(p)
+    if p.is_symlink():
+        target = p.resolve()
+        if target.parent.name == "blobs" and _BLOB.fullmatch(target.name):
+            return {"sha256": target.name, "from": "hf_blob_id"}
+    return {"sha256": src.sha256(p), "from": "computed"}
+
+
+def _write(ft_file: Path, base: dict, ft: dict, alpha: float, out: Path, src: Sources) -> None:
+    h, _ = src.header(ft_file)
     names = sorted(h)
     header, offset = {}, 0
     for t in names:
@@ -70,60 +92,61 @@ def _write(ft_file: Path, base: dict, ft: dict, alpha: float, out: Path) -> None
         offset += size
     raw = json.dumps({**header, "__metadata__": {"format": "pt"}}, separators=(",", ":")).encode()
     raw += b" " * ((8 - len(raw) % 8) % 8)
-    handles: dict[Path, object] = {}
-    try:
-        with open(out, "wb") as f:
-            f.write(struct.pack("<Q", len(raw)))
-            f.write(raw)
-            for t in names:
-                dt, n = ft[t][1], numel(ft[t][2])
-                eb = DTYPE_BYTES[dt]
-                srcs = [(base[t][0], base[t][3]), (ft[t][0], ft[t][3])]
-                for i in range(0, n, CHUNK):
-                    k = min(CHUNK, n - i)
-                    parts = []
-                    for p, s in srcs:
-                        fh = handles.setdefault(p, open(p, "rb"))
-                        fh.seek(s + i * eb)
-                        b = fh.read(k * eb)
-                        if len(b) != k * eb:
-                            raise ValueError(f"short read in {t}")
-                        parts.append(b)
-                    if dt in INT:
-                        if parts[0] != parts[1]:
-                            raise ValueError(f"integer tensor {t} differs between base and fine-tuned")
-                        f.write(parts[1])
-                        continue
-                    x = (1.0 - alpha) * _decode(parts[0], dt) + alpha * _decode(parts[1], dt)
-                    f.write(_encode(x, dt))
-    finally:
-        for fh in handles.values():
-            fh.close()
+    with open(out, "wb") as f:
+        f.write(struct.pack("<Q", len(raw)))
+        f.write(raw)
+        for t in names:
+            dt, n = ft[t][1], numel(ft[t][2])
+            eb = DTYPE_BYTES[dt]
+            for i in range(0, n, CHUNK):
+                k = min(CHUNK, n - i)
+                pb = src.read(base[t][0], base[t][3] + i * eb, k * eb)
+                pf = src.read(ft[t][0], ft[t][3] + i * eb, k * eb)
+                if dt in INT:
+                    if pb != pf:
+                        raise ValueError(f"integer tensor {t} differs between base and fine-tuned")
+                    f.write(pf)
+                    continue
+                x = (1.0 - alpha) * _decode(pb, dt) + alpha * _decode(pf, dt)
+                f.write(_encode(x, dt))
 
 
 def wise(base_dir: Path, ft_dir: Path, alpha: float, out: Path, track: int | None = None, verify=None) -> dict:
     base_dir, ft_dir, out = Path(base_dir), Path(ft_dir), Path(out)
     if not 0.0 < alpha < 1.0:
         raise ValueError("alpha must be strictly between 0 and 1 (0 is the base, 1 the fine-tuned model)")
-    if out.exists() and any(out.iterdir()):
-        raise FileExistsError(f"{out} is not empty")
-    base, ft = index(base_dir), index(ft_dir)
-    base_only = check(base, ft)
-    out.mkdir(parents=True, exist_ok=True)
-    ft_files = sorted(p for p in ft_dir.glob("*.safetensors"))
-    for p in ft_files:
-        _write(p.resolve(), base, ft, alpha, out / p.name)
-    for p in sorted(ft_dir.iterdir()):
-        if p.is_file() and not p.name.endswith(".safetensors") and p.name not in SKIP:
-            shutil.copy2(p, out / p.name)
+    refuse_busy(out)
+    if base_dir.resolve() == ft_dir.resolve():
+        raise ValueError("base and fine-tuned are one directory")
     if verify is None:
         from package.export import verify
-    report = verify(out, track)
-    (out / "export_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    meta = {"kind": "WiSE-FT interpolation (1 - alpha) * base + alpha * fine-tuned", "alpha": alpha,
-            "base": str(base_dir), "fine_tuned": str(ft_dir), "base_only_tensors_ignored": base_only,
-            "output_safetensors_sha256": {p.name: _sha256(out / p.name) for p in ft_files}, "verify_ok": report["ok"]}
-    (out / "wise_report.json").write_text(json.dumps(meta, indent=2) + "\n")
+    with Sources() as src:
+        base, ft = index(base_dir, src), index(ft_dir, src)
+        base_only = check(base, ft)
+        base_files, ft_files = sorted(base_dir.glob("*.safetensors")), sorted(ft_dir.glob("*.safetensors"))
+        inputs = {"base": {p.name: input_digest(p, src) for p in base_files},
+                  "fine_tuned": {p.name: input_digest(p, src) for p in ft_files}}
+        if sorted(d["sha256"] for d in inputs["base"].values()) == \
+                sorted(d["sha256"] for d in inputs["fine_tuned"].values()):
+            raise ValueError("base and fine-tuned hold byte-identical safetensors files: one checkpoint under two paths")
+        with staged_output(out) as tmp:
+            for p in ft_files:
+                _write(p, base, ft, alpha, tmp / p.name, src)
+            copied = {}
+            for p in sorted(ft_dir.iterdir()):
+                if p.is_file() and not p.name.endswith(".safetensors") and p.name not in SKIP:
+                    data = p.read_bytes()
+                    (tmp / p.name).write_bytes(data)
+                    copied[p.name] = hashlib.sha256(data).hexdigest()
+            report = verify(tmp, track)
+            (tmp / "export_report.json").write_text(json.dumps(report, indent=2) + "\n")
+            meta = {"kind": "WiSE-FT interpolation (1 - alpha) * base + alpha * fine-tuned", "alpha": alpha,
+                    "base": str(base_dir), "fine_tuned": str(ft_dir), "base_only_tensors_ignored": base_only,
+                    "inputs_safetensors_sha256": inputs, "fine_tuned_files_copied_sha256": copied,
+                    "bf16_rounding": "nearest even, straight from the float64 value (soup.f64_to_bf16)",
+                    "output_safetensors_sha256": {p.name: _sha256(tmp / p.name) for p in ft_files},
+                    "verify_ok": report["ok"]}
+            (tmp / "wise_report.json").write_text(json.dumps(meta, indent=2) + "\n")
     return {"ok": report["ok"], "problems": report["problems"], "alpha": alpha, "base_only_ignored": len(base_only),
             "out": str(out)}
 

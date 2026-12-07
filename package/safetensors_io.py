@@ -18,8 +18,15 @@ DTYPE_BYTES = {"F64": 8, "F32": 4, "F16": 2, "BF16": 2, "I64": 8, "I32": 4, "I16
 def read_header(path: str | Path) -> tuple[dict, int]:
     """Return (header dict without __metadata__, data_start_offset)."""
     with open(path, "rb") as f:
-        n = struct.unpack("<Q", f.read(8))[0]
-        header = json.loads(f.read(n))
+        return read_header_from(f)
+
+
+def read_header_from(f) -> tuple[dict, int]:
+    """read_header on an open binary file (read from its start), so a caller can read the header and the data
+    through one handle."""
+    f.seek(0)
+    n = struct.unpack("<Q", f.read(8))[0]
+    header = json.loads(f.read(n))
     header.pop("__metadata__", None)
     return header, 8 + n
 
