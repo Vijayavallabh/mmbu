@@ -231,6 +231,39 @@ def test_build_checks_counts_splits_and_test_patches(tmp_path):
         S.build(e, leak)
 
 
+@pytest.mark.parametrize("o", ORGANS)
+def test_needs_human_2_states_what_the_builder_reads_of_the_test_records(o):
+    """Prestamp fix of 2026-12-07 (verifier of 2026-12-06): the builder reads more of a test record than its patch names
+    (class string, split value, slide id, sample id), counts the test samples against adapter_args.expected and records
+    aggregate counts and the observed class strings in keep.json; needs_human (2) says so, and the behaviour below holds."""
+    nh = " ".join(E[o]["license"]["needs_human"].split())
+    two = nh.split("(2) Split: ", 1)[1].split("(3) Storage", 1)[0]
+    assert "only their patch names are used" not in two and "for that refusal check" not in two
+    assert all(s in two for s in (
+        f"raw/spider_histai_{o}/_index/", "data_engine/fetch_lists/spider_histai_lists.py",
+        "reads each test record as it reads a train record: the class string (an unregistered one stops it), the split "
+        "value, the slide id, the sample id and the patch names", "against adapter_args.expected",
+        "records in keep.json the aggregate counts (test samples included) and the observed class strings",
+        "no test record enters the list's samples or members"))
+    e = entry(o)
+    natives = [lab["native"] for lab in e["labels"]]
+    sl = {"tr0": ("train", [natives[0]] * 3), "te0": ("test", [natives[0], natives[1], natives[1]])}
+    meta = release({}, sl)
+    e["adapter_args"]["expected"] = expected_of(meta, e)
+    doc = S.build(e, meta, "x" * 64)
+    assert doc["counts"]["test"] == 3 and doc["counts"]["classes"] == {natives[0]: 4, natives[1]: 2}
+    assert doc["class_strings"] == {natives[0]: natives[0], natives[1]: natives[1]}   # natives[1] occurs in test only
+    assert {s["split"] for s in doc["samples"]} == {"train"} and not any("te0" in m for m in doc["members"])
+    bad = copy.deepcopy(meta)
+    next(it for it in bad["items"] if it["split"] == "test")["label"] = "Unregistered tissue"
+    with pytest.raises(S.SchemaError, match="not registered"):
+        S.build(e, bad)
+    wrong = copy.deepcopy(e)
+    wrong["adapter_args"]["expected"]["test"] += 1
+    with pytest.raises(ValueError, match="test: index 3 vs expected 4"):
+        S.build(wrong, meta)
+
+
 def test_cli_keep_writes_the_list(tmp_path, monkeypatch):
     e = entry()
     meta = release({}, slides_for(e))

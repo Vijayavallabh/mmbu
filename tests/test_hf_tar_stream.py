@@ -257,6 +257,23 @@ def test_tar_stream_route_refusals(tmp_path, monkeypatch):
         DL.download_dataset(e["id"], raw, {e["id"]: r}, {e["id"]: e})
 
 
+def test_tar_stream_route_flags_an_index_in_the_middle(tmp_path, monkeypatch):
+    """An index that is neither the first member with data (the head walk passes zero-size entries only) nor within the
+    last index_tail_mb stops the run with a flag that names both places; nothing is written (prestamp fix 2026-12-07:
+    the flag said 'first member', which a leading './' entry never is)."""
+    big = [(f"images/b{i}.png", bytes([i + 1]) * 600_000) for i in range(4)]      # 2.4 MB; the tail read is 1 MiB
+    blob = make_tar([("images/", b"")] + big[:2] + [("metadata.json", META)] + big[2:])
+    pieces = split(blob, 1 << 20)
+    e, r = _entry(pieces)
+    raw = tmp_path / "raw"
+    _patch(monkeypatch, tmp_path, pieces)
+    log = DL.download_dataset(e["id"], raw, {e["id"]: r}, {e["id"]: e})
+    assert len(log["flags"]) == 1 and "metadata.json is neither the archive's first member with data (past zero-size " \
+                                      "entries) nor within its last 1 MB" in log["flags"][0]
+    assert "index-only streaming pass" in log["flags"][0]
+    assert not (raw / e["id"] / "_index" / "metadata.json").exists() and not list((raw / e["id"]).rglob("*.png"))
+
+
 def test_tar_stream_route_rejects_a_part_that_streams_wrong(tmp_path, monkeypatch):
     blob = make_tar([("metadata.json", META)] + IMGS)
     pieces = split(blob, 3072)

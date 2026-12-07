@@ -815,8 +815,9 @@ def _hf_tar_stream(target, ref, dest, raw_root, scfg, dry_run, log) -> None:
         found = tar_locate_member(fetch, total, index_name,
                                   tail_bytes=int(float(scfg.get("index_tail_mb") or 2048) * (1 << 20)))
         if found is None:
-            log["flags"].append(f"{target}: {index_name} is neither the archive's first member nor within its last "
-                                f"{scfg.get('index_tail_mb') or 2048} MB (review: an index-only streaming pass is needed)")
+            log["flags"].append(f"{target}: {index_name} is neither the archive's first member with data (past zero-size "
+                                f"entries) nor within its last {scfg.get('index_tail_mb') or 2048} MB (review: an "
+                                "index-only streaming pass is needed)")
             raise ExtractStop(f"{index_name} not found by range requests")
         off, size = found
         data = fetch(off, off + size - 1) if size else b""

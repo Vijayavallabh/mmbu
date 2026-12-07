@@ -124,9 +124,14 @@ license:
     patches, paper Table 1). Only official train samples are listed; test patches pass through the stream and are never
     written, and the builder refuses a list that touches any test sample's patch or a slide in both splits.
     metadata.json also lists the test samples; it is written whole, test records included, to
-    raw/spider_histai_skin/_index/ and stays there until the raw release, and of the test samples only their patch names
-    are used, for that refusal check. Their patches are read in the one pass over the archive but never written (the
-    keep list holds train samples only). Holdout (MSV-ID) by slide. (3) Storage: the whole archive is streamed once
+    raw/spider_histai_skin/_index/ and stays there until the raw release. The keep-list builder
+    (data_engine/fetch_lists/spider_histai_lists.py) reads each test record as it reads a train record: the class string
+    (an unregistered one stops it), the split value, the slide id, the sample id and the patch names. It counts the test
+    samples, in total and per class, against adapter_args.expected, uses their patch names and slide ids for the two
+    refusals above, and records in keep.json the aggregate counts (test samples included) and the observed class
+    strings; no test record enters the list's samples or members. Their patches are read in the one pass over the
+    archive but never written (the keep list holds train samples only). Holdout (MSV-ID) by slide. (3) Storage: the
+    whole archive is streamed once
     (254.9 GB read, nothing stored but the listed patches); at most 1,500 train samples per class are kept (36,000
     samples, at most 30.6 GB of patches with their 3 x 3 neighbourhoods, transient until compaction and the raw
     release). The four organs go one at a time, so /home stays far above 300 GB free and raw/ inside its 400 GB budget
