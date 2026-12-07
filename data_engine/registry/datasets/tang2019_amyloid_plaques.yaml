@@ -181,8 +181,8 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/tang2019_plaques.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tang2019_plaques.py, tests/test_tang2019_plaques_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
-    Tiles.zip central directory"
+    synthetic release); RUN on the release 2026-12-07 after the stamp (w1b-micro): train.csv and the 61,370 training tiles
+    as registered (build record in notes)"
   root: tiles                        # include_from members are extracted into the group dir (tiles/train/..., tiles/train.csv)
   name_column: imagename             # tile file name column (plaquebox notebooks 1.3 and 2.1)
   classes: [cored, diffuse, CAA]     # label columns = the registered natives

@@ -1,7 +1,8 @@
 """Wong 2022 amyloid-beta consensus adapter (wong2022_amyloid_consensus): fold CSVs pinned by git blob SHA-1, the
-consensus-of-two floating-point labels to single labels at 0.99 (values above 1 allowed), fold disjointness, WSI and image
-count guards, disk/fold agreement, size guard, the member-list selection, the registry entry, the ledger row and the
-fetch_config guard, on a synthetic release; a real-data check when the release is on disk."""
+consensus-of-two floating-point labels to single labels at 0.99 (values above 1 allowed), repeated images (inside a fold or
+across the folds, which share WSIs) recorded once and only with equal class scores, WSI and image count guards, disk/fold
+agreement, size guard, the member-list selection, the registry entry, the ledger row and the fetch_config guard, on a
+synthetic release; a real-data check when the release is on disk."""
 import copy
 import csv
 import hashlib
@@ -87,8 +88,8 @@ def test_drift_raises(tmp_path, problem):
         p = raw / "_downloads" / "val_fold_3_thresholding_2.csv"
         p.rename(p.with_name("entire_test_thresholding_2.csv"))
         shas = {(k if "fold_3" not in k else "entire_test_thresholding_2.csv"): v for k, v in shas.items()}
-    elif problem == "twice":
-        raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [FOLDS[0][0]]})
+    elif problem == "twice":                                 # the same image in two folds with other class scores
+        raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [(FOLDS[0][0][0], 0.0, 1.0, 0.0)]})
         over = {"expected_images": [4, 4]}
     elif problem == "bad_name":
         raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [("noslash.jpg", 1, 0, 0)]})
@@ -108,6 +109,17 @@ def test_drift_raises(tmp_path, problem):
         over = {"classes": ["cored", "diffuse"]}
     with pytest.raises(AdapterError):
         run(raw, shas, **over)
+
+
+def test_identical_repeat_across_folds_counts_once(tmp_path):
+    """The four files are the validation parts of cross-validation splits that share WSIs (2026-12-07: 4,442 of 8,880
+    images in two or three files, equal apart from the row index): a repeat with equal class scores is one record."""
+    folds = {**FOLDS, 2: FOLDS[2] + FOLDS[1], 3: FOLDS[3] + FOLDS[1] + [FOLDS[0][1]]}
+    raw, shas = make_raw(tmp_path, folds=folds)
+    recs, st = run(raw, shas)
+    assert sorted(r["relpath"] for r in recs) == sorted(r["relpath"] for r in run(*make_raw(tmp_path / "b"))[0])
+    assert st["dup_row_across_folds"] == 3 and not st["dup_row_in_fold"]
+    assert sorted(r["relpath"] for r in recs).count(FOLDS[1][0][0]) == 1
 
 
 def test_identical_repeat_inside_a_fold_counts_once(tmp_path):
@@ -146,7 +158,8 @@ def test_registry_entry():
     (z,) = [r for r in refs if r["filename"] == "tile_seg.zip"]
     assert z["bytes"] == 21515070530 and z["ref"].startswith("https://files.osf.io/")
     assert a["classes"] == ["cored", "diffuse", "CAA"] and {lab["native"] for lab in E["labels"]} == set(a["classes"])
-    assert a["expected_wsis"] == 20 and a["threshold"] == 0.99 and all(lab["provenance"] for lab in E["labels"])
+    assert a["expected_wsis"] == 14 and a["expected_images"] == [8880, 8880]            # the four fold CSVs (2026-12-07)
+    assert a["threshold"] == 0.99 and all(lab["provenance"] for lab in E["labels"])
     lic = E["license"]
     assert lic["tier"] == "A" and lic["permission"] is None and lic["needs_human"].startswith("(0) LEDGER STAMP PENDING")
     assert E["mmbu_source_risk"] == "confirmed_source"
@@ -170,8 +183,10 @@ RAW = raw_dir(E)
 
 @pytest.mark.skipif(not raw_available(RAW) or not (RAW / "tile_seg").is_dir(), reason="Wong images not on disk")
 def test_real_folds():
-    rows = m.fold_rows(Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"]))
-    assert 12000 <= len(rows) <= 15000
+    ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
+    rows = m.fold_rows(ctx)
+    assert len(rows) == 8880 and len({n.split("/")[0] for n in rows}) == 14
+    assert ctx.stats["dup_row_across_folds"] == 14243 - 8880 and not ctx.stats["dup_row_in_fold"]
 
 
 def test_split_disclosure_cv_all_test():

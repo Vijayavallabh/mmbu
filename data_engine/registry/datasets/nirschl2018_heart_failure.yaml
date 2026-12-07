@@ -146,8 +146,8 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/idr0042_heart.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/idr0042_heart.py, tests/test_idr0042_heart_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the EBI
-    directory listings and SHA1SUMS"
+    synthetic release); RUN on the release 2026-12-07 after the stamp (w1b-micro): the two training folders and SHA1SUMS
+    as registered (build record in notes)"
   root: "_downloads/pub_databases_IDR_idr0042-nirschl-wsideeplearning_training"   # the crawl folder of the training ref
   sha1sums: "_downloads/SHA1SUMS"
   folders: {fold_1: 770, test_fold_1: 374}   # PNGs per training sub-folder (listing 2026-12-04); another folder or count raises

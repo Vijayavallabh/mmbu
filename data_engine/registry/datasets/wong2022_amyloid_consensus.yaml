@@ -143,10 +143,17 @@ split:
       material, never fetched"
   use: [train]
   group_key: wsi
-  notes: "The training split is the union of the four cross-validation folds (the paper: 'Of the 67% training data, we
-    performed four-fold cross-validation ... each fold always had a distinct set of images'); the adapter checks that the
-    folds are disjoint and span 20 WSIs. Every image is 'train' here; the group-hash holdout (MSV-ID, default 0.08) is by
-    WSI (the image name's folder)."
+  notes: "The training data used is the union of the four registered fold CSVs (the paper: 'Of the 67% training data, we
+    performed four-fold cross-validation ... each fold always had a distinct set of images'). Read after the stamp
+    (2026-12-07): the four val_fold_<k> files are the VALIDATION parts of the authors' four cross-validation splits
+    (data_prep.py names their training parts csvs/phase1/cross_validation/train_duplicate_<user>_fold_<k>.csv); each holds
+    the images of 5 training WSIs, the splits share WSIs (4,442 images repeat in two or three files, identical apart from
+    the CSV's row index), and together they name 8,880 images of 14 of the 20 phase-one training WSIs. The other 6
+    training WSIs appear only in the train_duplicate files, which are not registry refs, so they are not used (adding
+    them would change the download refs and need a new stamp). Every file is training data (the cross-validation ran
+    over the training data; the hold-out test set and phase two are other files, never fetched). The adapter records a
+    repeated image once and raises when its class scores differ, and checks 14 WSIs and 8,880 images. Every image is
+    'train' here; the group-hash holdout (MSV-ID, default 0.08) is by WSI (the image name's folder)."
   disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
     kind: cv_all_test
     since: "2026-12-05"
@@ -209,8 +216,9 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/wong2022_amyloid.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/wong2022_amyloid.py, tests/test_wong2022_amyloid_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
-    tile_seg.zip central directory and the GitHub tree"
+    synthetic release); RUN on the release 2026-12-07 after the stamp (w1b-micro): the four fold CSVs are the validation
+    parts of four cross-validation splits that share WSIs (8,880 images of 14 training WSIs), so a repeated image with
+    equal class scores is recorded once (split.notes)"
   labels_dir: _downloads
   label_files:                       # the four training folds and their git blob SHA-1s (GitHub tree at the pinned commit)
     val_fold_0_thresholding_2.csv: 92b25f9cf79e63f902c0c4f014d408896b36733e
@@ -221,8 +229,8 @@ adapter_args:
   name_column: imagename             # '<WSI>/<tile>.jpg' (data_prep.py: source = imagename.split('/')[0])
   classes: [cored, diffuse, CAA]     # label columns = the registered natives
   threshold: 0.99                    # the paper's final binary label
-  expected_wsis: 20                  # phase-one training WSIs (paper)
-  expected_images: [12000, 15000]    # about 67% of 20,099 (paper); the exact count is first known from the fold CSVs at build
+  expected_wsis: 14                  # WSIs named by the four fold CSVs (2026-12-07; 14 of the paper's 20 training WSIs)
+  expected_images: [8880, 8880]      # distinct images of the four fold CSVs (2026-12-07; 14,243 rows)
   expected_size: [256, 256]          # 'center cropped to provide a 256 × 256 pixel image' (paper); checked per image
   tang_overlap:                      # user ruling 2026-12-04 ('Exclude 2 slides + hash'); checked by the adapter
     holdout_slides: [NA6, NA21]      # Tang CERAD-like hold-out cases 20 and 16: a fold naming them needs training_exclude
