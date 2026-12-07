@@ -19,6 +19,7 @@ without a documented synonym, so use it for comparisons between checkpoints, not
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -175,6 +176,31 @@ Rationale:"""
 
 def field_judge_prompt(field: str, true_value: str, model_value: str) -> str:
     return FIELD_JUDGE.format(field=field.replace("_", " "), true_value=true_value, model_value=model_value)
+
+
+# Hedge pre-filter of the field judge (added 2026-12-07). docs/compliance.md section 7: a list or a hedge scores 0, and
+# FIELD_JUDGE asks for 0 on a hedged MODEL VALUE that offers alternatives, but the local judge does not always follow it
+# (the synthetic check of 2026-12-06 judged 'ophthalmology or neurology' for 'ophthalmology' 1). Such a value scores 0
+# without a judge call: ' or ' or ' / ' between words, 'and/or', 'either', 'possibly' (so 'or possibly'), or a
+# parenthetical alternative ('ct (or mri)', 'lung (possibly heart)', 'ct (mri?)'). A parenthetical that only spells
+# out or abbreviates the value ('computed tomography (ct)') is not a hedge, nor is a comma list (the judge's list rule)
+# or a slash inside a word ('ob/gyn').
+HEDGE = re.compile(
+    r"\S\s+or\s+\S"                                                       # 'ct or mri'
+    r"|\S\s+/\s+\S"                                                       # 'ct / mri'
+    r"|\band\s*/\s*or\b"                                                  # 'and/or'
+    r"|\beither\b|\bpossibly\b"                                           # 'either ... or ...', '..., possibly ...'
+    r"|\(\s*(?:or|either|possibly|maybe|perhaps|alternatively|versus|vs)\b"  # 'ct (or mri)'
+    r"|\([^()]*\w[^()]*\?\s*\)",                                          # 'ct (mri?)'
+    re.IGNORECASE)
+
+
+def hedged_value(value: str | list | None) -> bool:
+    """True when a Pass-2 MODEL VALUE offers alternatives (HEDGE); such a value scores 0 without a judge call."""
+    if value is None:
+        return False
+    text = ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+    return HEDGE.search(" ".join(text.split())) is not None
 
 
 def parse_field_verdict(text: str | None) -> int | None:

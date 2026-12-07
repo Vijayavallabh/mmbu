@@ -42,7 +42,8 @@ classes balanced, at the raised cap the majority classes would otherwise fill th
 image of sft/v92 (frozen_index); verify and proof repeat both training checks on the stored images.
 `proof` checks an installed set's filtered files against its lineage's training candidates and every rendered image of
 its frozen training data (sft/v91 or sft/v92) and records the result in manifest.json; `drop` removes whole (dataset_id,
-group) keys from a set's raw and filtered files (only under `eval.msv locked`); `summarize` also records the sha256 of the
+group) keys from a set's raw and filtered files (only under `eval.msv locked`; a proxy set, or an ordinary MSV set
+directory such as new_v9_ext4: every raw / filtered pair of it, msv_set_files); `summarize` also records the sha256 of the
 filtered files, the rows shared with other MSV sets and the disclosures (shared msv_ood rows, two-option items).
 
   uv run python -m data_engine.msv.build_proxy select [--json out.json]           # entries and reasons; reads no image
@@ -54,7 +55,8 @@ filtered files, the rows shared with other MSV sets and the disclosures (shared 
   uv run python -m data_engine.msv.build_proxy proof [--wait S]       # filtered files vs candidates + frozen images
   uv run python -m eval.msv locked -- uv run python -m data_engine.msv.build_proxy drop --group <dataset_id> <group> \
       --reason <text>                                                              # then close and leaks
-Every subcommand takes --set unseen_v91 (default) | unseen_v92; build, verify and proof take --cache-dir (FROZEN_CACHE).
+Every subcommand takes --set unseen_v91 (default) | unseen_v92 (drop also an ordinary MSV set directory name, e.g. --set
+new_v9_ext4); build, verify and proof take --cache-dir (FROZEN_CACHE).
 
 `install` writes the set into the MSV root only while it holds the root's lock (eval.msv.root_lock, as `eval.msv
 locked` does; never wrap it in `locked`): it copies the images, writes items.jsonl / metadata_items.jsonl and
@@ -1227,27 +1229,59 @@ def _rewrite(path: Path, keep) -> list[dict]:
     return [json.loads(x) for x in gone]
 
 
-def drop_groups(root: Path, ps: ProxySet, keys: list[tuple[str, str]], reason: str) -> int:
+def msv_set_files(root: Path, name: str) -> list[Path]:
+    """The item files of an ordinary MSV set directory <root>/<name> (one directory level, e.g. new_v9_ext4 built by
+    v9/msv_v9.py), for `drop`: every raw file with its filtered copy (eval.msv.pairs). Refused unless the directory holds
+    a manifest.json and every item file directly in it belongs to such a pair, so that no copy of a dropped row stays."""
+    from eval.msv import SKIP_DIRS, pairs, provenance
+    dest = root / name
+    if not name or Path(name).name != name or name in SKIP_DIRS or name.startswith(".") or not dest.is_dir():
+        raise SystemExit(f"{dest}: not an MSV set directory directly under {root}")
+    if not (dest / "manifest.json").is_file():
+        raise SystemExit(f"{dest}: no manifest.json to record the removal in")
+    r = root.resolve()
+    files = sorted({p for pr in pairs(r) if pr.set == name for p in (pr.raw, pr.filtered)})
+    loose = sorted(p.name for p in (r / name).glob("*.jsonl") if p not in files and provenance(p) is None)
+    if not files or loose:
+        raise SystemExit(f"{dest}: drop needs every item file of the set in a raw / filtered pair (unpaired: "
+                         f"{loose or 'no pair at all'})")
+    return files
+
+
+def drop_groups(root: Path, ps: "ProxySet | str", keys: list[tuple[str, str]], reason: str) -> int:
     """Remove whole (dataset_id, group) keys from the set's raw AND filtered Pass-1 / Pass-2 files and record it in
     manifest.json 'removed'. A removal at the builder's level (as a training-image hit drops a group at build time), not
     a reference-filter drop: both files of each pair lose the rows, so the closure (eval.msv) reads no dropped group
     and other sets keep theirs. Writes only under the root's lock held by `uv run python -m eval.msv locked -- ...`
-    (EXTENSION_PROCEDURE step 5b a); run close and leaks after it."""
+    (EXTENSION_PROCEDURE step 5b a); run close and leaks after it.
+    `ps` is a proxy set (SETS: its four item files) or, as a name, an ordinary MSV set directory under the root
+    (msv_set_files: every raw / filtered pair of the set; 2026-12-07, new_v9_ext4's freiburg_specular_gradability group
+    71887, which matches frozen v9.1 and v9.2 training images near the long-hash cutoff)."""
     if not _lock_is_held(root):
         raise SystemExit(f"{root}: the root's lock is free; run this under `uv run python -m eval.msv locked -- ...`")
-    dest, want = root / ps.name, {(d, str(g)) for d, g in keys}
+    if isinstance(ps, str) and ps in SETS:
+        ps = SETS[ps]
+    name = ps if isinstance(ps, str) else ps.name
+    dest, want = root / name, {(d, str(g)) for d, g in keys}
+    if isinstance(ps, str):
+        files = [p.relative_to(root.resolve() / name).as_posix() for p in msv_set_files(root, name)]
+    else:
+        files = ["items.jsonl", "items_f2.jsonl", "metadata_items.jsonl", "metadata_items_f2.jsonl"]
     gone = {}
-    for name in ("items.jsonl", "items_f2.jsonl", "metadata_items.jsonl", "metadata_items_f2.jsonl"):
-        rows = _rewrite(dest / name, lambda r: (r.get("dataset_id"), str(r.get("group"))) not in want)
-        gone[name] = sorted(r["id"] for r in rows)
+    for fname in files:
+        rows = _rewrite(dest / fname, lambda r: (r.get("dataset_id"), str(r.get("group"))) not in want)
+        gone[fname] = sorted(r["id"] for r in rows)
     man = json.loads((dest / "manifest.json").read_text())
     man.setdefault("removed", []).append({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "groups": sorted(map(list, want)),
                                           "reason": reason, "rows": gone,
                                           "how": "removed from the raw and the filtered files (a builder-level "
                                                  "exclusion, not a reference-filter drop: the closure propagates "
                                                  "nothing); image files left in place"})
-    (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
-    print(json.dumps({"set": ps.name, "removed": {k: len(v) for k, v in gone.items()}, "ids": gone}))
+    tmp = dest / f".manifest.json.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps(man, indent=1) + "\n")
+    os.chmod(tmp, (dest / "manifest.json").stat().st_mode & 0o7777)
+    os.replace(tmp, dest / "manifest.json")
+    print(json.dumps({"set": name, "removed": {k: len(v) for k, v in gone.items()}, "ids": gone}))
     return 0
 
 
@@ -1289,10 +1323,15 @@ def main(argv=None) -> int:
     for p in (i, m, pr, d):
         p.add_argument("--root", type=Path, default=MSV_ROOT)
     for p in sub.choices.values():
-        p.add_argument("--set", default=SET_NAME, choices=sorted(SETS))
+        if p is d:                  # a proxy set or an ordinary MSV set directory under the root (msv_set_files)
+            p.add_argument("--set", default=SET_NAME, help=f"{', '.join(sorted(SETS))} or an MSV set directory name")
+        else:
+            p.add_argument("--set", default=SET_NAME, choices=sorted(SETS))
     for p in (b, v, pr):
         p.add_argument("--cache-dir", type=Path, default=FROZEN_CACHE)
     a = ap.parse_args(argv)
+    if a.cmd == "drop":
+        return drop_groups(a.root, SETS.get(a.set, a.set), [tuple(g) for g in a.group], a.reason)
     ps = SETS[a.set]
     if a.cmd == "select":
         from data_engine.registry.ledger import load_entries, load_ledger
@@ -1311,8 +1350,6 @@ def main(argv=None) -> int:
         return install(a.build, a.root, a.wait, ps)
     if a.cmd == "proof":
         return proof(a.root, a.wait, a.workers, ps, a.cache_dir)
-    if a.cmd == "drop":
-        return drop_groups(a.root, ps, [tuple(g) for g in a.group], a.reason)
     return summarize(a.root, a.wait, ps)
 
 

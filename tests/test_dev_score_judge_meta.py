@@ -57,10 +57,13 @@ def test_judge_meta_judges_shared_prompts_once_in_one_load(fake_runs):
     tmp, calls = fake_runs
     out = D.judge_meta(["r1", "r2", "r1"], model="judge")
     assert len(calls) == 1 and len(calls[0]) == len(set(calls[0])) == 5     # 6 distinct prompts, 1 judged before
-    assert out == {"judged_now": 5, "cached": 2, "runs": {"r1": {"new": 4, "cached": 1}, "r2": {"new": 3, "cached": 1}}}
+    assert out == {"judged_now": 5, "cached": 2, "hedged_not_judged": 0,
+                   "runs": {"r1": {"new": 4, "cached": 1, "hedged_not_judged": 0},
+                            "r2": {"new": 3, "cached": 1, "hedged_not_judged": 0}}}
     assert len(_rows(tmp / "runs" / "r1" / "meta_verdicts.jsonl")) == 1 + 4
     assert len(_rows(tmp / "runs" / "r2" / "meta_verdicts.jsonl")) == 1 + 3
-    assert D.judge_meta("r1", model="judge") == {"judged_now": 0, "cached": 5} and len(calls) == 1
+    assert D.judge_meta("r1", model="judge") == {"judged_now": 0, "cached": 5, "hedged_not_judged": 0}
+    assert len(calls) == 1
 
 
 def test_score_tag_writes_beside_the_earlier_aggregate(fake_runs):

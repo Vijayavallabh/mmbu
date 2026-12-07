@@ -33,6 +33,15 @@ taxonomy matcher for metadata fields).
                                                                          # run name and score file get '@<12 hex>'
   ... dev_score judge-meta --run <run1> <run2> ...    # several runs share one judge load (Pass-2 field judge)
   ... dev_score score --run <run> --score-tag <tag>   # -> logs/dev_scores/<run>.<tag>.json; <run>.json stays
+  ... dev_score agree --runs <A> <B> [--snapshot C]   # Pass-1 agreement counts per task group (stdout only)
+
+Refusals (added 2026-12-07, exit status 2): a --run that already ends in '@<12 hex>' unless --snapshot gives that tag
+(the name is then not tagged twice); judge, judge-meta and score of a run whose meta.json dev_snapshot is not the copy
+ROOT points at (runs inferred before 2026-12-05 carry no dev_snapshot and were inferred on the live copy); score without
+--score-tag over an aggregate written under another Pass-2 field-judge version (field_judge_version: the FIELD_JUDGE
+template and the hedge pre-filter; an aggregate written before the version was recorded counts as the v1 prompt).
+Hedge pre-filter (added 2026-12-07): a Pass-2 value that offers alternatives (official_score.hedged_value) is never
+sent to the field judge and scores 0 (docs/compliance.md section 7).
 """
 from __future__ import annotations
 
@@ -52,19 +61,39 @@ from data_engine.guard import assert_not_quarantined
 from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.official_parse import (PASS2_FIELDS, field_value, last_object, norm_key, parse_pass1,
                                                  parse_pass2)
-from eval.harness_replica.official_score import (FIELD_JUDGE, exact_match, expand_variants, field_judge_prompt,
-                                                 judge_prompt, meta_field_credit, needs_judge, parse_field_verdict,
-                                                 pass1_correct, snake)
+from eval.harness_replica.official_score import (FIELD_JUDGE, HEDGE, exact_match, expand_variants,
+                                                 field_judge_prompt, hedged_value, judge_prompt, meta_field_credit,
+                                                 needs_judge, parse_field_verdict, pass1_correct, snake)
 from eval.harness_replica.parsers import parse_boxes
 from eval.harness_replica.run_official import MAX_MODEL_LEN, MAX_NEW_TOKENS
 from eval.harness_replica.prompts import PASS1_ANSWER_KEY, PASS1_CONTAINER, TaskKind, pass1_messages, pass2_messages, \
     route_task
 
 DEV = Path("/home/prachh/work/mmbu/dev_quarantine")
-ROOT = DEV / "mmbu-public"
+LIVE = "mmbu-public"                    # the live (October) copy; meta.json of runs inferred before 2026-12-05 omits it
+ROOT = DEV / LIVE
 RUNS = DEV / "runs"
 SCORES = Path("/home/prachh/work/mmbu/logs/dev_scores")
 BASIS = "docs/compliance.md section 2 (e), user approval 2026-11-26"
+_SNAPSHOT_TAG = re.compile(r"@[0-9a-f]{12}$")
+
+
+class Refused(RuntimeError):
+    """A refusal of dev_score (another snapshot's run, a run name tagged twice, an aggregate of another judge version);
+    main() prints it and exits with status 2."""
+
+
+def run_name(run: str, tag: str) -> str:
+    """The run name for this invocation: run + the snapshot tag. A run that already ends in '@<12 hex>' names a
+    snapshot's run and is accepted only when --snapshot gives that same tag; it is then not tagged twice."""
+    m = _SNAPSHOT_TAG.search(run)
+    if m is None:
+        return run + tag
+    if m.group(0) != tag:
+        raise Refused(f"run {run!r} already carries the snapshot tag {m.group(0)}, but "
+                      + (f"--snapshot gives {tag}" if tag else "no --snapshot was given (the live copy)")
+                      + "; give the run name without its tag, or --snapshot with the commit of that tag")
+    return run
 
 
 def use_snapshot(commit: str | None) -> str:
@@ -76,7 +105,7 @@ def use_snapshot(commit: str | None) -> str:
     copy and an empty tag. Same sanctioned use as scoring the live copy (docs/compliance.md section 2 (e))."""
     global ROOT
     if commit is None:
-        ROOT = DEV / "mmbu-public"
+        ROOT = DEV / LIVE
         return ""
     from eval.harness_replica.sanity.dev_access import snapshot_dir
     ROOT = snapshot_dir(commit)           # refuses anything but a full 40-hex commit hash
@@ -210,11 +239,23 @@ def _meta(run: str) -> dict:
     return json.loads(p.read_text())
 
 
+def _run_meta(run: str) -> dict:
+    """meta.json of a run, refused unless the run was inferred on the dev copy that ROOT points at (judging or scoring
+    it against another copy would pair its replies with other records). A meta.json without dev_snapshot predates
+    2026-12-05 and was inferred on the live copy."""
+    meta = _meta(run)
+    made_on = meta.get("dev_snapshot", LIVE)
+    if made_on != ROOT.name:
+        raise Refused(f"run {run!r} was inferred on {made_on}, not on {ROOT.name}; pass --snapshot for that copy "
+                      "(or none for the live copy)")
+    return meta
+
+
 def judge(run: str, model: str | None = None, gpu_mem: float = 0.85) -> dict:
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
+    opened = bool(_run_meta(run)["opened_think"].get("1"))
     recs = {r["unique_id"]: r for r in records()}
-    opened = bool(_meta(run)["opened_think"].get("1"))
     out = RUNS / run / "verdicts.jsonl"
     done = {d["prompt_sha"]: d for d in _read(out)} if out.exists() else {}
     todo, uids = [], []
@@ -243,11 +284,12 @@ def gold_display(rec: dict, field: str) -> str:
     return " | ".join(p.strip() for p in v.split("|") if p.strip())
 
 
-def _meta_judge_requests(run: str) -> dict[str, str]:
-    """sha -> prompt for every (item, field, value) whose value parsed, under the strict and the lenient parse."""
+def _meta_judge_requests(run: str) -> tuple[dict[str, str], int]:
+    """(sha -> prompt for every (item, field, value) whose value parsed, under the strict and the lenient parse, number
+    of such values left out because they hedge: official_score.hedged_value scores them 0 without a judge call)."""
+    opened = bool(_run_meta(run)["opened_think"].get("2"))
     recs = {r["unique_id"]: r for r in records()}
-    opened = bool(_meta(run)["opened_think"].get("2"))
-    out = {}
+    out, hedged = {}, 0
     for p in _read(RUNS / run / "pass2.jsonl"):
         rec = recs[p["uid"]]
         fields = list(pass2_gold(rec))
@@ -255,25 +297,33 @@ def _meta_judge_requests(run: str) -> dict[str, str]:
         lenient = _lenient_pass2(p["raw"], fields, opened)
         for f in fields:
             for v in {strict.get(f), lenient.get(f)} - {None}:
+                if hedged_value(v):
+                    hedged += 1
+                    continue
                 pr = field_judge_prompt(f, gold_display(rec, f), v)
                 out[_sha(pr)] = pr
-    return out
+    return out, hedged
 
 
 def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float = 0.85) -> dict:
     """Pass-2 fields through the local judge (FIELD_JUDGE); verdicts stay in the quarantine (meta_verdicts.jsonl of
     each run, appended; keyed by prompt, so only prompts not judged before are judged). Several runs share one judge
-    load, and a prompt that several runs need is judged once (added 2026-12-06)."""
+    load, and a prompt that several runs need is judged once (added 2026-12-06). A hedged value (official_score.
+    hedged_value) is never sent to the judge; score gives it 0 (added 2026-12-07)."""
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
     runs = [runs] if isinstance(runs, str) else list(dict.fromkeys(runs))
+    for run in runs:                                 # every run is checked before anything is judged
+        _run_meta(run)
     need: dict[str, list[str]] = {}
     cached: dict[str, int] = {}
+    hedged: dict[str, int] = {}
     todo: dict[str, str] = {}
     for run in runs:
         out = RUNS / run / "meta_verdicts.jsonl"
         done = {d["prompt_sha"] for d in _read(out)} if out.exists() else set()
-        new = {sha: pr for sha, pr in _meta_judge_requests(run).items() if sha not in done}
+        requests, hedged[run] = _meta_judge_requests(run)
+        new = {sha: pr for sha, pr in requests.items() if sha not in done}
         need[run], cached[run] = list(new), len(done)
         todo.update(new)
     if todo:
@@ -287,9 +337,9 @@ def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float =
                         t, v = got[sha]
                         f.write(json.dumps({"prompt_sha": sha, "verdict": v, "judge_output": t,
                                             "judge_model": model or DEFAULT_JUDGE}) + "\n")
-    out = {"judged_now": len(todo), "cached": sum(cached.values())}
+    out = {"judged_now": len(todo), "cached": sum(cached.values()), "hedged_not_judged": sum(hedged.values())}
     if len(runs) > 1:
-        out["runs"] = {r: {"new": len(need[r]), "cached": cached[r]} for r in runs}
+        out["runs"] = {r: {"new": len(need[r]), "cached": cached[r], "hedged_not_judged": hedged[r]} for r in runs}
     return out
 
 
@@ -312,6 +362,24 @@ def _lenient_pass2(raw: str, fields: list[str], opened: bool) -> dict[str, str |
     return {f: field_value(low.get(norm_key(f).lower()))[0] for f in fields}
 
 
+def _pass1_verdicts(run: str) -> dict[str, int | None]:
+    vpath = RUNS / run / "verdicts.jsonl"
+    return {d["prompt_sha"]: d["verdict"] for d in _read(vpath)} if vpath.exists() else {}
+
+
+def _pass1_item(rec: dict, raw: str | None, opened: bool, verdicts: dict) -> tuple:
+    """(item, parsed answer, judge state, verdict, correct) of one Pass-1 reply, in memory only. judge state: '' when
+    no verdict is needed (detection, an exact match or no parsed answer), 'unjudged' when one is needed but missing
+    (counts as wrong), 'judged' otherwise (an unparsable verdict is None and counts as wrong)."""
+    item, p1 = item_for(rec), parse_pass1(raw, PASS1_ANSWER_KEY, opened)
+    v, state = None, ""
+    if needs_judge(item, p1):
+        sha = _sha(judge_prompt(item, p1))
+        state = "judged" if sha in verdicts else "unjudged"
+        v = verdicts.get(sha)
+    return item, p1, state, v, pass1_correct(item, p1, v)
+
+
 def score_path(run: str, score_tag: str | None = None) -> Path:
     """logs/dev_scores/<run>.json, or <run>.<score_tag>.json with a score tag (added 2026-12-06), so a re-score under
     changed scoring (e.g. a new FIELD_JUDGE prompt) is written beside the earlier aggregate instead of over it."""
@@ -322,18 +390,52 @@ def score_path(run: str, score_tag: str | None = None) -> Path:
     return SCORES / f"{run}.{score_tag}.json"
 
 
+def field_judge_version() -> dict:
+    """How this code scores Pass-2 fields with the judge; recorded in every aggregate (field_judge_version)."""
+    return {"prompt_template_sha1": _sha(FIELD_JUDGE)[:12], "hedge_prefilter_sha1": _sha(HEDGE.pattern)[:12]}
+
+
+def aggregate_field_judge_version(agg: dict) -> dict:
+    """The field-judge version an aggregate was written under: its field_judge_version (from 2026-12-07: the FIELD_JUDGE
+    template and the hedge pre-filter), else its pass2.judge.prompt_template_sha1 (2026-12-06, no pre-filter), else
+    the v1 prompt (eval.judge.field_judge_check.FIELD_JUDGE_V1): aggregates written before either key existed count as
+    v1."""
+    v = agg.get("field_judge_version")
+    if isinstance(v, dict):
+        return v
+    from eval.judge.field_judge_check import FIELD_JUDGE_V1
+    sha = ((agg.get("pass2") or {}).get("judge") or {}).get("prompt_template_sha1")
+    return {"prompt_template_sha1": sha or _sha(FIELD_JUDGE_V1)[:12]}
+
+
+def _refuse_other_version(out_path: Path) -> None:
+    """score without --score-tag never overwrites an aggregate written under another field-judge version."""
+    if not out_path.exists():
+        return
+    try:
+        old = json.loads(out_path.read_text())
+    except (OSError, ValueError) as e:
+        raise Refused(f"{out_path} exists and is not a readable aggregate ({e}); use --score-tag") from None
+    have = aggregate_field_judge_version(old) if isinstance(old, dict) else None
+    if have != field_judge_version():
+        raise Refused(f"{out_path} was written under field-judge version {have}, this code scores under "
+                      f"{field_judge_version()}; use --score-tag to write beside it")
+
+
 def score(run: str, score_tag: str | None = None) -> dict:
     out_path = score_path(run, score_tag)            # a bad tag is refused before any file is read
+    if score_tag is None:
+        _refuse_other_version(out_path)
+    meta = _run_meta(run)
     recs = {r["unique_id"]: r for r in records()}
-    meta = _meta(run)
     opened1, opened2 = bool(meta["opened_think"].get("1")), bool(meta["opened_think"].get("2"))
-    vpath = RUNS / run / "verdicts.jsonl"
-    verdicts = {d["prompt_sha"]: d["verdict"] for d in _read(vpath)} if vpath.exists() else {}
+    verdicts = _pass1_verdicts(run)
     res: dict = {"run": run, "model": meta["model"], "basis": BASIS, "scored_at": dt.datetime.now().isoformat(),
                  "settings": {k: meta.get(k) for k in ("pass1_container", "pass1_answer_key", "max_new_tokens",
                                                        "max_model_len", "decoding", "images", "chat_template",
                                                        "opened_think", "vllm")},
-                 "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name}
+                 "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name,
+                 "field_judge_version": field_judge_version()}
     if score_tag is not None:
         res["score_tag"] = score_tag
     p1path = RUNS / run / "pass1.jsonl"
@@ -344,17 +446,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
         n = correct = trunc = n_exact = n_judged = n_unjudged = n_bad_verdict = n_str_box = 0
         for p in _read(p1path):
             rec = recs[p["uid"]]
-            item, p1 = item_for(rec), parse_pass1(p["raw"], PASS1_ANSWER_KEY, opened1)
-            v = None
-            if needs_judge(item, p1):
-                sha = _sha(judge_prompt(item, p1))
-                if sha not in verdicts:
-                    n_unjudged += 1
-                else:
-                    v = verdicts[sha]
-                    n_judged += 1
-                    n_bad_verdict += v is None
-            ok = pass1_correct(item, p1, v)
+            item, p1, state, v, ok = _pass1_item(rec, p["raw"], opened1, verdicts)
+            n_unjudged += state == "unjudged"
+            n_judged += state == "judged"
+            n_bad_verdict += state == "judged" and v is None
             n += 1
             correct += ok
             trunc += bool(p.get("truncated"))
@@ -385,6 +480,7 @@ def score(run: str, score_tag: str | None = None) -> dict:
             if mv_path.exists() else None
         jud = {"strict": defaultdict(_cell), "lenient": defaultdict(_cell)}
         jud_item = {"strict": 0.0, "lenient": 0.0}
+        jud_hedged = {"strict": 0, "lenient": 0}
         jud_missing = 0
         n = 0
         c_sum = c_len_sum = c_ex_sum = allc = trunc = 0.0
@@ -423,6 +519,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
                         if v is None:
                             cr.append(0.0)
                             continue
+                        if hedged_value(v):                      # 0 without a judge verdict (2026-12-07)
+                            jud_hedged[mode] += 1
+                            cr.append(0.0)
+                            continue
                         verdict = mverd.get(_sha(field_judge_prompt(f, gold_display(rec, f), v)))
                         jud_missing += verdict is None          # not judged, or judge reply unparsable -> 0
                         cr.append(float(verdict == 1))
@@ -448,7 +548,10 @@ def score(run: str, score_tag: str | None = None) -> dict:
                 "field_credit_lenient_parse": round(jud_item["lenient"] / max(1, n), 4),
                 "per_field_strict": _fmt(jud["strict"]), "per_field_lenient_parse": _fmt(jud["lenient"]),
                 "missing_verdicts": jud_missing, "prompt": "official_score.FIELD_JUDGE (local judge; binary per field)",
-                "prompt_template_sha1": _sha(FIELD_JUDGE)[:12]}
+                "prompt_template_sha1": _sha(FIELD_JUDGE)[:12],
+                "hedged_scored_0": {"strict": jud_hedged["strict"], "lenient_parse": jud_hedged["lenient"]},
+                "hedge_prefilter": "official_score.hedged_value: a value offering alternatives scores 0 unjudged",
+                "hedge_prefilter_sha1": _sha(HEDGE.pattern)[:12]}
             C = jud_item["strict"] / max(1, n)
     if T is not None and C is not None:
         res["base_score_0.8T_0.2C"] = round(0.8 * T + 0.2 * C, 4)
@@ -457,6 +560,60 @@ def score(run: str, score_tag: str | None = None) -> dict:
     SCORES.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(res, indent=1))
     return res
+
+
+_AGREE = ("both", "a_only", "b_only", "neither")
+
+
+def agree(run_a: str, run_b: str) -> dict:
+    """Aggregate agreement of two runs' Pass-1 correctness on one dev copy (added 2026-12-07): per task group and over
+    all items both runs answered, the counts of items both runs get right, only A, only B and neither (the correctness
+    of score: strict parse, exact match, detection IoU or the stored judge verdict; an unjudged item counts as wrong),
+    and of items with the same raw reply or the same parsed answer; same_reply_discordant counts items with the same raw
+    reply that only one run gets right (their judge prompts are identical, so only the stored verdicts can differ), and
+    discordant_routes how the two runs decided their discordant items (exact match, judged, unjudged, detection IoU or
+    no parsed answer). Only these counts leave the quarantine; nothing per item is printed or written."""
+    if run_a == run_b:
+        raise Refused("agree needs two different runs")
+    metas = {run: _run_meta(run) for run in (run_a, run_b)}
+    recs = {r["unique_id"]: r for r in records()}
+    from eval.harness_replica.official_score import norm_answer
+    per: dict[str, dict] = {}
+    totals: dict[str, dict] = {}
+    for run in (run_a, run_b):
+        opened, verdicts, rows = bool(metas[run]["opened_think"].get("1")), _pass1_verdicts(run), {}
+        for p in _read(RUNS / run / "pass1.jsonl"):
+            rec = recs[p["uid"]]
+            _, p1, state, _, ok = _pass1_item(rec, p["raw"], opened, verdicts)
+            route = "no_answer" if not p1.ok else "detection" if route_task(rec["task"]) is TaskKind.DETECTION \
+                else state or "exact"
+            rows[p["uid"]] = (task_group(rec["task"]), bool(ok), route, p["raw"],
+                              norm_answer(p1.text) if p1.ok and p1.text is not None else None)
+        per[run] = rows
+        totals[run] = {"n": len(rows), "correct": sum(r[1] for r in rows.values()),
+                       "unjudged": sum(r[2] == "unjudged" for r in rows.values())}
+    a, b = per[run_a], per[run_b]
+    cells: dict[str, Counter] = defaultdict(Counter)
+    routes: Counter = Counter()
+    for uid in a.keys() & b.keys():
+        (task, ok_a, route_a, raw_a, ans_a), (_, ok_b, route_b, raw_b, ans_b) = a[uid], b[uid]
+        kind = "both" if ok_a and ok_b else "a_only" if ok_a else "b_only" if ok_b else "neither"
+        if ok_a != ok_b:
+            routes[f"{kind}: {route_a} / {route_b}"] += 1
+        for key in (task, "all"):
+            c = cells[key]
+            c["n"] += 1
+            c[kind] += 1
+            c["same_reply"] += raw_a == raw_b
+            c["same_answer"] += ans_a is not None and ans_a == ans_b
+            c["same_reply_discordant"] += raw_a == raw_b and ok_a != ok_b
+    fmt = {k: {f: cells[k][f] for f in ("n", *_AGREE, "same_reply", "same_answer", "same_reply_discordant")}
+           for k in sorted(cells)}
+    return {"runs": {"a": run_a, "b": run_b}, "dev_snapshot": ROOT.name, "basis": BASIS,
+            "per_run": {"a": totals[run_a], "b": totals[run_b]},
+            "items_in_one_run_only": {"a": len(a.keys() - b.keys()), "b": len(b.keys() - a.keys())},
+            "overall": fmt.pop("all", {}), "by_task": fmt, "discordant_routes": dict(sorted(routes.items())),
+            "note": "counts only; per-item replies, answers and verdicts stay in the quarantine"}
 
 
 def schema() -> dict:
@@ -494,11 +651,28 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--run", required=True)
     s.add_argument("--score-tag", default=None, metavar="TAG",
                    help="write logs/dev_scores/<run>.<TAG>.json instead of <run>.json (keeps the earlier aggregate)")
+    ag = sub.add_parser("agree", help="aggregate Pass-1 agreement of two runs (counts per task group only)")
+    ag.add_argument("--runs", required=True, nargs=2, metavar=("A", "B"))
+    ag.add_argument("--snapshot", dest="agree_snapshot", default=None, metavar="COMMIT",
+                    help="as the top-level --snapshot (either place)")
     sub.add_parser("schema")
     a = ap.parse_args(argv)
-    tag = use_snapshot(a.snapshot)
-    if tag and getattr(a, "run", None):
-        a.run = [r + tag for r in a.run] if isinstance(a.run, list) else a.run + tag
+    try:
+        return _dispatch(a)
+    except Refused as e:
+        print(f"dev_score: refused: {e}", file=sys.stderr)
+        return 2
+
+
+def _dispatch(a: argparse.Namespace) -> int:
+    commit, sub_commit = a.snapshot, getattr(a, "agree_snapshot", None)
+    if commit and sub_commit and commit != sub_commit:
+        raise Refused(f"two different --snapshot commits: {commit} and {sub_commit}")
+    tag = use_snapshot(commit or sub_commit)
+    if getattr(a, "run", None):
+        a.run = [run_name(r, tag) for r in a.run] if isinstance(a.run, list) else run_name(a.run, tag)
+    if getattr(a, "runs", None):
+        a.runs = [run_name(r, tag) for r in a.runs]
     if a.cmd == "infer":
         out = infer(a.model, a.run, a.gpu_mem, tuple(a.passes), a.limit)
     elif a.cmd == "judge":
@@ -513,6 +687,8 @@ def main(argv: list[str] | None = None) -> int:
         if "judge" in r.get("pass2", {}):
             out["pass2_judge_field_credit_strict"] = r["pass2"]["judge"]["field_credit_strict"]
             out["pass2_judge_field_credit_lenient_parse"] = r["pass2"]["judge"]["field_credit_lenient_parse"]
+    elif a.cmd == "agree":
+        out = agree(*a.runs)
     else:
         out = schema()
     print(json.dumps(out, indent=1))

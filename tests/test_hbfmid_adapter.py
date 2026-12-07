@@ -48,6 +48,13 @@ def test_registry_entry():
                                     "(a) tier A on the record's CC BY 4.0", "(b) reject the row",
                                     "(c) re-register it as tier C"))
     assert "warns that third" not in nh and "cites two image collections" not in ev
+    # prestamp fixes of 2026-12-07: needs_human (1) names [39] and [40] as the image collections and does not present the
+    # GRAZPEDWRI-DX data descriptor [35] as an image source (the citing sentences were not read)
+    one = nh.split("(1) Licence and chain of title", 1)[1].split("(2) Split", 1)[0]
+    assert "[35]" in one and "[39]" in one and "[40]" in one
+    assert "[40] (terms not read), both image collections, and the GRAZPEDWRI-DX data descriptor [35]" in one
+    assert "a paper on another dataset that nothing read so far shows to be a source of these images" in one
+    assert "(terms not read) as image collections" not in one and "If they come from [39] or [40]" in one
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "manual" and "xwfs6xbk47" in ref["ref"]
     a = ENTRY["adapter_args"]

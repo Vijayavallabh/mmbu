@@ -98,12 +98,13 @@ license:
     third-party content may need further permission is Mendeley Data's standard CC BY 4.0 boilerplate, the same licence id
     and text on unrelated records, not a statement about these images); README.roboflow.txt (range-read 2026-12-05) is the Roboflow export note of
     a project 'Bon Fracture Detection' v2 (exported 2023-10-07, 1,539 images, YOLOv8 boxes, 640x640, 3 versions per
-    source image) and names no source, project URL or licence; the article is closed access (not read), and its reference
-    list cites, among others, the GRAZPEDWRI-DX data descriptor [35] (Nagy et al., Sci Data 2022,
-    doi:10.1038/s41597-022-01328-z; registry entry grazpedwri_dx) besides the Kaggle set [39] (licence 'Unknown',
-    2022-11-14) and the Roboflow Universe project [40] (terms not read) as image collections; the sentences citing them
-    were not read. If the images come from [39] or [40], their terms are unknown, which compliance section 5 puts in tier
-    C (unclear terms) unless the user rules otherwise. The user decides at the stamp among three options: (a) an explicit
+    source image) and names no source, project URL or licence; the article is closed access (not read). Among other
+    references, its reference list cites the Kaggle set [39] (licence 'Unknown', 2022-11-14) and the Roboflow Universe
+    project [40] (terms not read), both image collections, and the GRAZPEDWRI-DX data descriptor [35] (Nagy et al., Sci
+    Data 2022, doi:10.1038/s41597-022-01328-z; registry entry grazpedwri_dx), a paper on another dataset that nothing read
+    so far shows to be a source of these images (it may be cited as related work). The sentences citing them were not
+    read, so where the images come from is not established. If they come from [39] or [40], their terms are unknown,
+    which compliance section 5 puts in tier C (unclear terms) unless the user rules otherwise. The user decides at the stamp among three options: (a) an explicit
     ruling to keep tier A on the record's CC BY 4.0 (disclosed with the cited sources, like the cervix-CT exception of
     docs/compliance.md section 5), (b) reject the row, or (c) re-register it as tier C (blocked). Until then nothing is
     placed. (2) Split:
