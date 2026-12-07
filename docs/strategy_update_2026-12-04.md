@@ -92,6 +92,25 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   sft_t2_9b_v92, parse P1 >= 0.997, no truncation; else Track 2 ships sft_t2_9b_v92).
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
+- **Track-2 v9.2 9B (2026-12-07):** sft_t2_9b_v92 on dev cf3445eb base 0.4329 (T 0.3502, C 0.7636; aligned judge) vs
+  sft_t2_9b_v91 0.4300; MSV-ID strict T 0.7377, C 0.9846; unseen_v92 base 0.1796 (T 0.0804, C 0.5767; parse 2053/2053).
+  It leads the Track-3 soup on unseen_v92 by +2.14 Pass-1 points (CI +0.97..+3.36), against +6.66 for the v9.1 pair on
+  unseen_v91. Track 2 ships it unless the A4 MLP-only 9B passes its gate (evaluation queued after that run's export).
+- **S7 started (2026-12-07; styles fixed before any result):** the 3,328 MSV-ID grounded rows (2,010 box, 1,318 mask)
+  are re-rendered from their source records at the stored geometry in an in-distribution control (overlay.py's own style
+  sampler) and four untrained styles: white outline or contour (colour), red dashed outline or contour (line), cyan
+  translucent fill of the box or mask (fill), yellow corner brackets or a yellow band just outside the mask (partial
+  marking). Cost = Pass-1 accuracy of the control minus the style's, paired; A1 triggers if any style's overall cost is
+  >= 5 points for soup_t3_08b_v92 (the 9B is reported beside it).
+- **A5 prompt pool (inventory 2026-12-07):** for the v9.2 lineage the pool must avoid v9.2 SFT and the proxy's sources.
+  Of 456 approved entries, 427 datasets are in v9.2 SFT (all 22 of v0_unseen among them), and unseen_v92's ten sources
+  are ood_v1, ood_v2 and rxrx1_cell_type. What remains approved, local and unseen: kather2016_crc_textures (5,000 H&E
+  tiles; same group as nct_crc_he_100k), osteosarcoma_tumor_assessment (1,091 H&E tiles), empiar_11759 (67 EM slices)
+  and cbs_colocalization (30 simulated images); cenbi_leukoplakia, cholec80_cvs_critical_view, isic2017_task1_3 and
+  pcst_cell_nucleus share images or archives with v9.2 SFT datasets. The pool's modalities (H&E, EM) do not occur in the
+  proxy (MRI, CT, PET/CT, SHG and fluorescence microscopy, endoscopy), so A5 as registered cannot show its OOD bar on
+  the proxy, and the first trigger now sits at its bar (+2.14 vs 2.0). Decision for the user: reserve some wave-1 or
+  wave-2 datasets as A5 prompts instead of SFT, or drop A5 and give its GPU time to A1 (if S7 trips) and the waves.
 - **Triggers read on the proxy (2026-12-06):** A5's first condition (9B leads the 0.8B by >= 2 points) is MET: +6.66
   points (CI 5.4..8.0; recomputed by an independent verifier); its second condition, the AdaOPD pre-check (128
   student samples scored by the teacher without the image, ~15 GPU-minutes), is still to run, so A5 is half-triggered.
