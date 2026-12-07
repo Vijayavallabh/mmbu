@@ -242,8 +242,10 @@ def test_tang_overlap_registry():
 
 def test_tang_candidate_matches_are_recorded_not_excluded():
     """Verifier of 2026-12-06: NA42 / Tang CERAD-like hold-out case 15 and phase-two slide NA28 / Tang training case 26
-    are candidate matches (open questions for the user), not exclusions; both entries' needs_human and holds name them,
-    and tang2019's version no longer calls its hold-out tiles 'never fetched' (they are read once for tang2019_test)."""
+    are candidate matches, not exclusions; since 2026-12-07 (Tang case-to-WSI map) they are recorded as weak candidates
+    (the post-mortem intervals differ), with their Tang WSIs, and a precautionary exclusion is the user's call at the
+    stamp. Both entries' needs_human and holds name them, and tang2019's version no longer calls its hold-out tiles 'never
+    fetched' (they are read once for tang2019_test)."""
     import json as _json
     o = _json.loads((m.FETCH_LISTS / E["training_exclude"]["ids_file"]).read_text())
     pairs = {(p["wong"], p["tang_case"]): p for p in o["candidates"]["pairs"]}
@@ -251,10 +253,83 @@ def test_tang_candidate_matches_are_recorded_not_excluded():
     assert sorted(o["ids"]) == ["NA21", "NA6"] and E["adapter_args"]["tang_overlap"]["holdout_slides"] == ["NA6", "NA21"]
     assert "76.5 h" in pairs[("NA42", 15)]["disagree"] and "11 h" in pairs[("NA28", 26)]["disagree"]
     assert pairs[("NA28", 26)]["wong_partition"].startswith("phase two")
+    assert {k: p["tang_wsi"] for k, p in pairs.items()} == {("NA42", 42): "NA5002_2AB", ("NA42", 25): "NA4133_2_AB",
+                                                             ("NA42", 15): "NA4955-02_AB17-24", ("NA28", 26): "NA4229-02_AB"}
+    for k in (("NA42", 15), ("NA28", 26)):
+        assert pairs[k]["strength"].startswith("weak (post-mortem intervals differ); recorded, not excluded")
+        assert "user's call at the stamp" in pairs[k]["if_same_case"]
     T = yaml.safe_load((DATASETS / "tang2019_amyloid_plaques.yaml").read_text())
     for entry in (E, T):
         nh = " ".join(entry["license"]["needs_human"].split())
-        assert "(d) Two more candidate case matches" in nh and "case 15" in nh and "NA28" in nh and "Question:" in nh
-        assert "(3)(d)" in " ".join(entry["training_hold"]["reason"].split())
+        d = nh.split("(d) Two weak candidate case matches", 1)[1]
+        assert "recorded and NOT excluded, because their post-mortem intervals differ" in d
+        assert "case 15 = WSI NA4955-02_AB17-24" in d and "case 26 = WSI NA4229-02_AB" in d and "NA28" in d
+        assert "A precautionary exclusion stays the user's call at the stamp" in d and "Question:" not in nh
+        assert "none read so far" not in nh and "they stay unread until the user decides" not in nh
+        hold = " ".join(entry["training_hold"]["reason"].split())
+        assert "(3)(d)" in hold and "has answered the open questions" not in hold and "NA4229-02_AB" in hold
+    assert "training_exclude" not in T                       # nothing excluded from tang2019 before the fold count
     v = " ".join(T["version"].split())
     assert "never fetched" not in v.split("tiles/hold-out/")[1] and "reference set tang2019_test" in v
+
+
+def test_tang_case_wsi_map_is_recorded_with_provenance_and_matches_the_registry():
+    """The Tang case-to-WSI map read on 2026-12-06 with the user's approval (two keiserlab/plaquebox-paper CSVs, sha256 and
+    repository commit recorded; Supplementary Table 1 cases 1-42 = the CSVs' first 42 rows, 42/42) is in fetch_lists, and
+    its WSIs agree with the registry: training cases 42 and 26 are tang2019 training WSIs (wsi_tiles), hold-out case 25 is a
+    tiled hold-out WSI of tang2019_test, and the CERAD-like hold-out cases (Dataset 3) are neither."""
+    import json as _json
+    import re as _re
+    from data_engine.fetch_lists.tang2019_test_reference import HOLDOUT_TILES
+    mp = _json.loads((m.FETCH_LISTS / "tang2019_case_wsi_map.json").read_text())
+    src = mp["sources"]
+    for name in ("WSI_CERAD.csv", "CNN_vs_CREAD.csv"):
+        s = src[name]
+        assert s["url"] == f"https://raw.githubusercontent.com/keiserlab/plaquebox-paper/master/data/CSVs/{name}"
+        assert _re.fullmatch(r"[0-9a-f]{64}", s["sha256"]) and s["bytes"] > 0
+    assert src["repo_commit"].startswith("36d8c17e799a3d46259b4dbf01d53fc1756ebf21") and "no image data" in src["fetched"]
+    assert "42/42 rows" in mp["method"] and "user approval to read the two csvs before the stamp: 2026-12-06" in \
+        mp["purpose"].lower()
+    t1, t2 = mp["table1_case_to_wsi"], mp["table2_case_to_wsi"]
+    assert (t1["42"], t1["26"], t1["25"]) == ("NA5002_2AB (train)", "NA4229-02_AB (train)", "NA4133_2_AB (hold out, tiled)")
+    T = yaml.safe_load((DATASETS / "tang2019_amyloid_plaques.yaml").read_text())
+    tiles = T["adapter_args"]["wsi_tiles"]
+    assert tiles["NA5002_2AB"] == 1340 and "NA4229-02_AB" in tiles and "NA4133_2_AB" in HOLDOUT_TILES
+    dataset3 = {w for ws in t2.values() for w in ws}
+    assert t2["15"] == ["NA4955-02_AB17-24"] and not dataset3 & (set(tiles) | set(HOLDOUT_TILES))
+    o = _json.loads((m.FETCH_LISTS / E["training_exclude"]["ids_file"]).read_text())
+    assert "tang2019_case_wsi_map.json" in o["candidates"]["case_wsi_map"] and "42/42" in o["candidates"]["case_wsi_map"]
+    assert "Recorded in docs/compliance.md section 4" in o["rule"] and "Proposed for" not in o["rule"]
+
+
+def test_conditional_na42_exclusion_points_at_wsi_na5002_2ab(tmp_path, monkeypatch):
+    """docs/compliance.md section 4 (user approval 2026-12-06): if Wong's training folds do not name NA42, Tang case 42's
+    slide is excluded from tang2019 training. The case-to-WSI map identifies it as WSI NA5002_2AB; the overlap JSON, the
+    tang2019 hold and both entries' needs_human point the conditional exclusion there, and the recorded exclusion, once
+    applied, drops that WSI's record group and nothing else."""
+    import json as _json
+    import re as _re
+    from data_engine import build_shards as B
+    o = _json.loads((m.FETCH_LISTS / E["training_exclude"]["ids_file"]).read_text())
+    mp = _json.loads((m.FETCH_LISTS / "tang2019_case_wsi_map.json").read_text())
+    ce = o["candidates"]["conditional_exclusion"]
+    assert (ce["wong"], ce["tang_case"], ce["tang_wsi"], ce["entry"]) == ("NA42", 42, "NA5002_2AB", "tang2019_amyloid_plaques")
+    assert mp["table1_case_to_wsi"]["42"].split()[0] == ce["tang_wsi"] and ce["tang_wsi_training_tiles"] == 1340
+    assert "tang_case_slide:NA42:not_in_training_folds" in ce["applies_if"] and "section 4" in ce["rule"]
+    assert E["adapter_args"]["tang_overlap"]["training_case_slides"] == {"NA42": 42}      # the count the condition reads
+    T = yaml.safe_load((DATASETS / "tang2019_amyloid_plaques.yaml").read_text())
+    hold = " ".join(T["training_hold"]["reason"].split())
+    assert "exclude WSI NA5002_2AB, Tang training case 42, from this entry by training_exclude first" in hold
+    for entry in (E, T):
+        nh = " ".join(entry["license"]["needs_human"].split())
+        assert "NA5002_2AB" in nh and "identify it first" not in nh and "once that folder is identified" not in nh
+    pattern = _re.search(r"pattern (\S+)\);", ce["then"]).group(1)
+    (tmp_path / "na42.json").write_text(_json.dumps({"ids": [ce["tang_wsi"]]}))
+    monkeypatch.setattr(B, "FETCH_LISTS", tmp_path)
+    t = dict(T, training_exclude={"ids_file": "na42.json", "pattern": pattern})
+    recs = [{"group": f"wsi_{w}", "relpath": f"train/{w}/{w}_1_2.jpg_0.jpg", "split": "train"}
+            for w in ("NA5002_2AB", "NA5001_2AB", "NA5003_2AB", "NA4229-02_AB")]
+    stats = Counter()
+    kept = B.apply_exclusions(t, recs, stats)
+    assert [r["group"] for r in kept] == ["wsi_NA5001_2AB", "wsi_NA5003_2AB", "wsi_NA4229-02_AB"]
+    assert stats["training_exclude:na42.json:groups"] == 1
