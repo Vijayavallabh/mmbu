@@ -41,10 +41,21 @@ def test_snapshot_needs_a_full_commit_hash(fake_dev):
 
 def test_main_tags_the_run_name_only_for_a_snapshot(fake_dev, monkeypatch):
     seen = []
-    monkeypatch.setattr(D, "score", lambda run: seen.append((run, D.ROOT.name)) or {"run": run})
+    monkeypatch.setattr(D, "score",
+                        lambda run, score_tag=None: seen.append((run, D.ROOT.name, score_tag)) or {"run": run})
     assert D.main(["--snapshot", SHA, "score", "--run", "r1"]) == 0
     assert D.main(["score", "--run", "r1"]) == 0
-    assert seen == [("r1" + TAG, "mmbu-public" + TAG), ("r1", "mmbu-public")]
+    assert D.main(["--snapshot", SHA, "score", "--run", "r1", "--score-tag", "judgev2"]) == 0
+    assert seen == [("r1" + TAG, "mmbu-public" + TAG, None), ("r1", "mmbu-public", None),
+                    ("r1" + TAG, "mmbu-public" + TAG, "judgev2")]
+
+
+def test_main_judge_meta_takes_several_runs_and_tags_each(fake_dev, monkeypatch):
+    seen = []
+    monkeypatch.setattr(D, "judge_meta", lambda runs, model=None, gpu_mem=0.85: seen.append(runs) or {})
+    assert D.main(["--snapshot", SHA, "judge-meta", "--run", "r1", "r2"]) == 0
+    assert D.main(["judge-meta", "--run", "r1"]) == 0
+    assert seen == [["r1" + TAG, "r2" + TAG], ["r1"]]
 
 
 def test_main_schema_reads_the_snapshot(fake_dev, capsys):
