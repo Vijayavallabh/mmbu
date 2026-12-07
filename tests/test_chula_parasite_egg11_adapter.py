@@ -130,9 +130,10 @@ def make_raw(tmp: Path, per_type: int = 2, mutate=None) -> Path:
     return raw
 
 
-def entry(per_type: int = 2) -> dict:
+def entry(per_type: int = 2, skip_images=None) -> dict:
     e = copy.deepcopy(ENTRY)
     e["adapter_args"]["per_type"] = per_type
+    e["adapter_args"]["skip_images"] = skip_images or {}           # the registry's 5 names are not in the synthetic release
     return e
 
 
@@ -164,7 +165,7 @@ def test_drift_raises(tmp_path, problem):
         if problem == "box":
             doc["annotations"][0]["bbox"] = [2, 3, 0, 8]
         if problem == "outside":
-            doc["annotations"][0]["bbox"] = [30, 3, 20, 8]
+            doc["annotations"][0]["bbox"] = [35, 3, 20, 8]          # a quarter inside the 40 x 30 image, image not listed
         if problem == "extra_file":
             Image.new("RGB", (4, 4)).save(base / "data" / "stray.jpg")
     raw = make_raw(tmp_path, mutate=mutate)
@@ -189,3 +190,77 @@ REAL = raw_dir(ENTRY)
 def test_real_release():
     images, counts = m.load_labels(REAL / ROOT, 1000, m.TYPES)
     assert counts["images"] == 11000 and len(images) == 11000
+
+
+# ---- boxes across the image border (build of 2026-12-07: 99 of 11,031 boxes cross it by more than 1 px) -------------------
+def test_visible_fraction():
+    assert m.visible_fraction([0, 0, 10, 10], 40, 30) == 1.0
+    assert m.visible_fraction([30, 3, 20, 8], 40, 30) == 0.5
+    assert m.visible_fraction([-143, 357, 99, 66], 896, 960) == 0.0
+    assert round(m.visible_fraction([2036, 2182, 349, 289], 2117, 4032), 3) == 0.232
+
+
+def test_border_boxes_are_clipped_when_at_least_half_inside(tmp_path):
+    def mutate(doc, base):
+        doc["annotations"][0]["bbox"] = [30, 3, 20, 8]              # Ascaris lumbricoides_0001: half inside
+    recs, st = run(make_raw(tmp_path, mutate=mutate))
+    r = {x["relpath"]: x for x in recs}[f"{ROOT}/data/Ascaris lumbricoides_0001.jpg"]
+    assert r["boxes"][0] == [30.0, 3.0, 10.0, 8.0] and st["clipped_box"] == 1 and len(recs) == 22
+
+
+@pytest.mark.parametrize("listed", [True, False])
+def test_mostly_outside_box_skips_only_a_listed_image(tmp_path, listed):
+    def mutate(doc, base):
+        doc["annotations"][0]["bbox"] = [-143, 3, 99, 6]            # wholly outside, as Opisthorchis viverrine_0012.jpg
+    raw = make_raw(tmp_path, mutate=mutate)
+    name = "Ascaris lumbricoides_0001.jpg"
+    if not listed:
+        with pytest.raises(AdapterError, match="skip_images"):
+            run(raw)
+        return
+    recs, st = run(raw, entry(skip_images={name: "test"}))
+    assert len(recs) == 21 and st["skip:box_mostly_outside"] == 1
+    assert f"{ROOT}/data/{name}" not in {x["relpath"] for x in recs}
+
+
+@pytest.mark.parametrize("problem", ["inside", "unknown"])
+def test_skip_list_drift_raises(tmp_path, problem):
+    raw = make_raw(tmp_path)
+    name = "Ascaris lumbricoides_0002.jpg" if problem == "inside" else "Ascaris lumbricoides_0999.jpg"
+    with pytest.raises(AdapterError, match="skip_images"):
+        run(raw, entry(skip_images={name: "test"}))
+
+
+def test_registered_skip_images():
+    skip = ENTRY["adapter_args"]["skip_images"]
+    assert sorted(skip) == ["Ascaris lumbricoides_0526.jpg", "Hookworm egg_0339.jpg", "Opisthorchis viverrine_0012.jpg",
+                            "Opisthorchis viverrine_0143.jpg", "Opisthorchis viverrine_0144.jpg"]
+    assert all(v for v in skip.values()) and m.MIN_INSIDE == 0.5
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) ---------------------------------------------------
+def _cache():
+    from data_engine.adapters.core import compact_root
+    return compact_root() / "chula_parasite_egg11"
+
+
+@pytest.mark.skipif(not (_cache() / "records.jsonl").is_file(), reason="chula_parasite_egg11 cache not built")
+def test_real_cache_matches_verified_counts():
+    """The cache of 2026-12-07 against adapter_args.verified_counts: records and boxes per split and type, one image per
+    group, the 5 skipped images absent, every box of the image's type and inside the stored frame, the manifest verified."""
+    from data_engine.adapters.core import compact_config_hash
+    recs = [json.loads(x) for x in (_cache() / "records.jsonl").read_text().splitlines()]
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == vc["groups"]
+    assert len({r["group"] for r in recs}) == len(recs) and sum(len(r["boxes"]) for r in recs) == vc["boxes"]
+    for t in m.TYPES:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [t])) == vc[t]
+    skipped = set(ENTRY["adapter_args"]["skip_images"])
+    for r in recs:
+        name = r["relpath"].rsplit("/", 1)[1]
+        assert name not in skipped and name.startswith(r["labels"][0] + "_") and set(r["box_labels"]) == set(r["labels"])
+        assert r["count"] == len(r["boxes"]) and max(r["size"]) <= 1280
+        assert all(x >= 0 and y >= 0 and x + w <= r["size"][0] + 0.01 and y + h <= r["size"][1] + 0.01 for x, y, w, h in r["boxes"])
+    manifest = json.loads((_cache() / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    assert manifest["config_hash"] == compact_config_hash(ENTRY) and manifest["records"] == len(recs)
