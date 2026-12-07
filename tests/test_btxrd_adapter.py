@@ -11,7 +11,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import btxrd as m
 from data_engine.download import _excluded, _extract_cfg, _wanted, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
@@ -110,7 +110,8 @@ def make_raw(tmp: Path, rows=ROWS, shapes=None) -> Path:
 def entry(**args) -> dict:
     e = copy.deepcopy(ENTRY)
     e["adapter_args"].update({"expected_rows": 5, "expected": {"1": {"normal": 1, "benign": 1, "malignant": 1},
-                                                               "2": {"benign": 1}, "3": {"normal": 1}}, **args})
+                                                               "2": {"benign": 1}, "3": {"normal": 1}},
+                              "multi_subtype_skip": [], **args})        # the release's list names a real row
     return e
 
 
@@ -161,10 +162,92 @@ def test_unpaired_shapes_mark_detection_incomplete(tmp_path):
     assert r["count"] == 2 and r["detection_ok"] is False and st["rectangles_differ_from_polygons"] == 2
 
 
+def _multi_raw(tmp: Path, subs=("osteochondroma", "synovial osteochondroma"), benign=1, malignant=0) -> Path:
+    """The synthetic release with IMG000003 flagging several subtypes (as the release's IMG001276.jpeg, read 2026-12-07)."""
+    raw = make_raw(tmp)
+    rows = [_row(i, c, lab) for i, c, lab in ROWS]
+    multi = {c: 0 for c in HEADER}
+    multi.update({"image_id": "IMG000003.jpeg", "center": 1, "age": 30, "gender": "F", "femur": 1, "tumor": 1,
+                  "benign": benign, "malignant": malignant, **{s: 1 for s in subs}})
+    rows[2] = [multi[c] for c in HEADER]
+    _xlsx(raw / "BTXRD" / "dataset.xlsx", [HEADER] + rows)
+    return raw
+
+
+def test_listed_multi_subtype_row_is_skipped(tmp_path):
+    recs, st = run(_multi_raw(tmp_path), multi_subtype_skip=["IMG000003.jpeg"])
+    assert sorted(Path(r["relpath"]).name for r in recs) == ["IMG000001.jpeg", "IMG000002.jpeg"]
+    assert st["skip:multiple_subtypes"] == 1 and st["skip:center_2"] == 1 and st["skip:center_3"] == 1
+    rows = m.read_table(tmp_path / "raw" / "BTXRD", 5, ["IMG000003.jpeg"])
+    r = [x for x in rows if x["image_id"] == "IMG000003.jpeg"][0]
+    assert r["_label"] is None and r["_kind"] == "benign" and r["_skip"] == "multiple_subtypes"
+    assert r["_group"] == "c1|30|F|osteochondroma+synovial osteochondroma|femur"
+
+
+@pytest.mark.parametrize("problem", ["unlisted", "mixed_groups", "listed_single", "listed_normal", "listed_absent"])
+def test_multi_subtype_drift_raises(tmp_path, problem):
+    if problem == "unlisted":                          # a multi-subtype row that the registry does not list
+        raw, skip = _multi_raw(tmp_path), []
+    elif problem == "mixed_groups":                    # a benign and a malignant subtype: inconsistent even when listed
+        raw, skip = _multi_raw(tmp_path, ("osteochondroma", "osteosarcoma")), ["IMG000003.jpeg"]
+    elif problem == "listed_single":                   # a listed row that flags one subtype only
+        raw, skip = make_raw(tmp_path), ["IMG000003.jpeg"]
+    elif problem == "listed_normal":                   # a listed normal row
+        raw, skip = make_raw(tmp_path), ["IMG000001.jpeg"]
+    else:                                              # a listed row that is not in the table
+        raw, skip = make_raw(tmp_path), ["IMG009999.jpeg"]
+    with pytest.raises(AdapterError):
+        run(raw, multi_subtype_skip=skip)
+
+
+def test_registry_lists_the_release_multi_subtype_row():
+    assert ENTRY["adapter_args"]["multi_subtype_skip"] == ["IMG001276.jpeg"]
+
+
 REAL = raw_dir(ENTRY)
 
 
 @pytest.mark.skipif(not raw_available(REAL) or not (REAL / "BTXRD" / "dataset.xlsx").is_file(), reason="BTXRD raw not on disk")
 def test_real_table():
-    rows = m.read_table(REAL / "BTXRD", 3746)
+    rows = m.read_table(REAL / "BTXRD", 3746, ENTRY["adapter_args"]["multi_subtype_skip"])
     assert sum(1 for r in rows if str(r["center"]) == "1") == 2938
+    assert [r["image_id"] for r in rows if r.get("_skip")] == ["IMG001276.jpeg"]
+    with pytest.raises(AdapterError):                  # without the list, the two-subtype row stops the build
+        m.read_table(REAL / "BTXRD", 3746)
+
+
+def test_build_recorded():
+    """Built 2026-12-07 (worktree w1b-xray): centre 1 only, the two-subtype row skipped, counts recorded."""
+    a = ENTRY["adapter_args"]
+    assert a["status"].startswith("BUILT 2026-12-07")
+    vc = a["verified_counts"]
+    assert vc["records"] == {"train": 2646, "holdout": 291} and vc["groups"] == {"train": 717, "holdout": 64}
+    assert vc["skipped"] == {"center_2": 549, "center_3": 259, "multiple_subtypes": 1}
+    per_label = {lab: sum(vc[lab].values()) for lab in m.SUBTYPES + [m.NORMAL]}
+    assert sum(per_label.values()) == 2937 == 2938 - 1 and per_label["normal"] == 1593
+    # benign / malignant of centre 1 (paper Table 2: 1,110 / 235) minus the skipped benign row
+    assert sum(per_label[s] for s in m.BENIGN) == 1109 and sum(per_label[s] for s in m.MALIGNANT) == 235
+
+
+CACHE = compact_root() / "btxrd_bone_tumor"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="BTXRD compact cache not built")
+def test_real_cache_counts():
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    assert mf["records"] == 2937 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
+    assert mf["verified"]["ok"] is True and mf["verified"]["missing_in_cache"] == 0
+    st = mf["adapter_stats"]
+    assert {k.split(":", 1)[1]: v for k, v in st.items() if k.startswith("skip:")} == vc["skipped"]
+    assert st["rectangles_differ_from_polygons"] == 4
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    per = Counter((r["labels"][0], r["split"]) for r in recs)
+    for lab in m.SUBTYPES + [m.NORMAL]:
+        assert {s: n for (k, s), n in per.items() if k == lab} == vc[lab], lab
+    assert {s: len({r["group"] for r in recs if r["split"] == s}) for s in ("train", "holdout")} == vc["groups"]
+    assert not {r["group"] for r in recs if r["split"] == "train"} & {r["group"] for r in recs if r["split"] == "holdout"}
+    tumour = [r for r in recs if r["labels"] != [m.NORMAL]]
+    assert len(tumour) == 1344 and all(r["boxes"] and r["box_labels"] == r["labels"] * len(r["boxes"]) for r in tumour)
+    assert sum(len(r["boxes"]) for r in recs) == 1614 and sum(r.get("detection_ok") is False for r in recs) == 4
+    assert not [r for r in recs if "IMG001276" in r["relpath"]]                 # the two-subtype row

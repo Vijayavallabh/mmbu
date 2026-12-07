@@ -2,6 +2,7 @@
 CC BY 4.0), ledger row, the RAR download and its extract rules, and the adapter on a synthetic release: folder labels, the
 per-folder counts and name patterns, and the layout guards. The real-data test runs once the archive is extracted."""
 import copy
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, compact_root, iter_dataset, raw_available
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
@@ -178,3 +179,28 @@ def test_real_counts():
     sub = REAL / ROOT / "sub-images"
     got = {d.name: sum(1 for _ in d.iterdir()) for d in sub.iterdir()}
     assert got == {k: int(v) for k, v in ENTRY["adapter_args"]["expected"].items()}
+
+
+def test_build_recorded_and_hold_kept():
+    """Built 2026-12-07 (worktree w1b-xray): the counts are recorded, and the training_hold stays until the crop-tolerant
+    check and the whole-image check of the originals have run (docs/compliance.md section 4, line of 2026-12-06)."""
+    a = ENTRY["adapter_args"]
+    assert a["status"].startswith("BUILT 2026-12-07") and "no image of this entry was viewed" in a["status"]
+    assert a["verified_counts"] == {"records": {"train": 11062}, "groups": {"train": 11062},
+                                    "erythrocytes": {"train": 5397}, "spirochaete": {"train": 5665}}
+    hold = ENTRY["training_hold"]
+    assert hold["since"] == "2026-12-05" and "crop-tolerant" in hold["reason"].lower()
+
+
+CACHE = compact_root() / "dmid_esd_object_class"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="DMID-ESD compact cache not built")
+def test_real_cache_counts():
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    assert mf["records"] == 11062 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
+    assert mf["verified"]["ok"] is True and mf["verified"]["missing_in_cache"] == 0
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    assert Counter(r["labels"][0] for r in recs) == {k: v["train"] for k, v in vc.items() if k in ("erythrocytes", "spirochaete")}
+    assert len({r["group"] for r in recs}) == vc["groups"]["train"] and {r["split"] for r in recs} == {"train"}

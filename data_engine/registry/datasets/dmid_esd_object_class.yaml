@@ -20,7 +20,8 @@
 # crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST, as for Lizard, and a whole-image
 # check of those 366 originals against every reference set, the dev set included, have run (docs/compliance.md section 4,
 # line of 2026-12-06 approved by the user; license.needs_human (4) and (7)).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
+# w1b-xray): adapter_args.status and notes; the training_hold stays until the crop-tolerant and whole-image checks have run.
 id: dmid_esd_object_class
 name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object type of the single-object crops"
 version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
@@ -167,8 +168,25 @@ metadata:
     unstained preparations are not stated otherwise"
 adapter: custom                      # data_engine/adapters/custom/dmid_esd.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/dmid_esd.py; tests/test_dmid_esd_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the RAR5 file headers"
+  status: "BUILT 2026-12-07 (worktree w1b-xray) after the user's stamp of 2026-12-07 (batch 2026-12-07a); tier B, so
+    every check is numeric and no image of this entry was viewed. Download (`data_engine.download dmid_esd_object_class`,
+    14:30): DMID-ESD.rar 345,550,307 bytes, the declared md5 98dff6aa... matched, sha256
+    2402d4fd2d509c512b743127085e051aea317bb209593d32771e8eb53b36bc68; extracted under fetch_config dmid_esd, archive
+    deleted. Member review: 12,161 files (360,406,419 bytes), sha256 of the sorted names 372fd4eb... as registered:
+    readme.docx, original images/<N>.png, masks/<N>.png and label files/<N>.xml for the same 366 ids (1-366),
+    sub-images/erythrocytes/ero_0..5396.png and sub-images/spirochaete/spi_0..5664.png (no gaps). readme.docx (read as
+    text): two object types, 11,794 images = 366 originals + 366 masks + 11,062 single-object sub-images 'cut out from the
+    original images', 1 to 228 objects per original, label files with category and location; no split. Numbers: crops
+    RGB PNG; erythrocytes 3-279 x 1-335 px (median 53 x 52), spirochaete 4,532 of 5,665 exactly 256 x 256 and the rest
+    7-722 x 7-750 px; 32 crops have a side under 8 px (smallest 3 x 1, ero_2798.png; they render without error). Masks
+    RGB, the size of their originals, grey values 0 / 1 / 2 (in 366 / 345 / 288 masks; 85.9 / 13.0 / 1.1 percent of
+    pixels). XML (Pascal VOC; path fields name 'Bacteria detection with ...', the origin of license.needs_human (4)): 7,306
+    objects, erythrocytes 5,840 and spirochaete 1,466, 1-228 per image (median 13); 171 boxes cross the image border (99
+    by at most 1 px) and 1 is empty. The crops are not one per XML box (5,665 spirochaete crops against 1,466 boxes), so
+    tracing a crop to its original (needs_human (7a)) needs pixel matching. adapters.check: 11,062 records, all train
+    (holdout_frac 0), erythrocytes 5,397, spirochaete 5,665, one group per crop. training_hold kept: the crop-tolerant
+    check and the whole-image check of the originals have not run"
+  verified_counts: {records: {train: 11062}, groups: {train: 11062}, erythrocytes: {train: 5397}, spirochaete: {train: 5665}}   # adapters.check / compact 2026-12-07
   root: DMID-ESD
   expected: {erythrocytes: 5397, spirochaete: 5665}   # RAR5 file headers, 2026-12-04
   prefixes: {erythrocytes: ero, spirochaete: spi}
@@ -185,7 +203,15 @@ training_hold:                       # build_shards refuses an entry with a trai
     original join that list (needs_human (7e)). Lift this hold (delete the block, record the counts in notes) only when
     both checks have run and their drops are in place."
 size_gb: 0.346
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the Stevens research
+notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): steps (1) and (2)
+  below and the cache: download (bytes and md5 checked), member review (names digest as registered), readme.docx read,
+  numeric review of crops, originals, masks and XML label files, adapters.check, compact (11,062 records, 0 errors,
+  182,522,137 bytes in /home/prachh/work/mmbu/compact/dmid_esd_object_class) and compact --verify ok (missing 0, problems
+  none); details in adapter_args.status and verified_counts. No image of this entry was viewed (tier B). NOT DONE, so the
+  training_hold stays: steps (3) and (4), the crop-tolerant check and the whole-image check of the 366 originals (their
+  tool is being written on branch poststamp-tools); the raw files stay on disk for them (compact --release-raw refuses a
+  group with a training_hold). Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API,
+  DataCite, the Stevens research
   portal page of the paper, Crossref, and by HTTP range requests the RAR5 main header, the quick-open record and the
   uncached file headers (no member data). Build after the stamp: (1) `uv run python -m data_engine.download
   dmid_esd_object_class` (bytes and md5 checked; RAR extracted under fetch_config dmid_esd); (2) read readme.docx (what the

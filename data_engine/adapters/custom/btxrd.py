@@ -15,7 +15,10 @@ Checks (all raise AdapterError): the table's header holds every column used; it 
 image_ids are exactly the files in images/; each row's flags are consistent (tumor 0: no benign / malignant / subtype flag;
 tumor 1: exactly one subtype, and benign or malignant as that subtype's group); per-centre counts of normal / benign /
 malignant images equal adapter_args.expected (paper Table 2); a tumour image of a used centre has its LabelMe json with at
-least one rectangle, inside the image.
+least one rectangle, inside the image. The one exception to 'exactly one subtype': the rows named in
+adapter_args.multi_subtype_skip flag several subtypes of one group (the release, read 2026-12-07: IMG001276.jpeg, centre 1,
+benign, osteochondroma and synovial osteochondroma), so they have no single label and are skipped (counted as
+skip:multiple_subtypes); a listed row whose flags are anything else raises, and so does an unlisted multi-subtype row.
 
 Records: one per image of a used centre: labels [subtype column name, or 'normal' when tumor = 0]; for tumour images the
 LabelMe rectangles as boxes labelled with the image's subtype (the table's label, not the shape's free-text label, which is
@@ -52,7 +55,11 @@ def _flag(row: dict, col: str) -> int:
     return int(float(v))
 
 
-def read_table(base: Path, expected_rows: int) -> list[dict]:
+def read_table(base: Path, expected_rows: int, multi_subtype=()) -> list[dict]:
+    """The summary table, each row with '_label' (its subtype, or 'normal'), '_kind' (normal / benign / malignant) and
+    '_group'. `multi_subtype` (adapter_args.multi_subtype_skip) names the tumour rows known to flag more than one subtype
+    of one group: such a row has no single label, so it gets '_label' None and '_skip' 'multiple_subtypes'. Any other row
+    with inconsistent flags, and a listed row that does not flag several subtypes of its group, raises."""
     rows = read_xlsx(base / "dataset.xlsx")
     missing = [c for c in COLUMNS if c not in rows[0]]
     if missing:
@@ -64,19 +71,28 @@ def read_table(base: Path, expected_rows: int) -> list[dict]:
     if len(set(ids)) != len(ids) or set(ids) != on_disk:
         raise AdapterError(f"btxrd: images/ differs from the table: extra {sorted(on_disk - set(ids))[:3]}, missing "
                            f"{sorted(set(ids) - on_disk)[:3]}, repeated {len(ids) - len(set(ids))}")
+    multi = {str(i) for i in multi_subtype}
+    if multi - set(ids):
+        raise AdapterError(f"btxrd: multi_subtype_skip names rows that are not in the table: {sorted(multi - set(ids))}")
     for r in rows:
         tumor, ben, mal = _flag(r, "tumor"), _flag(r, "benign"), _flag(r, "malignant")
         subs = [s for s in SUBTYPES if _flag(r, s)]
+        listed = r["image_id"] in multi
         if tumor == 0:
-            ok = not (ben or mal or subs)
-            r["_label"] = NORMAL
+            ok = not (ben or mal or subs or listed)
+            r["_label"], r["_kind"] = NORMAL, "normal"
+        elif listed:                       # several subtypes of one group (all benign or all malignant): no single label
+            ok = len(subs) > 1 and ((ben, mal) == (1, 0) and set(subs) <= set(BENIGN)
+                                    or (ben, mal) == (0, 1) and set(subs) <= set(MALIGNANT))
+            r["_label"], r["_kind"], r["_skip"] = None, "benign" if ben else "malignant", "multiple_subtypes"
         else:
             ok = len(subs) == 1 and (ben, mal) == ((1, 0) if subs[0] in BENIGN else (0, 1))
             r["_label"] = subs[0] if subs else None
+            r["_kind"] = "benign" if r["_label"] in BENIGN else "malignant"
         if not ok:
             raise AdapterError(f"btxrd: {r['image_id']}: inconsistent flags tumor {tumor}, benign {ben}, malignant {mal}, "
-                               f"subtypes {subs}")
-        r["_group"] = "|".join([f"c{r['center']}", str(r["age"]), str(r["gender"]), r["_label"]]
+                               f"subtypes {subs}{' (listed in multi_subtype_skip)' if listed else ''}")
+        r["_group"] = "|".join([f"c{r['center']}", str(r["age"]), str(r["gender"]), r["_label"] or "+".join(subs)]
                                + [s for s in SITES if _flag(r, s)])
     return rows
 
@@ -105,9 +121,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     base = ctx.raw / a["root"]
     if sorted(p.name for p in base.iterdir()) != ["Annotations", "dataset.xlsx", "images"]:
         raise AdapterError(f"btxrd: {base} holds {sorted(p.name for p in base.iterdir())}")
-    rows = read_table(base, int(a["expected_rows"]))
-    got = Counter((str(r["center"]), "normal" if r["_label"] == NORMAL else
-                   ("benign" if r["_label"] in BENIGN else "malignant")) for r in rows)
+    rows = read_table(base, int(a["expected_rows"]), a.get("multi_subtype_skip") or ())
+    got = Counter((str(r["center"]), r["_kind"]) for r in rows)
     want = Counter({(str(c), k): int(v) for c, d in a["expected"].items() for k, v in d.items()})
     if got != want:
         raise AdapterError(f"btxrd: per-centre counts {dict(got)} differ from the paper's Table 2 {dict(want)}")
@@ -115,6 +130,9 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     for r in sorted(rows, key=lambda r: r["image_id"]):
         if str(r["center"]) not in used:
             ctx.stats[f"skip:center_{r['center']}"] += 1
+            continue
+        if r.get("_skip"):                             # no single subtype (adapter_args.multi_subtype_skip)
+            ctx.stats[f"skip:{r['_skip']}"] += 1
             continue
         img = base / "images" / r["image_id"]
         assert_not_quarantined(img)
