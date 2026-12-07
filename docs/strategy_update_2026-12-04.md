@@ -97,7 +97,7 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   their SFT and MSV text left out of the trim corpus; verified): 64k rank-prefix trim delta base -4.63 points (95% CI
   -5.77..-3.56; break-even 0.28), 32k -8.16 (CI -9.70..-6.64; break-even 0.44). Items whose prompt or gold answer
   re-tokenizes lose 19 (64k) / 14 (32k) Pass-1 points each (e.g. 'posterior hippocampus' -> 'posterior hip bone' once
-  'Ghippoc' is cut); untouched items lose nothing. The trims break even only if under about 1.8% / 3.0% of hidden items
+  the token for ' hippoc' is cut); untouched items lose nothing. The trims break even only if under about 1.8% / 3.0% of hidden items
   were exposed; 21% / 42% of unseen_v92's Pass-1 items are.
 - **Track-2 v9.2 9B (2026-12-07):** sft_t2_9b_v92 on dev cf3445eb base 0.4329 (T 0.3502, C 0.7636; aligned judge) vs
   sft_t2_9b_v91 0.4300; MSV-ID strict T 0.7377, C 0.9846; unseen_v92 base 0.1796 (T 0.0804, C 0.5767; parse 2053/2053).
