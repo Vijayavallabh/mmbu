@@ -18,8 +18,14 @@ it on batch 1 (it accepted 8 of 11 hedges such as "ct or mri" for "ct"; 2026-12-
 organism-to-specimen-type narrowing, specimen siblings and lists) was written before the revised prompt was judged,
 so the revision is also measured on cases it was not written against (report: by_batch).
 
+Hedge pre-filter (added 2026-12-07): sanity.dev_score scores a hedged MODEL VALUE (official_score.hedged_value) 0
+without a judge call. The report gives each prompt version judged alone and with that pre-filter
+(report_with_hedge_prefilter); the gate stays on the judge alone, as fixed. --stored re-reports the replies of an
+earlier --out file on the CPU, without loading a judge.
+
   source envs/train/env.sh && CUDA_VISIBLE_DEVICES=<gpu> uv run --project envs/train --no-sync \
       python -m eval.judge.field_judge_check --model <judge> --out <dir>/field_judge_check.json [--gate]
+  uv run python -m eval.judge.field_judge_check --stored <dir>/field_judge_check.json --out <dir>/prefilter.json
 """
 from __future__ import annotations
 
@@ -104,6 +110,19 @@ def report(cases: list[dict], verdicts: dict[tuple[str, str], int | None]) -> di
     return out
 
 
+def with_hedge_prefilter(cases: list[dict], verdicts: dict[tuple[str, str], int | None]) \
+        -> tuple[dict[tuple[str, str], int | None], list[str]]:
+    """The verdicts as sanity.dev_score uses them: a case whose MODEL VALUE hedges (official_score.hedged_value) gets 0
+    whatever the judge said; also the ids of those cases."""
+    from eval.harness_replica.official_score import hedged_value
+    hedged = [c["id"] for c in cases if hedged_value(c["model"])]
+    out = dict(verdicts)
+    for ver in VERSIONS:
+        for cid in hedged:
+            out[(ver, cid)] = 0
+    return out, hedged
+
+
 def gate(rep: dict) -> list[str]:
     """Reasons the current prompt (v2) fails the gate; empty when it passes."""
     r = rep["v2"]
@@ -114,6 +133,18 @@ def gate(rep: dict) -> list[str]:
     if r["unparsable"] > GATE_MAX_UNPARSABLE:
         bad.append(f"unparsable {r['unparsable']} > {GATE_MAX_UNPARSABLE}")
     return bad
+
+
+def stored(path: Path) -> tuple[list[dict], dict[tuple[str, str], int | None], dict]:
+    """(cases, verdicts, header) from the rows of an earlier --out file: the replies are re-parsed with
+    official_score.parse_field_verdict, so a report is reproduced on the CPU without a judge."""
+    from eval.harness_replica.official_score import parse_field_verdict
+    d = json.loads(Path(path).read_text())
+    cases, verdicts = {}, {}
+    for r in d["rows"]:
+        cases.setdefault(r["id"], {k: r[k] for k in ("id", "category", "field", "true", "model", "batch") if k in r})
+        verdicts[(r["version"], r["id"])] = parse_field_verdict(r.get("judge_output"))
+    return list(cases.values()), verdicts, {k: d.get(k) for k in ("model", "cases", "n_cases")}
 
 
 def run(cases: list[dict], model: str, gpu_mem: float) -> tuple[dict, list[dict]]:
@@ -130,26 +161,44 @@ def run(cases: list[dict], model: str, gpu_mem: float) -> tuple[dict, list[dict]
     return report(cases, verdicts), rows
 
 
+def _summary(rep: dict) -> dict:
+    return {ver: {"acc": r["acc"], "unparsable": r["unparsable"],
+                  "by_category": {k: v["acc"] for k, v in r["by_category"].items()}} for ver, r in rep.items()}
+
+
 def main(argv: list[str] | None = None) -> int:
-    from eval.judge.run_local_judge import DEFAULT_JUDGE
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", type=Path, default=CASES)
-    ap.add_argument("--model", default=DEFAULT_JUDGE)
+    ap.add_argument("--model", default=None, help="judge model (default: run_local_judge.DEFAULT_JUDGE)")
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--out", type=Path, required=True, help="JSON report with every reply (synthetic cases only)")
     ap.add_argument("--gate", action="store_true", help="exit 3 when the current prompt fails the gate")
+    ap.add_argument("--stored", type=Path, default=None,
+                    help="re-report the replies of an earlier --out file (CPU only; no judge is loaded)")
     a = ap.parse_args(argv)
-    cases = load_cases(a.cases)
-    rep, rows = run(cases, a.model, a.gpu_mem)
+    if a.stored is not None:
+        cases, verdicts, head = stored(a.stored)
+        rep = report(cases, verdicts)
+        info = {**head, "stored": str(a.stored)}
+        rows = None
+    else:
+        from eval.judge.run_local_judge import DEFAULT_JUDGE
+        model = a.model or DEFAULT_JUDGE
+        cases = load_cases(a.cases)
+        rep, rows = run(cases, model, a.gpu_mem)
+        verdicts = {(r["version"], r["id"]): r["verdict"] for r in rows}
+        info = {"model": model, "cases": str(a.cases), "n_cases": len(cases)}
+    pre, hedged = with_hedge_prefilter(cases, verdicts)
+    rep_pre = report(cases, pre)
     failed = gate(rep)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(json.dumps({"model": a.model, "cases": str(a.cases), "n_cases": len(cases), "report": rep,
+    a.out.write_text(json.dumps({**info, "report": rep, "report_with_hedge_prefilter": rep_pre,
+                                 "hedge_prefiltered": hedged,
                                  "gate": {"min_category": GATE_MIN_CATEGORY, "min_overall": GATE_MIN_OVERALL,
                                           "max_unparsable": GATE_MAX_UNPARSABLE, "failed": failed},
-                                 "rows": rows}, indent=1))
-    print(json.dumps({ver: {"acc": r["acc"], "unparsable": r["unparsable"],
-                            "by_category": {k: v["acc"] for k, v in r["by_category"].items()}}
-                      for ver, r in rep.items()}, indent=1))
+                                 **({"rows": rows} if rows is not None else {})}, indent=1))
+    print(json.dumps({"judge": _summary(rep), "with_hedge_prefilter": _summary(rep_pre),
+                      "hedge_prefiltered": len(hedged)}, indent=1))
     print("gate:", "PASS" if not failed else "FAIL " + "; ".join(failed))
     return 3 if (a.gate and failed) else 0
 
