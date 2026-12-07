@@ -15,6 +15,33 @@ changes a pre-registered rule.
 - **Coverage waves wait on stamps.** The ledger batch `docs/ledger_decisions/2026-12-07a.json` has 24 rows ready. Seven
   rows are held, each on a question in `docs/ledger_decisions/2026-12-07a_holds.md`. Nothing is downloaded before the
   stamp.
+- **Wave 1 missed the safe chain.** D2's safe chain was meant to be v9.1 + extension 4 + wave 1. It ran early (Dec 6) on
+  the frozen v9.2 data because the wave-1 rows were still pending. So wave 1 can now reach a submitted model only through
+  a later chain.
+- **Of the 24 ready rows, 19 are server-fetchable** right after the stamp: Tang/Wong, Tryp, DMID-ESD, Chaksu and PAPILA
+  disc and cup, BTXRD, Chula-ParasiteEgg-11 (Hugging Face route), TBX11K, Fetus Framework, OpenOrganelle, CryoET and
+  Nirschl. **Five need your own downloads**, because Zenodo refuses the server and ATLAS needs a login: AIR-LEISH,
+  ERDES ×2, PTB thin smears and ATLAS 2023. The holds file lists them under 'Your own steps after the stamp'.
+- The two post-stamp tools that were still missing (the Tryp test reference receiver and the DMID-ESD crop-check run)
+  are being written now, so code does not hold up the builds.
+
+## Option S: re-run the safe chain with wave 1 (recommended if you stamp by Dec 8)
+
+- **Build (Dec 8-11):** agents build the 19 server-fetchable rows. Each needs a verified build, reference-hash dedup,
+  MSV items and the per-dataset bar.
+- **Freeze (Dec 11-12):** v9.3s = v9.2 + those rows, frozen with rows, sha256 and a GO file.
+- **Chain (from Dec 12 12:00, D2's safe deadline):** the v9.2 recipe, three 0.8B data-order replicates plus the 9B.
+- **Replacement rule, fixed now before any v9.3s data exists.** The v9.3s soup replaces soup_t3_08b_v92 only if all of
+  these hold:
+  1. MSV-ID (v1cu, common items) Pass 1 and Pass 2 are each not lower than the v9.2 soup by more than 0.5 points.
+  2. Every added dataset passed its per-dataset bar.
+  3. On the proxy unseen_v92 (rows still unseen by v9.3s), the paired Pass-1 CI lower bound is >= -1.0.
+  4. Parse: Pass 1 >= 0.997 and Pass 2 = 1.000.
+  5. One dev look is not below the v9.2 soup by more than 1.52 base points.
+- **Track 2:** the v9.3s 9B replaces the v9.2 one (or the A4 winner) on the same MSV-ID, parse and dev-look conditions.
+- **Packaging:** on Dec 15, as already rehearsed.
+- **Not in this re-run:** the five user-download rows, wave 2 and A1 go to the moonshot chain.
+- **If the stamps come later than Dec 8:** wave 1 joins the moonshot chain only.
 
 ## Proposed content
 
