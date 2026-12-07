@@ -172,10 +172,10 @@ notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshar
   member data). Build after the stamp: (1) `uv run python -m data_engine.download tryp_trypanosome_dic` (range requests of
   the listed training members only, fetch_config tryp); (2) adapter check of both Tryp entries and a sheet (tier A: images may
   be viewed in scratch/qa_tier_a/tryp_trypanosome_dic/; confirm that the boxes sit on parasites and that frame size separates
-  the microscopes); (3) the test-frame reference set (license.needs_human (5); its docs/compliance.md section 4 line
-  was approved by the user on 2026-12-06): a reference-only receiver like
-  data_engine/fetch_lists/arcade_test_reference.py (ledger gate, size check, central-directory
-  layout check, then only the 612 test images by CRC-checked range requests into raw/tryp/_reference_only/tryp_test),
+  the microscopes); (3) the test-frame reference set (license.needs_human (5); its docs/compliance.md section 4 line was
+  approved by the user on 2026-12-06, so what remains is the stamp, this build and the dedup of (4)): a reference-only
+  receiver like data_engine/fetch_lists/arcade_test_reference.py (ledger gate, size check, central-directory layout
+  check, then only the 612 test images by CRC-checked range requests into raw/tryp/_reference_only/tryp_test),
   build_reference_hashes into staging, staged dedup counts for both entries (counts only), install the npz, add the
   TEST_SPLIT_SETS entry, delete the frames and confirm; (4) hash-dedup against the reference sets including tryp_test
   (docs/compliance.md section 4), lift the training_hold, compact and verify. Value: the

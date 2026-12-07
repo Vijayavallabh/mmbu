@@ -105,7 +105,8 @@ def test_section_4_line_is_approved(eid):
            "dedup." in hold and "registered in TEST_SPLIT_SETS under that line" in hold
     plan = notes.split("Build after the stamp: ", 1)[1]
     assert "(3) the test-frame reference set (license.needs_human (5); its docs/compliance.md section 4 line was approved " \
-           "by the user on 2026-12-06)" in plan
+           "by the user on 2026-12-06, so what remains is the stamp, this build and the dedup of (4)): a reference-only " \
+           "receiver" in plan
     assert plan.index("(3) the test-frame reference set") < plan.index("(4) hash-dedup against the reference sets including "
                                                                        "tryp_test") < plan.index("lift the training_hold")
 
