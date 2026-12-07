@@ -33,6 +33,12 @@ taxonomy matcher for metadata fields).
                                                                          # run name and score file get '@<12 hex>'
   ... dev_score judge-meta --run <run1> <run2> ...    # several runs share one judge load (Pass-2 field judge)
   ... dev_score score --run <run> --score-tag <tag>   # -> logs/dev_scores/<run>.<tag>.json; <run>.json stays
+
+Refusals (added 2026-12-07, exit status 2): a --run that already ends in '@<12 hex>' unless --snapshot gives that tag
+(the name is then not tagged twice); judge, judge-meta and score of a run whose meta.json dev_snapshot is not the copy
+ROOT points at (runs inferred before 2026-12-05 carry no dev_snapshot and were inferred on the live copy); score without
+--score-tag over an aggregate written under another Pass-2 field-judge version (field_judge_version; an aggregate
+written before the version was recorded counts as the v1 prompt).
 """
 from __future__ import annotations
 
@@ -61,10 +67,30 @@ from eval.harness_replica.prompts import PASS1_ANSWER_KEY, PASS1_CONTAINER, Task
     route_task
 
 DEV = Path("/home/prachh/work/mmbu/dev_quarantine")
-ROOT = DEV / "mmbu-public"
+LIVE = "mmbu-public"                    # the live (October) copy; meta.json of runs inferred before 2026-12-05 omits it
+ROOT = DEV / LIVE
 RUNS = DEV / "runs"
 SCORES = Path("/home/prachh/work/mmbu/logs/dev_scores")
 BASIS = "docs/compliance.md section 2 (e), user approval 2026-11-26"
+_SNAPSHOT_TAG = re.compile(r"@[0-9a-f]{12}$")
+
+
+class Refused(RuntimeError):
+    """A refusal of dev_score (another snapshot's run, a run name tagged twice, an aggregate of another judge version);
+    main() prints it and exits with status 2."""
+
+
+def run_name(run: str, tag: str) -> str:
+    """The run name for this invocation: run + the snapshot tag. A run that already ends in '@<12 hex>' names a
+    snapshot's run and is accepted only when --snapshot gives that same tag; it is then not tagged twice."""
+    m = _SNAPSHOT_TAG.search(run)
+    if m is None:
+        return run + tag
+    if m.group(0) != tag:
+        raise Refused(f"run {run!r} already carries the snapshot tag {m.group(0)}, but "
+                      + (f"--snapshot gives {tag}" if tag else "no --snapshot was given (the live copy)")
+                      + "; give the run name without its tag, or --snapshot with the commit of that tag")
+    return run
 
 
 def use_snapshot(commit: str | None) -> str:
@@ -76,7 +102,7 @@ def use_snapshot(commit: str | None) -> str:
     copy and an empty tag. Same sanctioned use as scoring the live copy (docs/compliance.md section 2 (e))."""
     global ROOT
     if commit is None:
-        ROOT = DEV / "mmbu-public"
+        ROOT = DEV / LIVE
         return ""
     from eval.harness_replica.sanity.dev_access import snapshot_dir
     ROOT = snapshot_dir(commit)           # refuses anything but a full 40-hex commit hash
@@ -210,11 +236,23 @@ def _meta(run: str) -> dict:
     return json.loads(p.read_text())
 
 
+def _run_meta(run: str) -> dict:
+    """meta.json of a run, refused unless the run was inferred on the dev copy that ROOT points at (judging or scoring
+    it against another copy would pair its replies with other records). A meta.json without dev_snapshot predates
+    2026-12-05 and was inferred on the live copy."""
+    meta = _meta(run)
+    made_on = meta.get("dev_snapshot", LIVE)
+    if made_on != ROOT.name:
+        raise Refused(f"run {run!r} was inferred on {made_on}, not on {ROOT.name}; pass --snapshot for that copy "
+                      "(or none for the live copy)")
+    return meta
+
+
 def judge(run: str, model: str | None = None, gpu_mem: float = 0.85) -> dict:
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
+    opened = bool(_run_meta(run)["opened_think"].get("1"))
     recs = {r["unique_id"]: r for r in records()}
-    opened = bool(_meta(run)["opened_think"].get("1"))
     out = RUNS / run / "verdicts.jsonl"
     done = {d["prompt_sha"]: d for d in _read(out)} if out.exists() else {}
     todo, uids = [], []
@@ -245,8 +283,8 @@ def gold_display(rec: dict, field: str) -> str:
 
 def _meta_judge_requests(run: str) -> dict[str, str]:
     """sha -> prompt for every (item, field, value) whose value parsed, under the strict and the lenient parse."""
+    opened = bool(_run_meta(run)["opened_think"].get("2"))
     recs = {r["unique_id"]: r for r in records()}
-    opened = bool(_meta(run)["opened_think"].get("2"))
     out = {}
     for p in _read(RUNS / run / "pass2.jsonl"):
         rec = recs[p["uid"]]
@@ -267,6 +305,8 @@ def judge_meta(runs: str | list[str], model: str | None = None, gpu_mem: float =
     from eval.judge.run_local_judge import DEFAULT_JUDGE
     from eval.judge.run_local_judge import judge as run_judge
     runs = [runs] if isinstance(runs, str) else list(dict.fromkeys(runs))
+    for run in runs:                                 # every run is checked before anything is judged
+        _run_meta(run)
     need: dict[str, list[str]] = {}
     cached: dict[str, int] = {}
     todo: dict[str, str] = {}
@@ -322,10 +362,43 @@ def score_path(run: str, score_tag: str | None = None) -> Path:
     return SCORES / f"{run}.{score_tag}.json"
 
 
+def field_judge_version() -> dict:
+    """How this code scores Pass-2 fields with the judge; recorded in every aggregate (field_judge_version)."""
+    return {"prompt_template_sha1": _sha(FIELD_JUDGE)[:12]}
+
+
+def aggregate_field_judge_version(agg: dict) -> dict:
+    """The field-judge version an aggregate was written under: its field_judge_version (from 2026-12-07), else its
+    pass2.judge.prompt_template_sha1 (2026-12-06), else the v1 prompt (eval.judge.field_judge_check.FIELD_JUDGE_V1):
+    aggregates written before either key existed count as v1."""
+    v = agg.get("field_judge_version")
+    if isinstance(v, dict):
+        return v
+    from eval.judge.field_judge_check import FIELD_JUDGE_V1
+    sha = ((agg.get("pass2") or {}).get("judge") or {}).get("prompt_template_sha1")
+    return {"prompt_template_sha1": sha or _sha(FIELD_JUDGE_V1)[:12]}
+
+
+def _refuse_other_version(out_path: Path) -> None:
+    """score without --score-tag never overwrites an aggregate written under another field-judge version."""
+    if not out_path.exists():
+        return
+    try:
+        old = json.loads(out_path.read_text())
+    except (OSError, ValueError) as e:
+        raise Refused(f"{out_path} exists and is not a readable aggregate ({e}); use --score-tag") from None
+    have = aggregate_field_judge_version(old) if isinstance(old, dict) else None
+    if have != field_judge_version():
+        raise Refused(f"{out_path} was written under field-judge version {have}, this code scores under "
+                      f"{field_judge_version()}; use --score-tag to write beside it")
+
+
 def score(run: str, score_tag: str | None = None) -> dict:
     out_path = score_path(run, score_tag)            # a bad tag is refused before any file is read
+    if score_tag is None:
+        _refuse_other_version(out_path)
+    meta = _run_meta(run)
     recs = {r["unique_id"]: r for r in records()}
-    meta = _meta(run)
     opened1, opened2 = bool(meta["opened_think"].get("1")), bool(meta["opened_think"].get("2"))
     vpath = RUNS / run / "verdicts.jsonl"
     verdicts = {d["prompt_sha"]: d["verdict"] for d in _read(vpath)} if vpath.exists() else {}
@@ -333,7 +406,8 @@ def score(run: str, score_tag: str | None = None) -> dict:
                  "settings": {k: meta.get(k) for k in ("pass1_container", "pass1_answer_key", "max_new_tokens",
                                                        "max_model_len", "decoding", "images", "chat_template",
                                                        "opened_think", "vllm")},
-                 "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name}
+                 "timing_s": meta.get("timing_s"), "n_items": meta["n"], "dev_snapshot": ROOT.name,
+                 "field_judge_version": field_judge_version()}
     if score_tag is not None:
         res["score_tag"] = score_tag
     p1path = RUNS / run / "pass1.jsonl"
@@ -496,9 +570,17 @@ def main(argv: list[str] | None = None) -> int:
                    help="write logs/dev_scores/<run>.<TAG>.json instead of <run>.json (keeps the earlier aggregate)")
     sub.add_parser("schema")
     a = ap.parse_args(argv)
+    try:
+        return _dispatch(a)
+    except Refused as e:
+        print(f"dev_score: refused: {e}", file=sys.stderr)
+        return 2
+
+
+def _dispatch(a: argparse.Namespace) -> int:
     tag = use_snapshot(a.snapshot)
-    if tag and getattr(a, "run", None):
-        a.run = [r + tag for r in a.run] if isinstance(a.run, list) else a.run + tag
+    if getattr(a, "run", None):
+        a.run = [run_name(r, tag) for r in a.run] if isinstance(a.run, list) else run_name(a.run, tag)
     if a.cmd == "infer":
         out = infer(a.model, a.run, a.gpu_mem, tuple(a.passes), a.limit)
     elif a.cmd == "judge":
