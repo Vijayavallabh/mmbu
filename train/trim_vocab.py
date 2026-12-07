@@ -41,13 +41,13 @@ Why greedy outputs are unchanged: kept rows are copied byte-exactly, so the hidd
 token's logit is the dot product of the same vectors; greedy decoding picks the same token unless the source argmax
 was a removed token (or kernel-level numerical noise from the smaller vocabulary GEMM breaks an exact tie).
 
-  # build + proofs 1-4 (CPU; Env A has tokenizers / transformers)
+  # build + proofs 1-5 (CPU; Env A has tokenizers / transformers; proof 5 = closure)
   source envs/train/env.sh && uv run --project envs/train --no-sync python -m train.trim_vocab build \\
       --src /home/prachh/work/mmbu/ckpt/kd96_t3_08b_v6/export --out /home/prachh/work/mmbu/release/trim/kd96_t3_08b_v6
   # rank-prefix margin at a row budget (largest merge prefix whose plan keeps <= 65,536 rows); proxy sets kept out of
   # the corpus so that they stay unseen by the vocabulary choice
   ... python -m train.trim_vocab build --margin rank --rank-rows 65536 --msv-exclude unseen_v91 unseen_v92 ...
-  # proofs 1-4 again on an existing trimmed export
+  # proofs 1-5 again on an existing trimmed export
   ... python -m train.trim_vocab verify --src <export> --out <trimmed>
   # proof 6: compare greedy predictions of the source and the trimmed model (any env)
   uv run python -m train.trim_vocab compare --a preds_src.jsonl --b preds_trim.jsonl
