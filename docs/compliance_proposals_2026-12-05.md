@@ -72,9 +72,11 @@ and the crops of a matching original are dropped."
   slide NA28 resembles Tang training case 26 (all but post-mortem interval, 11 h vs 4.0 h). They are recorded in
   needs_human. Two small public CSVs of the paper's code repository (keiserlab/plaquebox-paper data/CSVs/WSI_CERAD.csv
   and CNN_vs_CREAD.csv, about 6 KB) may map Tang's case numbers to WSI folder names; I recommend reading them before the
-  stamp (public metadata, no image data). Say no if you prefer they wait.
-- **HBFMID (stamp decision):** the article cites a Kaggle set (licence Unknown), a Roboflow Universe project and the
-  GRAZPEDWRI-DX descriptor among its image sources, so the chain of title is unclear. Options: keep tier A on the
+  stamp (public metadata, no image data). Approved and read on 2026-12-06: Tang case 42 = WSI NA5002_2AB (now in
+  data_engine/fetch_lists/tang2019_case_wsi_map.json); the two weak candidates are recorded, not excluded.
+- **HBFMID (stamp decision):** the article cites a Kaggle set (licence Unknown) and a Roboflow Universe project as image
+  collections (its reference [35], the GRAZPEDWRI-DX descriptor, is a paper on another dataset not shown to be a
+  source), so the chain of title is unclear. Options: keep tier A on the
   record's CC BY 4.0 with a disclosure, reject it, or re-register it as tier C.
 - **ZN TB origin (stamp decision):** 1,200 of the 1,338 images of versions 1-5 carry Roboflow export names
   ('tuberculosis-phone-<n>_jpg.rf.<hash>.jpg'); a Roboflow Universe project "Detection of Tuberculosis from phone Camera
@@ -85,7 +87,7 @@ and the crops of a matching original are dropped."
 ## Decided: Ziehl-Neelsen TB smear (zn_tb_sputum_bacilli)
 
 **USER RULING 2026-12-06: option (a)** (drop every version-9 training image that was a validation or test image in any
-earlier version; 619 training images remain). The section 4 text that records it is still to be approved (section 3 above).
+earlier version; 619 training images remain). The section 4 text that records it (3d) was approved and applied on 2026-12-06.
 
 The wave-2 verifier found that the current release (v9) reshuffled the split. All 1,149 v9 training images are byte
 copies of v7 images. 294 of them were official TEST images in an earlier version (113 in v7, 216 in v1-v5), and 530
