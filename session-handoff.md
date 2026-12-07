@@ -24,8 +24,11 @@
 - S6 leave-datasets-out vocabulary test wf_f4df9a97-7c9, then task #258 (trim choice: ASCII / 64k / 32k, user).
 - NEXT: rc2 packaging after the trim choice and the A4 gate (package.submission, validate_submission, dry run in
   envs/compat-vllm032); A5 decision (strategy doc: the approved unseen pool shares no modality with the proxy).
-- USER: A5 decision; stamps (wave-1/wave-2 rows; SPIDER HF gates and 'merkel'; HBFMID chain of title; ZN TB Roboflow
-  origin: check the page before stamping); Step-1 form by Dec 10 (docs/step1_form_draft.md); MRI e-mails; HF repo
+- USER: A5 decision; the stamp batch docs/ledger_decisions/2026-12-07a.json (24 ready rows; read
+  docs/ledger_decisions/2026-12-07a_holds.md first, then `uv run python tools/stamp_ledger_rows.py --batch
+  docs/ledger_decisions/2026-12-07a.json` as a dry run and again with --write); the 7 held rows' questions in that file
+  (SPIDER HF gates and 'merkel'; HBFMID chain of title; ZN TB Roboflow origin: check the page before stamping; Duke
+  split lists); Step-1 form by Dec 10 (docs/step1_form_draft.md); MRI e-mails; HF repo
   jvv7/mmbu-user private; optionally hold NVIDIA packages.
 
 ## State on 2026-12-06 16:00 (read this first; older sections below)
