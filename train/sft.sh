@@ -2,15 +2,19 @@
 # Full-parameter SFT with ms-swift (feat-018/019; MMBU_PLAN.md WS4). Usage:
 #   train/sft.sh <hf_model_id> <cuda_devices e.g. 0,1,2,5> <train.jsonl> <run_name> [epochs] [llm_lr] [zero2|zero3] [max_steps]
 # MODEL_TYPE (optional env, e.g. qwen3_5) is passed as --model_type, needed when MODEL is a local export directory.
+# TRAINABLE (optional env, train/trainable_args.sh): all (default, the recipe below) or mlp_gate_up (only the language
+# model's MLP gate_proj/up_proj weights train; strategy update 2026-12-04 rows A2(a)/A4).
 # SEED sets --seed; DATA_SEED sets --data_seed (default 42), which alone decides the shuffle and batch order: runs that
 # change only SEED see identical batches (progress.md 2026-12-01), so a replicate with a different data order needs DATA_SEED.
 # Settings: packing 16k + padding_free, ViT unfrozen (vit_lr 2e-6, aligner 1e-5), cosine with 3% warmup,
 # IMAGE_MIN/MAX_TOKEN_NUM matched to the shipped processor, norm_bbox none (our boxes are plain pixel text),
 # non-thinking prefix on (empty think block in the labels, as the shipped template renders it), checkpoints
 # about hourly with only the latest kept (resumable via --resume_from_checkpoint). After training, the FP32 masters
-# of the linear-attention tensors are extracted from the final ZeRO checkpoint (package/fp32_from_zero.py).
+# of the linear-attention tensors are extracted from the final ZeRO checkpoint (package/fp32_from_zero.py; frozen ones,
+# e.g. under TRAINABLE=mlp_gate_up, keep the base model's FP32 values).
 set -eo pipefail
 cd "$(dirname "$0")/.."
+source train/trainable_args.sh
 MODEL=$1; DEVICES=$2; DATA=$3; RUN=$4; EPOCHS=${5:-2}; LR=${6:-1e-5}; ZERO=${7:-zero2}; MAX_STEPS=${8:--1}
 NPROC=$(echo "$DEVICES" | tr ',' '\n' | wc -l)
 OUT=/home/prachh/work/mmbu/ckpt/$RUN
@@ -18,6 +22,7 @@ LOG=/home/prachh/work/mmbu/logs/sft_$RUN.log
 SAVE_STEPS=${SAVE_STEPS:-1000}
 mkdir -p "$OUT" "$(dirname "$LOG")"
 source envs/train/env.sh
+echo "TRAINABLE=${TRAINABLE:-all}: ${TRAINABLE_ARGS[*]}"
 # Cap per-process BLAS/OpenMP threads (callers may override): data-map workers x default 192 threads oversubscribed the
 # node (load ~560, 150x slower preprocessing) on 2026-11-26.
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} NUMEXPR_NUM_THREADS=${NUMEXPR_NUM_THREADS:-4}
@@ -35,7 +40,7 @@ uv run --project envs/train --no-sync swift sft \
   --dataset "$DATA" --split_dataset_ratio 0 \
   --packing true --padding_free true --max_length 16384 --attn_impl flash_attn --use_liger_kernel true \
   --deepspeed "$ZERO" --gradient_checkpointing true \
-  --freeze_vit false --freeze_aligner false --vit_lr 2e-6 --aligner_lr 1e-5 --learning_rate "$LR" \
+  "${TRAINABLE_ARGS[@]}" --learning_rate "$LR" \
   --lr_scheduler_type cosine --warmup_ratio 0.03 --weight_decay 0.0 \
   --per_device_train_batch_size 1 --gradient_accumulation_steps 1 --num_train_epochs "$EPOCHS" --max_steps "$MAX_STEPS" \
   --norm_bbox none --add_non_thinking_prefix true \

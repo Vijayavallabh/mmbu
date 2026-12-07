@@ -208,6 +208,34 @@ def test_field_judge_prompt():
     assert pr.rstrip().endswith("Rationale:")
 
 
+def test_field_judge_follows_the_specificity_ruling():
+    """Organizer ruling 2026-12-04 (docs/office_hours_log.md): more specific is ok but not broader. Pinned wording: any
+    change to FIELD_JUDGE re-judges every dev field (verdicts are cached by prompt), so it must be deliberate."""
+    import hashlib
+
+    from eval.harness_replica.official_score import FIELD_JUDGE, field_judge_prompt
+    one = ('[RESULT] 1 only if the MODEL VALUE names the same {field} as the TRUE VALUE (the same concept, or an '
+           'unambiguous\nsynonym, abbreviation or spelling variant of it) or a more specific {field} within the TRUE '
+           'VALUE (a part or subtype\nof it, or a specimen type of the TRUE VALUE\'s organism; for example TRUE "chest", '
+           'MODEL "lung"; TRUE "homo sapiens",\nMODEL "human tissue"; TRUE "obstetrics and gynecology", MODEL '
+           '"gynecology").')
+    zero = ('[RESULT] 0 for a broader value (for example TRUE "lung", MODEL "chest"), a related-but-different value, a '
+            'hedged\nMODEL VALUE that offers alternatives ("A or B", "either A or B"; 0 even when one of them matches), '
+            'or "unknown".')
+    kept = ('When the TRUE VALUE lists alternatives\nseparated by " | ", matching one of them is enough. When the TRUE '
+            'VALUE lists several values separated by commas, the\nMODEL VALUE must name the same values (each one the '
+            'same or more specific).')
+    fmt = ("Output rules:\n- Output exactly one line.\n- Format: Rationale: <brief rationale> [RESULT] <0 or 1>\n"
+           "- No markdown, JSON, or extra text.")
+    for part in (one, zero, kept, fmt):
+        assert part in FIELD_JUDGE
+    assert "narrower" not in FIELD_JUDGE and "same specificity" not in FIELD_JUDGE and "conservative" not in FIELD_JUDGE
+    assert hashlib.sha256(FIELD_JUDGE.encode()).hexdigest() == \
+        "8b18d6e43e92caa929574d45ac627cca41a0957c9c491490f7b2c1ba9c809adf"
+    pr = field_judge_prompt("specimen", "homo sapiens", "human smear")
+    assert "a more specific specimen within the TRUE VALUE" in pr and pr.rstrip().endswith("Rationale:")
+
+
 def test_parse_field_verdict():
     from eval.harness_replica.official_score import parse_field_verdict
     assert parse_field_verdict("Rationale: same organ. [RESULT] 1") == 1
