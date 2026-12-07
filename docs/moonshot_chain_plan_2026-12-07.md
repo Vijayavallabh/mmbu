@@ -1,0 +1,88 @@
+# Moonshot chain plan (PROPOSAL, 2026-12-07; for the user's approval)
+
+Drafted by the assistant. It turns decision D2 of `docs/strategy_update_2026-12-04.md` into a concrete schedule. Under
+D2, the moonshot chain starts by Dec 21 12:00 and freezes on Dec 24. The moonshot candidate replaces the safe one only if
+every component passed its bar and one dev look is not more than 1.52 base points below the safe candidate. Nothing here
+changes a pre-registered rule.
+
+## Where we are (Dec 7, 14:00)
+
+- **Safe candidates are fixed.** Track 3 is soup_t3_08b_v92, the soup of three v9.2 data-order replicates (rule S3').
+  Its rc2 package is rehearsed: P 729,738,304, offline vLLM 0.32.0 dry run with full parse. Track 2 is sft_t2_9b_v92
+  (dev 0.4329) unless A4 passes tonight.
+- **Same-weights levers are done.** S6 resolution and S6 vocabulary both failed (the ASCII trim stays). S7 tripped, and
+  A1 is running, with its result expected early on Dec 8.
+- **Coverage waves wait on stamps.** The ledger batch `docs/ledger_decisions/2026-12-07a.json` has 24 rows ready. Seven
+  rows are held, each on a question in `docs/ledger_decisions/2026-12-07a_holds.md`. Nothing is downloaded before the
+  stamp.
+- **Wave 1 missed the safe chain.** D2's safe chain was meant to be v9.1 + extension 4 + wave 1. It ran early (Dec 6) on
+  the frozen v9.2 data because the wave-1 rows were still pending. So wave 1 can now reach a submitted model only through
+  a later chain.
+- **Of the 24 ready rows, 19 are server-fetchable** right after the stamp: Tang/Wong, Tryp, DMID-ESD, Chaksu and PAPILA
+  disc and cup, BTXRD, Chula-ParasiteEgg-11 (Hugging Face route), TBX11K, Fetus Framework, OpenOrganelle, CryoET and
+  Nirschl. **Five need your own downloads**, because Zenodo refuses the server and ATLAS needs a login: AIR-LEISH,
+  ERDES ×2, PTB thin smears and ATLAS 2023. The holds file lists them under 'Your own steps after the stamp'.
+- The two post-stamp tools that were still missing (the Tryp test reference receiver and the DMID-ESD crop-check run)
+  are being written now, so code does not hold up the builds.
+
+## Option S: re-run the safe chain with wave 1 (recommended if you stamp by Dec 8)
+
+- **Build (Dec 8-11):** agents build the 19 server-fetchable rows. Each needs a verified build, reference-hash dedup,
+  MSV items and the per-dataset bar.
+- **Freeze (Dec 11-12):** v9.3s = v9.2 + those rows, frozen with rows, sha256 and a GO file.
+- **Chain (from Dec 12 12:00, D2's safe deadline):** the v9.2 recipe, three 0.8B data-order replicates plus the 9B.
+- **Replacement rule, fixed now before any v9.3s data exists.** The v9.3s soup replaces soup_t3_08b_v92 only if all of
+  these hold:
+  1. MSV-ID (v1cu, common items) Pass 1 and Pass 2 are each not lower than the v9.2 soup by more than 0.5 points.
+  2. Every added dataset passed its per-dataset bar.
+  3. On the proxy unseen_v92 (rows still unseen by v9.3s), the paired Pass-1 CI lower bound is >= -1.0.
+  4. Parse: Pass 1 >= 0.997 and Pass 2 = 1.000.
+  5. One dev look is not below the v9.2 soup by more than 1.52 base points.
+- **Track 2:** the v9.3s 9B replaces the v9.2 one (or the A4 winner) on the same MSV-ID, parse and dev-look conditions.
+- **Packaging:** on Dec 15, as already rehearsed.
+- **Not in this re-run:** the five user-download rows, wave 2 and A1 go to the moonshot chain.
+- **If the stamps come later than Dec 8:** wave 1 joins the moonshot chain only.
+
+## Proposed content
+
+| Component | Enters the moonshot chain if | Status |
+|---|---|---|
+| v9.3 data = v9.2 + the stamped wave-1/wave-2 datasets | stamped, built, verified; per-dataset bar (MSV-ID not lower by > 0.5 after adding) | waits on your stamps |
+| A1 rows (overlay styles) | A1 passes its pre-registered bar | gate result ~Dec 8 |
+| Track 2 recipe: MLP gate+up only (A4) or full SFT | A4 passes or fails tonight | gate result ~Dec 7 evening |
+| A5 (unseen-source distillation) | your decision (recommended: drop; no usable unseen pool) | open |
+| A6 (FFN prune) | idle GPUs only; small expected gain (+1.1% S at best) | not started |
+
+Track 3: three data-order replicates of the 0.8B on v9.3 (seeds 42/42, 2/2, 3/3; the v9.2 recipe), soup by the same rule
+as S3' (proxy unseen_v92 restricted to sources still unseen by v9.3, MSV-ID, parse), one dev look against
+soup_t3_08b_v92. Track 2: the 9B on v9.3 with the recipe A4 selects, gate against sft_t2_9b_v92 on MSV-ID and the proxy,
+then one dev look.
+
+## Timeline (critical path: your stamps)
+
+| Date | Step |
+|---|---|
+| Dec 8 | You run the stamp batch and answer the held rows you can. A1 result. Track-2 package (rc2_t2) of the A4 winner. |
+| Dec 8-11 | Option S builds of the 19 server-fetchable rows. Your five downloads can come any time before about Dec 15. |
+| Dec 10 | You submit the Step-1 form (draft: docs/step1_form_draft.md). |
+| Dec 11-12 | v9.3s freeze; the safe re-run chain starts by Dec 12 12:00. |
+| Dec 13-15 | Option S gates; final safe packages on Dec 15 (team name, image tag, dev examples). |
+| Dec 12-18 | Wave 2, your five downloads, any held rows you answered, and the A1 rows if A1 passed. |
+| Dec 18-21 | Moonshot chain on v9.3 (the latest start under D2 is Dec 21 12:00): three 0.8B replicates (~8 h, GPUs 0, 1, 2 in parallel), then the 9B (~12 h, GPUs 1, 2, 7). |
+| Dec 21-24 | Gates (soup rule, MSV-ID, proxy, one dev look each), package, offline dry run in vLLM 0.32.0, identity checks, freeze; private upload, then public with >= 48 h buffer. |
+
+Without Option S (stamps after Dec 8), wave 1 joins wave 2 and A1 in the moonshot chain, which can then start as soon as
+its data is frozen (by Dec 21 12:00). If nothing new passes its bars, the safe candidates ship.
+
+## What I need from you
+
+1. The stamp batch (one command; read the holds file first), and answers to the held rows where you can: SPIDER gates and
+   'merkel', HBFMID chain of title, ZN TB Roboflow page, Duke split lists.
+2. A5: drop (recommended) or reserve some wave datasets as distillation prompts instead of training data.
+3. MSV-ID hygiene: close the 76 cholecseg8k video24 rows out of selection after tonight's A4 gate (video24 is a
+   Cholec80-CVS baseline test video since Nov 27); and whether to log it as a near-miss.
+4. Model card wording for btcv_cervix_organs (an approved exception, not a data-owner permission): 'used under an approved
+   exception (on file)' instead of 'written permission from the data owner (on file)'.
+5. Team name, the Step-1 form by Dec 10, and making the HF repo jvv7/mmbu-user private.
+6. Option S (a safe re-run with wave 1 if you stamp by Dec 8): yes or no.
+7. Approval of this plan, or changes.
