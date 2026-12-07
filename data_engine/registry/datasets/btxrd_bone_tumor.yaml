@@ -205,7 +205,8 @@ adapter_args:
   holdout_frac: 0.08
 size_gb: 0.84
 notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): download (bytes and
-  md5 checked), member review, table and LabelMe review (numbers), adapters.check, tier-A sheets viewed, compact (2,937
+  md5 checked), member review (the 5,614 extracted files equal, by size and CRC-32, the central-directory listing read at
+  registration, minus the Office lock file), table and LabelMe review (numbers), adapters.check, tier-A sheets viewed, compact (2,937
   records, 0 errors, 514,799,331 bytes in /home/prachh/work/mmbu/compact/btxrd_bone_tumor) and compact --verify ok
   (missing 0, problems none); details in adapter_args.status and verified_counts. The release's one two-subtype row
   (IMG001276.jpeg) is skipped (adapter_args.multi_subtype_skip). Centres 2 and 3 (808 images) stay unread; their files

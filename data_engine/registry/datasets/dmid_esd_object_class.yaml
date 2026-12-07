@@ -173,8 +173,9 @@ adapter_args:
     14:30): DMID-ESD.rar 345,550,307 bytes, the declared md5 98dff6aa... matched, sha256
     2402d4fd2d509c512b743127085e051aea317bb209593d32771e8eb53b36bc68; extracted under fetch_config dmid_esd, archive
     deleted. Member review: 12,161 files (360,406,419 bytes), sha256 of the sorted names 372fd4eb... as registered:
-    readme.docx, original images/<N>.png, masks/<N>.png and label files/<N>.xml for the same 366 ids (1-366),
-    sub-images/erythrocytes/ero_0..5396.png and sub-images/spirochaete/spi_0..5664.png (no gaps). readme.docx (read as
+    readme.docx, original images/<N>.png, masks/<N>.png and label files/<N>.xml for the same 366 ids (001-366; the
+    originals' sizes and CRC-32s equal the RAR5 headers read at registration), sub-images/erythrocytes/ero_0..5396.png
+    and sub-images/spirochaete/spi_0..5664.png (no gaps). readme.docx (read as
     text): two object types, 11,794 images = 366 originals + 366 masks + 11,062 single-object sub-images 'cut out from the
     original images', 1 to 228 objects per original, label files with category and location; no split. Numbers: crops
     RGB PNG; erythrocytes 3-279 x 1-335 px (median 53 x 52), spirochaete 4,532 of 5,665 exactly 256 x 256 and the rest
