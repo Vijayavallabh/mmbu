@@ -591,6 +591,69 @@ def test_msv_files_exclude_leaves_the_named_sets_out(tmp_path):
                                                                              "v1cu/metadata_items_f2.jsonl"]
 
 
+def _leave_out_corpus(tmp_path: Path):
+    msv = tmp_path / "msv"
+    (msv / "v1cu").mkdir(parents=True)
+    rows = [{"id": "a-1", "dataset_id": "dset_a", "group": "g", "task": "classification | dset_a", "answer": "aardvark",
+             "question": "Which aardvark?", "image": "/x/a.jpg"},
+            {"id": "b-1", "dataset_id": "dset_b", "group": "g", "task": "classification | dset_b", "answer": "quokka",
+             "question": "Which quokka?", "image": "/x/b.jpg"},
+            {"id": "b-1-meta", "dataset_id": "dset_b", "group": "g", "image": "/x/b_m.jpg", "question": "Meta?",
+             "metadata_gt": {"modality": "wombatography"}}]
+    (msv / "v1cu" / "items_f_f2.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    sft = tmp_path / "sft" / "full.jsonl"
+    sft.parent.mkdir()
+    srows = [("s1", "dset_a", "pangolin"), ("s2", "dset_b", "narwhal"), ("s3", "dset_c", "axolotl")]
+    sft.write_text("".join(json.dumps({"images": [f"/img/{d}/{s}.jpg"], "messages": [
+        {"role": "user", "content": "<image>Name it."}, {"role": "assistant", "content": w}]}) + "\n" for s, d, w in srows))
+    T.sft_meta_path(sft).write_text("".join(json.dumps({"sample_id": s, "dataset_id": d}) + "\n" for s, d, _ in srows))
+    return msv, sft
+
+
+def _corpus_text(msv, sft, **kw) -> str:
+    def render(conv, add_generation_prompt=True, enable_thinking=None, tools=None):
+        return json.dumps(conv, default=str)
+    return "\n".join(s for _, s in T.iter_corpus(render, "", [sft], msv, **kw))
+
+
+def test_exclude_datasets_leaves_every_msv_and_sft_row_of_the_named_datasets_out(tmp_path):
+    msv, sft = _leave_out_corpus(tmp_path)
+    assert T.sft_meta_path(sft) == sft.with_name("full.meta.jsonl")
+    full = _corpus_text(msv, sft)
+    assert all(w in full for w in ("aardvark", "quokka", "wombatography", "pangolin", "narwhal", "axolotl"))
+    excluded = Counter()
+    out = _corpus_text(msv, sft, exclude_datasets=["dset_b"], excluded=excluded)
+    assert all(w in out for w in ("aardvark", "pangolin", "axolotl"))
+    assert not any(w in out for w in ("quokka", "wombatography", "narwhal", "dset_b"))
+    assert excluded == Counter({"msv:dset_b": 2, "sft:dset_b": 1})
+    assert _corpus_text(msv, sft, exclude_datasets=["dset_b"], max_sft_rows=1).count("pangolin")  # quick runs still work
+
+
+@pytest.mark.parametrize("meta_edit", ["short", "long", "misaligned", "missing"])
+def test_exclude_datasets_stops_on_a_missing_or_misaligned_sidecar(tmp_path, meta_edit):
+    msv, sft = _leave_out_corpus(tmp_path)
+    meta = T.sft_meta_path(sft)
+    lines = meta.read_text().splitlines(keepends=True)
+    if meta_edit == "missing":
+        meta.unlink()
+    else:
+        meta.write_text({"short": "".join(lines[:2]), "long": "".join(lines + lines[:1]),
+                         "misaligned": "".join([lines[1], lines[0], lines[2]])}[meta_edit])
+    with pytest.raises((ValueError, FileNotFoundError)):
+        _corpus_text(msv, sft, exclude_datasets=["dset_b"])
+    assert "narwhal" in _corpus_text(msv, sft)                          # without exclusions the sidecar is not read
+
+
+def test_build_refuses_exclude_datasets_without_any_corpus_row(export, tmp_path):
+    pytest.importorskip("tokenizers")
+    pytest.importorskip("transformers")
+    msv, sft = _leave_out_corpus(tmp_path)
+    with pytest.raises(ValueError, match="dset_typo"):
+        T.main(["build", "--src", str(export), "--out", str(tmp_path / "out"), "--sft", str(sft), "--msv", str(msv),
+                "--margin", "none", "--no-verify", "--exclude-datasets", "dset_b", "dset_typo"])
+    assert not (tmp_path / "out").exists()
+
+
 @pytest.mark.parametrize("extra", [["--margin", "rank"], ["--margin", "rank", "--rank-merges", "5", "--rank-rows", "9"],
                                    ["--margin", "ascii", "--rank-rows", "9"]])
 def test_rank_margin_cli_needs_exactly_one_budget(extra):
