@@ -92,6 +92,13 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   sft_t2_9b_v92, parse P1 >= 0.997, no truncation; else Track 2 ships sft_t2_9b_v92).
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
+- **S6 vocabulary (2026-12-07): fails; the ASCII trim stays (P 729,738,304, x1.20371).** The powered leave-datasets-out
+  test (design fixed 09:28 before any build; 10 eligible MSV-ID datasets, 7 modalities, 1,124 Pass-1 and 250 Pass-2 items,
+  their SFT and MSV text left out of the trim corpus; verified): 64k rank-prefix trim delta base -4.63 points (95% CI
+  -5.77..-3.56; break-even 0.28), 32k -8.16 (CI -9.70..-6.64; break-even 0.44). Items whose prompt or gold answer
+  re-tokenizes lose 19 (64k) / 14 (32k) Pass-1 points each (e.g. 'posterior hippocampus' -> 'posterior hip bone' once
+  'Ghippoc' is cut); untouched items lose nothing. The trims break even only if under about 1.8% / 3.0% of hidden items
+  were exposed; 21% / 42% of unseen_v92's Pass-1 items are.
 - **Track-2 v9.2 9B (2026-12-07):** sft_t2_9b_v92 on dev cf3445eb base 0.4329 (T 0.3502, C 0.7636; aligned judge) vs
   sft_t2_9b_v91 0.4300; MSV-ID strict T 0.7377, C 0.9846; unseen_v92 base 0.1796 (T 0.0804, C 0.5767; parse 2053/2053).
   It leads the Track-3 soup on unseen_v92 by +2.14 Pass-1 points (CI +0.97..+3.36), against +6.66 for the v9.1 pair on

@@ -21,8 +21,10 @@
   predictions per variant (run_official into eval/<run>/official_s7_<variant>) for soup_t3_08b_v92 and sft_t2_9b_v92,
   one judge pass (eval.overlay_stress pending), report (eval.overlay_stress report); A1 triggers if any style costs
   >= 5 points.
-- S6 leave-datasets-out vocabulary test wf_f4df9a97-7c9, then task #258 (trim choice: ASCII / 64k / 32k, user).
-- NEXT: rc2 packaging after the trim choice and the A4 gate (package.submission, validate_submission, dry run in
+- S6 DECIDED 11:30: the ASCII trim stays (both rank trims fail the powered leave-out test by 4.6 / 8.2 base points).
+- rc2 Track-3 rehearsal (wf_891d03eb-fa9: release/rc2_t3_08b_ascii from release/trim/soup_t3_08b_v92_ascii, offline
+  dry run in envs/compat-vllm032, identity check, verifier) is on the final trim.
+- NEXT: Track-2 packaging after the A4 gate (package.submission, validate_submission, dry run in
   envs/compat-vllm032); A5 decision (strategy doc: the approved unseen pool shares no modality with the proxy).
 - USER: A5 decision; the stamp batch docs/ledger_decisions/2026-12-07a.json (24 ready rows; read
   docs/ledger_decisions/2026-12-07a_holds.md first, then `uv run python tools/stamp_ledger_rows.py --batch
