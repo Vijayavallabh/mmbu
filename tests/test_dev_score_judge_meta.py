@@ -75,7 +75,9 @@ def test_score_tag_writes_beside_the_earlier_aggregate(fake_runs):
     judge = r1["pass2"]["judge"]
     assert judge["field_credit_strict"] == 1.0 and judge["missing_verdicts"] == 0      # the old-prompt 0 is not used
     assert judge["prompt_template_sha1"] == D._sha(FIELD_JUDGE)[:12]
-    assert r1["pass2"]["field_credit_strict"] == 0.5         # matcher: ct and radiology match, the narrower two do not
+    # deterministic matcher (meta-lenient, merged 2026-12-07): the narrower two now earn credit; the exact-match
+    # variant keeps the old reading
+    assert r1["pass2"]["field_credit_strict"] == 1.0 and r1["pass2"]["field_credit_strict_exact_match"] == 0.5
     r2 = D.score("r2")
     assert "score_tag" not in r2 and (tmp / "scores" / "r2.json").exists()
     assert r2["pass2"]["judge"]["field_credit_strict"] == 0.75                        # the cached 0 for 'abdomen'
