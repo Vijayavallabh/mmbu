@@ -18,6 +18,12 @@ Kept token set K (ids of the source vocabulary):
      printable ASCII, Latin-1, Greek, general punctuation, super/subscripts, letterlike symbols, number forms,
      arrows, mathematical operators). Partial-character tokens (a character cut at a token edge) count, so ANY
      NFC-normalized text made only of these characters tokenizes exactly as before, whether we have seen it or not.
+     Alternative margin 'rank' (strategy row S6, vocabulary half): instead of character ranges, the results of the
+     first N merges by BPE rank (`--rank-merges N`, or `--rank-rows R` for the largest N whose plan keeps at most R
+     rows). BPE learns merges in order of pair frequency, so the prefix holds the most frequent tokens of the
+     tokenizer's own training text. Guarantee (proof `closure`): the trimmed merge list starts with the source's
+     first N merges, so any text whose source encoding applies only merges of rank < N encodes exactly as before;
+     other text that is not in the corpus can encode differently (always into kept tokens: the bytes stay).
   5. closure: both parents of every kept merged token, recursively (byte-level BPE builds each token by one merge).
 Merges are kept iff their result and both parents are kept, in the source order, so ranks keep their relative order.
 Ids are remapped contiguously in source order (base tokens first, then the added tokens); embedding rows past the
@@ -38,6 +44,9 @@ was a removed token (or kernel-level numerical noise from the smaller vocabulary
   # build + proofs 1-4 (CPU; Env A has tokenizers / transformers)
   source envs/train/env.sh && uv run --project envs/train --no-sync python -m train.trim_vocab build \\
       --src /home/prachh/work/mmbu/ckpt/kd96_t3_08b_v6/export --out /home/prachh/work/mmbu/release/trim/kd96_t3_08b_v6
+  # rank-prefix margin at a row budget (largest merge prefix whose plan keeps <= 65,536 rows); proxy sets kept out of
+  # the corpus so that they stay unseen by the vocabulary choice
+  ... python -m train.trim_vocab build --margin rank --rank-rows 65536 --msv-exclude unseen_v91 unseen_v92 ...
   # proofs 1-4 again on an existing trimmed export
   ... python -m train.trim_vocab verify --src <export> --out <trimmed>
   # proof 6: compare greedy predictions of the source and the trimmed model (any env)
@@ -308,6 +317,7 @@ class TrimPlan:
     n_source_tokens: int = 0
     kept_merges: int = 0
     source_merges: int = 0
+    rank_merges: int | None = None                    # rank-prefix margin: the first N source merges are kept
 
     @property
     def remap(self) -> dict[int, int]:
@@ -315,9 +325,13 @@ class TrimPlan:
 
 
 def plan_keep(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: set[int], refs: Iterable[int],
-              margin_ranges=MARGIN_RANGES) -> TrimPlan:
+              margin_ranges=MARGIN_RANGES, rank_merges: int | None = None) -> TrimPlan:
+    """Kept ids for the corpus, referenced, byte and margin sets plus their merge closure. `rank_merges` = N adds the
+    results of the first N source merges (rank-prefix margin; combine with margin_ranges=() for the pure prefix)."""
     vocab: dict[str, int] = tok_json["model"]["vocab"]
     merges = tok_json["model"]["merges"]
+    if rank_merges is not None and not 0 <= rank_merges <= len(merges):
+        raise ValueError(f"rank_merges {rank_merges} outside 0..{len(merges)}")
     inv = {i: t for t, i in vocab.items()}
     if len(inv) != len(vocab):
         raise ValueError("duplicate ids in the BPE vocab")
@@ -343,6 +357,12 @@ def plan_keep(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: se
     if margin_ranges:
         test = MarginTest(margin_ranges)
         add("margin", (t for t in vocab if (b := token_bytes(t)) is not None and test(b)))
+    if rank_merges is not None:
+        prefix = {a + b for a, b in map(split_merge, merges[:rank_merges])}
+        missing = [t for t in prefix if t not in vocab]
+        if missing:
+            raise ValueError(f"merge results outside the vocab: {missing[:5]}")
+        add("rank_prefix", prefix)
     closed = merge_closure(keep_tokens, merges_by_result(merges))
     reasons["merge_closure"] = len(closed - keep_tokens)
     keep_tokens = closed
@@ -357,7 +377,33 @@ def plan_keep(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: se
         raise ValueError("added tokens interleave with base tokens; contiguous remap would reorder them")
     kept_merges = len(filter_merges(merges, keep_tokens))
     return TrimPlan(keep=keep, reasons=reasons, n_source_rows=n_rows, n_source_tokens=len(vocab) + len(added),
-                    kept_merges=kept_merges, source_merges=len(merges))
+                    kept_merges=kept_merges, source_merges=len(merges), rank_merges=rank_merges)
+
+
+def plan_for_rows(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: set[int], refs: Iterable[int],
+                  target_rows: int) -> TrimPlan:
+    """Rank-prefix plan with the largest N whose kept rows are <= target_rows (rows grow monotonically with N: a
+    longer prefix is a superset, and so is its closure). Raises if even N = 0 keeps more rows."""
+    refs = list(refs)
+
+    def plan(n: int) -> TrimPlan:
+        return plan_keep(tok_json, added, n_rows, corpus_ids, refs, margin_ranges=(), rank_merges=n)
+
+    lo_plan = plan(0)
+    if len(lo_plan.keep) > target_rows:
+        raise ValueError(f"the corpus, referenced and byte sets alone keep {len(lo_plan.keep)} rows > {target_rows}")
+    lo, hi = 0, len(tok_json["model"]["merges"])
+    hi_plan = plan(hi)
+    if len(hi_plan.keep) <= target_rows:
+        return hi_plan
+    while hi - lo > 1:                                # invariant: plan(lo) fits, plan(hi) does not
+        mid = (lo + hi) // 2
+        p = plan(mid)
+        if len(p.keep) <= target_rows:
+            lo, lo_plan = mid, p
+        else:
+            hi = mid
+    return lo_plan
 
 
 # ------------------------------------------------------------------------------------------------------ writing
@@ -460,13 +506,17 @@ def write_trimmed(src: Path, out: Path, plan: TrimPlan, extra_report: dict | Non
         old.unlink()
     write_sharded(files, out, keep=lambda n: True, row_select=rows)
 
-    (out / "vocab_remap.json").write_text(json.dumps({
-        "source": str(src), "source_rows": plan.n_source_rows, "new_vocab_size": n_new,
-        "note": "new token id = index of the source id in `keep`", "keep": plan.keep}) + "\n")
+    remap_doc = {"source": str(src), "source_rows": plan.n_source_rows, "new_vocab_size": n_new,
+                 "note": "new token id = index of the source id in `keep`"}
+    if plan.rank_merges is not None:
+        remap_doc["rank_merges"] = plan.rank_merges
+    (out / "vocab_remap.json").write_text(json.dumps({**remap_doc, "keep": plan.keep}) + "\n")
     report = {"source": str(src), "out": str(out), "source_rows": plan.n_source_rows,
               "source_tokens": plan.n_source_tokens, "kept": n_new, "kept_merges": len(merges),
               "source_merges": plan.source_merges, "reasons": plan.reasons, "sliced_tensors": sorted(rows),
               "tied": tied}
+    if plan.rank_merges is not None:
+        report["rank_merges"] = plan.rank_merges
     if extra_report:
         report.update(extra_report)
     return report
@@ -514,9 +564,13 @@ def _string_leaves(obj, skip=("image", "images", "id", "group")) -> Iterator[str
         yield json.dumps(obj)
 
 
-def msv_files(root: Path) -> list[Path]:
+def msv_files(root: Path, exclude: Iterable[str] = ()) -> list[Path]:
+    """MSV item files under root; `exclude` names top-level sets (folder or file names) left out of the corpus, e.g.
+    the unseen-source proxies, so an evaluation on them still sees strings the vocabulary choice never saw."""
+    exclude = set(exclude)
     files = set(root.glob("**/items*.jsonl")) | set(root.glob("**/metadata_items*.jsonl")) | set(root.glob("new_v*.jsonl"))
-    return sorted(p for p in files if not ({"panel", "work", "devsize"} & set(p.relative_to(root).parts[:-1])))
+    return sorted(p for p in files if not ({"panel", "work", "devsize"} & set(p.relative_to(root).parts[:-1]))
+                  and p.relative_to(root).parts[0] not in exclude)
 
 
 def prompt_texts() -> Iterator[tuple[str, str]]:
@@ -550,7 +604,8 @@ def _pass1_container() -> str:
 
 
 def iter_corpus(render: Callable[..., str], template: str, sft_paths: Iterable[Path], msv_root: Path | None,
-                max_sft_rows: int | None = None, log: Callable[[str], None] = lambda s: None) -> Iterator[tuple[str, str]]:
+                max_sft_rows: int | None = None, log: Callable[[str], None] = lambda s: None,
+                msv_exclude: Iterable[str] = ()) -> Iterator[tuple[str, str]]:
     """(source, text) for every unique corpus string. `render(messages, add_generation_prompt, enable_thinking)` renders
     a conversation through the source chat template."""
     seen: set[bytes] = set()
@@ -594,7 +649,7 @@ def iter_corpus(render: Callable[..., str], template: str, sft_paths: Iterable[P
         from eval.harness_replica import prompts as P
         containers, p1 = _containers(), _pass1_container()
         size = P.size_line(512, 512)
-        for f in msv_files(msv_root):
+        for f in msv_files(msv_root, msv_exclude):
             n0 = len(seen)
             for line in open(f):
                 row = json.loads(line)
@@ -800,6 +855,31 @@ def prove_hf(src: Path, out: Path, remap: dict[int, int], texts: list[str], imag
     return res
 
 
+def prove_closure(old_tok_json: dict, new_tok_json: dict, rank_merges: int | None = None) -> dict:
+    """Proof 5, the trimmed BPE's structure: the kept base tokens are closed under the merge-parent relation (both
+    parents of every source merge that produces a kept token are kept), every kept token that a source merge produces
+    is produced by a kept merge (no unreachable row), the kept merges are exactly the source merges over kept tokens
+    in source order (relative ranks unchanged) and, for the rank-prefix margin, the trimmed merge list starts with
+    the source's first N merges."""
+    old_merges = [split_merge(m) for m in old_tok_json["model"]["merges"]]
+    new_merges = [split_merge(m) for m in new_tok_json["model"]["merges"]]
+    kept = set(new_tok_json["model"]["vocab"])
+    by_result = merges_by_result(old_merges)
+    open_parents = sorted({p for t in kept for pair in by_result.get(t, ()) for p in pair if p not in kept})
+    produced = {a + b for a, b in new_merges}
+    unproduced = sorted(t for t in kept if t in by_result and t not in produced)
+    expected = [m for m in old_merges if m[0] in kept and m[1] in kept and m[0] + m[1] in kept]
+    res = {"kept_base_tokens": len(kept), "kept_merges": len(new_merges), "open_parents": len(open_parents),
+           "unproduced_merged_tokens": len(unproduced), "merges_equal_filtered_source_order": new_merges == expected,
+           "examples": (open_parents + unproduced)[:5]}
+    if rank_merges is not None:
+        res["rank_merges"] = rank_merges
+        res["rank_prefix_intact"] = new_merges[:rank_merges] == old_merges[:rank_merges]
+    res["ok"] = bool(not open_parents and not unproduced and res["merges_equal_filtered_source_order"]
+                     and res.get("rank_prefix_intact", True))
+    return res
+
+
 def prove_params(src: Path, out: Path) -> dict:
     from package.param_count import census
     a, b = census(src), census(out)
@@ -851,7 +931,7 @@ def cmd_build(args) -> dict:
     corpus_ids: set[int] = set()
     by_source: dict[str, list[int]] = {}
     t0 = time.time()
-    corpus = iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log)
+    corpus = iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log, args.msv_exclude)
     for chunk in _batched(corpus, 20000):
         encs = old_tok.encode_batch([s for _, s in chunk], add_special_tokens=False)
         for (srcname, s), e in zip(chunk, encs):
@@ -862,19 +942,29 @@ def cmd_build(args) -> dict:
     _log(f"corpus: {sum(v[0] for v in by_source.values())} strings, {len(corpus_ids)} distinct tokens "
          f"({time.time() - t0:.0f}s)")
     refs = referenced_ids(src)
-    margin = {"full": MARGIN_RANGES, "ascii": ASCII_ONLY_RANGES, "none": ()}[args.margin]
-    plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), margin)
+    margin = {"full": MARGIN_RANGES, "ascii": ASCII_ONLY_RANGES, "none": (), "rank": ()}[args.margin]
+    if args.margin == "rank" and args.rank_merges is not None:
+        plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), (), rank_merges=args.rank_merges)
+    elif args.margin == "rank":
+        plan = plan_for_rows(tok_json, added, n_rows, corpus_ids, refs.values(), args.rank_rows)
+        _log(f"rank margin: N = {plan.rank_merges} merges keeps {len(plan.keep)} rows (<= {args.rank_rows})")
+    else:
+        plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), margin)
     # what the other margin choices would keep (reported only, so the trade-off is visible)
     alternatives = {}
     for name, rng in (("full", MARGIN_RANGES), ("ascii", ASCII_ONLY_RANGES), ("none", ())):
         alt = plan if name == args.margin else plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), rng)
         alternatives[name] = len(alt.keep)
+    if args.margin == "rank":
+        alternatives["rank"] = len(plan.keep)
     _log(f"plan: keep {len(plan.keep)} of {n_rows} rows; reasons {plan.reasons}; alternatives {alternatives}")
     report = write_trimmed(src, out, plan, extra_report={
         "margin": args.margin, "margin_ranges": [f"U+{lo:04X}-U+{hi:04X} {n}" for lo, hi, n in margin],
+        "rank_rows": args.rank_rows,
         "corpus": {"by_source": {k: {"strings": v[0], "tokens": v[1]} for k, v in by_source.items()},
                    "distinct_tokens": len(corpus_ids), "sft": [str(p) for p in args.sft],
-                   "max_sft_rows": args.max_sft_rows, "msv_files": [str(p) for p in msv_files(args.msv)]},
+                   "max_sft_rows": args.max_sft_rows, "msv_files": [str(p) for p in msv_files(args.msv, args.msv_exclude)],
+                   "msv_exclude": list(args.msv_exclude)},
         "kept_if_margin": alternatives, "referenced": refs})
     _log(f"wrote {out}")
     if not args.no_verify:
@@ -906,7 +996,8 @@ def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=Non
 
     def tee():
         sft = 0
-        for src_name, s in iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log):
+        for src_name, s in iter_corpus(render, template, args.sft, args.msv, args.max_sft_rows, _log,
+                                       args.msv_exclude):
             if not src_name.startswith("sft") or sft < 20000:
                 sft += src_name.startswith("sft")
                 hf_texts.append((src_name, s))
@@ -921,6 +1012,10 @@ def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=Non
          f"template {proofs['hf']['chat_template_renders']}; processor {proofs['hf'].get('processor')}")
     proofs["params"] = prove_params(src, out)
     _log(f"params: {proofs['params']}")
+    rank_merges = json.loads((out / "vocab_remap.json").read_text()).get("rank_merges")
+    proofs["closure"] = prove_closure(json.loads((src / "tokenizer.json").read_text()),
+                                      json.loads((out / "tokenizer.json").read_text()), rank_merges)
+    _log(f"closure: {proofs['closure']}")
     c, v, h = proofs["corpus"], proofs["vocab"], proofs["hf"]
     # tokens listed only in tokenizer_config.json (Qwen3.5's audio tokens) are added by transformers, not tokenizers
     in_tok_json = len(json.loads((out / "tokenizer.json").read_text())["model"]["vocab"]) + len(
@@ -933,7 +1028,8 @@ def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=Non
         and h["chat_template_renders"]["identical_text_and_remapped_ids"] == h["chat_template_renders"]["n"]
         and h["chat_template_renders"]["image_placeholder_positions_ok"] == h["chat_template_renders"]["n"]
         and (not h.get("processor") or (h["processor"]["input_ids_remapped_equal"] and h["processor"]["pixel_values_equal"]
-                                        and h["processor"]["text_identical"])))
+                                        and h["processor"]["text_identical"]))
+        and proofs["closure"]["ok"])
     if plan_keep_ids is None:
         (out / "trim_proofs.json").write_text(json.dumps(proofs, indent=2) + "\n")
     _log(f"proofs ok={proofs['ok']}")
@@ -1093,9 +1189,15 @@ def main(argv=None) -> int:
         p.add_argument("--sft", nargs="*", type=Path, default=list(SFT_DEFAULT))
         p.add_argument("--msv", type=Path, default=MSV_DEFAULT)
         p.add_argument("--max-sft-rows", type=int, default=None, help="per SFT file (quick runs)")
+        p.add_argument("--msv-exclude", nargs="*", default=[],
+                       help="top-level MSV sets (folder or file names) left out of the corpus, e.g. the proxies")
         if name == "build":
-            p.add_argument("--margin", choices=["full", "ascii", "none"], default="full",
-                           help="safety margin: full = MARGIN_RANGES (default), ascii = printable ASCII only")
+            p.add_argument("--margin", choices=["full", "ascii", "none", "rank"], default="full",
+                           help="safety margin: full = MARGIN_RANGES (default), ascii = printable ASCII only, "
+                                "rank = the results of the first N merges by BPE rank")
+            p.add_argument("--rank-merges", type=int, default=None, help="rank margin: N")
+            p.add_argument("--rank-rows", type=int, default=None,
+                           help="rank margin: the largest N whose plan keeps at most this many rows")
             p.add_argument("--no-verify", action="store_true")
     c = sub.add_parser("compare")
     c.add_argument("--a", required=True, help="source-model predictions (jsonl with id, raw)")
@@ -1114,6 +1216,11 @@ def main(argv=None) -> int:
     g.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "cutedsl", "default"], default=None,
                    help="default per protocol: legacy triton (envs/train workaround), official vLLM's own")
     args = ap.parse_args(argv)
+    if args.cmd == "build":
+        if args.margin == "rank" and (args.rank_merges is None) == (args.rank_rows is None):
+            ap.error("--margin rank needs exactly one of --rank-merges, --rank-rows")
+        if args.margin != "rank" and (args.rank_merges is not None or args.rank_rows is not None):
+            ap.error("--rank-merges and --rank-rows apply to --margin rank only")
     if args.cmd == "greedy":
         return cmd_greedy(args)
     if args.cmd == "compare" and args.tokens:
