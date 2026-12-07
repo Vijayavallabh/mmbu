@@ -2344,3 +2344,10 @@
   12:51, a1_t3_08b_v92_d2 (2/2) on GPU 2 after the A4 evaluation's proxy block; each then MSV-ID and the S7 variants on
   its GPU; then one judge pass and the gate scratch/coordinator/a1_gate.py (written before any A1 result; checked for
   mechanics on non-A1 runs only) -> scratch/a1/gate.json.
+- 2026-12-07 15:15 USER: stamped the 24 ready rows of batch 2026-12-07a (ledger committed 0373654) and approved
+  Option S ('yes'): re-run the safe chain with wave 1 by Dec 12 12:00. Its execution details were fixed before any
+  v9.3s data and before the A4 and A1 results (docs/moonshot_chain_plan_2026-12-07.md): rows, a cutoff of Dec 10 12:00,
+  S3' for the Track-3 candidate, the Track-2 recipe set by the A4 gate, and the replacement rule. Builds of the 19
+  server-fetchable rows run in workflow wf_052764d1-83f (four themed builders, each independently verified). The two
+  missing post-stamp tools (Tryp test reference receiver, DMID-ESD crop check) and a readiness audit run in
+  wf_d80a494f-c40. The user downloads AIR-LEISH, ERDES, PTB and ATLAS (for the moonshot chain).

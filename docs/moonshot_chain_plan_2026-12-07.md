@@ -1,4 +1,8 @@
-# Moonshot chain plan (PROPOSAL, 2026-12-07; for the user's approval)
+# Moonshot chain plan (2026-12-07)
+
+**Status: the user stamped the 24 ready rows on 2026-12-07 and approved Option S the same day (answer 'yes').**
+The other decisions in 'What I need from you' are still open. Until the user changes it, the rest of this plan is the
+working plan.
 
 Drafted by the assistant. It turns decision D2 of `docs/strategy_update_2026-12-04.md` into a concrete schedule. Under
 D2, the moonshot chain starts by Dec 21 12:00 and freezes on Dec 24. The moonshot candidate replaces the safe one only if
@@ -42,6 +46,26 @@ changes a pre-registered rule.
 - **Packaging:** on Dec 15, as already rehearsed.
 - **Not in this re-run:** the five user-download rows, wave 2 and A1 go to the moonshot chain.
 - **If the stamps come later than Dec 8:** wave 1 joins the moonshot chain only.
+
+### Option S execution details (fixed 2026-12-07 15:15, before any v9.3s data and before the A4 and A1 results)
+
+- **Rows:** the 19 server-fetchable rows of batch 2026-12-07a. A row enters v9.3s when its group passed independent
+  verification, its compact cache is verified and its training_hold is lifted under the approved section 4 conditions
+  (tang2019_test installed and the NA42 count for Tang and Wong; tryp_test installed for Tryp; the crop check and the
+  whole-image check for DMID-ESD). The five user-download rows, wave 2, the held rows and A1 stay out of v9.3s.
+- **Cutoff:** the v9.3s round (v9/EXTENSION_PROCEDURE.txt, steps 1-5b, then a freeze to sft/v93s with rows, sha256 and a
+  GO file) starts when all 19 rows are ready, or at Dec 10 12:00 with the rows ready by then, whichever comes first.
+  Rows not ready at the cutoff go to the moonshot chain. The freeze must land by Dec 11 18:00, so that the chain starts
+  by Dec 12 12:00.
+- **Track 3 candidate:** three 0.8B data-order replicates with the v9.2 recipe and code (SEED/DATA_SEED 42, 2, 3). The
+  candidate is their soup or their best replicate, chosen by rule S3' exactly as for v9.2: proxy unseen_v92 on the rows
+  still unseen by v9.3s, MSV-ID, parse. The candidate then replaces soup_t3_08b_v92 only under the replacement rule
+  above.
+- **Track 2 candidate:** the 9B on v9.3s with the recipe of the Track-2 candidate after tonight's A4 gate. If A4 passes,
+  that is MLP gate+up only (TRAINABLE=mlp_gate_up); if it fails, full SFT. Either way, wave 1 is the only change. The
+  9B replaces the Track-2 candidate only under the same MSV-ID, parse and dev-look conditions.
+- **Evaluation:** as for v9.2: dev cf3445eb (one look per candidate), MSV-ID strict_1205 (on the MSV-ID file as it then
+  stands, the same for both sides of every comparison), and proxy unseen_v92.
 
 ## Proposed content
 
