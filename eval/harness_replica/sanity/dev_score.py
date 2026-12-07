@@ -569,8 +569,10 @@ def agree(run_a: str, run_b: str) -> dict:
     """Aggregate agreement of two runs' Pass-1 correctness on one dev copy (added 2026-12-07): per task group and over
     all items both runs answered, the counts of items both runs get right, only A, only B and neither (the correctness
     of score: strict parse, exact match, detection IoU or the stored judge verdict; an unjudged item counts as wrong),
-    and of items with the same raw reply or the same parsed answer. Only these counts leave the quarantine; nothing per
-    item is printed or written."""
+    and of items with the same raw reply or the same parsed answer; same_reply_discordant counts items with the same raw
+    reply that only one run gets right (their judge prompts are identical, so only the stored verdicts can differ), and
+    discordant_routes how the two runs decided their discordant items (exact match, judged, unjudged, detection IoU or
+    no parsed answer). Only these counts leave the quarantine; nothing per item is printed or written."""
     if run_a == run_b:
         raise Refused("agree needs two different runs")
     metas = {run: _run_meta(run) for run in (run_a, run_b)}
@@ -583,27 +585,34 @@ def agree(run_a: str, run_b: str) -> dict:
         for p in _read(RUNS / run / "pass1.jsonl"):
             rec = recs[p["uid"]]
             _, p1, state, _, ok = _pass1_item(rec, p["raw"], opened, verdicts)
-            rows[p["uid"]] = (task_group(rec["task"]), bool(ok), state, p["raw"],
+            route = "no_answer" if not p1.ok else "detection" if route_task(rec["task"]) is TaskKind.DETECTION \
+                else state or "exact"
+            rows[p["uid"]] = (task_group(rec["task"]), bool(ok), route, p["raw"],
                               norm_answer(p1.text) if p1.ok and p1.text is not None else None)
         per[run] = rows
         totals[run] = {"n": len(rows), "correct": sum(r[1] for r in rows.values()),
                        "unjudged": sum(r[2] == "unjudged" for r in rows.values())}
     a, b = per[run_a], per[run_b]
     cells: dict[str, Counter] = defaultdict(Counter)
+    routes: Counter = Counter()
     for uid in a.keys() & b.keys():
-        (task, ok_a, _, raw_a, ans_a), (_, ok_b, _, raw_b, ans_b) = a[uid], b[uid]
+        (task, ok_a, route_a, raw_a, ans_a), (_, ok_b, route_b, raw_b, ans_b) = a[uid], b[uid]
         kind = "both" if ok_a and ok_b else "a_only" if ok_a else "b_only" if ok_b else "neither"
+        if ok_a != ok_b:
+            routes[f"{kind}: {route_a} / {route_b}"] += 1
         for key in (task, "all"):
             c = cells[key]
             c["n"] += 1
             c[kind] += 1
             c["same_reply"] += raw_a == raw_b
             c["same_answer"] += ans_a is not None and ans_a == ans_b
-    fmt = {k: {f: cells[k][f] for f in ("n", *_AGREE, "same_reply", "same_answer")} for k in sorted(cells)}
+            c["same_reply_discordant"] += raw_a == raw_b and ok_a != ok_b
+    fmt = {k: {f: cells[k][f] for f in ("n", *_AGREE, "same_reply", "same_answer", "same_reply_discordant")}
+           for k in sorted(cells)}
     return {"runs": {"a": run_a, "b": run_b}, "dev_snapshot": ROOT.name, "basis": BASIS,
             "per_run": {"a": totals[run_a], "b": totals[run_b]},
             "items_in_one_run_only": {"a": len(a.keys() - b.keys()), "b": len(b.keys() - a.keys())},
-            "overall": fmt.pop("all", {}), "by_task": fmt,
+            "overall": fmt.pop("all", {}), "by_task": fmt, "discordant_routes": dict(sorted(routes.items())),
             "note": "counts only; per-item replies, answers and verdicts stay in the quarantine"}
 
 

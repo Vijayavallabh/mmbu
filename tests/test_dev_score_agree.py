@@ -60,11 +60,13 @@ def test_agree_counts_per_task_group_and_nothing_per_item(two_runs):
     assert out["per_run"] == {"a": {"n": 5, "correct": 4, "unjudged": 1}, "b": {"n": 4, "correct": 2, "unjudged": 0}}
     assert out["items_in_one_run_only"] == {"a": 1, "b": 0}
     assert out["by_task"]["classification"] == {"n": 3, "both": 1, "a_only": 1, "b_only": 1, "neither": 0,
-                                                "same_reply": 2, "same_answer": 2}
+                                                "same_reply": 2, "same_answer": 2, "same_reply_discordant": 1}
     assert out["by_task"]["object detection"] == {"n": 1, "both": 0, "a_only": 1, "b_only": 0, "neither": 0,
-                                                  "same_reply": 0, "same_answer": 0}
+                                                  "same_reply": 0, "same_answer": 0, "same_reply_discordant": 0}
     assert out["overall"] == {"n": 4, "both": 1, "a_only": 2, "b_only": 1, "neither": 0, "same_reply": 2,
-                              "same_answer": 2}
+                              "same_answer": 2, "same_reply_discordant": 1}
+    assert out["discordant_routes"] == {"a_only: detection / detection": 1, "a_only: judged / judged": 1,
+                                        "b_only: unjudged / judged": 1}
     text = json.dumps(out)
     for leak in ("u0", "u3", "alpha", "gamma", "zeta", "Q u1"):
         assert leak not in text
