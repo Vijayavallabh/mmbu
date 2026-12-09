@@ -206,6 +206,26 @@ def test_real_layout(eid):
         m.check_crop(ctx, str(crop), c)
 
 
+def test_real_crop129_ves_is_uint16_by_its_own_encoding():
+    """The release's one uint16 class array (the data-round preparation report of 2026-12-07 saw test_real_layout fail on
+    it with the uint8-only adapter): jrc_mus-kidney crop129/ves is zarr v2 '<u2', zstd, with the cellmap encoding absent 0 /
+    unknown 65535, because it holds more vesicle instance ids than uint8 can (329, re-checked 2026-12-10). The adapter's
+    reader decodes it whole: ids above 255 survive, no voxel is unknown, and 153,139 voxels are labelled."""
+    e = E["openorganelle_cosem_mouse_tissue"]
+    raw = raw_dir(e)
+    c = e["adapter_args"]["crops"]["129"]
+    cls = raw / m.PREFIX / c["dataset"] / f"{c['dataset']}.zarr" / "recon-1" / "labels" / "groundtruth" / "crop129" / "ves"
+    if not raw_available(raw) or not cls.is_dir():
+        pytest.skip("CellMap crop 129 not on disk")
+    meta = m.zarray(cls / str(c["label_scale"]), m.LABEL_DTYPES)
+    assert meta["dtype"] == "<u2" and meta["compressor"]["id"] == "zstd" and list(meta["shape"]) == list(c["shape"])
+    assert m.encoding(cls, meta["dtype"]) == (0, 65535)
+    vol = np.stack([m.plane(cls / str(c["label_scale"]), meta, z, 0, 0, *c["shape"][1:]) for z in range(c["shape"][0])])
+    ids = np.unique(vol)
+    assert ids[0] == 0 and 65535 not in ids and len(ids) - 1 == 329 and ids.max() == 329
+    assert int((vol != 0).sum()) == 153139
+
+
 # ---- the compact caches of the build (numbers only; no image is shown) ------------------------------------------------
 def _cache(eid):
     from data_engine.adapters.core import compact_root

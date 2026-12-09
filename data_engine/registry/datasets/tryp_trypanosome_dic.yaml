@@ -221,7 +221,22 @@ notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshar
   The 3,787 training members were range-fetched, 1,001,035,593 bytes, CRC-checked. (2) The adapter check of both
   entries and the tier-A sheets: frame size separates the microscopes (DIC relief on every sampled 1,360 x 1,024 frame,
   phase-contrast halos on the CKX53 frames), except positive_video_028_0000 (adapter_args.exclude_frames); 29
-  single-click boxes are dropped (adapter_args.min_box_px). Compact and --verify: 391 records (train 361 / holdout 30), 0 errors, 204.6 MB; verify ok (raw 391 = cache 391, no problem). Not done here: step
-  (3), the tryp_test reference set (its reference-only receiver is being written on branch poststamp-tools; nothing of
-  Tryp/positive_images/test/ was fetched), and the dedup of step (4) against it, so the training_hold stays. Raw files:
-  raw/tryp (1.0 GB) stay until the coordinator releases them (compact.release_raw refuses while a hold is on)."
+  single-click boxes are dropped (adapter_args.min_box_px). Compact and --verify: 391 records (train 361 / holdout 30), 0 errors, 204.6 MB; verify ok (raw 391 = cache 391, no problem).
+  STEP (3) UP TO THE STAGED SET, 2026-12-10 (resumed builder, worktree w1b-emparasite, after merging poststamp-tools
+  13325f9, the reviewed receiver and stager): `uv run python -m data_engine.fetch_lists.tryp_test_reference --list`
+  (central directory only: 6,455 members; 612 test frames of 85 videos, 329,655,988 bytes; names sha256 7f4cbaf0...),
+  then the fetch: the 612 frames alone, 329,314,081 bytes by CRC-checked range requests into
+  raw/tryp/_reference_only/tryp_test (no label file, no test.json, no other member). `uv run python -m
+  data_engine.decontam.stage_tryp_test build`, `check`, `overlap`, `delete`: reference_hashes_staging/tryp_test.npz holds
+  5,706 rows for the 612 frames (9 variants each, 9 more for the 22 frames with overlay-coloured pixels; 0 unreadable;
+  sha256 1a1cc007...); the check re-hashed all 612 frames (rows equal); then the 612 frames and the fetch state were
+  deleted (613 files, none left; the raw fingerprint again equals both caches', logged reference_only_deleted). Staged
+  overlap (counts only; build_shards' rule with the staged set as the only reference set: long hash 0.275, near-exact,
+  dihedral, every record of a video with a hit dropped; logs/tryp_test_overlap.json): this entry's train split 361
+  records, 347 frames hit, all 26 videos dropped, 361 records dropped (none left); holdout 30 records, all dropped (4
+  videos). tryp_trypanosome_phase: train 1,377 records, 1,209 hit, 50 of 53 videos dropped, 1,374 records dropped (3
+  left); holdout 121, all dropped. The partition by frame makes nearly every training frame a near-copy of a test frame
+  of its video, so the dedup leaves this entry no training record. Not done here (the coordinator's steps): installing
+  tryp_test.npz into reference_hashes/ with its TEST_SPLIT_SETS entry (`stage_tryp_test entry`) right before the data
+  round, then the dedup of step (4); the training_hold stays until then. Raw files: raw/tryp (1.0 GB) stay until the
+  coordinator releases them (compact.release_raw refuses while a hold is on)."

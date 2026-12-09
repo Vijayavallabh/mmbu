@@ -340,7 +340,22 @@ notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (docs/ledger_decis
   cropped to the annotated 464 x 464 at bin 2); the .zattrs of TS_027 and TS_029 give 13.49 A (zarr_voxel_A); and the
   FIB-milled lamella fills only a band of each tomogram's depth, so the three slices sample the annotated planes
   (slice_range: 297 records in all 12 classes instead of 133 records in 11; registered maximum 384 (slice, object) pairs;
-  the 129th ground-truth mask of deposition 10000 on the 20 runs stays excluded, adapter_args.excluded_ground_truth). Raw
+  the 129th ground-truth mask of deposition 10000 on the 20 runs stays excluded, adapter_args.excluded_ground_truth).
+  Cause of the partial masks re-checked 2026-12-10 (resumed builder; the data-round preparation report of 2026-12-07 saw
+  test_real_layout fail with 'TS_0001/membrane mask [500, 464, 464] |i1 does not match the tomogram' on registry-v1's
+  earlier adapter, before partial_masks): an extent mismatch in the deposited ground truth, not a level, scale or
+  registration error. At level 1 the membrane masks of TS_0001 and TS_0010 lie darkest on their tomograms at shift (0, 0)
+  among 13 x 57 (dy, dx) placements (mean density under the mask -0.594 and -0.404 standard deviations; full-size
+  control runs at (0, 0): TS_0002 -0.552, TS_0003 -0.725, TS_0005 -0.441); every transposed or flipped orientation
+  scores near 0 at its best placement (-0.012 to -0.059), the centred placement (dx 8) scores above 0, and the best z
+  shift is 0. On each half of the columns and of the rows the best shift is again 0 (+-1), where a mask resampled from
+  960 to 927 columns would need about +12 on the right half (+16 at the edge).
+  The nuclear-envelope signal of TS_0010 is too weak to separate orientations, while its cytoplasm boundary picks the
+  identity orientation within 2 voxels of the origin, as on the full-size TS_0001 cytoplasm; the tier-A overlay of the
+  cropped runs shows every mask on its structure. Scripts and outputs: scratch/agents/w1b-emparasite/r2/
+  (tools/cryoet_align2d.py, tools/cryoet_halves.py, cryoet_align2d.jsonl, cryoet_halves.jsonl). So these masks share the
+  tomogram's origin, voxel size and level and cover its first 927 x 927 level-0 voxels in y and x, and the crop of
+  adapter_args.partial_masks is right. Raw
   files: raw/cryoet_pombe (2.59 GB) stay until the coordinator releases them. Next: the reference-set dedup at the shard
   round (build_shards; docs/compliance.md section 4). MMBU-source evidence: MMBU has a cryo-electron tomography submodality
   whose sources are unnamed; the portal is the main public cryo-ET archive; hence possible_source."

@@ -354,7 +354,14 @@ notes: "BUILT 2026-12-07 after the user's stamps of both OpenOrganelle rows on 2
   records = (slice, class) pairs with >= 64 annotated pixels; built: 48 slices (16 crops x 3); 325 (slice, class) records. The volume holdout would have held out jrc_mus-kidney (195 of 325 records, every basement-membrane record), so
   this entry trains on every record (adapter_args.holdout_frac 0; no MSV-ID items). The build found the
   uint16 class array crop129/ves (the adapter reads each class's encoding) and the narrow EM grey range of several
-  volumes (adapter_args.em_window). Raw files: raw/openorganelle_cellmap (0.45 GB, both entries) stay until the
+  volumes (adapter_args.em_window). Re-checked 2026-12-10 (resumed builder; the data-round preparation report of
+  2026-12-07 saw test_real_layout fail on this crop with registry-v1's earlier adapter, which accepted uint8 class arrays
+  only): crop129/ves s0 is zarr v2 '<u2', zstd level 3, fill 0, encoding absent 0 / unknown 65535 (its .zattrs); read
+  through the adapter, its 27,000,000 voxels hold 329 vesicle instance ids (max id 329, more than uint8 holds), 153,139
+  labelled voxels and no unknown voxel, so uint16 is the release's own encoding of a crowded instance class and the
+  adapter reads it as such. test_real_layout and test_real_cache_matches_verified_counts pass on this branch; the
+  synthetic tests write zstd uint16 arrays (test_uint16_labels_follow_their_encoding, test_label_encoding_drift_raises).
+  Raw files: raw/openorganelle_cellmap (0.45 GB, both entries) stay until the
   coordinator releases them. Next: the reference-set dedup at the shard round (build_shards; docs/compliance.md section
   4). MMBU-source evidence: none direct; FIB-SEM organelle data in MMBU's scanning-EM submodality and the widest open EM
   organelle vocabulary; hence possible_source."
