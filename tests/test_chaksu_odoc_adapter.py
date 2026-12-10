@@ -220,8 +220,64 @@ def test_registry_entries_share_chaksu_glaucomas_release_and_holdout(e, s):
     for k in ("devices", "text_blackout", "identical_groups", "root", "images_dir", "holdout_frac"):
         assert a[k] == g[k], k
     assert a["holdout_frac"] == 0 and e["split"]["group_key"] == "image" and e["split"]["use"] == ["train"]
-    assert a["structure"] == s and a["fusion"] == "STAPLE" and a["mask_encoding"] is None
+    assert a["structure"] == s and a["fusion"] == "STAPLE"
     assert [lab["native"] for lab in e["labels"]] == [s] and a["expected_kept_counts"] == {s: 1003}
     assert {t["type"] for t in e["tasks"]} == {"grounded_mask", "grounded_box", "detection"}
     assert e["license"]["tier"] == "A" and e["license"]["needs_human"].startswith("(0) LEDGER STAMP PENDING")
     assert "Stamp line:" in e["license"]["needs_human"] and set(cm.MASK_ENTRIES.values()) >= {e["id"]}
+
+
+# ---- the build of 2026-12-07 (numbers only; no image is shown) ---------------------------------------------------------
+@pytest.mark.parametrize("e", [DISC, CUP], ids=["disc", "cup"])
+def test_member_review_encoding_is_the_grey_level_cut(e):
+    """The STAPLE masks are opaque grey RGBA PNGs with soft levels: 128-255 are the structure, 0-127 background, and
+    every other RGBA value (colour, transparency) still raises."""
+    enc = e["adapter_args"]["mask_encoding"]
+    assert enc["structure"] == [[v, v, v, 255] for v in range(128, 256)]
+    assert enc["background"] == [[v, v, v, 255] for v in range(128)]
+    s, bg = m.parse_encoding(enc)
+    assert len(s) == len(bg) == 128 and not s & bg
+    assert e["adapter_args"]["status"].startswith("BUILT 2026-12-07")
+
+
+def test_soft_grey_levels_are_cut_at_128_and_other_values_raise(tmp_path):
+    enc = DISC["adapter_args"]["mask_encoding"]
+    a = np.zeros((H, W, 4), np.uint8)
+    a[..., 3] = 255
+    a[8:16, 10:20, :3] = 255
+    a[8:16, 20, :3] = 200                                 # a soft outline level: structure
+    a[8:16, 21, :3] = 40                                  # a faint halo level: background
+    raw = make_raw(tmp_path)
+    for dev, names in PHOTOS.items():
+        for n in names:
+            Image.fromarray(a, "RGBA").save(raw / "Train" / MASKS / dev / "Disc" / "STAPLE" / f"{Path(n).stem}.png")
+    recs, _ = run(raw, mask_encoding=enc)
+    lm = np.asarray(Image.open(recs[0]["mask"]))
+    assert lm.sum() == 8 * 11 and lm[8:16, 20].all() and not lm[8:16, 21].any()
+    a[0, 0] = [10, 20, 30, 255]                           # not grey
+    Image.fromarray(a, "RGBA").save(raw / "Train" / MASKS / "Bosch" / "Disc" / "STAPLE" / "Image1.png")
+    with pytest.raises(AdapterError, match="outside mask_encoding"):
+        run(raw, mask_encoding=enc)
+
+
+@pytest.mark.parametrize("e,s", [(DISC, "Disc"), (CUP, "Cup")], ids=["disc", "cup"])
+def test_real_cache_matches_verified_counts_and_chaksu_glaucoma(e, s):
+    import json
+    from data_engine.adapters.core import compact_root
+    cache, sib = compact_root() / e["id"], compact_root() / GLAUCOMA["id"]
+    if not (cache / "records.jsonl").is_file() or not (sib / "records.jsonl").is_file():
+        pytest.skip("Chaksu disc / cup cache not built")
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"] == {"train": 1003}
+    assert len({r["group"] for r in recs}) == vc["groups"]["train"] == 1003
+    assert dict(Counter(r["split"] for r in recs if r["labels"] == [s])) == vc[s]
+    assert all(r["mask"] and r["mask_values"] == {"1": s} and r["mask_labels"] == [s] for r in recs)
+    assert all(len(r["boxes"]) == 1 and r["box_labels"] == [s] for r in recs)
+    assert Counter(r["relpath"].split("/")[2] for r in recs) == Counter(vc["devices"])
+    second = {g[1] for g in e["adapter_args"]["identical_groups"]}
+    assert not {r["relpath"].split("1.0_Original_Fundus_Images/")[1] for r in recs} & second
+    glaucoma = {json.loads(x)["relpath"] for x in (sib / "records.jsonl").read_text().splitlines()}
+    assert {r["relpath"] for r in recs} == glaucoma                # the same 1,003 photographs as chaksu_glaucoma
+    manifest = json.loads((cache / "manifest.json").read_text())
+    assert manifest["verified"]["ok"] and manifest["records"] == 1003 and manifest["n_errors"] == 0

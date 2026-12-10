@@ -18,9 +18,25 @@ unread. With adapter_args.files_list (that module's JSON list, relative to data_
 and the workbook it reads must carry the listed sha256, or the adapter raises.
 
 Checks before any record is yielded (scan): every file in <raw>/_downloads is a training frame of adapter_args.folders,
-ObjectDetection.xlsx (structures mode), a download marker ('<name>.done') or OS metadata; a frame number of
-adapter_args.test_ranges, a name of adapter_args.not_fetched, any other file or a folder named like a split raises; the
-frames on disk must be exactly the folders' ranges minus not_fetched (adapter_args.expected_files frames).
+ObjectDetection.xlsx (structures mode), a download marker ('<name>.done'), OS metadata or a hidden file of the downloaders'
+bookkeeping (a name starting with '.', e.g. data_engine.download's .manual_index.json written by --local, or the placement's
+.mendeley_staging/ left by an interrupted run); a frame number of adapter_args.test_ranges, a name of
+adapter_args.not_fetched, any other file or a folder named like a split raises; the frames on disk must be exactly the
+folders' ranges minus not_fetched (adapter_args.expected_files frames).
+
+Burned-in status bar (adapter_args.text_blackout {list, sha256}, required; member review of 2026-12-07): 354 of the 1,371
+training frames are screen crops that keep the scanner's status bar at the top, which prints the examination date and
+time (GE E8 one-line bar, sometimes with an examination code 'D23148-<yy>-<mm>-<dd>-<k>'; GE Voluson header with the
+hospital name; Mindray navy header, some with a temporary patient ID; and headers the authors smeared, partly legible),
+and one frame (991) prints a small date and time over the image. The reviewed list (data_engine/fetch_lists/
+fetus_framework_text_blackout.json, built from the bar detector and checked on tier-A sheets of every training frame)
+gives each such frame the number of top rows y1 that hold the bar; the adapter checks the list file's sha256 against
+adapter_args.text_blackout.sha256 and that every listed name is a training frame on disk, sets rows [0, y1) of the frame
+to 0 over the full width in a derived PNG copy (written once by atomic rename to <raw>/_derived/text_blackout/<list
+sha256 prefix>/<name>, with a PNG text chunk recording the source sha256 and y1; reused only when these match) and
+yields that copy as the image. relpath, group, the identical-file hashes and the box geometry stay those of the raw
+frame. A box row whose top lies inside its frame's band raises (none does: the bars sit above the annotated anatomy).
+Stats: text_blackout_frames.
 
 Modes (adapter_args.mode):
 - plane: one record per frame, label = the frame's folder class ('Standard' or 'Non-standard', the release's folder
@@ -47,6 +63,7 @@ internal frames of 1,519 women), the same in both entries, so a frame is held ou
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -54,7 +71,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Iterator
 
-from PIL import Image
+import numpy as np
+from PIL import Image, PngImagePlugin
 
 from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom.identical_files import apply_rule, sha256_file
@@ -69,6 +87,8 @@ SPLIT_DIR = re.compile(r"^(test|testing|val|valid|validation|internal test set|e
 MODES = ("plane", "structures")
 BOX_TOLERANCE = 2.0              # px a box may reach outside its frame before it raises (clipped within it)
 DEFAULT_IMAGE_PATTERN = r"(?:.*[/\\])?(?P<n>\d+)(?:\.png)?"
+BLACKOUT_VERSION = 1             # bump when the derived pixels change for the same list
+BLACKOUT_KEY = "mmbu_text_blackout"   # PNG text chunk of a derived copy: {v, src_sha256, y1}
 
 
 def _ranges(a: dict) -> tuple[dict[int, tuple[str, str]], list[tuple[int, int]]]:
@@ -120,7 +140,9 @@ def scan(ctx: Context) -> dict[int, Path]:
     out: dict[int, Path] = {}
     for p in sorted(d.iterdir()):
         name = p.name
-        if name in IGNORED or name.startswith("._") or name.endswith(".done") or name == XLSX:
+        # hidden names are the downloaders' bookkeeping (.manual_index.json of `download --local`, a .mendeley_staging/
+        # folder of an interrupted placement, macOS ._ files), never release files: all release names are '<n>.png'
+        if name in IGNORED or name.startswith(".") or name.endswith(".done") or name == XLSX:
             continue
         m = FRAME.match(name)
         if not p.is_file() or not m:
@@ -241,6 +263,75 @@ def read_boxes(ctx: Context, frames: dict[int, Path], sizes: dict[int, tuple[int
     return out
 
 
+class HeaderBlackout:
+    """adapter_args.text_blackout {list, sha256} (module docstring, 'Burned-in status bar'): rows [0, y1) of each listed
+    frame set to 0 in a derived PNG copy below <raw>/_derived/text_blackout/<sha256 prefix>/."""
+
+    def __init__(self, ctx: Context, spec, frames: dict[int, Path]):
+        if not isinstance(spec, dict) or not spec.get("list") or not spec.get("sha256"):
+            raise AdapterError("fetus_framework: adapter_args.text_blackout {list, sha256} is required (the scanner's "
+                               "status bar with the examination date and time on 354 training frames; module docstring)")
+        path = Path(__file__).resolve().parents[2] / str(spec["list"])
+        if not path.is_file():
+            raise AdapterError(f"fetus_framework: text_blackout list {path} is missing")
+        body = path.read_bytes()
+        digest = hashlib.sha256(body).hexdigest()
+        if digest != str(spec["sha256"]):
+            raise AdapterError(f"fetus_framework: {path.name} has sha256 {digest}, adapter_args.text_blackout.sha256 "
+                               f"{spec['sha256']} (a changed list needs a new review record)")
+        listed = json.loads(body)["frames"]
+        names = {p.name: n for n, p in frames.items()}
+        self.bands: dict[int, int] = {}
+        for name, y1 in listed.items():
+            if name not in names:
+                raise AdapterError(f"fetus_framework: text_blackout lists {name!r}, which is not a training frame on disk")
+            if not isinstance(y1, int) or y1 < 1:
+                raise AdapterError(f"fetus_framework: text_blackout {name!r}: bad band height {y1!r}")
+            self.bands[names[name]] = y1
+        self.stats = ctx.stats
+        self.root = ctx.raw / "_derived" / "text_blackout" / digest[:12]
+
+    def check_boxes(self, boxes: dict[int, list]) -> None:
+        """A box whose top lies inside its frame's band would lose annotated pixels: raise."""
+        for n, items in boxes.items():
+            y1 = self.bands.get(n)
+            hit = [(lab, b) for lab, b in items if y1 and b[1] < y1]
+            if hit:
+                raise AdapterError(f"fetus_framework: frame {n}: boxes {hit[:3]} start inside its text_blackout band "
+                                   f"(rows 0-{y1 - 1})")
+
+    def apply(self, n: int, src: Path, src_sha256: str) -> Path:
+        y1 = self.bands.get(n)
+        if not y1:
+            return src
+        want = {"v": BLACKOUT_VERSION, "src_sha256": src_sha256, "y1": y1}
+        dst = self.root / src.name
+        meta = None
+        if dst.exists():
+            try:
+                with Image.open(dst) as im:
+                    meta = json.loads(im.info.get(BLACKOUT_KEY) or "null")
+            except (OSError, ValueError):
+                meta = None
+        if meta != want:
+            with Image.open(src) as im:
+                arr = np.array(im.convert("RGB"))
+            if y1 > arr.shape[0]:
+                raise AdapterError(f"fetus_framework: {src.name}: band {y1} rows is taller than the frame")
+            arr[:y1] = 0
+            info = PngImagePlugin.PngInfo()
+            info.add_text(BLACKOUT_KEY, json.dumps(want, sort_keys=True))
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_name(f".{dst.name}.{os.getpid()}.tmp")
+            try:
+                Image.fromarray(arr).save(tmp, format="PNG", pnginfo=info)
+                os.replace(tmp, dst)
+            finally:
+                tmp.unlink(missing_ok=True)
+        self.stats["text_blackout_frames"] += 1
+        return dst
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     assert_not_quarantined(ctx.raw)
@@ -251,6 +342,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if not ctx.usable(split):
         return
     frames = scan(ctx)
+    blackout = HeaderBlackout(ctx, a.get("text_blackout"), frames)
     folder_of, _ = _ranges(a)
     sizes = {}
     for n, p in frames.items():
@@ -260,6 +352,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         labels = {n: (folder_of[n][1],) for n in frames}
     else:                                                 # a frame without a box row carries no label: ()
         boxes = read_boxes(ctx, frames, sizes)
+        blackout.check_boxes(boxes)
         labels = {n: tuple(sorted({lab for lab, _ in boxes.get(n, [])})) for n in frames}
         ctx.stats["frames_without_boxes"] += len(frames) - len(boxes)
     names = {n: frames[n].name for n in frames}
@@ -270,17 +363,18 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if names[n] not in kept or not labels[n]:
             continue
         p = frames[n]
-        rel = p.relative_to(ctx.raw).as_posix()
+        rel = p.relative_to(ctx.raw).as_posix()           # the raw frame: group, relpath and hashes are its own
+        image = blackout.apply(n, p, digests[names[n]])   # the status-bar copy where listed, else the raw frame
         folder = folder_of[n][0]
         ctx.stats[f"folder:{folder}"] += 1
         if mode == "plane":
             ctx.stats[f"class:{labels[n][0]}"] += 1
-            yield ctx.record(p, rel, split, labels=list(labels[n]), size=list(sizes[n]), image_id=p.stem)
+            yield ctx.record(image, rel, split, labels=list(labels[n]), size=list(sizes[n]), image_id=p.stem)
             continue
         recs = sorted(boxes[n], key=lambda t: (t[0], t[1]))
         for lab in labels[n]:
             ctx.stats[f"class:{lab}"] += 1
         for lab, _ in recs:
             ctx.stats[f"boxes:{lab}"] += 1
-        yield ctx.record(p, rel, split, labels=list(labels[n]), boxes=[b for _, b in recs],
+        yield ctx.record(image, rel, split, labels=list(labels[n]), boxes=[b for _, b in recs],
                          box_labels=[lab for lab, _ in recs], count=len(recs), size=list(sizes[n]), image_id=p.stem)

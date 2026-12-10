@@ -181,3 +181,48 @@ def test_registry_entries_share_papila_diagnosis_release_and_holdout(e, s):
     assert [lab["native"] for lab in e["labels"]] == [s]
     assert {t["type"] for t in e["tasks"]} == {"grounded_mask", "grounded_box", "detection"}
     assert e["license"]["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "Stamp line:" in e["license"]["needs_human"]
+
+
+# ---- the build of 2026-12-07 (numbers only; no image is shown) ---------------------------------------------------------
+@pytest.mark.parametrize("e,s", [(DISC, "disc"), (CUP, "cup")], ids=["disc", "cup"])
+def test_build_record_after_the_contour_review(e, s):
+    """The member review of 2026-12-07 kept the canonical contours (the 11 macOS copies carry the same nodes with LF line
+    ends), and verified_counts holds papila_diagnosis's holdout: 446 train / 42 holdout photographs of 223 / 21 patients."""
+    a = e["adapter_args"]
+    assert a["status"].startswith("BUILT 2026-12-07") and a["use_alternate"] == []
+    vc = a["verified_counts"]
+    assert vc["records"] == {"train": 446, "holdout": 42} and vc["groups"] == {"train": 223, "holdout": 21}
+    assert vc[s] == vc["records"] and vc["eyes"] == {"OD": 244, "OS": 244}
+    boxes = sum(vc["boxes"].values()) + vc.get("small_box", 0)
+    assert boxes == 488 and (s == "cup") == ("small_box" in vc)    # one cup (RET105OS) is a mask without a box
+
+
+def _cache(eid: str) -> Path:
+    from data_engine.adapters.core import compact_root
+    return compact_root() / eid
+
+
+@pytest.mark.parametrize("e,s", [(DISC, "disc"), (CUP, "cup")], ids=["disc", "cup"])
+def test_real_cache_matches_verified_counts_and_papila_diagnosis_holdout(e, s):
+    import json
+    from collections import defaultdict
+    cache, sib = _cache(e["id"]), _cache(DIAG["id"])
+    if not (cache / "records.jsonl").is_file() or not (sib / "records.jsonl").is_file():
+        pytest.skip("PAPILA disc / cup cache not built")
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    assert dict(Counter(r["split"] for r in recs if r["labels"] == [s])) == vc[s]
+    assert dict(Counter(r["split"] for r in recs for _ in r["boxes"])) == vc["boxes"]
+    assert all(r["mask"] and r["mask_values"] == {"1": s} and r["mask_labels"] == [s] for r in recs)
+    assert all(r["box_labels"] == [s] * len(r["boxes"]) and len(r["boxes"]) <= 1 for r in recs)
+    assert {r["official_split"] for r in recs} == {"train"}
+    diag = {json.loads(x)["relpath"]: json.loads(x) for x in (sib / "records.jsonl").read_text().splitlines()}
+    assert {r["relpath"] for r in recs} == set(diag)       # the same 488 photographs
+    assert all((r["split"], r["group"]) == (diag[r["relpath"]]["split"], diag[r["relpath"]]["group"]) for r in recs)
+    manifest = json.loads((cache / "manifest.json").read_text())
+    assert manifest["verified"]["ok"] and manifest["records"] == 488 and manifest["n_errors"] == 0

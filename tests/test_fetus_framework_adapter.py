@@ -81,14 +81,23 @@ def make_raw(tmp: Path, rows=ROWS, frames=None) -> Path:
 
 def entry(base: dict, **over) -> dict:
     e = copy.deepcopy(base)
-    for k in ("box_table", "label_values", "rows_outside_training", "expected_kept_counts", "files_list"):
+    for k in ("box_table", "label_values", "rows_outside_training", "expected_kept_counts", "files_list",
+              "text_blackout"):
         e["adapter_args"].pop(k, None)
     e["adapter_args"].update({**ARGS, **over})
     return e
 
 
+def blackout_spec(path: Path, frames: dict) -> dict:
+    """A status-bar list file ({'frames': {name: y1}}) at an absolute path and its text_blackout spec."""
+    path.write_text(json.dumps({"frames": frames}))
+    return {"list": str(path), "sha256": __import__("hashlib").sha256(path.read_bytes()).hexdigest()}
+
+
 def run(base: dict, raw: Path, **over):
     stats = Counter()
+    if "text_blackout" not in over:                       # the synthetic release has no status bar: an empty list
+        over["text_blackout"] = blackout_spec(raw.parent / "no_bars.json", {})
     return list(iter_dataset(entry(base, **over), raw, raw.parent / "work", stats, source="raw")), stats
 
 
@@ -184,6 +193,90 @@ def test_layout_drift_raises(tmp_path, problem):
         Image.fromarray(np.zeros((30, 40, 3), np.uint8)).save(d / "20.png")
     with pytest.raises(AdapterError):
         run(P, raw)
+
+
+def test_hidden_bookkeeping_files_are_skipped(tmp_path):
+    """`download --local` writes _downloads/.manual_index.json and an interrupted placement leaves .mendeley_staging/:
+    both are skipped (every release name is '<n>.png'), while a visible stray file still raises."""
+    raw = make_raw(tmp_path)
+    d = raw / "_downloads"
+    (d / ".manual_index.json").write_text("{}")
+    (d / ".mendeley_staging").mkdir()
+    (d / ".mendeley_staging" / ".11.png.123.part").write_bytes(b"x")
+    recs, _ = run(P, raw)
+    assert len(recs) == 7
+    (d / "manual_index.json").write_text("{}")
+    with pytest.raises(AdapterError, match="unexpected file"):
+        run(P, raw)
+
+
+# ---- the burned-in status bar (adapter_args.text_blackout) ---------------------------------------------------------
+def test_status_bar_rows_are_blacked_out_in_a_derived_copy(tmp_path):
+    raw = make_raw(tmp_path)
+    spec = blackout_spec(tmp_path / "bars.json", {"0.png": 5, "9.png": 3})
+    recs, st = run(P, raw, text_blackout=spec)
+    by = {r["relpath"]: r for r in recs}
+    assert st["text_blackout_frames"] == 2
+    r0 = by["_downloads/0.png"]
+    assert Path(r0["image"]).parent == raw / "_derived" / "text_blackout" / spec["sha256"][:12]
+    assert r0["group"] == "_downloads/0.png" and r0["size"] == [40, 30]   # relpath, group and size of the raw frame
+    a = np.asarray(Image.open(r0["image"]))
+    src = np.asarray(Image.open(raw / "_downloads" / "0.png").convert("RGB"))
+    assert (a[:5] == 0).all() and np.array_equal(a[5:], src[5:])
+    meta = json.loads(Image.open(r0["image"]).info[m.BLACKOUT_KEY])
+    assert meta == {"v": m.BLACKOUT_VERSION, "src_sha256": m.sha256_file(raw / "_downloads" / "0.png"), "y1": 5}
+    assert by["_downloads/2.png"]["image"] == str(raw / "_downloads" / "2.png")    # an unlisted frame: the raw file
+    mtime = Path(r0["image"]).stat().st_mtime_ns
+    recs, _ = run(P, raw, text_blackout=spec)                                      # an up-to-date copy is reused
+    assert Path({r["relpath"]: r for r in recs}["_downloads/0.png"]["image"]).stat().st_mtime_ns == mtime
+
+
+@pytest.mark.parametrize("problem", ["missing_spec", "sha256", "unknown_frame", "test_copy", "bad_height"])
+def test_status_bar_list_drift_raises(tmp_path, problem):
+    raw = make_raw(tmp_path)
+    spec = blackout_spec(tmp_path / "bars.json", {"0.png": 5})
+    if problem == "missing_spec":
+        spec = None
+    elif problem == "sha256":
+        spec = dict(spec, sha256="0" * 64)
+    elif problem == "unknown_frame":
+        spec = blackout_spec(tmp_path / "bars.json", {"20.png": 5})
+    elif problem == "test_copy":
+        spec = blackout_spec(tmp_path / "bars.json", {"8.png": 5})
+    else:
+        spec = blackout_spec(tmp_path / "bars.json", {"0.png": 0})
+    with pytest.raises(AdapterError, match="text_blackout"):
+        run(P, raw, text_blackout=spec)
+
+
+def test_a_box_starting_inside_a_band_raises(tmp_path):
+    raw = make_raw(tmp_path)
+    ok = blackout_spec(tmp_path / "ok.json", {"0.png": 2})          # 0.png's boxes start at rows 2 and 5
+    recs, st = run(S, raw, box_table=BOX_TABLE, label_values=VALUES, rows_outside_training=2, text_blackout=ok)
+    assert st["text_blackout_frames"] == 1 and len(recs) == 2
+    bad = blackout_spec(tmp_path / "bad.json", {"0.png": 3})
+    with pytest.raises(AdapterError, match="inside its text_blackout band"):
+        run(S, raw, box_table=BOX_TABLE, label_values=VALUES, rows_outside_training=2, text_blackout=bad)
+
+
+def test_committed_status_bar_list():
+    """The reviewed list of 2026-12-07: 354 training frames (never a test frame or the test copy 1290.png), band heights
+    within the bars' extent, the corrections of the review, and its sha256 pinned in both registry entries."""
+    import hashlib
+    path = Path(m.__file__).resolve().parents[2] / "fetch_lists" / "fetus_framework_text_blackout.json"
+    data = json.loads(path.read_text())
+    frames = data["frames"]
+    assert data["n_frames"] == len(frames) == 354 and data["dataset"] == "n2rbrb9t4f"
+    nums = [int(k[:-4]) for k in frames]
+    assert all(k == f"{n}.png" for k, n in zip(frames, nums)) and len(set(nums)) == len(nums)
+    assert all(0 <= n <= 1371 and n != 1290 for n in nums)                   # training frames only
+    assert all(isinstance(v, int) and 12 <= v <= 64 for v in frames.values())
+    assert frames["991.png"] == 14 and frames["695.png"] == 24 and frames["1283.png"] == 64 and "1117.png" not in frames
+    assert sum(data["kinds"].values()) == 354
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    for e in (S, P):
+        assert e["adapter_args"]["text_blackout"] == {"list": "fetch_lists/fetus_framework_text_blackout.json",
+                                                      "sha256": digest}
 
 
 def test_bad_ranges_raise(tmp_path):
@@ -382,7 +475,8 @@ def test_registry_route_is_the_ledger_gated_list(e):
 
 
 def test_registry_entries_share_layout_groups_and_holdout():
-    for k in ("folders", "test_ranges", "not_fetched", "expected_files", "identical_groups", "files_dir", "files_list"):
+    for k in ("folders", "test_ranges", "not_fetched", "expected_files", "identical_groups", "files_dir", "files_list",
+              "text_blackout"):
         assert S["adapter_args"][k] == P["adapter_args"][k], k
     assert "holdout_frac" not in S["adapter_args"] and "holdout_frac" not in P["adapter_args"]
     a = P["adapter_args"]
@@ -396,5 +490,56 @@ def test_registry_entries_share_layout_groups_and_holdout():
     assert [lab["native"] for lab in S["labels"]] == ["thalami", "midbrain", "palate", "4th ventricle", "cisterna magna",
                                                       "nuchal translucency", "nasal tip", "nasal skin", "nasal bone"]
     assert {t["type"] for t in S["tasks"]} == {"grounded_box", "detection"}
-    assert S["adapter_args"]["box_table"] is None and S["adapter_args"]["label_values"] is None
     assert P["split"]["disclosure"] == S["split"]["disclosure"]
+
+
+def test_member_review_of_the_workbook():
+    """The member review of 2026-12-07: the workbook's columns (h = row, w = column), its nine class strings mapped to
+    the registry's nine natives ('IT' the 4th ventricle), the 624 test-frame rows and the kept frames per structure."""
+    a = S["adapter_args"]
+    assert a["box_table"] == {"sheet": "ObjectDetection", "image": "fname", "label": "structure", "x0": "w_min",
+                              "y0": "h_min", "x1": "w_max", "y1": "h_max", "format": "xyxy",
+                              "image_pattern": "(?P<n>\\d+)\\.png"}
+    assert sorted(a["label_values"].values()) == sorted(lab["native"] for lab in S["labels"])
+    assert a["label_values"]["IT"] == "4th ventricle" and a["label_values"]["NT"] == "nuchal translucency"
+    assert a["label_values"]["CM"] == "cisterna magna" and len(a["label_values"]) == 9
+    assert a["rows_outside_training"] == 624
+    assert set(a["expected_kept_counts"]) == {lab["native"] for lab in S["labels"]}
+    assert a["expected_kept_counts"]["thalami"] == 1048 and a["expected_kept_counts"]["nasal skin"] == 780
+    assert re.fullmatch(a["box_table"]["image_pattern"], "1371.png") and not re.fullmatch(a["box_table"]["image_pattern"], "1371")
+
+
+# ---- the build of 2026-12-07: the compact caches (numbers only; no image is shown) ----------------------------------
+@pytest.mark.parametrize("e", [S, P], ids=["structures", "plane"])
+def test_real_cache_matches_verified_counts_and_carries_no_status_bar(e):
+    import hashlib
+    from collections import defaultdict
+    from data_engine.adapters.core import compact_root
+    cache = compact_root() / e["id"]
+    if not (cache / "records.jsonl").is_file():
+        pytest.skip("Fetus Framework cache not built")
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    for lab in e["labels"]:                               # records holding each label, per split
+        assert dict(Counter(r["split"] for r in recs if lab["native"] in r["labels"])) == vc[lab["native"]]
+    assert {r["official_split"] for r in recs} == {"train"}
+    nums = {int(Path(r["relpath"]).stem) for r in recs}
+    assert all(0 <= n <= 1371 and n != 1290 for n in nums) and not nums & {458, 1105}
+    if e is S:
+        assert sum(len(r["boxes"]) for r in recs) == vc["boxes"] and not nums & {134, 1104}
+    path = Path(m.__file__).resolve().parents[2] / e["adapter_args"]["text_blackout"]["list"]
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == e["adapter_args"]["text_blackout"]["sha256"]
+    bands = json.loads(path.read_text())["frames"]
+    banded = [r for r in recs if Path(r["relpath"]).name in bands]
+    assert len(banded) == vc["text_blackout_frames"]
+    for r in banded:                                      # the cached image is the copy with the bar rows at 0
+        assert "/_derived/text_blackout/" in r["image_source"]
+        a = np.asarray(Image.open(cache / r["image"]).convert("RGB"))
+        assert not a[:bands[Path(r["relpath"]).name]].any()
+    manifest = json.loads((cache / "manifest.json").read_text())
+    assert manifest["verified"]["ok"] and manifest["n_errors"] == 0

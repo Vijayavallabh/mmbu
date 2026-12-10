@@ -378,16 +378,29 @@ def test_unstamped_row_stops_the_build(monkeypatch):
 
 @pytest.mark.skipif(not cm.OUT.is_file(), reason="member list not built yet (after the stamp)")
 def test_committed_member_list():
-    """The list built through the ledger gate on 2026-12-03: the 1,009 training photographs and the six tables, nothing
-    of Test/, every member kept by the extract rules, its name hash recorded."""
+    """The list rebuilt through the ledger gate on 2026-12-07, after the stamp of chaksu_optic_disc and chaksu_optic_cup:
+    the 1,009 training photographs and the six tables of 2026-12-03 (unchanged), plus each approved structure's 1,009
+    STAPLE masks (one '<photograph stem>.png' per photograph and device); nothing of Test/, nothing else of folder 5.0,
+    every member kept by the extract rules, its name hash recorded."""
     data = json.loads(cm.OUT.read_text())
     names = data["members"]
     assert data["archive_bytes"] == 8629271653 and data["archive_members"] == 49241 and data["n_members"] == len(names)
-    assert len(names) == 1015 and data["compressed_bytes"] == 1150479838
+    assert data["mask_structures"] == ["Disc", "Cup"]
+    assert len(names) == 1015 + 2 * 1009 == 3033
+    # the 2026-12-03 members (1,150,479,838 bytes compressed) + the Disc (4,764,436) and Cup (3,185,789) STAPLE masks
+    assert data["compressed_bytes"] == 1150479838 + 4764436 + 3185789 == 1158430063
+    assert data["uncompressed_bytes"] == 1162466433 + 37072368 + 36065016
     assert data["counts"]["decision_tables"] == 6 and all(data["counts"][f"photographs_{d}"] == n
                                                           for d, n in cm.DEVICES.items())
+    assert all(data["counts"][f"masks_{s}_{d}"] == n for s in ("Disc", "Cup") for d, n in cm.DEVICES.items())
     assert all(n.startswith("Train/") for n in names) and not [n for n in names if "/Test" in n or n.startswith("Test")]
     assert set(cm.TABLES) <= set(names) and data["sha256_of_names"] == names_sha256(names)
+    photos = {(p["device"], p["name"].rsplit(".", 1)[0]) for p in map(cm.PHOTO.match, names) if p}
+    assert len(photos) == 1009
+    for s in ("Disc", "Cup"):                             # one STAPLE mask per photograph: same device, same stem
+        masks = {(k["device"], k["name"][:-4]) for k in map(cm.MASK.match, names) if k and k["structure"] == s}
+        assert masks == photos, s
+    assert not [n for n in names if "5.0_OD_OC" in n and "/STAPLE/" not in n]
     exclude = _extract_cfg("chaksu")["exclude"]
     assert not [n for n in names if _excluded(n, exclude)]
 
