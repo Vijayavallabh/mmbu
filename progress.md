@@ -2351,3 +2351,19 @@
   server-fetchable rows run in workflow wf_052764d1-83f (four themed builders, each independently verified). The two
   missing post-stamp tools (Tryp test reference receiver, DMID-ESD crop check) and a readiness audit run in
   wf_d80a494f-c40. The user downloads AIR-LEISH, ERDES, PTB and ATLAS (for the moonshot chain).
+- 2026-12-10 06:30 OUTAGE AND RESUME: a weekly usage limit stopped every agent from 2026-12-07 ~16:30 to 2026-12-10 00:30
+  (the user logged in with another account). The shell jobs went on: A4 MLP-only training and evaluation (done Dec 7
+  18:05) and A1 (gate done Dec 8 01:41). Resumed: the v9.3s round preparation (its independent check now passes; code_equiv
+  pair 2333058f -> e8086b1b proposed on v93s-prep; runbook scratch/v93s_prep/RUNBOOK.txt) and the wave-1 builds (workflow
+  wf_b1cb032c-1e6: 4 builders + 4 verifiers, all pass). Ready (verified caches, no hold): openorganelle x2, cryoet,
+  chula, btxrd, tbx11k x2, chaksu disc/cup, papila disc/cup, fetus x2, nirschl (14), plus chaksu_glaucoma repaired.
+  Held until reference sets are installed: tang2019 and wong2022 (tang2019_test staged) and tryp x2 (tryp_test staged).
+  Wong will add 0 rows: the uBench whole-WSI dedup reaches every Wong WSI (217 train / 8 holdout hits), and the dedup is
+  not changed. DMID-ESD waits for its crop check. RESULTS: A1 fails (+0.61 vs +5.0; dropped). A4's gate fails on ID
+  (MSV-ID -1.58 vs -1.0; proxy +3.27; dev look +2.23). USER DECISIONS (question dialog): Track 2 = sft_t2_9b_v92_mlp
+  ('maximize our chances of winning'), Option S cutoff -> Dec 11 06:00, DMID-ESD calibration bar approved, A5 dropped.
+  ORGANIZER (Discord, relayed): max_new_tokens 4,096 = new tokens only; single merged soups allowed; CC BY-NC-ND training
+  allowed with disclosure; the Submission Guide (fetched today) equals our copy (docs/office_hours_log.md). NOW:
+  integ-1210a (four groups, poststamp-tools, v93s-prep) under init; workflow wf_8971bce0-125 installs tang2019_test and
+  tryp_test, lifts the holds that wait on them, and runs the DMID-ESD crop check. USER: Step-1 form today (Dec 10
+  23:59:59 PST = Dec 11 08:59:59 CET).

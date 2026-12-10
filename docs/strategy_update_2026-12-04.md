@@ -92,6 +92,16 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   sft_t2_9b_v92, parse P1 >= 0.997, no truncation; else Track 2 ships sft_t2_9b_v92).
 - **S6 resolution (2026-12-05): fails** all three gates (native -4.8 / -10.0, 299 px -7.0 / -7.7, detection collapses); the
   processor stays the base's own. S6 vocabulary waits for the proxy.
+- **A1 fails (2026-12-08 01:41; scratch/a1/gate.json):** the two A1 replicates against their paired v9.2 replicates,
+  pooled over cyanfill and yellowouter: +0.61 points (CI -0.06..+1.29) against the +5.0 bar. By style: white +1.9 and
+  cyanfill +1.6 (both CI > 0), dashed -0.2, yellowouter -0.3, control -0.7. The other MSV-ID cells are within -0.5 and
+  parse is full. Randomized overlay styles barely transfer to unseen ones. A1 is dropped.
+- **A4 gate fails, Track 2 ships the MLP-only 9B anyway (user decision 2026-12-10):** the gate read MSV-ID -1.58 base
+  points (0.7871 -> 0.7713; bar -1.0) and proxy unseen_v92 +3.27 (0.1796 -> 0.2123; Pass-1 CI +2.09..+4.82), with parse
+  full and 0 truncated replies, so it FAILS on its ID bar. The one dev look reads 0.4552 vs 0.4329 (+2.23). The user
+  delegated the decision ('the choice that would maximize our chances of winning'). Track 2 = sft_t2_9b_v92_mlp: it
+  leads on the two signals closest to the hidden set and loses only on our own in-distribution validation. This is
+  recorded as an amendment, not a pass. A5 was dropped by the user the same day.
 - **S7 trips (2026-12-07 11:40; scratch/s7/report.json):** on soup_t3_08b_v92 (3,250 rows, all paired, parse 3250/3250)
   the costs against the control are white 4.21 (CI 2.99..5.45), dashed 2.61, cyanfill 5.32 (4.06..6.49), yellowouter
   5.35 (4.00..6.68) Pass-1 points; worst cells: yellowouter on boxes 8.29, cyanfill on boxes 6.82, white on masks 5.53.

@@ -4,6 +4,17 @@
 The other decisions in 'What I need from you' are still open. Until the user changes it, the rest of this plan is the
 working plan.
 
+**Dec 10 updates (user decisions in a question dialog, ~05:00).** A usage limit stopped every agent from Dec 7 16:30 to
+Dec 10 00:30.
+- The Option S cutoff moves to Dec 11 06:00.
+- The DMID-ESD calibration bar is approved: recall >= 0.95 at >= 25% scale, <= 0.1% false matches.
+- A5 is dropped.
+- Track 2 ships the A4 MLP-only 9B. The user delegated the choice ('the choice that would maximize our chances of
+  winning'). A4's pre-registered gate failed on its ID bar: MSV-ID -1.58 base points against the -1.0 bar. The MLP-only
+  9B leads the full-SFT 9B on the unseen-source proxy (+3.27 base points; Pass-1 CI +2.09..+4.82) and on the one dev look
+  (0.4552 vs 0.4329, +2.23).
+- A1 failed its pre-registered bar (+0.61 points vs +5.0) and is dropped.
+
 Drafted by the assistant. It turns decision D2 of `docs/strategy_update_2026-12-04.md` into a concrete schedule. Under
 D2, the moonshot chain starts by Dec 21 12:00 and freezes on Dec 24. The moonshot candidate replaces the safe one only if
 every component passed its bar and one dev look is not more than 1.52 base points below the safe candidate. Nothing here
@@ -53,16 +64,19 @@ changes a pre-registered rule.
   verification, its compact cache is verified and its training_hold is lifted under the approved section 4 conditions
   (tang2019_test installed and the NA42 count for Tang and Wong; tryp_test installed for Tryp; the crop check and the
   whole-image check for DMID-ESD). The five user-download rows, wave 2, the held rows and A1 stay out of v9.3s.
-- **Cutoff:** the v9.3s round (v9/EXTENSION_PROCEDURE.txt, steps 1-5b, then a freeze to sft/v93s with rows, sha256 and a
-  GO file) starts when all 19 rows are ready, or at Dec 10 12:00 with the rows ready by then, whichever comes first.
-  Rows not ready at the cutoff go to the moonshot chain. The freeze must land by Dec 11 18:00, so that the chain starts
+- **Cutoff (moved by the user on Dec 10 to Dec 11 06:00, after the outage):** the v9.3s round (v9/EXTENSION_PROCEDURE.txt,
+  steps 1-5b, then a freeze to sft/v93s with rows, sha256 and a GO file) starts when every row is ready or definitively
+  held, at the latest Dec 11 06:00, with the rows ready by then.
+  Rows not ready at the cutoff go to the moonshot chain. The freeze must land by Dec 12 06:00, so that the chain starts
   by Dec 12 12:00.
 - **Track 3 candidate:** three 0.8B data-order replicates with the v9.2 recipe and code (SEED/DATA_SEED 42, 2, 3). The
   candidate is their soup or their best replicate, chosen by rule S3' exactly as for v9.2: proxy unseen_v92 on the rows
   still unseen by v9.3s, MSV-ID, parse. The candidate then replaces soup_t3_08b_v92 only under the replacement rule
   above.
 - **Track 2 candidate:** the 9B on v9.3s with the recipe of the Track-2 candidate after tonight's A4 gate. If A4 passes,
-  that is MLP gate+up only (TRAINABLE=mlp_gate_up); if it fails, full SFT. Either way, wave 1 is the only change. The
+  that is MLP gate+up only (TRAINABLE=mlp_gate_up); if it fails, full SFT. Either way, wave 1 is the only change.
+  Applied on Dec 10: the Track-2 candidate is sft_t2_9b_v92_mlp (user decision above), so the v9.3s 9B trains MLP
+  gate+up only (TRAINABLE=mlp_gate_up). The
   9B replaces the Track-2 candidate only under the same MSV-ID, parse and dev-look conditions.
 - **Evaluation:** as for v9.2: dev cf3445eb (one look per candidate), MSV-ID strict_1205 (on the MSV-ID file as it then
   stands, the same for both sides of every comparison), and proxy unseen_v92.

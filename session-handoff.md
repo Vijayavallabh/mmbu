@@ -7,6 +7,21 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-10 06:30 (read this first; older sections below)
+
+- Outage Dec 7 16:30 - Dec 10 00:30 (usage limit); everything resumed. Decisions of Dec 10 in
+  docs/moonshot_chain_plan_2026-12-07.md (status block) and docs/strategy_update_2026-12-04.md.
+- SAFE CANDIDATES: Track 3 soup_t3_08b_v92 (rc2 rehearsed: release/rc2_t3_08b_ascii, ASCII trim final);
+  Track 2 sft_t2_9b_v92_mlp (user, Dec 10). Track-2 package (rc2_t2) still to build.
+- OPTION S: 14 wave-1 rows ready; Tang/Wong/Tryp wait for the reference-set install (wf_8971bce0-125, which also runs the
+  DMID-ESD crop check). Then the v9.3s round (scratch/v93s_prep/RUNBOOK.txt; code_equiv pair on v93s-prep; restore the 21
+  edited cards on the round branch; chaksu_glaucoma repaired) starts when every row is ready or definitively held, at the
+  latest Dec 11 06:00. Freeze sft/v93s by Dec 12 06:00, then the chain by Dec 12 12:00: three 0.8B seeds 42/2/3 plus the
+  9B with TRAINABLE=mlp_gate_up. Rules are in the plan doc.
+- integ-1210a (four groups + tools + prep) is under init; merge it after a clean init.
+- USER: Step-1 form today; the 5 own downloads (AIR-LEISH, ERDES x2, PTB, ATLAS) for the moonshot chain; the 7 held rows;
+  cholecseg8k video24 MSV-ID closure; btcv_cervix_organs card wording; team name.
+
 ## State on 2026-12-07 13:00 (read this first; the 10:00 section below still holds)
 
 - registry-v1 at ea0d091 (pushed; init 4,891 passed): stamp batch 2026-12-07a for the user; S6 decided (ASCII trim);
