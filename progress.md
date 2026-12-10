@@ -2387,3 +2387,39 @@
   wave-1 groups, post-stamp tools, v9.3s round preparation, and the Dec 10 decisions (MSV-ID bar 1.0, cholecseg8k
   closure with a near-miss entry, btcv_cervix_organs wording).
 - 2026-12-10 07:10 Step-1 answers: team name Mithrl (no team ID; no HF repo names asked); mmbu_eval.yaml team_name = Mithrl.
+- 2026-12-10 08:00 INTEGRATION integ-1210b (from 96fdfca; each branch independently verified): notes-1210b (Step-1,
+  team Mithrl); msvclose-1210 (video24 closed; build_proxy drop --unpaired); card-1210 (btcv_cervix_organs 'used under an
+  approved exception (on file)'; guard EXCEPTION_WORDING: any other exception-form row stops the card build until the
+  user confirms its wording); dmid-1210 (notes only); refsets-1210 (tang2019_test and tryp_test installed 06:04,
+  TEST_SPLIT_SETS 12, required sets 19; holds lifted for Tang, Wong and both Tryp entries); pkg-rc2t2
+  (package.submission --trainable mlp_gate_up: every tensor outside gate/up must equal the base).
+  WAVE 1 FOR OPTION S (all 19 ready or definitively held, so the v9.3s round starts today instead of at the Dec 11 06:00
+  cutoff): ready 16 = the 14 + tang2019_amyloid_plaques (50,728 of 50,728 training records kept; no MSV items, the
+  holdout picks no WSI) + tryp_trypanosome_phase (3 of 1,377 kept, from the 3 videos with no test frame; no MSV items).
+  Left out: wong2022_amyloid_consensus (0 of 7,658 after the uBench whole-WSI dedup) and tryp_trypanosome_dic (0 of 361
+  after tryp_test): nothing to add. dmid_esd_object_class: HOLD STAYS, the approved calibration bar fails (recall at
+  scale 0.25: gamma 0.945, jpeg50 0.948 vs 0.95, i.e. 20 / 19 of 366 originals missed, 18 allowed; negatives 960 of
+  625,594 pairs = 0.153% vs 0.1%, 938 of them from 39 pairs of originals that share content; and 4,535 of 11,062 crops
+  (41%, all resized 256 px spirochaete crops) are untraced, over apply's 2% limit). Crop-match, whole-image and apply
+  did not run; logs/dmid_esd_crop_1210/.
+  RESCORE (procedure 5b e) of the Option S baselines on the closed files with the current scorer, eval/<run>/strict_1210
+  (scratch/coordinator/jobs/rescore_closed_1210.sh; n 6,702 / 2,586; 0 pending judge prompts): soup_t3_08b_v92 P1 0.6977
+  / P2 0.9775; sft_t3_08b_v92 0.7002 / 0.9790; _d2 0.6983 / 0.9802; _d3 0.7075 / 0.9797; sft_t2_9b_v92_mlp 0.7204 /
+  0.9808; sft_t2_9b_v92 0.7414 / 0.9844. The 0.8B runs' strict_1205 P2 (~0.94) was scored before the Pass-2 matcher of
+  the organizers' 2026-12-04 ruling merged (398311e, Dec 6 23:24): the jump to ~0.98 is the scorer, not the close. S3'
+  and the A4 gate each compared reports of one scorer version, so they stand.
+  DEV JUDGE VERSIONS: the four v9.2 0.8B dev aggregates (soup 0.3657; '.judgev2' 0.3787) predate the hedge pre-filter
+  (8ca01ca); the 9B ones carry the current version (181d6187468b / 4682e74ec0e5). Workflow wf_7385cc1e-a3e rescoring the
+  stored 0.8B dev replies under the current judge (a rescore, no new inference) and writes the Option S evaluation job
+  (jobs/chain_v93s_eval.sh) and gate (option_s_gate.py), with an independent verifier.
+  TRACK 2 PACKAGE rc2_t2_9b_mlp (workflow wf_308509d4-cd2; release/rc2_t2_9b_mlp, script scratch/rc2_t2/rc2_t2.sh):
+  P 9,409,813,744; exactly 64 tensors (gate_proj/up_proj of layers 0-31, 3,221,225,472 parameters) differ from the stock
+  base, the other 696 byte-identical; offline vLLM 0.32.0 dry run P1 1000/1000, P2 600/600 (3,103 fields), 0 truncated,
+  0.788 s/question one at a time, peak 76.8 GiB at the default 0.92; validate 0 errors. The verifier's one blocking item
+  is the btcv line (old wording): fixed by the text-only rebuild of both packages in the final-package step.
+  RULE SLIPS (uv only; system python3 no-ops, no data read, nothing used): msvclose worker `python3 --version`; dmid
+  worker `python3 -c 1`; refsets worker `python3 -c "pass"` (denied by the permission system, never ran); and the
+  coordinator on 2026-12-07 11:31 (`python3 -c ""` in a read-only check in integ-1207g; not recorded until now).
+  OPEN FOR THE USER: DMID-ESD (recommendation: keep it out for good - the only compliant path left would drop every
+  untraced spirochaete crop, leaving one class); four general card texts still call every tier-C basis a 'permission'
+  (TRAINING_DATA.md heading and tier-C legend, two README sentences) next to btcv's exception line.

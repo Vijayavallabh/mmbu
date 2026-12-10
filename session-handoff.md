@@ -7,7 +7,24 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-10 06:30 (read this first; older sections below)
+## State on 2026-12-10 08:00 (read this first; the 06:30 section below still holds where not replaced)
+
+- registry-v1 = integ-1210b after its init: Dec 10 branches merged (Step-1 notes, MSV-ID close of cholecseg8k video24,
+  btcv card wording, DMID notes, tang2019_test / tryp_test reference sets, Track-2 packaging code).
+- OPTION S: all 19 wave-1 rows ready or definitively held -> the v9.3s round starts today (runbook
+  scratch/v93s_prep/RUNBOOK.txt). In: the 14 + tang2019 + tryp phase. Out: wong2022 and tryp DIC (0 rows after dedup),
+  dmid_esd (hold stays: the approved calibration bar fails). Freeze by Dec 12 06:00 at the latest; then
+  make_chain_v93s.sh, the chain, and jobs/chain_v93s_eval.sh + option_s_gate.py (being written and verified in workflow
+  wf_7385cc1e-a3e). MSV-ID baselines: eval/<run>/strict_1210 only (closed file, current scorer); dev baselines: current
+  judge version only (the 0.8B v9.2 looks are being rescored from stored replies).
+- PACKAGES: rc2_t3_08b_ascii and rc2_t2_9b_mlp are verified; both need the text-only rebuild (btcv line, team name
+  Mithrl), the image-tag line ("eval image tag, or transformers version" per the Guide: vLLM 0.32.0 / transformers
+  5.19.0), the dev examples from the sanity module, request files re-derived from the current _f2 files, and
+  validate --final (task #265). If Option S replaces a candidate, its package is rebuilt the same way.
+- USER: DMID-ESD (recommend dropping it); the four general tier-C 'permission' texts in the card (wording); the 5 own
+  downloads and the held rows for the moonshot; making jvv7/mmbu-user private; HF repos later.
+
+## State on 2026-12-10 06:30 (older; see 08:00 above)
 
 - Outage Dec 7 16:30 - Dec 10 00:30 (usage limit); everything resumed. Decisions of Dec 10 in
   docs/moonshot_chain_plan_2026-12-07.md (status block) and docs/strategy_update_2026-12-04.md.
