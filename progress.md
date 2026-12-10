@@ -2423,3 +2423,21 @@
   OPEN FOR THE USER: DMID-ESD (recommendation: keep it out for good - the only compliant path left would drop every
   untraced spirochaete crop, leaving one class); four general card texts still call every tier-C basis a 'permission'
   (TRAINING_DATA.md heading and tier-C legend, two README sentences) next to btcv's exception line.
+- 2026-12-10 12:45 USER DECISIONS (question dialogs ~08:30 and ~12:40; recorded in docs/moonshot_chain_plan_2026-12-07.md):
+  DMID-ESD: redesign its check for the moonshot (not the recommended 'keep it out'); card: the four general tier-C texts
+  reworded to 'permission or approved exception' (heading, legend, README) and 'the written permissions ...' (README
+  reason). Option S gap rulings, pre-registered before any v9.3s model: (1) S3' fallback = highest proxy Pass 1 among the
+  replicates within 1.0 point of the best on both MSV-ID passes (else highest proxy overall); (2) soup's dev look below
+  -1.52 vs the ingredient mean = failed S3' condition -> best replicate; (3) items the cross-check matches to v9.3s
+  training leave both sides of every paired comparison (whole dataset if no ids). Bootstrap 4,000 draws.
+  GATE PREP (workflow wf_7385cc1e-a3e, verified): scratch/coordinator/jobs/chain_v93s_eval.sh, option_s_gate.py (31 unit
+  tests), dry runs on v9.2 stand-ins reproduce the S3' log (proxy soup-mean +1.33, CI +0.60..+2.08). Baseline dev looks
+  of the v9.2 0.8B runs rescored from stored replies under the current judge (no inference): soup 0.3782, sft 0.3536,
+  _d2 0.3672, _d3 0.3777 (logs/dev_scores/*.judgev2h.json); the 9B aggregates were already current.
+  USAGE LIMIT 09:24-10:50: the v9.3s round agent (died during step 4's variants pass; its detached-less build died with
+  it) and the final-package code agent stopped. Resumed: round workflow wf_2739a6a5-064 (step 4 on, long steps detached),
+  final packages wf_e915fbd8-faf (adds the tier-C rewording and max_model_len 32768: the stock processor's 16,384 visual
+  tokens plus the prompt and 4,096 new tokens do not fit 16,384, so images of ~12 MP or more would be rejected; a
+  synthetic 16-24 MP check on both models first). Round state so far: P-4a done (16 rows in; chaksu_glaucoma and five
+  v9.2 datasets with dihedral-only tang2019_test hits - bbbc048 x3, rhuh_gbm_timepoint, totalsegmentator_ct, 8 images -
+  re-render under runbook 4a).
