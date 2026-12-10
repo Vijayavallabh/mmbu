@@ -14,6 +14,10 @@ Dec 10 00:30.
   9B leads the full-SFT 9B on the unseen-source proxy (+3.27 base points; Pass-1 CI +2.09..+4.82) and on the one dev look
   (0.4552 vs 0.4329, +2.23).
 - A1 failed its pre-registered bar (+0.61 points vs +5.0) and is dropped.
+- Later on Dec 10 (~06:20), before any v9.3s model existed: the MSV-ID bar of the replacement rule and the moonshot
+  chain's per-dataset bar widen from 0.5 to 1.0 point per pass. The 76 cholecseg8k video24 rows are closed out of
+  MSV-ID selection and logged as a near-miss. btcv_cervix_organs' card reads 'used under an approved exception (on
+  file)'.
 
 Drafted by the assistant. It turns decision D2 of `docs/strategy_update_2026-12-04.md` into a concrete schedule. Under
 D2, the moonshot chain starts by Dec 21 12:00 and freezes on Dec 24. The moonshot candidate replaces the safe one only if
@@ -48,7 +52,9 @@ changes a pre-registered rule.
 - **Chain (from Dec 12 12:00, D2's safe deadline):** the v9.2 recipe, three 0.8B data-order replicates plus the 9B.
 - **Replacement rule, fixed now before any v9.3s data exists.** The v9.3s soup replaces soup_t3_08b_v92 only if all of
   these hold:
-  1. MSV-ID (v1cu, common items) Pass 1 and Pass 2 are each not lower than the v9.2 soup by more than 0.5 points.
+  1. MSV-ID (v1cu, common items) Pass 1 and Pass 2 are each not lower than the v9.2 soup by more than 1.0 point
+     (amended by the user on 2026-12-10 ~06:20 from 0.5, before any v9.3s model existed: soup-to-soup training noise on
+     MSV-ID is ~0.4-0.6 points, so 0.5 would reject a neutral wave 1 10-20% of the time; 1.0 matches S3' and A4).
   2. Every added dataset passed its per-dataset bar.
   3. On the proxy unseen_v92 (rows still unseen by v9.3s), the paired Pass-1 CI lower bound is >= -1.0.
   4. Parse: Pass 1 >= 0.997 and Pass 2 = 1.000.

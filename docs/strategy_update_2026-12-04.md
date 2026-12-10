@@ -179,7 +179,8 @@ Results and rule changes since 2026-12-05 (details in progress.md):
   Nov 28 M&Ms permission), MyoPS, CMRxMotion, Polat otoscopy, KiPA22, ScopeMRI; the GMAI MRI/cardiac cluster in
   `coverage_gaps.md`. Each needs dedup against reference sets; test archives are never extracted.
 - **Per-dataset bar:** user-stamped row; official training split (or the registry rule); reference-hash dedup clean;
-  native labels checked against the dataset's documents; MSV-ID not lower by > 0.5 after adding.
+  native labels checked against the dataset's documents; MSV-ID not lower by > 0.5 after adding (widened to 1.0
+  point per pass by the user on 2026-12-10, before any model trained with the new data was scored).
 
 ## 6. Schedule
 | Dates | Work |
