@@ -2367,7 +2367,7 @@
   integ-1210a (four groups, poststamp-tools, v93s-prep) under init; workflow wf_8971bce0-125 installs tang2019_test and
   tryp_test, lifts the holds that wait on them, and runs the DMID-ESD crop check. USER: Step-1 form today (Dec 10
   23:59:59 PST = Dec 11 08:59:59 CET).
-- 2026-12-10 06:30 MSV-ID CLOSED FOR CHOLEC80 VIDEO24 (user decision ~06:20; near miss logged on top of
+- 2026-12-10 06:30 MSV-ID CLOSED FOR CHOLEC80 VIDEO24 (user decision by 06:08; near miss logged on top of
   docs/compliance_incidents.md; branch msvclose-1210). build_proxy drop gained `--unpaired` (640b192; drop refused v1cu
   over its unpaired items_hard.jsonl) and removed (cholecseg8k, video24) from every v1cu file under the MSV lock. Rows:
   items_f_f2 (MSV-ID P1) 6,778 -> 6,702; items_f2 6,778 -> 6,702; items_hard_f_f2 5,598 -> 5,537; metadata_items_f2

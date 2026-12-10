@@ -1,7 +1,9 @@
 # Moonshot chain plan (2026-12-07)
 
 **Status: the user stamped the 24 ready rows on 2026-12-07 and approved Option S the same day (answer 'yes').**
-The other decisions in 'What I need from you' are still open. Until the user changes it, the rest of this plan is the
+By Dec 10, items 2-6 of 'What I need from you' are settled: A5 dropped, the cholecseg8k rows closed with a near-miss
+logged, the btcv_cervix_organs wording, the Step-1 form (team name Mithrl) and Option S. Still open: the held rows
+(item 1), making jvv7/mmbu-user private (item 5), and the five user downloads. Until the user changes it, the rest of this plan is the
 working plan.
 
 **Dec 10 updates (user decisions in a question dialog, ~05:00).** A usage limit stopped every agent from Dec 7 16:30 to
@@ -14,7 +16,7 @@ Dec 10 00:30.
   9B leads the full-SFT 9B on the unseen-source proxy (+3.27 base points; Pass-1 CI +2.09..+4.82) and on the one dev look
   (0.4552 vs 0.4329, +2.23).
 - A1 failed its pre-registered bar (+0.61 points vs +5.0) and is dropped.
-- Later on Dec 10 (~06:20), before any v9.3s model existed: the MSV-ID bar of the replacement rule and the moonshot
+- Later on Dec 10 (by 06:08), before any v9.3s model existed: the MSV-ID bar of the replacement rule and the moonshot
   chain's per-dataset bar widen from 0.5 to 1.0 point per pass. The 76 cholecseg8k video24 rows are closed out of
   MSV-ID selection and logged as a near-miss. btcv_cervix_organs' card reads 'used under an approved exception (on
   file)'.
@@ -53,7 +55,7 @@ changes a pre-registered rule.
 - **Replacement rule, fixed now before any v9.3s data exists.** The v9.3s soup replaces soup_t3_08b_v92 only if all of
   these hold:
   1. MSV-ID (v1cu, common items) Pass 1 and Pass 2 are each not lower than the v9.2 soup by more than 1.0 point
-     (amended by the user on 2026-12-10 ~06:20 from 0.5, before any v9.3s model existed: soup-to-soup training noise on
+     (amended by the user on 2026-12-10 by 06:08 from 0.5, before any v9.3s model existed: soup-to-soup training noise on
      MSV-ID is ~0.4-0.6 points, so 0.5 would reject a neutral wave 1 10-20% of the time; 1.0 matches S3' and A4).
   2. Every added dataset passed its per-dataset bar.
   3. On the proxy unseen_v92 (rows still unseen by v9.3s), the paired Pass-1 CI lower bound is >= -1.0.
@@ -86,12 +88,18 @@ changes a pre-registered rule.
   9B replaces the Track-2 candidate only under the same MSV-ID, parse and dev-look conditions.
 - **Evaluation:** as for v9.2: dev cf3445eb (one look per candidate), MSV-ID strict_1205 (on the MSV-ID file as it then
   stands, the same for both sides of every comparison), and proxy unseen_v92.
+  Applied on Dec 10: after the cholecseg8k close (items_f_f2 sha256 674df773, n 6,702; metadata_items_f2 n 2,586), the
+  six baselines were rescored with the current scorer into `eval/<run>/strict_1210/` (soup_t3_08b_v92 P1 0.6977 / P2
+  0.9775; sft_t3_08b_v92 0.7002 / 0.9790, _d2 0.6983 / 0.9802, _d3 0.7075 / 0.9797; sft_t2_9b_v92_mlp 0.7204 / 0.9808;
+  sft_t2_9b_v92 0.7414 / 0.9844). The 0.8B runs' strict_1205 reports (Dec 6, 22:11-22:32) predate the Pass-2 matcher of
+  the organizers' 2026-12-04 ruling (merged Dec 6, 23:24), so the strict_1210 numbers are the only valid baselines.
+  Each comparison checks that both sides have the same n.
 
 ## Proposed content
 
 | Component | Enters the moonshot chain if | Status |
 |---|---|---|
-| v9.3 data = v9.2 + the stamped wave-1/wave-2 datasets | stamped, built, verified; per-dataset bar (MSV-ID not lower by > 0.5 after adding) | waits on your stamps |
+| v9.3 data = v9.2 + the stamped wave-1/wave-2 datasets | stamped, built, verified; per-dataset bar (MSV-ID not lower by > 1.0 point per pass after adding; widened from 0.5 by the user on 2026-12-10, before any v9.3 model) | stamped 2026-12-07; wave 1 built (Option S) |
 | A1 rows (overlay styles) | A1 passes its pre-registered bar | gate result ~Dec 8 |
 | Track 2 recipe: MLP gate+up only (A4) or full SFT | A4 passes or fails tonight | gate result ~Dec 7 evening |
 | A5 (unseen-source distillation) | your decision (recommended: drop; no usable unseen pool) | open |
