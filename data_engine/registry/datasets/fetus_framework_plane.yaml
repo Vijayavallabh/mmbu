@@ -8,7 +8,8 @@
 # Registered 2026-12-04 (coverage wave 1, docs/strategy_update_2026-12-04.md section 5, decision D4; worktree w1-r15) from
 # primary sources only: the Mendeley public API (dataset record, folder listing, every file's size and sha256), the paper's
 # PubMed record (abstract) and the PNG headers of 8 training frames (HTTP range requests on Mendeley's storage, 2026-12-04).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Placed and built 2026-12-07 (worktree w1b-eyeus): adapter_args.status and verified_counts record the outcome.
 id: fetus_framework_plane
 name: "Dataset for Fetus Framework - standard versus non-standard mid-sagittal plane of first-trimester fetal ultrasound frames (Shenzhen People's Hospital; training folders)"
 version: "Mendeley Data n2rbrb9t4f version 1 (doi:10.17632/n2rbrb9t4f.1, published 2022-09-21, the only version; API
@@ -100,7 +101,7 @@ split:
       are trained on and the disclosure says so; the official internal and external test sets are never fetched."
   notes: "Same split and grouping as fetus_framework_structures (see there): group = the frame, the default group-hash holdout
     keyed by the shared download group, so a frame is held out of both entries or of neither; holdout_frac 0 for both if the
-    build's near-duplicate check finds frames of one examination."
+    build's near-duplicate check finds frames of one examination (build of 2026-12-07: none found)."
 tasks:
   - type: ungrounded_classification
     label_source: "the release folder of the frame: Standard or Non-standard under Set1-Training&Validation Sets CNN/ and
@@ -143,9 +144,16 @@ metadata:
     grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/fetus_framework.py (module name = download_group), shared with fetus_framework_structures
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/fetus_framework.py, tests/test_fetus_framework_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout and labels from
-    the Mendeley API listing (folders, names, sizes, sha256)"
+  status: "BUILT 2026-12-07 (worktree w1b-eyeus), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json).
+    The same placed frames as fetus_framework_structures (see its status: 1,372 files size- and sha256-checked, `download
+    --local` for both entries, no test frame and no 1290.png on disk), the same frame checks (status bar with the
+    examination date and time on 354 frames, blacked out through the same reviewed list; no frames of one examination) and
+    the same groups and holdout. adapters.check: 1,369 records (1,258 train, 111 holdout): Standard 1,060 and Non-standard
+    309 after the identical-file rule (458.png and 1105.png dropped as copies of 134.png and 1104.png, folder labels
+    agree), as expected_kept_counts; per split in verified_counts; the tier-A sheets (scratch/qa_tier_a/fetus_framework_plane/
+    sheet.png, and the frame sheets of fetus_framework_structures, which show both folders) viewed: mid-sagittal frames,
+    labels as registered"
+  verified_counts: {records: {train: 1258, holdout: 111}, groups: {train: 1258, holdout: 111}, "Standard": {train: 971, holdout: 89}, "Non-standard": {train: 287, holdout: 22}, text_blackout_frames: 353, dropped: {identical_copy: 2}}   # adapters.check / compact 2026-12-07
   mode: plane
   files_dir: _downloads
   files_list: fetch_lists/fetus_framework_files.json   # every frame (and the workbook) must carry the listed (API) sha256; the adapter checks it
@@ -160,13 +168,17 @@ adapter_args:
     - ["134.png", "458.png"]
     - ["1104.png", "1105.png"]
   expected_kept_counts: {"Standard": 1060, "Non-standard": 309}   # 1,061 / 310 frames minus one copy each (folder labels, so fixed by the metadata)
-  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_structures
+  # burned-in status bar with the examination date and time on 354 training frames (member review 2026-12-07, as
+  # fetus_framework_structures; adapter docstring, 'Burned-in status bar'): the same reviewed list and derived copies
+  text_blackout: {list: "fetch_lists/fetus_framework_text_blackout.json", sha256: "2236425a3de49f5d7374e992f3c216f8e0228d7226e0317a73708f2ab9780b7a"}
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_structures (the
+  # build's near-duplicate check found no frames of one examination; see there)
 size_gb: 0.312                # the 1,371 frames (the same files as fetus_framework_structures; the group is downloaded once)
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp: `uv run python -m
-  data_engine.fetch_lists.fetus_framework_files place` (the same frames as fetus_framework_structures) and `uv run python
-  -m data_engine.download --local fetus_framework_plane`, then the numeric frame checks of fetus_framework_structures notes (3), `uv run python -m data_engine.adapters.check
-  fetus_framework_plane --sheet` (tier A, scratch/qa_tier_a/fetus_framework_plane/), `compact` and `compact --verify`.
-  Content: the record's S-NS classification ('a key step for NT measurement and Down Syndrome assessment'); the paper used
+notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (worktree w1b-eyeus): the steps that this note listed before
+  the stamp were run in that order: `fetch_lists.fetus_framework_files place` and `download --local fetus_framework_plane`,
+  the frame checks of fetus_framework_structures notes (3) (status bars with the examination date and time blacked out on
+  354 frames; no frames of one examination), adapters.check with the tier-A sheet, compact and compact --verify
+  (adapter_args.status, verified_counts). The raw release is the coordinator's step. Content: the record's S-NS classification ('a key step for NT measurement and Down Syndrome assessment'); the paper used
   the boxes of the nine structures to score a frame standard or not. The folder labels are the authors' sorting; the
   record does not state the criteria beyond that. MMBU-source evidence: public since 2022-09-21 (before the MMBU cutoff,
   2026-06-04), not named in the MMBU paper or GMAI-MMBench's source table; hence possible_source. Hash-dedup against the

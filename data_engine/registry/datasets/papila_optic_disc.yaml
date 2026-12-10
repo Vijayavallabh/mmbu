@@ -9,7 +9,9 @@
 # (docs/strategy_update_2026-12-04.md). Registered 2026-12-04 (coverage wave 1, worktree w1-r15) from primary sources only:
 # the figshare record (article API files and md5, OAI-PMH rights), the descriptor (PMC9184612, read for the glaucoma round)
 # and the central directory of PAPILA.zip (the glaucoma round's range-read listing of 2026-12-02); no contour was opened.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Downloaded and built 2026-12-07 (worktree w1b-eyeus): adapter_args.status and verified_counts record the outcome.
+# raw/papila released again 2026-12-10: see notes.
 id: papila_optic_disc
 name: "PAPILA - optic disc masks (the region inside both ophthalmologists' contours) on colour fundus photographs of both eyes of the same patient"
 version: "figshare article 14798004, version 2 (doi:10.6084/m9.figshare.14798004.v2, published 2022-05-06, modified 2022-05-31):
@@ -129,9 +131,24 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/papila_odoc.py (adapter_args.module; download_group papila, whose papila.py serves papila_diagnosis)
 adapter_args:
   module: data_engine.adapters.custom.papila_odoc
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/papila_odoc.py, tests/test_papila_odoc_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
-    of PAPILA.zip (2026-12-02); the contour format from the descriptor and the authors' HelpCode/utils.py (contour_to_mask)"
+  status: "BUILT 2026-12-07 (worktree w1b-eyeus), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json).
+    Download: `data_engine.download papila_optic_disc --force-released` (the RAW_RELEASED marker of 2026-12-03 moved aside to
+    logs/papila_RAW_RELEASED_2026-12-03.json): PAPILA.zip 590,857,635 bytes, md5 checked, sha256 15b053dff496... (equal to
+    the 2026-12-03 download), extracted under fetch_config papila.extract (2,475 files: 488 photographs, 2 workbooks, 1,963
+    contours, 20 fold workbooks, README.md) and deleted; the raw fingerprint equals papila_diagnosis's cache (2,475 files,
+    529,957,420 bytes), so that verified cache stands as built. Contour review (numbers only; script and output in
+    scratch/agents/w1b-eyeus/papila_contour_review.*): all 488 photographs are 2576 x 1934; the 1,952 canonical contours
+    have 5-75 nodes (median 16), two numbers per line, every node inside the frame (x 382-2120, y 188-1558); each expert's
+    cup lies inside the same expert's disc in 974 of 976 pairs (RET119OD exp1: 0.47 % of its cup outside, RET044OD exp1:
+    0.03 %) and the fused cup inside the fused disc in all 488; Dice between the experts: disc mean 0.935 (min 0.780; the
+    descriptor's Table 6: 0.935 +/- 0.036), cup mean 0.824 (min 0.208; Table 6: 0.823 +/- 0.089); the intersection keeps a
+    median 97.4 % of each expert's disc area (min 64.4 %); no intersection is empty (disc at least 72,813 px). The 11 macOS
+    copies 'RET... 2.txt' hold their namesakes' nodes with LF instead of CRLF line ends (one byte per line shorter;
+    filled-polygon Dice 1.0 for all 11), so use_alternate stays []. adapters.check: 488 records, 446 train and 42 holdout
+    (the 21 patients that papila_diagnosis holds out: same groups and relpaths), each with a mask and one box; per split in
+    verified_counts; the tier-A contact sheet (scratch/qa_tier_a/papila_optic_disc/sheet.png) viewed: masks and boxes on
+    the optic disc, labels as registered"
+  verified_counts: {records: {train: 446, holdout: 42}, groups: {train: 223, holdout: 21}, "disc": {train: 446, holdout: 42}, boxes: {train: 446, holdout: 42}, eyes: {OD: 244, OS: 244}}   # adapters.check / compact 2026-12-07
   structure: disc
   fusion: intersection               # alternatives: union, exp1, exp2 (needs_human 2)
   root: "PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f"   # the zip's top folder (as papila_diagnosis)
@@ -157,14 +174,13 @@ adapter_args:
   holdout_frac: 0.08                 # = papila_diagnosis's: the same patients are held out (holdout keyed by the download group)
   holdout_namespace: null
 size_gb: 0.591
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download papila_optic_disc --force-released` (PAPILA.zip again, md5-checked; papila_diagnosis's cache stays
-  as built: its config, code and records are unchanged); (2) member review: open the contour files (numbers only): two
-  numbers per line, every node inside the 2576 x 1934 frame, each expert's cup inside the same expert's disc, the
-  intersection's share of each expert's disc area, and the 11 macOS copies against their namesakes (node counts, Dice);
-  record the outcome and any use_alternate; (3) `uv run python -m data_engine.adapters.check papila_optic_disc --sheet`
-  and a look at the sheet (tier A, rendered into scratch/qa_tier_a/papila_optic_disc/); (4) `compact` and `compact
-  --verify`, then release the raw again. Content: 488 photographs (Topcon TRC-NW400, 30 degrees, centred on the papilla)
+notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (worktree w1b-eyeus): PAPILA.zip downloaded again
+  (--force-released, md5 checked), contours reviewed (numbers only), adapter-checked, tier-A sheet viewed, compacted and
+  verified (adapter_args.status, verified_counts); the steps that this note listed before the stamp were run in that order:
+  (1) download, (2) member review of the contours, (3) adapters.check with the sheet, (4) compact and compact --verify.
+  papila_diagnosis's cache stays as built (same raw fingerprint). On 2026-12-10 (w1b-eyeus resumed), after the group's
+  three caches were found verified and the adapter tests, the real-data ones included, passed on the raw, raw/papila was
+  released again (RAW_RELEASED of 2026-12-10; download_log.jsonl kept). Content: 488 photographs (Topcon TRC-NW400, 30 degrees, centred on the papilla)
   of both eyes of 244 patients; contours by two ophthalmologists with two and twenty-seven years of experience (descriptor,
   Validation of expert segmentations). The disc is a normal structure, not a lesion. MMBU-source evidence: as
   papila_diagnosis (possible_source). Hash-dedup against the reference sets before use (docs/compliance.md section 4); the

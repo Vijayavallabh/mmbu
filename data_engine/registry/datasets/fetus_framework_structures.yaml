@@ -9,7 +9,8 @@
 # primary sources only: the Mendeley public API (dataset record, folder listing, every file's size and sha256), the paper's
 # PubMed record (abstract), the PNG headers of 8 training frames and the central directory of ObjectDetection.xlsx (HTTP
 # range requests on Mendeley's storage, 2026-12-04; no pixel, cell or string of the workbook was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Placed and built 2026-12-07 (worktree w1b-eyeus): adapter_args.status and verified_counts record the outcome.
 id: fetus_framework_structures
 name: "Dataset for Fetus Framework - boxes of nine fetal head and neck structures (thalami, midbrain, palate, 4th ventricle, cisterna magna, nuchal translucency, nasal tip, nasal skin, nasal bone) on first-trimester mid-sagittal ultrasound frames (Shenzhen People's Hospital; training folders)"
 version: "Mendeley Data n2rbrb9t4f version 1 (doi:10.17632/n2rbrb9t4f.1, published 2022-09-21, the only version; API
@@ -122,7 +123,8 @@ split:
     examination: 1,528 internal frames come from 1,519 women (record description), so at most 9 women have two frames. The
     build's near-duplicate check (long hash in the 8 rotation / flip variants, numbers only) looks for frames of one
     examination; if it finds any, both entries take holdout_frac 0 (holdout policy of 2026-11-29) rather than a regrouping
-    round."
+    round. Build of 2026-12-07: none found (closest pair apart from the two byte-identical ones at 0.317), so the default
+    holdout by frame applies."
 tasks:
   - type: grounded_box
     label_source: "ObjectDetection.xlsx at the dataset root: the boxes of the nine structures ('Annotations for nine key
@@ -218,9 +220,24 @@ metadata:
     2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/fetus_framework.py (module name = download_group), shared with fetus_framework_plane
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/fetus_framework.py, tests/test_fetus_framework_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
-    Mendeley API listing (folders, names, sizes, sha256)"
+  status: "BUILT 2026-12-07 (worktree w1b-eyeus), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json).
+    Placement: `fetch_lists.fetus_framework_files place` fetched the 1,372 listed files (the 1,371 training frames and
+    ObjectDetection.xlsx, 312,077,834 bytes) one by one from Mendeley's public storage, each size- and sha256-checked
+    against the API list (one connection reset, on 138.png, placed by the rerun); `data_engine.download --local` hashed
+    and logged them (1,372 files, every sha256 equal to the list; no test frame and no 1290.png on disk). Member review of
+    ObjectDetection.xlsx: box_table, label_values, rows_outside_training and expected_kept_counts (comments there). Frame
+    checks (numbers first, then tier-A sheets in scratch/qa_tier_a/fetus_framework_structures/; scripts and outputs in
+    scratch/agents/w1b-eyeus/fetus_*): (1) 354 training frames keep the scanner's status bar with the examination date and
+    time (some with an examination code or a temporary patient ID; adapter docstring): text_blackout, the reviewed list of
+    band heights, built from a bar detector and checked on sheets of the top rows of all 1,371 frames; sheets of the top
+    rows of all 353 yielded copies show no date, time, code or ID left; (2) other text: scanner settings at the frame
+    edges, caliper readouts ('Dist <x> cm') and the authors' own mosaic patches at the bottom right, no identifier;
+    (3) near-duplicate check (1023-bit long hash, 8 rotation / flip variants, all 1,371 frames): only the two
+    byte-identical pairs, the closest other pair at 0.317 (658 / 749), so no frames of one examination and the default
+    holdout by frame stays. adapters.check: 1,057 records (968 train, 89 holdout) with 8,795 boxes; per structure in
+    verified_counts; the tier-A sheets (sheet.png and boxes_labels.jpg, all nine boxes of four frames) viewed: every box on
+    its named structure, the 'IT' box on the fourth ventricle in front of the cisterna magna"
+  verified_counts: {records: {train: 968, holdout: 89}, groups: {train: 968, holdout: 89}, "thalami": {train: 960, holdout: 88}, "midbrain": {train: 957, holdout: 88}, "palate": {train: 881, holdout: 81}, "4th ventricle": {train: 948, holdout: 88}, "cisterna magna": {train: 937, holdout: 88}, "nuchal translucency": {train: 950, holdout: 86}, "nasal tip": {train: 849, holdout: 69}, "nasal skin": {train: 720, holdout: 60}, "nasal bone": {train: 866, holdout: 79}, boxes: 8795, text_blackout_frames: 171, rows_outside_training: 624, frames_without_boxes: 312, dropped: {identical_label_conflict: 2, identical_copy: 1}}   # adapters.check / compact 2026-12-07; per structure: records holding it
   mode: structures
   files_dir: _downloads
   files_list: fetch_lists/fetus_framework_files.json   # every frame (and the workbook) must carry the listed (API) sha256; the adapter checks it
@@ -236,23 +253,39 @@ adapter_args:
   identical_groups:
     - ["134.png", "458.png"]         # Set1 Standard, 121,065 bytes, sha256 fccf65e6...
     - ["1104.png", "1105.png"]       # Set2 Non-standard, 486,537 bytes, sha256 f0722af0...
-  box_table: null                    # set at the member review: {sheet, image, label, x0, y0, x1, y1 | w, h, format, image_pattern}
-  label_values: null                 # set at the member review: {workbook class string: native}
-  rows_outside_training: null        # set at the member review: rows naming a test frame or 1290.png (skipped unread)
-  expected_kept_counts: null         # set at the member review: frames per structure after the identical-file rule
-  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_plane
+  # member review of 2026-12-07 (ObjectDetection.xlsx first opened then; numbers only, scratch/agents/w1b-eyeus/fetus_*):
+  # one sheet 'ObjectDetection', A1:F9434, header fname / structure / h_min / w_min / h_max / w_max, 9,433 rows, every
+  # fname '<n>.png'. h is the row and w the column: with x = w and y = h all 8,809 training rows lie inside their frame,
+  # with x = h and y = w 986 would not; integer pixels, no empty, inverted or repeated (frame, structure) box. 624 rows
+  # name a test frame (1372-1683; skipped after the file name, unread) and none names 1290.png. Boxes exist only for the
+  # Standard folders: 1,059 frames (Set1 810 of 812, Set2 Standard all 249), 3-9 structures each; the 311 Non-standard
+  # frames have none.
+  box_table: {sheet: "ObjectDetection", image: "fname", label: "structure", x0: "w_min", y0: "h_min", x1: "w_max", y1: "h_max", format: "xyxy", image_pattern: "(?P<n>\\d+)\\.png"}
+  # the workbook's nine class strings against the record's nine structures: seven by name, 'NT' the record's own
+  # abbreviation of nuchal translucency, 'CM' cisterna magna; 'IT' (intracranial translucency, the first-trimester
+  # sonographic name of the fourth ventricle in the mid-sagittal view) is the remaining one, the 4th ventricle
+  label_values: {"thalami": "thalami", "midbrain": "midbrain", "palate": "palate", "IT": "4th ventricle", "CM": "cisterna magna", "NT": "nuchal translucency", "nasal tip": "nasal tip", "nasal skin": "nasal skin", "nasal bone": "nasal bone"}
+  rows_outside_training: 624         # rows naming a test frame (1372-1683); none names 1290.png; skipped before their box or class cell is read
+  # frames per structure after the identical-file rule: 134.png and 458.png (one file) carry different structure sets
+  # (134 has CM and no nasal bone, 458 the reverse), so the rule drops both; 1104 / 1105 carry no box (Non-standard)
+  expected_kept_counts: {"thalami": 1048, "midbrain": 1045, "palate": 962, "4th ventricle": 1036, "cisterna magna": 1025, "nuchal translucency": 1036, "nasal tip": 918, "nasal skin": 780, "nasal bone": 945}
+  # burned-in status bar with the examination date and time on 354 training frames (member review 2026-12-07; adapter
+  # docstring, 'Burned-in status bar'): rows [0, y1) blacked out in a derived copy, y1 per frame in the reviewed list
+  text_blackout: {list: "fetch_lists/fetus_framework_text_blackout.json", sha256: "2236425a3de49f5d7374e992f3c216f8e0228d7226e0317a73708f2ab9780b7a"}
+  # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by frame, shared with fetus_framework_plane; the
+  # build's near-duplicate check (long hash, 8 rotation / flip variants, all 1,371 frames) found no frames of one
+  # examination: besides the two byte-identical pairs the closest pair is 0.317 (658 / 749), above the 0.24 positive range
 size_gb: 0.312
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.fetch_lists.fetus_framework_files place` (1,372 files, each size- and sha256-checked; fetus_framework_plane
-  uses the same 1,371 frames) and `uv run python -m data_engine.download --local fetus_framework_structures`; (2) member review: open ObjectDetection.xlsx and set adapter_args.box_table, label_values,
-  rows_outside_training and expected_kept_counts (rename a native only if the workbook spells it differently; check which
-  frames carry boxes, e.g. Set1 only, and that no box row names a frame outside the folders); (3) numeric checks of the
-  frames: burned-in text, scanner overlays or calipers outside the fan (black them out as in hc18 / chaksu if they carry
-  identifiers), and a near-duplicate check inside the release (long hash, 8 rotation / flip variants) for frames of one
-  examination (split.notes); (4) `uv run python -m data_engine.adapters.check fetus_framework_structures --sheet` and a look
-  at the sheet (tier A, rendered into scratch/qa_tier_a/fetus_framework_structures/); (5) `uv run python -m
-  data_engine.compact fetus_framework_structures` and `compact --verify`. size_gb: the 1,371 frames (311,731,149 bytes) and
-  the workbook. Content: 2D mid-sagittal ultrasound frames at 11-14 weeks of the fetal head, neck and upper body (the NT
+notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (worktree w1b-eyeus): files placed and ingested, workbook
+  member-reviewed, frames checked, burned-in status bars blacked out, adapter-checked, tier-A sheets viewed, compacted and
+  verified (adapter_args.status, verified_counts); the steps that this note listed before the stamp were run in that order:
+  (1) `fetch_lists.fetus_framework_files place` and `download --local`; (2) member review of ObjectDetection.xlsx (the
+  natives stay the record's names; the workbook writes 'NT', 'IT' and 'CM', mapped by label_values; boxes exist for the
+  Standard folders only, none names a frame outside the folders); (3) frame checks: the scanner status bar with the
+  examination date and time on 354 frames, blacked out (adapter_args.text_blackout and its reviewed list; a code change
+  of the adapter with tests), and the near-duplicate check (no frames of one examination; split.notes); (4) adapters.check
+  with the sheet; (5) compact and compact --verify. The raw release is the coordinator's step. size_gb: the 1,371 frames
+  (311,731,149 bytes) and the workbook. Content: 2D mid-sagittal ultrasound frames at 11-14 weeks of the fetal head, neck and upper body (the NT
   plane); the record and the paper call the nine structures intracranial, although NT and the nasal structures lie outside
   the skull. MMBU-source evidence: public since 2022-09-21 (before the MMBU cutoff, 2026-06-04), not named in the MMBU paper
   or GMAI-MMBench's source table; hence possible_source. Hash-dedup against the reference sets before use

@@ -10,7 +10,9 @@
 # sources only: the figshare record (article API files and md5, OAI-PMH rights), the descriptor (PMC9898274, read for the
 # glaucoma round), the central directory of Train.zip (the glaucoma round's range-read listing of 2026-12-02) and the PNG
 # headers of 10 STAPLE masks (HTTP range requests, 2026-12-04; no mask pixel was read).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Downloaded and built 2026-12-07 (worktree w1b-eyeus): adapter_args.status and verified_counts record the outcome.
+# Caches rebuilt and verified 2026-12-10 (records unchanged) and raw/chaksu released again: see notes.
 id: chaksu_optic_cup
 name: "Chákṣu IMAGE (IISc-MAHE Glaucoma Evaluation database) - optic cup masks (STAPLE fusion of five ophthalmologists' outlines) on colour fundus photographs from three cameras (official training set)"
 version: "figshare article 20123135, version 2 (doi:10.6084/m9.figshare.20123135.v2, published 2023-02-03; version 1 of
@@ -131,16 +133,91 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/chaksu_odoc.py (adapter_args.module; download_group chaksu, whose chaksu.py serves chaksu_glaucoma)
 adapter_args:
   module: data_engine.adapters.custom.chaksu_odoc
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/chaksu_odoc.py, tests/test_chaksu_odoc_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory
-    of Train.zip (2026-12-02) and the PNG headers of 10 masks (2026-12-04)"
+  status: "BUILT 2026-12-07 (worktree w1b-eyeus), after the user's stamp of 2026-12-07
+    (docs/ledger_decisions/2026-12-07a.json). Member list: fetch_lists/chaksu_members.py through the ledger gate
+    (archive 8,629,271,653 bytes, 49,241 entries; 3,033 members: the 1,009 photographs and 6 decision tables of
+    2026-12-03 plus the 1,009 STAPLE masks of each of Disc and Cup; sha256 of the names e8a03347...). Download: the
+    RAW_RELEASED marker of 2026-12-03 moved aside to logs/chaksu_RAW_RELEASED_2026-12-03.json, then
+    `data_engine.download chaksu_optic_disc --force-released` range-read the 3,033 members from Train.zip (1,158,430,063
+    bytes compressed, each CRC-checked while streaming; Test.zip never requested); afterwards every member was hashed
+    (scratch/agents/w1b-eyeus/chaksu_members_sha256_2026-12-07.tsv): the 1,015 members of 2026-12-03 are byte-identical
+    to that download (sha256), plus the 2,018 masks. Member review of the masks (numbers only;
+    scratch/agents/w1b-eyeus/chaksu_mask_review.*, chaksu_grey_levels.*, chaksu_components_t128.json): all 2,018 are
+    opaque grey RGBA PNGs of their photograph's size; grey levels 128-255 are the structure (adapter_args.mask_encoding;
+    comment there). Cup: cup areas 4,395-238,720 px (median 41,316), none empty; cup-to-disc area ratio 0.096-0.657
+    (median 0.318); the largest component holds at least 99.66 % of each mask, the rest are specks under 256 px (452
+    masks), so one box per mask; soft levels include a faint 1-63 halo (below the cut) and 192-254 along the outline;
+    every cup lies inside the field of view, and inside its photograph's STAPLE disc but for at most 0.19 % of its area
+    (22 masks). The identical-pair rule keeps the first copy of each of the 6 Bosch pairs with its own mask (the copies
+    were outlined separately: Cup Dice between the copies' masks 0.876-0.962). adapters.check: 1,003 records, all train
+    (Bosch 98, Forus 95, Remidio 810), one mask and one box each, the photographs and black-out copies of
+    chaksu_glaucoma (same relpaths and groups); per split in verified_counts; the tier-A contact sheet
+    (scratch/qa_tier_a/chaksu_optic_cup/sheet.png) viewed: masks and boxes on the pale optic cup inside the disc, labels
+    as registered"
+  verified_counts: {records: {train: 1003}, groups: {train: 1003}, "Cup": {train: 1003}, boxes: {train: 1003}, devices: {Bosch: 98, Forus: 95, Remidio: 810}, dropped: {identical_copy: 6}, text_blackout_images: 908, text_blackout_text_images: 835}   # adapters.check / compact 2026-12-07
   structure: Cup
   fusion: STAPLE
   root: Train                        # <raw>/chaksu/Train/, written by data_engine.download (range members)
   images_dir: "1.0_Original_Fundus_Images"
   masks_dir: "5.0_OD_OC_Mean_Median_Majority_STAPLE"
   devices: {"Bosch": 104, "Forus": 95, "Remidio": 810}   # photographs per device folder, copies included (as chaksu_glaucoma); one STAPLE mask each
-  mask_encoding: null                # set at the member review: {structure: [[r, g, b, a], ...], background: [[r, g, b, a], ...]} (RGBA PNGs, headers 2026-12-04)
+  # mask_encoding (member review 2026-12-07, numbers only; scratch/agents/w1b-eyeus/chaksu_mask_review.*, chaksu_grey_levels.*):
+  # all 2,018 STAPLE masks are opaque grey RGBA PNGs (R = G = B, A = 255) of their photograph's size, with soft levels
+  # besides 0 and 255 (Disc: 2.3 % of the >= 128 area, mostly 192-254 at the outline; Cup: a faint 1-63 halo and
+  # 192-254 at the outline). Levels 128-255 are the structure (the STAPLE estimate at p >= 0.5), 0-127 background: one
+  # box-sized component per mask (largest >= 99.96 % of a disc and >= 99.66 % of a cup; the rest specks < 256 px).
+  mask_encoding:
+    structure: [[128, 128, 128, 255], [129, 129, 129, 255], [130, 130, 130, 255], [131, 131, 131, 255], [132, 132, 132, 255],
+      [133, 133, 133, 255], [134, 134, 134, 255], [135, 135, 135, 255], [136, 136, 136, 255], [137, 137, 137, 255],
+      [138, 138, 138, 255], [139, 139, 139, 255], [140, 140, 140, 255], [141, 141, 141, 255], [142, 142, 142, 255],
+      [143, 143, 143, 255], [144, 144, 144, 255], [145, 145, 145, 255], [146, 146, 146, 255], [147, 147, 147, 255],
+      [148, 148, 148, 255], [149, 149, 149, 255], [150, 150, 150, 255], [151, 151, 151, 255], [152, 152, 152, 255],
+      [153, 153, 153, 255], [154, 154, 154, 255], [155, 155, 155, 255], [156, 156, 156, 255], [157, 157, 157, 255],
+      [158, 158, 158, 255], [159, 159, 159, 255], [160, 160, 160, 255], [161, 161, 161, 255], [162, 162, 162, 255],
+      [163, 163, 163, 255], [164, 164, 164, 255], [165, 165, 165, 255], [166, 166, 166, 255], [167, 167, 167, 255],
+      [168, 168, 168, 255], [169, 169, 169, 255], [170, 170, 170, 255], [171, 171, 171, 255], [172, 172, 172, 255],
+      [173, 173, 173, 255], [174, 174, 174, 255], [175, 175, 175, 255], [176, 176, 176, 255], [177, 177, 177, 255],
+      [178, 178, 178, 255], [179, 179, 179, 255], [180, 180, 180, 255], [181, 181, 181, 255], [182, 182, 182, 255],
+      [183, 183, 183, 255], [184, 184, 184, 255], [185, 185, 185, 255], [186, 186, 186, 255], [187, 187, 187, 255],
+      [188, 188, 188, 255], [189, 189, 189, 255], [190, 190, 190, 255], [191, 191, 191, 255], [192, 192, 192, 255],
+      [193, 193, 193, 255], [194, 194, 194, 255], [195, 195, 195, 255], [196, 196, 196, 255], [197, 197, 197, 255],
+      [198, 198, 198, 255], [199, 199, 199, 255], [200, 200, 200, 255], [201, 201, 201, 255], [202, 202, 202, 255],
+      [203, 203, 203, 255], [204, 204, 204, 255], [205, 205, 205, 255], [206, 206, 206, 255], [207, 207, 207, 255],
+      [208, 208, 208, 255], [209, 209, 209, 255], [210, 210, 210, 255], [211, 211, 211, 255], [212, 212, 212, 255],
+      [213, 213, 213, 255], [214, 214, 214, 255], [215, 215, 215, 255], [216, 216, 216, 255], [217, 217, 217, 255],
+      [218, 218, 218, 255], [219, 219, 219, 255], [220, 220, 220, 255], [221, 221, 221, 255], [222, 222, 222, 255],
+      [223, 223, 223, 255], [224, 224, 224, 255], [225, 225, 225, 255], [226, 226, 226, 255], [227, 227, 227, 255],
+      [228, 228, 228, 255], [229, 229, 229, 255], [230, 230, 230, 255], [231, 231, 231, 255], [232, 232, 232, 255],
+      [233, 233, 233, 255], [234, 234, 234, 255], [235, 235, 235, 255], [236, 236, 236, 255], [237, 237, 237, 255],
+      [238, 238, 238, 255], [239, 239, 239, 255], [240, 240, 240, 255], [241, 241, 241, 255], [242, 242, 242, 255],
+      [243, 243, 243, 255], [244, 244, 244, 255], [245, 245, 245, 255], [246, 246, 246, 255], [247, 247, 247, 255],
+      [248, 248, 248, 255], [249, 249, 249, 255], [250, 250, 250, 255], [251, 251, 251, 255], [252, 252, 252, 255],
+      [253, 253, 253, 255], [254, 254, 254, 255], [255, 255, 255, 255]]
+    background: [[0, 0, 0, 255], [1, 1, 1, 255], [2, 2, 2, 255], [3, 3, 3, 255], [4, 4, 4, 255], [5, 5, 5, 255], [6, 6, 6, 255],
+      [7, 7, 7, 255], [8, 8, 8, 255], [9, 9, 9, 255], [10, 10, 10, 255], [11, 11, 11, 255], [12, 12, 12, 255],
+      [13, 13, 13, 255], [14, 14, 14, 255], [15, 15, 15, 255], [16, 16, 16, 255], [17, 17, 17, 255],
+      [18, 18, 18, 255], [19, 19, 19, 255], [20, 20, 20, 255], [21, 21, 21, 255], [22, 22, 22, 255],
+      [23, 23, 23, 255], [24, 24, 24, 255], [25, 25, 25, 255], [26, 26, 26, 255], [27, 27, 27, 255],
+      [28, 28, 28, 255], [29, 29, 29, 255], [30, 30, 30, 255], [31, 31, 31, 255], [32, 32, 32, 255],
+      [33, 33, 33, 255], [34, 34, 34, 255], [35, 35, 35, 255], [36, 36, 36, 255], [37, 37, 37, 255],
+      [38, 38, 38, 255], [39, 39, 39, 255], [40, 40, 40, 255], [41, 41, 41, 255], [42, 42, 42, 255],
+      [43, 43, 43, 255], [44, 44, 44, 255], [45, 45, 45, 255], [46, 46, 46, 255], [47, 47, 47, 255],
+      [48, 48, 48, 255], [49, 49, 49, 255], [50, 50, 50, 255], [51, 51, 51, 255], [52, 52, 52, 255],
+      [53, 53, 53, 255], [54, 54, 54, 255], [55, 55, 55, 255], [56, 56, 56, 255], [57, 57, 57, 255],
+      [58, 58, 58, 255], [59, 59, 59, 255], [60, 60, 60, 255], [61, 61, 61, 255], [62, 62, 62, 255],
+      [63, 63, 63, 255], [64, 64, 64, 255], [65, 65, 65, 255], [66, 66, 66, 255], [67, 67, 67, 255],
+      [68, 68, 68, 255], [69, 69, 69, 255], [70, 70, 70, 255], [71, 71, 71, 255], [72, 72, 72, 255],
+      [73, 73, 73, 255], [74, 74, 74, 255], [75, 75, 75, 255], [76, 76, 76, 255], [77, 77, 77, 255],
+      [78, 78, 78, 255], [79, 79, 79, 255], [80, 80, 80, 255], [81, 81, 81, 255], [82, 82, 82, 255],
+      [83, 83, 83, 255], [84, 84, 84, 255], [85, 85, 85, 255], [86, 86, 86, 255], [87, 87, 87, 255],
+      [88, 88, 88, 255], [89, 89, 89, 255], [90, 90, 90, 255], [91, 91, 91, 255], [92, 92, 92, 255],
+      [93, 93, 93, 255], [94, 94, 94, 255], [95, 95, 95, 255], [96, 96, 96, 255], [97, 97, 97, 255],
+      [98, 98, 98, 255], [99, 99, 99, 255], [100, 100, 100, 255], [101, 101, 101, 255], [102, 102, 102, 255],
+      [103, 103, 103, 255], [104, 104, 104, 255], [105, 105, 105, 255], [106, 106, 106, 255], [107, 107, 107, 255],
+      [108, 108, 108, 255], [109, 109, 109, 255], [110, 110, 110, 255], [111, 111, 111, 255], [112, 112, 112, 255],
+      [113, 113, 113, 255], [114, 114, 114, 255], [115, 115, 115, 255], [116, 116, 116, 255], [117, 117, 117, 255],
+      [118, 118, 118, 255], [119, 119, 119, 255], [120, 120, 120, 255], [121, 121, 121, 255], [122, 122, 122, 255],
+      [123, 123, 123, 255], [124, 124, 124, 255], [125, 125, 125, 255], [126, 126, 126, 255], [127, 127, 127, 255]]
   # burned-in text: chaksu_glaucoma's measurement and rectangles (see there), so the records use the same blacked-out copies
   text_blackout:
     frames:
@@ -162,16 +239,22 @@ adapter_args:
   holdout_frac: 0
   holdout_namespace: null
 size_gb: 1.199                       # the listed members: the photographs and tables (1,162,466,433 bytes) and the cup masks (36,065,016)
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.fetch_lists.chaksu_members` (ledger gate per entry; the list gains the STAPLE masks of every stamped disc /
-  cup entry; commit it and update tests/test_chaksu_adapter.py::test_committed_member_list); (2) `uv run python -m
-  data_engine.download chaksu_optic_cup --force-released` (the group's raw was released on 2026-12-03); (3) member review:
-  open a few masks (numbers only, or tier-A overlays under scratch/qa_tier_a/chaksu_optic_cup/), set
-  adapter_args.mask_encoding, check every mask's size and values, that each cup lies inside chaksu_optic_disc's disc mask
-  and that each copy pair's kept mask is the first copy's; (4) `uv run python -m data_engine.adapters.check
-  chaksu_optic_cup --sheet` and a look at the sheet (tier A); (5) `compact` and `compact --verify`; chaksu_glaucoma's cache
-  stays as built (its config, code and records are unchanged; recompact it only if its raw-fingerprint check asks for it
-  while the raw is back on disk), then release the raw again. Content and MMBU-source evidence: as chaksu_glaucoma
+notes: "BUILT 2026-12-07 after the user's stamp of 2026-12-07 (worktree w1b-eyeus): the steps that this note listed
+  before the stamp were run in that order (adapter_args.status, verified_counts): (1) the member list rebuilt through the
+  ledger gate with the STAPLE masks of both stamped entries (committed with its updated test); (2) the download with
+  --force-released (one download for chaksu_optic_disc and chaksu_optic_cup); (3) the member review of the masks
+  (adapter_args.mask_encoding: grey levels 128-255 are the structure); (4) adapters.check with the tier-A sheet; (5)
+  compact and compact --verify. chaksu_glaucoma: its config, code and records are unchanged, but the masks changed the
+  group's raw fingerprint, so its cache was rebuilt on the same photographs on 2026-12-07 (a copy of that rebuild is kept
+  in scratch/agents/w1b-eyeus-r2/aside/). Its black-out copies record each source photograph's mtime in their JPEG
+  comment (chaksu.TextBlackout, src_mtime_ns), which the cache and the rendered images carry, so that rebuild re-rendered
+  484 of chaksu_glaucoma's 690 v9.2 rows with other comment bytes (pixels identical). On 2026-12-10 (w1b-eyeus resumed)
+  the 369 photographs behind those rows got their mtimes of the 2026-12-03 download back (read from the v9.2 rendered
+  images; scratch/agents/w1b-eyeus-r2/chaksu_restore_mtimes.*) and the group's three caches were rebuilt and verified:
+  chaksu_glaucoma's records.jsonl and 464 of its 1,003 images are byte-identical to its cache of 2026-12-03 (the other
+  539 differ in that mtime only and are in no v9.2 row), and its rerender_check against v9.2 is byte-identical (690 of
+  690 rows and images); the disc and cup records are unchanged. raw/chaksu was then released again (RAW_RELEASED of
+  2026-12-10; download_log.jsonl kept). Content and MMBU-source evidence: as chaksu_glaucoma
   (possible_source). The cup is a normal structure (its size relative to the disc is what glaucoma
   screening reads), not a lesion. Hash-dedup against the reference sets before use
   (docs/compliance.md section 4); the photographs are chaksu_glaucoma's, so its cross_entry_check (2026-12-03, no copy in
