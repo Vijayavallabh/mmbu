@@ -9,12 +9,17 @@ The folder holds exactly what the MMBU Submission Guide asks for and nothing els
   licence, data disclosure) and, with --training-meta, TRAINING_DATA.md = every training dataset with its licence
   (--shards: the shard build the training JSONL came from, so that each evaluation-overlap exclusion list is stated as
   applied or not applied by that build; needed when a trained dataset has one);
-- mmbu_eval.yaml with only the Guide's keys, and MMBU_EVAL.md with the Guide's sections. Its numbers come only from
-  package.dry_run results (--dry-run-json, plus --extra-dry-run-json for e.g. a lower gpu_memory_utilization, each with
-  its own one-at-a-time latency and the memory fraction the engine resolved); with --base-dir it lists every key of
-  config.json and generation_config.json that differs from the base snapshot (docs/compliance.md section 8); it always
-  carries the standard known issues (greedy decoding is not bit-reproducible, so compare parsed answers and metadata
-  values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images against max_model_len). The
+- mmbu_eval.yaml with only the Guide's keys (YAML_DEFAULTS; max_model_len 32,768 in both tracks, so that the stock
+  processor's largest image, 16,384 visual tokens, the Guide's 4,096 new tokens and a 1,024-token prompt margin fit:
+  package.validate_submission checks this from the folder's own preprocessor_config.json), and MMBU_EVAL.md with the
+  Guide's sections. Its numbers come only from package.dry_run results (--dry-run-json, plus --extra-dry-run-json for
+  e.g. a lower gpu_memory_utilization, each with its own one-at-a-time latency and the memory fraction the engine
+  resolved), each recorded under this package's mmbu_eval.yaml settings (check_runs, GENERATION_KEYS: a dry run under
+  other settings, e.g. another max_model_len, is refused before anything is written); with --base-dir it lists every
+  key of config.json and generation_config.json that differs from the base snapshot (docs/compliance.md section 8); it
+  always carries the standard known issues (greedy decoding is not bit-reproducible, so compare parsed answers and
+  metadata values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images: the largest image's
+  visual tokens against max_model_len, computed from the processor settings, image_limit_issue). The
   Guide's "eval image tag" line states that the official evaluation image and its tag were not available to us, so
   nothing was tested in it, and names the runner versions the dry runs (and the dev-set examples) were run with
   (official_image_line); it never claims a test in the official image.
@@ -65,7 +70,11 @@ YAML_DEFAULTS = {
     "dtype": "bfloat16",
     "runner": "vllm",
     "transformers_version": None,
-    "max_model_len": 16384,
+    # Both tracks (coordinator decision 2026-12-10, on a reviewer's note the user relayed): the stock processor turns
+    # an image into up to 16,384 visual tokens (size.longest_edge 16,777,216 px / (16 x 2)^2), so the Guide's example
+    # 16,384 leaves no room for the question and the 4,096 new tokens once an image reaches about 12 MP; 32,768 >=
+    # 16,384 + 4,096 + the 1,024-token prompt margin that package.validate_submission checks (image_budget).
+    "max_model_len": 32768,
     "trust_remote_code": False,
     "model_impl": "auto",
     "chat_template": "tokenizer",
@@ -384,34 +393,44 @@ ENV_NOTES = {"VLLM_USE_FLASHINFER_SAMPLER": "greedy decoding does not use that s
 
 
 def image_limit(repo: Path, yaml_cfg: dict) -> dict | None:
-    """The processor's largest image in visual tokens (max_pixels / (patch x merge)^2) next to max_model_len."""
-    try:
-        pp = json.loads((Path(repo) / "preprocessor_config.json").read_text())
-    except (OSError, ValueError):
-        return None
-    kw = yaml_cfg.get("mm_processor_kwargs") or {}
-    max_px = kw.get("max_pixels") or (pp.get("size") or {}).get("longest_edge") or pp.get("max_pixels")
-    patch, merge = pp.get("patch_size"), pp.get("merge_size")
-    if not (isinstance(max_px, int) and isinstance(patch, int) and isinstance(merge, int)):
-        return None
-    return {"max_pixels": max_px, "side": patch * merge, "max_tokens": max_px // (patch * merge) ** 2,
-            "max_model_len": yaml_cfg["max_model_len"], "capped_by_yaml": "max_pixels" in kw}
+    """The processor's largest image in visual tokens (max_pixels // (patch x merge)^2) next to max_model_len, from the
+    folder's preprocessor_config.json and the yaml (package.validate_submission.image_budget, which validate checks)."""
+    from package.validate_submission import image_budget
+    return image_budget(repo, yaml_cfg)
 
 
-def image_limit_issue(lim: dict | None) -> str | None:
-    """Known issue when the largest image leaves under 1,024 tokens of the context for the prompt text and the reply."""
-    if not lim or lim["max_tokens"] < lim["max_model_len"] - 1024:
+_PIXEL_SOURCE = {"mm_processor_kwargs max_pixels": "`max_pixels` in `mm_processor_kwargs`",
+                 "mm_processor_kwargs size.longest_edge": "`size.longest_edge` in `mm_processor_kwargs`",
+                 "preprocessor_config.json size.longest_edge": "`size.longest_edge` in `preprocessor_config.json`",
+                 "preprocessor_config.json max_pixels": "`max_pixels` in `preprocessor_config.json`"}
+
+
+def image_limit_issue(lim: dict | None, runtime: dict | None = None) -> str | None:
+    """MMBU_EVAL.md's known issue on very large images: the processor's largest image in visual tokens against
+    max_model_len, computed from the processor settings and the yaml (image_limit), never measured. When the context
+    holds that image, the Guide's 4,096 new tokens and the prompt margin (what validate_submission requires), the line
+    states how many tokens remain for the chat template and the question text; otherwise from which image size on a
+    request no longer fits. A dry run (runtime) adds only that it ran with this max_model_len, when it recorded so."""
+    if not lim or lim.get("room") is None:
         return None
-    mp = (lim["max_model_len"] - 512) * lim["side"] ** 2 / 1e6
-    where = ("`max_pixels` in `mm_processor_kwargs`" if lim["capped_by_yaml"] else
-             "`size.longest_edge` in `preprocessor_config.json`")
-    fix = ("" if lim["capped_by_yaml"] else " A lower `max_pixels` in `mm_processor_kwargs` would avoid this; we keep "
-           "the stock processor settings.")
-    return (f"Very large images: the processor resizes an image to at most {lim['max_pixels']:,} pixels ({where}), "
-            f"that is up to {lim['max_tokens']:,} visual tokens ({lim['side']}x{lim['side']} pixels per token), and "
-            f"`max_model_len` is {lim['max_model_len']:,}. An image of about {mp:.0f} megapixels or more therefore fills "
-            "the context: the prompt leaves little or no room for the reply, or is longer than `max_model_len`, and "
-            f"vLLM rejects the request.{fix}")
+    side, mml, reply = lim["side"], lim["max_model_len"], lim["reply_tokens"]
+    text = (f"Very large images: the processor resizes an image to at most {lim['max_pixels']:,} pixels "
+            f"({_PIXEL_SOURCE.get(lim['source'], lim['source'])}), that is at most {lim['max_tokens']:,} visual tokens "
+            f"({side}x{side} pixels per token), and `max_model_len` is {mml:,}.")
+    if lim["room"] >= lim["prompt_margin"]:
+        text += (f" With an image of that size and the full {reply:,} new tokens, {lim['room']:,} tokens of the context "
+                 "remain for the chat template and the question text (computed from these settings): no image size "
+                 "alone makes a request exceed `max_model_len`.")
+    else:
+        fit = max(mml - reply, 0)            # visual tokens that fill the context next to a full reply
+        text += (f" From an image of about {fit * side ** 2 / 1e6:.1f} megapixels ({fit:,} visual tokens) on, the image "
+                 f"and a full {reply:,}-token reply leave no room for the question, so the request no longer fits "
+                 "`max_model_len` (vLLM rejects a prompt longer than `max_model_len` and stops a reply that reaches "
+                 f"it). A `max_model_len` of at least {lim['needed']:,}, or a lower `max_pixels` in "
+                 "`mm_processor_kwargs`, would avoid this.")
+    if ((runtime or {}).get("engine_args") or {}).get("max_model_len") == mml:
+        text += " The dry run below ran with this `max_model_len`."
+    return text
 
 
 def _util(run: dict) -> str:
@@ -623,6 +642,23 @@ def check_dev_examples(doc, weights: dict[str, str], ycfg: dict) -> None:
     if diff:
         raise SystemExit("--dev-examples were generated under other mmbu_eval.yaml settings: " + "; ".join(
             f"{k} {doc['yaml'].get(k)!r} there, {ycfg.get(k)!r} here" for k in diff))
+
+
+def check_runs(runs: list[tuple[str, dict | None]], ycfg: dict) -> None:
+    """Refuse (SystemExit) a dry run (--dry-run-json, --extra-dry-run-json: (option, package.dry_run result) pairs) that
+    was recorded under other mmbu_eval.yaml settings than this package's (its 'yaml'; GENERATION_KEYS, as for the dev
+    examples): MMBU_EVAL.md states a run's memory, speed and reply agreement as this package's, so they must have been
+    measured under its settings; a dry run at max_model_len 16,384 does not describe a package at 32,768. A result that
+    records no yaml (none of package.dry_run's) is not checked."""
+    for option, run in runs:
+        y = (run or {}).get("yaml")
+        if not isinstance(y, dict):
+            continue
+        diff = [k for k in GENERATION_KEYS if y.get(k) != ycfg.get(k)]
+        if diff:
+            raise SystemExit(f"{option} was run under other mmbu_eval.yaml settings: " + "; ".join(
+                f"{k} {y.get(k)!r} there, {ycfg.get(k)!r} here" for k in diff) + ": run package.dry_run again on this "
+                "package")
 
 
 def request_json(messages: list[dict]) -> str:
@@ -973,7 +1009,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     document eval/harness_replica/sanity/dev_examples.py wrote for this package; it fills MMBU_EVAL.md's dev-set examples
     after check_dev_examples, which runs before anything is written (its weights' sha256 against the folder's with
     text_only, else against the export's, which the build copies byte for byte; refused with cast_fp32 unless
-    text_only, since the cast weights exist only after the build)."""
+    text_only, since the cast weights exist only after the build). runtime and extra_runs must have been run under
+    this package's yaml settings (check_runs, before anything is written)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -985,6 +1022,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         raise SystemExit(f"--trainable {trainable} needs --base-dir: the texts' statement that only these weights were "
                          "fine-tuned is checked tensor by tensor against the base snapshot")
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
+    check_runs([("--dry-run-json", runtime)] + [(f"--extra-dry-run-json #{i}", r) for i, r in
+                                                enumerate(extra_runs or [], 1)], ycfg)   # before anything is written
     base_licence, _ = base_licence_text(export, base_dir)
     cast_names: list[str] = []
     if text_only:
@@ -1046,7 +1085,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         runtime = dict(runtime or {}, runner_notes=list(runner_notes))
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
-        extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out,
+        extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg), runtime), repo=out,
         licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)

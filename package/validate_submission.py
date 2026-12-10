@@ -11,6 +11,11 @@ Checks (errors fail validation; warnings are printed for a human decision):
   errors only with --strict-precision;
 - tokenizer/processor/template present for offline use; token ids in config and generation_config inside the vocab;
   generation_config holds only bos/eos/pad;
+- the largest image against max_model_len (image_budget): for a vision model, the folder's own preprocessor_config.json
+  (and the yaml's mm_processor_kwargs) bound an image to max_pixels // (patch_size x merge_size)^2 visual tokens, and
+  max_model_len must hold that many plus REPLY_TOKENS (4,096: the Guide's new tokens) plus PROMPT_MARGIN (1,024: chat
+  template, vision start/end tokens and question text), since input plus output must fit the context (organizer
+  ruling relayed on 2026-12-10, docs/office_hours_log.md); a processor config that states no such bound is an error;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
 - parameter counts (total/active), an untied model's lm_head, the Track 3 limit and multiplier (track 3 only), and the
   Guide's 27B-active line above which a model is evaluated through an API (warning);
@@ -49,10 +54,74 @@ MD_SECTIONS = {
 TRACK3_LIMIT = 4_000_000_000
 TRACK3_P_REF = 4.66e9
 API_ACTIVE_LIMIT = 27_000_000_000      # Guide: models over 27B active parameters are evaluated through an API
+# The largest image against max_model_len (image_budget). The 4,096-token limit counts only new tokens, but input plus
+# output must fit the model's context window (organizer ruling relayed on 2026-12-10, docs/office_hours_log.md), and vLLM
+# rejects a prompt longer than max_model_len. Every MMBU request carries one image.
+REPLY_TOKENS = 4096            # the Guide's max new tokens (thinking included): room every request keeps for its reply
+PROMPT_MARGIN = 1024           # the prompt besides the image: chat template, vision start/end tokens, question text
 
 
 def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+def image_budget(repo: Path, cfg: dict) -> dict | None:
+    """The processor's largest image in visual tokens next to max_model_len, from the folder's own
+    preprocessor_config.json and the yaml's mm_processor_kwargs (passed to the processor by the runner; a value there
+    wins). The Qwen-VL image processors resize an image to at most max_pixels pixels in multiples of side = patch_size x
+    merge_size per edge, one visual token per side x side pixels, so no image gives more than max_tokens = max_pixels //
+    side^2 tokens. max_pixels: mm_processor_kwargs max_pixels or size.longest_edge, else the config's size.longest_edge
+    or max_pixels. needed = max_tokens + REPLY_TOKENS + PROMPT_MARGIN, the least max_model_len that validate accepts;
+    room = max_model_len - max_tokens - REPLY_TOKENS, the tokens left for the chat template and the question text next
+    to the largest image and a full reply. None when the folder has no readable preprocessor_config.json or no such
+    bound, patch or merge size can be read."""
+    try:
+        pp = json.loads((Path(repo) / "preprocessor_config.json").read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(pp, dict):
+        return None
+    kw = (cfg or {}).get("mm_processor_kwargs") or {}
+    kw = kw if isinstance(kw, dict) else {}
+    kw_size = kw.get("size") if isinstance(kw.get("size"), dict) else {}
+    pp_size = pp.get("size") if isinstance(pp.get("size"), dict) else {}
+    found = [(v, src) for v, src in ((kw.get("max_pixels"), "mm_processor_kwargs max_pixels"),
+                                      (kw_size.get("longest_edge"), "mm_processor_kwargs size.longest_edge"),
+                                      (pp_size.get("longest_edge"), "preprocessor_config.json size.longest_edge"),
+                                      (pp.get("max_pixels"), "preprocessor_config.json max_pixels")) if v is not None]
+    patch, merge = pp.get("patch_size"), pp.get("merge_size")
+    if not found or not all(_is_int(x) and x > 0 for x in (found[0][0], patch, merge)):
+        return None
+    max_px, source = found[0]
+    side = patch * merge
+    mml = (cfg or {}).get("max_model_len")
+    out = {"max_pixels": max_px, "source": source, "capped_by_yaml": source.startswith("mm_processor_kwargs"),
+           "side": side, "max_tokens": max_px // side ** 2, "max_model_len": mml, "reply_tokens": REPLY_TOKENS,
+           "prompt_margin": PROMPT_MARGIN}
+    out["needed"] = out["max_tokens"] + REPLY_TOKENS + PROMPT_MARGIN
+    out["room"] = mml - out["max_tokens"] - REPLY_TOKENS if _is_int(mml) else None
+    return out
+
+
+def check_image_budget(repo: Path, cfg, mcfg: dict) -> tuple[list[str], dict | None]:
+    """(errors, image_budget) of a vision model's folder: max_model_len must hold the largest image, a full reply and
+    the prompt margin. Not checked without a vision_config, a preprocessor_config.json or a valid max_model_len (those
+    have their own errors)."""
+    if not (mcfg.get("vision_config") and (Path(repo) / "preprocessor_config.json").is_file() and isinstance(cfg, dict)
+            and _is_int(cfg.get("max_model_len")) and cfg["max_model_len"] > 0):
+        return [], None
+    lim = image_budget(repo, cfg)
+    if lim is None:
+        return ["max_model_len cannot be checked against the largest image: preprocessor_config.json (with "
+                "mm_processor_kwargs) states no maximum pixel count (size.longest_edge or max_pixels), patch_size and "
+                "merge_size"], None
+    if cfg["max_model_len"] < lim["needed"]:
+        return [f"max_model_len {cfg['max_model_len']:,} < {lim['needed']:,}: the processor turns an image into up to "
+                f"{lim['max_tokens']:,} visual tokens ({lim['max_pixels']:,} pixels, {lim['source']}; "
+                f"{lim['side']}x{lim['side']} pixels per token), and input plus output must fit max_model_len: "
+                f"{REPLY_TOKENS:,} new tokens and a {PROMPT_MARGIN:,}-token margin for the chat template and the "
+                "question are needed next to it (vLLM rejects a prompt longer than max_model_len)"], lim
+    return [], lim
 
 
 CARD_FIELDS = ("license", "base_model", "pipeline_tag", "language")
@@ -359,6 +428,8 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     native = mcfg.get("text_config", {}).get("max_position_embeddings") or mcfg.get("max_position_embeddings")
     if isinstance(cfg, dict) and _is_int(cfg.get("max_model_len")) and native and cfg["max_model_len"] > native:
         errors.append(f"max_model_len {cfg['max_model_len']} > max_position_embeddings {native}")
+    e, info["image_budget"] = check_image_budget(repo, cfg, mcfg)
+    errors += e
 
     # model card and licence files; private references in every text file
     e, w, info["model_card"] = check_card(repo)

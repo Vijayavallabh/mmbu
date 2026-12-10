@@ -108,7 +108,7 @@ def test_conversations_check_every_image_path_with_the_quarantine_guard(tmp_path
 def test_engine_args_follow_the_yaml_and_record_deviations(tmp_path):
     y = dict(YAML_DEFAULTS, team_name="T", mm_processor_kwargs={"max_pixels": 1000})
     engine, chat_kw, dev = D.engine_args(tmp_path, y)
-    assert engine == {"model": str(tmp_path), "tokenizer": str(tmp_path), "dtype": "bfloat16", "max_model_len": 16384,
+    assert engine == {"model": str(tmp_path), "tokenizer": str(tmp_path), "dtype": "bfloat16", "max_model_len": 32768,
                       "trust_remote_code": False, "model_impl": "auto", "limit_mm_per_prompt": {"image": 1},
                       "tensor_parallel_size": 1, "seed": 0, "mm_processor_kwargs": {"max_pixels": 1000}}
     assert chat_kw == {"chat_template_kwargs": {"enable_thinking": False}} and dev == []

@@ -228,7 +228,8 @@ def test_malformed_dev_examples_are_refused(full, what, needle):
 
 @pytest.mark.parametrize("key,value", [("max_new_tokens", 2048), ("enable_thinking", True), ("dtype", "float16"),
                                        ("chat_template", "organizer_default"),
-                                       ("mm_processor_kwargs", {"max_pixels": 1})])
+                                       ("mm_processor_kwargs", {"max_pixels": 1}),
+                                       ("max_model_len", 16384)])        # generated on a package before 32,768
 def test_dev_examples_under_other_settings_are_refused(full, key, value):
     exp, out, kw, doc = full
     doc["yaml"][key] = value
