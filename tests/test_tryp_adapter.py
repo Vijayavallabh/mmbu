@@ -55,30 +55,48 @@ def test_ledger_row_pending_or_human_stamped(eid):
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
 
 
+def _lift_comment(eid: str) -> str:
+    """The dated comment that replaced the training_hold block (flattened; comments are not YAML data)."""
+    lines = (DATASETS / f"{eid}.yaml").read_text().splitlines()
+    start = lines.index("# training_hold lifted 2026-12-10 (worktree refsets-1210). The hold, since 2026-12-05 (user "
+                        "ruling of 2026-12-04 'Hash")
+    block = []
+    for line in lines[start:]:
+        if not line.startswith("#"):
+            break
+        block.append(line[1:].strip())
+    return " ".join(" ".join(block).split())
+
+
 @pytest.mark.parametrize("eid", IDS)
-def test_test_frames_ruling_holds_the_entry(eid, tmp_path):
+def test_test_frames_ruling_hold_lifted_after_the_dedup(eid):
     """User ruling of 2026-12-04 ('Hash test frames'): the 612 official test images become the hash-only reference set
-    tryp_test, and both entries stay out of shard builds (training_hold) until the dedup against it has run. Video
-    overlap counts from the central-directory names (fix round 2026-12-05)."""
-    from data_engine.build_shards import build_dataset
+    tryp_test, and both entries stayed out of shard builds (training_hold, since 2026-12-05) until the dedup against it
+    had run. Video overlap counts from the central-directory names (fix round 2026-12-05). Lifted 2026-12-10: tryp_test is
+    registered with the stager's spec (so build_shards and train.prepare_data require it of every shard folder), the hold
+    block is gone, and the dated comment and notes record the install and build_shards' counts against it."""
+    from data_engine.build_shards import required_reference_sets
     from data_engine.decontam.build_reference_hashes import TEST_SPLIT_SETS
+    from data_engine.decontam.stage_tryp_test import SPEC
     e = ENTRIES[eid]
     nh = " ".join(e["license"]["needs_human"].split())
     assert "of the 88 training videos, 83 also give frames to the validation and 85 to the test partition" in nh
     assert all(s in nh for s in ("Hash test frames", "tryp_test", "the 612 JPEG frames", "never the 612 label files"))
     assert "tryp_test" in e["split"]["official"]["test"] and "positive_images/test" in e["adapter_args"]["never_open"][1]
-    hold = e.get("training_hold")
-    assert hold and hold["since"] == "2026-12-05" and "tryp_test" in hold["reason"] and "section 4" in hold["reason"]
-    assert "tryp_test" not in TEST_SPLIT_SETS        # registered only once its npz exists (built after the stamp)
-    with pytest.raises(SystemExit, match="training_hold"):
-        build_dataset(e, tmp_path, tmp_path, None)
+    assert TEST_SPLIT_SETS["tryp_test"] == SPEC and "tryp_test" in required_reference_sets()
+    assert "training_hold" not in e and "stage_tryp_test left" in _lift_comment(eid)
+    lift = " ".join(e["notes"].split()).split("TRAINING HOLD LIFTED 2026-12-10", 1)[1]
+    assert "1a1cc0077263ab4f22d576b3f3e099ba1152367765d68e5dd5568b98d05d3523" in lift
+    assert "registered in build_reference_hashes.TEST_SPLIT_SETS under the docs/compliance.md section 4 line of " \
+           "2026-12-06" in lift and "stage_tryp_test left" in lift
+    assert "361 records dropped, 0 kept" in lift and "1,374 records dropped, 3 kept" in lift   # both entries' counts
 
 
 @pytest.mark.parametrize("eid", IDS)
 def test_section_4_line_is_approved(eid):
     """docs/compliance.md section 4 carries the user-approved tryp_test line of 2026-12-06. The stamp line, needs_human (5),
-    the hold and the post-stamp build plan say so, no longer call the line pending, and name what remains: the stamp, the
-    tryp_test reference set build and the dedup (wording of 2026-12-07)."""
+    the post-stamp build plan and the comment that replaced the hold (lifted 2026-12-10) say so, no longer call the line
+    pending, and name what was left: the stamp, the tryp_test reference set build and the dedup (wording of 2026-12-07)."""
     compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
     line = compliance.split("Added 2026-12-06 (user approval): the Tryp official test frames (`tryp_test`: the 612 JPEG "
                             "images of Tryp/positive_images/test/images/ in the approved Tryp.zip", 1)
@@ -86,7 +104,7 @@ def test_section_4_line_is_approved(eid):
                               "dedup." in line[1].split("Added 2026-12-06", 1)[0]
     e = ENTRIES[eid]
     nh = " ".join(e["license"]["needs_human"].split())
-    hold = " ".join(e["training_hold"]["reason"].split())
+    hold = _lift_comment(eid)
     notes = " ".join(e["notes"].split())
     for text in (nh, hold, notes):
         assert "to be added by the user" not in text and "after the user's section 4 line" not in text
@@ -100,9 +118,8 @@ def test_section_4_line_is_approved(eid):
     five = nh.split("(5) USER RULING 2026-12-04", 1)[1]
     assert five.startswith(" ('Hash test frames'; docs/compliance.md section 4, its line of 2026-12-06 approved by the user)")
     assert "range-fetched after the stamp (the section 4 line is in place since 2026-12-06)" in five
-    assert "The docs/compliance.md section 4 line for tryp_test was approved by the user on 2026-12-06; what remains is " \
-           "the stamp, the tryp_test reference set build (receiver, hashes, install, TEST_SPLIT_SETS entry) and the " \
-           "dedup." in hold and "registered in TEST_SPLIT_SETS under that line" in hold
+    assert "only when tryp_test is installed in reference_hashes/ and registered in TEST_SPLIT_SETS under the " \
+           "docs/compliance.md section 4 line of 2026-12-06, and the dedup against it has run for both Tryp entries." in hold
     plan = notes.split("Build after the stamp: ", 1)[1]
     assert "(3) the test-frame reference set (license.needs_human (5); its docs/compliance.md section 4 line was approved " \
            "by the user on 2026-12-06, so what remains is the stamp, this build and the dedup of (4)): a reference-only " \
@@ -268,7 +285,8 @@ def _cache(eid):
 @pytest.mark.parametrize("eid", IDS)
 def test_real_cache_matches_verified_counts(eid):
     """The caches of 2026-12-07 against adapter_args.verified_counts: records, videos and boxes per entry, the same videos
-    held out in both entries, no record of the excluded frame, the manifest verified; the training_hold stays."""
+    held out in both entries, no record of the excluded frame, the manifest verified; the caches still match the entries
+    after the training_hold was lifted on 2026-12-10 (the lift touched no field of compact_config_hash)."""
     from data_engine.adapters.core import compact_config_hash
     if not (_cache(eid) / "records.jsonl").is_file():
         pytest.skip(f"{eid} cache not built")
@@ -285,7 +303,7 @@ def test_real_cache_matches_verified_counts(eid):
     manifest = json.loads((_cache(eid) / "manifest.json").read_text())
     assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
     assert manifest["config_hash"] == compact_config_hash(e) and manifest["records"] == len(recs)
-    assert e.get("training_hold") and "tryp_test" in e["training_hold"]["reason"]
+    assert "training_hold" not in e and "TRAINING HOLD LIFTED 2026-12-10" in e["notes"]
 
 
 def test_real_caches_hold_out_videos_consistently():

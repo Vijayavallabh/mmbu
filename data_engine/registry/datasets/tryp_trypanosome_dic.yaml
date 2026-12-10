@@ -19,6 +19,8 @@
 # Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); the training
 # partition fetched and built 2026-12-07 (worktree w1b-emparasite): adapter_args.status, verified_counts, exclude_frames,
 # min_box_px; notes. The training_hold stays until tryp_test is installed and the dedup against it has run.
+# training_hold lifted 2026-12-10 (worktree refsets-1210): tryp_test installed and registered, the dedup run; it keeps no
+# training record of this entry (notes).
 id: tryp_trypanosome_dic
 name: "Tryp - Trypanosoma brucei brucei boxes in unstained thick blood smears, IX83 DIC frames (official training partition)"
 version: "figshare article 22825787 version 1 (doi:10.6084/m9.figshare.22825787.v1, published 2023-09-27, modified
@@ -191,15 +193,15 @@ adapter_args:
       field as those frames (the same smear features), shown at a 4:3 aspect instead of 16:9, so not a DIC frame and not at
       a CKX53 frame size. One of the 15 training frames with a 4-digit frame index ('_0000'); the other 14 have their
       video's size"
-training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
-  since: "2026-12-05"
-  reason: "User ruling of 2026-12-04 ('Hash test frames'; license.needs_human (5)): the official test frames come from 85 of
-    the 88 training videos, so the 612 test images are hashed as the reference set tryp_test (TEST_SPLIT_SETS, hash only)
-    and build_shards' dedup drops every matching training frame. The docs/compliance.md section 4 line for tryp_test was
-    approved by the user on 2026-12-06; what remains is the stamp, the tryp_test reference set build (receiver, hashes,
-    install, TEST_SPLIT_SETS entry) and the dedup. Lift this hold (delete the block, record the counts in notes) only
-    when tryp_test is installed in reference_hashes/ and registered in TEST_SPLIT_SETS under that line, and the dedup
-    against it has run for both Tryp entries."
+# training_hold lifted 2026-12-10 (worktree refsets-1210). The hold, since 2026-12-05 (user ruling of 2026-12-04 'Hash
+# test frames'; license.needs_human (5)), was to be lifted (the block deleted, the counts recorded in notes) only when
+# tryp_test is installed in reference_hashes/ and registered in TEST_SPLIT_SETS under the docs/compliance.md section 4
+# line of 2026-12-06, and the dedup against it has run for both Tryp entries. All of it holds: installed 2026-12-10 (npz
+# sha256 1a1cc007...), registered with the stager's ENTRY_CODE, and build_shards' record path ran against it for both
+# entries (stage_tryp_test left). It keeps no training record of this entry (0 of 361: every training video gives frames
+# to the test partition), so lifting the hold adds no row. Counts in notes ('TRAINING HOLD LIFTED 2026-12-10').
+# license.needs_human (0) and (5) and adapter_args.status still describe the hold (not edited: the licence block feeds the
+# ledger row, adapter_args the compact config hash); this comment and notes replace those statements.
 size_gb: 1.001
 notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the paper
   (PMC10584977), the authors' code repo, and by HTTP range requests the end record and central directory of Tryp.zip (no
@@ -239,4 +241,20 @@ notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshar
   of its video, so the dedup leaves this entry no training record. Not done here (the coordinator's steps): installing
   tryp_test.npz into reference_hashes/ with its TEST_SPLIT_SETS entry (`stage_tryp_test entry`) right before the data
   round, then the dedup of step (4); the training_hold stays until then. Raw files: raw/tryp (1.0 GB) stay until the
-  coordinator releases them (compact.release_raw refuses while a hold is on)."
+  coordinator releases them (compact.release_raw refuses while a hold is on).
+  TRAINING HOLD LIFTED 2026-12-10 (worktree refsets-1210, on integ-1210a; the comment above size_gb replaces the
+  training_hold block). Step (3) finished and step (4)'s dedup against tryp_test run: `uv run python -m
+  data_engine.decontam.stage_tryp_test check` passed again on the staged npz before the copy (exactly the 612 opaque ids
+  of the frames named by the receiver's fetch line, 5,706 rows, every variant; 0 frames left on disk). The npz was copied
+  into /home/prachh/work/mmbu/reference_hashes/ (sha256 1a1cc0077263ab4f22d576b3f3e099ba1152367765d68e5dd5568b98d05d3523,
+  equal to the staged file and to its build record) and then registered in build_reference_hashes.TEST_SPLIT_SETS under
+  the docs/compliance.md section 4 line of 2026-12-06 (the stager's ENTRY_CODE, `stage_tryp_test entry`). `uv run python
+  -m data_engine.decontam.stage_tryp_test left` (build_shards' record path without rendering: split and official-split
+  filter, apply_exclusions, Deduper.filter with whole-video drops, the installed tryp_test.npz as the only reference set):
+  this entry 391 records, 361 train, 361 after apply_exclusions, 347 image hits, all 26 training videos dropped, 361
+  records dropped, 0 kept; tryp_trypanosome_phase 1,498 records, 1,377 train, 1,377 after apply_exclusions, 1,209 image
+  hits, 50 of 53 videos dropped, 1,374 records dropped, 3 kept (one in each of 3 videos). So build_shards keeps no
+  training record of this entry, and lifting the hold adds no row. `uv run python -m data_engine.decontam.stage_tryp_test
+  sample` (40 records of each of the 462 compact caches, 18,438 in all): 68 hits, all in the two Tryp caches (36 of this
+  entry's, 32 of the phase entry's), none in any other cache. Counts in reference_hashes_staging/tryp_test.json
+  (check, training_left, collateral_sample)."
