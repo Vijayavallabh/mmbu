@@ -978,9 +978,20 @@ def check_text_only_target(out: Path, ycfg: dict, base_licence: bytes, cast_fp32
     from package import model_card as M
     if not (out / "mmbu_eval.yaml").is_file() or not sorted(out.glob("*.safetensors")):
         raise SystemExit(f"--text-only: {out} is not a submission folder (no mmbu_eval.yaml or weights)")
-    if (out / "mmbu_eval.yaml").read_text() != render_yaml(ycfg):
-        raise SystemExit(f"--text-only: {out}/mmbu_eval.yaml differs from the yaml these arguments give (team name, "
-                         "--track, --enable-thinking); the texts would describe other settings")
+    have = (out / "mmbu_eval.yaml").read_text()
+    if have != render_yaml(ycfg):
+        import yaml
+        try:
+            old = yaml.safe_load(have)
+        except yaml.YAMLError:
+            old = None
+        old = old if isinstance(old, dict) else {}
+        diff = "; ".join(f"{k} {old.get(k)!r} there, {ycfg.get(k)!r} here" for k in YAML_DEFAULTS
+                         if old.get(k) != ycfg.get(k)) or "same values, other text"
+        raise SystemExit(f"--text-only: {out}/mmbu_eval.yaml differs from the yaml these arguments give ({diff}): the "
+                         "texts would describe other settings. Pass the team name, --track and --enable-thinking it was "
+                         "built with; a folder built under other defaults (e.g. max_model_len 16384 before 2026-12-10) "
+                         "needs a full rebuild (--force)")
     if not (out / "LICENSE").is_file() or (out / "LICENSE").read_bytes() != M.legal_code():
         raise SystemExit(f"--text-only: {out}/LICENSE is not the CC BY-NC-SA 4.0 legal code")
     if not (out / M.BASE_LICENSE_NAME).is_file() or (out / M.BASE_LICENSE_NAME).read_bytes() != base_licence:

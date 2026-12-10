@@ -1479,10 +1479,19 @@ def test_text_only_rewrites_the_texts_and_nothing_else(tmp_path, card_inputs):
 
 def test_text_only_refuses_a_folder_built_with_other_settings(tmp_path, card_inputs):
     exp, out, _ = _build(tmp_path, card_inputs)
-    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs .*team_name 'TODO_TEAM_NAME' there, 'T042' here"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", team_name="T042", card=card_inputs, text_only=True)
-    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+    with pytest.raises(SystemExit, match=r"mmbu_eval.yaml differs .*\(track 3 there, 2 here\)"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", overrides={"track": 2}, card=card_inputs, text_only=True)
+    # a folder built before max_model_len 32,768 (the rc2 packages) needs a full rebuild, not a text-only rewrite
+    y = (out / "mmbu_eval.yaml").read_text()
+    (out / "mmbu_eval.yaml").write_text(y.replace("max_model_len: 32768\n", "max_model_len: 16384\n"))
+    with pytest.raises(SystemExit, match=r"\(max_model_len 16384 there, 32768 here\).*full rebuild \(--force\)"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    (out / "mmbu_eval.yaml").write_text(y + "\n")
+    with pytest.raises(SystemExit, match=r"\(same values, other text\)"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    (out / "mmbu_eval.yaml").write_text(y)
     with pytest.raises(SystemExit, match="FP32"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", cast_fp32=True, card=card_inputs, text_only=True)
     (out / "LICENSE.base-model").write_text("another licence")
