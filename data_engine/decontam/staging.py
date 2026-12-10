@@ -44,6 +44,15 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def load_npz(npz: Path) -> tuple[list[str], dict[str, np.ndarray]]:
+    """(member names, {name: array}) of an npz, every array read once. An NpzFile reads and inflates a member again on
+    each access, so the per-image loops of check_npz and rehash_check re-read the whole file per image: about 30 MB per
+    image, i.e. about an hour for check_npz and four hours for rehash_check on the 10,873 tiles of tang2019_test
+    (2026-12-10). The checks themselves are unchanged."""
+    with np.load(npz, allow_pickle=False) as f:
+        return list(f.files), {k: f[k] for k in f.files}
+
+
 def rows_by_id(z) -> dict[str, dict[str, int]]:
     """{opaque id: {variant: row}} of an npz (raises on a duplicate (id, variant) row)."""
     out: dict[str, dict[str, int]] = defaultdict(dict)
@@ -60,9 +69,9 @@ def check_npz(npz: Path, set_name: str, expected: dict[str, str], label: str = "
     all 7 dihedral rows of depad or none, and none only when depad equals raw (no crop: equal hashes); nooverlay,
     depad_nooverlay and its 7 dihedral rows together or not at all; no other variant. Raises ValueError on the first
     failure. The images per group are reported as per_<label>."""
-    z = np.load(npz, allow_pickle=False)
-    if sorted(z.files) != NPZ_KEYS:
-        raise ValueError(f"npz keys {sorted(z.files)}")
+    files, z = load_npz(npz)
+    if sorted(files) != NPZ_KEYS:
+        raise ValueError(f"npz keys {sorted(files)}")
     n = len(z["ph"])
     if not (z["ph"].dtype == z["dh"].dtype == np.uint64 and z["lh"].dtype == np.uint8 and z["lh"].shape == (n, 128)
             and len(z["dh"]) == len(z["ref_id"]) == len(z["ref_set"]) == len(z["variant"]) == n):
@@ -110,7 +119,7 @@ def rehash_check(npz: Path, set_name: str, ref_dir: Path, names: list[str], expe
     """While the received images are on disk: `names` (paths below ref_dir) must be exactly `expected`; every image is
     re-hashed (hash_image, reference=True: the builder's call; `workers` processes) and compared with its npz rows
     (variant names, pHash, dHash, long hash)."""
-    z = np.load(npz, allow_pickle=False)
+    _, z = load_npz(npz)
     rows = rows_by_id(z)
     if list(names) != sorted(expected):
         raise ValueError(f"{len(names)} {noun} on disk below {ref_dir}, expected {len(expected)}")

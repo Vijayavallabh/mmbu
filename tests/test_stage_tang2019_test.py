@@ -5,6 +5,7 @@ this set alone, the summary records and the TEST_SPLIT_SETS entry, on synthetic 
 import copy
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -79,6 +80,27 @@ def test_build_checks_and_rehash(tmp_path, monkeypatch):
     (ref / names[0]).unlink()
     with pytest.raises(ValueError, match="on disk"):
         S.rehash_check(npz, ref, names)
+
+
+def test_check_and_rehash_read_each_npz_array_once(tmp_path, monkeypatch):
+    """staging.load_npz (2026-12-10): check_npz and rehash_check read every array of the staged npz once, not once per
+    image (an NpzFile inflates a member on every access, which took hours on the 10,873 real tiles); same results."""
+    npz, tiles, ref = _staged(tmp_path, monkeypatch)
+    names = S.expected_names(ref)
+    with np.load(npz, allow_pickle=False) as f:
+        npz_type = type(f)
+    real, reads = npz_type.__getitem__, Counter()
+
+    def counting(self, key):
+        reads[key] += 1
+        return real(self, key)
+
+    monkeypatch.setattr(npz_type, "__getitem__", counting)
+    assert S.check_npz(npz, names)["images"] == 4
+    assert sorted(reads) == ["dh", "lh", "ph", "ref_id", "ref_set", "variant"] and set(reads.values()) == {1}
+    reads.clear()
+    assert S.rehash_check(npz, ref, names) == {"tiles_rehashed": 4, "rows_equal": True}
+    assert reads and set(reads.values()) == {1}
 
 
 def test_build_refuses_an_incomplete_set_and_the_live_dir(tmp_path, monkeypatch):

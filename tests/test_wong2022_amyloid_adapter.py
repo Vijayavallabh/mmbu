@@ -7,6 +7,7 @@ CSVs, the NA42 count) when the release is on disk."""
 import copy
 import csv
 import hashlib
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import wong2022_amyloid as m
 from data_engine.download import raw_dir
 from data_engine.fetch_lists import wong2022_members as fl
@@ -433,3 +434,30 @@ def test_conditional_na42_exclusion_points_at_wsi_na5002_2ab(tmp_path, monkeypat
     kept = B.apply_exclusions(t, recs, stats)
     assert [r["group"] for r in kept] == ["wsi_NA5001_2AB", "wsi_NA5003_2AB", "wsi_NA4229-02_AB"]
     assert stats["training_exclude:na42.json:groups"] == 1
+
+
+CACHE = compact_root() / "wong2022_amyloid_consensus"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="Wong compact cache not built")
+def test_real_cache_counts():
+    """Built 2026-12-10 (worktree w1b-micro; YAML notes): 8,096 records (diffuse 7,771, cored 169, CAA 156) of the 14 WSIs
+    the folds name; 376 images without a class and 408 with two or three skipped; the 5,363 repeated rows recorded once;
+    the default group-hash holdout (0.08 by WSI) holds out NA26 (438 records), so train 7,658 of 13 WSIs; the manifest
+    counts NA42 in the training folds (the count tang2019's training_hold reads); every image 256 x 256; verify ok."""
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    assert mf["records"] == 8096 and mf["splits"] == {"train": 7658, "holdout": 438} and mf["n_errors"] == 0
+    st = mf["adapter_stats"]
+    assert st["tang_case_slide:NA42:in_training_folds"] == 1 and "tang_case_slide:NA42:not_in_training_folds" not in st
+    assert (st["dup_row_across_folds"], st["skip:no_class"], st["skip:multi_class"]) == (5363, 376, 408)
+    assert not [k for k in st if k.startswith("tang_holdout_slide")]
+    v = mf["verified"]
+    assert v["ok"] is True and v["raw_records"] == v["cache_records"] == 8096 and not v["missing_in_cache"]
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    assert Counter(r["labels"][0] for r in recs) == {"diffuse": 7771, "cored": 169, "CAA": 156}
+    assert Counter((r["split"], r["labels"][0]) for r in recs) == {
+        ("train", "diffuse"): 7336, ("train", "cored"): 166, ("train", "CAA"): 156, ("holdout", "diffuse"): 435,
+        ("holdout", "cored"): 3}
+    assert {r["group"] for r in recs if r["split"] == "holdout"} == {"wsi_NA26UCDtemporalgyri _4G8"}
+    assert len({r["group"] for r in recs}) == 14 and Counter(r["group"] for r in recs)["wsi_NA42UCDtemporalgyri _4G8"] == 290
+    assert {tuple(r["size"]) for r in recs} == {(256, 256)} and {r["official_split"] for r in recs} == {"train"}

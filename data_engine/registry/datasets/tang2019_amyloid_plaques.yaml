@@ -12,7 +12,7 @@
 # Fix round 2026-12-05 (verifier of 2026-12-04, user ruling 'Exclude 2 slides + hash'): the official hold-out tiles become
 # the reference set tang2019_test (read once for hashing, after the stamp), and a training_hold waits for the Wong NA42
 # check; see needs_human (3).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Ledger row stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); built after the stamp (notes).
 id: tang2019_amyloid_plaques
 name: "Tang 2019 amyloid-beta pathology tiles (Zenodo 1470797) - cored plaques, diffuse plaques and cerebral amyloid angiopathy in amyloid-beta immunohistochemistry of human temporal gyrus"
 version: "Zenodo record 1470797 v1.0 (doi:10.5281/zenodo.1470797, concept 10.5281/zenodo.1470796, published 2018-11-01):
@@ -181,8 +181,8 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/tang2019_plaques.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tang2019_plaques.py, tests/test_tang2019_plaques_adapter.py on a
-    synthetic release); RUN on the release 2026-12-07 after the stamp (w1b-micro): train.csv and the 61,370 training tiles
-    as registered (build record in notes)"
+    synthetic release); RUN on the release after the stamp of 2026-12-07 (w1b-micro; the fetch, stopped on 2026-12-07,
+    finished on 2026-12-10): train.csv and the 61,370 training tiles as registered (build record in notes)"
   root: tiles                        # include_from members are extracted into the group dir (tiles/train/..., tiles/train.csv)
   name_column: imagename             # tile file name column (plaquebox notebooks 1.3 and 2.1)
   classes: [cored, diffuse, CAA]     # label columns = the registered natives
@@ -214,22 +214,53 @@ training_hold:                       # build_shards refuses an entry with a trai
     conditional_exclusion). If wong2022_amyloid_consensus is never approved, its partitions do not matter and (ii) falls
     away. (iii) needs_human (3)(d): the weak candidates (NA42 / hold-out case 15 = NA4955-02_AB17-24 and Wong evaluation
     slide NA28 / training case 26 = NA4229-02_AB; post-mortem intervals differ) are not excluded; if the user asks for the
-    precaution at the stamp, WSI NA4229-02_AB goes into training_exclude first."
+    precaution at the stamp, WSI NA4229-02_AB goes into training_exclude first. State on 2026-12-10 (w1b-micro): (ii)
+    settled, the wong2022 compact manifest holds tang_case_slide:NA42:in_training_folds, so no exclusion; (iii) settled
+    at the stamp of 2026-12-07, no precaution (docs/ledger_decisions/2026-12-07a.json); (i) open: tang2019_test is staged
+    in reference_hashes_staging/ (built, checked, tiles deleted; notes), not installed or registered. The coordinator
+    installs it and registers its TEST_SPLIT_SETS entry, then lifts this hold."
 size_gb: 2.45
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.fetch_lists.tang2019_members` (ledger-gated; central directory only; writes the 61,371-member include
-  list and checks it against wsi_tiles and members_sha256); (2) `uv run python -m data_engine.download
-  tang2019_amyloid_plaques` (range-fetches only those members); (3) `uv run python -m data_engine.adapters.check
-  tang2019_amyloid_plaques --sheet` (tier A: the sheet renders into scratch/qa_tier_a/tang2019_amyloid_plaques/; confirm
-  the CSV columns, the 0.99 threshold against Table 2's positives and whether tiles carry a drawn box); (4) `uv run python
-  -m data_engine.compact tang2019_amyloid_plaques` and `--verify`; (5) the reference set tang2019_test: `uv run python -m
-  data_engine.fetch_lists.tang2019_test_reference --list` (central directory only), then without --list (10,873 hold-out
-  tiles into raw/tang2019_plaques/_reference_only/tang2019_test/), stage it with
-  build_reference_hashes.build_test_split_spec('tang2019_test', tang2019_test_reference.SPEC) into
-  reference_hashes_staging/, check it, install the npz with the TEST_SPLIT_SETS entry (tang2019_test_reference.ENTRY_CODE),
-  delete the tiles by hand and run `--confirm-deleted`; (6) lift the training_hold as its reason says. Expected: 61,370
-  training tiles of 29 WSIs; records = tiles with exactly one class (fewer than 52,491 = 2,141 + 48,123 + 2,227, as
-  multi-class tiles are skipped).
+notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json,
+  which keeps the registered default: no precautionary exclusion of the weak candidates of needs_human (3)(d)).
+  (1) `uv run python -m data_engine.fetch_lists.tang2019_members` (2026-12-07; ledger-gated, central directory only)
+  wrote fetch_lists/tang2019_members.json: 61,371 members, tiles/train.csv and the 61,370 training tiles of 29 WSIs
+  (per-WSI counts = wsi_tiles, name digest = members_sha256; no validation or hold-out member). (2) `uv run python -m
+  data_engine.download tang2019_amyloid_plaques` range-fetched exactly those members from Zenodo (one worker, 16 MB
+  primed runs): 50,393 on 2026-12-07 (that run was stopped with its builder) and the other 10,978 on 2026-12-10
+  (447,534,154 bytes; no member fetched twice; end line without error, nothing deferred). Member review: the 61,371
+  files below tiles/ are exactly the list and the fetch state, each with the central directory's size and CRC-32
+  (2,450,942,514 bytes: train.csv 4,841,620 bytes, CRC-32 96603393, and the tiles 2,446,100,894); nothing else is in
+  the group folder but _downloads/ (state and done marker) and the log. (3) adapters.check (tier-A sheets in
+  scratch/qa_tier_a/tang2019_amyloid_plaques/, viewed: the CAA tiles show amyloid in vessel walls, the cored tiles a
+  dense core with a halo, the diffuse tiles fluffy deposits without a core; no tile carries a drawn box or overlay):
+  train.csv has the columns id, imagename, cored, diffuse, CAA, negative, flag, notsure and 61,370 rows, one per tile
+  (the 3,462 'neg_' tiles have no class), and its positives above 0.99 equal the paper's Table 2 training row exactly
+  (cored 2,141, diffuse 48,123, CAA 2,227); 50,728 records with exactly one class (diffuse 47,249, CAA 1,855, cored
+  1,624) of 28 WSIs (NA_4865_02_AB1-40 has no single-class tile); skipped 9,761 tiles without a class and 881 with two
+  or three; every tile 256 x 256 (expected_size confirmed). The default group-hash holdout (0.08, by WSI) selects none
+  of the 29 WSIs (lowest hash 0.101, NA4898-02_AB17-24), so every record is 'train' and the entry adds no MSV-ID
+  holdout item. (4) compact cache 50,728 records, 0 errors, 2.12 GB; compact --verify ok (50,728 = 50,728).
+  Micro-Bench pre-check (counts only, the ubench reference set alone, build_shards' rule): 0 hits in the 50,728
+  records; the full dedup against every reference set runs at shard build. (5) Reference set tang2019_test:
+  `uv run python -m data_engine.fetch_lists.tang2019_test_reference --list` (central directory only: the 10,873
+  hold-out tiles of 10 WSIs, 481,756,951 bytes, name digest = adapter_args.reference_test_set) and without --list
+  received exactly those tiles (images only, never tiles/hold-out.csv; 2026-12-10 01:13-01:20, 481,756,951 bytes)
+  into raw/tang2019_plaques/_reference_only/tang2019_test/. `uv run python -m data_engine.decontam.stage_tang2019_test
+  build` hashed them into /home/prachh/work/mmbu/reference_hashes_staging/tang2019_test.npz (97,857 rows: 9 per tile,
+  raw, depad and the 7 dihedral transforms; no tile needed a de-padding crop; 0 unreadable; 12,137,845 bytes, sha256
+  5917679213719760c4517eeb1dcb1b92f83c0bd5bdb5bcd0526974505c6e3d66); `check` passed (exactly the 10,873 expected
+  opaque ids, every variant, per-WSI counts = tang2019_test_reference.HOLDOUT_TILES; all 10,873 tiles re-hashed equal
+  to their rows before deletion); `sample` (40 records of each of the 462 compact caches, 18,438 in all): 0 hits,
+  nearest distance 0.332; `overlap` (build_shards' rule): 0 hits in this cache (50,728 records, nearest 0.35) and 0 in
+  wong2022's (7,658 train and 438 holdout records, nearest 0.36). The tiles were then deleted by hand (rm -r of the
+  literal folder) and `--confirm-deleted` found no file left and this group's raw fingerprint equal to the cache's
+  again (cache state verified); `check` after the deletion recorded it in tang2019_test.json, which also holds the
+  TEST_SPLIT_SETS entry (`stage_tang2019_test entry`). NOT installed: the coordinator copies tang2019_test.npz into
+  reference_hashes/ and adds the entry, with tryp_test, before the data round; `stage_tang2019_test left` runs after
+  that. (6) NA42 (training_hold (ii)): Wong's training folds name NA42 (296 images, in val_fold_1 and
+  val_fold_3; the wong2022 compact manifest's adapter_stats hold tang_case_slide:NA42:in_training_folds), so both
+  entries train on case 42 and WSI NA5002_2AB (1,340 tiles, 1,126 records) stays: no training_exclude. The
+  training_hold stays until the coordinator installs tang2019_test (condition (i)).
   MMBU-source evidence: a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU
   paper, but linked in the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Tang 2019'), hence confirmed_source
   (registry convention: every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k,
