@@ -2441,3 +2441,23 @@
   synthetic 16-24 MP check on both models first). Round state so far: P-4a done (16 rows in; chaksu_glaucoma and five
   v9.2 datasets with dihedral-only tang2019_test hits - bbbc048 x3, rhuh_gbm_timepoint, totalsegmentator_ct, 8 images -
   re-render under runbook 4a).
+- 2026-12-10 14:15 v9.3s FROZEN AND CHAIN STARTED. Round (runbook scratch/v93s_prep/RUNBOOK.txt; agents wf_635fcde3-6a6,
+  died at 09:24 on the usage limit, wf_2739a6a5-064 stopped correctly at gate 4f, wf_e8385b32-ba1 to the freeze; each
+  independently verified; notes scratch/v93s_prep/round/ROUND_NOTES.txt): sft/v93s = 875,716 rows (849,656 v9.2 +
+  26,060 new from the 16 wave-1 datasets: chula 8,855, btxrd 5,532, fetus structures 1,617, openorganelle mouse 1,121,
+  tang2019 1,035, tbx11k class 1,035, tbx11k TB area 920, cryoet 918, openorganelle human 866, chaksu cup/disc, fetus
+  plane, nirschl, papila cup/disc 690 each, tryp phase 21), 443 datasets with rows, full.jsonl sha256 74d1e30b...,
+  V93S_TRAIN_GO 875716 at 13:52; FREEZE VERIFY PASS; init on v93s-data 4fec19c 5,128 passed. Reference sets 19
+  (+tang2019_test, tryp_test). 4a: tang2019_test hit 8 images (dihedral-only) in five v9.2 datasets; only
+  bbbc048_brightfield gained bad groups (3), and v9.2 never used them (exact replay by the verifier). Its re-render
+  re-sampled 472 of 1,594 rows (planner re-sampling from the drop-key change, not compliance; per-task and per-class
+  counts unchanged). COORDINATOR DECISION 13:00: accept, recorded as such; G-ROWS gate v2
+  (scratch/v93s_prep/bin/v92_rows_gate_v2.py, --resampled bbbc048_brightfield: per-task counts equal, no row on a current
+  bad group, unchanged rows identical) passed live and on the frozen copy; every other v9.2 row identical. MSV
+  new_v9_ext5: 789 items / 249 metadata; recheck 0 dropped in all 30 older files; xcheck 0 in v1cu/* and unseen_v92/*
+  (MSV-ID 674df773 / f90ceac3 unchanged); xcheck hits elsewhere: new_v5_f2 1 and unseen_v91 208 + 39 (chaksu/papila
+  sources) - treat them as seen before scoring any v9.3s model on those sets. 5b clean. Copyleft pin adds papila cup/disc.
+  CHAIN: make_chain_v93s.sh (code registry-v1 9573b62) -> scratch/coordinator/chain_v93s/chain_v93s.sh, started 14:13
+  (logs/chain_v93s.log): sft_t3_08b_v93s / _d2 / _d3 (seeds 42 / 2 / 3, v9.2 recipe) on GPUs 0 / 1 / 2, then
+  sft_t2_9b_v93s_mlp (TRAINABLE=mlp_gate_up) on 1, 2, 7. Eval job jobs/chain_v93s_eval.sh starts after the gate update
+  (workflow wf_e217c127-454) lands. Merge of v93s-data into registry-v1 with a merge commit (build commit cce8918 kept).
