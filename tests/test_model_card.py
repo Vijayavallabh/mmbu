@@ -40,6 +40,10 @@ DATASETS = [  # id, licence text, licence URL, tier
 PERMISSION = ("Written permission from Ada Lovelace (Example Lab), received by the user on 2026-11-28 in reply to our "
               "request (docs/permission_emails_2026-11-26.md draft 9): training a research model, trained weights "
               "released under a non-commercial licence (CC BY-NC-SA 4.0). Recorded on the user's report.")
+EXCEPTION = ("User-approved exception to the tier-C 'unclear terms' rule (docs/compliance.md section 5, user ruling "
+             "2026-11-28), with the organizers' confirmation as docs/compliance.md section 5 records it (amended "
+             "2026-11-29): the organizers were asked (docs/permission_emails_2026-11-28.md, draft 1, sent by the "
+             "user on 2026-11-28: weights released under CC BY-NC-SA 4.0 for non-commercial use).")
 REAL_V9PRE = Path("/home/prachh/work/mmbu/sft/v9pre/full.meta.jsonl")
 REAL_V9 = Path("/home/prachh/work/mmbu/sft/v9/full.meta.jsonl")
 COMPACT = Path("/home/prachh/work/mmbu/compact")
@@ -652,23 +656,64 @@ def test_tier_c_is_refused_without_approval_or_a_readable_permission(tmp_path):
     inv, led = _tables(tmp_path / "none", C_ROW)
     with pytest.raises(SystemExit, match="permission"):
         M.disclosure({"ds_c": 1}, inv, led, REGISTRY)
+    # the approved-exception form, for a dataset whose exception wording the user has not confirmed (2026-12-10)
+    inv, led = _tables(tmp_path / "exception", C_ROW, permission={"ds_c": EXCEPTION})
+    with pytest.raises(SystemExit, match="exception wording"):
+        M.disclosure({"ds_c": 1}, inv, led, REGISTRY)
+
+
+def test_tier_c_exception_is_listed_as_an_exception_not_a_permission(tmp_path):
+    """User decision 2026-12-10: btcv_cervix_organs, used under an approved exception with a recorded confirmation (not
+    a permission from the data owner), reads PUBLIC_EXCEPTION; a written permission still reads PUBLIC_PERMISSION."""
+    rows = DATASETS[:1] + C_ROW + [("btcv_cervix_organs", "No licence stated", "https://example.org/btcv", "C")]
+    inv, led = _tables(tmp_path / "x", rows, permission={"ds_c": PERMISSION, "btcv_cervix_organs": EXCEPTION})
+    reg = dict(REGISTRY, btcv_cervix_organs=_entry("btcv_cervix_organs", official="none", frac=0))
+    d = M.disclosure({"ds_by": 2, "ds_c": 1, "btcv_cervix_organs": 1}, inv, led, reg)
+    by_id = {r["dataset_id"]: r for r in d["datasets"]}
+    assert by_id["btcv_cervix_organs"]["permission"] == M.PUBLIC_EXCEPTION
+    assert by_id["ds_c"]["permission"] == M.PUBLIC_PERMISSION
+    assert d["tier_c"] == ["btcv_cervix_organs", "ds_c"] and d["tier_c_noncommercial"]
+    text = M.render_dataset_list(d, "t")
+    assert "- `btcv_cervix_organs`: used under an approved exception (on file)." in text
+    assert "- `ds_c`: written permission from the data owner (on file)." in text
+    assert "`btcv_cervix_organs`: written permission" not in text
+    card = M.render_card(base="Qwen/Qwen3.5-0.8B", track=3, team_name="T", params={"total": 1, "by_component": {}},
+                         tied=True, trim=None, disc=d, teacher=None, generators=[], base_license="")
+    for t in (text, card):          # no person, organisation, date or internal reference from the ledger
+        assert not re.search(r"organi[sz]er|Lovelace|Example Lab|\b2026-\d\d-\d\d\b|docs/|the user", t), t
 
 
 def test_permission_basis_forms():
-    confirmed = ("User-approved exception to the tier-C 'unclear terms' rule (docs/compliance.md section 5, user ruling "
-                 "2026-11-28), with the organizers' confirmation as docs/compliance.md section 5 records it (amended "
-                 "2026-11-29): the organizers were asked (docs/permission_emails_2026-11-28.md, draft 1, sent by the "
-                 "user on 2026-11-28: weights released under CC BY-NC-SA 4.0 for non-commercial use).")
-    assert M.permission_basis("b", {"permission": confirmed}) == M.PUBLIC_PERMISSION
+    # user decision 2026-12-10: the recorded confirmation of an approved exception is not a permission from the data
+    # owner; it reads PUBLIC_EXCEPTION for the datasets whose wording the user confirmed, and stops the build otherwise
+    assert M.permission_basis("btcv_cervix_organs", {"permission": EXCEPTION}) == M.PUBLIC_EXCEPTION
+    with pytest.raises(SystemExit, match="exception wording"):
+        M.permission_basis("b", {"permission": EXCEPTION})
+    assert M.EXCEPTION_WORDING == {"btcv_cervix_organs"}
+    # the form decides: a written permission reads PUBLIC_PERMISSION, whichever the dataset
+    assert M.permission_basis("btcv_cervix_organs", {"permission": PERMISSION}) == M.PUBLIC_PERMISSION
     approval = ("Written clause-1 approval for non-academic research use from the M&Ms organizers, received by the user "
                 "together with the download link on 2026-11-28 (user message: the link came with approval), in reply")
     assert M.permission_basis("m", {"permission": approval}) == M.PUBLIC_PERMISSION
     # user decision 2026-12-01: never the granting person or organisation, nor a date
     assert M.PUBLIC_PERMISSION == "written permission from the data owner (on file)"
+    assert M.PUBLIC_EXCEPTION == "used under an approved exception (on file)" and "permission" not in M.PUBLIC_EXCEPTION
 
 
 def _ledger_tiers() -> dict:
     return {r["dataset_id"]: r["tier"] for r in csv.DictReader(open(M.DEFAULT_LEDGER, newline=""))}
+
+
+def test_real_ledger_tier_c_rows_read_their_basis_by_form():
+    """Every approved tier C row of the ledger reads its public basis by the form of its permission text (user decision
+    2026-12-10): btcv_cervix_organs, the only row of the approved-exception form, reads PUBLIC_EXCEPTION; every other
+    row is a written permission or approval and reads PUBLIC_PERMISSION. A new row of the exception form stops the
+    build until the user confirms its wording (EXCEPTION_WORDING)."""
+    rows = [r for r in csv.DictReader(open(M.DEFAULT_LEDGER, newline=""))
+            if r["tier"] == "C" and r["status"] == "approved"]
+    basis = {r["dataset_id"]: M.permission_basis(r["dataset_id"], r) for r in rows}
+    assert {d for d, b in basis.items() if b == M.PUBLIC_EXCEPTION} == {"btcv_cervix_organs"} == M.EXCEPTION_WORDING
+    assert len(basis) > 1 and all(b == M.PUBLIC_PERMISSION for d, b in basis.items() if d != "btcv_cervix_organs")
 
 
 def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
@@ -679,10 +724,12 @@ def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     tiers = _ledger_tiers()
     c = {r["dataset_id"]: r for r in disc["datasets"] if r["tier"] == "C"}
     assert set(c) == {d for d in rows if tiers[d] == "C"} and c and disc["tier_c_noncommercial"]
-    # user decision 2026-12-01: every tier C row reads the same neutral basis; no name from the ledger reaches the card
+    # user decisions 2026-12-01 and 2026-12-10: every tier C row reads the same neutral basis, except btcv_cervix_organs
+    # (an approved exception, not a permission), which reads the exception phrase; no name from the ledger reaches the
+    # card
     for d, r in c.items():
-        assert r["permission"] == M.PUBLIC_PERMISSION, d
-    for name in ("Gerlich", "IMBA", "M&Ms organizers", "2026-11-28"):
+        assert r["permission"] == (M.PUBLIC_EXCEPTION if d == "btcv_cervix_organs" else M.PUBLIC_PERMISSION), d
+    for name in ("Gerlich", "IMBA", "M&Ms organizers", "organizers", "2026-11-28"):
         assert all(name not in r["permission"] for r in c.values()), name
     assert {d for d in V9_TIER_C if tiers.get(d) == "C"} <= set(c)            # the 12 of 2026-12-01, while tier C
     for r in c.values():

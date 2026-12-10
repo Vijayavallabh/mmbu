@@ -23,7 +23,8 @@ the training data (the `dataset_id` of every row of the training JSONL's .meta.j
   from (shard_manifests: a list that the build's manifest does not count was added after the build and is stated as
   NOT_APPLIED, as in the training-data inventory; without the shard build, a dataset with a list stops the build);
 - for a tier C dataset (approved as an exception: written permission, or a ruling recorded in the ledger), the
-  permission basis from the ledger's permission text (permission_basis).
+  basis of its use from the form of the ledger's permission text (permission_basis: a written permission, or the
+  recorded confirmation of an approved exception, which the card does not call a permission).
 Only datasets whose ledger row is approved (tier A, B, or C with a stated permission) are listed; any other stops the
 build. The full list goes to TRAINING_DATA.md in the same folder, which README.md links relatively. The card's licence
 section names the ShareAlike and copyleft training datasets (CC BY-SA, CC BY-SA images under another licence, GPL) with
@@ -357,17 +358,30 @@ _CONFIRMED = re.compile(r"User-approved exception to the tier-C 'unclear terms' 
 
 
 PUBLIC_PERMISSION = "written permission from the data owner (on file)"
+# User decision 2026-12-10: an approved exception to the tier-C 'unclear terms' rule with a recorded confirmation
+# (_CONFIRMED) is not a permission from the data owner, so the card does not call it one. The user confirmed this
+# wording for the datasets in EXCEPTION_WORDING; another dataset of that form stops the build until the user confirms
+# the wording for it too.
+PUBLIC_EXCEPTION = "used under an approved exception (on file)"
+EXCEPTION_WORDING = frozenset({"btcv_cervix_organs"})
 
 
 def permission_basis(dataset_id: str, ledger_row: dict) -> str:
-    """The public one-line basis of a tier C dataset's use. User decision 2026-12-01: the card says only
-    PUBLIC_PERMISSION and never names the people or organisations that granted a permission, nor dates or our internal
-    references; the ledger's permission text keeps who, what and when. The ledger text must still be in one of the
-    recognised forms (a written permission or approval, or the recorded confirmation of an approved exception); any
+    """The public one-line basis of a tier C dataset's use, by the form of the ledger's permission text:
+    - a written permission or approval (_WRITTEN) reads PUBLIC_PERMISSION (user decision 2026-12-01);
+    - the recorded confirmation of an approved exception (_CONFIRMED) reads PUBLIC_EXCEPTION (user decision 2026-12-10)
+      for a dataset in EXCEPTION_WORDING; any other dataset of that form stops the build.
+    Neither phrase names the people or organisations that granted a permission or confirmed an exception, nor dates or
+    our internal references (user decision 2026-12-01); the ledger's permission text keeps who, what and when. Any
     other form stops the build, so that a human checks it."""
     text = " ".join((ledger_row.get("permission") or "").split())
-    if _WRITTEN.match(text) or _CONFIRMED.match(text):
+    if _WRITTEN.match(text):
         return PUBLIC_PERMISSION
+    if _CONFIRMED.match(text):
+        if dataset_id in EXCEPTION_WORDING:
+            return PUBLIC_EXCEPTION
+        raise SystemExit(f"{dataset_id}: tier C under an approved exception, but the user has not confirmed the card's "
+                         f"exception wording {PUBLIC_EXCEPTION!r} for it (package.model_card.EXCEPTION_WORDING)")
     raise SystemExit(f"{dataset_id}: tier C, but the ledger's permission text states no written permission or "
                      f"recorded confirmation in a form the card can state: {text[:200]!r}")
 
