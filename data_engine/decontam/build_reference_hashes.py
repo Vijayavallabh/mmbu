@@ -219,6 +219,47 @@ TEST_SPLIT_SETS = {
     # compact cache (16,518 records of 414 caches, nearest distance 0.353). Installed 2026-12-01 (npz sha256 9fa9c309...).
     "sars_cov2_ct_test": ("images", "sars_cov2_ct",
                           "/home/prachh/work/mmbu/raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test", "*/*.png"),
+    # Tang 2019 official hold-out test tiles (docs/compliance.md section 4, user approval 2026-12-06; user ruling
+    # 2026-12-04 'Exclude 2 slides + hash'): the 10,873 JPEG tiles tiles/hold-out/<WSI>/<WSI>_<row>_<col>.jpg_<k>.jpg of
+    # the release's 10 Phase III hold-out WSIs in the approved Tiles.zip (Zenodo 1470797; images only, never
+    # tiles/hold-out.csv), range-fetched alone into this reference-only folder by `uv run python -m
+    # data_engine.fetch_lists.tang2019_test_reference`, hashed, then deleted by hand (`... --confirm-deleted` checks it).
+    # Tang 2019 and the 17 UC Davis slides of Wong 2022 share the research groups, the UC Davis ADRC brain bank and the
+    # 4G8 stain, so a training image of either entry could copy a Tang hold-out tile. tang2019_amyloid_plaques and
+    # wong2022_amyloid_consensus enter training only after the dedup against this set. Staged 2026-12-10
+    # (data_engine/decontam/stage_tang2019_test.py; counts only): 97,857 rows (raw, depad and the 7 dihedral rows of raw
+    # per tile; no tile needed a de-padding crop; 0 unreadable); all 10,873 tiles re-hashed equal to their rows before
+    # they were deleted. The standard rule hits none of the 50,728 cached tang2019_amyloid_plaques records (nearest
+    # distance 0.350) or the 8,096 wong2022_amyloid_consensus records (7,658 train, 438 holdout; nearest 0.362), and none
+    # in a 40-record sample of every compact cache (18,438 records of 462 caches, nearest 0.332). Installed 2026-12-10
+    # (npz sha256 59176792...; stage_tang2019_test check again before the copy: exactly the 10,873 hold-out tile ids of
+    # the central directory, every variant). build_shards' record path with this set alone (stage_tang2019_test left)
+    # keeps all 50,728 tang2019 training records (28 WSIs) and all 7,658 wong2022 training records (13 WSIs).
+    "tang2019_test": ("images", "tang2019_amyloid_plaques",
+                      "/home/prachh/work/mmbu/raw/tang2019_plaques/_reference_only/tang2019_test",
+                      "tiles/hold-out/*/*.jpg"),
+    # Tryp official test frames (docs/compliance.md section 4, user approval 2026-12-06; user ruling 2026-12-04
+    # 'Hash test frames'): the 612 JPEG frames Tryp/positive_images/test/images/positive_video_<NNN>_<frame>.jpg of the
+    # approved Tryp.zip (figshare 22825787 v1; images only, never the label files or test.json), range-fetched alone
+    # into this reference-only folder by `uv run python -m data_engine.fetch_lists.tryp_test_reference`, hashed, then
+    # deleted by `uv run python -m data_engine.decontam.stage_tryp_test delete` (exact re-hash first; the receiver's
+    # `--confirm-deleted` checks it). Tryp's official partition is by frame, not by video: 85 of its 88 training videos
+    # also give frames to the test partition, so a training frame can be a near-copy of a test frame.
+    # tryp_trypanosome_dic and tryp_trypanosome_phase enter training only after the dedup against this set. Staged
+    # 2026-12-10 (data_engine/decontam/stage_tryp_test.py; counts only): 5,706 rows (raw, depad and the 7 dihedral rows of
+    # raw per frame, and 9 overlay-suppressed rows more for the 22 frames with overlay-coloured pixels; no frame needed a
+    # de-padding crop; 0 unreadable); all 612 frames re-hashed equal to their rows before they were deleted. Installed
+    # 2026-12-10 (npz sha256 1a1cc007...; stage_tryp_test check again before the copy: exactly the 612 received ids,
+    # every variant). build_shards' record path with this set alone (stage_tryp_test left; whole-video drops): of the 361
+    # tryp_trypanosome_dic training records 347 frames hit and all 26 videos are dropped (0 kept; 34 test frames have a
+    # training copy below long-hash distance 0.025); of the 1,377 tryp_trypanosome_phase training records 1,209 hit and 50
+    # of 53 videos are dropped (1,374 records; 3 kept, one per remaining video; 81 test frames have a training copy below
+    # 0.025; staged overlap, logs/tryp_test_overlap.json). No hit outside the two Tryp caches in a 40-record sample of
+    # every compact cache (18,438 records of 462 caches; the 68 hits are all Tryp records); no other registry training
+    # entry with a trypanosome label has a cache (ptb_thin_smear_parasites).
+    "tryp_test": ("images", "tryp_trypanosome_dic",
+                  "/home/prachh/work/mmbu/raw/tryp/_reference_only/tryp_test",
+                  "Tryp/positive_images/test/images/*.jpg"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw

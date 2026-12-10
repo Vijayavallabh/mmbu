@@ -345,8 +345,9 @@ def test_tang_candidate_matches_are_recorded_not_excluded():
     """Verifier of 2026-12-06: NA42 / Tang CERAD-like hold-out case 15 and phase-two slide NA28 / Tang training case 26
     are candidate matches, not exclusions; since 2026-12-07 (Tang case-to-WSI map) they are recorded as weak candidates
     (the post-mortem intervals differ), with their Tang WSIs, and a precautionary exclusion is the user's call at the
-    stamp. Both entries' needs_human and holds name them, and tang2019's version no longer calls its hold-out tiles 'never
-    fetched' (they are read once for tang2019_test)."""
+    stamp. Both entries' needs_human name them, the notes of the hold lift (2026-12-10) record the stamp's answer (no
+    precaution), and tang2019's version no longer calls its hold-out tiles 'never fetched' (they are read once for
+    tang2019_test)."""
     import json as _json
     o = _json.loads((m.FETCH_LISTS / E["training_exclude"]["ids_file"]).read_text())
     pairs = {(p["wong"], p["tang_case"]): p for p in o["candidates"]["pairs"]}
@@ -367,9 +368,10 @@ def test_tang_candidate_matches_are_recorded_not_excluded():
         assert "case 15 = WSI NA4955-02_AB17-24" in d and "case 26 = WSI NA4229-02_AB" in d and "NA28" in d
         assert "A precautionary exclusion stays the user's call at the stamp" in d and "Question:" not in nh
         assert "none read so far" not in nh and "they stay unread until the user decides" not in nh
-        hold = " ".join(entry["training_hold"]["reason"].split())
-        assert "(3)(d)" in hold and "has answered the open questions" not in hold and "NA4229-02_AB" in hold
-    assert "training_exclude" not in T                       # nothing excluded from tang2019 before the fold count
+        assert "training_hold" not in entry                  # lifted 2026-12-10 (notes)
+        lift = " ".join(entry["notes"].split()).split("TRAINING HOLD LIFTED 2026-12-10", 1)[1]
+        assert "(3)(d)" in lift and "NA4229-02_AB" in lift and "of 2026-12-07 kept the default" in lift
+    assert "training_exclude" not in T                       # nothing excluded from tang2019: NA42 is in Wong's training folds
     v = " ".join(T["version"].split())
     assert "never fetched" not in v.split("tiles/hold-out/")[1] and "reference set tang2019_test" in v
 
@@ -406,8 +408,9 @@ def test_tang_case_wsi_map_is_recorded_with_provenance_and_matches_the_registry(
 def test_conditional_na42_exclusion_points_at_wsi_na5002_2ab(tmp_path, monkeypatch):
     """docs/compliance.md section 4 (user approval 2026-12-06): if Wong's training folds do not name NA42, Tang case 42's
     slide is excluded from tang2019 training. The case-to-WSI map identifies it as WSI NA5002_2AB; the overlap JSON, the
-    tang2019 hold and both entries' needs_human point the conditional exclusion there, and the recorded exclusion, once
-    applied, drops that WSI's record group and nothing else."""
+    comment that replaced tang2019's hold (lifted 2026-12-10) and both entries' needs_human point the conditional exclusion
+    there, and the recorded exclusion, once applied, drops that WSI's record group and nothing else. It was not applied:
+    Wong's training folds name NA42 (tang2019 notes of the lift)."""
     import json as _json
     import re as _re
     from data_engine import build_shards as B
@@ -418,9 +421,14 @@ def test_conditional_na42_exclusion_points_at_wsi_na5002_2ab(tmp_path, monkeypat
     assert mp["table1_case_to_wsi"]["42"].split()[0] == ce["tang_wsi"] and ce["tang_wsi_training_tiles"] == 1340
     assert "tang_case_slide:NA42:not_in_training_folds" in ce["applies_if"] and "section 4" in ce["rule"]
     assert E["adapter_args"]["tang_overlap"]["training_case_slides"] == {"NA42": 42}      # the count the condition reads
-    T = yaml.safe_load((DATASETS / "tang2019_amyloid_plaques.yaml").read_text())
-    hold = " ".join(T["training_hold"]["reason"].split())
-    assert "exclude WSI NA5002_2AB, Tang training case 42, from this entry by training_exclude first" in hold
+    raw = (DATASETS / "tang2019_amyloid_plaques.yaml").read_text()
+    T = yaml.safe_load(raw)
+    comment = " ".join(ln[1:].strip() for ln in raw.splitlines() if ln.startswith("#"))
+    lifted = " ".join(comment.split()).split("training_hold lifted 2026-12-10 (worktree refsets-1210). The hold", 1)[1]
+    assert "not in them: WSI NA5002_2AB excluded here first" in lifted and "training_hold" not in T
+    lift = " ".join(T["notes"].split()).split("TRAINING HOLD LIFTED 2026-12-10", 1)[1]
+    assert "tang_case_slide:NA42:in_training_folds" in lift
+    assert "conditional_exclusion of wong2022_tang_holdout_overlap.json is not applied" in lift
     for entry in (E, T):
         nh = " ".join(entry["license"]["needs_human"].split())
         assert "NA5002_2AB" in nh and "identify it first" not in nh and "once that folder is identified" not in nh
@@ -444,7 +452,8 @@ def test_real_cache_counts():
     """Built 2026-12-10 (worktree w1b-micro; YAML notes): 8,096 records (diffuse 7,771, cored 169, CAA 156) of the 14 WSIs
     the folds name; 376 images without a class and 408 with two or three skipped; the 5,363 repeated rows recorded once;
     the default group-hash holdout (0.08 by WSI) holds out NA26 (438 records), so train 7,658 of 13 WSIs; the manifest
-    counts NA42 in the training folds (the count tang2019's training_hold reads); every image 256 x 256; verify ok."""
+    counts NA42 in the training folds (the count tang2019's training_hold read before its lift of 2026-12-10); every image
+    256 x 256; verify ok."""
     mf = json.loads((CACHE / "manifest.json").read_text())
     assert mf["records"] == 8096 and mf["splits"] == {"train": 7658, "holdout": 438} and mf["n_errors"] == 0
     st = mf["adapter_stats"]

@@ -1,8 +1,8 @@
 """Tang 2019 official hold-out tiles as the reference set tang2019_test (user ruling 2026-12-04 'Exclude 2 slides +
 hash'): the member selection (the 10,873 hold-out tiles, never tiles/hold-out.csv or a training / validation member), the
 ledger gate before any network use, the range fetch into the reference-only folder (no byte of an unselected member is
-requested), the folder lying outside the adapter's root, the staging spec and its later TEST_SPLIT_SETS entry, and the
-registry's holds on both Tang and Wong."""
+requested), the folder lying outside the adapter's root, the staging spec and its TEST_SPLIT_SETS entry (registered
+2026-12-10, once the npz was installed), and the registry's holds on both Tang and Wong, lifted with that install."""
 import hashlib
 import io
 import json
@@ -173,15 +173,23 @@ def test_spec_and_entry_code():
         assert B.TEST_SPLIT_SETS[F.SET_NAME] == F.SPEC and (B.OUT_DIR / f"{F.SET_NAME}.npz").is_file()
 
 
-def test_both_entries_are_held_until_the_set_is_installed(tmp_path):
-    from data_engine.build_shards import MixConfig, build_dataset
+def test_both_holds_are_lifted_once_the_set_is_installed():
+    """Both entries were held (since 2026-12-05) until tang2019_test was installed and registered, and tang2019 also until
+    Wong's training folds placed NA42. Lifted 2026-12-10: the npz is in reference_hashes/ and registered with this
+    module's spec (so build_shards, build_msv and train.prepare_data require it), the wong2022 manifest counted NA42 in its
+    training folds (no exclusion), and the notes record the checks and build_shards' counts against the set."""
+    from data_engine.build_shards import required_reference_sets
+    assert B.TEST_SPLIT_SETS[F.SET_NAME] == F.SPEC and F.SET_NAME in required_reference_sets()
+    assert (B.OUT_DIR / f"{F.SET_NAME}.npz").is_file()
     for eid in ("tang2019_amyloid_plaques", "wong2022_amyloid_consensus"):
         e = yaml.safe_load((DATASETS / f"{eid}.yaml").read_text())
-        hold = e["training_hold"]
-        assert hold["since"] == "2026-12-05" and "tang2019_test" in hold["reason"] and "TEST_SPLIT_SETS" in hold["reason"]
-        with pytest.raises(SystemExit, match="training_hold"):
-            build_dataset(e, tmp_path / "raw", tmp_path / "out", MixConfig())
-    assert "NA42" in E["training_hold"]["reason"] and "not_in_training_folds" in E["training_hold"]["reason"]
+        assert "training_hold" not in e
+        lift = " ".join(e["notes"].split()).split("TRAINING HOLD LIFTED 2026-12-10", 1)[1]
+        assert "5917679213719760c4517eeb1dcb1b92f83c0bd5bdb5bcd0526974505c6e3d66" in lift and "stage_tang2019_test left" in lift
+        assert "tang_case_slide:NA42:in_training_folds" in lift
+    lift = " ".join(E["notes"].split()).split("TRAINING HOLD LIFTED 2026-12-10", 1)[1]
+    assert "WSI NA5002_2AB stays" in lift and "conditional_exclusion of wong2022_tang_holdout_overlap.json is not applied" in lift
+    assert "training_exclude" not in E
 
 
 def test_needs_human_describes_the_ruling():

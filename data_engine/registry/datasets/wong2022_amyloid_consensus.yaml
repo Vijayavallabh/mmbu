@@ -12,6 +12,8 @@
 # ids of the CSVs) and the paper with its WSI metadata supplement. No image and no label table was opened. Public routes
 # only; nobody was contacted.
 # Ledger row stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); built after the stamp (notes).
+# training_hold lifted 2026-12-10 (worktree refsets-1210): tang2019_test installed and registered; the uBench whole-WSI
+# dedup leaves the entry 0 training rows (notes).
 id: wong2022_amyloid_consensus
 name: "Wong 2022 amyloid-beta neuropathologies (OSF xh2jd) - cored plaques, diffuse plaques and cerebral amyloid angiopathy, consensus-of-two expert labels, amyloid-beta immunohistochemistry of human temporal cortex"
 version: "OSF project xh2jd (doi:10.17605/OSF.IO/XH2JD), Google Drive add-on file tile_seg.zip (21,515,070,530 bytes,
@@ -255,22 +257,15 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
     Their record groups (whole WSIs 'NA6UCDtemporalgyri _4G8' and 'NA21UCDtemporalgyri _4G8') are dropped at shard build.
     The Tang CERAD-like hold-out is released as whole-slide images only, so no tile hash can catch these slides. Evidence
     and derivation: data_engine/fetch_lists/wong2022_tang_holdout_overlap.json."
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-05"
-  reason: "User ruling of 2026-12-04 ('Exclude 2 slides + hash'), part (b): this entry enters training only after the dedup
-    against the reference set tang2019_test, Tang 2019's 10,873 official hold-out tiles (tiles/hold-out/ of the approved
-    Tiles.zip; data_engine.fetch_lists.tang2019_test_reference), as ARCADE, IDRiD and the other cross-dataset test sets of
-    docs/compliance.md section 4. Wong's 17 UC Davis slides come from Tang's brain bank and stain; the clinical tables tie
-    NA6 and NA21 to hold-out cases (training_exclude) and NA42 to a training case (Tang case 42 = WSI NA5002_2AB; hold-out
-    cases 25 and 15 are weaker candidates for NA42, and phase-two slide NA28 is a weak candidate for Tang training case 26
-    = WSI NA4229-02_AB; needs_human (3)), and the tile hashes catch copies of the 10 tiled hold-out WSIs that the tables
-    cannot. Lift the hold once tang2019_test.npz is installed in reference_hashes/ and registered in
-    build_reference_hashes.TEST_SPLIT_SETS (both after the tang2019 stamp). needs_human (3)(d): the weak candidates are
-    not excluded; if the user asks for the precaution at the stamp, NA42 goes into training_exclude first. If tang2019 is
-    never approved, the user decides whether this entry trains without that dedup. State on 2026-12-10 (w1b-micro): the
-    stamp of 2026-12-07 kept the default, no precaution (docs/ledger_decisions/2026-12-07a.json); tang2019_test is staged
-    in reference_hashes_staging/ (built, checked, tiles deleted; tang2019_amyloid_plaques notes), not installed or
-    registered. The coordinator installs it and registers its TEST_SPLIT_SETS entry, then lifts this hold."
+# training_hold lifted 2026-12-10 (worktree refsets-1210). The hold, since 2026-12-05 (user ruling of 2026-12-04 'Exclude
+# 2 slides + hash', part (b); needs_human (3)), waited for the dedup against the reference set tang2019_test, Tang 2019's
+# 10,873 official hold-out tiles: tang2019_test.npz installed in reference_hashes/ and registered in
+# build_reference_hashes.TEST_SPLIT_SETS, and, for needs_human (3)(d), the stamp's answer on the precaution for NA42 and
+# NA28 / WSI NA4229-02_AB. Both hold: installed 2026-12-10 (npz sha256 59176792...) and registered; the stamp of
+# 2026-12-07 asked for no precaution, and NA42 is in Wong's training folds (tang_case_slide:NA42:in_training_folds). What
+# was checked and counted is in notes ('TRAINING HOLD LIFTED 2026-12-10'); lifting the hold adds no training row, because
+# the uBench whole-WSI dedup leaves this entry 0 rows (notes). needs_human (3) still says the entry keeps a training_hold
+# (not edited: the licence block feeds the ledger row); this comment and notes replace that statement.
 size_gb: 0.4
 notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json:
   tier A on the authors' unrestricted-use statements; no precautionary exclusion of the weak candidates of needs_human
@@ -305,4 +300,19 @@ notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-
   entry holds these slides except tang2019_amyloid_plaques (same lab and brain bank; NA6, NA21 and NA42 matched to Tang
   cases, NA42 to training case 42 = WSI NA5002_2AB, and NA42 / case 15 and NA28 / case 26 recorded as weak candidates,
   not excluded; see needs_human (3) and data_engine/fetch_lists/tang2019_case_wsi_map.json). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
-  (docs/compliance.md section 4)."
+  (docs/compliance.md section 4).
+  TRAINING HOLD LIFTED 2026-12-10 (worktree refsets-1210, on integ-1210a; the comment above size_gb replaces the
+  training_hold block). Checked: tang2019_test is installed in /home/prachh/work/mmbu/reference_hashes/ (npz sha256
+  5917679213719760c4517eeb1dcb1b92f83c0bd5bdb5bcd0526974505c6e3d66; `stage_tang2019_test check` passed again before the
+  copy) and registered in build_reference_hashes.TEST_SPLIT_SETS (details in tang2019_amyloid_plaques notes); the stamp
+  of 2026-12-07 kept the default, no precaution under needs_human (3)(d) (NA42 stays here and WSI NA4229-02_AB in
+  tang2019; docs/ledger_decisions/2026-12-07a.json note), and this cache's manifest counts
+  tang_case_slide:NA42:in_training_folds (1), so NA42 stays in training and tang2019 excludes nothing. `uv run python
+  -m data_engine.decontam.stage_tang2019_test left` (build_shards' record path without rendering, the installed
+  tang2019_test.npz as the only reference set): 8,096 records, 7,658 train, 7,658 after
+  apply_exclusions (NA6 and NA21 are not in the folds: 0 groups excluded), 0 image hits, 7,658 kept in 13 WSIs.
+  Lifting the hold adds no training row: the uBench whole-WSI dedup leaves this entry 0 rows. Re-checked 2026-12-10 with
+  the same record path and the hashed ubench.npz as the only reference set (counts only): 217 image hits touch all 13
+  training WSIs, and build_shards drops whole record groups (a group is a WSI, group_key wsi), so all 7,658 training
+  records go and 0 are kept, as the Micro-Bench pre-check of (5) found; the full dedup against every reference set at
+  shard build can only drop more. The dedup grouping is not changed (whole WSIs, as registered)."

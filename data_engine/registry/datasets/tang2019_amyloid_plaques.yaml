@@ -13,6 +13,7 @@
 # the reference set tang2019_test (read once for hashing, after the stamp), and a training_hold waits for the Wong NA42
 # check; see needs_human (3).
 # Ledger row stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); built after the stamp (notes).
+# training_hold lifted 2026-12-10 (worktree refsets-1210): tang2019_test installed and registered, NA42 settled (notes).
 id: tang2019_amyloid_plaques
 name: "Tang 2019 amyloid-beta pathology tiles (Zenodo 1470797) - cored plaques, diffuse plaques and cerebral amyloid angiopathy in amyloid-beta immunohistochemistry of human temporal gyrus"
 version: "Zenodo record 1470797 v1.0 (doi:10.5281/zenodo.1470797, concept 10.5281/zenodo.1470796, published 2018-11-01):
@@ -202,23 +203,15 @@ adapter_args:
     name: tang2019_test
     tiles: 10873                     # tiles/hold-out/<WSI>/<WSI>_<row>_<col>.jpg_<k>.jpg, 10 WSIs (central directory 2026-12-04)
     names_sha256: 6024dd4b98e70035fcff418e0cbbcf268994ade902c030a86292af58033c046e   # sorted member names joined by newlines
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-05"
-  reason: "User ruling of 2026-12-04 ('Exclude 2 slides + hash'), parts (b) and (c); see needs_human (3). Lift the hold
-    when (i) the reference set tang2019_test (this release's 10,873 hold-out tiles) is installed in reference_hashes/ and
-    registered in build_reference_hashes.TEST_SPLIT_SETS, and (ii) Wong slide NA42, which matches this entry's training
-    case 42 on everything but Thal phase, is placed: the wong2022 compact manifest's adapter_stats hold
-    tang_case_slide:NA42:in_training_folds (both entries train on the case; lift) or :not_in_training_folds (NA42 is Wong
-    evaluation material: exclude WSI NA5002_2AB, Tang training case 42, from this entry by training_exclude first, under
-    the same rule; data_engine/fetch_lists/tang2019_case_wsi_map.json, wong2022_tang_holdout_overlap.json
-    conditional_exclusion). If wong2022_amyloid_consensus is never approved, its partitions do not matter and (ii) falls
-    away. (iii) needs_human (3)(d): the weak candidates (NA42 / hold-out case 15 = NA4955-02_AB17-24 and Wong evaluation
-    slide NA28 / training case 26 = NA4229-02_AB; post-mortem intervals differ) are not excluded; if the user asks for the
-    precaution at the stamp, WSI NA4229-02_AB goes into training_exclude first. State on 2026-12-10 (w1b-micro): (ii)
-    settled, the wong2022 compact manifest holds tang_case_slide:NA42:in_training_folds, so no exclusion; (iii) settled
-    at the stamp of 2026-12-07, no precaution (docs/ledger_decisions/2026-12-07a.json); (i) open: tang2019_test is staged
-    in reference_hashes_staging/ (built, checked, tiles deleted; notes), not installed or registered. The coordinator
-    installs it and registers its TEST_SPLIT_SETS entry, then lifts this hold."
+# training_hold lifted 2026-12-10 (worktree refsets-1210). The hold, since 2026-12-05 (user ruling of 2026-12-04 'Exclude
+# 2 slides + hash', parts (b) and (c); needs_human (3)), waited for (i) the reference set tang2019_test installed in
+# reference_hashes/ and registered in build_reference_hashes.TEST_SPLIT_SETS, (ii) Wong slide NA42 placed by Wong's
+# training folds (in them: both entries train on Tang case 42; not in them: WSI NA5002_2AB excluded here first) and (iii)
+# the stamp's answer on the weak candidates of needs_human (3)(d). All three hold: (i) installed 2026-12-10 (npz sha256
+# 59176792...) and registered; (ii) the wong2022 compact manifest counts tang_case_slide:NA42:in_training_folds, so WSI
+# NA5002_2AB stays and nothing is excluded; (iii) the stamp of 2026-12-07 asked for no precaution. What was checked and
+# counted is in notes ('TRAINING HOLD LIFTED 2026-12-10'). needs_human (3) still says the entry keeps a training_hold (not
+# edited: the licence block feeds the ledger row); this comment and notes replace that statement.
 size_gb: 2.45
 notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json,
   which keeps the registered default: no precautionary exclusion of the weak candidates of needs_human (3)(d)).
@@ -268,4 +261,22 @@ notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-
   wong2022_amyloid_consensus (same lab and brain bank; its NA6, NA21 and NA42 matched to cases of this release, NA42 to
   training case 42 = WSI NA5002_2AB, and NA42 / case 15 and NA28 / case 26 = WSI NA4229-02_AB recorded as weak candidates,
   not excluded; see needs_human (3) and data_engine/fetch_lists/tang2019_case_wsi_map.json). Hash-dedup against the reference sets (Micro-Bench and tang2019_test included) before use
-  (docs/compliance.md section 4)."
+  (docs/compliance.md section 4).
+  TRAINING HOLD LIFTED 2026-12-10 (worktree refsets-1210, on integ-1210a; the comment above size_gb replaces the
+  training_hold block). The hold's three conditions were checked: (i) tang2019_test installed and registered. `uv run
+  python -m data_engine.decontam.stage_tang2019_test check` passed again on the staged npz before the copy (exactly the
+  10,873 opaque ids of the hold-out tiles named by Tiles.zip's central directory, read names-only through the receiver's
+  ledger-gated listing; 97,857 rows, 9 per tile, every variant; per-WSI counts = tang2019_test_reference.HOLDOUT_TILES;
+  0 tiles left on disk). The npz was copied into /home/prachh/work/mmbu/reference_hashes/ (sha256
+  5917679213719760c4517eeb1dcb1b92f83c0bd5bdb5bcd0526974505c6e3d66, equal to the staged file and to its build record),
+  and then its TEST_SPLIT_SETS entry (`stage_tang2019_test entry`, the stager's ENTRY_CODE) was added to
+  data_engine/decontam/build_reference_hashes.py. (ii) NA42 settled: the wong2022 compact manifest's adapter_stats hold
+  tang_case_slide:NA42:in_training_folds (1), so both entries train on case 42, WSI NA5002_2AB stays and the
+  conditional_exclusion of wong2022_tang_holdout_overlap.json is not applied (no training_exclude here). (iii) The
+  stamp of 2026-12-07 kept the default: no precautionary exclusion of the weak candidates of needs_human (3)(d) (WSI
+  NA4229-02_AB stays; docs/ledger_decisions/2026-12-07a.json note). `uv run python -m
+  data_engine.decontam.stage_tang2019_test left` (build_shards' record path without rendering: split and official-split
+  filter, apply_exclusions, Deduper.filter with whole-WSI drops, the installed tang2019_test.npz as the only reference
+  set): 50,728 records, 50,728 train, 50,728 after apply_exclusions, 0 image hits, 0 groups dropped, 50,728 kept in 28
+  WSIs (counts in reference_hashes_staging/tang2019_test.json, training_left). The full dedup against every reference
+  set runs at shard build (the Micro-Bench pre-check of (4) found 0 hits)."

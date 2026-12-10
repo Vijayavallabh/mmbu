@@ -284,7 +284,8 @@ def test_stager_builds_the_hashes_then_deletes_the_frames(synthetic, tmp_path):
     before = dict(B.TEST_SPLIT_SETS)
     staging = tmp_path / "staging"
     s = S.build(staging, 1, sy["ref"], sy["group"], ledger=sy["ledger"])
-    assert B.TEST_SPLIT_SETS == before and F.SET_NAME not in before   # staging never registers the set
+    assert B.TEST_SPLIT_SETS == before                              # staging never registers (or changes) the set
+    assert before.get(F.SET_NAME, F.SPEC) == F.SPEC                  # registered only at the install, with this spec
     npz = staging / f"{F.SET_NAME}.npz"
     assert s["images"] == N_TEST and s["unreadable"] == 0 and s["names_sha256"] == F.names_sha256(names)
     assert s["spec"] == ["images", F.ENTRY, str(sy["ref"]), F.IMAGE_GLOB]
@@ -340,11 +341,17 @@ def test_spec_and_entry_code():
         exec("SETS = {\n" + code + "\n}", ns)                       # the lines added when the npz is installed
         assert ns["SETS"] == {F.SET_NAME: F.SPEC}
     assert S.STAGING != B.OUT_DIR and F.SET_NAME not in B.REFERENCE_SETS
-    if F.SET_NAME in B.TEST_SPLIT_SETS:                             # registered only once its npz is installed
-        assert B.TEST_SPLIT_SETS[F.SET_NAME] == F.SPEC and (B.OUT_DIR / f"{F.SET_NAME}.npz").is_file()
-    else:
-        for e in ENTRIES.values():                                  # until then both entries stay held
-            assert e["training_hold"] and "tryp_test" in e["training_hold"]["reason"]
+
+
+def test_installed_set_is_registered_and_both_holds_are_lifted():
+    """Installed 2026-12-10: the npz was copied into reference_hashes/ first, then the stager's ENTRY_CODE registered the
+    set (build_shards, build_msv and train.prepare_data now require it), and both entries' training_hold was lifted after
+    build_shards' record path ran against it (stage_tryp_test left; counts in the entries' notes)."""
+    from data_engine.build_shards import required_reference_sets
+    assert B.TEST_SPLIT_SETS[F.SET_NAME] == F.SPEC == S.SPEC and F.SET_NAME in required_reference_sets()
+    assert (B.OUT_DIR / f"{F.SET_NAME}.npz").is_file()
+    for e in ENTRIES.values():
+        assert "training_hold" not in e and "stage_tryp_test left" in e["notes"]
 
 
 def test_lookalike_entries_exclude_tryp_itself():
