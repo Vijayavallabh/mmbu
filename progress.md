@@ -2461,3 +2461,17 @@
   (logs/chain_v93s.log): sft_t3_08b_v93s / _d2 / _d3 (seeds 42 / 2 / 3, v9.2 recipe) on GPUs 0 / 1 / 2, then
   sft_t2_9b_v93s_mlp (TRAINABLE=mlp_gate_up) on 1, 2, 7. Eval job jobs/chain_v93s_eval.sh starts after the gate update
   (workflow wf_e217c127-454) lands. Merge of v93s-data into registry-v1 with a merge commit (build commit cce8918 kept).
+- 2026-12-10 15:30 OPTION S GATE READY. Gate update with the user's rulings (workflow wf_e217c127-454, second
+  verification pass): option_s_gate.py implements rulings 1-3 and the fills, refuses unless the freeze manifest's sha256
+  equals the chain's D_SHA and 'v93s data ok' line, refuses dev comparisons across eval/ code changes (keep eval/ unchanged
+  on registry-v1 until the last v9.3s dev look; final-pkg-1210 touches dev_score.py, so it merges after), never lets the
+  proxy stop Track 2; 58 unit tests; dry runs reproduce the S3' numbers. USER (15:25): ruling-1 tie-break = MSV-ID Pass 1,
+  then Pass 2, then seed order 42, 2, 3 (recorded in the plan). jobs/chain_v93s_eval.sh started 15:23 on GPU 0 (pid
+  2032986, logs/chain_v93s_eval.log), waiting for the 0.8B exports (~22:30).
+  FINAL SAFE PACKAGES (workflow wf_e915fbd8-faf, verified): release/rc3_t3_08b_ascii and release/rc3_t2_9b_mlp, team
+  Mithrl, max_model_len 32768 (16.8 / 24 MP and 8192x1024 synthetic images accepted on both; 9B peak 76.3 GiB), tier-C
+  rewording, eval-image line (official image not available; tested with vLLM 0.32.0 / transformers 5.19.0 / torch
+  2.13.0), three dev examples each from the sanity module, request files re-derived from the current _f2 files
+  (release/rc3_work_requests), validate --final 0 errors; weights byte-identical to rc2. 9B at vLLM's default 0.92 on an
+  80 GB H100 peaks at 79.1 GiB with one recovered allocation failure on the rc3 request mix (also at 16,384): MMBU_EVAL.md
+  documents it with a 0.85 run (71.4 GiB). Scripts scratch/rc3/rc3_t3.sh, rc3_t2.sh; code on branch final-pkg-1210.

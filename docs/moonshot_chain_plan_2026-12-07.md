@@ -114,6 +114,9 @@ changes a pre-registered rule.
      affected dataset is excluded. (Expected 0: the 16 rows share no source with MSV-ID or the proxy.)
   Also fixed by the coordinator before any v9.3s result: paired bootstrap CIs use 4,000 draws, as the S3' decision of
   2026-12-06 did; a proxy row whose source a v9.3s training entry shares counts as seen (none for the 16 rows).
+  4. Tie-break for ruling 1 (user, 2026-12-10 ~15:25, question dialog; before any v9.3s replicate was scored): among
+     replicates tied for the highest proxy Pass 1, the higher MSV-ID Pass 1 wins, then the higher MSV-ID Pass 2, then
+     seed order 42, 2, 3 (sft_t3_08b_v93s, _d2, _d3). The dev set is never used to break a tie.
 
 ## Proposed content
 
