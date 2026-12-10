@@ -20,6 +20,13 @@ Dec 10 00:30.
   chain's per-dataset bar widen from 0.5 to 1.0 point per pass. The 76 cholecseg8k video24 rows are closed out of
   MSV-ID selection and logged as a near-miss. btcv_cervix_organs' card reads 'used under an approved exception (on
   file)'.
+- Dec 10, ~08:30 (question dialog): DMID-ESD failed the approved calibration bar (recall 0.945 / 0.948 at 25% scale vs
+  0.95; negatives 0.153% vs 0.1%; and 41% of its crops untraced), so it stays out of v9.3s. The user chose to redesign
+  the check for the moonshot (not the recommended 'keep it out for good'). The four general tier-C texts of the card
+  are reworded to cover the approved exception (heading 'Used with permission or an approved exception (tier C)'; legend
+  and README 'permission or approved exception'; README reason 'the written permissions ...').
+- Dec 10, ~12:40 (question dialog), before any v9.3s model was trained or scored: three gaps of the Option S rules that
+  the gate's independent check found are filled (see 'Pre-registered gap rulings' under 'Option S execution details').
 
 Drafted by the assistant. It turns decision D2 of `docs/strategy_update_2026-12-04.md` into a concrete schedule. Under
 D2, the moonshot chain starts by Dec 21 12:00 and freezes on Dec 24. The moonshot candidate replaces the safe one only if
@@ -94,6 +101,19 @@ changes a pre-registered rule.
   sft_t2_9b_v92 0.7414 / 0.9844). The 0.8B runs' strict_1205 reports (Dec 6, 22:11-22:32) predate the Pass-2 matcher of
   the organizers' 2026-12-04 ruling (merged Dec 6, 23:24), so the strict_1210 numbers are the only valid baselines.
   Each comparison checks that both sides have the same n.
+- **Pre-registered gap rulings (user, 2026-12-10 ~12:40, question dialog; before any v9.3s model was trained or
+  scored).** The independent check of the Option S gate (workflow wf_7385cc1e-a3e) found three cases the rules leave open.
+  The user chose the recommended fill for each:
+  1. S3' fallback ('the best single replicate, chosen on MSV-ID and the proxy'): the replicate with the highest proxy
+     Pass 1 (unseen_v92, rows still unseen by v9.3s) among the replicates within 1.0 point of the best replicate on both
+     MSV-ID passes; if none qualifies, the highest proxy Pass 1 overall.
+  2. S3' confirming dev look more than 1.52 base points below the ingredient mean: a failed S3' condition, so the soup is
+     out and the best replicate (ruling 1) is the Track-3 candidate; it then still faces the replacement rule.
+  3. MSV-ID or proxy items whose images the round's cross-check matches to v9.3s training images: excluded from both
+     sides of every paired comparison, with the counts reported; if the cross-check gives no item ids, every item of the
+     affected dataset is excluded. (Expected 0: the 16 rows share no source with MSV-ID or the proxy.)
+  Also fixed by the coordinator before any v9.3s result: paired bootstrap CIs use 4,000 draws, as the S3' decision of
+  2026-12-06 did; a proxy row whose source a v9.3s training entry shares counts as seen (none for the 16 rows).
 
 ## Proposed content
 
