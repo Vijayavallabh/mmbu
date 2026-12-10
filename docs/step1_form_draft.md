@@ -1,5 +1,9 @@
 # Step-1 team & track confirmation: draft answers (due 2026-12-10, 23:59:59 PST)
 
+**Status: submitted by the user (the POC) on 2026-12-10.** The answers as submitted (team ID and name, tracks, any
+deviation from this draft, HF repo names if asked) are still to be recorded here from the user.
+
+
 Drafted by the assistant from the Submission Guide (repo root) and our checkpoints; the point of contact (POC) submits
 the form with their own Google account. Fields marked **USER** need the user's input; numbers marked *provisional*
 are updated after the final models are chosen.

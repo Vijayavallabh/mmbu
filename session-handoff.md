@@ -19,7 +19,7 @@
   latest Dec 11 06:00. Freeze sft/v93s by Dec 12 06:00, then the chain by Dec 12 12:00: three 0.8B seeds 42/2/3 plus the
   9B with TRAINABLE=mlp_gate_up. Rules are in the plan doc.
 - integ-1210a (four groups + tools + prep) is under init; merge it after a clean init.
-- USER: Step-1 form today; the 5 own downloads (AIR-LEISH, ERDES x2, PTB, ATLAS) for the moonshot chain; the 7 held rows;
+- USER: Step-1 form SUBMITTED 2026-12-10 (record its answers: team ID/name, tracks, HF repo names); the 5 own downloads (AIR-LEISH, ERDES x2, PTB, ATLAS) for the moonshot chain; the 7 held rows;
   cholecseg8k video24 MSV-ID closure; btcv_cervix_organs card wording; team name.
 
 ## State on 2026-12-07 13:00 (read this first; the 10:00 section below still holds)

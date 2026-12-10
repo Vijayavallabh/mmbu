@@ -2367,3 +2367,8 @@
   integ-1210a (four groups, poststamp-tools, v93s-prep) under init; workflow wf_8971bce0-125 installs tang2019_test and
   tryp_test, lifts the holds that wait on them, and runs the DMID-ESD crop check. USER: Step-1 form today (Dec 10
   23:59:59 PST = Dec 11 08:59:59 CET).
+- 2026-12-10 07:00 STEP-1 FORM SUBMITTED by the user (deadline Dec 10 23:59:59 PST met). Still to record: the team ID and name
+  as entered (they go into mmbu_eval.yaml and the card of both packages), the tracks, any deviation from
+  docs/step1_form_draft.md, and HF repo names if the form asked for them. registry-v1 96fdfca pushed (init 5,110 passed):
+  wave-1 groups, post-stamp tools, v9.3s round preparation, and the Dec 10 decisions (MSV-ID bar 1.0, cholecseg8k
+  closure with a near-miss entry, btcv_cervix_organs wording).
