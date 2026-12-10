@@ -2351,3 +2351,17 @@
   server-fetchable rows run in workflow wf_052764d1-83f (four themed builders, each independently verified). The two
   missing post-stamp tools (Tryp test reference receiver, DMID-ESD crop check) and a readiness audit run in
   wf_d80a494f-c40. The user downloads AIR-LEISH, ERDES, PTB and ATLAS (for the moonshot chain).
+- 2026-12-10 06:30 MSV-ID CLOSED FOR CHOLEC80 VIDEO24 (user decision ~06:20; near miss logged on top of
+  docs/compliance_incidents.md; branch msvclose-1210). build_proxy drop gained `--unpaired` (640b192; drop refused v1cu
+  over its unpaired items_hard.jsonl) and removed (cholecseg8k, video24) from every v1cu file under the MSV lock. Rows:
+  items_f_f2 (MSV-ID P1) 6,778 -> 6,702; items_f2 6,778 -> 6,702; items_hard_f_f2 5,598 -> 5,537; metadata_items_f2
+  (MSV-ID P2) 2,611 -> 2,586; raw items 7,041 -> 6,965, items_f 6,970 -> 6,894, items_hard 6,157 -> 6,096, items_hard_f
+  5,752 -> 5,691, metadata_items 2,654 -> 2,629. close 0 further changes (rows 39,984 -> 39,984, leaks after 0),
+  MSV-LEAKS-OK, dev-size v1cu_f2_299/_224 rebuilt (6,702 each, verify 0 problems), inventory 0 stale. MSV-ID now holds
+  no cholecseg8k row; items_f_f2 sha256 674df773. Videos 09/26/35: no MSV rows. AUDIT (counts only): v9.2 has 0 rows
+  from videos 09/24/26/35 in every Cholec80-derived entry; no Cholec80 reference set exists (exclusion by split_map /
+  never_decode only). RESCORE BEFORE ANY COMPARISON with a new run (EXTENSION_PROCEDURE 5b e; not run): for Option S
+  soup_t3_08b_v92, sft_t3_08b_v92, _d2, _d3, sft_t2_9b_v92_mlp, sft_t2_9b_v92; also stored on the old file:
+  a1_t3_08b_v92(_d2); the v9.1 lineage (sft_t3_08b_v91 + _d2/_d3/_s2/_s3, soup_t3_08b_v91_seed/_dseed, kd_t3_08b_v91,
+  sft_t2_9b_v91, wise25/50/75_t2_9b_v91, s6r384/s6r512_t3_08b_v91, sft_t3_vp490m/vp850m_v91); the 14 S6 runs
+  (s6v_v92soup_*, s6r_v92soup_*; predictions only); dev-size scores of sft_t3_08b_v91 and s6r384/s6r512.

@@ -2,6 +2,73 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-12-10: rows of a Cholec80-CVS test video scored in MSV-ID (near miss, compliance §4)
+
+**What happened.** MSV-ID (`msv/v1cu/items_f_f2.jsonl`, set v1cu built 2026-10-18) held 76 Pass-1 rows of cholecseg8k
+from Cholec80 video24 (44 grounded box, 32 grounded mask). The v1cu Pass-2 file `metadata_items_f2.jsonl` held 25
+metadata rows of the same video. Video24 was cholecseg8k's group-hash holdout video, so it was never trained on. It is
+also a Cholec80-CVS baseline test video (the `test_videos` of the cholec80_* entries, never decoded since their approval
+on 2026-10-18). On 2026-11-27 (d53c3de) cholecseg8k's `split_map` sent video09, video24, video26 and video35 to `test`
+under the cross-dataset test rule of 2026-10-18 (§4: official test splits are never used), but the existing MSV rows of
+video24 were not closed. Every MSV-ID score since then included them, among them the MSV-ID terms of S3' (Track-3 safe
+candidate soup_t3_08b_v92) and of the A4 gate. The S7 build found them on 2026-12-07 (`scratch/s7/build_report.json`:
+76 rows `record_not_found`, because the adapter no longer yields video24), and progress.md flagged them that day.
+
+**Scale.** Scoring only. 76 of 6,778 MSV-ID Pass-1 rows (1.12%) and 25 of 2,611 Pass-2 rows (0.96%), all from one
+video, the only cholecseg8k video in any MSV set. The same rows were in `v1cu/items_f2.jsonl` (76),
+`items_hard_f_f2.jsonl` (61 of 5,598) and the dev-size sets `v1cu_f2_299` / `v1cu_f2_224` (76 each). Stored strict
+MSV-ID reports of 24 runs (37 reports) and the predictions of 14 S6 runs were made on files that held them. No training
+exposure: v9.2 (sft/v92) has 0 rows from videos 09, 24, 26 or 35 in every Cholec80-derived entry (audit of 2026-12-10,
+every v9.2 row matched to its shard record). The same holds for v9.1's cholecseg8k rows, and v8's cholecseg8k shard
+skipped the same 280 test-video frames. As the registry discloses, v6 and v7 trained cholecseg8k on videos 09, 26 and 35
+(163, 86 and 142 rows in each); neither trained on video24.
+
+**Cause.** The 2026-11-27 registry change moved the videos out of training, but nothing re-checks existing MSV sets
+against a changed split. MSV rows leave a set only through a reference-hash hit (msv_filter.py, then `eval.msv close`)
+or a builder-level drop. No Cholec80 test video is a hashed reference set: the cholec80_* entries keep their test
+videos out with `never_decode`, and videos 41-80 were never extracted.
+
+**Fixed (2026-12-10, user decision ~06:20).** The rows left MSV-ID selection.
+- `build_proxy drop --set v1cu --group cholecseg8k video24 --unpaired items_hard.jsonl` ran under the MSV lock. Its new
+  `--unpaired` option (commit 640b192) was needed because drop refused v1cu over its unpaired raw file
+  `items_hard.jsonl`, the pre-filter source of `items_hard_f.jsonl`.
+- The group left every v1cu file. Kept lines are byte for byte, checked against a backup. Row counts:
+
+  | File | Kind | Before | After |
+  |---|---|---|---|
+  | `items_f_f2.jsonl` (MSV-ID) | filtered | 6,778 | 6,702 |
+  | `items_f2.jsonl` | filtered | 6,778 | 6,702 |
+  | `items_hard_f_f2.jsonl` | filtered | 5,598 | 5,537 |
+  | `metadata_items_f2.jsonl` | filtered | 2,611 | 2,586 |
+  | `items.jsonl` | raw | 7,041 | 6,965 |
+  | `items_f.jsonl` | raw | 6,970 | 6,894 |
+  | `items_hard.jsonl` | raw | 6,157 | 6,096 |
+  | `items_hard_f.jsonl` | raw | 5,752 | 5,691 |
+  | `metadata_items.jsonl` | raw | 2,654 | 2,629 |
+
+  The new sha256 of `items_f_f2.jsonl` is 674df773.
+- `eval.msv close` changed nothing more (32 filtered files, rows 39,984 -> 39,984, leaks after 0).
+- `eval.msv leaks` gives MSV-LEAKS-OK.
+- `v1cu_f2_299` and `v1cu_f2_224` were rebuilt with 6,702 items each. They equal the old sets minus the 76 rows, and
+  verify finds 0 problems.
+- `eval.msv inventory` shows 0 stale sets.
+- Logs are in `/home/prachh/work/mmbu/logs/`: `msv_{drop,close,leaks,inventory}_cholec24_1210.*` and
+  `devsize_{build,verify}_cholec24_1210.log`. The backup is in
+  `/home/prachh/work/mmbu/scratch/agents/msvclose-1210/backup_v1cu_20261210/`.
+
+**Open.**
+- Stored MSV-ID scores of runs predicted on the old files must be rescored on the closed files before any comparison
+  with a new run (EXTENSION_PROCEDURE 5b e). Option S needs soup_t3_08b_v92, the three v9.2 replicates,
+  sft_t2_9b_v92_mlp and sft_t2_9b_v92 rescored first (list in progress.md, 2026-12-10).
+- Decisions already taken on the old file (S3', the A4 gate) have not been re-read.
+- Unscored copies remain in raw files without a filtered copy, which scorers refuse and drop cannot reach:
+  - v0 and v1: 104 Pass-1 and 25 Pass-2 rows each;
+  - `devsize/v1cu_f_224` and `devsize/v1cu_f_299`: 76 rows each.
+- The S7 variant sets (`scratch/s7/*`) record the old sha256 of `items_f_f2.jsonl`, so scorers now refuse them as
+  stale. They never held the 76 rows; rebuild them only if S7 is re-run.
+- Possible guard: when a registry change moves a group to test or excludes it, check every MSV set for that group's
+  rows.
+
 ## 2026-12-03: directory names under dev_quarantine traversed by a find (near miss, compliance §2)
 
 **What happened.** The msvfix fix-3 worker (workflow wf_e8e33315-b93, 2026-12-03 evening) ran a `find` from
