@@ -505,11 +505,36 @@ notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-
   builder, same raw) with the copy rule (286 byte-identical spirochaete crops dropped; adapter_args.status): compact
   (10,776 records, 0 errors, 178,831,668 bytes in /home/prachh/work/mmbu/compact/dmid_esd_object_class) and compact
   --verify ok (missing 0, problems none); details in adapter_args.status and verified_counts. No image of this entry was
-  viewed (tier B). NOT DONE, so the training_hold stays: steps (3) and (4), the crop-tolerant check and the whole-image
-  check of the 366 originals. Their tool is on branch poststamp-tools (13325f9,
-  data_engine/decontam/dmid_esd_crop_check.py; not merged into this branch), and its run waits for the user's approval of
-  the calibration bar of its calibrate step (status 2026-12-10); the training_exclude it writes reads the crops on disk
-  and is applied by build_shards to whatever records the cache holds, so the copy rule does not change it. The raw files
+  viewed (tier B). CROP CHECK RUN 2026-12-10 (worktree dmid-1210; data_engine/decontam/dmid_esd_crop_check.py, merged
+  with poststamp-tools 13325f9; training images only, numbers only, no image viewed): its calibrate step did NOT hold on
+  DMID-ESD's darkfield fields, so crop-match, whole-image and apply were not run, nothing was fetched, no
+  training_exclude was written and the training_hold stays; the user is asked (needs_human (7b); logs in
+  /home/prachh/work/mmbu/logs/dmid_esd_crop_1210/). trace (trace.json sha256 5dea4365...): of the 11,062 crops, 6,481
+  were placed through the label-file boxes and 46 by the exact search (12 crops lie in two originals each: 10 in
+  byte-identical originals, 2 in two originals that are not byte-identical but hold the crop's exact pixels); 4,535 are
+  untraced: 3 degenerate erythrocyte crops and the 4,532 spirochaete crops of 256 x 256 px, every one of them
+  (the other 1,133 spirochaete crops and 5,394 of the 5,397 erythrocyte crops trace), so those are not exact cuts of an
+  original (resized). 41 % untraced is above the tool's MAX_UNTRACED_FRAC (2 %): even after a passing calibration,
+  apply refuses until a person decides between dropping every untraced crop (the section 4 line's rule) and tracing
+  resized crops. query: 366 originals, 83,796 keypoints (9 to 1,378 per original, median 178.5; query_features.npz
+  sha256 fbedb145...). calibrate (1,729 references from 91 mosaics; pass bar: recall >= 0.95, i.e. at or above the
+  cutoff 6 and localised, in every setting at scale >= 0.25, and at most 0.1 % of the negative pairs at the cutoff;
+  /home/prachh/work/mmbu/logs/dmid_esd_crop_calibration.json, sha256 a1996513...): recall (plain / with an outline)
+  0.997 / 1.0 at scale 1.0, 0.992 / 0.986 at 0.5, 0.978 / 0.973 at 0.35, 0.959 / 0.954 at 0.25, and at 0.25 bilinear
+  0.954, grey 0.959, nearest 0.956, jpeg50 0.948 and gamma 0.945: the last two fail (19 and 20 of the 366 originals
+  missed; the bar allows 18). Below the gated scales: 0.921 / 0.891 at 0.18, 0.855 / 0.762 at 0.13, 0.716 / 0.596 at
+  0.1. Negatives: 960 of 625,594 pairs at or above the cutoff (the bar allows 625; scores up to 809). Diagnostic on the
+  same inputs (its recomputed summary equals the log's; calibration_diagnostic.json and .py in that log folder): beside
+  the 7 byte-identical pairs, 39 pairs of originals match each other at full size (scores 6 to over 100, 29 of them 10
+  or more; 25 at another scale, ratio 1.19 or more; with the byte-identical pairs, 72 originals in 32 groups),
+  consistent with overlapping fields or the same fields at other magnifications, and 938 of the 960 high negatives are
+  an original scored on a mosaic that holds such a partner; the other 22 (scores 6 to 8, 0.0035 % of the negative pairs) are within the bar. The 25 originals
+  missed in some gated setting are sparse fields (9 to 95 keypoints, median 36). So the check cannot yet show the
+  benchmark copies of these originals reliably, and the next step is the user's decision (for example: count
+  content-sharing originals as twins instead of negatives, with a test independent of the matcher that found the
+  pairs, and drop the crops of the sparse originals the matcher misses, then calibrate again, which changes the
+  reviewed tool; or keep the entry out of training). The training_exclude the check writes reads the crops on disk and
+  is applied by build_shards to whatever records the cache holds, so the copy rule does not change it. The raw files
   stay on disk for these checks (compact --release-raw refuses a group with a training_hold). Registration of 2026-12-04
   (coverage wave 1). What was read: the figshare article API,
   DataCite, the Stevens research
