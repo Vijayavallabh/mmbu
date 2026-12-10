@@ -14,7 +14,10 @@ The folder holds exactly what the MMBU Submission Guide asks for and nothing els
   its own one-at-a-time latency and the memory fraction the engine resolved); with --base-dir it lists every key of
   config.json and generation_config.json that differs from the base snapshot (docs/compliance.md section 8); it always
   carries the standard known issues (greedy decoding is not bit-reproducible, so compare parsed answers and metadata
-  values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images against max_model_len).
+  values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images against max_model_len). The
+  Guide's "eval image tag" line states that the official evaluation image and its tag were not available to us, so
+  nothing was tested in it, and names the runner versions the dry runs were run with (official_image_line); it never
+  claims a test in the official image.
 Export-side reports (export_report.json, trim_report.json, vocab_remap.json) stay in the export directory.
 The folder is validated (package.validate_submission) at the end. Nothing is uploaded: creating or pushing a Hugging
 Face repo needs the user's approval (docs/compliance.md section 10; package/hub_upload.py keeps repos private).
@@ -487,6 +490,31 @@ def weights_line(trained: dict | None, mtp: str) -> str:
             f"other {trained['identical']:,} tensors are byte-identical to it. {mtp}")
 
 
+# ---------------------------------------------------- MMBU_EVAL.md: runner versions and the official evaluation image
+STACK_PACKAGES = ("transformers", "torch", "tokenizers", "flashinfer-python")     # as package.dry_run records them
+
+
+def runner_stack(versions: dict | None) -> str | None:
+    """'vLLM 0.32.0 (transformers 5.19.0, torch 2.13.0, ...)' from the versions a run recorded (package.dry_run);
+    None when no vLLM version was recorded."""
+    v = versions or {}
+    if not v.get("vllm"):
+        return None
+    rest = [f"{p} {v[p]}" for p in STACK_PACKAGES if v.get(p)]
+    return f"vLLM {v['vllm']}" + (f" ({', '.join(rest)})" if rest else "")
+
+
+def official_image_line(runs: list[dict | None]) -> str:
+    """The Guide's 'Runner and versions you tested with (eval image tag, or transformers version)': the official
+    evaluation image and its tag were not available to us, so nothing in MMBU_EVAL.md was tested in it; the runner
+    stacks of the given runs (dry runs) are named as what we tested with. Never claims a test in the official image."""
+    stacks = list(dict.fromkeys(s for s in (runner_stack((r or {}).get("versions")) for r in runs) if s))
+    line = "- Official evaluation image: not tested. The image and its tag were not available to us"
+    if not stacks:
+        return line + "."
+    return line + "; we tested with " + " and with ".join(stacks) + " in our own offline environment instead."
+
+
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
               extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
@@ -563,7 +591,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     else:
         template = (f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is "
                     f"{ident('chat_template.jinja')} Qwen3.5 template; {think}. No system prompt is injected.")
-    lines += ["- Official evaluation image: TODO (record the image tag once it has been tested).", "",
+    lines += [official_image_line([runtime, *(extra_runs or [])]), "",
               "## Custom processor and chat template", "",
               "- Processor: stock `Qwen3VLProcessor`, no custom code; `preprocessor_config.json` is "
               f"{ident('preprocessor_config.json')}. The original image size is not added to the prompt.",
