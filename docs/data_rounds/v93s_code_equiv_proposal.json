@@ -1,0 +1,43 @@
+{
+ "proposal_for": "/home/prachh/work/mmbu/v9/code_equiv.json",
+ "status": "PROPOSED 2026-12-07 for the v9.3s data round (v9 extension 5, Option S); not applied. The coordinator copies 'proposed_code_equiv_json' over v9/code_equiv.json only after the independent check, and only while build_v9.py --code-digest of the round checkout prints render_code e8086b1be5d70725ca8b128d25c0abd168567731 (any further change to a RENDER_CODE file gives another digest, which this pair does not cover).",
+ "pair": {
+  "from": "2333058f57455f09fc92707a1aa4a2f3292eeb6a",
+  "to": "e8086b1be5d70725ca8b128d25c0abd168567731",
+  "commits": "RENDER_CODE of the v9.2 build commit bdd78db (= the v9.2 freeze HEAD 3fb4c1b; sft/v92 FREEZE_MANIFEST data.render_code 2333058f) -> registry-v1 0373654 / 47dcc74 (render code e8086b1b since the v92-data merge a521068, whose parents carry 7928a39b and 2333058f). The only RENDER_CODE change in bdd78db..47dcc74 is 87f3085 'render.mentions_laterality: documentation keys (*_provenance, *_note) are not metadata values', which reached registry-v1 with the rule-follow merge 2c73239 and met the v9.2 build code in a521068; the other nine RENDER_CODE files are byte-identical (sha1 per file from git blobs).",
+  "files": ["data_engine/render.py"],
+  "reason": "render.py gains _documentation_key and mentions_laterality scans the card's metadata values without the keys ending in '_provenance' or '_note' ('provenance' and 'per_class_overrides' were already left out); nothing else changes (one hunk, @@ -164,13 +164,21 @@). mentions_laterality is called only in render.render (render.py:197), only after dihedral_choice returned a transform (render.py:192), and dihedral_choice returns one only for a card view whose modality is in ViewConfig.dihedral_modalities ('ct', 'mri', 'pet'; harness_view.py:52), of an entry that is not ORIENTATION_DEPENDENT and has no dihedral_augment: false (render.py:118-120). The new scan reads the old texts minus those documentation values, so its answer can differ from the old one only for a sample of an eligible view where such a value matches LATERALITY. In the registry at the v9.2 build commit bdd78db and at 0373654, no eligible view (313 views of the 92 eligible datasets of v9/datasets_v9x.txt) has a *_provenance or *_note value that matches LATERALITY; the 27 (bdd78db) / 28 (0373654) views whose documentation values do match are X-ray, endoscopy or light-microscopy cards, never transformed. So no v9.2 render can change: a kept shard equals its re-render under the new code. The pair is used only by build_v9.decide for shards whose other build inputs (drop, mix, entry, compact) are unchanged.",
+  "reviewed": "v93s-prep agent (workflow subagent), 2026-12-07: git diff bdd78db..0373654 over the ten RENDER_CODE files read (render.py only, the hunk above); digests recomputed from git blobs (bdd78db and 3fb4c1b 2333058f, 0373654 e8086b1b = build_v9.py --code-digest of /home/prachh/v/mmbu); static audit scratch/v93s_prep/bin/laterality_audit.py -> laterality_audit.json; empirical check scratch/v93s_prep/bin/rerender_check.py (build_shards.build_dataset into scratch, compared with the v9.2 shards): all 92 dihedral-eligible datasets re-render byte for byte under e8086b1b (256,703 rows and images, every one of v9.2's 55,463 dihedral rows and 21,276 laterality-skip rows; chaos_ct with its v9.2 entry). Pending the coordinator's independent check; remove this pair if it does not accept the review."
+ },
+ "evidence": {
+  "code_digest_now": "/home/prachh/work/mmbu/scratch/v93s_prep/code_digest_now.json",
+  "digests_from_git_blobs": "/home/prachh/work/mmbu/scratch/v93s_prep/digest_at_commits.json",
+  "static_laterality_audit": "/home/prachh/work/mmbu/scratch/v93s_prep/laterality_audit.json (registries 'head' and 'v92_build': eligible_views 313, eligible_views_whose_doc_values_mention_laterality [])",
+  "rerender_reports": [
+   "/home/prachh/work/mmbu/scratch/v93s_prep/rerender_eligible_rest.jsonl (83 eligible datasets, 235,649 rows: byte-identical)",
+   "/home/prachh/work/mmbu/scratch/v93s_prep/rerender_25.jsonl (20 entries with documentation-only changes, rendered with their current entries, and 5 laterality-heavy eligible datasets: 49,147 rows byte-identical)",
+   "/home/prachh/work/mmbu/scratch/v93s_prep/rerender_chaos_oldentry.jsonl (chaos_ct with its v9.2 entry: 690 rows byte-identical)"
+  ],
+  "totals": "109 datasets, 285,486 rows and images byte-identical to the v9.2 shards under e8086b1b"
+ },
+ "proposed_code_equiv_json": {
+  "pairs": [
+   {
+    "from": "dea71eec96eb2e1a4bfe303ff3467879a52edc47",
+    "to": "992a7bf70069fac8374dc2511a53e49b90fcec7d",
+    "commits": "RENDER_CODE of registry-v1 9e75e51..fe77e2a (unchanged since 5d33af1) plus the mhsma_* candidate-variant branch worktree-wf_c9128711-84f-3 (0bd78b3, head 8488b63 changes only a test)",
+    "files": ["data_engine/build_shards.py"],
+    "reason": "build_shards.py gains an opt-in hook only: variants = candidate_variants(entry), which is None for every entry without a registry 'dedup' key, and then deduper.filter(records) runs exactly as before; the manifest key dedup_candidate_variants is added only for opting-in entries. No existing v9 shard has a 'dedup' key, so their renders cannot change. Any other RENDER_CODE change gives another digest and the dry-run gate stops as before.",
+    "reviewed": "v9 base data agent, 2026-11-29 (diff 9e75e51..8488b63 -- data_engine/build_shards.py read; digests from build_v9.py --code-digest on a git-archive export of 8488b63). Remove this pair if the coordinator does not accept the review."
+   },
+   {
+    "from": "2333058f57455f09fc92707a1aa4a2f3292eeb6a",
+    "to": "e8086b1be5d70725ca8b128d25c0abd168567731",
+    "commits": "RENDER_CODE of the v9.2 build commit bdd78db (= the v9.2 freeze HEAD 3fb4c1b) -> registry-v1 0373654 / 47dcc74: only 87f3085 (render.mentions_laterality documentation keys; rule-follow merge 2c73239, combined with the v9.2 build code in a521068)",
+    "files": ["data_engine/render.py"],
+    "reason": "mentions_laterality no longer scans metadata keys ending in '_provenance' or '_note'. It is called only for samples that dihedral_choice transformed (render.py:192-197), i.e. card views with modality ct / mri / pet (harness_view.py:52) of entries not ORIENTATION_DEPENDENT and without dihedral_augment: false (render.py:118-120); no such view of the 92 eligible v9.2 datasets has a *_provenance / *_note value matching LATERALITY (registry at bdd78db and at 0373654), so its answer, and every v9.2 render, is unchanged. All 92 eligible datasets re-rendered under e8086b1b reproduce their v9.2 shards byte for byte (256,703 rows and images).",
+    "reviewed": "v93s-prep agent, 2026-12-07 (diff bdd78db..0373654 over RENDER_CODE read; digests from git blobs and build_v9.py --code-digest; static audit and scratch re-render in /home/prachh/work/mmbu/scratch/v93s_prep). Pending the coordinator's independent check; remove this pair if the coordinator does not accept the review."
+   }
+  ]
+ }
+}
