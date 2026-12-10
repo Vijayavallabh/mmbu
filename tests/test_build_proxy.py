@@ -439,6 +439,61 @@ def test_drop_reaches_an_ordinary_msv_set_directory(tmp_path):
         P.main(["summarize", "--set", "new_x_ext4", "--root", str(root)])              # only drop takes such a set
 
 
+def test_drop_rewrites_named_unpaired_raw_files_of_an_ordinary_set(tmp_path):
+    """2026-12-10 (v1cu, cholecseg8k video24): v1cu holds items_hard.jsonl, the pre-filter source of the pair
+    items_hard_f.jsonl / items_hard_f_f2.jsonl, with no filtered copy of its own. drop still refuses a set with an
+    unpaired item file, unless the operator names every such raw file with --unpaired; a named file loses the same rows
+    as the pairs (no copy of a dropped row stays), kept lines stay byte for byte, the manifest records it, and a name
+    that is not an unpaired raw item file of the set (a pair's file, a filtered file, a missing or nested name) is
+    refused before anything is written. A proxy set takes no --unpaired."""
+    import json
+    from eval.msv import root_lock
+    root = tmp_path / "msv"
+    d = root / "v1x"
+    rows = [{"id": f"c-{i}", "dataset_id": "c", "group": f"video{i % 3}", "image": f"/img/{i}.jpg"} for i in range(6)]
+    meta = [{"id": f"c-{i}-meta", "dataset_id": "c", "group": f"video{i}", "image": "/img/m.jpg"} for i in range(3)]
+    _write_rows(d / "items.jsonl", rows)
+    _write_rows(d / "items_f2.jsonl", rows)
+    _write_rows(d / "items_hard.jsonl", rows)                                         # unpaired: no items_hard_f2.jsonl
+    _write_rows(d / "items_hard_f.jsonl", rows[:5])                                   # an older filter's output
+    _write_rows(d / "items_hard_f_f2.jsonl", rows[:5])
+    _write_rows(d / "metadata_items.jsonl", meta)
+    _write_rows(d / "metadata_items_f2.jsonl", meta)
+    (d / "manifest.json").write_text(json.dumps({"n_items": 6}))
+    _write_rows(root / "other" / "items.jsonl", rows)                                 # another set keeps its rows
+    (root / "other" / "manifest.json").write_text("{}")
+    (root / ".msv.lock").touch()
+    snap = lambda s: {p.name: p.read_bytes() for p in (root / s).iterdir() if p.is_file()}   # noqa: E731
+    before, other = snap("v1x"), snap("other")
+    cmd = ["drop", "--set", "v1x", "--root", str(root), "--group", "c", "video1", "--reason", "official test video"]
+    with root_lock(root):
+        with pytest.raises(SystemExit, match="raw / filtered pair"):                    # not named: refused as before
+            P.main(cmd)
+        for bad in ("items_hard_f.jsonl", "items_hard_f_f2.jsonl", "items_f2.jsonl", "manifest.json", "missing.jsonl",
+                    "../v1x/items_hard.jsonl", "other/items.jsonl"):
+            with pytest.raises(SystemExit, match="--unpaired"):
+                P.main(cmd + ["--unpaired", bad])
+        with pytest.raises(SystemExit, match="--unpaired"):
+            P.drop_groups(root, P.SETS["unseen_v91"], [("c", "video1")], "test", unpaired=["items_hard.jsonl"])
+        assert snap("v1x") == before                                                  # every refusal wrote nothing
+        assert P.main(cmd + ["--unpaired", "items_hard.jsonl"]) == 0
+    with pytest.raises(SystemExit, match="lock is free"):
+        P.drop_groups(root, "v1x", [("c", "video0")], "test", unpaired=["items_hard.jsonl"])
+    after = snap("v1x")
+    for name in ("items.jsonl", "items_f2.jsonl", "items_hard.jsonl", "items_hard_f.jsonl", "items_hard_f_f2.jsonl",
+                 "metadata_items.jsonl", "metadata_items_f2.jsonl"):
+        assert after[name] == b"".join(x for x in before[name].splitlines(keepends=True) if b'"video1"' not in x)
+    man = json.loads(after["manifest.json"])
+    (removed,) = man["removed"]
+    assert man["n_items"] == 6 and removed["groups"] == [["c", "video1"]]
+    assert removed["unpaired"] == ["items_hard.jsonl"] and "never scored" in removed["how"]
+    assert removed["rows"] == {"items.jsonl": ["c-1", "c-4"], "items_f2.jsonl": ["c-1", "c-4"],
+                               "items_hard.jsonl": ["c-1", "c-4"], "items_hard_f.jsonl": ["c-1", "c-4"],
+                               "items_hard_f_f2.jsonl": ["c-1", "c-4"], "metadata_items.jsonl": ["c-1-meta"],
+                               "metadata_items_f2.jsonl": ["c-1-meta"]}
+    assert snap("other") == other
+
+
 def test_shared_rows_and_disclosures(tmp_path):
     root = tmp_path / "msv"
     o = [{"id": "o-1", "dataset_id": "o", "group": "1"}, {"id": "o-2", "dataset_id": "o", "group": "2"}]
