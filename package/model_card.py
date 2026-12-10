@@ -54,10 +54,15 @@ DEFAULT_REGISTRY = REPO / "data_engine" / "registry" / "datasets"
 # (the user's decision of 2026-12-02), and the ShareAlike and copyleft licences that the user's decisions of 2026-11-27
 # (CC BY-SA) and 2026-12-02 (GPL-3.0-or-later) keep in tier A. All of them permit commercial use, so the text does not
 # call them permissive; the card names the ShareAlike and copyleft datasets in its ShareAlike line (_sharealike_line).
+# Tier C: a dataset is used under a written permission or under an approved exception (PUBLIC_EXCEPTION, e.g.
+# btcv_cervix_organs), so the general tier C texts name both (user decision 2026-12-10, 'Reword the four': this legend,
+# the data list's tier C heading TIER_C_HEADING, the card's tier C line and its non-commercial reason).
 TIERS = {"A": "CC0, CC BY, ODC-By, MIT, Apache or similar terms that permit commercial use",
          "B": "CC BY-NC, CC BY-NC-SA, or research terms that permit model training",
          "C": "no licence stated, unclear terms, or terms that do not by themselves permit this use, such as no "
-              "derivatives or use only with approval; used only with the permission listed for it"}
+              "derivatives or use only with approval; used only with the permission or approved exception listed for "
+              "it"}
+TIER_C_HEADING = "## Used with permission or an approved exception (tier C)"
 
 # ------------------------------------------------------------------------------------------------ private references
 # Hugging Face repos known to be private (an offline list: add every private repo of ours), and our own namespaces:
@@ -564,7 +569,7 @@ def render_dataset_list(disc: dict, title: str) -> str:
                      f"{_cell(r['split'])} | {_cell(r['source'])} |")
     permitted = [r for r in disc["datasets"] if r["tier"] == "C"]
     if permitted:
-        lines += ["", "## Used with permission (tier C)", ""]
+        lines += ["", TIER_C_HEADING, ""]
         lines += [f"- `{r['dataset_id']}`: {_cell(r['permission'])}." for r in permitted]
     attributed = [r for r in disc["datasets"] if r["attribution"].strip()]
     if attributed:
@@ -741,8 +746,8 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if disc["by_tier"].get("B"):
         reasons.append("part of the training data is licensed for non-commercial use only (tier B below)")
     if disc.get("tier_c_noncommercial"):
-        reasons.append("the permissions for the tier C datasets were given for a release under a non-commercial "
-                       "licence")
+        reasons.append("the written permissions for the tier C datasets were given for a release under a "
+                       "non-commercial licence")
     if reasons:
         lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
     sharealike = _sharealike_line(disc)
@@ -767,7 +772,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if disc["tier_c"]:
         n_c = len(disc["tier_c"])
         lines.append(f"- {'The tier C dataset is' if n_c == 1 else f'The {n_c:,} tier C datasets are'} used with the "
-                     "permission listed for each in "
+                     "permission or approved exception listed for each in "
                      f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
     lines.append(f"- Every dataset with its licence, tier, split, holdout, source and attribution: "
                  f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
