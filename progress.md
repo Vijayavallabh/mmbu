@@ -2475,3 +2475,18 @@
   (release/rc3_work_requests), validate --final 0 errors; weights byte-identical to rc2. 9B at vLLM's default 0.92 on an
   80 GB H100 peaks at 79.1 GiB with one recovered allocation failure on the rc3 request mix (also at 16,384): MMBU_EVAL.md
   documents it with a 0.85 run (71.4 GiB). Scripts scratch/rc3/rc3_t3.sh, rc3_t2.sh; code on branch final-pkg-1210.
+- 2026-12-11 00:40 OPTION S TRACK 3 DECIDED: soup_t3_08b_v93s REPLACES soup_t3_08b_v92 (gate
+  scratch/coordinator/option_s/gate_v93s_t3/{decision.txt,gate.json}; option_s_gate.py sha256 8791e149.. verified in
+  workflows wf_e217c127-454 and wf_25cd696f-461). Chain: 0.8B replicates exported 22:08-22:26 (SFT exit 0); soup built
+  22:29; eval job blocks dev 22:31-22:53, MSV-ID 22:53-23:27, proxy 23:27-23:34; proxy judge 2,390 prompts on GPU 0
+  (0 unparsable). Step A (S3'): soup - ingredient mean proxy +1.40 (CI +0.67..+2.13), soup - best (_d2) +0.10, MSV-ID
+  -0.34 / -0.25, parse 6702/6702 and 2586/2586, dev 0.3820 vs mean 0.3708 (+1.12) -> soup. Step B vs soup_t3_08b_v92
+  (strict_1210, judgev2h): MSV-ID +0.49 (CI -0.24..+1.24) / -0.06, 16 per-dataset bars pass, proxy +0.10 (CI
+  -0.68..+0.93), parse ok, dev +0.38 base -> REPLACES. Rows: soup T 0.0599 / MSV-ID T 0.7026 C 0.9769 / dev 0.3820;
+  replicates dev 0.3743 / 0.3671 / 0.3710; _d3 proxy T 0.0258 (low outlier). No cross-check exclusions, no tie.
+  The 9B sft_t2_9b_v93s_mlp trains on GPUs 1, 2, 7 since 22:29 (Track-2 gate after its export, Dec 11).
+  CORRECTION of the record: the tie-break dialog was answered ~23:04, not ~15:25 (after the four Track-3 dev aggregates
+  were written at 22:37-22:53, before anyone read a v9.3s score or ran the gate); the DMID/card dialog was answered by
+  ~11:50, not ~08:30. The plan doc is corrected; commits 9944be9 and b11d2dd keep their original messages.
+  NEXT: package soup_t3_08b_v93s (ASCII trim, rc3 scripts, team Mithrl, dry run, dev examples, identity, validate
+  --final) with an independent re-check of the gate run; Track-2 gate; merge final-pkg-1210 after the last v9.3s dev look.
