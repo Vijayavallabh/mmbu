@@ -30,6 +30,20 @@ def test_pass2_gold_annotated_fields_in_brief_order():
     assert gold["medical domain"] == ["Radiology", "Oncology"]
 
 
+@pytest.mark.parametrize("patch,fields", [
+    ({}, ["modality", "submodality", "specimen", "medical domain"]),
+    ({"metadata_stain": "H&E", "metadata_body_part": "  "}, ["modality", "submodality", "specimen", "stain",
+                                                              "medical domain"]),
+    ({"metadata_medical_domain": "['']"}, ["modality", "submodality", "specimen"]),
+    ({"metadata_medical_domain": "[]", "metadata_modality": None}, ["submodality", "specimen"]),
+    ({"metadata_medical_domain": " ; , "}, ["modality", "submodality", "specimen"]),   # no domain after splitting
+])
+def test_pass2_fields_are_the_fields_pass2_gold_scores(patch, fields):
+    """The Pass-2 request (infer, dev_examples) names exactly the fields pass2_gold scores, in the brief's order."""
+    rec = dict(REC, **patch)
+    assert D.pass2_fields(rec) == fields == list(D.pass2_gold(rec))
+
+
 def test_pass2_parse_and_lenient_diagnostic():
     flat = json.dumps({"modality": "ct", "specimen": "homo sapiens"})
     fields = list(D.pass2_gold(REC))

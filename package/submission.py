@@ -16,8 +16,15 @@ The folder holds exactly what the MMBU Submission Guide asks for and nothing els
   carries the standard known issues (greedy decoding is not bit-reproducible, so compare parsed answers and metadata
   values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images against max_model_len). The
   Guide's "eval image tag" line states that the official evaluation image and its tag were not available to us, so
-  nothing was tested in it, and names the runner versions the dry runs were run with (official_image_line); it never
-  claims a test in the official image.
+  nothing was tested in it, and names the runner versions the dry runs (and the dev-set examples) were run with
+  (official_image_line); it never claims a test in the official image.
+- MMBU_EVAL.md's "Three dev-set examples with your model's exact expected outputs" come only from --dev-examples, the
+  JSON that eval/harness_replica/sanity/dev_examples.py writes for this package (each example's request texts, image
+  file name and exact Pass-1 and Pass-2 replies, in code blocks). It is refused (before anything is written) when it is
+  malformed, when its weights' sha256 differ from this package's (weights_sha256 of every .safetensors file: the
+  folder's with --text-only, else the export's, which the build copies byte for byte; with --cast-fp32 give it to the
+  --text-only rewrite) or when it was generated under other mmbu_eval.yaml settings (GENERATION_KEYS). Without it the
+  section keeps its TODO(dev-sanity) placeholder, so validate_submission --final fails.
 Export-side reports (export_report.json, trim_report.json, vocab_remap.json) stay in the export directory.
 The folder is validated (package.validate_submission) at the end. Nothing is uploaded: creating or pushing a Hugging
 Face repo needs the user's approval (docs/compliance.md section 10; package/hub_upload.py keeps repos private).
@@ -37,10 +44,13 @@ every tensor that differs from the base is one the recipe trains (trained_scope)
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
       --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B> --training-meta ...
   # ... of a model trained with train/sft.sh TRAINABLE=mlp_gate_up: add --trainable mlp_gate_up
+  # final texts: the build's arguments (with --team-name <name>, as the yaml was built) plus --text-only \\
+  #     --dry-run-json <dry_run.json> --dev-examples <package>_work/dev_examples.json; then validate_submission --final
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -495,8 +505,8 @@ STACK_PACKAGES = ("transformers", "torch", "tokenizers", "flashinfer-python")   
 
 
 def runner_stack(versions: dict | None) -> str | None:
-    """'vLLM 0.32.0 (transformers 5.19.0, torch 2.13.0, ...)' from the versions a run recorded (package.dry_run);
-    None when no vLLM version was recorded."""
+    """'vLLM 0.32.0 (transformers 5.19.0, torch 2.13.0, ...)' from the versions a run recorded (package.dry_run, or the
+    dev-set examples' runner); None when no vLLM version was recorded."""
     v = versions or {}
     if not v.get("vllm"):
         return None
@@ -507,7 +517,8 @@ def runner_stack(versions: dict | None) -> str | None:
 def official_image_line(runs: list[dict | None]) -> str:
     """The Guide's 'Runner and versions you tested with (eval image tag, or transformers version)': the official
     evaluation image and its tag were not available to us, so nothing in MMBU_EVAL.md was tested in it; the runner
-    stacks of the given runs (dry runs) are named as what we tested with. Never claims a test in the official image."""
+    stacks of the given runs (dry runs, dev-set examples) are named as what we tested with. Never claims a test in the
+    official image."""
     stacks = list(dict.fromkeys(s for s in (runner_stack((r or {}).get("versions")) for r in runs) if s))
     line = "- Official evaluation image: not tested. The image and its tag were not available to us"
     if not stacks:
@@ -515,10 +526,179 @@ def official_image_line(runs: list[dict | None]) -> str:
     return line + "; we tested with " + " and with ".join(stacks) + " in our own offline environment instead."
 
 
+# ------------------------------------------------------------------------- MMBU_EVAL.md: the three dev-set examples
+DEV_EXAMPLES_SCHEMA = "mmbu-dev-examples/1"    # eval/harness_replica/sanity/dev_examples.py SCHEMA
+DEV_EXAMPLES_N = 3
+GENERATION_KEYS = tuple(k for k in YAML_DEFAULTS if k not in ("team_name", "track"))   # yaml keys a reply depends on
+DEV_TODO = ("TODO(dev-sanity): three dev-set examples with this model's exact expected outputs (Pass 1 and Pass 2), "
+            "generated on the frozen model by the dev-quarantine sanity module (`eval/harness_replica/sanity/`) "
+            "only. Do not write them by hand.")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
+def weights_sha256(folder: Path) -> dict[str, str]:
+    """{file name: sha256} of every .safetensors file at the folder's root: the weights a package publishes."""
+    out = {}
+    for p in sorted(Path(folder).glob("*.safetensors")):
+        h = hashlib.sha256()
+        with open(p, "rb") as f:
+            for block in iter(lambda: f.read(64 << 20), b""):
+                h.update(block)
+        out[p.name] = h.hexdigest()
+    return out
+
+
+def _chat_messages(msgs) -> bool:
+    return (isinstance(msgs, list) and bool(msgs)
+            and all(isinstance(m, dict) and isinstance(m.get("role"), str) and isinstance(m.get("content"), (str, list))
+                    for m in msgs))
+
+
+def dev_examples_problems(doc) -> list[str]:
+    """Why a dev-examples document (eval/harness_replica/sanity/dev_examples.py) cannot fill MMBU_EVAL.md; [] when it
+    can."""
+    if not isinstance(doc, dict):
+        return ["not a JSON object"]
+    p = []
+    if doc.get("schema") != DEV_EXAMPLES_SCHEMA:
+        p.append(f"schema {doc.get('schema')!r}, expected {DEV_EXAMPLES_SCHEMA!r}")
+    w = doc.get("weights_sha256")
+    if not (isinstance(w, dict) and w and all(isinstance(k, str) and k.endswith(".safetensors") and isinstance(x, str)
+                                               and _HEX64.fullmatch(x) for k, x in w.items())):
+        p.append("weights_sha256 must map every .safetensors file to its sha256")
+    if not _HEX40.fullmatch(str((doc.get("dev_snapshot") or {}).get("commit"))):
+        p.append("dev_snapshot.commit must be the full 40-hex commit of the dev snapshot")
+    if not isinstance(doc.get("yaml"), dict):
+        p.append("yaml (the settings the replies were generated under) is missing")
+    if not runner_stack((doc.get("runner") or {}).get("versions")):
+        p.append("runner.versions has no vLLM version")
+    if not str((doc.get("selection") or {}).get("summary") or "").strip():
+        p.append("selection.summary is missing")
+    ex = doc.get("examples")
+    if not (isinstance(ex, list) and len(ex) == DEV_EXAMPLES_N):
+        return p + [f"examples: exactly {DEV_EXAMPLES_N} expected"]
+    ids = []
+    for i, e in enumerate(ex, 1):
+        if not isinstance(e, dict):
+            p.append(f"example {i} is not an object")
+            continue
+        ids.append(e.get("dev_item_id"))
+        for k in ("dev_item_id", "task_type", "image_file_name"):
+            if not (isinstance(e.get(k), str) and e[k].strip()):
+                p.append(f"example {i}: {k} is missing")
+        name = e.get("image_file_name")
+        if isinstance(name, str) and (name != Path(name).name or "\\" in name or name in (".", "..")):
+            p.append(f"example {i}: image_file_name must be a bare file name, not a path")
+        for key in ("pass1", "pass2"):
+            q = e.get(key)
+            if not isinstance(q, dict):
+                p.append(f"example {i}: {key} is missing")
+                continue
+            if not _chat_messages(q.get("messages")):
+                p.append(f"example {i}: {key}.messages must be the request's chat messages")
+            if not isinstance(q.get("reply"), str):
+                p.append(f"example {i}: {key}.reply is missing")
+            if not (isinstance(q.get("n_tokens"), int) and not isinstance(q.get("n_tokens"), bool)):
+                p.append(f"example {i}: {key}.n_tokens is missing")
+            if q.get("finish_reason") != "stop":
+                p.append(f"example {i}: the {key} reply did not end on the model's stop "
+                         f"(finish_reason {q.get('finish_reason')!r})")
+    if len(set(map(str, ids))) != len(ids):
+        p.append("the examples repeat a dev item")
+    return p
+
+
+def check_dev_examples(doc, weights: dict[str, str], ycfg: dict) -> None:
+    """Refuse (SystemExit) a dev-examples document that cannot fill this package's MMBU_EVAL.md: malformed, generated on
+    other weights (weights: weights_sha256 of the package's weights) or under other generation settings than the
+    package's yaml (GENERATION_KEYS; the team name and the track do not change a reply)."""
+    problems = dev_examples_problems(doc)
+    if problems:
+        raise SystemExit("--dev-examples: " + "; ".join(problems))
+    if doc["weights_sha256"] != weights:
+        raise SystemExit(f"--dev-examples were generated on other weights (sha256 {doc['weights_sha256']}; this "
+                         f"package's weights: {weights}): generate them on this package")
+    diff = [k for k in GENERATION_KEYS if doc["yaml"].get(k) != ycfg.get(k)]
+    if diff:
+        raise SystemExit("--dev-examples were generated under other mmbu_eval.yaml settings: " + "; ".join(
+            f"{k} {doc['yaml'].get(k)!r} there, {ycfg.get(k)!r} here" for k in diff))
+
+
+def request_json(messages: list[dict]) -> str:
+    """A request's chat messages as MMBU_EVAL.md shows them (dev_examples checks this very text for publication)."""
+    return json.dumps(messages, indent=2, ensure_ascii=False)
+
+
+def reply_json(reply: str) -> str:
+    """A reply as a JSON string, shown besides the reply when a code block cannot show it exactly (exact_note)."""
+    return json.dumps(reply, ensure_ascii=False)
+
+
+def exact_note(reply: str) -> bool:
+    """Whether a code block cannot show the reply exactly (leading or trailing whitespace, a carriage return)."""
+    return reply != reply.strip() or "\r" in reply
+
+
+def _fence(text: str, info: str = "") -> list[str]:
+    """A fenced code block holding text verbatim; the fence is longer than any run of backticks inside it."""
+    run = max((len(m.group(0)) for m in re.finditer(r"`+", text)), default=0)
+    f = "`" * max(3, run + 1)
+    return [f + info, text, f]
+
+
+def _code(text: str) -> str:
+    """An inline code span holding text verbatim."""
+    run = max((len(m.group(0)) for m in re.finditer(r"`+", text)), default=0)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return "`" * (run + 1) + pad + text + pad + "`" * (run + 1)
+
+
+def dev_example_lines(doc: dict | None, yaml_cfg: dict) -> list[str]:
+    """The section 'Dev-set examples with exact expected outputs': the TODO placeholder without a document (checked by
+    check_dev_examples), else the three examples with their requests (chat messages, the image part naming the image
+    file) and exact replies in code blocks."""
+    if not doc:
+        return [DEV_TODO, ""]
+    commit = doc["dev_snapshot"]["commit"]
+    weights = ", ".join(f"`{n}` sha256 `{h}`" for n, h in sorted(doc["weights_sha256"].items()))
+    runner = doc.get("runner") or {}
+    lines = [f"Three items of the public dev set (revision `{commit}`) with the exact replies of the weights in this "
+             f"repository ({weights}), as a load check.", "",
+             f"- Selection, by a rule fixed in code before any run: {doc['selection']['summary'].strip().rstrip('.')}. "
+             "The examples are a load check only and were never used for model selection.",
+             f"- Settings: those in `mmbu_eval.yaml` (at most {yaml_cfg['max_new_tokens']:,} new tokens, "
+             f"`enable_thinking: {_yaml_scalar(yaml_cfg['enable_thinking'])}`, `chat_template: "
+             f"{yaml_cfg['chat_template']}`) with greedy decoding (temperature 0, seed 0, one generation); "
+             f"{runner_stack(runner.get('versions'))} on 1x {runner.get('gpu') or 'GPU'}, fully offline, each request "
+             "sent on its own.",
+             "- Requests: Pass 1 and Pass 2 are separate requests with no shared context, built by our replica of the "
+             "evaluation protocol (Pass 1: the item's question with our instruction to answer in JSON; Pass 2: the "
+             "published Pass-2 prompt naming the item's annotated metadata fields). Each sends the original image (the "
+             "dev-set image file named in the example, converted to RGB only; the model's processor does any resizing) "
+             "before the text of the user turn; below, the image part names that file. If the official harness words a "
+             "request differently, its replies can differ; the replies below answer exactly the requests shown.",
+             "- Replies: exactly as generated, between the fences. Greedy decoding is not bit-reproducible across batch "
+             "composition, model path or vLLM version (see Known issues): if a raw reply differs, compare the parsed "
+             "answer and metadata values.", ""]
+    for i, e in enumerate(doc["examples"], 1):
+        lines += [f"### Example {i}: {e['task_type']}, dev item {_code(e['dev_item_id'])}", "",
+                  f"- Image: {_code(e['image_file_name'])} (the dev-set image file; not included here)", ""]
+        for key, name in (("pass1", "Pass 1"), ("pass2", "Pass 2")):
+            q = e[key]
+            lines += [f"{name} request (chat messages):", ""] + _fence(request_json(q["messages"]), "json") + [""]
+            lines += [f"Expected {name} reply ({q['n_tokens']:,} generated tokens):", ""] + _fence(q["reply"]) + [""]
+            if exact_note(q["reply"]):
+                lines += ["The same reply as a JSON string (it has leading or trailing whitespace or a carriage return, "
+                          "which the block above cannot show exactly):", ""]
+                lines += _fence(reply_json(q["reply"]), "json") + [""]
+    return lines
+
+
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
               extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
-              licence: str | None = None, trained: dict | None = None) -> str:
+              licence: str | None = None, trained: dict | None = None, dev_examples: dict | None = None) -> str:
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
@@ -591,7 +771,8 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     else:
         template = (f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is "
                     f"{ident('chat_template.jinja')} Qwen3.5 template; {think}. No system prompt is injected.")
-    lines += [official_image_line([runtime, *(extra_runs or [])]), "",
+    tested = [runtime, *(extra_runs or []), *([dev_examples.get("runner")] if dev_examples else [])]
+    lines += [official_image_line(tested), "",
               "## Custom processor and chat template", "",
               "- Processor: stock `Qwen3VLProcessor`, no custom code; `preprocessor_config.json` is "
               f"{ident('preprocessor_config.json')}. The original image size is not added to the prompt.",
@@ -627,10 +808,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     lines += [f"- {x}" for x in issues] + ["", "## Expected GPU memory and seconds per question", ""]
     lines += resource_lines(runtime, list(extra_runs or []))
     lines += [f"- {x}" for x in (runtime or {}).get("resource_notes", [])]
-    lines += ["", "## Dev-set examples with exact expected outputs", "",
-              "TODO(dev-sanity): three dev-set examples with this model's exact expected outputs (Pass 1 and Pass 2), "
-              "generated on the frozen model by the dev-quarantine sanity module (`eval/harness_replica/sanity/`) "
-              "only. Do not write them by hand.", ""]
+    lines += ["", "## Dev-set examples with exact expected outputs", ""] + dev_example_lines(dev_examples, yaml_cfg)
     return "\n".join(lines)
 
 
@@ -780,7 +958,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
           extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False,
-          trainable: str = "all") -> dict:
+          trainable: str = "all", dev_examples: dict | None = None) -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
@@ -791,7 +969,11 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     MMBU_EVAL.md of the existing submission folder `out` (weights, configuration, tokenizer, yaml and licence files are
     left untouched and must match what these arguments would write; see check_text_only_target). trainable: the weights
     the training recipe trained (train/sft.sh TRAINABLE; TRAINABLE_CHOICES); a recipe other than 'all' is stated in
-    README.md and MMBU_EVAL.md after trained_scope has checked the folder against base_dir (required)."""
+    README.md and MMBU_EVAL.md after trained_scope has checked the folder against base_dir (required). dev_examples: the
+    document eval/harness_replica/sanity/dev_examples.py wrote for this package; it fills MMBU_EVAL.md's dev-set examples
+    after check_dev_examples, which runs before anything is written (its weights' sha256 against the folder's with
+    text_only, else against the export's, which the build copies byte for byte; refused with cast_fp32 unless
+    text_only, since the cast weights exist only after the build)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -808,7 +990,14 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     if text_only:
         n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
         check_text_only_target(out, ycfg, base_licence, cast_fp32, n_fp32)
+        if dev_examples is not None:
+            check_dev_examples(dev_examples, weights_sha256(out), ycfg)
     else:
+        if dev_examples is not None:                 # before anything is written
+            if cast_fp32:
+                raise SystemExit("--dev-examples with --cast-fp32: the cast weights exist only after the build; give "
+                                 "the dev examples generated on the built folder to its --text-only rewrite")
+            check_dev_examples(dev_examples, weights_sha256(export), ycfg)
         if out.exists() and any(out.iterdir()):
             if not force or not (out / "mmbu_eval.yaml").exists():
                 raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
@@ -858,10 +1047,13 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
         extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out,
-        licence=licence_line(out, lic_same), trained=trained))
+        licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
     report["trained"] = trained
+    report["dev_examples"] = None if dev_examples is None else {
+        "examples": len(dev_examples["examples"]), "dev_snapshot": dev_examples["dev_snapshot"]["commit"],
+        "weights_sha256": "equal to the package's"}
     if text_only:
         report["text_only"] = [n for n in TEXT_FILES if (out / n).exists()]
     return report
@@ -907,17 +1099,29 @@ def main(argv=None) -> int:
                          "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
                          "fine-tuned, after a tensor-by-tensor check against --base-dir (required) that no other tensor "
                          "differs from the base")
+    ap.add_argument("--dev-examples", type=Path, default=None,
+                    help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
+                         "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
+                         "settings differ from this package's)")
     a = ap.parse_args(argv)
     if a.text_only and a.force:
         ap.error("--text-only keeps the folder; --force rebuilds it: pass one of them")
     if a.trainable != "all" and a.base_dir is None:
         ap.error(f"--trainable {a.trainable} needs --base-dir (the statement is checked against the base snapshot)")
+    dev = None
+    if a.dev_examples is not None:
+        if a.dev_examples.resolve().is_relative_to(a.out.resolve()):
+            ap.error("--dev-examples lies inside --out, whose files are published: keep it in the package's work dir")
+        try:
+            dev = json.loads(a.dev_examples.read_text())
+        except (OSError, ValueError) as e:
+            ap.error(f"--dev-examples {a.dev_examples}: {e}")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
             "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
-              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable)
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable, dev)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 
