@@ -9,7 +9,8 @@
 # table, FAQ), the code repo github.com/yun-liu/Tuberculosis (README, LICENSE.md, configs @ 1f39a536) and, by HTTP range
 # requests only, the end record and central directory of the authors' Google Drive file TBX11K.zip (1,306,179 bytes, no
 # member data).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
+# w1b-xray): adapter_args.status and notes (the training json's licence block awaits the user's reading).
 id: tbx11k_tb_area
 name: "TBX11K tuberculosis chest X-ray dataset - active and latent TB area boxes on the TB images (official training split)"
 version: "TBX11K.zip, Google Drive file 1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR (linked from https://mmcheng.net/tb/ and the
@@ -128,18 +129,48 @@ metadata:
     and pulmonology, specimen homo sapiens, body_part chest"
 adapter: custom                      # data_engine/adapters/custom/tbx11k.py (module name = download_group), mode tb_area
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tbx11k.py; tests/test_tbx11k_adapter.py on a synthetic release);
-    NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  status: "BUILT 2026-12-07 (worktree w1b-xray) after the user's stamp of 2026-12-07 (batch 2026-12-07a), from the one
+    TBX11K download (member list, download and member review in tbx11k_cxr_class adapter_args.status). TBX11K_train.json
+    (numbers): 6,600 images, exactly the training list; categories ActiveTuberculosis (1), ObsoletePulmonaryTuberculosis
+    (2) and PulmonaryTuberculosis (3, no training box); 902 boxes (724 active, 178 latent), COCO [x, y, w, h] (the area
+    field equals w x h for all), all inside the 512 x 512 image, box centres in the two lung fields (x about 64-256 and
+    256-448 px, y mostly 64-256 px); no box on a health or sick image. 599 TB images have boxes: active only 473, latent
+    only 103, both 23, i.e. the project page's split table (473 / 104 / 23) less tb/tb1199.png, which the json lists
+    without any box (skipped here, tb_without_box); boxes per image 1 (318), 2 (260), 3 (20), 4 (1). adapters.check: 599
+    records, train 552 / holdout 47 by image (the same held-out images as tbx11k_cxr_class). QA sheets written to
+    scratch/qa_tier_a/tbx11k_tb_area/ (sheet.png, overlay.png with the boxes drawn, active magenta, latent yellow) but
+    NOT viewed: the json gives every image the licence 'Attribution-NonCommercial-ShareAlike License' (by-nc-sa/2.0), the
+    pycococreator template's default entry, so viewing waits for the user's reading (notes)"
+  verified_counts: {records: {train: 552, holdout: 47}, groups: {train: 552, holdout: 47}, ActiveTuberculosis: {train: 455, holdout: 41}, ObsoletePulmonaryTuberculosis: {train: 116, holdout: 10}, boxes: {ActiveTuberculosis: 724, ObsoletePulmonaryTuberculosis: 178}, skipped: {tb_without_box: 1}}   # adapters.check / compact 2026-12-07; per label = records with a box of that category
   mode: tb_area
   expected: {health: 3000, sick: 3000, tb: 600}   # project page split table, train
   never_open: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "TBX11K/lists/TBX11K_val.txt",
                "TBX11K/annotations/json/TBX11K_val.json", "TBX11K.zip"]
+  # TBX11K_train.json (read 2026-12-07) lists this training-list TB image without any box (599 of the 600 training TB
+  # images have boxes); it is skipped here and keeps its folder label 'tb' in tbx11k_cxr_class (adapter docstring)
+  tb_without_box: ["tb/tb1199.png"]
   holdout_frac: 0.08
 size_gb: 1.78
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the project page, the code repo (README, LICENSE.md,
-  configs) and by HTTP range requests the zip's end record and central directory (no member data). Build after the stamp:
-  (0) `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated; reads the central directory and the
-  training list only; writes the member list); (1) `uv run python -m data_engine.download tbx11k_tb_area` (range requests of the listed members only, fetch_config
+notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a), from the one TBX11K
+  download (tbx11k_cxr_class notes): json review (numbers), adapters.check, compact (599 records, 0 errors, 218,128,867 bytes
+  in /home/prachh/work/mmbu/compact/tbx11k_tb_area) and compact --verify ok (missing 0, problems none); details in
+  adapter_args.status and verified_counts. Cache rebuilt and verified again 2026-12-10 (same 599 records and splits) after
+  the adapter's copy rule was added for tbx11k_cxr_class (the code hash changed): no TB training image is a copy of another
+  training image (scan of 2026-12-10, tbx11k_cxr_class status). Box geometry re-checked 2026-12-10 (numbers): 902 boxes,
+  all inside the 512 x 512 image, none centred within 32 px of the border; centres in both halves of the image (x below
+  256: 486, above: 416; x 99-427 and y 80-352 px between the 1st and 99th percentiles), width 23-203 px and height 24-363
+  px; boxes per image 1 (318), 2 (260), 3 (20), 4 (1); the held-out images are the held-out TB images of
+  tbx11k_cxr_class. tb/tb1199.png, a training TB image without any box in TBX11K_train.json, is
+  skipped (adapter_args.tb_without_box); it stays a 'tb' record of tbx11k_cxr_class. The hash-dedup against the reference
+  sets runs in the coordinator's data round (build_shards). FOR THE USER: the json's per-image licence field
+  ('Attribution-NonCommercial-ShareAlike License', by-nc-sa/2.0, the pycococreator template's default) is described in
+  tbx11k_cxr_class notes; this entry's boxes come from that json. Its tier-A QA sheets (scratch/qa_tier_a/tbx11k_tb_area/:
+  sheet.png and overlay.png) stay unviewed until the user has read it; the numeric checks of box placement passed
+  (adapter_args.status). Registration of 2026-12-04 (coverage wave 1). What was read: the project page, the code repo
+  (README, LICENSE.md, configs) and by HTTP range requests the zip's end record and central directory (no member data).
+  Build after the stamp: (0) `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated; reads the central
+  directory and the training list only; writes the member list); (1) `uv run python -m data_engine.download
+  tbx11k_tb_area` (range requests of the listed members only, fetch_config
   tbx11k); (2) read README.md, then the adapter check of both TBX11K entries and a sheet (tier A: images may be viewed in
   scratch/qa_tier_a/tbx11k_tb_area/); (3) hash-dedup against the reference sets (docs/compliance.md section 4), compact
   and verify. Value: TB chest X-ray classes and TB-area boxes (coverage research table B rank 5, infectious disease)."

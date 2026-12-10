@@ -14,6 +14,14 @@ download bookkeeping; DMID-ESD/sub-images/ holds exactly the registry's folders;
 adapter_args.expected[<folder>] files, all named <prefix>_<n>.png with that folder's prefix (adapter_args.prefixes).
 Groups: the crop (no source-image id is released); adapter_args.holdout_frac is 0, because crops of one original image
 cannot be kept on one side of a holdout (holdout policy of 2026-11-29).
+
+Copies (the rule of identical_files.py, as the glaucoma entries; numeric scan of 2026-12-10): every crop is hashed
+(sha256) and the byte-identical groups must equal adapter_args.identical_groups (keys '<folder>/<file name>'), or the
+build stops. The release holds 286 pairs of byte-identical spirochaete crops (its 366 originals also hold 7
+byte-identical pairs, which this entry does not read); a group under one folder keeps its
+first crop (natural order) and drops the others (stat drop:identical_copy), a group across folders would drop every
+member (drop:identical_label_conflict; none in the release). The kept counts per folder must equal
+adapter_args.expected_kept_counts.
 """
 from __future__ import annotations
 
@@ -21,6 +29,7 @@ import re
 from typing import Iterator
 
 from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.custom.identical_files import apply_rule, sha256_file
 from data_engine.guard import assert_not_quarantined
 
 ALLOWED_TOP_LEVEL = {"_downloads", "download_log.jsonl"}
@@ -43,6 +52,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     folders = sorted(p.name for p in sub.iterdir())
     if folders != sorted(natives):
         raise AdapterError(f"dmid_esd: {sub} holds {folders}; expected the registry's {sorted(natives)}")
+    items = []                                         # (folder, crop) in folder order, files sorted by name
     for folder in sorted(natives):
         files = sorted((sub / folder).iterdir())
         name = re.compile(rf"^{re.escape(prefixes[folder])}_\d+\.png$")
@@ -50,7 +60,13 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if odd or len(files) != expected[folder]:
             raise AdapterError(f"dmid_esd: {folder}/ holds {len(files)} files (expected {expected[folder]}); "
                                f"unexpected names {odd[:3]}")
-        for p in files:
-            assert_not_quarantined(p)
-            ctx.stats[f"label:{folder}"] += 1
-            yield ctx.record(p, f"{root}/sub-images/{folder}/{p.name}", "train", labels=[folder])
+        items += [(folder, p) for p in files]
+    for _, p in items:
+        assert_not_quarantined(p)
+    kept, _ = apply_rule(ctx, "dmid_esd", {f"{f}/{p.name}": sha256_file(p) for f, p in items},
+                         {f"{f}/{p.name}": (f,) for f, p in items})
+    for folder, p in items:
+        if f"{folder}/{p.name}" not in kept:           # a copy (module docstring, 'Copies'); counted by apply_rule
+            continue
+        ctx.stats[f"label:{folder}"] += 1
+        yield ctx.record(p, f"{root}/sub-images/{folder}/{p.name}", "train", labels=[folder])

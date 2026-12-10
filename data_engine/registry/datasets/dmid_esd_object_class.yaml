@@ -20,7 +20,8 @@
 # crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST, as for Lizard, and a whole-image
 # check of those 366 originals against every reference set, the dev set included, have run (docs/compliance.md section 4,
 # line of 2026-12-06 approved by the user; license.needs_human (4) and (7)).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
+# w1b-xray): adapter_args.status and notes; the training_hold stays until the crop-tolerant and whole-image checks have run.
 id: dmid_esd_object_class
 name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object type of the single-object crops"
 version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
@@ -167,11 +168,324 @@ metadata:
     unstained preparations are not stated otherwise"
 adapter: custom                      # data_engine/adapters/custom/dmid_esd.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/dmid_esd.py; tests/test_dmid_esd_adapter.py on a synthetic
-    release); NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the RAR5 file headers"
+  status: "BUILT 2026-12-07 (worktree w1b-xray) after the user's stamp of 2026-12-07 (batch 2026-12-07a); tier B, so
+    every check is numeric and no image of this entry was viewed. Download (`data_engine.download dmid_esd_object_class`,
+    14:30): DMID-ESD.rar 345,550,307 bytes, the declared md5 98dff6aa... matched, sha256
+    2402d4fd2d509c512b743127085e051aea317bb209593d32771e8eb53b36bc68; extracted under fetch_config dmid_esd, archive
+    deleted. Member review: 12,161 files (360,406,419 bytes), sha256 of the sorted names 372fd4eb... as registered:
+    readme.docx, original images/<N>.png, masks/<N>.png and label files/<N>.xml for the same 366 ids (001-366; the
+    originals' sizes and CRC-32s equal the RAR5 headers read at registration), sub-images/erythrocytes/ero_0..5396.png
+    and sub-images/spirochaete/spi_0..5664.png (no gaps). readme.docx (read as
+    text): two object types, 11,794 images = 366 originals + 366 masks + 11,062 single-object sub-images 'cut out from the
+    original images', 1 to 228 objects per original, label files with category and location; no split. Numbers: crops
+    RGB PNG; erythrocytes 3-279 x 1-335 px (median 53 x 52), spirochaete 4,532 of 5,665 exactly 256 x 256 and the rest
+    7-722 x 7-750 px; 32 crops have a side under 8 px (smallest 3 x 1, ero_2798.png; they render without error). Masks
+    RGB, the size of their originals, grey values 0 / 1 / 2 (in 366 / 345 / 288 masks; 85.9 / 13.0 / 1.1 percent of
+    pixels). XML (Pascal VOC; path fields name 'Bacteria detection with ...', the origin of license.needs_human (4)): 7,306
+    objects, erythrocytes 5,840 and spirochaete 1,466, 1-228 per image (median 13); 171 boxes cross the image border (99
+    by at most 1 px) and 1 is empty. The crops are not one per XML box (5,665 spirochaete crops against 1,466 boxes), so
+    tracing a crop to its original (needs_human (7a)) needs pixel matching. adapters.check: 11,062 records, all train
+    (holdout_frac 0), erythrocytes 5,397, spirochaete 5,665, one group per crop. REBUILT 2026-12-10 (resumed builder,
+    same raw; numbers only): a sha256 scan of the 11,062 crops found 286 pairs of byte-identical spirochaete crops and no
+    copy across folders (the 366 originals hold 7 byte-identical pairs: 006 / 007, 071 / 073, 255 / 343, 263 / 331, 270 /
+    306, 277 / 284, 301 / 335); the copy rule (identical_groups, adapter docstring 'Copies') keeps the first crop of each
+    pair: adapters.check 10,776 records, all train, erythrocytes 5,397, spirochaete 5,379. training_hold kept: the
+    crop-tolerant check and the whole-image check of the originals have not run"
+  verified_counts: {records: {train: 10776}, groups: {train: 10776}, erythrocytes: {train: 5397}, spirochaete: {train: 5379}}   # adapters.check / compact 2026-12-10, after the copy rule
   root: DMID-ESD
   expected: {erythrocytes: 5397, spirochaete: 5665}   # RAR5 file headers, 2026-12-04
   prefixes: {erythrocytes: ero, spirochaete: spi}
+  # identical_groups: byte-identical crops (sha256 scan of 2026-12-10, numbers only; adapter docstring 'Copies'): 286
+  # pairs, all spirochaete (the release also holds 7 pairs of byte-identical originals). The adapter hashes every crop
+  # and stops unless it finds exactly these groups; one folder each, so the first crop is kept and the other dropped.
+  identical_groups:
+    - ["spirochaete/spi_578.png", "spirochaete/spi_689.png"]
+    - ["spirochaete/spi_1145.png", "spirochaete/spi_1147.png"]
+    - ["spirochaete/spi_1153.png", "spirochaete/spi_1155.png"]
+    - ["spirochaete/spi_1157.png", "spirochaete/spi_1160.png"]
+    - ["spirochaete/spi_1185.png", "spirochaete/spi_1188.png"]
+    - ["spirochaete/spi_1214.png", "spirochaete/spi_1215.png"]
+    - ["spirochaete/spi_1218.png", "spirochaete/spi_1220.png"]
+    - ["spirochaete/spi_1229.png", "spirochaete/spi_1230.png"]
+    - ["spirochaete/spi_1233.png", "spirochaete/spi_1236.png"]
+    - ["spirochaete/spi_1239.png", "spirochaete/spi_1240.png"]
+    - ["spirochaete/spi_1243.png", "spirochaete/spi_1244.png"]
+    - ["spirochaete/spi_1270.png", "spirochaete/spi_1272.png"]
+    - ["spirochaete/spi_1294.png", "spirochaete/spi_1296.png"]
+    - ["spirochaete/spi_1297.png", "spirochaete/spi_1299.png"]
+    - ["spirochaete/spi_1305.png", "spirochaete/spi_1306.png"]
+    - ["spirochaete/spi_1314.png", "spirochaete/spi_1315.png"]
+    - ["spirochaete/spi_1329.png", "spirochaete/spi_1332.png"]
+    - ["spirochaete/spi_1357.png", "spirochaete/spi_1360.png"]
+    - ["spirochaete/spi_1375.png", "spirochaete/spi_1376.png"]
+    - ["spirochaete/spi_1421.png", "spirochaete/spi_1422.png"]
+    - ["spirochaete/spi_1426.png", "spirochaete/spi_1427.png"]
+    - ["spirochaete/spi_1487.png", "spirochaete/spi_1488.png"]
+    - ["spirochaete/spi_1499.png", "spirochaete/spi_1500.png"]
+    - ["spirochaete/spi_1509.png", "spirochaete/spi_1512.png"]
+    - ["spirochaete/spi_1514.png", "spirochaete/spi_1515.png"]
+    - ["spirochaete/spi_1533.png", "spirochaete/spi_1536.png"]
+    - ["spirochaete/spi_1545.png", "spirochaete/spi_1548.png"]
+    - ["spirochaete/spi_1553.png", "spirochaete/spi_1554.png"]
+    - ["spirochaete/spi_1557.png", "spirochaete/spi_1558.png"]
+    - ["spirochaete/spi_1561.png", "spirochaete/spi_1563.png"]
+    - ["spirochaete/spi_1569.png", "spirochaete/spi_1571.png"]
+    - ["spirochaete/spi_1579.png", "spirochaete/spi_1580.png"]
+    - ["spirochaete/spi_1595.png", "spirochaete/spi_1596.png"]
+    - ["spirochaete/spi_1606.png", "spirochaete/spi_1608.png"]
+    - ["spirochaete/spi_1622.png", "spirochaete/spi_1623.png"]
+    - ["spirochaete/spi_1627.png", "spirochaete/spi_1628.png"]
+    - ["spirochaete/spi_1641.png", "spirochaete/spi_1643.png"]
+    - ["spirochaete/spi_1645.png", "spirochaete/spi_1648.png"]
+    - ["spirochaete/spi_1653.png", "spirochaete/spi_1655.png"]
+    - ["spirochaete/spi_1677.png", "spirochaete/spi_1678.png"]
+    - ["spirochaete/spi_1683.png", "spirochaete/spi_1684.png"]
+    - ["spirochaete/spi_1694.png", "spirochaete/spi_1695.png"]
+    - ["spirochaete/spi_1701.png", "spirochaete/spi_1703.png"]
+    - ["spirochaete/spi_1731.png", "spirochaete/spi_1732.png"]
+    - ["spirochaete/spi_1775.png", "spirochaete/spi_1776.png"]
+    - ["spirochaete/spi_1779.png", "spirochaete/spi_1780.png"]
+    - ["spirochaete/spi_1801.png", "spirochaete/spi_1803.png"]
+    - ["spirochaete/spi_1833.png", "spirochaete/spi_1834.png"]
+    - ["spirochaete/spi_1855.png", "spirochaete/spi_1856.png"]
+    - ["spirochaete/spi_1862.png", "spirochaete/spi_1863.png"]
+    - ["spirochaete/spi_1897.png", "spirochaete/spi_1900.png"]
+    - ["spirochaete/spi_1910.png", "spirochaete/spi_1912.png"]
+    - ["spirochaete/spi_1943.png", "spirochaete/spi_1944.png"]
+    - ["spirochaete/spi_1945.png", "spirochaete/spi_1947.png"]
+    - ["spirochaete/spi_1970.png", "spirochaete/spi_1971.png"]
+    - ["spirochaete/spi_1993.png", "spirochaete/spi_1996.png"]
+    - ["spirochaete/spi_2001.png", "spirochaete/spi_2003.png"]
+    - ["spirochaete/spi_2007.png", "spirochaete/spi_2008.png"]
+    - ["spirochaete/spi_2013.png", "spirochaete/spi_2014.png"]
+    - ["spirochaete/spi_2049.png", "spirochaete/spi_2051.png"]
+    - ["spirochaete/spi_2061.png", "spirochaete/spi_2064.png"]
+    - ["spirochaete/spi_2066.png", "spirochaete/spi_2067.png"]
+    - ["spirochaete/spi_2069.png", "spirochaete/spi_2071.png"]
+    - ["spirochaete/spi_2082.png", "spirochaete/spi_2083.png"]
+    - ["spirochaete/spi_2091.png", "spirochaete/spi_2092.png"]
+    - ["spirochaete/spi_2098.png", "spirochaete/spi_2099.png"]
+    - ["spirochaete/spi_2101.png", "spirochaete/spi_2104.png"]
+    - ["spirochaete/spi_2138.png", "spirochaete/spi_2140.png"]
+    - ["spirochaete/spi_2149.png", "spirochaete/spi_2150.png"]
+    - ["spirochaete/spi_2154.png", "spirochaete/spi_2155.png"]
+    - ["spirochaete/spi_2189.png", "spirochaete/spi_2190.png"]
+    - ["spirochaete/spi_2197.png", "spirochaete/spi_2198.png"]
+    - ["spirochaete/spi_2209.png", "spirochaete/spi_2210.png"]
+    - ["spirochaete/spi_2221.png", "spirochaete/spi_2222.png"]
+    - ["spirochaete/spi_2246.png", "spirochaete/spi_2247.png"]
+    - ["spirochaete/spi_2249.png", "spirochaete/spi_2250.png"]
+    - ["spirochaete/spi_2261.png", "spirochaete/spi_2264.png"]
+    - ["spirochaete/spi_2270.png", "spirochaete/spi_2271.png"]
+    - ["spirochaete/spi_2345.png", "spirochaete/spi_2346.png"]
+    - ["spirochaete/spi_2353.png", "spirochaete/spi_2356.png"]
+    - ["spirochaete/spi_2362.png", "spirochaete/spi_2364.png"]
+    - ["spirochaete/spi_2377.png", "spirochaete/spi_2378.png"]
+    - ["spirochaete/spi_2387.png", "spirochaete/spi_2388.png"]
+    - ["spirochaete/spi_2394.png", "spirochaete/spi_2396.png"]
+    - ["spirochaete/spi_2431.png", "spirochaete/spi_2432.png"]
+    - ["spirochaete/spi_2433.png", "spirochaete/spi_2436.png"]
+    - ["spirochaete/spi_2469.png", "spirochaete/spi_2470.png"]
+    - ["spirochaete/spi_2497.png", "spirochaete/spi_2499.png"]
+    - ["spirochaete/spi_2511.png", "spirochaete/spi_2512.png"]
+    - ["spirochaete/spi_2517.png", "spirochaete/spi_2520.png"]
+    - ["spirochaete/spi_2545.png", "spirochaete/spi_2547.png"]
+    - ["spirochaete/spi_2550.png", "spirochaete/spi_2551.png"]
+    - ["spirochaete/spi_2553.png", "spirochaete/spi_2554.png"]
+    - ["spirochaete/spi_2565.png", "spirochaete/spi_2566.png"]
+    - ["spirochaete/spi_2569.png", "spirochaete/spi_2572.png"]
+    - ["spirochaete/spi_2578.png", "spirochaete/spi_2579.png"]
+    - ["spirochaete/spi_2633.png", "spirochaete/spi_2634.png"]
+    - ["spirochaete/spi_2647.png", "spirochaete/spi_2648.png"]
+    - ["spirochaete/spi_2650.png", "spirochaete/spi_2651.png"]
+    - ["spirochaete/spi_2686.png", "spirochaete/spi_2687.png"]
+    - ["spirochaete/spi_2691.png", "spirochaete/spi_2692.png"]
+    - ["spirochaete/spi_2702.png", "spirochaete/spi_2704.png"]
+    - ["spirochaete/spi_2711.png", "spirochaete/spi_2712.png"]
+    - ["spirochaete/spi_2717.png", "spirochaete/spi_2718.png"]
+    - ["spirochaete/spi_2735.png", "spirochaete/spi_2736.png"]
+    - ["spirochaete/spi_2751.png", "spirochaete/spi_2752.png"]
+    - ["spirochaete/spi_2753.png", "spirochaete/spi_2756.png"]
+    - ["spirochaete/spi_2766.png", "spirochaete/spi_2768.png"]
+    - ["spirochaete/spi_2775.png", "spirochaete/spi_2776.png"]
+    - ["spirochaete/spi_2797.png", "spirochaete/spi_2799.png"]
+    - ["spirochaete/spi_2806.png", "spirochaete/spi_2807.png"]
+    - ["spirochaete/spi_2813.png", "spirochaete/spi_2815.png"]
+    - ["spirochaete/spi_2826.png", "spirochaete/spi_2827.png"]
+    - ["spirochaete/spi_2834.png", "spirochaete/spi_2835.png"]
+    - ["spirochaete/spi_2850.png", "spirochaete/spi_2851.png"]
+    - ["spirochaete/spi_2853.png", "spirochaete/spi_2855.png"]
+    - ["spirochaete/spi_2861.png", "spirochaete/spi_2864.png"]
+    - ["spirochaete/spi_2874.png", "spirochaete/spi_2875.png"]
+    - ["spirochaete/spi_2877.png", "spirochaete/spi_2879.png"]
+    - ["spirochaete/spi_2897.png", "spirochaete/spi_2898.png"]
+    - ["spirochaete/spi_2901.png", "spirochaete/spi_2902.png"]
+    - ["spirochaete/spi_2934.png", "spirochaete/spi_2935.png"]
+    - ["spirochaete/spi_2947.png", "spirochaete/spi_2948.png"]
+    - ["spirochaete/spi_2957.png", "spirochaete/spi_2958.png"]
+    - ["spirochaete/spi_2970.png", "spirochaete/spi_2971.png"]
+    - ["spirochaete/spi_2997.png", "spirochaete/spi_2999.png"]
+    - ["spirochaete/spi_3002.png", "spirochaete/spi_3003.png"]
+    - ["spirochaete/spi_3010.png", "spirochaete/spi_3011.png"]
+    - ["spirochaete/spi_3021.png", "spirochaete/spi_3023.png"]
+    - ["spirochaete/spi_3027.png", "spirochaete/spi_3028.png"]
+    - ["spirochaete/spi_3029.png", "spirochaete/spi_3032.png"]
+    - ["spirochaete/spi_3057.png", "spirochaete/spi_3059.png"]
+    - ["spirochaete/spi_3069.png", "spirochaete/spi_3071.png"]
+    - ["spirochaete/spi_3077.png", "spirochaete/spi_3079.png"]
+    - ["spirochaete/spi_3097.png", "spirochaete/spi_3100.png"]
+    - ["spirochaete/spi_3109.png", "spirochaete/spi_3111.png"]
+    - ["spirochaete/spi_3114.png", "spirochaete/spi_3115.png"]
+    - ["spirochaete/spi_3118.png", "spirochaete/spi_3119.png"]
+    - ["spirochaete/spi_3133.png", "spirochaete/spi_3135.png"]
+    - ["spirochaete/spi_3141.png", "spirochaete/spi_3143.png"]
+    - ["spirochaete/spi_3145.png", "spirochaete/spi_3147.png"]
+    - ["spirochaete/spi_3150.png", "spirochaete/spi_3151.png"]
+    - ["spirochaete/spi_3165.png", "spirochaete/spi_3166.png"]
+    - ["spirochaete/spi_3189.png", "spirochaete/spi_3190.png"]
+    - ["spirochaete/spi_3229.png", "spirochaete/spi_3230.png"]
+    - ["spirochaete/spi_3238.png", "spirochaete/spi_3240.png"]
+    - ["spirochaete/spi_3257.png", "spirochaete/spi_3258.png"]
+    - ["spirochaete/spi_3269.png", "spirochaete/spi_3271.png"]
+    - ["spirochaete/spi_3273.png", "spirochaete/spi_3276.png"]
+    - ["spirochaete/spi_3286.png", "spirochaete/spi_3287.png"]
+    - ["spirochaete/spi_3297.png", "spirochaete/spi_3299.png"]
+    - ["spirochaete/spi_3318.png", "spirochaete/spi_3319.png"]
+    - ["spirochaete/spi_3341.png", "spirochaete/spi_3344.png"]
+    - ["spirochaete/spi_3349.png", "spirochaete/spi_3350.png"]
+    - ["spirochaete/spi_3377.png", "spirochaete/spi_3380.png"]
+    - ["spirochaete/spi_3385.png", "spirochaete/spi_3388.png"]
+    - ["spirochaete/spi_3390.png", "spirochaete/spi_3391.png"]
+    - ["spirochaete/spi_3393.png", "spirochaete/spi_3394.png"]
+    - ["spirochaete/spi_3426.png", "spirochaete/spi_3427.png"]
+    - ["spirochaete/spi_3429.png", "spirochaete/spi_3432.png"]
+    - ["spirochaete/spi_3438.png", "spirochaete/spi_3439.png"]
+    - ["spirochaete/spi_3445.png", "spirochaete/spi_3448.png"]
+    - ["spirochaete/spi_3469.png", "spirochaete/spi_3470.png"]
+    - ["spirochaete/spi_3482.png", "spirochaete/spi_3484.png"]
+    - ["spirochaete/spi_3529.png", "spirochaete/spi_3532.png"]
+    - ["spirochaete/spi_3546.png", "spirochaete/spi_3547.png"]
+    - ["spirochaete/spi_3549.png", "spirochaete/spi_3552.png"]
+    - ["spirochaete/spi_3574.png", "spirochaete/spi_3575.png"]
+    - ["spirochaete/spi_3581.png", "spirochaete/spi_3583.png"]
+    - ["spirochaete/spi_3589.png", "spirochaete/spi_3590.png"]
+    - ["spirochaete/spi_3611.png", "spirochaete/spi_3612.png"]
+    - ["spirochaete/spi_3618.png", "spirochaete/spi_3620.png"]
+    - ["spirochaete/spi_3622.png", "spirochaete/spi_3624.png"]
+    - ["spirochaete/spi_3667.png", "spirochaete/spi_3668.png"]
+    - ["spirochaete/spi_3679.png", "spirochaete/spi_3680.png"]
+    - ["spirochaete/spi_3709.png", "spirochaete/spi_3710.png"]
+    - ["spirochaete/spi_3785.png", "spirochaete/spi_4280.png"]
+    - ["spirochaete/spi_3786.png", "spirochaete/spi_4279.png"]
+    - ["spirochaete/spi_3790.png", "spirochaete/spi_3791.png"]
+    - ["spirochaete/spi_3795.png", "spirochaete/spi_3796.png"]
+    - ["spirochaete/spi_3813.png", "spirochaete/spi_3815.png"]
+    - ["spirochaete/spi_3837.png", "spirochaete/spi_3838.png"]
+    - ["spirochaete/spi_3845.png", "spirochaete/spi_3848.png"]
+    - ["spirochaete/spi_3870.png", "spirochaete/spi_3872.png"]
+    - ["spirochaete/spi_3909.png", "spirochaete/spi_3911.png"]
+    - ["spirochaete/spi_3913.png", "spirochaete/spi_3916.png"]
+    - ["spirochaete/spi_3946.png", "spirochaete/spi_3947.png"]
+    - ["spirochaete/spi_3966.png", "spirochaete/spi_3967.png"]
+    - ["spirochaete/spi_3971.png", "spirochaete/spi_3972.png"]
+    - ["spirochaete/spi_3999.png", "spirochaete/spi_4000.png"]
+    - ["spirochaete/spi_4001.png", "spirochaete/spi_4004.png"]
+    - ["spirochaete/spi_4005.png", "spirochaete/spi_4007.png"]
+    - ["spirochaete/spi_4078.png", "spirochaete/spi_4080.png"]
+    - ["spirochaete/spi_4081.png", "spirochaete/spi_4083.png"]
+    - ["spirochaete/spi_4086.png", "spirochaete/spi_4087.png"]
+    - ["spirochaete/spi_4093.png", "spirochaete/spi_4094.png"]
+    - ["spirochaete/spi_4097.png", "spirochaete/spi_4100.png"]
+    - ["spirochaete/spi_4102.png", "spirochaete/spi_4103.png"]
+    - ["spirochaete/spi_4137.png", "spirochaete/spi_4139.png"]
+    - ["spirochaete/spi_4149.png", "spirochaete/spi_4151.png"]
+    - ["spirochaete/spi_4182.png", "spirochaete/spi_4183.png"]
+    - ["spirochaete/spi_4191.png", "spirochaete/spi_4192.png"]
+    - ["spirochaete/spi_4201.png", "spirochaete/spi_4203.png"]
+    - ["spirochaete/spi_4207.png", "spirochaete/spi_4208.png"]
+    - ["spirochaete/spi_4225.png", "spirochaete/spi_4227.png"]
+    - ["spirochaete/spi_4233.png", "spirochaete/spi_4236.png"]
+    - ["spirochaete/spi_4249.png", "spirochaete/spi_4252.png"]
+    - ["spirochaete/spi_4258.png", "spirochaete/spi_4260.png"]
+    - ["spirochaete/spi_4267.png", "spirochaete/spi_4268.png"]
+    - ["spirochaete/spi_4269.png", "spirochaete/spi_4272.png"]
+    - ["spirochaete/spi_4298.png", "spirochaete/spi_4300.png"]
+    - ["spirochaete/spi_4326.png", "spirochaete/spi_4328.png"]
+    - ["spirochaete/spi_4330.png", "spirochaete/spi_4331.png"]
+    - ["spirochaete/spi_4347.png", "spirochaete/spi_4348.png"]
+    - ["spirochaete/spi_4362.png", "spirochaete/spi_4363.png"]
+    - ["spirochaete/spi_4378.png", "spirochaete/spi_4380.png"]
+    - ["spirochaete/spi_4397.png", "spirochaete/spi_4400.png"]
+    - ["spirochaete/spi_4409.png", "spirochaete/spi_4412.png"]
+    - ["spirochaete/spi_4514.png", "spirochaete/spi_4515.png"]
+    - ["spirochaete/spi_4531.png", "spirochaete/spi_4532.png"]
+    - ["spirochaete/spi_4570.png", "spirochaete/spi_4571.png"]
+    - ["spirochaete/spi_4587.png", "spirochaete/spi_4588.png"]
+    - ["spirochaete/spi_4595.png", "spirochaete/spi_4596.png"]
+    - ["spirochaete/spi_4601.png", "spirochaete/spi_4604.png"]
+    - ["spirochaete/spi_4607.png", "spirochaete/spi_4608.png"]
+    - ["spirochaete/spi_4619.png", "spirochaete/spi_4620.png"]
+    - ["spirochaete/spi_4654.png", "spirochaete/spi_4655.png"]
+    - ["spirochaete/spi_4670.png", "spirochaete/spi_4672.png"]
+    - ["spirochaete/spi_4675.png", "spirochaete/spi_4676.png"]
+    - ["spirochaete/spi_4678.png", "spirochaete/spi_4679.png"]
+    - ["spirochaete/spi_4694.png", "spirochaete/spi_4696.png"]
+    - ["spirochaete/spi_4735.png", "spirochaete/spi_4736.png"]
+    - ["spirochaete/spi_4779.png", "spirochaete/spi_4780.png"]
+    - ["spirochaete/spi_4786.png", "spirochaete/spi_4787.png"]
+    - ["spirochaete/spi_4791.png", "spirochaete/spi_4792.png"]
+    - ["spirochaete/spi_4829.png", "spirochaete/spi_4832.png"]
+    - ["spirochaete/spi_4850.png", "spirochaete/spi_4852.png"]
+    - ["spirochaete/spi_4870.png", "spirochaete/spi_4872.png"]
+    - ["spirochaete/spi_4883.png", "spirochaete/spi_4884.png"]
+    - ["spirochaete/spi_4893.png", "spirochaete/spi_4894.png"]
+    - ["spirochaete/spi_4898.png", "spirochaete/spi_4900.png"]
+    - ["spirochaete/spi_4925.png", "spirochaete/spi_4928.png"]
+    - ["spirochaete/spi_4937.png", "spirochaete/spi_4940.png"]
+    - ["spirochaete/spi_5001.png", "spirochaete/spi_5003.png"]
+    - ["spirochaete/spi_5014.png", "spirochaete/spi_5015.png"]
+    - ["spirochaete/spi_5021.png", "spirochaete/spi_5022.png"]
+    - ["spirochaete/spi_5027.png", "spirochaete/spi_5028.png"]
+    - ["spirochaete/spi_5029.png", "spirochaete/spi_5032.png"]
+    - ["spirochaete/spi_5034.png", "spirochaete/spi_5036.png"]
+    - ["spirochaete/spi_5045.png", "spirochaete/spi_5047.png"]
+    - ["spirochaete/spi_5103.png", "spirochaete/spi_5104.png"]
+    - ["spirochaete/spi_5118.png", "spirochaete/spi_5120.png"]
+    - ["spirochaete/spi_5121.png", "spirochaete/spi_5123.png"]
+    - ["spirochaete/spi_5129.png", "spirochaete/spi_5130.png"]
+    - ["spirochaete/spi_5153.png", "spirochaete/spi_5156.png"]
+    - ["spirochaete/spi_5161.png", "spirochaete/spi_5163.png"]
+    - ["spirochaete/spi_5174.png", "spirochaete/spi_5176.png"]
+    - ["spirochaete/spi_5210.png", "spirochaete/spi_5211.png"]
+    - ["spirochaete/spi_5218.png", "spirochaete/spi_5219.png"]
+    - ["spirochaete/spi_5230.png", "spirochaete/spi_5232.png"]
+    - ["spirochaete/spi_5238.png", "spirochaete/spi_5239.png"]
+    - ["spirochaete/spi_5261.png", "spirochaete/spi_5264.png"]
+    - ["spirochaete/spi_5266.png", "spirochaete/spi_5268.png"]
+    - ["spirochaete/spi_5277.png", "spirochaete/spi_5278.png"]
+    - ["spirochaete/spi_5285.png", "spirochaete/spi_5286.png"]
+    - ["spirochaete/spi_5290.png", "spirochaete/spi_5292.png"]
+    - ["spirochaete/spi_5294.png", "spirochaete/spi_5295.png"]
+    - ["spirochaete/spi_5314.png", "spirochaete/spi_5316.png"]
+    - ["spirochaete/spi_5329.png", "spirochaete/spi_5332.png"]
+    - ["spirochaete/spi_5339.png", "spirochaete/spi_5340.png"]
+    - ["spirochaete/spi_5361.png", "spirochaete/spi_5363.png"]
+    - ["spirochaete/spi_5370.png", "spirochaete/spi_5372.png"]
+    - ["spirochaete/spi_5375.png", "spirochaete/spi_5376.png"]
+    - ["spirochaete/spi_5385.png", "spirochaete/spi_5387.png"]
+    - ["spirochaete/spi_5401.png", "spirochaete/spi_5404.png"]
+    - ["spirochaete/spi_5410.png", "spirochaete/spi_5411.png"]
+    - ["spirochaete/spi_5414.png", "spirochaete/spi_5416.png"]
+    - ["spirochaete/spi_5418.png", "spirochaete/spi_5419.png"]
+    - ["spirochaete/spi_5441.png", "spirochaete/spi_5442.png"]
+    - ["spirochaete/spi_5471.png", "spirochaete/spi_5472.png"]
+    - ["spirochaete/spi_5486.png", "spirochaete/spi_5487.png"]
+    - ["spirochaete/spi_5490.png", "spirochaete/spi_5492.png"]
+    - ["spirochaete/spi_5497.png", "spirochaete/spi_5499.png"]
+    - ["spirochaete/spi_5546.png", "spirochaete/spi_5547.png"]
+    - ["spirochaete/spi_5638.png", "spirochaete/spi_5639.png"]
+    - ["spirochaete/spi_5658.png", "spirochaete/spi_5660.png"]
+  expected_kept_counts: {erythrocytes: 5397, spirochaete: 5379}   # the crops less the 286 dropped copies
   holdout_frac: 0
 training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
   since: "2026-12-05"
@@ -185,7 +499,20 @@ training_hold:                       # build_shards refuses an entry with a trai
     original join that list (needs_human (7e)). Lift this hold (delete the block, record the counts in notes) only when
     both checks have run and their drops are in place."
 size_gb: 0.346
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the Stevens research
+notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): steps (1) and (2)
+  below and the cache: download (bytes and md5 checked), member review (names digest as registered), readme.docx read,
+  numeric review of crops, originals, masks and XML label files, adapters.check, compact. REBUILT 2026-12-10 (resumed
+  builder, same raw) with the copy rule (286 byte-identical spirochaete crops dropped; adapter_args.status): compact
+  (10,776 records, 0 errors, 178,831,668 bytes in /home/prachh/work/mmbu/compact/dmid_esd_object_class) and compact
+  --verify ok (missing 0, problems none); details in adapter_args.status and verified_counts. No image of this entry was
+  viewed (tier B). NOT DONE, so the training_hold stays: steps (3) and (4), the crop-tolerant check and the whole-image
+  check of the 366 originals. Their tool is on branch poststamp-tools (13325f9,
+  data_engine/decontam/dmid_esd_crop_check.py; not merged into this branch), and its run waits for the user's approval of
+  the calibration bar of its calibrate step (status 2026-12-10); the training_exclude it writes reads the crops on disk
+  and is applied by build_shards to whatever records the cache holds, so the copy rule does not change it. The raw files
+  stay on disk for these checks (compact --release-raw refuses a group with a training_hold). Registration of 2026-12-04
+  (coverage wave 1). What was read: the figshare article API,
+  DataCite, the Stevens research
   portal page of the paper, Crossref, and by HTTP range requests the RAR5 main header, the quick-open record and the
   uncached file headers (no member data). Build after the stamp: (1) `uv run python -m data_engine.download
   dmid_esd_object_class` (bytes and md5 checked; RAR extracted under fetch_config dmid_esd); (2) read readme.docx (what the

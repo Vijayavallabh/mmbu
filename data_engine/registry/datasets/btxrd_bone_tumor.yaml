@@ -8,7 +8,8 @@
 # 'btxrd'; worktree w1-infect) from primary sources only: the figshare article API (file, size, md5), DataCite (licence), the
 # paper (PMC11739492 through Europe PMC) and, by HTTP range requests only, the zip's end record and central directory
 # (621,659 bytes, no member data).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
+# w1b-xray): adapter_args.status and notes.
 id: btxrd_bone_tumor
 name: "BTXRD (Bone Tumor X-ray Radiograph dataset) - primary bone tumour subtype or normal, with tumour boxes, centre-1
   radiographs"
@@ -174,8 +175,31 @@ metadata:
     skeleton' (limbs and the pelvic girdle)"
 adapter: custom                      # data_engine/adapters/custom/btxrd.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/btxrd.py; tests/test_btxrd_adapter.py on a synthetic release);
-    NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  status: "BUILT 2026-12-07 (worktree w1b-xray) after the user's stamp of 2026-12-07 (batch 2026-12-07a). Download
+    (`data_engine.download btxrd_bone_tumor`, 14:30): BTXRD.zip 840,474,929 bytes, the declared md5 59132a50... matched,
+    sha256 e7c800c3b4e090262b160525a0765f9d93bcc53d639c03806a3ac47b0ded3373; extracted under fetch_config btxrd, archive
+    deleted. Member review: 3,746 images (3,719 .jpeg + 27 .jpg, 896,980,444 bytes), 1,867 LabelMe json and dataset.xlsx
+    (553,439 bytes), as the central directory read at registration; the Office lock file was not written, nothing else on
+    disk. Table (numbers only): 3,746 rows, per centre normal / benign / malignant equal to the paper's Table 2 (centre 1
+    1,593 / 1,110 / 235; 2: 259 / 214 / 76; 3: 27 / 201 / 31); each of the 1,867 tumour rows has its json and no normal row
+    has one; one row (IMG001276.jpeg, centre 1, benign) flags two subtypes, osteochondroma and synovial osteochondroma (its
+    LabelMe shapes say synovial osteochondroma): no single label, so it is skipped (multi_subtype_skip). LabelMe review of
+    the 1,344 kept centre-1 tumour images: every shape label equals the table subtype, json sizes equal the image files,
+    every rectangle lies inside its image; rectangles per image 1 (1,188), 2 (96), 3 (34), 4 (13), 5 (6), 6 (3), 7 (2), 9
+    (2), 1,614 in all; 4 images (IMG000573-575 and IMG001245, multiple osteochondromas) have more rectangles than
+    polygons, so detection_ok is false there (1,340 detection-eligible). adapters.check: 2,937 records (centre 1 minus the skipped row), train 2,646 /
+    holdout 291 in 717 / 64 pseudo-patient groups, none on both sides; centres 2 (549) and 3 (259) skipped unread. Tier-A
+    sheets viewed (scratch/qa_tier_a/btxrd_bone_tumor/: sheet.png, overlay.png with the rectangles and polygons drawn on
+    the raw images, classes.png): the rectangles sit on the lesions and agree with the polygons; captions as the table.
+    REBUILT 2026-12-10 (resumed builder, same raw): IMG001276 checked against the paper (notes); a numeric copy scan
+    (sha256 of the 2,937 used images) found 14 byte-identical pairs (identical_groups; adapter docstring 'Copies'): 12
+    filed twice under one label (the second copy dropped) and 2 filed as osteochondroma and as normal (both copies
+    dropped), 16 records in all (5 tumour images, 11 normal); 3 pairs join two pseudo-patient groups, which are merged
+    into one holdout group each. A 16 x 16 average-hash scan with a 64 x 64 thumbnail difference found one more near pair,
+    IMG002677 / IMG002686 (normal, mean grey difference 0.22, one pseudo-patient, both train: kept); the next pairs differ
+    by about 5 grey levels on average over 7-8 % of the pixels (other exposures). adapters.check: 2,921 records, train
+    2,630 / holdout 291 in 714 / 64 groups, none on both sides"
+  verified_counts: {records: {train: 2630, holdout: 291}, groups: {train: 714, holdout: 64}, normal: {train: 1390, holdout: 192}, osteochondroma: {train: 592, holdout: 33}, "multiple osteochondromas": {train: 151, holdout: 17}, "simple bone cyst": {train: 113, holdout: 3}, "giant cell tumor": {train: 44}, osteofibroma: {train: 28, holdout: 5}, "synovial osteochondroma": {train: 39, holdout: 7}, "other bt": {train: 62, holdout: 10}, osteosarcoma: {train: 194, holdout: 21}, "other mt": {train: 17, holdout: 3}, skipped: {center_2: 549, center_3: 259, multiple_subtypes: 1}, dropped: {identical_copy: 12, identical_label_conflict: 4}}   # adapters.check / compact 2026-12-10, after the copy rule
   root: BTXRD
   expected_rows: 3746                # paper: 'a summary of the case data for all 3,746 images'
   expected:                          # paper Table 2: per centre, normal / benign / malignant images
@@ -183,9 +207,54 @@ adapter_args:
     "2": {normal: 259, benign: 214, malignant: 76}
     "3": {normal: 27, benign: 201, malignant: 31}
   centers: [1]                       # license.terms: the authors' hospitals only
+  # dataset.xlsx (read 2026-12-07): this centre-1 benign row flags two subtypes (osteochondroma and synovial
+  # osteochondroma), the only row of 3,746 with more than one; it has no single label and is skipped (adapter docstring)
+  multi_subtype_skip: ["IMG001276.jpeg"]
+  # identical_groups: byte-identical centre-1 images (sha256 scan of 2026-12-10; adapter docstring 'Copies'). The adapter
+  # hashes every image it would yield and stops unless it finds exactly these groups. 12 pairs carry one label (the first
+  # file is kept); IMG000591 / IMG003456 and IMG000707 / IMG003346 are filed as osteochondroma and as normal, so both
+  # copies of each are dropped. A one-off hash of all 3,746 files found 7 more pairs inside centres 2 and 3 and none
+  # across centres.
+  identical_groups:
+    - ["IMG000245.jpeg", "IMG000683.jpeg"]   # simple bone cyst (one pseudo-patient)
+    - ["IMG000415.jpeg", "IMG000497.jpeg"]   # giant cell tumor (one pseudo-patient)
+    - ["IMG000430.jpeg", "IMG000765.jpeg"]   # osteochondroma (rows 14 F and 15 M: groups merged)
+    - ["IMG000591.jpeg", "IMG003456.jpeg"]   # osteochondroma (80 M) and normal (84 M): both dropped, groups merged
+    - ["IMG000707.jpeg", "IMG003346.jpeg"]   # osteochondroma (66 F) and normal (50 F): both dropped, groups merged
+    - ["IMG001873.jpeg", "IMG003324.jpeg"]   # normal (one pseudo-patient)
+    - ["IMG001948.jpeg", "IMG002166.jpeg"]   # normal: IMG001948 and IMG001950-1956 re-filed as IMG002166-2173
+    - ["IMG001950.jpeg", "IMG002173.jpeg"]
+    - ["IMG001951.jpeg", "IMG002167.jpeg"]
+    - ["IMG001952.jpeg", "IMG002168.jpeg"]
+    - ["IMG001953.jpeg", "IMG002169.jpeg"]
+    - ["IMG001954.jpeg", "IMG002170.jpeg"]
+    - ["IMG001955.jpeg", "IMG002171.jpeg"]
+    - ["IMG001956.jpeg", "IMG002172.jpeg"]
+  expected_kept_counts: {normal: 1582, osteochondroma: 625, "multiple osteochondromas": 168, "simple bone cyst": 116, "giant cell tumor": 44, osteofibroma: 33, "synovial osteochondroma": 46, "other bt": 72, osteosarcoma: 215, "other mt": 20}   # centre 1 less IMG001276 and the 16 dropped copies (2,921)
   holdout_frac: 0.08
 size_gb: 0.84
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshare article API, DataCite, the paper
+notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): download (bytes and
+  md5 checked), member review (the 5,614 extracted files equal, by size and CRC-32, the central-directory listing read at
+  registration, minus the Office lock file), table and LabelMe review (numbers), adapters.check, tier-A sheets viewed,
+  compact. REBUILT 2026-12-10 (resumed builder, same raw) with the identical-file rule (adapter_args.status, adapter
+  docstring 'Copies'; 16 copies dropped, 3 pairs of pseudo-patient groups merged): compact (2,921 records, 0 errors,
+  511,961,276 bytes in /home/prachh/work/mmbu/compact/btxrd_bone_tumor) and compact --verify ok (missing 0, problems
+  none); details in adapter_args.status and verified_counts; tier-A sheets re-rendered and viewed 2026-12-10
+  (overlay.png: the rectangles sit on the lesions, captions as the table). The release's one two-subtype row
+  (IMG001276.jpeg) is skipped (adapter_args.multi_subtype_skip), checked 2026-12-10 against the table and the paper
+  (tests/test_btxrd_adapter.py test_real_table_against_the_paper): the table flags osteochondroma and synovial
+  osteochondroma on this centre-1 benign row (age 70, M, knee joint, lateral view), the only row of 3,746 with two
+  subtype flags; the paper's subtype counts (text: osteochondroma 754, osteosarcoma 297, multiple osteochondromatosis 263,
+  simple bone cyst 206 lesions; Fig. 5 per centre) equal the table's flag sums over the three centres with this row
+  counted under both subtypes (the nine flags sum to 1,868 on 1,867 tumour rows), so the paper does not settle it; its
+  LabelMe file (one rectangle, one polygon) says synovial osteochondroma, which agrees with only one of the two flags. The
+  label source (tasks: exactly one subtype per tumour image) gives no single label, so the row stays out (one benign
+  image of 1,110). Centres 2 and 3 (808 images) are never decoded or used (the 2026-12-10 copy check read their bytes once
+  for sha256 only: no copy across centres); their files leave with the raw release. The hash-dedup against the reference sets (docs/compliance.md section 4) runs in the
+  coordinator's data round (build_shards), as for every entry; no training_hold. That dedup includes ram_test (installed):
+  RAM-W600's validation and test radiographs hold external-centre images (EXT_*, 14 + 24, from the USC Digital Hand Atlas,
+  BTXRD and FracAtlas; ram_w600_wrist_bones needs_human (1)), so a BTXRD training image that is one of them is dropped there. Registration of 2026-12-04 (coverage
+  wave 1). What was read: the figshare article API, DataCite, the paper
   (PMC11739492), and by HTTP range requests the zip's end record and central directory (no member data). Build after the
   stamp: (1) `uv run python -m data_engine.download btxrd_bone_tumor` (bytes and md5 checked; extraction under fetch_config
   btxrd); (2) adapter check and sheet (tier A: images may be viewed in scratch/qa_tier_a/btxrd_bone_tumor/; confirm that the
