@@ -2372,3 +2372,4 @@
   docs/step1_form_draft.md, and HF repo names if the form asked for them. registry-v1 96fdfca pushed (init 5,110 passed):
   wave-1 groups, post-stamp tools, v9.3s round preparation, and the Dec 10 decisions (MSV-ID bar 1.0, cholecseg8k
   closure with a near-miss entry, btcv_cervix_organs wording).
+- 2026-12-10 07:10 Step-1 answers: team name Mithrl (no team ID; no HF repo names asked); mmbu_eval.yaml team_name = Mithrl.

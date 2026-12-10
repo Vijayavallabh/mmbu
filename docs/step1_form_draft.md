@@ -1,7 +1,8 @@
 # Step-1 team & track confirmation: draft answers (due 2026-12-10, 23:59:59 PST)
 
-**Status: submitted by the user (the POC) on 2026-12-10.** The answers as submitted (team ID and name, tracks, any
-deviation from this draft, HF repo names if asked) are still to be recorded here from the user.
+**Status: submitted by the user (the POC) on 2026-12-10.** Team name: **Mithrl**. The form had a team name and no
+separate team ID, and it did not ask for HF repo names (user, 2026-12-10). The remaining answers are as drafted below,
+unless the user records a deviation. `mmbu_eval.yaml` team_name = Mithrl in both packages.
 
 
 Drafted by the assistant from the Submission Guide (repo root) and our checkpoints; the point of contact (POC) submits
