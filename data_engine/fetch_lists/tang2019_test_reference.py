@@ -6,6 +6,9 @@ only, never trained on; user ruling of 2026-12-04 'Exclude 2 slides + hash'; doc
   uv run python -m data_engine.fetch_lists.tang2019_test_reference                    # fetch the 10,873 tiles (resumable)
   uv run python -m data_engine.fetch_lists.tang2019_test_reference --confirm-deleted  # after the deletion by hand
 
+Once reference_hashes/tang2019_test.npz is installed (it was on 2026-12-10), the fetch is refused before any network use,
+as the Tryp receiver's is (installed): the hold-out tiles are never fetched again.
+
 Tiles.zip (Zenodo record 1470797; registry tang2019_amyloid_plaques, download_group tang2019_plaques) packs the tiles of
 the official training, validation and hold-out test sets. The hold-out set (Phase III, 10 WSIs) is the release's only
 tiled hold-out set: its CERAD-like hold-out (Dataset 3, 20 WSIs) 'was color-normalized but not segmented', and the Wong
@@ -129,13 +132,22 @@ def tiles_on_disk(ref_dir: Path = REF_DIR) -> list[str]:
     return R.images_on_disk(ref_dir, TILE_GLOB)
 
 
+def installed(out_dir: Path | None = None) -> bool:
+    """Whether tang2019_test.npz is already in the live reference folder (then nothing is fetched again)."""
+    from data_engine.decontam.build_reference_hashes import OUT_DIR
+    return (Path(out_dir or OUT_DIR) / f"{SET_NAME}.npz").exists()
+
+
 def fetch_tiles(ref_dir: Path = REF_DIR, group_dir: Path = GROUP_DIR, fetch=None, size: int | None = None,
-                check_disk: bool = True) -> dict:
+                check_disk: bool = True, out_dir: Path | None = None) -> dict:
     """Stream the 10,873 hold-out tiles into ref_dir (resumable: a tile in the fetch state is not requested again) and
-    append the run to group_dir/download_log.jsonl. Returns the log line; raises if a tile is missing afterwards."""
+    append the run to group_dir/download_log.jsonl. Returns the log line; raises if a tile is missing afterwards.
+    Refused before any network use once the set's npz is installed in out_dir (default: the live reference folder)."""
     from data_engine.fetchers import _pinned_range, _throttled_budget, remote_zip_members
     from data_engine.guard import assert_not_quarantined
     assert_not_quarantined(ref_dir)
+    if installed(out_dir):
+        raise SystemExit(f"{SET_NAME}.npz is installed already: the hold-out tiles are not fetched again")
     lst = listing(fetch, size)
     budget = None
     if check_disk:
