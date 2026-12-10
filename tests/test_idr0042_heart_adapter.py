@@ -4,6 +4,7 @@ fetch_config crawl guard, on a synthetic release; a real-data check when the cra
 import copy
 import csv
 import hashlib
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import idr0042_heart as m
 from data_engine.download import raw_dir
 from data_engine.fetchers import load_config
@@ -179,3 +180,25 @@ def test_split_disclosure_cv_all_test():
     assert d["kind"] == "cv_all_test" and d["since"] == "2026-12-05" and "validation fold" in d["ruling"]
     assert split_phrase(E) == ("official cross-validation folds, all used for training (the official test sets are never "
                                "used); holdout by patient")
+
+
+CACHE = compact_root() / "nirschl2018_heart_failure"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="Nirschl compact cache not built")
+def test_real_cache_counts():
+    """Built 2026-12-07, re-verified 2026-12-10 (worktree w1b-micro; YAML notes): 1,144 records = fal 517 + nrm 627 (47 +
+    57 patients, the paper's training set); the MSV-ID holdout by patient: train 1,001 (fal 462, nrm 539; 91 patients),
+    holdout 143 (fal 55, nrm 88; 13 patients); every ROI 250 x 250; compact --verify ok."""
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    assert mf["records"] == 1144 and mf["splits"] == {"train": 1001, "holdout": 143} and mf["n_errors"] == 0
+    v = mf["verified"]
+    assert v["ok"] is True and v["raw_records"] == v["cache_records"] == 1144 and not v["missing_in_cache"]
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    assert Counter((r["split"], r["labels"][0]) for r in recs) == {("train", "fal"): 462, ("train", "nrm"): 539,
+                                                                   ("holdout", "fal"): 55, ("holdout", "nrm"): 88}
+    groups = {s: {r["group"] for r in recs if r["split"] == s} for s in ("train", "holdout")}
+    assert (len(groups["train"]), len(groups["holdout"])) == (91, 13) and not groups["train"] & groups["holdout"]
+    assert len({r["group"] for r in recs if r["labels"] == ["fal"]}) == 47 and len({r["group"] for r in recs}) == 104
+    assert {tuple(r["size"]) for r in recs} == {(250, 250)} and {r["official_split"] for r in recs} == {"train"}
+    assert not any("held-out" in r["relpath"] or "held_out" in r["relpath"] for r in recs)

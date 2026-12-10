@@ -9,7 +9,7 @@
 # 21d8b89e78e6, 2020-12-03), the EBI FTP directory listings and checksum file of the release, and the paper (PMC5882098).
 # Only listings, the study metadata and SHA1SUMS were read; no image and no annotation table was opened. Public routes
 # only: Jeffrey Nirschl is an MMBU author and nobody was contacted.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Ledger row stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); built after the stamp (notes).
 id: nirschl2018_heart_failure
 name: "Nirschl 2018 heart failure H&E (IDR idr0042) - regions of interest of left ventricular myocardium from patients with end-stage clinical heart failure or donor hearts without heart failure"
 version: "IDR idr0042-nirschl-wsideeplearning, experimentA (public since 2018-04-12, data DOI 10.17867/10000113); EBI FTP
@@ -146,8 +146,8 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/idr0042_heart.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/idr0042_heart.py, tests/test_idr0042_heart_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the EBI
-    directory listings and SHA1SUMS"
+    synthetic release); RUN on the release 2026-12-07 after the stamp (w1b-micro): the two training folders and SHA1SUMS
+    as registered (build record in notes)"
   root: "_downloads/pub_databases_IDR_idr0042-nirschl-wsideeplearning_training"   # the crawl folder of the training ref
   sha1sums: "_downloads/SHA1SUMS"
   folders: {fold_1: 770, test_fold_1: 374}   # PNGs per training sub-folder (listing 2026-12-04); another folder or count raises
@@ -156,12 +156,23 @@ adapter_args:
   expected_size: [250, 250]          # 'Average Image Dimension (XYZCT): 250 x 250' (study file); checked on the release, a mismatch raises
   # holdout_frac: not set -> the default group-hash holdout (MSV-ID) by patient
 size_gb: 0.165
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download nirschl2018_heart_failure` (crawls training/ and fetches SHA1SUMS; held-out_validation/ is not
-  a ref); (2) `uv run python -m data_engine.adapters.check nirschl2018_heart_failure --sheet` (tier A: the sheet renders into
-  scratch/qa_tier_a/nirschl2018_heart_failure/) - the adapter checks every PNG's SHA-1 against SHA1SUMS, the folder and
-  class counts and the image size; confirm expected_size on the first read; (3) `uv run python -m data_engine.compact
-  nirschl2018_heart_failure` and `--verify`. Expected records: 1,144 (fal 517, nrm 627; 104 patients). MMBU-source evidence:
+notes: "BUILT 2026-12-07 (worktree w1b-micro) after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json).
+  (1) `uv run python -m data_engine.download nirschl2018_heart_failure` fetched SHA1SUMS (192,979 bytes; sha256
+  32027e31... and md5 37ed6d3a... equal the registered ones; 2,307 lines: training 1,144, held-out_validation 1,155,
+  information 8) and crawled training/ only: fold_1 770 + test_fold_1 374 = 1,144 PNGs, 164,130,090 bytes
+  (held-out_validation/ is a sibling folder, never listed or fetched). ftp.ebi.ac.uk refused about one connection in
+  three that day, so the crawl ran under curl --retry-connrefused (data_engine.download, 2026-12-07) and took 10 resumed
+  runs. Member review: the crawled files are exactly SHA1SUMS's 1,144 training lines, every SHA-1 equal, no other file.
+  (2) adapters.check (sheets in scratch/qa_tier_a/nirschl2018_heart_failure/, reviewed: H&E left-ventricular myocardium
+  ROIs, failing samples with interstitial fibrosis and myocyte changes, no overlay): 1,144 records = fal 517 + nrm 627 of
+  47 + 57 patients, every SHA-1 checked against SHA1SUMS, every ROI 250 x 250 (expected_size confirmed); holdout by
+  patient: train 1,001 (fal 462, nrm 539; 91 patients), holdout 143 (fal 55, nrm 88; 13 patients). (3) compact cache
+  1,144 records, 0 errors, 0.16 GB; compact --verify ok (1,144 = 1,144). Micro-Bench pre-check (counts only, the
+  Micro-Bench reference set alone, build_shards' rule): 0 hits in 1,001 train and 143 holdout records; the full dedup
+  against every reference set runs at shard build. Re-checked 2026-12-10 (w1b-micro, after the builder was stopped on
+  2026-12-07): the 1,144 PNGs' SHA-1s equal SHA1SUMS's training lines again (0 mismatches, no other file below the
+  crawl folder), compact --verify ok (1,144 = 1,144, cache state verified), Micro-Bench pre-check 0 hits again;
+  tests/test_idr0042_heart_adapter.py test_real_layout and test_real_cache_counts pass. No training_hold. MMBU-source evidence:
   a Micro-Bench perception source (same lab family as MMBU), public since 2018; not named in the MMBU paper, but linked in
   the Micro-Bench dataset table (arXiv 2407.01791, Table 3: 'Nirschl 2018'), hence confirmed_source (registry convention:
   every source linked there is confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry entry holds idr0042 or these Penn cardiac slides (registry grep 2026-12-04).

@@ -11,7 +11,7 @@
 # data), the GitHub API and tree of keiserlab/consensus-learning-paper (README, licence, code; file names, sizes and blob
 # ids of the CSVs) and the paper with its WSI metadata supplement. No image and no label table was opened. Public routes
 # only; nobody was contacted.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Ledger row stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); built after the stamp (notes).
 id: wong2022_amyloid_consensus
 name: "Wong 2022 amyloid-beta neuropathologies (OSF xh2jd) - cored plaques, diffuse plaques and cerebral amyloid angiopathy, consensus-of-two expert labels, amyloid-beta immunohistochemistry of human temporal cortex"
 version: "OSF project xh2jd (doi:10.17605/OSF.IO/XH2JD), Google Drive add-on file tile_seg.zip (21,515,070,530 bytes,
@@ -143,10 +143,25 @@ split:
       material, never fetched"
   use: [train]
   group_key: wsi
-  notes: "The training split is the union of the four cross-validation folds (the paper: 'Of the 67% training data, we
-    performed four-fold cross-validation ... each fold always had a distinct set of images'); the adapter checks that the
-    folds are disjoint and span 20 WSIs. Every image is 'train' here; the group-hash holdout (MSV-ID, default 0.08) is by
-    WSI (the image name's folder)."
+  notes: "The training data used is the union of the four registered fold CSVs (the paper: 'Of the 67% training data, we
+    performed four-fold cross-validation ... each fold always had a distinct set of images'). Read after the stamp
+    (2026-12-07): the four val_fold_<k> files are the VALIDATION parts of the authors' four cross-validation splits (the
+    repository tree of the pinned commit also holds their training parts, csvs/phase1/cross_validation/
+    train_duplicate_fold_<k>_thresholding_<n>.csv, and data_prep.py reads train_duplicate_* and val_* files per fold);
+    each holds the images of 5 training WSIs, the splits share WSIs (4,442 images repeat in two or three files, identical
+    apart from the CSV's row index), and together they name 8,880 images of 14 of the 20 phase-one training WSIs. The
+    other 6 training WSIs appear only in the train_duplicate files, which are not registry refs, so they are not used
+    (adding one would change the download refs and need a new stamp). Every file is training data (the cross-validation
+    ran over the training data; the hold-out test set, csvs/phase1/test_set/, and phase two are other files, never
+    fetched). Dedup rule (read from the four source CSVs on 2026-12-10; tests/test_wong2022_amyloid_adapter.py
+    test_real_fold_repeats_are_the_same_rows): the files hold 14,243 rows naming 8,880 images (4,438 in one file, 3,521
+    in two, 921 in three: the images of the 5 WSIs 25-3_UTSW_temporal_6E10, cw17-41, NA49, NA46 and NA42 that two or
+    three validation parts share), and each of the 5,363 repeated rows equals the image's first row in every column (id,
+    username, imagename, cored, diffuse, CAA, negative, flag, notsure, source) but the unnamed row index. So the adapter
+    records a repeated image once, only when its row equals the first one in every column but that index, and raises on
+    any other difference (the registry-v1 adapter raised at the first repeat, val_fold_2 row 1151, an NA49 image also at
+    val_fold_1 row 1999); it checks 14 WSIs and 8,880 images. Every image is 'train' here; the group-hash holdout
+    (MSV-ID, default 0.08) is by WSI (the image name's folder)."
   disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
     kind: cv_all_test
     since: "2026-12-05"
@@ -209,8 +224,10 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/wong2022_amyloid.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/wong2022_amyloid.py, tests/test_wong2022_amyloid_adapter.py on a
-    synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Layout from the
-    tile_seg.zip central directory and the GitHub tree"
+    synthetic release); RUN on the release after the stamp of 2026-12-07 (w1b-micro; the fetch, stopped on 2026-12-07,
+    finished on 2026-12-10): the four fold CSVs are the validation parts of four cross-validation splits that share WSIs
+    (8,880 images of 14 training WSIs), so a repeated image whose row equals the first in every column but the row index
+    is recorded once (split.notes)"
   labels_dir: _downloads
   label_files:                       # the four training folds and their git blob SHA-1s (GitHub tree at the pinned commit)
     val_fold_0_thresholding_2.csv: 92b25f9cf79e63f902c0c4f014d408896b36733e
@@ -221,8 +238,8 @@ adapter_args:
   name_column: imagename             # '<WSI>/<tile>.jpg' (data_prep.py: source = imagename.split('/')[0])
   classes: [cored, diffuse, CAA]     # label columns = the registered natives
   threshold: 0.99                    # the paper's final binary label
-  expected_wsis: 20                  # phase-one training WSIs (paper)
-  expected_images: [12000, 15000]    # about 67% of 20,099 (paper); the exact count is first known from the fold CSVs at build
+  expected_wsis: 14                  # WSIs named by the four fold CSVs (2026-12-07; 14 of the paper's 20 training WSIs)
+  expected_images: [8880, 8880]      # distinct images of the four fold CSVs (2026-12-07; 14,243 rows)
   expected_size: [256, 256]          # 'center cropped to provide a 256 × 256 pixel image' (paper); checked per image
   tang_overlap:                      # user ruling 2026-12-04 ('Exclude 2 slides + hash'); checked by the adapter
     holdout_slides: [NA6, NA21]      # Tang CERAD-like hold-out cases 20 and 16: a fold naming them needs training_exclude
@@ -250,19 +267,38 @@ training_hold:                       # build_shards refuses an entry with a trai
     cannot. Lift the hold once tang2019_test.npz is installed in reference_hashes/ and registered in
     build_reference_hashes.TEST_SPLIT_SETS (both after the tang2019 stamp). needs_human (3)(d): the weak candidates are
     not excluded; if the user asks for the precaution at the stamp, NA42 goes into training_exclude first. If tang2019 is
-    never approved, the user decides whether this entry trains without that dedup."
+    never approved, the user decides whether this entry trains without that dedup. State on 2026-12-10 (w1b-micro): the
+    stamp of 2026-12-07 kept the default, no precaution (docs/ledger_decisions/2026-12-07a.json); tang2019_test is staged
+    in reference_hashes_staging/ (built, checked, tiles deleted; tang2019_amyloid_plaques notes), not installed or
+    registered. The coordinator installs it and registers its TEST_SPLIT_SETS entry, then lifts this hold."
 size_gb: 0.4
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamp, in order: (1) `uv run python
-  -m data_engine.download wong2022_amyloid_consensus` (fetches the four fold CSVs; the zip ref is deferred until the member
-  list exists); (2) `uv run python -m data_engine.fetch_lists.wong2022_members` (checks the CSVs' blob ids, reads the
-  central directory, writes the include list); (3) the download again (range-fetches only the listed images); (4) `uv run
-  python -m data_engine.adapters.check wong2022_amyloid_consensus --sheet` (tier A: the sheet renders into
-  scratch/qa_tier_a/wong2022_amyloid_consensus/; confirm the columns, the value range of the floating-point labels and
-  whether images carry a drawn box), then record the exact image count in expected_images; (5) `uv run python -m
-  data_engine.compact wong2022_amyloid_consensus` and `--verify` (its manifest's adapter_stats carry
-  tang_case_slide:NA42:*, which decides tang2019's training_hold: :not_in_training_folds excludes Tang WSI NA5002_2AB
-  from tang2019 first); (6) build only after tang2019_test is installed (this
-  entry's training_hold). MMBU-source evidence: a Micro-Bench perception source (same
+notes: "BUILT 2026-12-10 (worktree w1b-micro) after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json:
+  tier A on the authors' unrestricted-use statements; no precautionary exclusion of the weak candidates of needs_human
+  (3)(d)). (1) `uv run python -m data_engine.download wong2022_amyloid_consensus` fetched the four fold CSVs on
+  2026-12-07 (370,180, 493,143, 365,394 and 425,605 bytes, the registered sizes; the adapter checks their git blob
+  SHA-1s against label_files). (2) `uv run python -m data_engine.fetch_lists.wong2022_members` (2026-12-07; blob ids
+  checked, central directory read, no member data) wrote fetch_lists/wong2022_members.json: the 8,880 images the folds
+  name, all in tile_seg.zip. (3) The download again range-fetched exactly those members through files.osf.io (two
+  workers; the zip was never stored and no phase-one test or phase-two image was requested): 2,172 on 2026-12-07 (OSF
+  answered 429 and 503 at times; the run was stopped with its builder) and the other 6,708 on 2026-12-10 (226,921,022
+  bytes; no member fetched twice; end line without error, nothing deferred). Member review: the 8,880 files below
+  tile_seg/blobs/ are exactly the list and the fetch state, each with the central directory's size and CRC-32
+  (303,324,396 bytes); nothing else is in the group folder but _downloads/ and the log. (4) adapters.check (tier-A sheets
+  in scratch/qa_tier_a/wong2022_amyloid_consensus/, viewed: the CAA images show amyloid in vessel walls, the cored
+  images compact plaques with a dense centre, the diffuse images loose deposits; the sampled UT Southwestern (6E10)
+  images show a red chromogen, the others brown; no image carries a drawn box or overlay): the fold CSVs have the columns (unnamed row
+  index), id, username, imagename, cored, diffuse, CAA, negative, flag, notsure, source; class scores 0 to 6.84 (summed
+  overlaps, above 1 allowed); 14,243 rows name 8,880 images of 14 WSIs (the 5,363 repeated rows recorded once,
+  split.notes); 8,096 records with exactly one class (diffuse 7,771, cored 169, CAA 156); skipped 376 images without a
+  class and 408 with two or three; every image 256 x 256 (expected_size confirmed); NA6 and NA21 are not in the folds,
+  NA42 is (296 images, 290 records; adapter_stats tang_case_slide:NA42:in_training_folds, so tang2019 excludes nothing).
+  The default group-hash holdout (0.08 by WSI) holds out NA26: train 7,658 (diffuse 7,336, cored 166, CAA 156; 13 WSIs),
+  holdout 438 (diffuse 435, cored 3). (5) compact cache 8,096 records, 0 errors, 0.28 GB; compact --verify ok (8,096 =
+  8,096). Micro-Bench pre-check (counts only, the ubench reference set alone, build_shards' rule with whole-group drops,
+  a group being a WSI): 217 image hits in the train records touch all 13 train WSIs and 8 hits the holdout WSI, so that
+  rule keeps none of the 8,096 records (Wong 2022 is a Micro-Bench source; docs/compliance.md section 4: counts only).
+  The full dedup against every reference set runs at shard build. (6) training_exclude (NA6, NA21) unchanged; the
+  training_hold stays until the coordinator installs tang2019_test (staged; tang2019_amyloid_plaques notes). MMBU-source evidence: a Micro-Bench perception source (same
   lab family as MMBU), public since 2021; not named in the MMBU paper, but linked in the Micro-Bench dataset table (arXiv
   2407.01791, Table 3: 'Wong 2022'), hence confirmed_source (registry convention: every source linked there is
   confirmed_source, as kather2016_crc_textures, nct_crc_he_100k, cellcognition_golgi). Overlap: no other registry

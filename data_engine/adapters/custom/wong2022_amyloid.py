@@ -3,9 +3,12 @@ keiserlab/consensus-learning-paper); registry entry wong2022_amyloid_consensus, 
 
 Layout (OSF Google Drive file tile_seg.zip, central directory read by HTTP range requests on 2026-12-04; the GitHub tree
 at commit 2d204362569489b9ab4c861b6cb6c5b819659ada):
-  _downloads/val_fold_<k>_thresholding_2.csv      k = 0..3: the four cross-validation folds of the phase-one TRAINING
-                                                  data (consensus-of-two floating-point labels); together they are the
-                                                  training split (20 WSIs, about 67% of the 20,099 phase-one images)
+  _downloads/val_fold_<k>_thresholding_2.csv      k = 0..3: the validation parts of the authors' four cross-validation
+                                                  splits of the phase-one TRAINING data (consensus-of-two
+                                                  floating-point labels). Read after the stamp (2026-12-07): each holds
+                                                  the images of 5 training WSIs, the splits share WSIs, and together
+                                                  they name 8,880 images of 14 of the 20 training WSIs (the other 6
+                                                  appear only in the authors' train_duplicate_* files, not refs)
   tile_seg/blobs/<WSI>/<WSI>_<row>_<col>_<k>.jpg  the 256 x 256 px candidate images; only those named by the fold CSVs
                                                   are fetched (fetch_lists/wong2022_members.json, built after the stamp)
 The phase-one hold-out test set (csvs/phase1/test_set/, 9 WSIs) and the phase-two evaluation images are never fetched.
@@ -15,10 +18,15 @@ adapter_args.threshold (0.99, the paper: 'the final binary label ... if the floa
 greater than 0.99'). One record per image with exactly one present class (labels [column name]); images with none or with
 two or more are counted and skipped (one label per ungrounded row, docs/compliance.md section 7). Group = WSI.
 
-Checks before any record: each fold CSV's git blob SHA-1 equals adapter_args.label_files; no image is in two folds (a
-repeated identical row inside one fold counts once); the training WSIs number adapter_args.expected_wsis and the images
-fall in adapter_args.expected_images; every named image is on disk and no other image is; each image's size equals
-adapter_args.expected_size.
+Checks before any record: each fold CSV's git blob SHA-1 equals adapter_args.label_files; an image named more than once
+(inside one fold, or by the validation parts of two or three splits: 4,442 of the 8,880 images, 2026-12-07) is recorded
+once (stats dup_row_in_fold / dup_row_across_folds) only when the repeated row equals the first one in every column but
+the CSV's unnamed row-index column (pandas' index of each file); any other difference raises. Checked on the release
+2026-12-10: all 5,363 repeated rows (14,243 rows, 8,880 images) equal their first row in id, username, imagename, the six
+score columns and source, and differ only in the index; the repeats are the images of the 5 WSIs that two or three files
+share (val_fold_2 row 1151 is the first: an NA49 image also at val_fold_1 row 1999). The WSIs number
+adapter_args.expected_wsis and the images fall in adapter_args.expected_images; every named image is on disk and no
+other image is; each image's size equals adapter_args.expected_size.
 
 Tang 2019 case overlap (user ruling 2026-12-04, 'Exclude 2 slides + hash'; adapter_args.tang_overlap): the UC Davis
 slides holdout_slides (NA6, NA21) are Tang 2019 hold-out cases and never train. When a training fold names one, the
@@ -42,6 +50,7 @@ from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom.tang2019_plaques import present, read_csv
 
 IGNORED = {".DS_Store", "Thumbs.db"}
+INDEX_COLUMN = ""                    # the fold CSVs' unnamed first column: each file's pandas row index (header ',id,...')
 FETCH_LISTS = Path(__file__).resolve().parents[2] / "fetch_lists"     # build_shards.FETCH_LISTS (training_exclude ids)
 SLIDE_ID = re.compile(r"(?<![A-Za-z0-9])NA\d+(?=UCD)")      # 'NA6' in the WSI folder 'NA6UCDtemporalgyri _4G8'
 
@@ -49,6 +58,15 @@ SLIDE_ID = re.compile(r"(?<![A-Za-z0-9])NA\d+(?=UCD)")      # 'NA6' in the WSI f
 def git_blob_sha1(path: Path) -> str:
     data = path.read_bytes()
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def row_differences(first: dict, again: dict) -> list[str]:
+    """The columns, other than the row-index column, in which a repeated fold CSV row differs from the first row of the
+    same image (empty: the same labelled image again, recorded once)."""
+    def cell(row: dict, k) -> str:
+        v = row.get(k)
+        return ",".join(map(str, v)) if isinstance(v, list) else str("" if v is None else v).strip()
+    return sorted(str(k) for k in (set(first) | set(again)) - {INDEX_COLUMN} if cell(first, k) != cell(again, k))
 
 
 def fold_rows(ctx: Context) -> dict[str, dict]:
@@ -73,10 +91,13 @@ def fold_rows(ctx: Context) -> dict[str, dict]:
             if img.count("/") != 1 or not img.endswith(".jpg"):
                 raise AdapterError(f"wong2022: {name} row {i + 2}: imagename {img!r} is not '<WSI>/<tile>.jpg'")
             if img in out:
-                same = fold_of[img] == name and all(out[img].get(c) == row.get(c) for c in classes)
-                if not same:
-                    raise AdapterError(f"wong2022: {img} occurs twice in the folds ({name} row {i + 2})")
-                ctx.stats["dup_row_in_fold"] += 1        # a class-balancing copy of the same row: counted once
+                diff = row_differences(out[img], row)
+                if diff:
+                    raise AdapterError(f"wong2022: {img} occurs twice in the folds with different values in {diff} "
+                                       f"({fold_of[img]} and {name} row {i + 2})")
+                # the same labelled image again, equal in every column but the row index: a copy inside one fold, or
+                # the validation part of another cross-validation split (the splits share WSIs); recorded once
+                ctx.stats["dup_row_in_fold" if fold_of[img] == name else "dup_row_across_folds"] += 1
                 continue
             out[img], fold_of[img] = row, name
     return out

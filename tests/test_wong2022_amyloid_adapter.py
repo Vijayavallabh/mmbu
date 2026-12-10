@@ -1,10 +1,13 @@
 """Wong 2022 amyloid-beta consensus adapter (wong2022_amyloid_consensus): fold CSVs pinned by git blob SHA-1, the
-consensus-of-two floating-point labels to single labels at 0.99 (values above 1 allowed), fold disjointness, WSI and image
-count guards, disk/fold agreement, size guard, the member-list selection, the registry entry, the ledger row and the
-fetch_config guard, on a synthetic release; a real-data check when the release is on disk."""
+consensus-of-two floating-point labels to single labels at 0.99 (values above 1 allowed), repeated images (inside a fold or
+across the folds, which share WSIs) recorded once and only when the row is equal in every column but the row index, WSI
+and image count guards, disk/fold agreement, size guard, the member-list selection, the registry entry, the ledger row
+and the fetch_config guard, on a synthetic release; real-data checks (the folds, the repeated rows read from the source
+CSVs, the NA42 count) when the release is on disk."""
 import copy
 import csv
 import hashlib
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -13,7 +16,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import wong2022_amyloid as m
 from data_engine.download import raw_dir
 from data_engine.fetch_lists import wong2022_members as fl
@@ -87,8 +90,8 @@ def test_drift_raises(tmp_path, problem):
         p = raw / "_downloads" / "val_fold_3_thresholding_2.csv"
         p.rename(p.with_name("entire_test_thresholding_2.csv"))
         shas = {(k if "fold_3" not in k else "entire_test_thresholding_2.csv"): v for k, v in shas.items()}
-    elif problem == "twice":
-        raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [FOLDS[0][0]]})
+    elif problem == "twice":                                 # the same image in two folds with other class scores
+        raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [(FOLDS[0][0][0], 0.0, 1.0, 0.0)]})
         over = {"expected_images": [4, 4]}
     elif problem == "bad_name":
         raw, shas = make_raw(tmp_path / "b", folds={**FOLDS, 3: [("noslash.jpg", 1, 0, 0)]})
@@ -108,6 +111,55 @@ def test_drift_raises(tmp_path, problem):
         over = {"classes": ["cored", "diffuse"]}
     with pytest.raises(AdapterError):
         run(raw, shas, **over)
+
+
+def test_identical_repeat_across_folds_counts_once(tmp_path):
+    """The four files are the validation parts of cross-validation splits that share WSIs (2026-12-07: 4,442 of 8,880
+    images in two or three files, equal apart from the row index): a repeat with equal class scores is one record."""
+    folds = {**FOLDS, 2: FOLDS[2] + FOLDS[1], 3: FOLDS[3] + FOLDS[1] + [FOLDS[0][1]]}
+    raw, shas = make_raw(tmp_path, folds=folds)
+    recs, st = run(raw, shas)
+    assert sorted(r["relpath"] for r in recs) == sorted(r["relpath"] for r in run(*make_raw(tmp_path / "b"))[0])
+    assert st["dup_row_across_folds"] == 3 and not st["dup_row_in_fold"]
+    assert sorted(r["relpath"] for r in recs).count(FOLDS[1][0][0]) == 1
+
+
+def _set_cell(raw: Path, shas: dict, fold: int, line: int, column: int, value: str) -> dict:
+    """Set one cell (0-based column, 0-based data line) of a synthetic fold CSV; returns the new pinned blob ids."""
+    name = f"val_fold_{fold}_thresholding_2.csv"
+    p = raw / "_downloads" / name
+    lines = p.read_text().splitlines()
+    cells = lines[line + 1].split(",")
+    cells[column] = value
+    lines[line + 1] = ",".join(cells)
+    data = ("\n".join(lines) + "\n").encode()
+    p.write_bytes(data)
+    return {**shas, name: blob(data)}
+
+
+# synthetic header ',username,sourcetile,imagename,cored,diffuse,CAA,negative,flag,notsure,source': column 0 is the index
+@pytest.mark.parametrize("column,value,ok", [(0, "7", True), (1, "expert_1", False), (2, "other_tile", False),
+                                             (7, "1.0", False), (9, "0.5", False), (10, "cw99-9", False)])
+def test_a_repeat_must_equal_the_first_row_in_every_column_but_the_index(tmp_path, column, value, ok):
+    """The dedup rule read from the source CSVs (2026-12-10, test_real_fold_repeats_are_the_same_rows): a repeated image
+    is one record only when its row equals the first row in every column but the unnamed row-index column (the real
+    repeats differ there only); a difference in any other column, scored or not, raises."""
+    raw, shas = make_raw(tmp_path, folds={**FOLDS, 3: FOLDS[3] + [FOLDS[1][0]]})      # fold 3 line 1 repeats fold 1
+    shas = _set_cell(raw, shas, 3, 1, column, value)
+    if ok:
+        recs, st = run(raw, shas)
+        assert st["dup_row_across_folds"] == 1 and not st["dup_row_in_fold"]
+        assert sorted(r["relpath"] for r in recs) == sorted(r["relpath"] for r in run(*make_raw(tmp_path / "b"))[0])
+    else:
+        with pytest.raises(AdapterError, match="different values in"):
+            run(raw, shas)
+
+
+def test_row_differences_ignores_only_the_index_column():
+    first = {"": "0", "id": "", "imagename": "a/a_1_1_1.jpg", "cored": "1.0", "source": "a"}
+    assert m.row_differences(first, dict(first, **{"": "1999"})) == []
+    assert m.row_differences(first, dict(first, cored="1.00", source=" a ")) == ["cored"]      # text, not value, compared
+    assert m.row_differences(first, {k: v for k, v in first.items() if k != "source"}) == ["source"]
 
 
 def test_identical_repeat_inside_a_fold_counts_once(tmp_path):
@@ -146,7 +198,8 @@ def test_registry_entry():
     (z,) = [r for r in refs if r["filename"] == "tile_seg.zip"]
     assert z["bytes"] == 21515070530 and z["ref"].startswith("https://files.osf.io/")
     assert a["classes"] == ["cored", "diffuse", "CAA"] and {lab["native"] for lab in E["labels"]} == set(a["classes"])
-    assert a["expected_wsis"] == 20 and a["threshold"] == 0.99 and all(lab["provenance"] for lab in E["labels"])
+    assert a["expected_wsis"] == 14 and a["expected_images"] == [8880, 8880]            # the four fold CSVs (2026-12-07)
+    assert a["threshold"] == 0.99 and all(lab["provenance"] for lab in E["labels"])
     lic = E["license"]
     assert lic["tier"] == "A" and lic["permission"] is None and lic["needs_human"].startswith("(0) LEDGER STAMP PENDING")
     assert E["mmbu_source_risk"] == "confirmed_source"
@@ -170,8 +223,56 @@ RAW = raw_dir(E)
 
 @pytest.mark.skipif(not raw_available(RAW) or not (RAW / "tile_seg").is_dir(), reason="Wong images not on disk")
 def test_real_folds():
-    rows = m.fold_rows(Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"]))
-    assert 12000 <= len(rows) <= 15000
+    ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
+    rows = m.fold_rows(ctx)
+    assert len(rows) == 8880 and len({n.split("/")[0] for n in rows}) == 14
+    assert ctx.stats["dup_row_across_folds"] == 14243 - 8880 and not ctx.stats["dup_row_in_fold"]
+
+
+SHARED_WSIS = {"25-3_UTSW_temporal_6E10": 1701, "cw17-41": 921, "NA49UCDtemporalgyri _4G8": 918,
+               "NA46UCDtemporalgyri _4G8": 606, "NA42UCDtemporalgyri _4G8": 296}      # images in two or three fold files
+FOLDS_ON_DISK = raw_available(RAW) and all((RAW / "_downloads" / n).is_file() for n in E["adapter_args"]["label_files"])
+
+
+@pytest.mark.skipif(not FOLDS_ON_DISK, reason="Wong fold CSVs not on disk")
+def test_real_fold_repeats_are_the_same_rows():
+    """The dedup rule, read from the source CSVs (2026-12-10): the four files hold 14,243 rows naming 8,880 images; 4,438
+    images are in one file, 3,521 in two and 921 in three, i.e. the images of the 5 WSIs that the validation parts of
+    two or three cross-validation splits share. Each of the 5,363 repeated rows equals the image's first row in every
+    column but the unnamed row index, and 3,366 of them differ there. The first repeat is val_fold_2 row 1151 (the row
+    that stopped the adapter on registry-v1), an NA49 image also at val_fold_1 row 1999."""
+    first, where, files_per_image, index_differs, rows = {}, {}, Counter(), 0, 0
+    first_repeat = None
+    for name in sorted(E["adapter_args"]["label_files"]):
+        with open(RAW / "_downloads" / name, newline="") as f:
+            for i, row in enumerate(csv.DictReader(f)):
+                rows += 1
+                img = row["imagename"]
+                files_per_image[img] += 1
+                if img in first:
+                    assert m.row_differences(first[img], row) == [], (img, name, i + 2)
+                    index_differs += first[img][m.INDEX_COLUMN] != row[m.INDEX_COLUMN]
+                    first_repeat = first_repeat or (name, i + 2, img, where[img])
+                else:
+                    first[img], where[img] = row, (name, i + 2)
+    assert rows == 14243 and len(first) == 8880 and index_differs == 3366
+    assert Counter(files_per_image.values()) == {1: 4438, 2: 3521, 3: 921}
+    assert dict(Counter(i.split("/")[0] for i, n in files_per_image.items() if n > 1)) == SHARED_WSIS
+    assert first_repeat[:2] == ("val_fold_2_thresholding_2.csv", 1151)
+    assert first_repeat[2].startswith("NA49UCDtemporalgyri _4G8/") and first_repeat[3] == ("val_fold_1_thresholding_2.csv", 1999)
+
+
+@pytest.mark.skipif(not FOLDS_ON_DISK, reason="Wong fold CSVs not on disk")
+def test_real_tang_case_slide_na42_is_in_the_training_folds():
+    """docs/compliance.md section 4 (user approval 2026-12-06): Wong's training folds name NA42 (296 images, in folds 1
+    and 3), so both entries train on Tang case 42 and WSI NA5002_2AB is NOT excluded from tang2019; no fold names the
+    Tang hold-out slides NA6 or NA21."""
+    ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
+    wsis = Counter(img.split("/")[0] for img in m.fold_rows(ctx))
+    m.check_tang_overlap(ctx, wsis)
+    assert ctx.stats["tang_case_slide:NA42:in_training_folds"] == 1 and wsis["NA42UCDtemporalgyri _4G8"] == 296
+    assert not [k for k in ctx.stats if k.startswith("tang_holdout_slide") or k.endswith(":not_in_training_folds")]
+    assert not {"NA6", "NA21"} & {s for w in wsis for s in m.SLIDE_ID.findall(w)}
 
 
 def test_split_disclosure_cv_all_test():
@@ -333,3 +434,30 @@ def test_conditional_na42_exclusion_points_at_wsi_na5002_2ab(tmp_path, monkeypat
     kept = B.apply_exclusions(t, recs, stats)
     assert [r["group"] for r in kept] == ["wsi_NA5001_2AB", "wsi_NA5003_2AB", "wsi_NA4229-02_AB"]
     assert stats["training_exclude:na42.json:groups"] == 1
+
+
+CACHE = compact_root() / "wong2022_amyloid_consensus"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="Wong compact cache not built")
+def test_real_cache_counts():
+    """Built 2026-12-10 (worktree w1b-micro; YAML notes): 8,096 records (diffuse 7,771, cored 169, CAA 156) of the 14 WSIs
+    the folds name; 376 images without a class and 408 with two or three skipped; the 5,363 repeated rows recorded once;
+    the default group-hash holdout (0.08 by WSI) holds out NA26 (438 records), so train 7,658 of 13 WSIs; the manifest
+    counts NA42 in the training folds (the count tang2019's training_hold reads); every image 256 x 256; verify ok."""
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    assert mf["records"] == 8096 and mf["splits"] == {"train": 7658, "holdout": 438} and mf["n_errors"] == 0
+    st = mf["adapter_stats"]
+    assert st["tang_case_slide:NA42:in_training_folds"] == 1 and "tang_case_slide:NA42:not_in_training_folds" not in st
+    assert (st["dup_row_across_folds"], st["skip:no_class"], st["skip:multi_class"]) == (5363, 376, 408)
+    assert not [k for k in st if k.startswith("tang_holdout_slide")]
+    v = mf["verified"]
+    assert v["ok"] is True and v["raw_records"] == v["cache_records"] == 8096 and not v["missing_in_cache"]
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    assert Counter(r["labels"][0] for r in recs) == {"diffuse": 7771, "cored": 169, "CAA": 156}
+    assert Counter((r["split"], r["labels"][0]) for r in recs) == {
+        ("train", "diffuse"): 7336, ("train", "cored"): 166, ("train", "CAA"): 156, ("holdout", "diffuse"): 435,
+        ("holdout", "cored"): 3}
+    assert {r["group"] for r in recs if r["split"] == "holdout"} == {"wsi_NA26UCDtemporalgyri _4G8"}
+    assert len({r["group"] for r in recs}) == 14 and Counter(r["group"] for r in recs)["wsi_NA42UCDtemporalgyri _4G8"] == 290
+    assert {tuple(r["size"]) for r in recs} == {(256, 256)} and {r["official_split"] for r in recs} == {"train"}

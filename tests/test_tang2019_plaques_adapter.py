@@ -5,6 +5,7 @@ synthetic release; a real-data check when the release is on disk."""
 import copy
 import csv
 import fnmatch
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context, iter_dataset, raw_available
+from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset, raw_available
 from data_engine.adapters.custom import tang2019_plaques as m
 from data_engine.download import raw_dir
 from data_engine.fetch_lists import tang2019_members as fl
@@ -191,3 +192,40 @@ def test_real_layout():
     ctx = Context(E, RAW, RAW.parent / f"{RAW.name}__work", E["adapter_args"])
     tiles, _ = m.scan(ctx)
     assert len(tiles) == 61370
+
+
+@pytest.mark.skipif(not raw_available(RAW) or not (RAW / "tiles" / "train.csv").is_file(), reason="Tang train.csv not on disk")
+def test_real_labels():
+    """train.csv against the paper (2026-12-10): 61,370 rows, one per training tile; the positives above 0.99 equal
+    Table 2's training row (cored 2,141, diffuse 48,123, CAA 2,227); 50,728 tiles have exactly one class (the records:
+    diffuse 47,249, cored 1,624, CAA 1,855), 9,761 none (the 3,462 'neg_' tiles among them) and 881 two or three."""
+    a = E["adapter_args"]
+    rows = m.read_csv(RAW / "tiles" / "train.csv", [a["name_column"]] + a["classes"])
+    names = [Path(r[a["name_column"]]).name for r in rows]
+    assert len(rows) == len(set(names)) == 61370 and sum(n.startswith("neg_") for n in names) == 3462
+    per = [m.present(r, a["classes"], a["threshold"], f"row {i + 2}") for i, r in enumerate(rows)]
+    assert dict(Counter(c for p in per for c in p)) == a["expected_positives"]
+    assert Counter(len(p) for p in per) == {0: 9761, 1: 50728, 2: 880, 3: 1}
+    assert Counter(p[0] for p in per if len(p) == 1) == {"diffuse": 47249, "cored": 1624, "CAA": 1855}
+    assert all(not p for p, n in zip(per, names) if n.startswith("neg_"))
+
+
+CACHE = compact_root() / "tang2019_amyloid_plaques"
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="Tang compact cache not built")
+def test_real_cache_counts():
+    """Built 2026-12-10 (worktree w1b-micro; YAML notes): 50,728 records (diffuse 47,249, CAA 1,855, cored 1,624) of 28
+    of the 29 training WSIs (NA_4865_02_AB1-40 has no single-class tile); 9,761 tiles without a class and 881 with two
+    or three are skipped; every record 'train' (the default group-hash holdout picks none of the 29 WSIs: the lowest
+    hash, NA4898-02_AB17-24, is 0.101 > 0.08); every tile 256 x 256; compact --verify ok."""
+    mf = json.loads((CACHE / "manifest.json").read_text())
+    assert mf["records"] == 50728 and mf["splits"] == {"train": 50728} and mf["n_errors"] == 0
+    assert (mf["adapter_stats"]["skip:no_class"], mf["adapter_stats"]["skip:multi_class"]) == (9761, 881)
+    v = mf["verified"]
+    assert v["ok"] is True and v["raw_records"] == v["cache_records"] == 50728 and not v["missing_in_cache"]
+    recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
+    assert Counter(r["labels"][0] for r in recs) == {"diffuse": 47249, "CAA": 1855, "cored": 1624}
+    assert {r["group"] for r in recs} == {f"wsi_{w}" for w in E["adapter_args"]["wsi_tiles"]} - {"wsi_NA_4865_02_AB1-40"}
+    assert {tuple(r["size"]) for r in recs} == {(256, 256)} and {r["official_split"] for r in recs} == {"train"}
+    assert all(r["relpath"].startswith("train/") for r in recs)

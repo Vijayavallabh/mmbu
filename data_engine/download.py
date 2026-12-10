@@ -233,7 +233,10 @@ def aia_bundle(host: str) -> Path:
 def fetch_http(url: str, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".part")
-    cmd = ["curl", "-fSL", "--retry", "5", "--retry-delay", "10", "-C", "-", "-s", "-o", str(tmp), url]
+    # --retry-connrefused: a refused connection is retried like the other transient errors (ftp.ebi.ac.uk refused about
+    # one connection in three on 2026-12-07, so a crawl of 1,144 files stopped at its first refusal)
+    cmd = ["curl", "-fSL", "--retry", "5", "--retry-delay", "10", "--retry-connrefused", "-C", "-", "-s", "-o", str(tmp),
+           url]
     r = subprocess.run(cmd)
     if r.returncode == 60:                               # incomplete certificate chain on the server
         r = subprocess.run(cmd[:1] + ["--cacert", str(aia_bundle(urlparse(url).hostname))] + cmd[1:])
@@ -253,10 +256,15 @@ def is_index_page(path: Path) -> bool:
 def crawl_index(url: str, dest: Path, max_bytes: float, fetch=None, exclude=()) -> list[Path]:
     """Download every file below a web directory listing ('Index of ...'), staying inside the listed path.
 
-    `exclude`: fnmatch globs matched against the path relative to `url` and against the file name."""
+    `exclude`: fnmatch globs matched against the path relative to `url` and against the file name. A listing request is
+    retried on network errors and 5xx answers (fetchers.retry_call; 6 tries, 5 s doubling to at most 60 s)."""
     import html as _html
     import urllib.request
-    fetch = fetch or (lambda u: urllib.request.urlopen(u, timeout=60).read().decode("utf-8", "replace"))
+    if fetch is None:
+        from data_engine.fetchers import backoff_wait, retry_call
+        wait = backoff_wait(base=5.0, cap=60.0)
+        fetch = lambda u: retry_call(lambda: urllib.request.urlopen(u, timeout=60).read(), 6, wait).decode(  # noqa: E731
+            "utf-8", "replace")
     base = url if url.endswith("/") else url + "/"
     got, total, stack = [], 0, [base]
     while stack:
