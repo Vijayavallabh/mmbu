@@ -15,8 +15,24 @@ Checks (all raise AdapterError): test or extra material, or the archive, below <
 (adapter_args.never_open); the training list names exactly adapter_args.expected per folder and no image outside the three
 folders; the three folders hold exactly the listed images (a validation image on disk stops the build); the json's categories hold the registry's box natives (by name), its images are
 training images, no box has another category (the test-only 'PulmonaryTuberculosis' included), every box lies inside the
-image, every training tb image has a box and no health / sick image has one. Groups: the image (no patient id is
-released); the hash is keyed by the download group, so both entries hold out the same images.
+image, every training tb image has a box and no health / sick image has one. The one exception to 'every training tb image
+has a box': the images named in adapter_args.tb_without_box (the release, read 2026-12-07: tb/tb1199.png, a training-list
+TB image that TBX11K_train.json lists without any box) are skipped in mode tb_area (counted as skip:tb_without_box) and
+keep their folder label in mode class; a listed image that has a box, or is not a training tb image, raises, and so does
+an unlisted tb image without a box. Groups: the image (no patient id is released); the hash is keyed by the download
+group, so both entries hold out the same images.
+
+Copies (mode class; the rule of identical_files.py, as the glaucoma entries): the release's training images hold copies,
+all in imgs/sick (numeric scan of 2026-12-10 over the 6,600 training images): 82 pairs of byte-identical files and 19
+pairs that are pixel-identical below their top 32 rows (a burned-in strip at the top differs). Every training image is
+hashed (sha256); the byte-identical groups must equal adapter_args.identical_groups, and each group of
+adapter_args.header_copies is decoded and must have one size, equal pixels in rows >= adapter_args.header_rows and no two
+byte-identical members (those belong to identical_groups); anything else raises. A group whose members share their
+folder keeps its first file (natural order) and drops the others (stats drop:identical_copy, drop:header_copy); a group
+across folders drops every member (drop:identical_label_conflict, drop:header_copy_label_conflict). The kept counts per
+folder must equal adapter_args.expected_kept_counts. Keys are paths below imgs/ ('sick/s0009.png'). Mode tb_area yields
+TB images only and none of them is in a copy group (the class build would stop on an unrecorded TB copy, since it hashes
+every training image), so it hashes nothing.
 """
 from __future__ import annotations
 
@@ -25,7 +41,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Iterator
 
+import numpy as np
+from PIL import Image
+
 from data_engine.adapters.core import AdapterError, Context, clip_box
+from data_engine.adapters.custom.identical_files import apply_rule, natural_key, sha256_file
 from data_engine.guard import assert_not_quarantined
 
 ROOT = "TBX11K"
@@ -55,7 +75,9 @@ def train_list(base: Path, expected: dict) -> list[str]:
     return sorted(rels)
 
 
-def train_boxes(base: Path, train: set[str]) -> tuple[dict, Counter]:
+def train_boxes(base: Path, train: set[str], no_box=()) -> tuple[dict, Counter]:
+    """{training image: [(box, category, size)]} from TBX11K_train.json. `no_box` (adapter_args.tb_without_box) names
+    the training tb images that the json lists without a box; every other training tb image must have one."""
     doc = json.loads((base / "annotations" / "json" / "TBX11K_train.json").read_text())
     cats = {int(c["id"]): str(c["name"]) for c in doc.get("categories", [])}
     if not set(BOX_NATIVES) <= set(cats.values()):
@@ -79,10 +101,63 @@ def train_boxes(base: Path, train: set[str]) -> tuple[dict, Counter]:
         stats[f"box:{name}"] += 1
     with_box = {r.split("/")[0] for r in boxes}
     tb_train = {r for r in train if r.startswith("tb/")}
-    if with_box - {"tb"} or tb_train - set(boxes):
-        raise AdapterError(f"tbx11k: boxes on folders {sorted(with_box)}; {len(tb_train - set(boxes))} training tb images "
-                           "without a box")
+    no_box = {_rel(str(n)) or str(n) for n in no_box}
+    if no_box - tb_train or no_box & set(boxes):
+        raise AdapterError(f"tbx11k: tb_without_box names images that are not box-less training tb images: "
+                           f"{sorted(no_box - tb_train) + sorted(no_box & set(boxes))}")
+    missing = tb_train - set(boxes) - no_box
+    if with_box - {"tb"} or missing:
+        raise AdapterError(f"tbx11k: boxes on folders {sorted(with_box)}; {len(missing)} training tb images without a box "
+                           f"(e.g. {sorted(missing)[:3]})")
+    if no_box:
+        stats["skip:tb_without_box"] += len(no_box)
     return dict(boxes), stats
+
+
+def header_copies(groups, rows: int, paths: dict[str, Path], digests: dict[str, str],
+                  labels: dict[str, tuple]) -> dict[str, str]:
+    """{dropped key: reason} for adapter_args.header_copies (module docstring, 'Copies'): every recorded group is decoded
+    and checked, then identical_files' step 3 applies to it."""
+    if groups and rows <= 0:
+        raise AdapterError("tbx11k: adapter_args.header_copies needs header_rows > 0")
+    drop: dict[str, str] = {}
+    seen: set[str] = set()
+    for g in groups:
+        keys = sorted({str(k) for k in g}, key=natural_key)
+        if len(keys) < 2 or len(keys) != len(g) or seen & set(keys):
+            raise AdapterError(f"tbx11k: adapter_args.header_copies group {g} is malformed (two or more keys, each once)")
+        seen |= set(keys)
+        missing = [k for k in keys if k not in paths]
+        if missing:
+            raise AdapterError(f"tbx11k: adapter_args.header_copies names images outside the training list: {missing}")
+        if len({digests[k] for k in keys}) != len(keys):
+            raise AdapterError(f"tbx11k: header_copies group {keys} holds byte-identical files (adapter_args.identical_groups)")
+        arrays = []
+        for k in keys:
+            with Image.open(paths[k]) as im:
+                arrays.append(np.asarray(im.convert("RGB")))
+        if any(x.shape != arrays[0].shape or x.shape[0] <= rows or not np.array_equal(x[rows:], arrays[0][rows:])
+               for x in arrays[1:]):
+            raise AdapterError(f"tbx11k: header_copies group {keys} is not one image below its top {rows} rows")
+        if len({tuple(labels[k]) for k in keys}) == 1:
+            drop.update({k: "header_copy" for k in keys[1:]})
+        else:
+            drop.update({k: "header_copy_label_conflict" for k in keys})
+    return drop
+
+
+def distinct(ctx: Context, base: Path, rels: list[str]) -> set[str]:
+    """The training images (keys below imgs/) that the copy rule keeps (module docstring, 'Copies')."""
+    paths = {rel: base / "imgs" / rel for rel in rels}
+    for p in paths.values():
+        assert_not_quarantined(p)
+    digests = {rel: sha256_file(p) for rel, p in paths.items()}
+    labels = {rel: (rel.split("/")[0],) for rel in rels}
+    groups = ctx.args.get("header_copies") or []
+    near = header_copies(groups, int(ctx.args.get("header_rows") or 0), paths, digests, labels)
+    ctx.stats["header_copy_groups"] += len(groups)
+    kept, _ = apply_rule(ctx, "tbx11k", digests, labels, near_drop=near)
+    return kept
 
 
 def iter_records(ctx: Context) -> Iterator[dict]:
@@ -100,14 +175,17 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     base = ctx.raw / ROOT
     rels = train_list(base, a["expected"])
     if mode == "class":
+        kept = distinct(ctx, base, rels)
         for rel in rels:
+            if rel not in kept:                        # a copy (module docstring, 'Copies'); counted by apply_rule
+                continue
             img = base / "imgs" / rel
             assert_not_quarantined(img)
             folder = rel.split("/")[0]
             ctx.stats[f"label:{folder}"] += 1
             yield ctx.record(img, f"{ROOT}/imgs/{rel}", "train", labels=[folder])
         return
-    boxes, stats = train_boxes(base, set(rels))
+    boxes, stats = train_boxes(base, set(rels), a.get("tb_without_box") or ())
     ctx.stats.update(stats)
     for rel in sorted(boxes):
         img = base / "imgs" / rel

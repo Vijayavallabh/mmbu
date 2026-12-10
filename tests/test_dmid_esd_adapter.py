@@ -3,6 +3,7 @@ CC BY 4.0), ledger row, the RAR download and its extract rules, and the adapter 
 per-folder counts and name patterns, and the layout guards. The real-data test runs once the archive is extracted."""
 import copy
 import json
+import shutil
 from collections import Counter
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import yaml
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, compact_root, iter_dataset, raw_available
+from data_engine.adapters.custom.identical_files import identical_groups, sha256_file
 from data_engine.download import _excluded, _extract_cfg, raw_dir
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
@@ -136,8 +138,8 @@ def make_raw(tmp: Path, n_ery=3, n_spi=2) -> Path:
     for folder, prefix, n in (("erythrocytes", "ero", n_ery), ("spirochaete", "spi", n_spi)):
         d = raw / ROOT / "sub-images" / folder
         d.mkdir(parents=True)
-        for i in range(1, n + 1):
-            Image.new("RGB", (24, 20), (10 * i, 20, 30)).save(d / f"{prefix}_{i}.png")
+        for i in range(1, n + 1):                      # distinct crops: the adapter hashes every one (copy rule)
+            Image.new("RGB", (24, 20), (10 * i, 20 if prefix == "ero" else 120, 30)).save(d / f"{prefix}_{i}.png")
     (raw / ROOT / "masks").mkdir()
     (raw / ROOT / "readme.docx").write_bytes(b"PK")
     return raw
@@ -145,7 +147,8 @@ def make_raw(tmp: Path, n_ery=3, n_spi=2) -> Path:
 
 def run(raw: Path, **args):
     e = copy.deepcopy(ENTRY)
-    e["adapter_args"].update({"expected": {"erythrocytes": 3, "spirochaete": 2}, **args})
+    e["adapter_args"].update({"expected": {"erythrocytes": 3, "spirochaete": 2}, "identical_groups": [],
+                              "expected_kept_counts": None, **args})   # the release's copy list names real crops
     stats = Counter()
     return list(iter_dataset(e, raw, raw.parent / "work", stats, source="raw")), stats
 
@@ -171,6 +174,44 @@ def test_drift_raises(tmp_path, problem):
         run(raw)
 
 
+# ---- copies (adapter docstring 'Copies'; the identical_files rule) ---------------------------------------------------------
+def test_copies_keep_the_first_crop(tmp_path):
+    raw = make_raw(tmp_path, n_spi=3)
+    sub = raw / ROOT / "sub-images"
+    shutil.copyfile(sub / "spirochaete" / "spi_1.png", sub / "spirochaete" / "spi_3.png")
+    recs, st = run(raw, expected={"erythrocytes": 3, "spirochaete": 3},
+                   identical_groups=[["spirochaete/spi_1.png", "spirochaete/spi_3.png"]],
+                   expected_kept_counts={"erythrocytes": 3, "spirochaete": 2})
+    assert sorted(Path(r["relpath"]).name for r in recs) == ["ero_1.png", "ero_2.png", "ero_3.png", "spi_1.png", "spi_2.png"]
+    assert st["drop:identical_copy"] == 1 and st["label:spirochaete"] == 2
+
+
+@pytest.mark.parametrize("problem", ["unrecorded", "across_folders", "kept_counts"])
+def test_copy_drift_raises_or_drops_both(tmp_path, problem):
+    raw = make_raw(tmp_path, n_spi=3)
+    sub = raw / ROOT / "sub-images"
+    src = sub / ("erythrocytes/ero_1.png" if problem == "across_folders" else "spirochaete/spi_1.png")
+    shutil.copyfile(src, sub / "spirochaete" / "spi_3.png")
+    args = {"expected": {"erythrocytes": 3, "spirochaete": 3},
+            "identical_groups": [[f"{src.parent.name}/{src.name}", "spirochaete/spi_3.png"]],
+            "expected_kept_counts": {"erythrocytes": 3, "spirochaete": 2}}
+    if problem == "across_folders":                    # two answers for one crop: both dropped
+        recs, st = run(raw, **dict(args, expected_kept_counts={"erythrocytes": 2, "spirochaete": 2}))
+        assert st["drop:identical_label_conflict"] == 2 and len(recs) == 4
+        return
+    with pytest.raises(AdapterError):
+        run(raw, **dict(args, **({"identical_groups": []} if problem == "unrecorded"
+                                 else {"expected_kept_counts": {"erythrocytes": 3, "spirochaete": 3}})))
+
+
+def test_registry_records_the_release_copies():
+    a = ENTRY["adapter_args"]
+    groups = a["identical_groups"]
+    assert len(groups) == 286 and all(len(g) == 2 for g in groups) and len({k for g in groups for k in g}) == 572
+    assert all(k.startswith("spirochaete/spi_") for g in groups for k in g)
+    assert a["expected_kept_counts"] == {"erythrocytes": 5397, "spirochaete": 5665 - 286}
+
+
 REAL = raw_dir(ENTRY)
 
 
@@ -181,13 +222,23 @@ def test_real_counts():
     assert got == {k: int(v) for k, v in ENTRY["adapter_args"]["expected"].items()}
 
 
+@pytest.mark.skipif(not raw_available(REAL) or not (REAL / ROOT / "sub-images").is_dir(), reason="DMID-ESD raw not on disk")
+def test_real_copies():
+    """The byte-identical crops of the release are exactly the recorded groups (sha256; numbers only)."""
+    sub = REAL / ROOT / "sub-images"
+    digests = {f"{d.name}/{p.name}": sha256_file(p) for d in sub.iterdir() for p in d.iterdir()}
+    assert {frozenset(g) for g in identical_groups(digests)} == {frozenset(g) for g in ENTRY["adapter_args"]["identical_groups"]}
+
+
 def test_build_recorded_and_hold_kept():
-    """Built 2026-12-07 (worktree w1b-xray): the counts are recorded, and the training_hold stays until the crop-tolerant
-    check and the whole-image check of the originals have run (docs/compliance.md section 4, line of 2026-12-06)."""
+    """Built 2026-12-07 (worktree w1b-xray), rebuilt 2026-12-10 with the copy rule: the counts are recorded, and the
+    training_hold stays until the crop-tolerant check and the whole-image check of the originals have run
+    (docs/compliance.md section 4, line of 2026-12-06)."""
     a = ENTRY["adapter_args"]
     assert a["status"].startswith("BUILT 2026-12-07") and "no image of this entry was viewed" in a["status"]
-    assert a["verified_counts"] == {"records": {"train": 11062}, "groups": {"train": 11062},
-                                    "erythrocytes": {"train": 5397}, "spirochaete": {"train": 5665}}
+    assert "REBUILT 2026-12-10" in a["status"]
+    assert a["verified_counts"] == {"records": {"train": 10776}, "groups": {"train": 10776},
+                                    "erythrocytes": {"train": 5397}, "spirochaete": {"train": 5379}}
     hold = ENTRY["training_hold"]
     assert hold["since"] == "2026-12-05" and "crop-tolerant" in hold["reason"].lower()
 
@@ -199,7 +250,8 @@ CACHE = compact_root() / "dmid_esd_object_class"
 def test_real_cache_counts():
     mf = json.loads((CACHE / "manifest.json").read_text())
     vc = ENTRY["adapter_args"]["verified_counts"]
-    assert mf["records"] == 11062 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
+    assert mf["records"] == 11062 - 286 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
+    assert mf["adapter_stats"]["drop:identical_copy"] == 286
     assert mf["verified"]["ok"] is True and mf["verified"]["missing_in_cache"] == 0
     recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
     assert Counter(r["labels"][0] for r in recs) == {k: v["train"] for k, v in vc.items() if k in ("erythrocytes", "spirochaete")}

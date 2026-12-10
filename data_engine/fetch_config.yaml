@@ -3732,7 +3732,9 @@ tbx11k:
     # PDF; the excludes repeat that as a second guard (tests/test_tbx11k_adapter.py).
     include_from: "fetch_lists/tbx11k_members.json"
     range_members: true
-    range_workers: 2
+    # 4 workers (was 2): on 2026-12-07 two workers drew about 0.9 members/s (two ~2 s requests per member, latency-bound,
+    # no HTTP 429), so the 6,603 members would have taken about 2 hours; the run resumed from its state file
+    range_workers: 4
     exclude: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "*all_*", "*_only_tb*", "*test*", "*_val.*", "*trainval*",
               "TBX11K/annotations/xml", "TBX11K/code", "*.pdf", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
 dmid_esd:

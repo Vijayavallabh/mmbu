@@ -9,7 +9,8 @@
 # table, FAQ), the code repo github.com/yun-liu/Tuberculosis (README, LICENSE.md, configs @ 1f39a536) and, by HTTP range
 # requests only, the end record and central directory of the authors' Google Drive file TBX11K.zip (1,306,179 bytes, no
 # member data).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
+# w1b-xray): adapter_args.status and notes (the training json's licence block awaits the user's reading).
 id: tbx11k_cxr_class
 name: "TBX11K tuberculosis chest X-ray dataset - healthy / sick but non-TB / TB image class (official training split)"
 version: "TBX11K.zip, Google Drive file 1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR (linked from https://mmcheng.net/tb/ and the
@@ -132,18 +133,170 @@ metadata:
     and pulmonology, specimen homo sapiens, body_part chest"
 adapter: custom                      # data_engine/adapters/custom/tbx11k.py (module name = download_group), mode class
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tbx11k.py; tests/test_tbx11k_adapter.py on a synthetic release);
-    NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  status: "BUILT 2026-12-07 (worktree w1b-xray) after the user's stamp of 2026-12-07 (batch 2026-12-07a), one download for
+    both TBX11K entries. Member list (`data_engine.fetch_lists.tbx11k_members`, ledger-gated, 14:28): the central directory
+    re-read (13,119 entries, name digest 5bac545a... as registered) and the one member lists/TBX11K_train.txt: 6,600
+    images (health 3,000, sick 3,000, tb 600) plus README.md, that list and TBX11K_train.json, 6,603 members,
+    1,782,824,191 compressed bytes; the 1,800 validation images and 4,698 other files never requested. Download
+    (`data_engine.download tbx11k_cxr_class`, HTTP range requests, 14:29-15:44; two workers, then resumed from the state
+    file with four): every member CRC-checked as it streamed; on disk exactly the 6,603 listed members (2,295,179,046
+    bytes, sizes and CRC-32s as the central directory), no validation, test or extra file. README.md: 11,200 X-rays at
+    512 x 512, five categories (Healthy, Sick but Non-TB, Active TB, Latent TB, Uncertain TB), split 6,600 / 1,800 /
+    2,800, test labels unreleased (online competition). Images: 6,600 RGB PNG, 512 x 512, all grey (R = G = B). REBUILT
+    2026-12-10 (resumed builder, same raw): the member review repeated (files = member list = downloader state, sizes and
+    CRC-32s as the central directory), then a numeric copy scan of the 6,600 training images (sha256; 16 x 16 average
+    hash of rows 32-511 with the pixel difference of every candidate pair) found 82 byte-identical pairs and 19 pairs
+    pixel-identical below row 32 (a burned-in top strip differs), all in imgs/sick and disjoint; 17 of the 101 pairs sat
+    on both sides of the image holdout; the next candidate pair (two health images) differs by about 12 grey levels on
+    average (different images). The copy rule (adapter docstring, identical_groups / header_copies) keeps the first file
+    of each pair: 101 sick copies dropped. adapters.check: 6,499 records (health 3,000, sick 2,899, tb 600), train 5,977 /
+    holdout 522 by image (the held-out TB images are those of tbx11k_tb_area). QA sheets (written 2026-12-07, re-rendered
+    2026-12-10) in scratch/qa_tier_a/tbx11k_cxr_class/ (sheet.png, classes.png) but NOT viewed: TBX11K_train.json gives every image the
+    licence 'Attribution-NonCommercial-ShareAlike License' (by-nc-sa/2.0), the pycococreator template's default entry, so
+    viewing waits for the user's reading (notes); numeric QA instead (notes)"
+  verified_counts: {records: {train: 5977, holdout: 522}, groups: {train: 5977, holdout: 522}, health: {train: 2765, holdout: 235}, sick: {train: 2659, holdout: 240}, tb: {train: 553, holdout: 47}}   # adapters.check / compact 2026-12-10, after the copy rule
   mode: class
   expected: {health: 3000, sick: 3000, tb: 600}   # project page split table, train
   never_open: ["TBX11K/imgs/test", "TBX11K/imgs/extra", "TBX11K/lists/TBX11K_val.txt",
                "TBX11K/annotations/json/TBX11K_val.json", "TBX11K.zip"]
   holdout_frac: 0.08
+  # Copies inside the 6,600 training images (numeric scan of 2026-12-10, adapter docstring 'Copies'), all in imgs/sick.
+  # identical_groups: byte-identical files (sha256). The adapter hashes every training image and stops unless it finds
+  # exactly these groups; one folder each, so the first file (natural order) is kept and the other dropped.
+  identical_groups:
+    - ["sick/s0009.png", "sick/s3576.png"]
+    - ["sick/s0021.png", "sick/s0740.png"]
+    - ["sick/s0045.png", "sick/s4496.png"]
+    - ["sick/s0070.png", "sick/s1016.png"]
+    - ["sick/s0081.png", "sick/s0398.png"]
+    - ["sick/s0166.png", "sick/s0215.png"]
+    - ["sick/s0179.png", "sick/s2760.png"]
+    - ["sick/s0214.png", "sick/s1066.png"]
+    - ["sick/s0243.png", "sick/s0278.png"]
+    - ["sick/s0259.png", "sick/s4003.png"]
+    - ["sick/s0268.png", "sick/s3270.png"]
+    - ["sick/s0270.png", "sick/s4019.png"]
+    - ["sick/s0330.png", "sick/s4015.png"]
+    - ["sick/s0406.png", "sick/s2415.png"]
+    - ["sick/s0450.png", "sick/s1770.png"]
+    - ["sick/s0467.png", "sick/s0935.png"]
+    - ["sick/s0494.png", "sick/s1450.png"]
+    - ["sick/s0523.png", "sick/s3098.png"]
+    - ["sick/s0535.png", "sick/s4245.png"]
+    - ["sick/s0572.png", "sick/s4574.png"]
+    - ["sick/s0647.png", "sick/s4415.png"]
+    - ["sick/s0686.png", "sick/s2349.png"]
+    - ["sick/s0712.png", "sick/s1779.png"]
+    - ["sick/s0722.png", "sick/s3834.png"]
+    - ["sick/s0731.png", "sick/s2856.png"]
+    - ["sick/s0795.png", "sick/s4596.png"]
+    - ["sick/s0810.png", "sick/s3624.png"]
+    - ["sick/s0811.png", "sick/s3291.png"]
+    - ["sick/s0822.png", "sick/s1337.png"]
+    - ["sick/s0865.png", "sick/s1987.png"]
+    - ["sick/s0888.png", "sick/s1102.png"]
+    - ["sick/s1003.png", "sick/s2164.png"]
+    - ["sick/s1017.png", "sick/s2610.png"]
+    - ["sick/s1242.png", "sick/s1281.png"]
+    - ["sick/s1255.png", "sick/s1995.png"]
+    - ["sick/s1335.png", "sick/s3642.png"]
+    - ["sick/s1426.png", "sick/s4284.png"]
+    - ["sick/s1427.png", "sick/s2583.png"]
+    - ["sick/s1433.png", "sick/s1983.png"]
+    - ["sick/s1463.png", "sick/s2801.png"]
+    - ["sick/s1466.png", "sick/s2500.png"]
+    - ["sick/s1626.png", "sick/s2117.png"]
+    - ["sick/s1708.png", "sick/s4617.png"]
+    - ["sick/s1819.png", "sick/s4058.png"]
+    - ["sick/s1851.png", "sick/s4187.png"]
+    - ["sick/s1855.png", "sick/s2653.png"]
+    - ["sick/s1861.png", "sick/s2139.png"]
+    - ["sick/s1870.png", "sick/s2609.png"]
+    - ["sick/s1936.png", "sick/s4442.png"]
+    - ["sick/s1976.png", "sick/s2413.png"]
+    - ["sick/s2016.png", "sick/s2568.png"]
+    - ["sick/s2017.png", "sick/s3051.png"]
+    - ["sick/s2093.png", "sick/s3662.png"]
+    - ["sick/s2106.png", "sick/s2276.png"]
+    - ["sick/s2252.png", "sick/s3763.png"]
+    - ["sick/s2268.png", "sick/s2665.png"]
+    - ["sick/s2311.png", "sick/s4026.png"]
+    - ["sick/s2322.png", "sick/s4240.png"]
+    - ["sick/s2400.png", "sick/s4968.png"]
+    - ["sick/s2410.png", "sick/s3113.png"]
+    - ["sick/s2456.png", "sick/s2507.png"]
+    - ["sick/s2550.png", "sick/s4069.png"]
+    - ["sick/s2607.png", "sick/s3597.png"]
+    - ["sick/s2649.png", "sick/s4950.png"]
+    - ["sick/s2669.png", "sick/s4818.png"]
+    - ["sick/s2739.png", "sick/s4030.png"]
+    - ["sick/s2757.png", "sick/s2977.png"]
+    - ["sick/s2831.png", "sick/s4411.png"]
+    - ["sick/s2833.png", "sick/s2932.png"]
+    - ["sick/s2884.png", "sick/s2993.png"]
+    - ["sick/s3346.png", "sick/s4112.png"]
+    - ["sick/s3352.png", "sick/s4748.png"]
+    - ["sick/s3454.png", "sick/s3786.png"]
+    - ["sick/s3758.png", "sick/s4110.png"]
+    - ["sick/s3816.png", "sick/s4749.png"]
+    - ["sick/s3895.png", "sick/s4809.png"]
+    - ["sick/s4018.png", "sick/s4576.png"]
+    - ["sick/s4089.png", "sick/s4567.png"]
+    - ["sick/s4125.png", "sick/s4217.png"]
+    - ["sick/s4318.png", "sick/s4678.png"]
+    - ["sick/s4407.png", "sick/s4976.png"]
+    - ["sick/s4824.png", "sick/s4960.png"]
+  # header_copies: pairs that are pixel-identical below their top 32 rows and differ only in a burned-in strip at the
+  # top (whole-image largest difference 6-207 grey levels, mean 0.01-0.61; rows 32-511 equal in every pair). The adapter
+  # decodes each pair and stops unless it is such a copy; one folder each, so the first file is kept.
+  header_copies:
+    - ["sick/s0138.png", "sick/s2287.png"]
+    - ["sick/s0160.png", "sick/s0632.png"]
+    - ["sick/s0195.png", "sick/s0759.png"]
+    - ["sick/s0228.png", "sick/s0707.png"]
+    - ["sick/s0274.png", "sick/s3255.png"]
+    - ["sick/s0369.png", "sick/s0715.png"]
+    - ["sick/s0578.png", "sick/s0990.png"]
+    - ["sick/s0842.png", "sick/s2752.png"]
+    - ["sick/s0963.png", "sick/s3794.png"]
+    - ["sick/s1134.png", "sick/s4414.png"]
+    - ["sick/s1647.png", "sick/s3714.png"]
+    - ["sick/s1908.png", "sick/s4844.png"]
+    - ["sick/s1948.png", "sick/s2249.png"]
+    - ["sick/s1957.png", "sick/s2150.png"]
+    - ["sick/s2082.png", "sick/s3844.png"]
+    - ["sick/s2488.png", "sick/s3912.png"]
+    - ["sick/s2578.png", "sick/s4337.png"]
+    - ["sick/s3050.png", "sick/s4626.png"]
+    - ["sick/s3610.png", "sick/s3977.png"]
+  header_rows: 32
+  expected_kept_counts: {health: 3000, sick: 2899, tb: 600}   # the training list minus the 101 dropped copies
 size_gb: 1.78
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the project page, the code repo (README, LICENSE.md,
-  configs) and by HTTP range requests the zip's end record and central directory (no member data). Build after the stamp:
-  (0) `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated; reads the central directory and the
-  training list only; writes the member list); (1) `uv run python -m data_engine.download tbx11k_cxr_class` (range requests of the listed members only, fetch_config
+notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): steps (0)-(2) below
+  and the cache: member list fetch_lists/tbx11k_members.json, range download, member review, README.md read, adapters.check,
+  compact. REBUILT 2026-12-10 (resumed builder, same raw) after the copy scan found 101 copies among the sick training
+  images (adapter_args.status; adapter docstring 'Copies'): compact (6,499 records, 0 errors, 2,260,633,296 bytes in
+  /home/prachh/work/mmbu/compact/tbx11k_cxr_class) and compact --verify ok (missing 0, problems none); details in
+  adapter_args.status and verified_counts. Numeric QA in place of the unviewed sheets (2026-12-10; scripts and outputs in
+  /home/prachh/work/mmbu/scratch/agents/w1b-xray/resume_1210/): every training image is grey (R = G = B); mean grey
+  level per class health 120.6, sick 147.8, tb 132.1, no constant image; the labels are the training list's folders, and
+  TBX11K_train.json puts boxes on tb images only (tbx11k_tb_area status). The hash-dedup against the reference sets runs
+  in the coordinator's data round (build_shards), as for every entry. FOR THE USER (licence fields
+  unchanged; agents never change them): annotations/json/TBX11K_train.json, a release file, has a COCO 'licenses' block
+  with one entry, {id 1, 'Attribution-NonCommercial-ShareAlike License', http://creativecommons.org/licenses/by-nc-sa/2.0/},
+  and every one of its 6,600 image records carries license 1. The entry is word for word the default LICENSES entry of
+  the pycococreator template (whose image records also carry date_captured, license, coco_url and flickr_url, as here),
+  while the json's info block is the authors' own (contributors, http://mmcheng.net/tb, 2020/06/22); the README says the
+  json is generated by the release's code/make_json_anno.sh. The project page's terms of use (CC BY 4.0 for the dataset)
+  and the repository's LICENSE.md (CC BY-NC-SA 4.0 for the code) are the statements the stamp weighed; this per-image
+  field was not read before the stamp. If the user reads it as covering the data, the tier becomes B and
+  mmbu_source_risk nc_hidden_only (license.needs_human (1)), a licence change and a new stamp. Until the user has read it,
+  the tier-A QA sheets of both TBX11K entries stay unviewed (scratch/qa_tier_a/tbx11k_cxr_class/ and
+  .../tbx11k_tb_area/). Registration of 2026-12-04 (coverage wave 1). What was read: the project page, the code repo
+  (README, LICENSE.md, configs) and by HTTP range requests the zip's end record and central directory (no member data).
+  Build after the stamp: (0) `uv run python -m data_engine.fetch_lists.tbx11k_members` (ledger-gated; reads the central
+  directory and the training list only; writes the member list); (1) `uv run python -m data_engine.download
+  tbx11k_cxr_class` (range requests of the listed members only, fetch_config
   tbx11k); (2) read README.md, then the adapter check of both TBX11K entries and a sheet (tier A: images may be viewed in
   scratch/qa_tier_a/tbx11k_cxr_class/); (3) hash-dedup against the reference sets (docs/compliance.md section 4), compact
   and verify. Value: TB chest X-ray classes and TB-area boxes (coverage research table B rank 5, infectious disease)."
