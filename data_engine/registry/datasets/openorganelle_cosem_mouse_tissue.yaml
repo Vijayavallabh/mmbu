@@ -12,7 +12,9 @@
 # gave 36 crops of 10 volumes; the 6 jrc_ut21-1413-003 crops (specimen not stated by the release) and the 2 jrc_cos7-1a
 # crops (the only monkey volume) were dropped so that each entry's specimen is right. Kept: 12 human-cell crops (this file or
 # its sibling) and 16 mouse-tissue crops, 28 crops of 8 volumes, 8,468 members, 451 MB, 22 organelle classes.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); the 28 crops
+# fetched and built 2026-12-07 with the sibling entry (worktree w1b-emparasite): adapter_args.status, verified_counts,
+# em_window; notes.
 id: openorganelle_cosem_mouse_tissue
 name: "OpenOrganelle / CellMap FIB-SEM organelle segmentations of mouse kidney and liver - official CellMap 2024 training crops"
 version: "CellMap 2024 Segmentation Challenge release on s3://janelia-cosem-datasets: csc-zipped-data/matched_res_no_pad.zip
@@ -250,11 +252,62 @@ metadata:
     domain biology; body part: null: the entry mixes kidney and liver crops, so the body part is not asked (a single value would be wrong for half the items)"
 adapter: custom                      # data_engine/adapters/custom/openorganelle_cellmap.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/openorganelle_cellmap.py, tests/test_openorganelle_cellmap_adapter.py
-    on a synthetic release); NOT run on the release: the ledger row is pending and nothing is downloaded. Geometry from the
-    release's zarr metadata and central directory"
+  status: "BUILT 2026-12-07 (worktree w1b-emparasite), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json,
+    in the ledger since 0373654); adapter written 2026-12-04, per-class label encodings and em_window added at the build
+    (tests/test_openorganelle_cellmap_adapter.py). Download: `uv run python -m data_engine.fetch_lists.openorganelle_cellmap_members`
+    read the central directory (42,020,987,070 bytes, 1,319,617 entries; HEAD ETag 232b0311c1c786422b60aae061745251-5010 and
+    Last-Modified 2025-02-14, both as registered) and wrote the list of 8,468 members (name digest 55b46cab... =
+    group_members_sha256); `uv run python -m data_engine.download openorganelle_cosem_human_cells` range-fetched them
+    (449,372,436 bytes transferred, 451,155,300 written, every member CRC-checked; the zip was never stored) and `download
+    openorganelle_cosem_mouse_tissue` found the group fetched (raw/openorganelle_cellmap/download_log.jsonl). Member review
+    (numbers; scratch/agents/w1b-emparasite/review_openorganelle.json): the files on disk are exactly the member list, every
+    size and CRC-32 equals the central directory's, every crop's class folders equal adapter_args.crops with the registered
+    shape; 302 class arrays, 301 uint8 and one uint16 (crop129/ves, unknown 65535), 168 semantic and 134 instance
+    segmentations, no unknown voxel in any crop. Findings registered: the class encodings (the adapter reads each array's
+    absent and unknown values) and em_window (the narrow grey range of several volumes; sheets before the window showed
+    near-flat planes).
+    adapters.check: 325 records, all train (holdout_frac 0, below; volumes 3), 48 slices of the 16 crops, 200 (slice,
+    class) pairs under min_px; every class gives records except eres (one crop) and mt (three crops), which never reach
+    64 px in a slice. Tier-A sheets viewed (scratch/qa_tier_a/openorganelle_cosem_mouse_tissue/: sheet.png,
+    overlay_raw.png): mitochondria, lipid droplets, nuclei and nuclear envelope, basement membrane, extracellular space and
+    cytosol, the masks on them"
+  verified_counts:                   # adapters.check 2026-12-07 (records per split; volumes per split; records per class per split)
+    records: {train: 325}
+    groups: {train: 3}
+    ecs: {train: 26}
+    pm: {train: 27}
+    mito: {train: 34}
+    mito_ribo: {train: 1}
+    golgi: {train: 9}
+    ves: {train: 17}
+    endo: {train: 23}
+    lyso: {train: 8}
+    ld: {train: 4}
+    perox: {train: 9}
+    er: {train: 44}
+    eres: {}
+    ne: {train: 11}
+    np: {train: 6}
+    nuc: {train: 11}
+    chrom: {train: 9}
+    hchrom: {train: 9}
+    echrom: {train: 2}
+    nucpl: {train: 9}
+    mt: {}
+    cyto: {train: 48}
+    bm: {train: 18}
   slice_fracs: [0.25, 0.5, 0.75]     # slices per crop (fraction of its depth)
   min_px: 64                         # annotated pixels of a class in a slice for a record
+  # em_window (build 2026-12-07): the stored uint8 EM of several volumes spans few grey levels between the 1st and 99th
+  # percentiles of a slice (jrc_jurkat-1 220-234, jrc_sum159-4 about 157-188, jrc_sum159-1 192-217, jrc_hela-2 108-182;
+  # jrc_hela-3 and the mouse volumes 3-247) and the release carries no display window, so each slice is stretched:
+  # its 1st..99th percentiles map to 0..255 (labels unchanged)
+  em_window: [1, 99]
+  # holdout_frac 0 (build 2026-12-07): the group-hash holdout by volume put jrc_mus-kidney, the entry's largest volume
+  # (9 of 16 crops, 195 of 325 records) and the only one with basement membrane, into the MSV-ID holdout, leaving bm
+  # and echrom without a training record; with three volumes no volume-level holdout keeps every class in training,
+  # so every record trains (no MSV-ID items from this entry), as for cellcognition_* (holdout_frac 0)
+  holdout_frac: 0
   group_members_sha256: 55b46cab09b6210b9103d571e2d74fad6beaa25986f7e76a8a30d5365752c1be   # both entries' 8,468 selected members (registration read)
   crops:                             # crop id -> volume, label / EM levels (equal voxel size), crop shape and EM offset (voxels, z y x), EM chunk shape, classes
     "129": {dataset: jrc_mus-kidney, label_scale: s0, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [300, 300, 300],
@@ -290,10 +343,25 @@ adapter_args:
     "376": {dataset: jrc_mus-liver-zon-2, label_scale: s1, raw_scale: s0, voxel_nm: [8.0, 8.0, 8.0], shape: [200, 200, 200],
       raw_start: [34700, 16770, 5800], raw_chunks: [128, 128, 128], classes: [mito, ves, endo, lyso, ld, er, cyto, perox, mito_ribo]}
 size_gb: 0.29
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; nothing downloaded). After the stamps of both OpenOrganelle rows: (1)
-  `uv run python -m data_engine.fetch_lists.openorganelle_cellmap_members` (ledger-gated; central directory only; checks the
-  digest); (2) `uv run python -m data_engine.download openorganelle_cosem_mouse_tissue` (range-fetches only those members); (3) `uv run python -m
-  data_engine.adapters.check openorganelle_cosem_mouse_tissue --sheet` (tier A: sheet into scratch/qa_tier_a/openorganelle_cosem_mouse_tissue/; confirm the EM contrast
-  and that masks sit on the organelles); (4) `uv run python -m data_engine.compact openorganelle_cosem_mouse_tissue` and `--verify`. Expected: 16
-  crops x 3 slices; records = (slice, class) pairs with >= 64 annotated pixels. MMBU-source evidence: none direct; FIB-SEM
-  organelle data in MMBU's scanning-EM submodality and the widest open EM organelle vocabulary; hence possible_source."
+notes: "BUILT 2026-12-07 after the user's stamps of both OpenOrganelle rows on 2026-12-07
+  (docs/ledger_decisions/2026-12-07a.json; worktree w1b-emparasite). The steps this note listed before the stamp were run in
+  order (numbers in adapter_args.status): (1) `uv run python -m data_engine.fetch_lists.openorganelle_cellmap_members`
+  (central directory only; digest equal to group_members_sha256); (2) `uv run python -m data_engine.download
+  openorganelle_cosem_mouse_tissue` (the 8,468 listed members of both entries, 451 MB, CRC-checked); (3) `uv run python -m
+  data_engine.adapters.check openorganelle_cosem_mouse_tissue --sheet` (tier-A sheets in scratch/qa_tier_a/openorganelle_cosem_mouse_tissue/, viewed:
+  the EM contrast needed the em_window stretch, and the masks sit on the organelles); (4) `uv run python -m
+  data_engine.compact openorganelle_cosem_mouse_tissue` and `--verify`: 325 records (all train), 0 errors, 9.2 MB; verify ok (raw 325 = cache 325, no problem). Expected before the build: 16 crops x 3 slices,
+  records = (slice, class) pairs with >= 64 annotated pixels; built: 48 slices (16 crops x 3); 325 (slice, class) records. The volume holdout would have held out jrc_mus-kidney (195 of 325 records, every basement-membrane record), so
+  this entry trains on every record (adapter_args.holdout_frac 0; no MSV-ID items). The build found the
+  uint16 class array crop129/ves (the adapter reads each class's encoding) and the narrow EM grey range of several
+  volumes (adapter_args.em_window). Re-checked 2026-12-10 (resumed builder; the data-round preparation report of
+  2026-12-07 saw test_real_layout fail on this crop with registry-v1's earlier adapter, which accepted uint8 class arrays
+  only): crop129/ves s0 is zarr v2 '<u2', zstd level 3, fill 0, encoding absent 0 / unknown 65535 (its .zattrs); read
+  through the adapter, its 27,000,000 voxels hold 329 vesicle instance ids (max id 329, more than uint8 holds), 153,139
+  labelled voxels and no unknown voxel, so uint16 is the release's own encoding of a crowded instance class and the
+  adapter reads it as such. test_real_layout and test_real_cache_matches_verified_counts pass on this branch; the
+  synthetic tests write zstd uint16 arrays (test_uint16_labels_follow_their_encoding, test_label_encoding_drift_raises).
+  Raw files: raw/openorganelle_cellmap (0.45 GB, both entries) stay until the
+  coordinator releases them. Next: the reference-set dedup at the shard round (build_shards; docs/compliance.md section
+  4). MMBU-source evidence: none direct; FIB-SEM organelle data in MMBU's scanning-EM submodality and the widest open EM
+  organelle vocabulary; hence possible_source."

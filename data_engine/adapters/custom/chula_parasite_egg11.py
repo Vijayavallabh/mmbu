@@ -10,7 +10,14 @@ central directory (read 2026-12-04 by range requests): Chula-ParasiteEgg-11/Chul
 Checks before any image is read (all raise AdapterError): the root holds exactly labels.json and data/; labels.json's
 categories are exactly the registry's 11 natives with ids 0-10 in the card's order; its images are exactly the files in
 data/, named <type>_<NNNN>.jpg with a known type and NNNN in 1..adapter_args.per_type, adapter_args.per_type per type; every
-box is [x, y, w, h] with w, h > 0 inside the image (1 px tolerance) and has the type of its image's file name.
+box is [x, y, w, h] with w, h > 0 and has the type of its image's file name.
+
+Boxes and the image border (build of 2026-12-07: 99 of the 11,031 boxes cross their image's border by more than 1 px, most
+of them eggs cut by the border of a cropped photograph): a box at least half inside its image (area) is clipped to the
+image (stats clipped_box). An image with a box less than half inside it must be named in adapter_args.skip_images (file
+name -> reason; the release has 5: 3 boxes that lie wholly outside their image while its egg is elsewhere and unboxed, and
+2 that are mostly outside) and is skipped (stats skip:box_mostly_outside); such a box on an unnamed image, or a named image
+whose boxes are at least half inside, raises.
 
 Records: one per image with at least one box: labels [type], the boxes (pixel xywh) with their labels, count = number of
 boxes; images without boxes are counted in stats and skipped. Groups: the image; holdout adapter_args.holdout_frac.
@@ -31,6 +38,15 @@ TYPES = ["Ascaris lumbricoides", "Capillaria philippinensis", "Enterobius vermic
          "Taenia spp. egg", "Trichuris trichiura"]          # category_id 0-10 (HF card and competition page)
 NAME = re.compile(r"^(?P<type>.+)_(?P<n>\d{4})\.jpg$")
 ALLOWED_TOP_LEVEL = {"_downloads", "download_log.jsonl", "Chula-ParasiteEgg-11"}
+MIN_INSIDE = 0.5                                     # share of a box's area inside its image for the box to be clipped
+
+
+def visible_fraction(box, w: int, h: int) -> float:
+    """Share of an [x, y, bw, bh] box's area that lies inside a w x h image."""
+    x, y, bw, bh = (float(v) for v in box)
+    vx = max(0.0, min(float(w), x + bw) - max(0.0, x))
+    vy = max(0.0, min(float(h), y + bh) - max(0.0, y))
+    return vx * vy / (bw * bh)
 
 
 def check_never_open(raw: Path, names: list[str]) -> None:
@@ -97,6 +113,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         return
     images, counts = load_labels(base, int(a["per_type"]), natives)
     ctx.stats.update({f"labels_json:{k}": v for k, v in counts.items()})
+    skip = {str(k): v for k, v in (a.get("skip_images") or {}).items()}
+    unknown = sorted(set(skip) - set(images))
+    if unknown:
+        raise AdapterError(f"chula_parasite_egg11: adapter_args.skip_images names images not in labels.json: {unknown[:3]}")
     for fn in sorted(images):
         info = images[fn]
         path = base / "data" / fn
@@ -108,10 +128,20 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             from data_engine.adapters.core import image_size
             info["w"], info["h"] = image_size(path)
         w, h = int(info["w"]), int(info["h"])
+        inside = min(visible_fraction(b, w, h) for b, _ in info["boxes"])
+        if inside < MIN_INSIDE or fn in skip:
+            if fn not in skip:
+                raise AdapterError(f"chula_parasite_egg11: a box of {fn} is {inside:.2f} inside its {w} x {h} image (less "
+                                   f"than {MIN_INSIDE}) and the image is not in adapter_args.skip_images")
+            if inside >= MIN_INSIDE:
+                raise AdapterError(f"chula_parasite_egg11: adapter_args.skip_images names {fn}, whose boxes are at least "
+                                   f"{MIN_INSIDE} inside its image")
+            ctx.stats["skip:box_mostly_outside"] += 1
+            continue
         boxes, labels = [], []
         for (x, y, bw, bh), lab in info["boxes"]:
             if x < -1 or y < -1 or x + bw > w + 1 or y + bh > h + 1:
-                raise AdapterError(f"chula_parasite_egg11: box {[x, y, bw, bh]} of {fn} lies outside its {w} x {h} image")
+                ctx.stats["clipped_box"] += 1
             boxes.append(clip_box([x, y, bw, bh], w, h))
             labels.append(lab)
         ctx.stats[f"type:{info['type']}"] += 1

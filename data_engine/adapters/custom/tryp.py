@@ -12,15 +12,26 @@ DIC, built-in capture, 1,360 x 1,024 frames) and the CKX53 microscope (20x, phas
 1,920 x 1,080 or 720 x 404 frames). adapter_args.microscope selects the entry's frames by frame size; any other size raises,
 and every video's frames must share one size.
 
+Excluded frames (adapter_args.exclude_frames, frame stem -> reason; both entries list the same frames): a listed frame
+yields no record in either entry and is left out of its video's size check. The release has one (build of 2026-12-07):
+positive_video_028_0000, a 1,360 x 1,024 frame whose content is the phase-contrast field of video 028 (whose 29 other
+frames are CKX53 720 x 404 frames), so its size would wrongly put it in the IX83 DIC entry. A listed frame that is not in
+the training partition raises.
+
 Checks before any image is read (all raise AdapterError): official validation / test / negative / video material or the
 archive below <raw> or <raw>/_downloads (adapter_args.never_open); the training folder's files are exactly the member list's;
 every label line is '0 cx cy w h' with normalized values in [0, 1] and w, h > 0. After the pass: the entry's frame count must
-equal adapter_args.expected_frames (paper Table 2 by resolution).
+equal adapter_args.expected_frames (paper Table 2 by resolution; frames are counted by size, excluded frames included, as
+the paper counts them).
 
 Records: one per frame of the entry's microscope with at least one box: labels ['tryp'], boxes in pixels, count = number of
 boxes (the label files hold every parasite of the frame, paper: 'bounding box annotations for tightly enclosed regions
 containing the parasite'). Groups: the video (positive_video_<NNN>); the holdout hash is keyed by the download group, so
 both entries hold out the same videos.
+Tiny boxes (adapter_args.min_box_px, default 0): a box whose longer side is under min_box_px pixels is dropped (stats
+drop:tiny_box) and the frame keeps its other boxes; the count is the number of kept boxes. Build of 2026-12-07: 29 of the
+27,489 training boxes have both sides under 5.2 px (single clicks on background, tier-A view), while every other box is at
+least 11.9 px long; 21 of the 29 are under 1 px on a side and would otherwise invalidate their whole frame.
 """
 from __future__ import annotations
 
@@ -87,6 +98,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if not ctx.usable("train"):                        # only the official training partition is on disk
         return
     base = check_layout(ctx.raw, list(a.get("never_open") or []), expected_names())
+    excluded = {str(k): str(v) for k, v in (a.get("exclude_frames") or {}).items()}
+    absent = sorted(set(excluded) - {p.stem for p in (base / "images").iterdir()})
+    if absent:
+        raise AdapterError(f"tryp: adapter_args.exclude_frames names frames outside the training partition: {absent[:3]}")
+    min_box = float(a.get("min_box_px") or 0)
     sizes_by_video: dict[str, set] = defaultdict(set)
     n = 0
     for img in sorted((base / "images").iterdir()):
@@ -99,6 +115,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         scopes = [k for k, v in MICROSCOPES.items() if (w, h) in v]
         if not scopes:
             raise AdapterError(f"tryp: {img.name} is {w} x {h}, a size of neither microscope (paper Table 1)")
+        if stem in excluded:                           # counted by its size, as Table 2 counts it; no record in any entry
+            n += scopes[0] == scope
+            ctx.stats["skip:excluded_frame"] += 1
+            continue
         sizes_by_video[m["video"]].add((w, h))
         if len(sizes_by_video[m["video"]]) > 1:
             raise AdapterError(f"tryp: video {m['video']} has frames of sizes {sorted(sizes_by_video[m['video']])}")
@@ -108,6 +128,14 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         boxes = read_boxes(base / "labels" / f"{stem}.txt", w, h)
         n += 1
         ctx.stats[f"size:{w}x{h}"] += 1
+        kept = [b for b in boxes if max(b[2], b[3]) >= min_box]
+        if len(kept) < len(boxes):
+            ctx.stats["drop:tiny_box"] += len(boxes) - len(kept)
+            ctx.stats["frames_with_tiny_box"] += 1
+            if not kept:
+                ctx.stats["skip:only_tiny_boxes"] += 1
+                continue
+        boxes = kept
         if not boxes:
             ctx.stats["skip:no_boxes"] += 1
             continue

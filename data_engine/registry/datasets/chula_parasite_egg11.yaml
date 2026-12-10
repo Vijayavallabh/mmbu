@@ -10,7 +10,8 @@
 # central directory of the training zip (1,788,629 bytes read, no member data). zenodo.org refuses this server (HTTP 403,
 # 2026-12-04), so the Zenodo record 15866298 was not read here; its licence and file names are those the coverage research
 # read on 2026-12-04 (docs/research/moonshot_2026-12-04_notes/coverage_gaps.md, Q3).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched, placed or extracted.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); fetched by route 1
+# and built 2026-12-07 (worktree w1b-emparasite): adapter_args.status, verified_counts and skip_images; notes.
 id: chula_parasite_egg11
 name: "Chula-ParasiteEgg-11 (ICIP 2022 parasitic egg detection and classification challenge) - helminth egg type and egg
   boxes, official training set"
@@ -203,13 +204,52 @@ metadata:
     supervised. body_part null: a stool sample has no taxonomy body part. stain null: no staining is stated (direct smears)"
 adapter: custom                      # data_engine/adapters/custom/chula_parasite_egg11.py (module name = download_group)
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/chula_parasite_egg11.py; tests/test_chula_parasite_egg11_adapter.py
-    on a synthetic release); NOT run on the release: the ledger row is pending and nothing is fetched. Layout from the
-    central directory of the training zip (source.download note)"
+  status: "BUILT 2026-12-07 (worktree w1b-emparasite), after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json,
+    in the ledger since 0373654); adapter written 2026-12-04, its border-box rule added at the build (skip_images;
+    tests/test_chula_parasite_egg11_adapter.py). Download, route 1: `uv run python -m data_engine.download
+    chula_parasite_egg11` fetched the pinned resolve URL @ a74be060: Chula-ParasiteEgg-11.zip 9,116,654,386 bytes, sha256
+    22b395b3bb87819dad8969520c8c9ba161724d6742c280487be0460e02cc57df, both equal to the registered values
+    (raw/chula_parasite_egg11/download_log.jsonl), extracted under fetch_config chula_parasite_egg11.extract, then deleted.
+    Never fetched: Chula-ParasiteEgg-11_test.zip and test_labels_200.json. Member review (numbers;
+    scratch/agents/w1b-emparasite/review_chula.json): the 11,001 extracted files are exactly those of the central-directory
+    review (labels.json and 1,000 JPEGs per type; the name digest 04a03b7a... recomputed), 9,294,172,793 bytes, nothing
+    else under raw/; labels.json: the card's 11 categories (ids 0-10), 11,000 images (the sizes in labels.json equal the
+    files'; 13 frame sizes from 896 x 960 to 3024 x 4032, RGB JPEG, no EXIF orientation tag), 11,031 boxes (10,971 images
+    with 1 box, 27 with 2, 2 with 3), each of its image's type; 99 boxes cross their image's border by more than 1 px
+    (skip_images). adapters.check: 10,995 records (train 10,151 / holdout 844; group = image), 997-1,000 per type, 11,026
+    boxes, 94 of them clipped to the image, 5 images skipped. Tier-A sheets viewed (scratch/qa_tier_a/chula_parasite_egg11/:
+    sheet.png, overlay_raw.png, box_zoom.png, border_boxes_*.png): the boxes sit tightly on the eggs, of the image's type;
+    the boxes are not always exhaustive (an unboxed egg cut by the lower border of Ascaris lumbricoides_0138; a second egg in
+    the skipped Ascaris lumbricoides_0526)"
+  verified_counts:                   # adapters.check 2026-12-07 (records per split; images per split; records per class per split)
+    records: {train: 10151, holdout: 844}
+    groups: {train: 10151, holdout: 844}
+    boxes: 11026
+    "Ascaris lumbricoides": {train: 921, holdout: 78}
+    "Capillaria philippinensis": {train: 930, holdout: 70}
+    "Enterobius vermicularis": {train: 929, holdout: 71}
+    "Fasciolopsis buski": {train: 939, holdout: 61}
+    "Hookworm egg": {train: 917, holdout: 82}
+    "Hymenolepis diminuta": {train: 922, holdout: 78}
+    "Hymenolepis nana": {train: 930, holdout: 70}
+    "Opisthorchis viverrine": {train: 916, holdout: 81}
+    "Paragonimus spp": {train: 917, holdout: 83}
+    "Taenia spp. egg": {train: 917, holdout: 83}
+    "Trichuris trichiura": {train: 913, holdout: 87}
   root: Chula-ParasiteEgg-11/Chula-ParasiteEgg-11   # <raw>/<root>/{labels.json, data/}, written by data_engine.download after the stamp
   per_type: 1000                     # images per egg type (card: 'Each category has 1,000 images'; central directory: 0001-1000 per type)
   never_open: ["Chula-ParasiteEgg-11_test.zip", "test_labels_200.json", "Chula-ParasiteEgg-11_test"]
   holdout_frac: 0.08
+  # skip_images (build 2026-12-07): labels.json holds 99 boxes (of 11,031) that cross their image's border by more than
+  # 1 px. The adapter clips a box that is at least half inside its image (94 boxes: mostly eggs cut by the border of a
+  # cropped photograph; tier-A views scratch/qa_tier_a/chula_parasite_egg11/border_boxes_*.png) and skips these 5 images,
+  # whose box is less than half inside (share of the box area inside the image in brackets; view border_boxes_worst.png)
+  skip_images:
+    "Hookworm egg_0339.jpg": "box [676, 763, 207, 122] lies wholly below the 1920 x 756 image (0.00); the image's egg is elsewhere and unboxed"
+    "Opisthorchis viverrine_0012.jpg": "box [-143, 357, 99, 66] lies wholly left of the 896 x 960 image (0.00); the image's egg is elsewhere and unboxed"
+    "Opisthorchis viverrine_0143.jpg": "box [356, 811, 90, 80] lies wholly below the 1280 x 672 image (0.00); the image's egg is elsewhere and unboxed"
+    "Ascaris lumbricoides_0526.jpg": "box [2036, 2182, 349, 289] mostly right of the 2117 x 4032 image (0.23): an 81 px wide strip at the field's edge, while an egg in the field is unboxed"
+    "Opisthorchis viverrine_0144.jpg": "box [-54, 454, 100, 68] mostly left of the 896 x 960 image (0.46): an object cut by the border that cannot be checked as an egg"
 size_gb: 9.117
 notes: "Registration of 2026-12-04 (coverage wave 1, decision D4). What was read: the IEEE DataPort competition page, the
   authors' Hugging Face repo metadata, tree and card at a74be060, the arXiv abstract of 2208.06063, and by HTTP range requests
@@ -221,4 +261,15 @@ notes: "Registration of 2026-12-04 (coverage wave 1, decision D4). What was read
   scratch/qa_tier_a/chula_parasite_egg11/; confirm that the boxes sit on eggs and record the box format check); (3) hash-dedup
   against the reference sets (docs/compliance.md section 4), compact and verify. Value: the first helminth-egg training data
   (coverage research Q3 rank 6, infectious disease, brightfield). The coverage research found no parasite-egg entry in the
-  registry or candidates (local grep 2026-12-04). Hash-dedup against the reference sets before use."
+  registry or candidates (local grep 2026-12-04). Hash-dedup against the reference sets before use. BUILT 2026-12-07
+  after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json; worktree w1b-emparasite; numbers in
+  adapter_args.status): (1) route 1, the pinned zip with the registered bytes and sha256, extracted, then deleted; (2) the
+  adapter check and tier-A sheets: the boxes are COCO [x, y, w, h] in pixels of the image file and sit on eggs of the
+  image's type; the 99 boxes across the image border led to the clip rule and the 5 skipped images
+  (adapter_args.skip_images); (3) compact and --verify: 10,995 records (train 10,151 / holdout 844), 0 errors, 4.50 GB
+  (8,230 images
+  above 1,280 px stored at 1,280 px, JPEG q95); verify ok (raw 10,995 = cache 10,995, no problem). The hash-dedup of (3)
+  runs at the shard round (build_shards; docs/compliance.md section 4). Caveat for the detection task, which assumes
+  every egg is boxed: the boxes are not always exhaustive (adapter_args.status names two images seen with an unboxed egg,
+  one of them skipped); 10,966 of the 10,995 records hold one box. Raw files: raw/chula_parasite_egg11 (9.3 GB) stay
+  until the coordinator releases them."

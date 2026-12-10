@@ -68,7 +68,7 @@ def make_raw(tmp: Path, run="TS_0001", r=RUN, scale=26.96):
 def entry(runs=None, **over):
     e = copy.deepcopy(E)
     e["labels"] = [lab for lab in e["labels"] if lab["native"] in ("mitochondrion", "vesicle")]
-    e["adapter_args"].update({"runs": runs or {"TS_0001": RUN}, "min_px": 20,
+    e["adapter_args"].update({"runs": runs or {"TS_0001": RUN}, "min_px": 20, "partial_masks": {},
                               "object_files": {"mitochondrion": "mitochondrion", "vesicle": "vesicle"}})
     e["adapter_args"].update(over)
     return e
@@ -208,3 +208,159 @@ def test_excluded_ground_truth_is_documented_and_never_fetched():
     assert "132 ground-truth masks in 14 classes" in nh and "129 ground-truth masks in 13 classes are on the 20" in nh
     assert "'actin filament' masks on DS-10002 runs 00004, 00011 and 00012" in nh and "128 masks in 12 classes are registered" in nh
     assert {r["dataset"] for r in a["runs"].values()} == {10000, 10001} and len(a["runs"]) == 20
+
+
+# ---- partial masks (build of 2026-12-07: TS_0001 membrane and six TS_0010 masks are 927 x 927 at level 0 on 928 x 960
+# tomograms, origin-anchored; adapter_args.partial_masks) --------------------------------------------------------------------
+def narrow_mito(raw: Path, width: int):
+    """Rewrite the synthetic mitochondrion mask with `width` level-1 columns (the tomogram has 12), origin-anchored."""
+    import shutil
+    d = raw / "_fetch" / "s3" / "TS_0001" / "Reconstructions" / "VoxelSpacing13.480" / "Annotations" / "103" / \
+        "mitochondrion-1.0_segmentationmask.zarr" / "1"
+    shutil.rmtree(d)
+    mito = np.zeros((8, 10, width), np.int8)
+    mito[:, 2:10, 3:width] = 1
+    write_array(d, mito, [4, 8, 8])
+    return mito
+
+
+def test_partial_masks_crop_every_record_of_the_run(tmp_path):
+    raw, tomo = make_raw(tmp_path)
+    mito = narrow_mito(raw, 10)
+    e = entry(partial_masks={"TS_0001": {"size_yx": [20, 20], "objects": ["mitochondrion"], "reason": "test"}})
+    recs, st = run(raw, e)
+    assert len(recs) == 3 and all(r["size"] == [10, 10] for r in recs) and st["skip:small_or_absent"] == 3
+    r = sorted(recs, key=lambda r: r["relpath"])[0]
+    mask = np.array(Image.open(r["mask"]))
+    assert mask.shape == (10, 10) and np.array_equal(mask, mito[2][:10, :10].astype(np.uint8))
+    img = np.array(Image.open(r["image"]))
+    mean = tomo[1:4, :10, :10].mean(axis=0)                       # cropped before the window percentiles
+    lo, hi = np.percentile(mean, [1, 99])
+    want = np.clip((mean - lo) / (hi - lo) * 255.0, 0, 255).astype(np.uint8)
+    assert img.shape == (10, 10) and np.abs(img.astype(int) - want.astype(int)).max() <= 1
+
+
+@pytest.mark.parametrize("problem", ["unregistered", "full_shape", "wrong_extent", "unknown_object", "no_objects", "whole"])
+def test_partial_masks_drift_raises(tmp_path, problem):
+    raw, _ = make_raw(tmp_path)
+    if problem != "full_shape":
+        narrow_mito(raw, 10)
+    part = {"size_yx": [20, 20], "objects": ["mitochondrion"]}
+    if problem == "unregistered":
+        part = None
+    elif problem == "wrong_extent":
+        part["size_yx"] = [20, 18]
+    elif problem == "unknown_object":
+        part["objects"] = ["mitochondrion", "nucleus"]
+    elif problem == "no_objects":
+        part["objects"] = []
+    elif problem == "whole":
+        part["size_yx"] = [20, 24]
+    e = entry(**({"partial_masks": {"TS_0001": part}} if part else {}))
+    with pytest.raises(AdapterError):
+        run(raw, e)
+
+
+def test_registered_partial_masks():
+    """The two runs whose ground truth the portal stores at 927 x 927 (level 0) on 928 x 960 tomograms, as read at the build
+    (2026-12-07): the objects named are registered for the run, and both are 928 x 960 runs."""
+    a = E["adapter_args"]
+    part = a["partial_masks"]
+    assert set(part) == {"TS_0001", "TS_0010"}
+    assert part["TS_0001"]["objects"] == ["membrane"]
+    assert part["TS_0010"]["objects"] == ["cytoplasm", "endoplasmic reticulum", "membrane", "nuclear envelope", "nucleus",
+                                          "vesicle"]
+    for run, p in part.items():
+        assert p["size_yx"] == [927, 927] and a["runs"][run]["size_zyx"] == [1000, 928, 960]
+        assert set(p["objects"]) <= set(a["runs"][run]["annotations"]) and p["reason"]
+    assert part["TS_0010"]["objects"] == sorted(a["runs"]["TS_0010"]["annotations"])
+
+
+def test_run_zarr_voxel_size_replaces_voxel_A_for_that_run(tmp_path):
+    """TS_027 and TS_029 store 13.49 / 26.98 A in their tomograms' .zattrs (the portal metadata and the masks: 13.48); a
+    registered zarr_voxel_A lets that run's scale check pass, and only that run's."""
+    raw, _ = make_raw(tmp_path, scale=26.98)
+    with pytest.raises(AdapterError, match="scale differs"):
+        run(raw, entry())
+    recs, _ = run(raw, entry(runs={"TS_0001": dict(RUN, zarr_voxel_A=13.49)}))
+    assert len(recs) == 3
+    a = E["adapter_args"]
+    assert {k for k, r in a["runs"].items() if "zarr_voxel_A" in r} == {"TS_027", "TS_029"}
+    assert all(r["zarr_voxel_A"] == 13.49 for r in a["runs"].values() if "zarr_voxel_A" in r)
+
+
+# ---- slice_range 'annotated' (build of 2026-12-07: the lamella fills only a band of each tomogram's depth) ---------------
+def band_masks(raw: Path, z0: int, z1: int):
+    """Rewrite both synthetic masks so that they hold pixels only in level-1 planes z0..z1 (the tomogram has 8)."""
+    import shutil
+    rec = raw / "_fetch" / "s3" / "TS_0001" / "Reconstructions" / "VoxelSpacing13.480" / "Annotations"
+    mito = np.zeros((8, 10, 12), np.int8)
+    mito[z0:z1 + 1, 2:10, 3:12] = 1                               # 72 px per plane in the band
+    ves = np.zeros((8, 10, 12), np.int8)
+    ves[z1, 0:5, 0:6] = 1                                         # 30 px, last band plane only
+    for aid, obj, arr in ((103, "mitochondrion", mito), (104, "vesicle", ves)):
+        d = rec / str(aid) / f"{obj}-1.0_segmentationmask.zarr" / "1"
+        shutil.rmtree(d)
+        write_array(d, arr, [4, 8, 8])
+
+
+def test_slices_rule():
+    assert m.slices(8, [0.25, 0.5, 0.75], None, 20) == [2, 4, 6]
+    c = [np.array([0, 0, 0, 30, 72, 72, 10, 0]), np.array([0, 0, 25, 0, 0, 0, 0, 0])]
+    assert m.slices(8, [0.25, 0.5, 0.75], c, 20) == [3, 4, 5]     # annotated planes 2..5 (n = 4): 2 + 1, 2 + 2, 2 + 3
+    assert m.slices(8, [0.25, 0.5, 0.75], [np.zeros(8, int)], 20) == []
+
+
+def test_annotated_slices_follow_the_masks(tmp_path):
+    raw, _ = make_raw(tmp_path)
+    band_masks(raw, 4, 7)
+    depth_recs, _ = run(raw, entry(slice_range="depth"))         # fractions of the whole depth: planes 2, 4, 6
+    assert sorted(r["relpath"] for r in depth_recs) == ["TS_0001/z0004#mitochondrion", "TS_0001/z0006#mitochondrion"]
+    recs, st = run(raw, entry(slice_range="annotated"))           # annotated planes 4..7: 5, 6, 7
+    assert sorted(r["relpath"] for r in recs) == ["TS_0001/z0005#mitochondrion", "TS_0001/z0006#mitochondrion",
+                                                 "TS_0001/z0007#mitochondrion", "TS_0001/z0007#vesicle"]
+    assert all("_annotated" in Path(r["image"]).parent.parent.name for r in recs)
+
+
+def test_annotated_slices_skip_a_run_without_annotation(tmp_path):
+    raw, _ = make_raw(tmp_path)
+    band_masks(raw, 4, 7)
+    recs, st = run(raw, entry(slice_range="annotated", min_px=100))
+    assert recs == [] and st["skip:run_without_annotated_plane"] == 1
+    with pytest.raises(AdapterError, match="slice_range"):
+        run(raw, entry(slice_range="middle"))
+
+
+def test_registry_uses_annotated_slices():
+    assert E["adapter_args"]["slice_range"] == "annotated" and E["adapter_args"]["slice_fracs"] == [0.25, 0.5, 0.75]
+    assert "annotated" in E["tasks"][0]["label_source"]
+
+
+# ---- the compact cache of the build (numbers only; no image is shown) ---------------------------------------------------
+def _cache():
+    from data_engine.adapters.core import compact_root
+    return compact_root() / "cryoet_pombe_organelles"
+
+
+@pytest.mark.skipif(not (_cache() / "records.jsonl").is_file(), reason="cryoet_pombe_organelles cache not built")
+def test_real_cache_matches_verified_counts():
+    """The cache of 2026-12-07 against adapter_args.verified_counts: records, runs and classes per split, one label and a
+    binary mask per record, the cropped size of the partial-mask runs, the manifest verified for this configuration."""
+    from collections import defaultdict
+    from data_engine.adapters.core import compact_config_hash
+    recs = [json.loads(x) for x in (_cache() / "records.jsonl").read_text().splitlines()]
+    vc = E["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    groups = defaultdict(set)
+    for r in recs:
+        groups[r["split"]].add(r["group"])
+    assert {k: len(v) for k, v in groups.items()} == vc["groups"] and not groups["train"] & groups["holdout"]
+    for lab in E["labels"]:
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    for r in recs:
+        assert r["mask_values"] == {"1": r["labels"][0]} and r["mask_labels"] == r["labels"] and r["official_split"] == "train"
+        run_id = r["group"][len("run_"):]
+        assert r["size"] == ([464, 464] if run_id in E["adapter_args"]["partial_masks"] else [480, 464])
+    manifest = json.loads((_cache() / "manifest.json").read_text())
+    assert manifest["n_errors"] == 0 and manifest["verified"]["ok"] is True
+    assert manifest["config_hash"] == compact_config_hash(E) and manifest["records"] == len(recs)

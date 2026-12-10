@@ -16,7 +16,9 @@
 # Wording of 2026-12-07 (worktree nits-1207): the docs/compliance.md section 4 line for tryp_test was approved by the
 # user on 2026-12-06; what remains is the stamp, the tryp_test reference set build and the dedup of both entries against
 # it (license.needs_human (0) and (5), training_hold, notes).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); the training
+# partition fetched and built 2026-12-07 (worktree w1b-emparasite): adapter_args.status, verified_counts, exclude_frames,
+# min_box_px; notes. The training_hold stays until tryp_test is installed and the dedup against it has run.
 id: tryp_trypanosome_dic
 name: "Tryp - Trypanosoma brucei brucei boxes in unstained thick blood smears, IX83 DIC frames (official training partition)"
 version: "figshare article 22825787 version 1 (doi:10.6084/m9.figshare.22825787.v1, published 2023-09-27, modified
@@ -150,13 +152,45 @@ metadata:
     body_part blood; stain null (unstained)"
 adapter: custom                      # data_engine/adapters/custom/tryp.py (module name = download_group), mode microscope IX83
 adapter_args:
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/tryp.py; tests/test_tryp_adapter.py on a synthetic release); NOT
-    run on the release: the ledger row is pending and nothing is fetched. Layout from the zip's central directory"
+  status: "BUILT 2026-12-07 (worktree w1b-emparasite), after the user's stamp of 2026-12-07
+    (docs/ledger_decisions/2026-12-07a.json, in the ledger since 0373654); adapter written 2026-12-04, exclude_frames and
+    min_box_px added at the build (tests/test_tryp_adapter.py). Download: `uv run python -m data_engine.download tryp_trypanosome_dic` (fetch_config tryp.extract.range_members)
+    range-fetched the 3,787 listed members of Tryp.zip through figshare's signed storage redirect: 995,598,524 compressed
+    bytes transferred, 1,001,035,593 bytes written (the registered member bytes); the zip itself was never stored, and
+    `download tryp_trypanosome_phase` found the group fetched (raw/tryp/download_log.jsonl). Member review (numbers;
+    scratch/agents/w1b-emparasite/review_tryp.json): the files on disk are exactly the member list, every size and CRC-32
+    equals the central directory's (re-checked on disk), nothing of validation/, test/, negative_images/ or videos/ is on
+    disk; train.json has one COCO category {id 1, name 'parasite'} (the native stays the YOLO class name 'tryp'), 1,893
+    images and 27,489 boxes, per frame as many as its YOLO file; the YOLO files hold 27,489 lines, all class 0, and 3 are
+    empty (video 087, CKX53). Frame sizes: 392 at 1,360 x 1,024, 1,068 at 1,920 x 1,080, 433 at 720 x 404 (paper Table 2,
+    resolutions A, B, C); 88 videos, each of one size except video 028 (exclude_frames). Tiny boxes: min_box_px.
+    adapters.check: 391 records, train 361 / holdout 30 (videos 26 / 4; positive_video_001, 059, 073 and 096 held out),
+    5,559 boxes, 3 tiny boxes dropped in 2 frames, 198 frames with more than 10 boxes; positive_video_028_0000 excluded
+    (counted for expected_frames 392). Tier-A sheets viewed (scratch/qa_tier_a/tryp_trypanosome_dic/: sheet.png,
+    overlay_raw.png, box_zoom.png, video028_frame0000.png): DIC relief on every sampled frame, the boxes on the slender,
+    undulating trypanosomes"
+  verified_counts:                   # adapters.check 2026-12-07 (records per split; videos per split; boxes)
+    records: {train: 361, holdout: 30}
+    groups: {train: 26, holdout: 4}
+    boxes: 5559
+    tryp: {train: 361, holdout: 30}
   microscope: IX83                   # frames of 1,360 x 1,024 (paper Table 1); CKX53 frames belong to tryp_trypanosome_phase
   expected_frames: 392               # paper Table 2, train, resolution A (= IX83)
   never_open: ["Tryp/positive_images/validation", "Tryp/positive_images/test", "Tryp/negative_images", "Tryp/videos",
                "Tryp.zip"]
   holdout_frac: 0.08
+  # min_box_px (build 2026-12-07; both Tryp entries): 29 of the 27,489 training boxes are single clicks on background (both
+  # sides under 5.2 px; tier-A view scratch/qa_tier_a/tryp_trypanosome_phase/tiny_boxes.png), while every other box is at
+  # least 11.9 px long; a box whose longer side is under 8 px is dropped and its frame keeps the other boxes
+  min_box_px: 8
+  # exclude_frames (build 2026-12-07; the same frames in both Tryp entries): the frame is counted by its size for
+  # expected_frames, as the paper's Table 2 counts it, but yields no record in either entry
+  exclude_frames:
+    positive_video_028_0000: "1,360 x 1,024 (an IX83 frame size), while the 29 other training frames of video 028 are CKX53
+      720 x 404 frames; tier-A view (scratch/qa_tier_a/tryp_trypanosome_dic/video028_frame0000.png): the same phase-contrast
+      field as those frames (the same smear features), shown at a 4:3 aspect instead of 16:9, so not a DIC frame and not at
+      a CKX53 frame size. One of the 15 training frames with a 4-digit frame index ('_0000'); the other 14 have their
+      video's size"
 training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
   since: "2026-12-05"
   reason: "User ruling of 2026-12-04 ('Hash test frames'; license.needs_human (5)): the official test frames come from 85 of
@@ -180,4 +214,29 @@ notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the figshar
   TEST_SPLIT_SETS entry, delete the frames and confirm; (4) hash-dedup against the reference sets including tryp_test
   (docs/compliance.md section 4), lift the training_hold, compact and verify. Value: the
   only trypanosome training data besides the trypanosome class of the Plasmodium / Trypanosoma / Babesia set (registry
-  ptb_thin_smear_parasites), in a new submodality pairing (DIC and phase-contrast blood microscopy)."
+  ptb_thin_smear_parasites), in a new submodality pairing (DIC and phase-contrast blood microscopy). BUILT 2026-12-07
+  after the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json; worktree w1b-emparasite; numbers in
+  adapter_args.status): steps (1) and (2) of the plan above were run, and the compaction ahead of the dedup of step (4)
+  (the cache holds the adapter's records; the training_hold, not the cache, keeps the entry out of shard builds). (1)
+  The 3,787 training members were range-fetched, 1,001,035,593 bytes, CRC-checked. (2) The adapter check of both
+  entries and the tier-A sheets: frame size separates the microscopes (DIC relief on every sampled 1,360 x 1,024 frame,
+  phase-contrast halos on the CKX53 frames), except positive_video_028_0000 (adapter_args.exclude_frames); 29
+  single-click boxes are dropped (adapter_args.min_box_px). Compact and --verify: 391 records (train 361 / holdout 30), 0 errors, 204.6 MB; verify ok (raw 391 = cache 391, no problem).
+  STEP (3) UP TO THE STAGED SET, 2026-12-10 (resumed builder, worktree w1b-emparasite, after merging poststamp-tools
+  13325f9, the reviewed receiver and stager): `uv run python -m data_engine.fetch_lists.tryp_test_reference --list`
+  (central directory only: 6,455 members; 612 test frames of 85 videos, 329,655,988 bytes; names sha256 7f4cbaf0...),
+  then the fetch: the 612 frames alone, 329,314,081 bytes by CRC-checked range requests into
+  raw/tryp/_reference_only/tryp_test (no label file, no test.json, no other member). `uv run python -m
+  data_engine.decontam.stage_tryp_test build`, `check`, `overlap`, `delete`: reference_hashes_staging/tryp_test.npz holds
+  5,706 rows for the 612 frames (9 variants each, 9 more for the 22 frames with overlay-coloured pixels; 0 unreadable;
+  sha256 1a1cc007...); the check re-hashed all 612 frames (rows equal); then the 612 frames and the fetch state were
+  deleted (613 files, none left; the raw fingerprint again equals both caches', logged reference_only_deleted). Staged
+  overlap (counts only; build_shards' rule with the staged set as the only reference set: long hash 0.275, near-exact,
+  dihedral, every record of a video with a hit dropped; logs/tryp_test_overlap.json): this entry's train split 361
+  records, 347 frames hit, all 26 videos dropped, 361 records dropped (none left); holdout 30 records, all dropped (4
+  videos). tryp_trypanosome_phase: train 1,377 records, 1,209 hit, 50 of 53 videos dropped, 1,374 records dropped (3
+  left); holdout 121, all dropped. The partition by frame makes nearly every training frame a near-copy of a test frame
+  of its video, so the dedup leaves this entry no training record. Not done here (the coordinator's steps): installing
+  tryp_test.npz into reference_hashes/ with its TEST_SPLIT_SETS entry (`stage_tryp_test entry`) right before the data
+  round, then the dedup of step (4); the training_hold stays until then. Raw files: raw/tryp (1.0 GB) stay until the
+  coordinator releases them (compact.release_raw refuses while a hold is on)."
