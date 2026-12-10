@@ -578,6 +578,40 @@ def vocabulary_change(trim: dict, tokenizer_ids: int | None = None) -> str:
            "tokenizer was rebuilt)"
 
 
+# --- partial fine-tuning (train/sft.sh TRAINABLE, train/trainable_args.sh) -------------------------------------------
+# A recipe that trains only some weights is stated as such in README.md and MMBU_EVAL.md, and only after
+# package.submission (trained_scope) has checked tensor by tensor against the base snapshot that no other tensor differs
+# from the base. Per recipe: the names of the weights it trains (train/trainable_args.sh's ms-swift regex; a test keeps
+# the two equal) and how the texts name them.
+TRAINABLE_SCOPES = {
+    "mlp_gate_up": {
+        "pattern": re.compile(r"^model\.language_model\.layers\.[0-9]+\.mlp\.(gate_proj|up_proj)\.weight$"),
+        "what": "the language model's MLP gate and up projections",
+        "weights": "`gate_proj` and `up_proj` weights",
+        "tensors": "`mlp.gate_proj.weight` and `mlp.up_proj.weight`",
+    },
+}
+
+
+def scope_layers(trained: dict) -> str:
+    """Where the trained tensors sit: 'in each of its 32 layers', 'in 30 of its 32 layers' or, when the model's layer
+    count is unknown, 'in 32 layers' (trained: package.submission.trained_scope)."""
+    n, total = trained["scope_layers"], trained.get("layers_total")
+    if not isinstance(total, int):
+        return f"in {_n(n, 'layer')}"
+    return f"in each of its {total:,} layers" if n == total else f"in {n:,} of its {total:,} layers"
+
+
+def trained_change(trained: dict, teacher: str | None = None) -> str:
+    """The card's 'Changes' item for a recipe that trains only some weights (trained: package.submission.trained_scope,
+    whose check against the base snapshot the item states)."""
+    s = TRAINABLE_SCOPES[trained["trainable"]]
+    method = "supervised fine-tuning" + (", then knowledge distillation; see Training data" if teacher else "")
+    return (f"only {s['what']} were fine-tuned: the {s['weights']} {scope_layers(trained)}, "
+            f"{trained['scope_params']:,} parameters ({method}); every other weight is the base model's, unchanged "
+            "(checked tensor by tensor against the base checkpoint)")
+
+
 def _n(n: int, noun: str = "dataset") -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
@@ -647,7 +681,8 @@ def _splits_line(disc: dict) -> str:
 
 def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,
                 disc: dict | None, teacher: str | None, generators: list[str], base_license: str,
-                tokenizer_ids: int | None = None) -> str:
+                tokenizer_ids: int | None = None, trained: dict | None = None) -> str:
+    """trained: package.submission.trained_scope for a recipe that trains only some weights (None: all weights)."""
     comp = params["by_component"]
     total = params["total"]
     parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
@@ -657,7 +692,8 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if comp.get("mtp"):
         parts.append(f"MTP {comp['mtp']:,}")
     counted = "tied embedding counted once" if tied else "untied: input embedding and output projection each counted"
-    changes = ["the weights were fine-tuned (supervised fine-tuning" +
+    changes = [trained_change(trained, teacher) if trained else
+               "the weights were fine-tuned (supervised fine-tuning" +
                (", then knowledge distillation; see Training data)" if teacher else ")")]
     if not comp.get("mtp"):
         changes.append("the multi-token-prediction head of the base checkpoint is not included")

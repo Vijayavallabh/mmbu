@@ -21,6 +21,10 @@ Face repo needs the user's approval (docs/compliance.md section 10; package/hub_
 --text-only rewrites only the generated texts (README.md, TRAINING_DATA.md, MMBU_EVAL.md) of an existing folder, e.g.
 after a fix of the card tooling or for the final team name: weights and every other file stay untouched, and the
 folder's yaml and licence files must be exactly what a full build with the same arguments writes.
+--trainable names the weights the training recipe trained (train/sft.sh TRAINABLE). For a recipe that trains only some
+weights (mlp_gate_up: the language model's MLP gate_proj and up_proj) README.md and MMBU_EVAL.md say so, after the
+folder's weights have been compared tensor by tensor with the --base-dir snapshot (required): the build stops unless
+every tensor that differs from the base is one the recipe trains (trained_scope).
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
       --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
@@ -29,6 +33,7 @@ folder's yaml and licence files must be exactly what a full build with the same 
   # Track 2 (instruct base, untied lm_head, no vocabulary trimming)
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
       --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B> --training-meta ...
+  # ... of a model trained with train/sft.sh TRAINABLE=mlp_gate_up: add --trainable mlp_gate_up
 """
 from __future__ import annotations
 
@@ -467,10 +472,25 @@ def resource_lines(runtime: dict | None, extra_runs: list[dict]) -> list[str]:
     return lines
 
 
+def weights_line(trained: dict | None, mtp: str) -> str:
+    """MMBU_EVAL.md's Weights bullet. For a recipe that trains only some weights (trained: trained_scope) it names them
+    and states what the tensor-by-tensor comparison with the base checkpoint found."""
+    if not trained:
+        return f"- Weights: fine-tuned from the base. {mtp}"
+    from package import model_card as M
+    s = M.TRAINABLE_SCOPES[trained["trainable"]]
+    found = ("exactly these tensors differ from it" if trained["changed"] == trained["scope_tensors"] else
+             f"{trained['changed']:,} of these {trained['scope_tensors']:,} tensors differ from it")
+    return (f"- Weights: fine-tuned from the base, training only {s['what']} ({s['tensors']} "
+            f"{M.scope_layers(trained)}: {trained['scope_tensors']:,} tensors, {trained['scope_params']:,} parameters); "
+            f"every other weight stayed frozen. Checked tensor by tensor against the base checkpoint: {found}, and the "
+            f"other {trained['identical']:,} tensors are byte-identical to it. {mtp}")
+
+
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
               extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
-              licence: str | None = None) -> str:
+              licence: str | None = None, trained: dict | None = None) -> str:
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
@@ -490,7 +510,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
              f"{a['full_attention_layers']} gated full-attention), hidden size {a['hidden_size']}, MLP "
              f"{a['intermediate_size']}; vision encoder: {a['vision_depth']}-layer ViT (hidden {a['vision_hidden']}, "
              f"patch {a['patch']}, spatial merge {a['merge']}). {embeddings}",
-             f"- Weights: fine-tuned from the base. {mtp}"]
+             weights_line(trained, mtp)]
     if trim:
         lines.append(vocab_line(trim))
     parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
@@ -611,6 +631,59 @@ def tokenizer_id_count(repo: Path) -> int | None:
     return len(ids)
 
 
+TRAINABLE_CHOICES = ("all", "mlp_gate_up")      # train/sft.sh TRAINABLE (train/trainable_args.sh)
+_LAYER = re.compile(r"^model\.language_model\.layers\.([0-9]+)\.")
+
+
+def trained_scope(repo: Path, base_dir: Path | None, trainable: str = "all") -> dict | None:
+    """What README.md and MMBU_EVAL.md may say about which weights were fine-tuned. 'all' (the full-SFT recipe): None,
+    and the texts say that the weights were fine-tuned. A recipe that trains only some weights
+    (model_card.TRAINABLE_SCOPES): every tensor of the folder is compared with the base snapshot's tensor of the same name
+    (dtype, shape and bytes; package.identity_check.compare_tensors), and the build stops unless every tensor that
+    differs is one the recipe trains, at least one does, the folder holds no tensor that the base lacks, and the base
+    tensors it lacks are only the MTP head's (mtp.*, stated as not included). A cast, rounded or row-trimmed frozen
+    tensor (--cast-fp32, a reduced vocabulary) therefore stops the build. Returns the counts the texts state."""
+    if trainable == "all":
+        return None
+    from package import model_card as M
+    if trainable not in M.TRAINABLE_SCOPES:
+        raise SystemExit(f"--trainable {trainable}: unknown recipe (one of {', '.join(TRAINABLE_CHOICES)})")
+    if base_dir is None:
+        raise SystemExit(f"--trainable {trainable}: the texts state that only these weights were fine-tuned, which is "
+                         "checked tensor by tensor against the base snapshot: give --base-dir")
+    from package.identity_check import compare_tensors
+    from package.safetensors_io import iter_tensors, numel
+    pattern = M.TRAINABLE_SCOPES[trainable]["pattern"]
+    cmp = compare_tensors(Path(base_dir), Path(repo))      # "export" = the base snapshot, "repo" = this folder
+    changed = sorted(d["name"] for d in cmp["different"])
+    outside = [n for n in changed if not pattern.match(n)]
+    lacking = [n for n in cmp["only_export"] if not n.startswith("mtp.")]
+    problems = []
+    if outside:
+        problems.append(f"{len(outside)} tensor(s) that the recipe does not train differ from the base (dtype, shape or "
+                        f"bytes), e.g. {outside[:3]}")
+    if cmp["only_repo"]:
+        problems.append(f"{len(cmp['only_repo'])} tensor(s) that the base does not have, e.g. {cmp['only_repo'][:3]}")
+    if lacking:
+        problems.append(f"{len(lacking)} base tensor(s) other than the MTP head's are missing, e.g. {lacking[:3]}")
+    if not changed:
+        problems.append("no tensor differs from the base")
+    if problems:
+        raise SystemExit(f"--trainable {trainable} against {base_dir}: " + "; ".join(problems))
+    shapes = {n: sh for n, dt, sh, *_ in iter_tensors(sorted(Path(repo).glob("*.safetensors")))}
+    scope = sorted(n for n in shapes if pattern.match(n))
+    layers = {int(m.group(1)) for m in map(_LAYER.match, scope) if m}
+    try:
+        tc = json.loads((Path(repo) / "config.json").read_text())
+        total = (tc.get("text_config") or tc).get("num_hidden_layers")
+    except (OSError, ValueError):
+        total = None
+    return {"trainable": trainable, "base_dir": str(base_dir), "tensors": len(shapes), "scope_tensors": len(scope),
+            "scope_params": sum(numel(shapes[n]) for n in scope), "scope_layers": len(layers),
+            "layers_total": total if isinstance(total, int) and not isinstance(total, bool) else None,
+            "changed": len(changed), "identical": cmp["identical"], "base_only": cmp["only_export"]}
+
+
 def write_licences(out: Path, base_licence: bytes) -> None:
     """LICENSE (the CC BY-NC-SA 4.0 legal code) and LICENSE.base-model (the base model's licence text)."""
     from package import model_card as M
@@ -619,9 +692,11 @@ def write_licences(out: Path, base_licence: bytes) -> None:
 
 
 def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
-                     trim: dict | None, base_licence: bytes, card: dict | None) -> dict | None:
+                     trim: dict | None, base_licence: bytes, card: dict | None,
+                     trained: dict | None = None) -> dict | None:
     """README.md (model card) and, with training metadata (card["meta"]: .meta.jsonl files), TRAINING_DATA.md; without
-    it a TRAINING_DATA.md left from an earlier build is removed. Returns the data disclosure (None without metadata)."""
+    it a TRAINING_DATA.md left from an earlier build is removed. trained: trained_scope (None: all weights trained).
+    Returns the data disclosure (None without metadata)."""
     from package import model_card as M
     card = card or {}
     disc = None
@@ -635,7 +710,8 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
     (out / M.CARD_NAME).write_text(M.render_card(
         base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
         teacher=card.get("teacher"), generators=list(card.get("generators") or []),
-        base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out)))
+        base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out),
+        trained=trained))
     return disc
 
 
@@ -675,7 +751,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
           runtime: dict | None = None, cast_fp32: bool = False, force: bool = False,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
-          extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False) -> dict:
+          extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False,
+          trainable: str = "all") -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
@@ -684,12 +761,19 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     dataset id (needed when a trained dataset has an evaluation-overlap exclusion list; model_card.disclosure)}
     (package/model_card.py). text_only: regenerate only README.md, TRAINING_DATA.md and
     MMBU_EVAL.md of the existing submission folder `out` (weights, configuration, tokenizer, yaml and licence files are
-    left untouched and must match what these arguments would write; see check_text_only_target)."""
+    left untouched and must match what these arguments would write; see check_text_only_target). trainable: the weights
+    the training recipe trained (train/sft.sh TRAINABLE; TRAINABLE_CHOICES); a recipe other than 'all' is stated in
+    README.md and MMBU_EVAL.md after trained_scope has checked the folder against base_dir (required)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
 
     export, out = Path(export), Path(out)
+    if trainable not in TRAINABLE_CHOICES:
+        raise SystemExit(f"trainable must be one of {', '.join(TRAINABLE_CHOICES)}, not {trainable!r}")
+    if trainable != "all" and base_dir is None:      # before anything is written
+        raise SystemExit(f"--trainable {trainable} needs --base-dir: the texts' statement that only these weights were "
+                         "fine-tuned is checked tensor by tensor against the base snapshot")
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
     base_licence, _ = base_licence_text(export, base_dir)
     cast_names: list[str] = []
@@ -731,8 +815,10 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     c = census(out)
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
     same = compare_with_base(out, base_dir)
+    trained = trained_scope(out, base_dir, trainable)
     write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
-                     tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card)
+                     tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card,
+                     trained=trained)
     base_lic = Path(base_dir) / "LICENSE" if base_dir is not None else None
     lic_same = base_lic.read_bytes() == base_licence if base_lic is not None and base_lic.is_file() else None
     if known_issues:
@@ -744,9 +830,10 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
         extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out,
-        licence=licence_line(out, lic_same)))
+        licence=licence_line(out, lic_same), trained=trained))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
+    report["trained"] = trained
     if text_only:
         report["text_only"] = [n for n in TEXT_FILES if (out / n).exists()]
     return report
@@ -787,15 +874,22 @@ def main(argv=None) -> int:
                     help="the shard build the training JSONL was assembled from (e.g. <work>/v9/shards): the data list "
                          "states per dataset whether that build applied its evaluation-overlap exclusion list, as the "
                          "training-data inventory does; needed when a trained dataset has one")
+    ap.add_argument("--trainable", choices=TRAINABLE_CHOICES, default="all",
+                    help="the weights the training recipe trained (train/sft.sh TRAINABLE). mlp_gate_up: README.md and "
+                         "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
+                         "fine-tuned, after a tensor-by-tensor check against --base-dir (required) that no other tensor "
+                         "differs from the base")
     a = ap.parse_args(argv)
     if a.text_only and a.force:
         ap.error("--text-only keeps the folder; --force rebuilds it: pass one of them")
+    if a.trainable != "all" and a.base_dir is None:
+        ap.error(f"--trainable {a.trainable} needs --base-dir (the statement is checked against the base snapshot)")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
             "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
-              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only)
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

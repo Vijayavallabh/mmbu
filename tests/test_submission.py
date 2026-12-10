@@ -564,3 +564,164 @@ def test_runner_line_names_a_memory_fraction_set_by_the_dry_run(tmp_path):
     S.build(_export(tmp_path / "e2"), tmp_path / "s2", base="b", runtime=_dry())
     runner = _section((tmp_path / "s2" / "MMBU_EVAL.md").read_text(), "Runner and versions tested")
     assert "default engine arguments otherwise;" in runner and "except" not in runner
+
+
+# ----------------------------------------------------- partial fine-tuning: train/sft.sh TRAINABLE=mlp_gate_up (--trainable)
+GATE, UP, DOWN = (f"model.language_model.layers.{{}}.mlp.{p}.weight" for p in ("gate_proj", "up_proj", "down_proj"))
+NORM = "model.language_model.layers.0.linear_attn.norm.weight"
+
+
+def _mlp_tensors(layers) -> dict:
+    return {n.format(i): np.full((4, 4), i + 1, np.float16) for i in layers for n in (GATE, UP, DOWN)}
+
+
+def _read_st(path: Path) -> dict:
+    from package.safetensors_io import read_header
+    header, start = read_header(path)
+    raw = path.read_bytes()
+    dt = {"F16": np.float16, "F32": np.float32, "I8": np.int8}
+    return {n: np.frombuffer(raw[start + m["data_offsets"][0]:start + m["data_offsets"][1]], dt[m["dtype"]])
+            .reshape(m["shape"]) for n, m in header.items()}
+
+
+def _base_for(exp: Path, base: Path, differ, drop=(), extra: dict | None = None) -> Path:
+    """A base snapshot of the export: the same tensors except that those in `differ` hold other values and those in
+    `drop` are missing, plus an MTP tensor (the stock checkpoints' MTP head, which packages leave out) and `extra`."""
+    t = {n: (a + 1 if n in differ else a) for n, a in _read_st(exp / "model.safetensors").items() if n not in drop}
+    t["mtp.fc.weight"] = np.ones((2, 2), np.float16)
+    t.update(extra or {})
+    base.mkdir(parents=True, exist_ok=True)
+    _write_st(base / "model.safetensors", t)
+    for n in ("config.json", "LICENSE"):
+        (base / n).write_bytes((exp / n).read_bytes())
+    return base
+
+
+def _scope(layers) -> list[str]:
+    return [n.format(i) for i in layers for n in (GATE, UP)]
+
+
+@pytest.mark.parametrize("layers,differ,where,found,n_identical", [
+    ((0, 1, 2, 3), _scope((0, 1, 2, 3)), "in each of its 4 layers: 8 tensors, 128 parameters",
+     "exactly these tensors differ from it", 9),
+    ((0, 1), _scope((0, 1)), "in 2 of its 4 layers: 4 tensors, 64 parameters", "exactly these tensors differ from it", 7),
+    ((0, 1, 2, 3), _scope((0,)), "in each of its 4 layers: 8 tensors, 128 parameters",
+     "2 of these 8 tensors differ from it", 15),
+])
+def test_mlp_gate_up_texts_state_the_trained_weights_checked_against_the_base(tmp_path, layers, differ, where, found,
+                                                                              n_identical):
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors(layers))
+    base = _base_for(exp, tmp_path / "base", differ)
+    rep = S.build(exp, tmp_path / "s", base="Qwen/Qwen3.5-9B", overrides={"track": 2}, base_dir=base,
+                  trainable="mlp_gate_up")
+    assert rep["ok"], rep["errors"]
+    t = rep["trained"]
+    assert (t["trainable"], t["changed"], t["identical"], t["base_only"]) == ("mlp_gate_up", len(differ), n_identical,
+                                                                              ["mtp.fc.weight"])
+    assert t["tensors"] == 5 + 3 * len(layers) and t["layers_total"] == 4 and t["scope_layers"] == len(layers)
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    line = next(x for x in md.splitlines() if x.startswith("- Weights:"))
+    assert line == ("- Weights: fine-tuned from the base, training only the language model's MLP gate and up projections "
+                    f"(`mlp.gate_proj.weight` and `mlp.up_proj.weight` {where}); every other weight stayed frozen. "
+                    f"Checked tensor by tensor against the base checkpoint: {found}, and the other {n_identical} "
+                    "tensors are byte-identical to it. The multi-token-prediction (MTP) head of the base checkpoint is "
+                    "not included (the harness never uses it).")
+    card = (tmp_path / "s" / "README.md").read_text()
+    n_layers = where.split(":")[0]
+    params = where.split(", ")[-1]
+    assert (f"- Changes: only the language model's MLP gate and up projections were fine-tuned: the `gate_proj` and "
+            f"`up_proj` weights {n_layers}, {params} (supervised fine-tuning); every other weight is the base model's, "
+            "unchanged (checked tensor by tensor against the base checkpoint); the multi-token-prediction head of the "
+            "base checkpoint is not included.") in card
+    assert "the weights were fine-tuned" not in card
+    assert not validate(tmp_path / "s")["errors"]
+
+
+def test_default_recipe_keeps_the_all_weights_wording(tmp_path):
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors((0,)))
+    base = _base_for(exp, tmp_path / "base", _scope((0,)) + [DOWN.format(0), NORM])
+    rep = S.build(exp, tmp_path / "s", base="b", base_dir=base)          # trainable "all": no tensor check
+    assert rep["ok"] and rep["trained"] is None
+    assert "- Changes: the weights were fine-tuned (supervised fine-tuning);" in (tmp_path / "s" / "README.md").read_text()
+    assert "- Weights: fine-tuned from the base. The multi-token" in (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+
+
+@pytest.mark.parametrize("differ,drop,extra,needle", [
+    (_scope((0, 1)) + [DOWN.format(0)], (), None, r"1 tensor\(s\) that the recipe does not train differ .*down_proj"),
+    (_scope((0, 1)) + [NORM], (), None, r"does not train differ .*linear_attn\.norm\.weight"),   # a rounded frozen tensor
+    ([], (), None, "no tensor differs from the base"),
+    (_scope((0, 1)), (DOWN.format(1),), None, r"1 tensor\(s\) that the base does not have, e\.g\. \['model\.language"),
+    (_scope((0, 1)), (), {"model.visual.merger.weight": np.ones(2, np.float16)},
+     r"base tensor\(s\) other than the MTP head's are missing, e\.g\. \['model\.visual\.merger\.weight'\]"),
+])
+def test_mlp_gate_up_refuses_a_statement_the_weights_do_not_support(tmp_path, differ, drop, extra, needle):
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors((0, 1)))
+    base = _base_for(exp, tmp_path / "base", differ, drop=drop, extra=extra)
+    with pytest.raises(SystemExit, match=needle):
+        S.build(exp, tmp_path / "s", base="b", overrides={"track": 2}, base_dir=base, trainable="mlp_gate_up")
+    assert not (tmp_path / "s" / "README.md").exists()
+
+
+def test_mlp_gate_up_refuses_cast_fp32_tensors(tmp_path):
+    """--cast-fp32 rounds the frozen FP32 tensors: they then differ from the base, so 'every other weight is the base
+    model's' would be false."""
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors((0,)))
+    base = _base_for(exp, tmp_path / "base", _scope((0,)))
+    with pytest.raises(SystemExit, match=r"2 tensor\(s\) that the recipe does not train differ .*A_log"):
+        S.build(exp, tmp_path / "s", base="b", base_dir=base, trainable="mlp_gate_up", cast_fp32=True)
+
+
+def test_mlp_gate_up_needs_the_base_snapshot_and_a_known_recipe(tmp_path):
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors((0,)))
+    with pytest.raises(SystemExit, match="needs --base-dir"):
+        S.build(exp, tmp_path / "s", base="b", trainable="mlp_gate_up")
+    assert not (tmp_path / "s").exists()                                 # refused before anything is written
+    with pytest.raises(SystemExit, match="trainable must be one of"):
+        S.build(exp, tmp_path / "s", base="b", trainable="lora")
+    with pytest.raises(SystemExit) as e:
+        S.main(["--export", str(exp), "--out", str(tmp_path / "s"), "--base", "b", "--trainable", "mlp_gate_up"])
+    assert e.value.code == 2 and not (tmp_path / "s").exists()
+
+
+def test_mlp_gate_up_cli_and_text_only_rewrite_recheck_the_weights(tmp_path):
+    exp = _export(tmp_path / "e", extra_tensors=_mlp_tensors((0, 1, 2, 3)))
+    base = _base_for(exp, tmp_path / "base", _scope((0, 1, 2, 3)))
+    args = ["--export", str(exp), "--out", str(tmp_path / "s"), "--base", "b", "--track", "2", "--base-dir", str(base),
+            "--trainable", "mlp_gate_up"]
+    assert S.main(args) == 0
+    card = tmp_path / "s" / "README.md"
+    assert "only the language model's MLP gate and up projections were fine-tuned" in card.read_text()
+    card.write_text("stale\n")
+    rep = S.build(exp, tmp_path / "s", base="b", overrides={"track": 2}, base_dir=base, trainable="mlp_gate_up",
+                  text_only=True)
+    assert rep["ok"] and rep["trained"]["changed"] == 8 and "only the language model's MLP" in card.read_text()
+    _base_for(exp, tmp_path / "base", _scope((0, 1, 2, 3)) + [DOWN.format(3)])     # the base no longer supports it
+    with pytest.raises(SystemExit, match="down_proj"):
+        S.build(exp, tmp_path / "s", base="b", overrides={"track": 2}, base_dir=base, trainable="mlp_gate_up",
+                text_only=True)
+
+
+def test_mlp_gate_up_scope_is_the_training_recipes_regex():
+    """The card's statement covers exactly the weights train/trainable_args.sh trains (ms-swift's
+    trainable_parameters_regex, applied with re.search; the pattern is anchored at both ends)."""
+    import subprocess
+
+    from package import model_card as M
+    repo = Path(__file__).resolve().parents[1]
+    res = subprocess.run(["bash", "-c", 'source train/trainable_args.sh; printf "%s" "$MLP_GATE_UP_REGEX"'], cwd=repo,
+                         capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    assert res.returncode == 0 and res.stdout, res.stderr
+    assert M.TRAINABLE_SCOPES["mlp_gate_up"]["pattern"].pattern == res.stdout
+    assert set(S.TRAINABLE_CHOICES) == {"all"} | set(M.TRAINABLE_SCOPES)
+
+
+def test_trained_change_wording_with_a_teacher_and_unknown_layer_count():
+    from package import model_card as M
+    t = {"trainable": "mlp_gate_up", "scope_layers": 2, "layers_total": None, "scope_params": 1234}
+    assert M.scope_layers(t) == "in 2 layers"
+    assert M.trained_change(t, teacher="T") == (
+        "only the language model's MLP gate and up projections were fine-tuned: the `gate_proj` and `up_proj` weights in "
+        "2 layers, 1,234 parameters (supervised fine-tuning, then knowledge distillation; see Training data); every "
+        "other weight is the base model's, unchanged (checked tensor by tensor against the base checkpoint)")
+    assert M.scope_layers(dict(t, layers_total=2)) == "in each of its 2 layers"
+    assert M.scope_layers(dict(t, scope_layers=1, layers_total=2)) == "in 1 of its 2 layers"
