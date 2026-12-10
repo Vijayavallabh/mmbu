@@ -54,9 +54,10 @@ filtered files, the rows shared with other MSV sets and the disclosures (shared 
   uv run python -m data_engine.msv.build_proxy summarize [--wait S]                # manifest from the filtered files
   uv run python -m data_engine.msv.build_proxy proof [--wait S]       # filtered files vs candidates + frozen images
   uv run python -m eval.msv locked -- uv run python -m data_engine.msv.build_proxy drop --group <dataset_id> <group> \
-      --reason <text>                                                              # then close and leaks
+      --reason <text> [--unpaired <file> ...]                                      # then close and leaks
 Every subcommand takes --set unseen_v91 (default) | unseen_v92 (drop also an ordinary MSV set directory name, e.g. --set
-new_v9_ext4); build, verify and proof take --cache-dir (FROZEN_CACHE).
+new_v9_ext4; such a set's raw item files without a filtered copy, e.g. v1cu's items_hard.jsonl, must each be named with
+--unpaired and lose the same rows); build, verify and proof take --cache-dir (FROZEN_CACHE).
 
 `install` writes the set into the MSV root only while it holds the root's lock (eval.msv.root_lock, as `eval.msv
 locked` does; never wrap it in `locked`): it copies the images, writes items.jsonl / metadata_items.jsonl and
@@ -1229,11 +1230,16 @@ def _rewrite(path: Path, keep) -> list[dict]:
     return [json.loads(x) for x in gone]
 
 
-def msv_set_files(root: Path, name: str) -> list[Path]:
+def msv_set_files(root: Path, name: str, unpaired=()) -> list[Path]:
     """The item files of an ordinary MSV set directory <root>/<name> (one directory level, e.g. new_v9_ext4 built by
     v9/msv_v9.py), for `drop`: every raw file with its filtered copy (eval.msv.pairs). Refused unless the directory holds
-    a manifest.json and every item file directly in it belongs to such a pair, so that no copy of a dropped row stays."""
-    from eval.msv import SKIP_DIRS, pairs, provenance
+    a manifest.json and every item file directly in it belongs to such a pair, so that no copy of a dropped row stays.
+    `unpaired` (drop --unpaired; 2026-12-10, v1cu): raw item files directly in the set directory without a filtered copy
+    of their own and without provenance, each named by the operator, e.g. v1cu/items_hard.jsonl, the pre-filter source
+    of the pair items_hard_f.jsonl / items_hard_f_f2.jsonl, which scorers never read (eval.msv refuses it). They lose
+    the same rows as the pairs; any other name is refused, and an unpaired item file left unnamed still refuses the
+    set."""
+    from eval.msv import SKIP_DIRS, is_filtered, pairs, provenance
     dest = root / name
     if not name or Path(name).name != name or name in SKIP_DIRS or name.startswith(".") or not dest.is_dir():
         raise SystemExit(f"{dest}: not an MSV set directory directly under {root}")
@@ -1242,13 +1248,19 @@ def msv_set_files(root: Path, name: str) -> list[Path]:
     r = root.resolve()
     files = sorted({p for pr in pairs(r) if pr.set == name for p in (pr.raw, pr.filtered)})
     loose = sorted(p.name for p in (r / name).glob("*.jsonl") if p not in files and provenance(p) is None)
-    if not files or loose:
-        raise SystemExit(f"{dest}: drop needs every item file of the set in a raw / filtered pair (unpaired: "
-                         f"{loose or 'no pair at all'})")
-    return files
+    named = sorted({str(u) for u in unpaired})
+    bad = [u for u in named if u not in loose or is_filtered(u)]
+    if bad:
+        raise SystemExit(f"{dest}: --unpaired names only raw item files of the set without a filtered copy, not {bad} "
+                         f"(unpaired item files here: {loose or 'none'})")
+    rest = [u for u in loose if u not in named]
+    if not files or rest:
+        raise SystemExit(f"{dest}: drop needs every item file of the set in a raw / filtered pair or named with "
+                         f"--unpaired (unpaired: {rest or 'no pair at all'})")
+    return files + [r / name / u for u in named]
 
 
-def drop_groups(root: Path, ps: "ProxySet | str", keys: list[tuple[str, str]], reason: str) -> int:
+def drop_groups(root: Path, ps: "ProxySet | str", keys: list[tuple[str, str]], reason: str, unpaired=()) -> int:
     """Remove whole (dataset_id, group) keys from the set's raw AND filtered Pass-1 / Pass-2 files and record it in
     manifest.json 'removed'. A removal at the builder's level (as a training-image hit drops a group at build time), not
     a reference-filter drop: both files of each pair lose the rows, so the closure (eval.msv) reads no dropped group
@@ -1256,15 +1268,21 @@ def drop_groups(root: Path, ps: "ProxySet | str", keys: list[tuple[str, str]], r
     (EXTENSION_PROCEDURE step 5b a); run close and leaks after it.
     `ps` is a proxy set (SETS: its four item files) or, as a name, an ordinary MSV set directory under the root
     (msv_set_files: every raw / filtered pair of the set; 2026-12-07, new_v9_ext4's freiburg_specular_gradability group
-    71887, which matches frozen v9.1 and v9.2 training images near the long-hash cutoff)."""
+    71887, which matches frozen v9.1 and v9.2 training images near the long-hash cutoff), plus the unpaired raw files
+    named in `unpaired` (2026-12-10, v1cu's items_hard.jsonl: cholecseg8k video24, a Cholec80-CVS baseline test
+    video)."""
     if not _lock_is_held(root):
         raise SystemExit(f"{root}: the root's lock is free; run this under `uv run python -m eval.msv locked -- ...`")
     if isinstance(ps, str) and ps in SETS:
         ps = SETS[ps]
     name = ps if isinstance(ps, str) else ps.name
+    named = sorted({str(u) for u in unpaired})
+    if named and not isinstance(ps, str):
+        raise SystemExit(f"{name}: a proxy set has exactly its four item files; --unpaired is for an ordinary MSV set "
+                         "directory")
     dest, want = root / name, {(d, str(g)) for d, g in keys}
     if isinstance(ps, str):
-        files = [p.relative_to(root.resolve() / name).as_posix() for p in msv_set_files(root, name)]
+        files = [p.relative_to(root.resolve() / name).as_posix() for p in msv_set_files(root, name, named)]
     else:
         files = ["items.jsonl", "items_f2.jsonl", "metadata_items.jsonl", "metadata_items_f2.jsonl"]
     gone = {}
@@ -1272,11 +1290,14 @@ def drop_groups(root: Path, ps: "ProxySet | str", keys: list[tuple[str, str]], r
         rows = _rewrite(dest / fname, lambda r: (r.get("dataset_id"), str(r.get("group"))) not in want)
         gone[fname] = sorted(r["id"] for r in rows)
     man = json.loads((dest / "manifest.json").read_text())
-    man.setdefault("removed", []).append({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "groups": sorted(map(list, want)),
-                                          "reason": reason, "rows": gone,
-                                          "how": "removed from the raw and the filtered files (a builder-level "
-                                                 "exclusion, not a reference-filter drop: the closure propagates "
-                                                 "nothing); image files left in place"})
+    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "groups": sorted(map(list, want)), "reason": reason,
+           "rows": gone,
+           "how": "removed from the raw and the filtered files (a builder-level exclusion, not a reference-filter "
+                  "drop: the closure propagates nothing); image files left in place"}
+    if named:
+        rec["unpaired"] = named
+        rec["how"] += "; also from the named raw files without a filtered copy (never scored)"
+    man.setdefault("removed", []).append(rec)
     tmp = dest / f".manifest.json.{os.getpid()}.tmp"
     tmp.write_text(json.dumps(man, indent=1) + "\n")
     os.chmod(tmp, (dest / "manifest.json").stat().st_mode & 0o7777)
@@ -1320,6 +1341,9 @@ def main(argv=None) -> int:
     d = sub.add_parser("drop")
     d.add_argument("--group", nargs=2, action="append", required=True, metavar=("DATASET_ID", "GROUP"))
     d.add_argument("--reason", required=True)
+    d.add_argument("--unpaired", action="append", default=[], metavar="FILE",
+                   help="an ordinary set's raw item file without a filtered copy (e.g. v1cu's items_hard.jsonl) that "
+                        "loses the same rows; every such file of the set must be named, or drop refuses")
     for p in (i, m, pr, d):
         p.add_argument("--root", type=Path, default=MSV_ROOT)
     for p in sub.choices.values():
@@ -1331,7 +1355,7 @@ def main(argv=None) -> int:
         p.add_argument("--cache-dir", type=Path, default=FROZEN_CACHE)
     a = ap.parse_args(argv)
     if a.cmd == "drop":
-        return drop_groups(a.root, SETS.get(a.set, a.set), [tuple(g) for g in a.group], a.reason)
+        return drop_groups(a.root, SETS.get(a.set, a.set), [tuple(g) for g in a.group], a.reason, a.unpaired)
     ps = SETS[a.set]
     if a.cmd == "select":
         from data_engine.registry.ledger import load_entries, load_ledger
