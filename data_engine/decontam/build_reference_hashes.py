@@ -787,6 +787,14 @@ def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_
         raise ValueError("the query file names no training entry ('entry')")
     require_section4_approval(approval, ("crop-tolerant", entry))     # the approval names this entry's check
     names = [str(n) for n in z["names"]]
+    from data_engine.decontam import dmid_esd_crop_check as dmid
+    if dmid.is_dmid_query(entry, names):                 # DMID-ESD: the user's record for this version and commit
+        probs = dmid.approval_problems()
+        if probs:
+            from data_engine.guard import ComplianceError
+            raise ComplianceError(f"crop-match mode: a DMID-ESD query (entry {entry!r}) needs the user's approval "
+                                  f"record {dmid.APPROVAL_RECORD} of check version {dmid.CHECK_VERSION} at this "
+                                  f"code's commit ({'; '.join(probs)}); nothing was downloaded")
     used = json.loads(str(z["constants"]))
     now = {k: getattr(crop_match, k) for k in used}
     if used != now:
