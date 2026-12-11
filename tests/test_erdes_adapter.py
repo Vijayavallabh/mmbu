@@ -17,6 +17,7 @@ import pytest
 import yaml
 
 from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.custom import erdes as m
 from data_engine.download import _excluded, _extract_cfg, download_dataset, include_names
 from data_engine.fetch_lists import erdes_split
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
@@ -91,8 +92,8 @@ def test_committed_list_is_consistent():
 
 
 def test_extract_rules_take_only_the_list():
-    cfg = _extract_cfg("erdes")
-    assert cfg["manual_reviewed"] is False and cfg["include_from"] == "fetch_lists/erdes_split.json"
+    cfg = _extract_cfg("erdes")      # member lists reviewed at the intake of 2026-12-11 (fetch_config MEMBER REVIEW)
+    assert cfg["manual_reviewed"] is True and cfg["include_from"] == "fetch_lists/erdes_split.json"
     assert include_names(cfg) == frozenset(LISTING["members"])
     assert not [n for n in include_names(cfg) if n.startswith("splits/") and not n.endswith("/train.csv")]
     assert not any(_excluded(m, cfg["exclude"]) for m in LISTING["members"])
@@ -296,10 +297,84 @@ def test_adapter_refuses_identical_training_clips(release, tmp_path):
         list(iter_dataset(_entry("erdes_rd_diagnosis", lp), bad, tmp_path / "w", Counter(), source="raw"))
 
 
-def test_real_layout():
-    raw = Path("/home/prachh/work/mmbu/raw/erdes")
-    if not (raw / "clips").is_dir():
-        pytest.skip("ERDES raw not on disk (ledger rows pending)")
+# ---- the intake of 2026-12-11 (worktree w2u-erdes): the drop, the raw folder and the caches, in numbers ------------
+RAW = Path("/home/prachh/work/mmbu/raw/erdes")
+HF_REPO, HF_REVISION = "jvv7/mmbu-user", "2075eac0cbc9ada9ae1ecbec43c56dd9a8014704"
+LFS_SHA256 = {"clips.zip": "2c5bc3b5437c94341bf2bebfc53403abb1fdcfba7a07108d7c3528c71dc0da47",
+              "splits.zip": "354a698c37fbe3ded1eed3fcb1d2c5432b888f6d2685c11b81839a20a145997e"}
+
+
+def test_real_drop_matches_the_registry_and_the_hf_lfs_record():
+    """The placement line of raw/erdes/download_log.jsonl (kept after a raw release): both files from the pinned revision
+    of the user's HF mirror, bytes and md5 equal to the registry refs, sha256 equal to the repo's LFS sha256."""
+    log = RAW / "download_log.jsonl"
+    if not log.is_file():
+        pytest.skip("ERDES not placed on this machine")
+    lines = [json.loads(x) for x in log.read_text().splitlines() if x.strip()]
+    placed = [x for x in lines if x.get("method") == "hf_mirror_placement" and not x.get("problems")]
+    assert placed and all(x["repo"] == HF_REPO and x["revision"] == HF_REVISION for x in placed)
+    files = {f["file"]: f for x in placed for f in x["files"] if f.get("placed")}
+    assert set(files) == set(erdes_split.FILES)
+    for name, meta in erdes_split.FILES.items():
+        f = files[name]
+        assert f["bytes"] == meta["bytes"] and f["md5"] == meta["md5"]
+        assert f["sha256"] == f["lfs_sha256"] == LFS_SHA256[name] and f["revision"] == HF_REVISION
+    local = [x for x in lines if x.get("method") == "local" and any(f.get("extracted") for f in x.get("files", []))]
+    assert local and not local[-1]["flags"]
+    done = {f["file"]: f for f in local[-1]["files"]}
+    assert {n: (done[n]["sha256"], done[n]["written"]) for n in done} == {
+        "clips.zip": (LFS_SHA256["clips.zip"], 1890), "splits.zip": (LFS_SHA256["splits.zip"], 5)}
+
+
+def test_real_raw_holds_only_the_training_members():
+    """--local wrote exactly the 1,890 training clips (names and sizes) and the five training lists: no validation or
+    test clip of any task and no validation or test list is on disk."""
+    if not (RAW / "clips").is_dir():
+        pytest.skip("ERDES raw not on disk (not placed, or released after compaction)")
+    clips = {p.relative_to(RAW / "clips").as_posix(): p.stat().st_size for p in (RAW / "clips").rglob("*") if p.is_file()}
+    assert clips == {c["clip"]: int(c["bytes"]) for c in LISTING["train_clips"]}
+    lists = sorted(p.relative_to(RAW).as_posix() for p in (RAW / "splits").rglob("*") if p.is_file())
+    assert lists == sorted(m for m, v in LISTING["split_lists"].items() if v["extracted"])
+    assert {p.name for p in RAW.iterdir()} - {"_derived"} == {"_downloads", "clips", "download_log.jsonl", "splits"}
+
+
+def _check_counts(e: dict, recs: list[dict]) -> None:
+    vc = e["adapter_args"]["verified_counts"]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    assert {s: len({r["group"] for r in recs if r["split"] == s}) for s in vc["groups"]} == vc["groups"]
+    for lab in e["labels"]:                               # records holding each label, per split
+        assert dict(Counter(r["split"] for r in recs if r["labels"] == [lab["native"]])) == vc[lab["native"]]
+    assert {r["official_split"] for r in recs} == {"train"} and all(len(r["labels"]) == 1 for r in recs)
+    by_clip = Counter(r["relpath"].split("#")[0] for r in recs)
+    assert set(by_clip.values()) == {e["adapter_args"]["frames_per_clip"]}
+    clip_label = {r["relpath"].split("#")[0]: r["labels"][0] for r in recs}
+    assert dict(Counter(clip_label.values())) == vc["clips"]
+    assert all(r["group"] == Path(r["relpath"].split("#")[0]).stem for r in recs)
+    want = {"clips/" + c["clip"] for c in LISTING["train_clips"]
+            if erdes_split.LEAVES[c["clip"].rsplit("/", 1)[0]][0 if e["adapter_args"]["mode"] == "diagnosis" else 1]}
+    assert set(by_clip) == want and len(want) == sum(vc["groups"].values())
+    for r in recs:                                        # the label is the clip's folder
+        assert r["labels"] == [m.clip_label(r["relpath"].split("#")[0][len("clips/"):], e["adapter_args"]["mode"])]
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_real_adapter_matches_verified_counts(eid):
+    """The adapter on the raw folder (all of its checks: lists, clips, sizes, no two clips byte-identical)."""
+    if not (RAW / "clips").is_dir():
+        pytest.skip("ERDES raw not on disk (not placed, or released after compaction)")
     stats = Counter()
-    recs = list(iter_dataset(ENTRIES["erdes_rd_diagnosis"], raw, raw.parent / "erdes__work", stats, source="raw"))
-    assert len({r["group"] for r in recs}) == 1890 and not stats["invalid_records"]
+    recs = list(iter_dataset(ENTRIES[eid], RAW, None, stats, source="raw"))
+    assert not stats["invalid_records"] and stats["clips_sha256_distinct"] == 1890
+    _check_counts(ENTRIES[eid], recs)
+
+
+@pytest.mark.parametrize("eid", IDS)
+def test_real_cache_matches_verified_counts(eid):
+    from data_engine.adapters.core import compact_root
+    cache = compact_root() / eid
+    if not (cache / "records.jsonl").is_file():
+        pytest.skip("ERDES cache not built")
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    _check_counts(ENTRIES[eid], recs)
+    manifest = json.loads((cache / "manifest.json").read_text())
+    assert not manifest.get("errors")
