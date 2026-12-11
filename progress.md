@@ -2490,3 +2490,16 @@
   ~11:50, not ~08:30. The plan doc is corrected; commits 9944be9 and b11d2dd keep their original messages.
   NEXT: package soup_t3_08b_v93s (ASCII trim, rc3 scripts, team Mithrl, dry run, dev examples, identity, validate
   --final) with an independent re-check of the gate run; Track-2 gate; merge final-pkg-1210 after the last v9.3s dev look.
+- 2026-12-11 08:30 OPTION S TRACK 2 DECIDED: sft_t2_9b_v93s_mlp REPLACES sft_t2_9b_v92_mlp (gate
+  scratch/coordinator/option_s/gate_v93s_t2/). 9B SFT exit 0 07:56 (MLP gate+up only, v9.3s data), CHAIN-V93S-DONE; eval
+  job dev 08:01-08:08, MSV-ID 08:08-08:24, proxy 08:24-08:26; proxy judge 656 prompts (0 unparsable). MSV-ID Pass 1 -0.16
+  (CI -0.95..+0.63), Pass 2 +0.13 (CI -0.07..+0.33), parse 6702/6702 and 2586/2586, dev 0.4603 vs 0.4552 (+0.51 base);
+  proxy (information) T 0.1130 vs 0.1154, -0.24 (CI -1.75..+1.27). Both tracks now ship v9.3s models.
+  Track-3 package release/rc3_t3_08b_v93s_ascii built and verified overnight (workflow wf_3bb3825b-764): ASCII trim
+  recomputed from the v9.3s corpus keeps the same 127,961 tokens as v9.2 (162 tokens move from margin to corpus), P
+  729,738,304 (x1.20371), identity 1000/600 vs the untrimmed soup, dry run P1 1000/1000, P2 600/600, validate --final ok;
+  independent re-check of the Track-3 gate run: confirmed. Found: chula_parasite_egg11's card label reads
+  'dataset-specific terms' though its ledger row is MIT (matcher error, being fixed); dev Pass-1 malformed JSON 0.2-0.5%
+  in v9.2 and v9.3s replicates alike (soup v9.3s 11/3107; v9.2 soup 0/3107) - a small moonshot lever.
+  RUNNING: workflow wf_286b6caa-419 (licence fix + audit, merge of registry-v1 into final-pkg-1210, Track-2 package
+  rc3_t2_9b_v93s_mlp, Track-3 text refresh, independent Track-2 gate re-check).

@@ -5,6 +5,10 @@
 (CI +0.67..+2.13), MSV-ID -0.34 / -0.25, dev +1.12; replacement rule vs the v9.2 soup MSV-ID +0.49 / -0.06, proxy
 +0.10 (CI -0.68..+0.93), dev 0.3820 vs 0.3782, parse 6702/6702 and 2586/2586, 16 per-dataset bars pass). Track 2 is
 decided after the v9.3s 9B finishes (Dec 11).
+**Track 2 DECIDED 2026-12-11 08:28 - sft_t2_9b_v93s_mlp REPLACES sft_t2_9b_v92_mlp** (gate
+`scratch/coordinator/option_s/gate_v93s_t2/decision.txt`: MSV-ID -0.16 (CI -0.95..+0.63) / +0.13, parse 6702/6702 and
+2586/2586, dev 0.4603 vs 0.4552 (+0.51 base); the proxy, information only, -0.24 (CI -1.75..+1.27)). Both tracks now
+ship v9.3s models; the safe v9.2 packages (rc3) stay as the fallback.
 
 **Status: the user stamped the 24 ready rows on 2026-12-07 and approved Option S the same day (answer 'yes').**
 By Dec 10, items 2-6 of 'What I need from you' are settled: A5 dropped, the cholecseg8k rows closed with a near-miss
