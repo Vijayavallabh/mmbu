@@ -7,7 +7,18 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-10 08:00 (read this first; the 06:30 section below still holds where not replaced)
+## State on 2026-12-10 14:15 (read this first)
+
+- sft/v93s FROZEN 13:52 (875,716 rows, sha256 74d1e30b; 16 wave-1 datasets). Chain v9.3s RUNNING since 14:13
+  (logs/chain_v93s.log; 0.8B x3 on GPUs 0/1/2 ~8 h, then the MLP-only 9B on 1/2/7 ~12 h).
+- NEXT: start jobs/chain_v93s_eval.sh 0 once the gate update (workflow wf_e217c127-454) passes its verifier (never edit
+  the job while it runs); after the exports: proxy judge pass and option_s_gate.py (commands in the job header; per-dataset
+  bars from scratch/v93s_prep/per_dataset_evidence.json). Pre-registered gap rulings are in the plan doc.
+- Final safe packages: workflow wf_e915fbd8-faf (rc3, team Mithrl, tier-C rewording, max_model_len 32768, dev examples).
+- USER items unchanged (see 08:00): moonshot downloads and held rows; jvv7/mmbu-user private; HF repos later. DMID-ESD:
+  redesign for the moonshot (task #271).
+
+## State on 2026-12-10 08:00 (older)
 
 - registry-v1 = integ-1210b after its init: Dec 10 branches merged (Step-1 notes, MSV-ID close of cholecseg8k video24,
   btcv card wording, DMID notes, tang2019_test / tryp_test reference sets, Track-2 packaging code).

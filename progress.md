@@ -2423,3 +2423,70 @@
   OPEN FOR THE USER: DMID-ESD (recommendation: keep it out for good - the only compliant path left would drop every
   untraced spirochaete crop, leaving one class); four general card texts still call every tier-C basis a 'permission'
   (TRAINING_DATA.md heading and tier-C legend, two README sentences) next to btcv's exception line.
+- 2026-12-10 12:45 USER DECISIONS (question dialogs ~08:30 and ~12:40; recorded in docs/moonshot_chain_plan_2026-12-07.md):
+  DMID-ESD: redesign its check for the moonshot (not the recommended 'keep it out'); card: the four general tier-C texts
+  reworded to 'permission or approved exception' (heading, legend, README) and 'the written permissions ...' (README
+  reason). Option S gap rulings, pre-registered before any v9.3s model: (1) S3' fallback = highest proxy Pass 1 among the
+  replicates within 1.0 point of the best on both MSV-ID passes (else highest proxy overall); (2) soup's dev look below
+  -1.52 vs the ingredient mean = failed S3' condition -> best replicate; (3) items the cross-check matches to v9.3s
+  training leave both sides of every paired comparison (whole dataset if no ids). Bootstrap 4,000 draws.
+  GATE PREP (workflow wf_7385cc1e-a3e, verified): scratch/coordinator/jobs/chain_v93s_eval.sh, option_s_gate.py (31 unit
+  tests), dry runs on v9.2 stand-ins reproduce the S3' log (proxy soup-mean +1.33, CI +0.60..+2.08). Baseline dev looks
+  of the v9.2 0.8B runs rescored from stored replies under the current judge (no inference): soup 0.3782, sft 0.3536,
+  _d2 0.3672, _d3 0.3777 (logs/dev_scores/*.judgev2h.json); the 9B aggregates were already current.
+  USAGE LIMIT 09:24-10:50: the v9.3s round agent (died during step 4's variants pass; its detached-less build died with
+  it) and the final-package code agent stopped. Resumed: round workflow wf_2739a6a5-064 (step 4 on, long steps detached),
+  final packages wf_e915fbd8-faf (adds the tier-C rewording and max_model_len 32768: the stock processor's 16,384 visual
+  tokens plus the prompt and 4,096 new tokens do not fit 16,384, so images of ~12 MP or more would be rejected; a
+  synthetic 16-24 MP check on both models first). Round state so far: P-4a done (16 rows in; chaksu_glaucoma and five
+  v9.2 datasets with dihedral-only tang2019_test hits - bbbc048 x3, rhuh_gbm_timepoint, totalsegmentator_ct, 8 images -
+  re-render under runbook 4a).
+- 2026-12-10 14:15 v9.3s FROZEN AND CHAIN STARTED. Round (runbook scratch/v93s_prep/RUNBOOK.txt; agents wf_635fcde3-6a6,
+  died at 09:24 on the usage limit, wf_2739a6a5-064 stopped correctly at gate 4f, wf_e8385b32-ba1 to the freeze; each
+  independently verified; notes scratch/v93s_prep/round/ROUND_NOTES.txt): sft/v93s = 875,716 rows (849,656 v9.2 +
+  26,060 new from the 16 wave-1 datasets: chula 8,855, btxrd 5,532, fetus structures 1,617, openorganelle mouse 1,121,
+  tang2019 1,035, tbx11k class 1,035, tbx11k TB area 920, cryoet 918, openorganelle human 866, chaksu cup/disc, fetus
+  plane, nirschl, papila cup/disc 690 each, tryp phase 21), 443 datasets with rows, full.jsonl sha256 74d1e30b...,
+  V93S_TRAIN_GO 875716 at 13:52; FREEZE VERIFY PASS; init on v93s-data 4fec19c 5,128 passed. Reference sets 19
+  (+tang2019_test, tryp_test). 4a: tang2019_test hit 8 images (dihedral-only) in five v9.2 datasets; only
+  bbbc048_brightfield gained bad groups (3), and v9.2 never used them (exact replay by the verifier). Its re-render
+  re-sampled 472 of 1,594 rows (planner re-sampling from the drop-key change, not compliance; per-task and per-class
+  counts unchanged). COORDINATOR DECISION 13:00: accept, recorded as such; G-ROWS gate v2
+  (scratch/v93s_prep/bin/v92_rows_gate_v2.py, --resampled bbbc048_brightfield: per-task counts equal, no row on a current
+  bad group, unchanged rows identical) passed live and on the frozen copy; every other v9.2 row identical. MSV
+  new_v9_ext5: 789 items / 249 metadata; recheck 0 dropped in all 30 older files; xcheck 0 in v1cu/* and unseen_v92/*
+  (MSV-ID 674df773 / f90ceac3 unchanged); xcheck hits elsewhere: new_v5_f2 1 and unseen_v91 208 + 39 (chaksu/papila
+  sources) - treat them as seen before scoring any v9.3s model on those sets. 5b clean. Copyleft pin adds papila cup/disc.
+  CHAIN: make_chain_v93s.sh (code registry-v1 9573b62) -> scratch/coordinator/chain_v93s/chain_v93s.sh, started 14:13
+  (logs/chain_v93s.log): sft_t3_08b_v93s / _d2 / _d3 (seeds 42 / 2 / 3, v9.2 recipe) on GPUs 0 / 1 / 2, then
+  sft_t2_9b_v93s_mlp (TRAINABLE=mlp_gate_up) on 1, 2, 7. Eval job jobs/chain_v93s_eval.sh starts after the gate update
+  (workflow wf_e217c127-454) lands. Merge of v93s-data into registry-v1 with a merge commit (build commit cce8918 kept).
+- 2026-12-10 15:30 OPTION S GATE READY. Gate update with the user's rulings (workflow wf_e217c127-454, second
+  verification pass): option_s_gate.py implements rulings 1-3 and the fills, refuses unless the freeze manifest's sha256
+  equals the chain's D_SHA and 'v93s data ok' line, refuses dev comparisons across eval/ code changes (keep eval/ unchanged
+  on registry-v1 until the last v9.3s dev look; final-pkg-1210 touches dev_score.py, so it merges after), never lets the
+  proxy stop Track 2; 58 unit tests; dry runs reproduce the S3' numbers. USER (15:25): ruling-1 tie-break = MSV-ID Pass 1,
+  then Pass 2, then seed order 42, 2, 3 (recorded in the plan). jobs/chain_v93s_eval.sh started 15:23 on GPU 0 (pid
+  2032986, logs/chain_v93s_eval.log), waiting for the 0.8B exports (~22:30).
+  FINAL SAFE PACKAGES (workflow wf_e915fbd8-faf, verified): release/rc3_t3_08b_ascii and release/rc3_t2_9b_mlp, team
+  Mithrl, max_model_len 32768 (16.8 / 24 MP and 8192x1024 synthetic images accepted on both; 9B peak 76.3 GiB), tier-C
+  rewording, eval-image line (official image not available; tested with vLLM 0.32.0 / transformers 5.19.0 / torch
+  2.13.0), three dev examples each from the sanity module, request files re-derived from the current _f2 files
+  (release/rc3_work_requests), validate --final 0 errors; weights byte-identical to rc2. 9B at vLLM's default 0.92 on an
+  80 GB H100 peaks at 79.1 GiB with one recovered allocation failure on the rc3 request mix (also at 16,384): MMBU_EVAL.md
+  documents it with a 0.85 run (71.4 GiB). Scripts scratch/rc3/rc3_t3.sh, rc3_t2.sh; code on branch final-pkg-1210.
+- 2026-12-11 00:40 OPTION S TRACK 3 DECIDED: soup_t3_08b_v93s REPLACES soup_t3_08b_v92 (gate
+  scratch/coordinator/option_s/gate_v93s_t3/{decision.txt,gate.json}; option_s_gate.py sha256 8791e149.. verified in
+  workflows wf_e217c127-454 and wf_25cd696f-461). Chain: 0.8B replicates exported 22:08-22:26 (SFT exit 0); soup built
+  22:29; eval job blocks dev 22:31-22:53, MSV-ID 22:53-23:27, proxy 23:27-23:34; proxy judge 2,390 prompts on GPU 0
+  (0 unparsable). Step A (S3'): soup - ingredient mean proxy +1.40 (CI +0.67..+2.13), soup - best (_d2) +0.10, MSV-ID
+  -0.34 / -0.25, parse 6702/6702 and 2586/2586, dev 0.3820 vs mean 0.3708 (+1.12) -> soup. Step B vs soup_t3_08b_v92
+  (strict_1210, judgev2h): MSV-ID +0.49 (CI -0.24..+1.24) / -0.06, 16 per-dataset bars pass, proxy +0.10 (CI
+  -0.68..+0.93), parse ok, dev +0.38 base -> REPLACES. Rows: soup T 0.0599 / MSV-ID T 0.7026 C 0.9769 / dev 0.3820;
+  replicates dev 0.3743 / 0.3671 / 0.3710; _d3 proxy T 0.0258 (low outlier). No cross-check exclusions, no tie.
+  The 9B sft_t2_9b_v93s_mlp trains on GPUs 1, 2, 7 since 22:29 (Track-2 gate after its export, Dec 11).
+  CORRECTION of the record: the tie-break dialog was answered ~23:04, not ~15:25 (after the four Track-3 dev aggregates
+  were written at 22:37-22:53, before anyone read a v9.3s score or ran the gate); the DMID/card dialog was answered by
+  ~11:50, not ~08:30. The plan doc is corrected; commits 9944be9 and b11d2dd keep their original messages.
+  NEXT: package soup_t3_08b_v93s (ASCII trim, rc3 scripts, team Mithrl, dry run, dev examples, identity, validate
+  --final) with an independent re-check of the gate run; Track-2 gate; merge final-pkg-1210 after the last v9.3s dev look.
