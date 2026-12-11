@@ -154,9 +154,44 @@ def test_legal_code_is_the_pinned_cc_by_nc_sa_text():
     # the other Open Data Commons licences are not ODC-By: ODbL is ShareAlike, PDDL a public-domain dedication
     ("https://opendatacommons.org/licenses/odbl/1-0/", "dataset-specific terms"),
     ("https://opendatacommons.org/licenses/pddl/1-0/", "dataset-specific terms"),
+    # MIT and Apache-2.0 from every form of their OSI and SPDX URLs: the OSI's current form (chula_parasite_egg11's
+    # ledger URL, 'dataset-specific terms' until 2026-12-11), its former form and SPDX's
+    ("https://opensource.org/license/mit", "MIT"),
+    ("https://opensource.org/license/mit/", "MIT"),
+    ("https://opensource.org/licenses/MIT", "MIT"),
+    ("http://www.opensource.org/licenses/mit-license.php", "MIT"),
+    ("https://spdx.org/licenses/MIT.html", "MIT"),
+    ("https://opensource.org/license/apache-2-0", "Apache-2.0"),
+    ("https://opensource.org/licenses/Apache-2.0", "Apache-2.0"),
+    ("https://spdx.org/licenses/Apache-2.0.html", "Apache-2.0"),
+    # MIT-0 (MIT No Attribution) and the other MIT variants are other licences, not MIT
+    ("https://opensource.org/license/mit-0", "dataset-specific terms"),
+    ("https://spdx.org/licenses/MIT-0.html", "dataset-specific terms"),
+    ("https://spdx.org/licenses/MIT-CMU.html", "dataset-specific terms"),
 ])
 def test_licence_family(url, family):
     assert M.licence_family(url) == family
+
+
+@pytest.mark.parametrize("url,terms,family", [
+    # terms that are nothing but the licence's name name it under any URL ...
+    ("https://example.org/terms", "MIT License", "MIT"),
+    ("https://example.org/terms", "Apache License 2.0", "Apache-2.0"),
+    # ... terms that only begin with it do not: bccd (blocked) states 'MIT License as stated by the repository, but ...
+    # chain of title unclear' under its repository's LICENSE file, and the OCELOT rows CC BY-NC 4.0 'as granted by'
+    # Lunit's terms, which add their own conditions, under those terms' page
+    ("https://github.com/Shenggan/BCCD_Dataset/blob/master/LICENSE", "MIT License as stated by the repository, but the "
+     "repository only re-organized images and annotations taken from two other GitHub repositories that carry no "
+     "license; chain of title unclear", "dataset-specific terms"),
+    ("https://lunit-io.github.io/research/ocelot_tc/", "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 "
+     "International), as granted by Lunit's OCELOT Terms and Conditions", "dataset-specific terms"),
+    # chula_parasite_egg11's ledger row: named from its URL
+    ("https://opensource.org/license/mit", "MIT License (the licence of the authors' Hugging Face dataset repo, card "
+     "metadata 'license: mit', and of Zenodo record 15866298, field 'MIT License'): use, copy, modify and distribute "
+     "with the copyright and permission notice; no other condition", "MIT"),
+])
+def test_licence_family_reads_a_licence_name_only_from_bare_terms(url, terms, family):
+    assert M.licence_family(url, terms) == family
 
 
 # ---------------------------------------------------------------------------------- split phrase from the registry
@@ -844,6 +879,12 @@ def test_card_names_datasets_with_cc_by_sa_images_of_another_source(tmp_path, mo
     ("https://www.gnu.org/licenses/gpl-3.0.en.html", "GNU GPL, version 3 or any later version", "GPL-3.0-or-later"),
     ("https://spdx.org/licenses/GPL-3.0-or-later.html", "", "GPL-3.0-or-later"),
     ("https://www.gnu.org/licenses/lgpl-3.0.html", "", "dataset-specific terms"),
+    # the OSI's current URL form (lower case, the version's dots as hyphens); its LGPL and AGPL pages are not the GPL
+    ("https://opensource.org/license/gpl-3-0", "", "GPL-3.0"),
+    ("https://opensource.org/license/gpl-3-0", GPL_ROW[1], "GPL-3.0-or-later"),
+    ("https://opensource.org/licenses/GPL-3.0", "", "GPL-3.0"),
+    ("https://opensource.org/license/lgpl-3-0", "", "dataset-specific terms"),
+    ("https://opensource.org/license/agpl-v3", "", "dataset-specific terms"),
     # a GPL statement in the terms of a row whose licence URL is not the GNU GPL (word_organs: research-only applied)
     ("https://github.com/HiLab-git/WORD/blob/c5ab397/README.md", "research use only; README: GNU General Public "
      "License v3.0", "dataset-specific terms"),
@@ -1056,6 +1097,55 @@ def test_real_ledger_every_gpl_statement_is_named_or_read_otherwise(statuses):
     if papila and papila["status"] in statuses:
         assert GPL_TERMS.search(papila["license_url"])
         assert M.licence_family(papila["license_url"], papila["license_terms"]) == "GPL-3.0-or-later"
+
+
+# The sites of licence publishers: a ledger licence URL there is a licence's own page, which the card must name
+# (licence_family), never as 'dataset-specific terms' (chula_parasite_egg11's https://opensource.org/license/mit, MIT,
+# was until 2026-12-11).
+LICENCE_SITES = re.compile(r"https?://(?:www\.)?(?:creativecommons|opensource|spdx|gnu|apache|opendatacommons)\.org/",
+                           re.I)
+
+
+@LEDGER_STATES
+def test_real_ledger_every_licence_page_url_is_named(statuses):
+    """Every row of the real ledger that the scan reads (LEDGER_STATES) and whose licence URL is a page of a licence
+    publisher (LICENCE_SITES) gets a licence name from licence_family, not 'dataset-specific terms'. A new registration
+    whose licence URL the matcher does not know fails the scan with pending rows treated as approved, before its stamp."""
+    read = {d: r for d, r in _real_ledger().items()
+            if r["status"] in statuses and LICENCE_SITES.match(r["license_url"].strip())}
+    unnamed = sorted((d, r["license_url"]) for d, r in read.items()
+                     if M.licence_family(r["license_url"], r["license_terms"]) == "dataset-specific terms")
+    assert unnamed == []
+    assert "chula_parasite_egg11" in read                                          # the scan reads chula's OSI URL
+
+
+def test_real_chula_parasite_egg11_is_named_mit(tmp_path):
+    """chula_parasite_egg11 (tier A, in the v9.3s training data): its ledger licence URL is the OSI's MIT page in its
+    current form, https://opensource.org/license/mit, and its terms begin 'MIT License'. The card names it MIT, linked to
+    that page, and counts it as MIT in its licence summary. Until 2026-12-11 licence_family knew only the OSI's former
+    form (opensource.org/licenses/MIT) and labelled it 'dataset-specific terms' (found by the verifier of the rc3 Track-3
+    package). The ledger row is read from the real ledger, the registry entry from the real registry."""
+    r = _real_ledger()["chula_parasite_egg11"]
+    assert r["status"] == "approved" and r["tier"] == "A"
+    assert r["license_url"] == "https://opensource.org/license/mit" and r["license_terms"].startswith("MIT License (")
+    assert M.licence_family(r["license_url"], r["license_terms"]) == M.licence_family(r["license_url"]) == "MIT"
+    t = tmp_path / "t"
+    t.mkdir()
+    ledger, inv = t / "ledger.csv", t / "inventory.csv"
+    with open(ledger, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(r))
+        w.writeheader()
+        w.writerow(r)
+    with open(inv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["dataset_id", "name", "source_url", "attribution"])
+        w.writeheader()
+        w.writerow({"dataset_id": "chula_parasite_egg11", "name": r["name"], "source_url": r["source_url"],
+                    "attribution": ""})
+    d = M.disclosure(Counter({"chula_parasite_egg11": 3}), inv, ledger, M.load_registry(["chula_parasite_egg11"]))
+    assert [x["family"] for x in d["datasets"]] == ["MIT"] and d["by_family"] == {"MIT": 1}
+    assert d["by_tier"] == {"A": 1} and d["sharealike_only"] == d["sharealike_in_part"] == d["copyleft"] == []
+    assert "| [MIT](https://opensource.org/license/mit) | A |" in M.render_dataset_list(d, "t")
+    assert "By licence: MIT 1." in _card(d) and "dataset-specific terms" not in _card(d)
 
 
 # The round5-sweep verifier's scratch rows (2026-12-02): pending registrations whose licence URL is CC BY 4.0 while

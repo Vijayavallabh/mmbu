@@ -139,13 +139,25 @@ def load_registry(ids, directory: Path | None = None) -> dict[str, dict]:
     return out
 
 
+# The licence pages of the Open Source Initiative and of SPDX, as a licence URL can name them: OSI's current form
+# opensource.org/license/<id> (lower case, the version's dots as hyphens: chula_parasite_egg11's
+# https://opensource.org/license/mit, https://opensource.org/license/apache-2-0), OSI's former form
+# opensource.org/licenses/<SPDX id> (also .../licenses/mit-license[.php]) and SPDX's spdx.org/licenses/<SPDX id>.html.
+_OSI_SPDX = r"(?:opensource\.org/licenses?|spdx\.org/licenses)/"
+
+
 def licence_family(url: str, terms: str = "") -> str:
-    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, ODC-By 1.0, GPL-3.0, ...);
-    dataset-specific terms otherwise. The GNU GPL 3.0 is 'GPL-3.0-or-later' when the URL or the terms say 'or later' or
-    '3.0+' (PAPILA: 'GPL 3.0+'); a GPL statement in the terms alone, under another licence URL, does not make a row GPL.
-    The Open Data Commons Attribution License is 'ODC-By <version>' (hygd_gon: ODC-By 1.0), attribution-only like CC BY:
-    no ShareAlike, copyleft or non-commercial condition (docs/compliance.md section 5, tier A, user decision
-    2026-12-02). The other Open Data Commons licences (ODbL, which is ShareAlike, and PDDL) are not read as ODC-By."""
+    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, ODC-By 1.0, GPL-3.0, MIT, Apache-2.0,
+    ...); dataset-specific terms otherwise. The GNU GPL 3.0 is 'GPL-3.0-or-later' when the URL or the terms say 'or
+    later' or '3.0+' (PAPILA: 'GPL 3.0+'); a GPL statement in the terms alone, under another licence URL, does not make
+    a row GPL. The Open Data Commons Attribution License is 'ODC-By <version>' (hygd_gon: ODC-By 1.0), attribution-only
+    like CC BY: no ShareAlike, copyleft or non-commercial condition (docs/compliance.md section 5, tier A, user decision
+    2026-12-02). The other Open Data Commons licences (ODbL, which is ShareAlike, and PDDL) are not read as ODC-By.
+    MIT, Apache-2.0 and the GPL 3.0 are read from the OSI's current and former URL forms and from SPDX's (_OSI_SPDX;
+    until 2026-12-11 the OSI's current form opensource.org/license/mit read 'dataset-specific terms', so
+    chula_parasite_egg11, MIT, was mislabelled), never from a variant's URL (MIT-0, MIT No Attribution, is another
+    licence), and from terms that are nothing but the licence's name ('MIT License', 'Apache License 2.0'), never from
+    terms that only begin with it."""
     u = (url or "").lower()
     m = re.search(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/(\d\.\d)", u)
     if m:
@@ -155,12 +167,14 @@ def licence_family(url: str, terms: str = "") -> str:
          or re.search(r"spdx\.org/licenses/odc-by-(\d)\.(\d)\b", u))
     if m:
         return f"ODC-By {m.group(1)}.{m.group(2)}" if m.group(1) else "ODC-By"
-    if re.search(r"(?:gnu|opensource|spdx)\.org/licenses/gpl-3\.0", u):
+    if re.search(rf"(?:gnu\.org/licenses/|{_OSI_SPDX})gpl-3[.-]0", u):
         later = re.search(r"3\.0\s*\+|\bor[- ](?:any[- ])?later\b", f"{u} {terms or ''}", re.I)
         return "GPL-3.0-or-later" if later else "GPL-3.0"
-    if "apache.org/licenses/license-2.0" in u or re.fullmatch(r"\s*apache(-| license )2\.0\s*", terms or "", re.I):
+    if ("apache.org/licenses/license-2.0" in u or re.search(rf"{_OSI_SPDX}apache-2[.-]0(?:\.html)?(?=[/?#]|$)", u)
+            or re.fullmatch(r"\s*apache(-| license )2\.0\s*", terms or "", re.I)):
         return "Apache-2.0"
-    if "opensource.org/licenses/mit" in u or re.fullmatch(r"\s*mit( license)?\s*", terms or "", re.I):
+    if (re.search(rf"{_OSI_SPDX}mit(?:-license)?(?:\.php|\.html)?(?=[/?#]|$)", u)
+            or re.fullmatch(r"\s*mit( license)?\s*", terms or "", re.I)):
         return "MIT"
     return "dataset-specific terms"
 
