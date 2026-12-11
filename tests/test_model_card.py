@@ -194,6 +194,47 @@ def test_licence_family_reads_a_licence_name_only_from_bare_terms(url, terms, fa
     assert M.licence_family(url, terms) == family
 
 
+# User decision 2026-12-11 ('Add the stricter reading'): a tier B row under a CC BY licence URL, of any version, reads
+# its licence with the version and the stricter reading the ledger applies; every other row reads its licence family
+RESEARCH_ONLY_CC_BY_4 = "CC BY 4.0 (used under research-only terms; tier B)"
+
+
+@pytest.mark.parametrize("url,tier,label", [
+    ("https://creativecommons.org/licenses/by/4.0/", "B", RESEARCH_ONLY_CC_BY_4),
+    ("https://creativecommons.org/licenses/by/4.0/legalcode", "B", RESEARCH_ONLY_CC_BY_4),
+    ("https://creativecommons.org/licenses/by/4.0/deed.en", "B", RESEARCH_ONLY_CC_BY_4),
+    ("http://creativecommons.org/licenses/by/3.0/", "B", "CC BY 3.0 (used under research-only terms; tier B)"),
+    ("https://creativecommons.org/licenses/by/2.5/", "B", "CC BY 2.5 (used under research-only terms; tier B)"),
+    ("https://creativecommons.org/licenses/by/2.0/", "B", "CC BY 2.0 (used under research-only terms; tier B)"),
+    # tiers A and C keep the licence's name: only tier B adds the stricter reading
+    ("https://creativecommons.org/licenses/by/4.0/", "A", "CC BY 4.0"),
+    ("https://creativecommons.org/licenses/by/3.0/", "A", "CC BY 3.0"),
+    ("https://creativecommons.org/licenses/by/4.0/", "C", "CC BY 4.0"),
+    # the other licences of tier B rows keep their names
+    ("https://creativecommons.org/licenses/by-nc/4.0/", "B", "CC BY-NC 4.0"),
+    ("https://creativecommons.org/licenses/by-nc-sa/4.0/", "B", "CC BY-NC-SA 4.0"),
+    ("https://creativecommons.org/licenses/by-sa/4.0/", "B", "CC BY-SA 4.0"),
+    ("https://creativecommons.org/licenses/by-nd/4.0/", "B", "CC BY-ND 4.0"),
+    ("https://creativecommons.org/publicdomain/zero/1.0/", "B", "CC0 1.0"),
+    ("https://opendatacommons.org/licenses/by/1-0/", "B", "ODC-By 1.0"),
+    ("https://example.org/terms", "B", "dataset-specific terms"),
+    ("https://lunit-io.github.io/research/ocelot_tc/", "B", "dataset-specific terms"),
+])
+def test_licence_label_adds_the_stricter_reading_to_tier_b_cc_by(url, tier, label):
+    assert M.licence_label(url, "", tier) == label
+    assert M.licence_family(url) == label.split(" (")[0]                    # the licence family itself is unchanged
+
+
+def test_licence_label_reads_cc_by_from_the_licence_url_only():
+    """The rule reads the ledger's licence URL, as licence_family does: terms that mention CC BY under a terms page stay
+    'dataset-specific terms'; the label is exactly the one the user chose."""
+    assert M.STRICTER_READING == "used under research-only terms; tier B"
+    assert M.licence_label("https://example.org/terms", "CC BY 4.0 per the licence field; research use only", "B") == \
+        "dataset-specific terms"
+    assert M.licence_label("https://creativecommons.org/licenses/by/4.0/", "research use only", "B") == \
+        "CC BY 4.0 (used under research-only terms; tier B)"
+
+
 # ---------------------------------------------------------------------------------- split phrase from the registry
 @pytest.mark.parametrize("entry,phrase", [
     (_entry("a"), "official training split; holdout by patient"),
@@ -953,6 +994,98 @@ def test_card_reads_odc_by_as_attribution_only_like_cc_by(tmp_path):
         x for x in _card(g).splitlines() if x.startswith("- Copyleft: "))
 
 
+# User decision 2026-12-11 ('Name OCELOT there'): the datasets under Lunit's OCELOT terms (SHAREALIKE_TERMS) are named
+# in the ShareAlike line, in a sentence of their own, with the share-alike condition of those terms
+OCELOT_URL = "https://lunit-io.github.io/research/ocelot_tc/"
+OC_ROW = ("ds_oc", "CC BY-NC 4.0, as granted by the dataset's terms, which add a share-alike condition", OCELOT_URL,
+          "B")
+OC_SENTENCE = ("{} with a share-alike condition in Lunit's OCELOT terms ({}) were used for training{}: those terms "
+               "license the data under CC BY-NC 4.0 on the condition that any derivative works are shared under the "
+               "same licence, so if model weights were considered a derivative work of those datasets, the condition "
+               "would call for CC BY-NC 4.0 rather than this model's CC BY-NC-SA 4.0.")
+
+
+def _oc_sentence(ids, first: bool = False) -> str:
+    named = ", ".join(f"`{d}`" for d in ids)
+    return OC_SENTENCE.format("datasets", named, "") if first else OC_SENTENCE.format("Datasets", named, " as well")
+
+
+def test_card_names_datasets_under_share_alike_terms_in_a_sentence_of_their_own(tmp_path):
+    """A dataset whose ledger licence URL is Lunit's OCELOT terms keeps the label 'dataset-specific terms', linked to
+    the terms, and the ShareAlike line names it in a sentence of its own, after the CC BY-SA and GPL datasets, with the
+    condition as the terms state it (licensed CC BY-NC 4.0, derivative works shared under the same licence). Such
+    datasets alone make a line labelled 'ShareAlike', and next to GPL data one labelled 'ShareAlike and copyleft';
+    without them the line reads as before. The terms are matched by their URL, without case or a trailing slash."""
+    inv, led = _tables(tmp_path / "t", DATASETS + [GPL_ROW, OC_ROW])
+    reg = dict(REGISTRY, ds_gpl=_entry("ds_gpl"), ds_oc=_entry("ds_oc"))
+    d = M.disclosure({"ds_sa": 1, "ds_gpl": 1, "ds_oc": 2, "ds_by": 1}, inv, led, reg)
+    assert d["sharealike_terms"] == ["ds_oc"] and d["sharealike_only"] == ["ds_sa"] and d["copyleft"] == ["ds_gpl"]
+    oc = next(r for r in d["datasets"] if r["dataset_id"] == "ds_oc")
+    assert oc["family"] == oc["licence"] == "dataset-specific terms" and d["by_licence"]["dataset-specific terms"] == 1
+    assert f"| [dataset-specific terms]({OCELOT_URL}) | B |" in M.render_dataset_list(d, "t")
+    cards = {"all": _card(d)}
+    assert (f"- ShareAlike and copyleft: datasets licensed CC BY-SA (`ds_sa`) and datasets licensed GPL-3.0-or-later "
+            f"(`ds_gpl`) {SA_GPL_TAIL} {_oc_sentence(['ds_oc'])}") in cards["all"]
+    cards["alone"] = _card(M.disclosure({"ds_oc": 1, "ds_by": 1}, inv, led, reg))
+    assert f"- ShareAlike: {_oc_sentence(['ds_oc'], first=True)}" in cards["alone"]
+    cards["gpl"] = _card(M.disclosure({"ds_gpl": 1, "ds_oc": 1}, inv, led, reg))
+    assert ("- ShareAlike and copyleft: datasets licensed GPL-3.0-or-later (`ds_gpl`) were used for training. If model "
+            "weights were considered a work based on those datasets, their copyleft terms would call for a GPL "
+            "licence, which the non-commercial terms of other training datasets do not permit. "
+            f"{_oc_sentence(['ds_oc'])}") in cards["gpl"]
+    cards["sa"] = _card(M.disclosure({"ds_sa": 1, "ds_oc": 1}, inv, led, reg))
+    assert f"- ShareAlike: datasets licensed CC BY-SA (`ds_sa`) {SA_TAIL} {_oc_sentence(['ds_oc'])}" in cards["sa"]
+    without = _card(M.disclosure({"ds_sa": 1, "ds_gpl": 1, "ds_by": 1}, inv, led, reg))
+    assert next(x for x in without.splitlines() if x.startswith("- ShareAlike")) == (
+        f"- ShareAlike and copyleft: datasets licensed CC BY-SA (`ds_sa`) and datasets licensed GPL-3.0-or-later "
+        f"(`ds_gpl`) {SA_GPL_TAIL}")
+    assert "OCELOT" not in without and "share-alike condition" not in without
+    assert M.sharealike_terms("HTTPS://lunit-io.github.io/research/ocelot_tc") == ("Lunit's OCELOT terms",
+                                                                                  "CC BY-NC 4.0")
+    assert M.sharealike_terms(" https://lunit-io.github.io/research/ocelot_tc/ ") is not None
+    assert M.sharealike_terms("https://lunit-io.github.io/research/ocelot_dataset/") is None
+    assert M.sharealike_terms("") is None
+    for name, card in cards.items():                   # no person, organisation staff, date or internal reference
+        hit = NOT_PUBLIC.search(card)
+        assert hit is None, (name, hit.group(0))
+        assert M.private_references(card) == [], name
+
+
+def test_card_labels_tier_b_cc_by_with_the_stricter_reading_and_counts_it_so(tmp_path):
+    """A tier B dataset whose ledger licence URL is CC BY reads 'CC BY <version> (used under research-only terms; tier
+    B)' in TRAINING_DATA.md, linked to the same CC BY page, and the README's licence summary counts it under that label,
+    apart from the CC BY datasets of tier A: the summary counts each label as the table shows it, so its counts add up
+    to the number of datasets. Its tier, its licence family and the ShareAlike line are unchanged."""
+    rows = DATASETS + [("ds_bres", "CC BY 4.0 licence field; the description restricts use to research",
+                        "https://creativecommons.org/licenses/by/4.0/", "B"),
+                       ("ds_bres3", "CC BY 3.0 licence field; non-commercial use only per the authors",
+                        "https://creativecommons.org/licenses/by/3.0/", "B")]
+    inv, led = _tables(tmp_path / "t", rows)
+    reg = dict(REGISTRY, ds_bres=_entry("ds_bres"), ds_bres3=_entry("ds_bres3"))
+    d = M.disclosure({"ds_by": 1, "ds_bres": 2, "ds_bres3": 1, "ds_ncsa": 1, "ds_sa": 1}, inv, led, reg)
+    by = {r["dataset_id"]: r for r in d["datasets"]}
+    assert (by["ds_bres"]["licence"], by["ds_bres"]["family"]) == (RESEARCH_ONLY_CC_BY_4, "CC BY 4.0")
+    assert by["ds_bres3"]["licence"] == "CC BY 3.0 (used under research-only terms; tier B)"
+    assert by["ds_by"]["licence"] == "CC BY 4.0" and d["by_tier"] == {"A": 2, "B": 3}
+    assert d["by_licence"] == {RESEARCH_ONLY_CC_BY_4: 1, "CC BY 3.0 (used under research-only terms; tier B)": 1,
+                               "CC BY 4.0": 1, "CC BY-NC-SA 4.0": 1, "CC BY-SA 4.0": 1}
+    assert d["by_family"]["CC BY 4.0"] == 2 and sum(d["by_licence"].values()) == d["n_datasets"] == 5
+    data = M.render_dataset_list(d, "t")
+    assert f"| [{RESEARCH_ONLY_CC_BY_4}](https://creativecommons.org/licenses/by/4.0/) | B |" in data
+    assert ("| [CC BY 3.0 (used under research-only terms; tier B)](https://creativecommons.org/licenses/by/3.0/) | B |"
+            in data)
+    assert "| [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | A |" in data
+    card = _card(d)
+    summary = next(x for x in card.splitlines() if x.startswith("- Licence summary by tier: "))
+    assert summary.endswith(" By licence: CC BY 4.0 (used under research-only terms; tier B) 1, CC BY 3.0 (used under "
+                            "research-only terms; tier B) 1, CC BY 4.0 1, CC BY-NC-SA 4.0 1, CC BY-SA 4.0 1.")
+    assert "tier A (" in summary and ": 2 datasets; tier B (" in summary and ": 3 datasets." in summary
+    assert next(x for x in card.splitlines() if x.startswith("- ShareAlike")) == \
+        f"- ShareAlike: datasets licensed CC BY-SA (`ds_sa`) {SA_TAIL}"
+    hit = NOT_PUBLIC.search(card)
+    assert hit is None, hit.group(0)
+
+
 # The ledger fields that state a dataset's licence (needs_human and notes discuss decisions and are not scanned).
 SA_FIELDS = ("license_terms", "license_url", "license_evidence", "attribution_text")
 SA_TERMS = re.compile(r"BY-SA|Attribution-ShareAlike", re.I)  # never part of 'BY-NC-SA' or 'NonCommercial-ShareAlike'
@@ -1148,6 +1281,122 @@ def test_real_chula_parasite_egg11_is_named_mit(tmp_path):
     assert "By licence: MIT 1." in _card(d) and "dataset-specific terms" not in _card(d)
 
 
+# --- the user's decisions of 2026-12-11 on the real ledger and the final packages' training data -------------------
+OCELOT = tuple(f"ocelot_{kind}_{organ}" for kind in ("cell", "tissue")
+               for organ in ("bladder", "endometrium", "headneck", "kidney", "prostate", "stomach"))
+STRICTER_13 = ("breakhis", "cataracts_step", "cataracts_tool", "corn_pro_ccm_cells", "dmid_abnormality", "dmid_density",
+               "dmid_pathology", "dsad", "kermany2018_cxr", "kermany2018_oct", "svia_sperm_impurity",
+               "ut_endomri_pelvic_organs", "v7labs_kermany_lungs")
+SAME_LICENCE = re.compile(r"shared under the same licen[cs]e", re.I)
+REAL_V92 = Path("/home/prachh/work/mmbu/sft/v92/full.meta.jsonl")      # the v9.2 training data (frozen 2026-12-06)
+REAL_V93S = Path("/home/prachh/work/mmbu/sft/v93s/full.meta.jsonl")    # the v9.3s training data (frozen 2026-12-10)
+
+
+def _label(r: dict) -> str:
+    return M.licence_label(r["license_url"], r["license_terms"], r["tier"])
+
+
+def test_real_ocelot_rows_keep_their_label_and_state_the_share_alike_condition():
+    """'Name OCELOT there' (user decision 2026-12-11), on the real ledger: the rows under Lunit's OCELOT terms
+    (SHAREALIKE_TERMS) are exactly the 12 ocelot_* datasets, approved in tier B and labelled 'dataset-specific terms'.
+    Their licence terms and the section 2 that their licence evidence quotes state what the card's sentence says: the
+    data licensed CC BY-NC 4.0, provided that any derivative works are shared under the same licence."""
+    led = _real_ledger()
+    assert M.SHAREALIKE_TERMS == {"https://lunit-io.github.io/research/ocelot_tc": ("Lunit's OCELOT terms",
+                                                                                   "CC BY-NC 4.0")}
+    assert sorted(d for d, r in led.items() if M.sharealike_terms(r["license_url"])) == sorted(OCELOT)
+    for d in OCELOT:
+        r = led[d]
+        assert (r["status"], r["tier"], _label(r)) == ("approved", "B", "dataset-specific terms"), d
+        assert r["license_url"] == OCELOT_URL, d
+        assert r["license_terms"].startswith("CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 "
+                                             "International), as granted by Lunit's OCELOT Terms and Conditions"), d
+        assert "derivative works 'shared under the same license' (section 2" in r["license_terms"], d
+        assert ("section 2 'License' - 'The Dataset is licensed under the Creative Commons Attribution-NonCommercial "
+                "4.0 International License (CC-BY-NC 4.0). This license grants Users the right to share, copy, "
+                "distribute, and adapt the Dataset for non-commercial purposes, provided that appropriate credit is "
+                "given to the Dataset creators and Lunit and that any derivative works are shared under the same "
+                "license.'") in r["license_evidence"], d
+
+
+@LEDGER_STATES
+def test_real_ledger_every_same_licence_condition_is_named(statuses):
+    """Every row of the real ledger that the scan reads (LEDGER_STATES) whose licence terms state that derivative works
+    are 'shared under the same license', and whose licence is not one the ShareAlike line already names or one with a
+    ShareAlike element (CC BY-SA, CC BY-NC-SA, GPL), is named by the line: its licence URL is one of SHAREALIKE_TERMS.
+    Today these are the 12 OCELOT rows."""
+    read = {d: r for d, r in _real_ledger().items() if r["status"] in statuses}
+    stated = {d for d, r in read.items() if SAME_LICENCE.search(r["license_terms"])}
+    fam = {d: M.licence_family(read[d]["license_url"], read[d]["license_terms"]) for d in stated}
+    unnamed = sorted(d for d in stated if not ("-SA" in fam[d] or fam[d].startswith("GPL")
+                                               or M.sharealike_terms(read[d]["license_url"])))
+    assert unnamed == []
+    assert set(OCELOT) <= stated
+
+
+def test_real_ledger_tier_b_cc_by_rows_read_the_stricter_reading():
+    """'Add the stricter reading' (user decision 2026-12-11), on the real ledger: the approved rows that licence_label
+    relabels (tier B under a CC BY licence URL) are the 13 datasets of the v9.2 and v9.3s training data (STRICTER_13)
+    and leon_ncct_stroke (approved, in neither), all under the CC BY 4.0 deed, so all read 'CC BY 4.0 (used under
+    research-only terms; tier B)'. Every relabelled row, approved or pending, is tier B and states its stricter
+    non-commercial or research-only reading in its licence terms (the reason it is tier B)."""
+    led = _real_ledger()
+    relabelled = {d: _label(r) for d, r in led.items() if r["status"] in ("approved", "pending")
+                  and _label(r) != M.licence_family(r["license_url"], r["license_terms"])}
+    approved = sorted(d for d in relabelled if led[d]["status"] == "approved")
+    assert approved == sorted(STRICTER_13 + ("leon_ncct_stroke",))
+    for d, label in relabelled.items():
+        r = led[d]
+        assert r["tier"] == "B" and label == f"{M.licence_family(r['license_url'])} ({M.STRICTER_READING})", d
+        assert re.search(r"non-commercial|research", r["license_terms"], re.I), d
+    assert {relabelled[d] for d in STRICTER_13} == {RESEARCH_ONLY_CC_BY_4}
+    assert {led[d]["license_url"] for d in STRICTER_13} == {"https://creativecommons.org/licenses/by/4.0/"}
+
+
+@pytest.mark.parametrize("meta,n", [(REAL_V93S, 443), (REAL_V92, 427)], ids=["v93s", "v92"])
+def test_real_final_training_data_cards_state_the_decisions_of_2026_12_11(meta, n, real_rows):
+    """The training data of the final packages (v9.3s: rc3_t3_08b_v93s_ascii, rc3_t2_9b_v93s_mlp) and of the fallback
+    packages (v9.2), as the card states them after the user's decisions of 2026-12-11. 'Add the stricter reading':
+    exactly the 13 datasets of STRICTER_13 read 'CC BY 4.0 (used under research-only terms; tier B)' in
+    TRAINING_DATA.md, linked to the CC BY 4.0 deed, and the README's licence summary counts them under that label (13),
+    apart from the CC BY 4.0 datasets, none of which is tier B; each count of the summary is the number of table rows
+    with that label. 'Name OCELOT there': the 12 OCELOT datasets keep 'dataset-specific terms', linked to Lunit's terms,
+    and the ShareAlike line ends with their sentence. No person (such as the OCELOT authors), date or internal reference
+    is in the texts that the decisions change."""
+    rows = real_rows(meta)
+    disc = M.disclosure(rows, shards=_real_shards())
+    assert disc["n_datasets"] == n and set(OCELOT) | set(STRICTER_13) <= set(rows)
+    by = {r["dataset_id"]: r for r in disc["datasets"]}
+    assert sorted(d for d, r in by.items() if r["licence"] != r["family"]) == sorted(STRICTER_13)
+    data = M.render_dataset_list(disc, "t")
+    table = {m.group(1): x for x in data.splitlines() if (m := re.match(r"\| .* \(`([a-z0-9_]+)`\) \| ", x))}
+    assert len(table) == n
+    for d in STRICTER_13:
+        assert f"(`{d}`) | [{RESEARCH_ONLY_CC_BY_4}](https://creativecommons.org/licenses/by/4.0/) | B | " in table[d]
+    for d in OCELOT:
+        assert f"(`{d}`) | [dataset-specific terms]({OCELOT_URL}) | B | " in table[d]
+    shown = Counter(re.match(r"\| .* \(`[a-z0-9_]+`\) \| \[(.+?)\]\(", x).group(1) for x in table.values())
+    assert shown == Counter(disc["by_licence"]) and sum(shown.values()) == n
+    card = _card(disc)
+    summary = next(x for x in card.splitlines() if x.startswith("- Licence summary by tier: "))
+    counts = summary.split(" By licence: ")[1].removesuffix(".").split(", ")
+    assert counts == [f"{k} {v}" for k, v in disc["by_licence"].items()]
+    assert f"{RESEARCH_ONLY_CC_BY_4} 13" in counts and f"CC BY 4.0 {shown['CC BY 4.0']}" in counts
+    assert all(r["tier"] != "B" for r in disc["datasets"] if r["licence"] == "CC BY 4.0")
+    assert disc["by_tier"] == dict(sorted(Counter(_ledger_tiers()[d] for d in rows).items()))
+    assert disc["sharealike_terms"] == sorted(OCELOT)
+    line = next(x for x in card.splitlines() if x.startswith("- ShareAlike"))
+    assert line.startswith("- ShareAlike and copyleft: datasets licensed CC BY-SA (") and line.count("OCELOT") == 1
+    assert line.endswith(f"{SA_GPL_TAIL} {_oc_sentence(sorted(OCELOT))}")
+    authors = set(re.findall(r"\b([A-Z][a-z]+(?: [A-Z][a-z]+)?) [A-Z]{1,2}(?=[,.;])",
+                             _real_ledger()["ocelot_cell_bladder"]["attribution_text"]))
+    assert {"Ryu", "Valero Puche", "Pereira"} <= authors
+    for t in [line, summary, RESEARCH_ONLY_CC_BY_4]:
+        hit = NOT_PUBLIC.search(t)
+        assert hit is None, hit.group(0)
+        assert [a for a in authors if re.search(rf"\b{re.escape(a)}\b", t)] == []
+
+
 # The round5-sweep verifier's scratch rows (2026-12-02): pending registrations whose licence URL is CC BY 4.0 while
 # their texts mention CC BY-SA (zz_pending_sa) or the AGPL of code that is not used (zz_pending_gnu), and one registered
 # under research-only terms whose CT images are CC BY-SA scans of the Medical Segmentation Decathlon (zz_pending_msd).
@@ -1334,7 +1583,8 @@ def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
     new in v9.2, and papila_optic_cup / papila_optic_disc, new in v9.3s (none of the 16 v9.3s entries is CC BY-SA).
     The v9.2 data (2026-12-05: 849,656 rows from 427 datasets) had the same 24 CC BY-SA datasets and one GPL dataset,
     papila_diagnosis; the v9.1 data (2026-12-02: 836,312 rows from 406 datasets) had 21 CC BY-SA datasets and no GPL
-    dataset."""
+    dataset. Since the user's decision of 2026-12-11 ('Name OCELOT there') the line ends with a sentence of its own on
+    the 12 OCELOT datasets and the share-alike condition of Lunit's OCELOT terms."""
     rows = real_rows(REAL_V9)
     disc = M.disclosure(rows, shards=_real_shards())
     led = _real_ledger()
@@ -1344,12 +1594,13 @@ def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
             "red_lesion_endoscopy", "pcst_contour_randomness", "pcst_eccentricity", "pcst_texture_scale"} <= set(by_sa)
     assert disc["sharealike_in_part"] == ["flare22", "msd_task03_liver"]
     assert disc["copyleft"] == ["papila_diagnosis", "papila_optic_cup", "papila_optic_disc"]
+    assert disc["sharealike_terms"] == sorted(OCELOT)
     line = next(x for x in _card(disc).splitlines() if x.startswith("- ShareAlike and copyleft:"))
     names = ", ".join(f"`{d}`" for d in by_sa)
     assert line == (f"- ShareAlike and copyleft: datasets licensed CC BY-SA ({names}), datasets that contain CC BY-SA "
                     f"images of the Medical Segmentation Decathlon (`flare22`, `msd_task03_liver`) and datasets "
                     f"licensed GPL-3.0-or-later (`papila_diagnosis`, `papila_optic_cup`, `papila_optic_disc`) "
-                    f"{SA_GPL_TAIL}")
+                    f"{SA_GPL_TAIL} {_oc_sentence(sorted(OCELOT))}")
     assert "ctpelvic1k_pelvic_bones" in rows and "ctpelvic1k" not in line
 
 

@@ -11,7 +11,8 @@ section 10, until results are released): no scores, no dev-set information, no p
 links to private Hugging Face repos: private_references). The data disclosure lists the datasets that are actually in
 the training data (the `dataset_id` of every row of the training JSONL's .meta.jsonl), each with
 - name and source (docs/training_data_inventory.csv), licence and tier (the licence ledger docs/license_ledger.csv: the
-  licence named by its ledger URL, family and link, not our free-text notes on the terms) and the ledger's full
+  licence named by its ledger URL, family and link, not our free-text notes on the terms; a tier B dataset under a CC
+  BY licence URL reads 'CC BY <version> (used under research-only terms; tier B)': licence_label) and the ledger's full
   attribution text;
 - its split phrase (split_phrase), derived from its registry entry (data_engine/registry/datasets/<id>.yaml), never
   from a blanket sentence: whether the source defines an official training split (split.official), what
@@ -27,8 +28,9 @@ the training data (the `dataset_id` of every row of the training JSONL's .meta.j
   recorded confirmation of an approved exception, which the card does not call a permission).
 Only datasets whose ledger row is approved (tier A, B, or C with a stated permission) are listed; any other stops the
 build. The full list goes to TRAINING_DATA.md in the same folder, which README.md links relatively. The card's licence
-section names the ShareAlike and copyleft training datasets (CC BY-SA, CC BY-SA images under another licence, GPL) with
-the tension they raise (_sharealike_line; docs/compliance.md section 5).
+section names the ShareAlike and copyleft training datasets (CC BY-SA, CC BY-SA images under another licence, GPL, and
+dataset-specific terms with a share-alike condition: SHAREALIKE_TERMS) with the tension they raise (_sharealike_line;
+docs/compliance.md section 5).
 """
 from __future__ import annotations
 
@@ -177,6 +179,27 @@ def licence_family(url: str, terms: str = "") -> str:
             or re.fullmatch(r"\s*mit( license)?\s*", terms or "", re.I)):
         return "MIT"
     return "dataset-specific terms"
+
+
+# User decision 2026-12-11 ('Add the stricter reading'): a tier B dataset whose ledger licence URL is a CC BY licence
+# (any version; not BY-NC, BY-SA or BY-ND) is in tier B only because the ledger applies a stricter non-commercial or
+# research-only reading of conflicting statements (e.g. a CC BY 4.0 licence field and a research-only description). Its
+# licence label keeps the licence with its version and adds that reading, e.g. 'CC BY 4.0 (used under research-only
+# terms; tier B)', linked to the same CC BY page; the README's licence summary counts it under that label. In the v9.2
+# and v9.3s training data these are 13 datasets: breakhis, cataracts_step, cataracts_tool, corn_pro_ccm_cells,
+# dmid_abnormality, dmid_density, dmid_pathology, dsad, kermany2018_cxr, kermany2018_oct, svia_sperm_impurity,
+# ut_endomri_pelvic_organs and v7labs_kermany_lungs.
+STRICTER_READING = "used under research-only terms; tier B"
+
+
+def licence_label(url: str, terms: str = "", tier: str = "") -> str:
+    """The licence that a dataset's row of TRAINING_DATA.md shows (linked to the ledger's licence URL) and that the
+    README's licence summary counts: licence_family, except that a tier B row whose licence URL is a CC BY licence of
+    any version (family 'CC BY <version>') reads '<family> (STRICTER_READING)' (user decision 2026-12-11)."""
+    family = licence_family(url, terms)
+    if tier == "B" and re.fullmatch(r"CC BY \d\.\d", family):
+        return f"{family} ({STRICTER_READING})"
+    return family
 
 
 # --- the split phrase, from the registry entry --------------------------------------------------------------------
@@ -427,17 +450,38 @@ SHAREALIKE_IN_PART = {
     "flare22": "the Medical Segmentation Decathlon",                   # MSD Task07 scans
     "msd_task03_liver": "the Medical Segmentation Decathlon",          # MSD's CC BY-SA 4.0 re-release of the LiTS scans
 }
+# Dataset-specific terms with a share-alike condition, which the ShareAlike line names in a sentence of their own (user
+# decision 2026-12-11, 'Name OCELOT there'): the ledger licence URL of such terms -> how the card names the terms and
+# the licence they grant, under which derivative works are to be shared. Their datasets keep the licence label
+# 'dataset-specific terms', linked to the terms.
+# - Lunit's OCELOT Terms and Conditions, the licence URL of the 12 ocelot_* datasets (kept by the user's decision of
+#   2026-12-03, which treats the condition like the ShareAlike tension of 2026-11-27). Their section 2, as the ledger's
+#   licence evidence quotes it: 'The Dataset is licensed under the Creative Commons Attribution-NonCommercial 4.0
+#   International License (CC-BY-NC 4.0). This license grants Users the right to share, copy, distribute, and adapt the
+#   Dataset for non-commercial purposes, provided that appropriate credit is given to the Dataset creators and Lunit and
+#   that any derivative works are shared under the same license.' (The credit and the citation the terms ask for are in
+#   the ledger's attribution text, which TRAINING_DATA.md lists.)
+SHAREALIKE_TERMS = {
+    "https://lunit-io.github.io/research/ocelot_tc": ("Lunit's OCELOT terms", "CC BY-NC 4.0"),
+}
+
+
+def sharealike_terms(url: str) -> tuple[str, str] | None:
+    """(how the card names the terms, the licence they grant) when a ledger licence URL is one of SHAREALIKE_TERMS
+    (compared without surrounding space, case or a trailing slash); None otherwise."""
+    return SHAREALIKE_TERMS.get((url or "").strip().rstrip("/").lower())
 
 
 def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, ledger: Path = DEFAULT_LEDGER,
                registry: dict | Path | None = None, shards: dict | Path | None = None) -> dict:
-    """The data disclosure of one model: per dataset its name, licence, tier, source, split phrase, permission (tier
-    C) and attribution, and the summaries by tier, licence, split and holdout. registry: entries by id, or the registry
-    directory (default data_engine/registry/datasets). shards: the shard build the training data was assembled from
-    (its directory, or its manifests by dataset id: shard_manifests); every dataset must have a manifest with samples
-    there, and each split phrase is stated for that build (build_split_phrase: an exclusion list the build did not
-    apply reads NOT_APPLIED, as in the training-data inventory). Without it, a dataset whose registry entry has a
-    training_exclude list stops the build, because the card cannot tell whether the list was applied. Every dataset
+    """The data disclosure of one model: per dataset its name, licence (family: licence_family; licence: the label the
+    card shows, licence_label), tier, source, split phrase, permission (tier C) and attribution, and the summaries by
+    tier, licence (by_family; by_licence, which the card states), split and holdout. registry: entries by id, or the
+    registry directory (default data_engine/registry/datasets). shards: the shard build the training data was
+    assembled from (its directory, or its manifests by dataset id: shard_manifests); every dataset must have a manifest
+    with samples there, and each split phrase is stated for that build (build_split_phrase: an exclusion list the build
+    did not apply reads NOT_APPLIED, as in the training-data inventory). Without it, a dataset whose registry entry has
+    a training_exclude list stops the build, because the card cannot tell whether the list was applied. Every dataset
     must be in the inventory, the ledger and the registry with an approved ledger row of tier A, B or C (C with a
     permission basis)."""
     inv = {r["dataset_id"]: r for r in csv.DictReader(open(inventory, newline=""))}
@@ -470,6 +514,7 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
         applied = manifests is None or exclusion_applied(e, manifests[d])
         row = {"dataset_id": d, "name": i.get("name") or l.get("name") or d, "licence_url": l.get("license_url", ""),
                "family": licence_family(l.get("license_url", ""), l.get("license_terms", "")),
+               "licence": licence_label(l.get("license_url", ""), l.get("license_terms", ""), l["tier"]),
                "tier": l["tier"], "source": i.get("source_url") or l.get("source_url", ""),
                "split": split_phrase(e, applied=applied), "source_split": source_split(e),
                "outside": bool(sd.get("outside_official")), "inseparable": bool(sd.get("inseparable_eval")),
@@ -485,6 +530,7 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
     return {"datasets": datasets, "n_datasets": len(datasets), "n_rows": sum(rows_per_dataset.values()),
             "by_tier": dict(sorted(Counter(r["tier"] for r in datasets).items())),
             "by_family": dict(Counter(r["family"] for r in datasets).most_common()),
+            "by_licence": dict(Counter(r["licence"] for r in datasets).most_common()),
             "by_split": dict(Counter(r["source_split"] for r in datasets)),
             "outside": [r["dataset_id"] for r in datasets if r["outside"]],
             "inseparable": [r["dataset_id"] for r in datasets if r["inseparable"]],
@@ -497,7 +543,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
             "sharealike_only": [r["dataset_id"] for r in datasets if r["family"].startswith("CC BY-SA")],
             "sharealike_in_part": [r["dataset_id"] for r in datasets if r["dataset_id"] in SHAREALIKE_IN_PART
                                    and not r["family"].startswith("CC BY-SA")],
-            "copyleft": [r["dataset_id"] for r in datasets if r["family"].startswith("GPL")]}
+            "copyleft": [r["dataset_id"] for r in datasets if r["family"].startswith("GPL")],
+            "sharealike_terms": [r["dataset_id"] for r in datasets if sharealike_terms(r["licence_url"])]}
 
 
 def _cell(s: str) -> str:
@@ -578,7 +625,7 @@ def render_dataset_list(disc: dict, title: str) -> str:
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
               "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
     for r in disc["datasets"]:
-        licence = f"[{r['family']}]({r['licence_url']})" if r["licence_url"] else r["family"]
+        licence = f"[{r['licence']}]({r['licence_url']})" if r["licence_url"] else r["licence"]
         lines.append(f"| {_cell(r['name'])} (`{r['dataset_id']}`) | {_cell(licence)} | {r['tier']} | "
                      f"{_cell(r['split'])} | {_cell(r['source'])} |")
     permitted = [r for r in disc["datasets"] if r["tier"] == "C"]
@@ -652,9 +699,12 @@ def _n(n: int, noun: str = "dataset") -> str:
 def _sharealike_line(disc: dict) -> str | None:
     """The card's ShareAlike line (docs/compliance.md section 5): the training datasets licensed CC BY-SA, those
     registered under another licence whose images are CC BY-SA material (SHAREALIKE_IN_PART) and those licensed
-    GPL-3.0 or GPL-3.0-or-later (copyleft), with the tension each licence raises. The line is labelled 'ShareAlike'
-    without GPL data, 'Copyleft' with GPL data only, and 'ShareAlike and copyleft' with both. None when the training
-    data holds none of them."""
+    GPL-3.0 or GPL-3.0-or-later (copyleft), with the tension each licence raises; then, in a sentence per terms, the
+    datasets under dataset-specific terms with a share-alike condition (SHAREALIKE_TERMS: Lunit's OCELOT terms, user
+    decision 2026-12-11), with the condition as those terms state it and the licence it would call for. The line is
+    labelled 'ShareAlike' without GPL data, 'Copyleft' with GPL data only, and 'ShareAlike and copyleft' with both
+    (share-alike terms count as ShareAlike). None when the training data holds none of them. Without datasets of
+    SHAREALIKE_TERMS the line reads as it did before 2026-12-11."""
     def ids(ds) -> str:
         return ", ".join(f"`{d}`" for d in ds)
     groups = []
@@ -670,21 +720,35 @@ def _sharealike_line(disc: dict) -> str | None:
     for d in disc.get("copyleft") or []:
         by_family.setdefault(fam[d], []).append(d)
     groups += [f"datasets licensed {f} ({ids(ds)})" for f, ds in by_family.items()]
-    if not groups:
+    by_terms: dict[tuple[str, str], list[str]] = {}
+    url = {r["dataset_id"]: r["licence_url"] for r in disc["datasets"]}
+    for d in disc.get("sharealike_terms") or []:
+        by_terms.setdefault(sharealike_terms(url[d]), []).append(d)
+    if not groups and not by_terms:
         return None
-    named = groups[0] if len(groups) == 1 else ", ".join(groups[:-1]) + " and " + groups[-1]
-    if not by_family:
-        label, tail = "ShareAlike", ("If model weights were considered adapted material of those datasets, their "
-                                     "ShareAlike terms would call for a CC BY-SA licence")
-    elif not sa:
-        label, tail = "Copyleft", ("If model weights were considered a work based on those datasets, their copyleft "
-                                   "terms would call for a GPL licence")
-    else:
-        label, tail = "ShareAlike and copyleft", ("If model weights were considered adapted material of those datasets "
-                                                  "(for the GPL, a work based on them), their ShareAlike and copyleft "
-                                                  "terms would call for a CC BY-SA or GPL licence")
-    return (f"- {label}: {named} were used for training. {tail}, which the non-commercial terms of other training "
-            "datasets do not permit.")
+    sentences = []
+    if groups:
+        named = groups[0] if len(groups) == 1 else ", ".join(groups[:-1]) + " and " + groups[-1]
+        if not by_family:
+            tail = ("If model weights were considered adapted material of those datasets, their ShareAlike terms would "
+                    "call for a CC BY-SA licence")
+        elif not sa:
+            tail = ("If model weights were considered a work based on those datasets, their copyleft terms would call "
+                    "for a GPL licence")
+        else:
+            tail = ("If model weights were considered adapted material of those datasets (for the GPL, a work based on "
+                    "them), their ShareAlike and copyleft terms would call for a CC BY-SA or GPL licence")
+        sentences.append(f"{named} were used for training. {tail}, which the non-commercial terms of other training "
+                         "datasets do not permit.")
+    for (terms, licence), ds in by_terms.items():
+        also = bool(sentences)
+        sentences.append(f"{'Datasets' if also else 'datasets'} with a share-alike condition in {terms} ({ids(ds)}) "
+                         f"were used for training{' as well' if also else ''}: those terms license the data under "
+                         f"{licence} on the condition that any derivative works are shared under the same licence, so "
+                         "if model weights were considered a derivative work of those datasets, the condition would "
+                         f"call for {licence} rather than this model's CC BY-NC-SA 4.0.")
+    label = "ShareAlike" if not by_family else "Copyleft" if not (sa or by_terms) else "ShareAlike and copyleft"
+    return f"- {label}: " + " ".join(sentences)
 
 
 def _splits_line(disc: dict) -> str:
@@ -755,7 +819,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         lines += ["", "## Training data", "", "- TODO: training data disclosure (package.submission --training-meta)."]
         return "\n".join(lines) + "\n"
     tiers = "; ".join(f"tier {t} ({TIERS[t]}): {_n(n)}" for t, n in disc["by_tier"].items())
-    fams = ", ".join(f"{f} {n}" for f, n in disc["by_family"].items())
+    fams = ", ".join(f"{f} {n}" for f, n in disc["by_licence"].items())     # as TRAINING_DATA.md labels them
     reasons = []
     if disc["by_tier"].get("B"):
         reasons.append("part of the training data is licensed for non-commercial use only (tier B below)")
