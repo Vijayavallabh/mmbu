@@ -7,10 +7,15 @@ placements), the sparse-original rule, the query file, the cutoff check on train
 neither positives nor negatives, sparse originals outside the recall bar), the builder's crop-match mode (counts only,
 training-side output, raw deleted), the whole-image check of the originals through the reference index with every
 required set, the training_exclude list that build_shards applies (twin groups and sparse originals dropped), and the
-ledger gate that refuses every step before the stamp."""
+ledger gate that refuses every step before the stamp. The fix round of 2026-12-11 adds: layer C's id-group cross-check
+(an assertion), apply's check of the trace constants, the exhaustive twin scan (an apply-only supplement of the twin
+groups: translated, mirrored and turned twins) and the user's approval record that crop-match, whole-image and apply
+need."""
 import base64
 import copy
+import hashlib
 import io
+import subprocess
 import json
 import re
 from pathlib import Path
@@ -71,9 +76,10 @@ def nn_up(a: np.ndarray, side: int = 256) -> np.ndarray:
 
 
 def resized_copies(arrays: dict[int, np.ndarray]) -> dict[str, tuple[str, Image.Image]]:
-    """Layer C's cases: spi_5 = spi_1's window upscaled to 256 px by nearest neighbour, turned upside down, contrast
-    x 0.9 + 10; spi_6 = spi_2's window upscaled so, mirrored, rotated by 37 degrees about the centre (bilinear) and
-    contrast x 0.8 + 15; ero_5 = a window of an image outside the release, upscaled so (not traceable to the release)."""
+    """Layer C's cases, one id-group (spi_5, spi_6) as in the release: spi_5 = spi_1's window upscaled to 256 px by
+    nearest neighbour, turned upside down, contrast x 0.9 + 10; spi_6 = spi_1's window upscaled so, mirrored, rotated by
+    37 degrees about the centre (bilinear) and contrast x 0.8 + 15; ero_5 = a window of an image outside the release,
+    upscaled so (not traceable to the release)."""
     def cut(n, box):
         x0, y0, x1, y1 = box
         return arrays[n][y0:y1, x0:x1]
@@ -81,7 +87,7 @@ def resized_copies(arrays: dict[int, np.ndarray]) -> dict[str, tuple[str, Image.
     def contrast(a, g, b):
         return Image.fromarray(np.clip(np.asarray(a, np.float64) * g + b, 0, 255).round().astype(np.uint8))
     spi5 = contrast(np.flipud(nn_up(cut(1, CROPS["spi_1"][2]))), 0.9, 10)
-    rot = Image.fromarray(np.ascontiguousarray(nn_up(cut(2, CROPS["spi_2"][2]))[:, ::-1])).rotate(37, Image.BILINEAR)
+    rot = Image.fromarray(np.ascontiguousarray(nn_up(cut(1, CROPS["spi_1"][2]))[:, ::-1])).rotate(37, Image.BILINEAR)
     spi6 = contrast(rot, 0.8, 15)
     ero5 = Image.fromarray(nn_up(np.asarray(texture(80, 90, 98))[10:40, 20:60]))
     return {"spi_5": ("spirochaete", spi5), "spi_6": ("spirochaete", spi6), "ero_5": ("erythrocytes", ero5)}
@@ -119,17 +125,38 @@ def make_release(tmp: Path, original_fn=original, resized: bool = False) -> tupl
     return raw, entry
 
 
+FAKE_COMMIT = "ab" * 20
+
+
+def approve(monkeypatch, tmp: Path, **change) -> Path:
+    """A decision record approving the running module at FAKE_COMMIT (git replaced by the running file's bytes), with
+    `change` applied to it; C.APPROVAL_RECORD points at it."""
+    body = Path(C.__file__).read_bytes()
+    doc = {"decision": "approve", "entry": C.ENTRY_ID, "check": C.MODULE_PATH, "check_version": C.CHECK_VERSION,
+           "commit": FAKE_COMMIT, "module_sha256": hashlib.sha256(body).hexdigest(), "approved_by": "a person",
+           "approved_date": "2026-12-11", "rulings": {k: True for k in C.APPROVAL_RULINGS}, "note": ""}
+    doc.update(change)
+    rec = tmp / "decision" / "dmid_esd_crop_check_v2.json"
+    rec.parent.mkdir(exist_ok=True)
+    rec.write_text(json.dumps(doc))
+    monkeypatch.setattr(C, "APPROVAL_RECORD", rec)
+    monkeypatch.setattr(C, "_module_at_commit", lambda commit: body if commit == FAKE_COMMIT else None)
+    return rec
+
+
 def _stamp(monkeypatch, tmp_path) -> None:
     led = copy.deepcopy(L.load_ledger())
     led[C.ENTRY_ID] = dict(led[C.ENTRY_ID], status="approved", approved_by="test", approved_date="2026-12-07")
     monkeypatch.setattr(L, "load_ledger", lambda *a, **k: led)
     monkeypatch.setattr(C, "EXPECTED_ORIGINALS", 5)
     monkeypatch.setenv("MMBU_LOG_DIR", str(tmp_path / "logs"))
+    approve(monkeypatch, tmp_path)
 
 
 @pytest.fixture
 def stamped(monkeypatch, tmp_path):
-    """The real ledger with the dmid_esd_object_class row stamped (in memory only); 5 originals expected."""
+    """The real ledger with the dmid_esd_object_class row stamped (in memory only); 5 originals expected; version 2
+    approved (a test decision record)."""
     _stamp(monkeypatch, tmp_path)
     raw, entry = make_release(tmp_path)
     return {"raw": raw, "entry": entry, "state": tmp_path / "state", "tmp": tmp_path}
@@ -137,8 +164,12 @@ def stamped(monkeypatch, tmp_path):
 
 @pytest.fixture
 def stamped_twins(monkeypatch, tmp_path):
-    """As stamped, with originals 2 and 3 sharing content (twin_original) and the resized copies of layer C."""
+    """As stamped, with originals 2 and 3 sharing content (twin_original) and the resized copies of layer C (one
+    id-group of two from spi_5)."""
     _stamp(monkeypatch, tmp_path)
+    monkeypatch.setattr(C, "RESIZED_FIRST", 5)
+    monkeypatch.setattr(C, "RESIZED_GROUP", 2)
+    monkeypatch.setattr(C, "RESIZED_GROUPS", 1)
     raw, entry = make_release(tmp_path, twin_original, resized=True)
     return {"raw": raw, "entry": entry, "state": tmp_path / "state", "tmp": tmp_path}
 
@@ -185,7 +216,7 @@ def test_layer_c_traces_resized_copies_to_their_source(stamped_twins, workers):
     assert nn["at"] == [["orig_1", 100, 120, 40, 60]]                            # the source's window
     sid, k, ncc, rmse = nn["fit"][0]
     assert k == 5 and ncc >= C.NN_NCC and rmse <= C.NN_RMSE                      # upside down = rot180 + mirror
-    assert rot["method"] == "resized_rot" and rot["sources"] == ["spi_2"] and rot["originals"] == ["orig_2"]
+    assert rot["method"] == "resized_rot" and rot["sources"] == ["spi_1"] and rot["originals"] == ["orig_1"]
     sid, rank, ncc, angle, flip = rot["fit"][0]
     assert ncc >= C.ROT_NCC and flip is True and min(abs(angle - 37), abs(angle - 323)) < 1.0
     assert "ero_5" in doc["untraced"] and "ero_4" in doc["untraced"]             # resized copies of no placed crop
@@ -194,6 +225,26 @@ def test_layer_c_traces_resized_copies_to_their_source(stamped_twins, workers):
     lc = doc["layer_c"]
     assert lc["crops"] == 4 and (lc["traced_nn"], lc["traced_rot"], lc["untraced"]) == (1, 1, 2)
     assert [256, 256] in lc["rotation_shapes"]
+    assert doc["resized_group_check"] == {"id_groups": 1, "id_groups_with_layer_c": 1, "layer_c_crops": 2,
+                                          "rotation_members": 1, "violations": 0, "first_violations": []}
+
+
+def test_layer_c_id_group_cross_check_is_an_assertion(stamped_twins, monkeypatch):
+    def crop(method, *sources):
+        return {"method": method, "sources": list(sources), "originals": ["orig_1"]}
+    ok = {"spi_5": crop("resized_nn", "spi_1"), "spi_6": crop("resized_rot", "spi_1"), "spi_1": crop("xml_box")}
+    assert C.resized_group_check(ok)["violations"] == 0
+    for crops, why in (({**ok, "spi_6": crop("resized_rot", "spi_2")}, "share no source"),     # a mis-linked rotation
+                       ({"spi_6": crop("resized_rot", "spi_1")}, "no nearest-neighbour member"),
+                       ({**ok, "spi_9": crop("resized_nn", "spi_1")}, "not one of the release's resized crops"),
+                       ({**ok, "ero_5": crop("resized_nn", "spi_1")}, "not one of the release's resized crops")):
+        got = C.resized_group_check(crops)
+        assert got["violations"] == 1 and why in got["first_violations"][0]
+    s = stamped_twins                                                             # trace stops on a violation ...
+    monkeypatch.setattr(C, "RESIZED_FIRST", 6)
+    with pytest.raises(SystemExit, match="id-group cross-check failed"):
+        C.trace(s["raw"], s["state"], workers=1, entry=s["entry"])
+    assert json.loads((s["state"] / C.TRACE).read_text())["resized_group_check"]["violations"] >= 1   # ... kept
 
 
 def test_nearest_neighbour_resize_is_pils():
@@ -272,6 +323,96 @@ def test_twins_step_finds_content_sharing_and_identical_originals(stamped_twins)
     assert group_of["orig_3"] == "orig_2" and group_of["orig_5"] == "orig_4" and group_of["orig_1"] == "orig_1"
     with pytest.raises(SystemExit, match="twins of other inputs"):
         C.load_twins(s["state"] / C.TWINS, "0" * 64, q, list(group_of))
+
+
+# ---- (a'') the exhaustive twin scan ---------------------------------------------------------------------------------------
+def scan_original(n: int) -> Image.Image:
+    """As original, except that 3 is a mirrored view of a field overlapping 2's at scale 1 (220 x 260 px shared: 20
+    tiles), a twin the matcher (no orientation, no mirroring) cannot propose."""
+    if n not in (2, 3):
+        return original(n)
+    big = np.asarray(texture(2 * H, 2 * W, 12))
+    if n == 2:
+        return Image.fromarray(np.ascontiguousarray(big[:H, :W]))
+    return Image.fromarray(np.ascontiguousarray(big[40:40 + H, 60:60 + W][:, ::-1]))
+
+
+@pytest.fixture
+def stamped_scan(monkeypatch, tmp_path):
+    """As stamped, with scan_original's originals."""
+    _stamp(monkeypatch, tmp_path)
+    raw, entry = make_release(tmp_path, scan_original)
+    return {"raw": raw, "entry": entry, "state": tmp_path / "state", "tmp": tmp_path}
+
+
+def test_masked_ncc_and_tile_count_match_their_definitions():
+    rng = np.random.default_rng(3)
+    a, b = rng.standard_normal((9, 11)), rng.standard_normal((6, 7))
+    r, n = C.masked_ncc_map(a, b, 5)
+    for i in range(r.shape[0]):
+        for j in range(r.shape[1]):
+            dy, dx = i - (b.shape[0] - 1), j - (b.shape[1] - 1)
+            y0, y1, x0, x1 = max(0, dy), min(a.shape[0], dy + b.shape[0]), max(0, dx), min(a.shape[1], dx + b.shape[1])
+            p, q = a[y0:y1, x0:x1].ravel(), b[y0 - dy:y1 - dy, x0 - dx:x1 - dx].ravel()
+            assert n[i, j] == p.size
+            if p.size < 5:
+                assert r[i, j] == -2
+            else:
+                p, q = p - p.mean(), q - q.mean()
+                assert abs(r[i, j] - p @ q / np.sqrt((p @ p) * (q @ q))) < 1e-9
+    p = rng.standard_normal((250, 300)) * 0.05
+    q = p + rng.standard_normal((250, 300)) * 0.015
+    q[:120] = rng.standard_normal((120, 300)) * 0.05                              # part of the field changed
+    q[200:, :100] = 0.0                                                           # no structure: never agrees
+    assert C.tile_count(p, q) == C.tile_agreement(p, q) > 0
+
+
+def test_scan_pair_finds_shifted_mirrored_and_turned_fields():
+    big = C.grey01(np.asarray(texture(700, 800, 21)))
+    a = big[50:310, 40:360]
+    pa, ca = C._bandpass(a), C.coarse_bandpass(a)
+    for k, (y, x) in ((0, (110, 170)), (1, (90, 130)), (4, (60, 100))):           # identity, mirrored, half turn
+        b = np.ascontiguousarray(dict(C.dihedral(big[y:y + 260, x:x + 320]))[k])    # variant k (its own inverse)
+        pb = C._bandpass(b)
+        recs = {d: C.scan_pair(ca, pa, C.coarse_bandpass(np.ascontiguousarray(w)), dict(C.dihedral(pb))[d])
+                for d, w in C.dihedral(b)}
+        best = max(recs, key=lambda d: recs[d]["tiles"])
+        assert best == k and recs[k]["tiles"] >= C.SCAN_TILE_BAR and (recs[k]["oy"], recs[k]["ox"]) == (y - 50, x - 40)
+        assert max(recs[d]["tiles"] for d in recs if d != k) < 3
+    other = C.grey01(np.asarray(texture(260, 320, 22)))
+    rec = C.scan_pair(ca, pa, C.coarse_bandpass(other), C._bandpass(other))
+    assert rec["tiles"] < 3                                                       # unrelated fields
+
+
+def test_twin_scan_adds_the_twins_the_matcher_cannot_propose(stamped_scan):
+    s = stamped_scan
+    C.query(s["raw"], s["state"], workers=1, entry=s["entry"])
+    tw = C.twins(s["raw"], s["state"], workers=1, entry=s["entry"], null_trials=NULL_TRIALS)
+    assert tw["groups"] == [["orig_4", "orig_5"]]                                 # the mirrored twin is not proposed
+    doc = C.twin_scan(s["raw"], s["state"], workers=2, entry=s["entry"])
+    assert doc["pairs_scanned"] == 10 and doc["variants"] == 8 and doc["constants"] == C.scan_constants()
+    assert doc["added_pairs"] == [["orig_2", "orig_3"]] and doc["groups"] == [["orig_2", "orig_3"], ["orig_4", "orig_5"]]
+    add = doc["added"][0]
+    assert add["variant"] == 1 and add["score"] >= C.SCAN_TILE_BAR and add["tiles"] >= C.SCAN_TILE_BAR
+    assert add["refined"]["tiles"] >= C.SCAN_TILE_BAR and add["joins"] == [["orig_2"], ["orig_3"]]
+    assert doc["tail"]["pairs_not_in_one_group"] == 9 and doc["tail"]["pairs_at_or_above_bar"] == 1
+    assert doc["tail"]["max_score_below_bar"] < C.SCAN_TILE_BAR
+    pc = doc["positive_controls"]                                                 # the byte copies: a control at scale 1
+    assert pc["pairs_in_one_group"] == 1 and pc["official_pairs_at_scale_1"] == 1
+    assert pc["official_pairs_at_scale_1_reaching_bar"] == 1 and pc["pairs"][0]["variant"] == 0
+    assert json.loads((s["state"] / C.SCAN).read_text()) == doc
+    digest = C.read_inputs(s["raw"], s["entry"]).digest()
+    q, t = C.sha256_file(s["state"] / C.QUERY), C.sha256_file(s["state"] / C.TWINS)
+    names = [f"orig_{k}" for k in range(1, 6)]
+    assert C.load_scan(s["state"] / C.SCAN, digest, q, t, names)[0] == [("orig_2", "orig_3")]
+    for bad, msg in (({"constants": {}}, "other constants"), ({"pairs_scanned": 9}, "not all 10"),
+                     ({"added_pairs": []}, "not the candidates at or above the bar"),
+                     ({"candidates": [{**add, "score": add["score"] + 1}]}, "not its tile counts' maximum")):
+        (s["tmp"] / "scan.json").write_text(json.dumps({**doc, **bad}))
+        with pytest.raises(SystemExit, match=msg):
+            C.load_scan(s["tmp"] / "scan.json", digest, q, t, names)
+    with pytest.raises(SystemExit, match="other inputs"):
+        C.load_scan(s["state"] / C.SCAN, digest, q, "0" * 64, names)              # another twins file
 
 
 # ---- sparse originals ---------------------------------------------------------------------------------------------------------
@@ -440,11 +581,11 @@ def passing_calibration(state: Path, log: Path) -> Path:
     return log
 
 
-def fake_benchmark(monkeypatch, shown_original: int = 2) -> None:
+def fake_benchmark(monkeypatch, shown_original: int = 2, original_fn=original) -> None:
     """A fake reference repository (never a real download): one image showing an original downscaled on a larger
     canvas and one unrelated image."""
     canvas = Image.new("RGB", (420, 320), (0, 0, 0))
-    canvas.paste(original(shown_original).resize((W // 2, H // 2), Image.LANCZOS), (130, 90))
+    canvas.paste(original_fn(shown_original).resize((W // 2, H // 2), Image.LANCZOS), (130, 90))
     shown, unrelated = jpeg(canvas), jpeg(texture(300, 400, 77))
 
     def fake_snapshot(repo, repo_type, allow_patterns, local_dir, cache_dir):
@@ -553,11 +694,12 @@ def test_every_required_set_including_the_dev_set_is_needed(tmp_path):
 
 
 # ---- (d) + (e): the training_exclude list ---------------------------------------------------------------------------------
-def run_all(s: dict, monkeypatch, shown_original: int = 2) -> dict:
+def run_all(s: dict, monkeypatch, shown_original: int = 2, original_fn=original) -> dict:
     C.trace(s["raw"], s["state"], workers=1, entry=s["entry"])
     _query_and_twins(s)
+    C.twin_scan(s["raw"], s["state"], workers=1, entry=s["entry"])
     log = passing_calibration(s["state"], s["tmp"] / "cal.json")
-    fake_benchmark(monkeypatch, shown_original=shown_original)
+    fake_benchmark(monkeypatch, shown_original=shown_original, original_fn=original_fn)
     C.crop_match(s["state"], workers=1, calibration=log, scratch_root=s["tmp"] / "scratch")
     ref = reference_dir(s["tmp"], {"set_a": jpeg(original(3)), "set_b": texture(H, W, 55)})
     C.whole_image(s["raw"], s["state"], ref_dir=ref, required={"set_a", "set_b"}, workers=1, entry=s["entry"])
@@ -583,7 +725,9 @@ def test_apply_writes_the_training_exclude_list_build_shards_applies(stamped, mo
     assert (c["crops"], c["crops_dropped"], c["crops_kept"], c["crops_untraced"],
             c["crops_dropped_with_their_original"]) == (8, 5, 3, 2, 3)
     assert (c["originals_sparse"], c["originals_dropped_as_twins"], c["originals_dropped"]) == (0, 0, 2)
+    assert (c["twin_pairs_added_by_scan"], c["originals_dropped_through_the_scan"]) == (0, 0)
     assert c["crops_kept_by_folder"] == {"erythrocytes": 1, "spirochaete": 2} and doc["version"] == C.CHECK_VERSION
+    assert doc["twin_scan_sha256"] == C.sha256_file(s["state"] / C.SCAN)
     assert json.loads(p["drop"].read_text()) == doc and doc["pattern"] == C.TRAINING_EXCLUDE_PATTERN
     rep = json.loads(p["report"].read_text())
     assert "ids" not in rep and rep["counts"] == c and rep["calibration"]["holds"] is True
@@ -628,6 +772,18 @@ def test_apply_drops_the_twins_of_a_matching_original(stamped, monkeypatch):
     assert doc["ids"] == ["ero_3", "ero_4", "spi_3", "spi_4"]
 
 
+def test_apply_drops_the_scan_twins_of_a_matching_original(stamped_scan, monkeypatch):
+    s = stamped_scan
+    p = run_all(s, monkeypatch, shown_original=2, original_fn=scan_original)    # the benchmark shows orig_2
+    doc = _apply(s, p, max_untraced_frac=0.5)
+    c = doc["counts"]
+    assert c["originals_matched_crop_match"] == {"gmai_val": 1, "gmai_test": 1}
+    assert doc["originals"] == ["orig_2", "orig_3"]                               # orig_3: orig_2's mirrored twin
+    assert (c["twin_pairs_added_by_scan"], c["originals_dropped_through_the_scan"], c["originals_dropped_as_twins"]) \
+        == (1, 1, 1)
+    assert {"ero_2", "spi_2", "ero_3"} <= set(doc["ids"])                         # orig_3's crop goes with orig_2's
+
+
 def test_apply_drops_sparse_originals(stamped, monkeypatch):
     s = stamped
     monkeypatch.setattr(C, "sparse_originals", lambda feats: ["orig_1"])
@@ -642,12 +798,28 @@ def test_apply_drops_sparse_originals(stamped, monkeypatch):
 
 
 @pytest.mark.parametrize("problem", ["no_result", "unreadable", "other_query", "stale_trace", "whole_missing_set",
-                                     "calibration_fails", "no_twins", "version1_trace"])
+                                     "calibration_fails", "no_twins", "version1_trace", "trace_constants", "id_group",
+                                     "no_scan", "scan_constants", "no_approval"])
 def test_apply_refuses_incomplete_or_stale_outputs(stamped, monkeypatch, problem):
     s = stamped
     p = run_all(s, monkeypatch)
     res = s["state"] / C.RESULT.format("gmai_test")
-    if problem == "no_result":
+    t = s["state"] / C.TRACE
+    if problem == "trace_constants":
+        tr = json.loads(t.read_text())
+        t.write_text(json.dumps({**tr, "constants": {**tr["constants"], "rot_ncc": 0.9}}))   # a looser layer C
+    elif problem == "id_group":
+        tr = json.loads(t.read_text())
+        tr["crops"]["spi_2"] = {**tr["crops"]["spi_2"], "method": "resized_rot", "sources": ["spi_1"]}
+        t.write_text(json.dumps(tr))                                             # layer C outside the id-groups
+    elif problem == "no_scan":
+        (s["state"] / C.SCAN).unlink()
+    elif problem == "scan_constants":
+        sc = s["state"] / C.SCAN
+        sc.write_text(json.dumps({**json.loads(sc.read_text()), "constants": {"tile_bar": 20}}))
+    elif problem == "no_approval":
+        C.APPROVAL_RECORD.unlink()
+    elif problem == "no_result":
         res.unlink()
     elif problem == "unreadable":
         res.write_text(json.dumps({**json.loads(res.read_text()), "unreadable": 1}))
@@ -689,6 +861,7 @@ def test_every_step_is_refused_before_the_stamp(tmp_path, monkeypatch, capsys):
     steps = [lambda: C.trace(raw, state, workers=1), lambda: C.query(raw, state, workers=1),
              lambda: C.twins(raw, state, workers=1, null_trials=1),
              lambda: C.calibrate(raw, state, workers=1, log=tmp_path / "cal.json"),
+             lambda: C.twin_scan(raw, state, workers=1),
              lambda: C.crop_match(state, workers=1, calibration=tmp_path / "cal.json"),
              lambda: C.whole_image(raw, state, ref_dir=tmp_path, required=set(), workers=1),
              lambda: C.apply(raw, state, drop_list=tmp_path / "d.json", report=tmp_path / "r.json",
@@ -715,7 +888,65 @@ def test_plan_walks_the_steps(stamped, monkeypatch):
     C.twins(s["raw"], s["state"], workers=1, entry=s["entry"], null_trials=NULL_TRIALS)
     assert C.plan(s["raw"], s["state"], s["tmp"] / "cal.json", s["tmp"] / "d.json")["next"].endswith("calibrate")
     passing_calibration(s["state"], s["tmp"] / "cal.json")
-    assert C.plan(s["raw"], s["state"], s["tmp"] / "cal.json", s["tmp"] / "d.json")["next"].endswith("crop-match")
+    assert C.plan(s["raw"], s["state"], s["tmp"] / "cal.json", s["tmp"] / "d.json")["next"].endswith("twin-scan")
+    C.twin_scan(s["raw"], s["state"], workers=1, entry=s["entry"])
+    p = C.plan(s["raw"], s["state"], s["tmp"] / "cal.json", s["tmp"] / "d.json")
+    assert p["next"].endswith("crop-match") and p["outputs"]["approval"] is True and p["outputs"]["twin_scan"]
+    C.APPROVAL_RECORD.unlink()                                                    # no decision record: the user is next
+    p = C.plan(s["raw"], s["state"], s["tmp"] / "cal.json", s["tmp"] / "d.json")
+    assert p["next"].startswith("the user's approval of version 2") and "approval-template" in p["next"]
+
+
+# ---- the user's approval of version 2 --------------------------------------------------------------------------------------
+@pytest.mark.parametrize("change, why", [
+    ({"decision": "reject"}, "decision is not 'approve'"), ({"check_version": 1}, "check_version is not 2"),
+    ({"approved_by": " "}, "approved_by is empty"), ({"approved_date": "soon"}, "approved_date is not a date"),
+    ({"rulings": {k: True for k in list(C.APPROVAL_RULINGS)[1:]}}, "rulings not set to true"),
+    ({"rulings": {k: "yes" for k in C.APPROVAL_RULINGS}}, "rulings not set to true"),
+    ({"module_sha256": "0" * 64}, "is not the running module's"), ({"commit": "HEAD"}, "not a git commit id"),
+    ({"commit": "cd" * 20}, "git cannot show")])
+def test_crop_match_whole_image_and_apply_need_the_users_approval(stamped, monkeypatch, change, why):
+    s = stamped
+    assert C.approval_problems() == [] and C.require_approval()["approved_by"] == "a person"
+    approve(monkeypatch, s["tmp"], **change)
+    assert any(why in p for p in C.approval_problems())
+    monkeypatch.setattr("huggingface_hub.snapshot_download", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(C, "read_inputs", lambda *a, **k: pytest.fail("inputs read before the approval"))
+    for step in (lambda: C.crop_match(s["state"], workers=1, calibration=s["tmp"] / "cal.json"),
+                 lambda: C.whole_image(s["raw"], s["state"], ref_dir=s["tmp"], required=set(), workers=1),
+                 lambda: C.apply(s["raw"], s["state"], drop_list=s["tmp"] / "d.json", report=s["tmp"] / "r.json",
+                                 calibration=s["tmp"] / "cal.json", required=set())):
+        with pytest.raises(SystemExit, match="no approval of version 2"):
+            step()
+    assert not (s["tmp"] / "d.json").exists() and not s["state"].exists()
+
+
+def test_approval_record_is_checked_against_git(tmp_path):
+    """The real git: HEAD's copy of the module approves only when it is the running file (else this is skipped, e.g.
+    with uncommitted changes); a commit git does not know never approves."""
+    assert C.APPROVAL_RECORD == REPO / "docs" / "ledger_decisions" / "dmid_esd_crop_check_v2.json"
+    try:
+        head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("no git")
+    at_head = C._module_at_commit(head)
+    running = Path(C.__file__).read_bytes()
+    if at_head != running:
+        pytest.skip("the module differs from HEAD's copy (uncommitted changes)")
+    tmpl = C.approval_template()
+    assert tmpl["commit"] == head and tmpl["module_sha256"] == hashlib.sha256(running).hexdigest()
+    assert set(tmpl["rulings"]) == set(C.APPROVAL_RULINGS) and not any(tmpl["rulings"].values())
+    rec = tmp_path / "record.json"
+    rec.write_text(json.dumps(tmpl))                                              # unfilled: refused
+    probs = C.approval_problems(rec)
+    assert any("approved_by" in p for p in probs) and any("rulings" in p for p in probs)
+    filled = {**tmpl, "approved_by": "a person", "approved_date": "2026-12-11",
+              "rulings": {k: True for k in C.APPROVAL_RULINGS}}
+    rec.write_text(json.dumps(filled))
+    assert C.approval_problems(rec) == []
+    rec.write_text(json.dumps({**filled, "commit": "0" * 40}))
+    assert any("git cannot show" in p for p in C.approval_problems(rec))
 
 
 def test_registry_holds_the_entry_until_the_drop_list_is_in_place():

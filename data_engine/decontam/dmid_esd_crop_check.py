@@ -12,10 +12,13 @@ quarantine itself).
   uv run python -m data_engine.decontam.dmid_esd_crop_check query         # (b) the 366 originals -> crop_match features
   uv run python -m data_engine.decontam.dmid_esd_crop_check twins         # (a') originals that share content (pixel test)
   uv run python -m data_engine.decontam.dmid_esd_crop_check calibrate     # (b) the cutoff, on DMID-ESD training images
+  uv run python -m data_engine.decontam.dmid_esd_crop_check twin-scan     # (a'') every pair of originals, pixels only
+  uv run python -m data_engine.decontam.dmid_esd_crop_check approval-template   # the decision record the user fills in
   uv run python -m data_engine.decontam.dmid_esd_crop_check crop-match    # (c) gmai_val and gmai_test, counts only
   uv run python -m data_engine.decontam.dmid_esd_crop_check whole-image   # (e) the originals vs every reference set
   uv run python -m data_engine.decontam.dmid_esd_crop_check apply         # (d) + (e): training_exclude list and report
-  (--workers: processes, at most 5 beside this one)
+  (--workers: processes, at most 5 beside this one; run with OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 so that BLAS
+  threads do not multiply them: calibrate on 2026-12-11 used about 15 cores with 5 workers)
 
 Before it: `uv run python -m data_engine.download dmid_esd_object_class` (bytes and md5 checked; the RAR extracted under
 fetch_config dmid_esd) and readme.docx read (what the masks and label files hold). Tier B: numbers only, no image is
@@ -45,6 +48,10 @@ its own test, and leaves crop_match, query, crop-match and whole-image unchanged
   - sparse originals: an original with fewer than SPARSE_MIN_ROBUST keypoints that can survive the smallest gated scale
     (sigma * PASS_MIN_SCALE >= ROBUST_SIGMA) cannot be verified by the matcher: it is not calibrated as found, its twin
     group is dropped from training (conservative), and the recall bar is computed over the other originals.
+The fix round of 2026-12-11 (after the review of e8b329a) adds, without changing trace, query, twins or calibrate:
+  - twin-scan: an exhaustive pixel scan of every pair of originals, an apply-only supplement of the twin groups (below);
+  - the user's approval: crop-match, whole-image and apply refuse without the decision record (below);
+  - layer C's id-group cross-check as an assertion, and apply checks the trace's constants.
 
 trace (a): each crop is located in its original by exact pixel comparison (numbers only). First through the label
 files' boxes (any XML element with xmin / ymin / xmax / ymax children, e.g. Pascal VOC): the box and its neighbours under
@@ -55,7 +62,11 @@ originals (byte-identical originals) is linked to all of them, so it drops if an
 traces resized copies of placed crops. A crop that is too small or too uniform to pin down (MIN_SIDE, MIN_DISTINCT), that
 is found nowhere, or whose search row is too common (MAX_ROW_HITS) and that layer C does not trace is untraced, and an
 untraced crop is dropped (section 4 line). TRACE in STATE_DIR keeps the placement of every crop (training side only; it
-can also give the crops a source-image group later).
+can also give the crops a source-image group later). Layer C's cross-check (an assertion, resized_group_check): the
+release's resized crops come in id-groups of RESIZED_GROUP consecutive ids from RESIZED_FIRST, each group made from one
+cut, so every crop layer C traces must lie in such a group, each group must have a nearest-neighbour member (an exact
+reproduction) and all of its layer-C members must share a source. trace stops on a violation (the trace file keeps the
+check's result) and apply refuses such a trace, or one traced with other constants than trace_constants().
 
 query (b): the 366 originals at their own size (no cap, no doubling, no overlay suppression: as Lizard's regions) are
 reduced to crop_match.features (keypoint hashes and geometry; no pixel is written) in QUERY, with the entry, the
@@ -63,6 +74,30 @@ crop_match constants and the inputs digest; the builder's crop-match mode reads 
 
 twins (a'): TWINS in STATE_DIR: the proposals, every proposal pair's pixel scores, the null distribution, the thresholds
 it gives and the twin groups (training side only, numbers only).
+
+twin-scan (a''): SCAN in STATE_DIR, an apply-only supplement of the twin groups (rule registered 2026-12-11 before its
+run; the review of e8b329a found pairs that share content but that the matcher never proposed). Every pair of originals
+is scanned at scale 1 in each of the SCAN_VARIANTS dihedral variants of the second one: the masked NCC of the two images,
+band-passed at 1 / SCAN_FACTOR resolution, over every translation whose overlap holds at least SCAN_MIN_OVERLAP_FRAC of
+the smaller image and SCAN_MIN_OVERLAP full-resolution px gives two candidate translations (the best NCC, and the best
+NCC x sqrt(overlap)); each is refined at full resolution within SCAN_OFFSET_PX px (band-pass NCC on every
+SCAN_OFFSET_STRIDE-th row and column; steps of 2 px, then the best one's neighbours), and the twins step's tile test
+(tile_count: TWIN_TILE px tiles of the band-passed images, both sides with structure, NCC >= TWIN_TILE_NCC) counts the
+agreeing tiles at the refined offset. Pairs with at least SCAN_PIXEL_MIN tiles also get pixel_evidence (scale and
+translation refined: the twins step's own measure). A pair not yet in one twin group is a supplement twin pair when
+either count reaches SCAN_TILE_BAR, which sits above the chance tail of such a scan: the reviewer's same-magnification
+scan of 2026-12-11 (one variant) counted the non-twin pairs by agreeing tiles as 0: 57,610, 1: 7,407, 2: 1,344, 3: 285,
+4: 60, 5: 9, 6: 7, 7: 2 and none from 8 to 17; at the decay from 2 to 5 tiles (each tile about 0.2 times as many pairs
+at or above it) that extrapolates to about 0.02 pairs at 10 or more per variant, 0.2 over 8 variants. SCAN keeps the
+tail as this scan measures it (per variant), the official twin pairs' scores (positive controls) and every pair added,
+with its numbers.
+The supplement only adds drops, so the calibration stands as it is; apply drops the twin groups of the official pairs and
+the supplement's together. Zoomed twins (the same field at another magnification) are seen only through the matcher's
+proposals (the twins step): the scan is exhaustive over pairs, translations and dihedral variants at scale 1 only.
+
+Approval: crop-match, whole-image and apply refuse unless APPROVAL_RECORD, a decision record the user writes
+(approval-template prints one to fill in; agents never write it), approves CHECK_VERSION at a commit whose copy of this
+module is the one running (sha256 against the file and against git), with each of APPROVAL_RULINGS set to true.
 
 calibrate (b): the matcher's cutoff (crop_match.MIN_INLIERS) is checked on DMID-ESD's own originals only (no benchmark
 image). Positives: mosaics of MOSAIC_SIZE originals on a black canvas (darkfield fields; at most one member of a twin
@@ -88,13 +123,15 @@ set's rule, dihedral rows included; files in sorted order, so MMBU_REF_SIGNS_CAC
 WHOLE keeps the training-side originals hit and counts only (no reference id, set name per hit or distance). An
 unreadable original cannot be shown clean: its crops are dropped too.
 
-apply (d) + (e): refuses unless the trace, the query file, the twins, the passing calibration, exactly one complete
-crop-match result per REQUIRED_SETS set (this entry, this query file, this cutoff, unreadable 0, unprocessable 0) and the
+apply (d) + (e): refuses unless the user's approval holds and the trace (this version, these constants, its id-group
+cross-check passing), the query file, the twins, the passing calibration, the twin scan, exactly one complete crop-match
+result per REQUIRED_SETS set (this entry, this query file, this cutoff, unreadable 0, unprocessable 0) and the
 whole-image result all belong to the inputs on disk. It writes DROP_LIST (data_engine/fetch_lists/dmid_esd_crop_drop.json:
 the crop ids to drop, the pattern for the registry's training_exclude, counts) and REPORT (counts only), and prints the
 registry training_exclude block (apply --write-registry inserts it into the entry's YAML as text, refusing when anything
-but that key would change). The dropped originals are the twin groups of every original that matched in (c) or (e), was
-unreadable in (e) or is sparse; the crop ids are every crop linked to a dropped original, and every untraced crop;
+but that key would change). The dropped originals are the twin groups (the official pairs and the twin scan's supplement
+together) of every original that matched in (c) or (e), was unreadable in (e) or is sparse; the crop ids are every crop
+linked to a dropped original, and every untraced crop;
 build_shards.apply_exclusions drops them (each crop is its own group). The training_hold is lifted by a person only after
 the block is in the registry, and the standard dedup of the crops still runs as usual. Counts never steer data
 weighting (docs/compliance.md section 4).
@@ -108,6 +145,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
@@ -119,6 +157,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 from PIL import Image, ImageDraw
+from scipy import fft as sfft
 from scipy import ndimage
 
 from data_engine.decontam import crop_match as cm
@@ -136,6 +175,7 @@ CHECK_VERSION = 2                            # 2026-12-11: layer C, twins, spars
 STATE_DIR = Path("/home/prachh/work/mmbu/dedup_only/dmid_esd_object_class")   # outside raw/: the adapter refuses extras
 # version-2 file names: the version-1 run's trace.json and calibration log stay as its record
 TRACE, QUERY, WHOLE, TWINS = "trace_v2.json", "query_features.npz", "whole_image.json", "twins.json"
+SCAN = "twin_scan.json"                      # the exhaustive twin scan (an apply-only supplement of TWINS)
 RESULT = "crop_match_{}.json"
 CALIBRATION_LOG = Path("/home/prachh/work/mmbu/logs/dmid_esd_crop_calibration_v2.json")
 REPORT = Path("/home/prachh/work/mmbu/logs/dmid_esd_crop_check.json")
@@ -145,6 +185,20 @@ REQUIRED_SETS = ("gmai_val", "gmai_test")    # reference-set ids of the approved
 APPROVAL = ("Added 2026-12-06 (user approval): a crop-tolerant check of the source images of "
             "`dmid_esd_object_class`")       # the opening of the section 4 line (the builder checks it is there)
 STAMP_BATCH = "docs/ledger_decisions/2026-12-07a.json"
+MODULE_PATH = "data_engine/decontam/dmid_esd_crop_check.py"
+# the user's approval of this version (a decision record a person writes; approval-template prints one to fill in)
+APPROVAL_RECORD = REPO / "docs" / "ledger_decisions" / "dmid_esd_crop_check_v2.json"
+APPROVAL_RULINGS = {                         # each must be true in the record
+    "twins_count_as_neither": "The approved bar of 2026-12-10 (recall >= 0.95 in each gated setting at scale >= 0.25; "
+                              "at most 0.1 % false matches) is measured with twin groups as one unit: an (original, "
+                              "mosaic) pair whose twin group is in the mosaic is neither a positive nor a negative.",
+    "sparse_outside_the_recall_bar": "Sparse originals (fewer than 30 keypoints usable at scale 0.25) are left out of "
+                                     "the recall bar and are dropped from training with their twin groups.",
+    "sparse_threshold_set_after_the_misses": "Noted: the sparse threshold of 30 was set after seeing the 25 misses of "
+                                             "2026-12-10 (then registered before a run with a fresh seed).",
+    "twin_scan_supplement": "apply also drops the twin groups of the exhaustive scan (>= 10 agreeing tiles at scale 1, "
+                            "any dihedral variant); zoomed twins rest on the matcher's proposals.",
+}
 WORKERS = 5                                  # shared node: at most 5 processes beside this one
 CROP_MATCH_WORKERS = 4                       # build_reference_hashes.CROP_MATCH_WORKERS
 # tracing
@@ -166,6 +220,10 @@ ROT_RINGS, ROT_QUANTILES = 32, 32            # the descriptor: ring means and gr
 ROT_COARSE_SIDE = 64                         # coarse angle search on images reduced to this shorter side
 ROT_COARSE_STEP, ROT_FINE_STEP = 2.0, 0.25   # degrees
 LAYER_C_MAX_SHAPES = 16                      # crop shapes that get the rotation path (most frequent first)
+# layer C's cross-check (an assertion; not a trace constant): the release's resized crops spi_1133 .. spi_5664 come in
+# id-groups of 4 consecutive ids, each group made from one cut (2026-12-11: 1,133 groups, 2 nearest-neighbour copies and
+# 2 rotated ones each)
+RESIZED_PREFIX, RESIZED_FIRST, RESIZED_GROUP, RESIZED_GROUPS = "spi", 1133, 4, 1133
 # twins: originals that share content (CHECK_VERSION 2)
 TWIN_PROPOSAL_MIN = 3                        # inliers of a Hough cell for a proposal (the pixel test decides)
 TWIN_TOP_CELLS = 12                          # Hough cells per pair turned into proposals
@@ -181,6 +239,17 @@ TWIN_NULL_MARGIN = 0.05                      # global cutoff: the null's maximum
 TWIN_NCC_FLOOR = 0.35                        # ... this
 TWIN_TILE_MARGIN = 2                         # tile cutoff: the null's maximum count + this, at least ...
 TWIN_TILE_FLOOR = 3                          # ... this
+# exhaustive twin scan: an apply-only supplement of the twin groups (fix round of 2026-12-11; this rule was registered
+# in a commit before its run; module docstring)
+SCAN_FACTOR = 4                              # coarse search on block means of SCAN_FACTOR x SCAN_FACTOR px, band-passed
+SCAN_COARSE_LP = 0.35                        # (x - gauss(x, TWIN_HP_SIGMA / SCAN_FACTOR), then gauss of this sigma)
+SCAN_TILE_BAR = 10                           # a supplement twin pair: >= this many agreeing tiles (scan or refined)
+SCAN_MIN_OVERLAP_FRAC = 0.05                 # translations searched: overlap >= this share of the smaller image and ...
+SCAN_MIN_OVERLAP = SCAN_TILE_BAR * TWIN_TILE * TWIN_TILE   # ... >= this many full-resolution px (room for the bar)
+SCAN_OFFSET_PX = 4                           # full resolution: offsets within +- this of a coarse translation, ranked
+SCAN_OFFSET_STRIDE = 2                       # by band-pass NCC on every SCAN_OFFSET_STRIDE-th row and column
+SCAN_VARIANTS = 8                            # dihedral variants of the second original (dihedral(): turns, flip)
+SCAN_PIXEL_MIN = 3                           # pairs with >= this many agreeing tiles also get pixel_evidence
 # sparse originals (CHECK_VERSION 2)
 ROBUST_SIGMA = cm.SIGMA0 * 2.0 ** (0.5 / cm.INTERVALS) / 2.0   # smallest keypoint sigma of a doubled reference (0.898 px)
 SPARSE_MIN_ROBUST = 5 * cm.MIN_INLIERS       # keypoints usable at PASS_MIN_SCALE an original needs (30)
@@ -203,6 +272,12 @@ MIN_CAL_ORIGINALS = 100                      # a calibration on fewer originals 
 
 def now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _shown(path: Path) -> str:
+    """path relative to the repository when it is inside it, else as it is."""
+    p = Path(path)
+    return p.relative_to(REPO).as_posix() if p.is_relative_to(REPO) else str(p)
 
 
 def sha256_file(path: Path) -> str:
@@ -714,9 +789,39 @@ def layer_c(inp: Inputs, placed: dict[str, set], left: list[str], workers: int) 
     return traced, stats
 
 
+def resized_group_check(crops: dict) -> dict:
+    """Layer C's id-group cross-check (an assertion: trace stops and apply refuses on a violation). Every crop traced by
+    layer C must be one of the release's resized crops (RESIZED_PREFIX ids RESIZED_FIRST .. in RESIZED_GROUPS id-groups of
+    RESIZED_GROUP), each id-group with a layer-C member must have a nearest-neighbour member (an exact reproduction) and
+    all of its layer-C members must share at least one source (a rotation-path link agrees with the exact ones)."""
+    lo, hi = RESIZED_FIRST, RESIZED_FIRST + RESIZED_GROUP * RESIZED_GROUPS
+    groups: dict[int, list[tuple[str, dict]]] = defaultdict(list)
+    violations = []
+    for cid in sorted(crops, key=name_key):
+        v = crops[cid]
+        if v.get("method") not in ("resized_nn", "resized_rot"):
+            continue
+        prefix, _, num = cid.rpartition("_")
+        if prefix != RESIZED_PREFIX or not num.isdigit() or not lo <= int(num) < hi:
+            violations.append(f"{cid}: traced by layer C but not one of the release's resized crops")
+            continue
+        groups[(int(num) - lo) // RESIZED_GROUP].append((cid, v))
+    rot = 0
+    for g, mem in sorted(groups.items()):
+        first = f"{RESIZED_PREFIX}_{lo + RESIZED_GROUP * g}"
+        rot += sum(v["method"] == "resized_rot" for _, v in mem)
+        if not any(v["method"] == "resized_nn" for _, v in mem):
+            violations.append(f"id-group from {first}: no nearest-neighbour member")
+        if not set.intersection(*(set(v.get("sources") or ()) for _, v in mem)):
+            violations.append(f"id-group from {first}: its layer-C members share no source")
+    return {"id_groups": RESIZED_GROUPS, "id_groups_with_layer_c": len(groups),
+            "layer_c_crops": sum(len(m) for m in groups.values()), "rotation_members": rot,
+            "violations": len(violations), "first_violations": violations[:20]}
+
+
 def trace(raw: Path = RAW, state_dir: Path = STATE_DIR, workers: int = WORKERS, entry: dict | None = None) -> dict:
     """(a) Every crop located in its original(s) by exact pixel comparison, then layer C (module docstring); writes
-    TRACE."""
+    TRACE, and stops (SystemExit, after writing) when layer C's id-group cross-check fails."""
     gate()
     t0 = time.time()
     inp = read_inputs(raw, entry)
@@ -776,6 +881,7 @@ def trace(raw: Path = RAW, state_dir: Path = STATE_DIR, workers: int = WORKERS, 
         why["degenerate" if cid in degenerate or cid in rowless else "search_capped" if cid in capped else
             "not_found"] += 1
     per_orig = Counter(o for c in crops.values() for o in c["originals"])
+    group_check = resized_group_check(crops)
     counts = {"crops": len(inp.crops), "originals": len(inp.originals), **xml_st,
               "traced_xml_box": sum(c["method"] == "xml_box" for c in crops.values()),
               "traced_search": sum(c["method"] == "search" for c in crops.values()),
@@ -786,10 +892,14 @@ def trace(raw: Path = RAW, state_dir: Path = STATE_DIR, workers: int = WORKERS, 
               "originals_with_crops": len(per_orig), "crops_per_original_max": max(per_orig.values(), default=0)}
     doc = {"entry": ENTRY_ID, "version": CHECK_VERSION, "date": dt.date.today().isoformat(),
            "inputs_sha256": inp.digest(), "originals": sorted(inp.originals, key=name_key), "crops": crops,
-           "untraced": untraced, "counts": counts, "layer_c": c_stats,
+           "untraced": untraced, "counts": counts, "layer_c": c_stats, "resized_group_check": group_check,
            "label_object_names": dict(sorted(names.items())), "constants": trace_constants(),
            "seconds": round(time.time() - t0, 1)}
     _write_json(state_dir / TRACE, doc)
+    if group_check["violations"]:
+        raise SystemExit(f"{state_dir / TRACE}: layer C's id-group cross-check failed ({group_check['violations']} "
+                         f"violation(s), e.g. {group_check['first_violations'][:3]}): a person looks before any step "
+                         "uses this trace (apply refuses it)")
     return doc
 
 
@@ -1196,6 +1306,315 @@ def load_twins(path: Path, inputs_sha256: str, query_sha256: str, names: list[st
     return twin_groups(sorted(names, key=name_key), pairs), doc
 
 
+# ---- (a'') exhaustive twin scan: an apply-only supplement of the twin groups ------------------------------------------
+def coarse_bandpass(g: np.ndarray, factor: int = SCAN_FACTOR) -> np.ndarray:
+    """g (grey in [0, 1]) as block means of factor x factor px (from the top-left), band-passed as the twins step does
+    at that resolution: z - gauss(z, TWIN_HP_SIGMA / factor), then gauss SCAN_COARSE_LP (float64)."""
+    h, w = (g.shape[0] // factor) * factor, (g.shape[1] // factor) * factor
+    z = np.asarray(g, np.float64)[:h, :w].reshape(h // factor, factor, w // factor, factor).mean((1, 3))
+    return ndimage.gaussian_filter(z - ndimage.gaussian_filter(z, TWIN_HP_SIGMA / factor, mode="reflect"),
+                                   SCAN_COARSE_LP, mode="reflect")
+
+
+def _integral(z: np.ndarray) -> np.ndarray:
+    out = np.zeros((z.shape[0] + 1, z.shape[1] + 1), np.float64)
+    out[1:, 1:] = z.cumsum(0).cumsum(1)
+    return out
+
+
+def _box_sums(integral: np.ndarray, r0: np.ndarray, r1: np.ndarray, c0: np.ndarray, c1: np.ndarray) -> np.ndarray:
+    """[i, j]: the sum over rows r0[i]:r1[i] and columns c0[j]:c1[j] of the image whose integral image is given."""
+    return integral[r1][:, c1] - integral[r0][:, c1] - integral[r1][:, c0] + integral[r0][:, c0]
+
+
+def masked_ncc_map(a: np.ndarray, b: np.ndarray, min_overlap: float) -> tuple[np.ndarray, np.ndarray]:
+    """(NCC, overlap px) of b against a at every translation, as maps whose entry [i, j] puts b's top-left at row
+    i - (hb - 1) and column j - (wb - 1) of a: the normalised cross-correlation over the overlap only (the cross term by
+    FFT, the overlap's sums by integral images). The NCC is -2 where the overlap has fewer than min_overlap px or one
+    side is flat there."""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    ha, wa = a.shape
+    hb, wb = b.shape
+    dy, dx = np.arange(-(hb - 1), ha), np.arange(-(wb - 1), wa)
+    ar0, ar1, ac0, ac1 = np.clip(dy, 0, ha), np.clip(dy + hb, 0, ha), np.clip(dx, 0, wa), np.clip(dx + wb, 0, wa)
+    n = np.outer(ar1 - ar0, ac1 - ac0).astype(np.float64)
+    sa, saa = _box_sums(_integral(a), ar0, ar1, ac0, ac1), _box_sums(_integral(a * a), ar0, ar1, ac0, ac1)
+    sb = _box_sums(_integral(b), ar0 - dy, ar1 - dy, ac0 - dx, ac1 - dx)
+    sbb = _box_sums(_integral(b * b), ar0 - dy, ar1 - dy, ac0 - dx, ac1 - dx)
+    shape = (sfft.next_fast_len(ha + hb - 1, True), sfft.next_fast_len(wa + wb - 1, True))
+    sab = sfft.irfft2(sfft.rfft2(a, shape) * sfft.rfft2(b[::-1, ::-1], shape), shape)[:ha + hb - 1, :wa + wb - 1]
+    nn = np.maximum(n, 1.0)
+    va, vb = saa - sa * sa / nn, sbb - sb * sb / nn
+    ok = (n >= min_overlap) & (va > 1e-8 * nn) & (vb > 1e-8 * nn)
+    r = np.full(n.shape, -2.0)
+    r[ok] = (sab[ok] - sa[ok] * sb[ok] / n[ok]) / np.sqrt(va[ok] * vb[ok])
+    return r, n
+
+
+def tile_count(p: np.ndarray, q: np.ndarray, tile: int = TWIN_TILE) -> int:
+    """tile_agreement vectorised: the same tiles (from the top-left), structure floor and NCC bar, in float64."""
+    th, tw = p.shape[0] // tile, p.shape[1] // tile
+    if th == 0 or tw == 0:
+        return 0
+
+    def tiles(z: np.ndarray) -> np.ndarray:
+        z = np.asarray(z, np.float64)[:th * tile, :tw * tile].reshape(th, tile, tw, tile).transpose(0, 2, 1, 3)
+        z = z.reshape(th * tw, tile * tile)
+        return z - z.mean(1, keepdims=True)
+    pt, qt = tiles(p), tiles(q)
+    sp, sq = np.sqrt((pt * pt).mean(1)), np.sqrt((qt * qt).mean(1))
+    ok = (sp >= TWIN_STRUCT_STD) & (sq >= TWIN_STRUCT_STD)
+    ncc = (pt * qt).mean(1) / np.where(ok, sp * sq, 1.0)
+    return int((ok & (ncc >= TWIN_TILE_NCC)).sum())
+
+
+def scan_tiles(pa: np.ndarray, pb: np.ndarray, oy: int, ox: int) -> int:
+    """tile_count over the overlap of two full-resolution band-passed images, b's top-left at (oy, ox) in a's frame."""
+    ha, wa = pa.shape
+    hb, wb = pb.shape
+    y0, y1, x0, x1 = max(0, oy), min(ha, oy + hb), max(0, ox), min(wa, ox + wb)
+    if y1 - y0 < TWIN_TILE or x1 - x0 < TWIN_TILE:
+        return 0
+    return tile_count(pa[y0:y1, x0:x1], pb[y0 - oy:y1 - oy, x0 - ox:x1 - ox])
+
+
+def scan_offset(pa: np.ndarray, pb: np.ndarray, oy: int, ox: int, r: int = SCAN_OFFSET_PX,
+                stride: int = SCAN_OFFSET_STRIDE) -> tuple[int, int]:
+    """The offset (b's top-left in a's frame) within +- r px of (oy, ox) with the highest band-pass NCC over the
+    overlap, on every stride-th row and column of the full-resolution band-passed images: offsets in steps of 2 px,
+    then the 8 neighbours of the best one; (oy, ox) when the overlap is too small to rank offsets."""
+    ha, wa = pa.shape
+    hb, wb = pb.shape
+    y0, y1 = max(0, oy) + r, min(ha, oy + hb) - r
+    x0, x1 = max(0, ox) + r, min(wa, ox + wb) - r
+    if y1 - y0 < 4 * stride or x1 - x0 < 4 * stride:
+        return oy, ox
+    q = pb[y0 - oy:y1 - oy:stride, x0 - ox:x1 - ox:stride].astype(np.float32)
+    q = q - q.mean()
+    qq = float((q * q).sum())
+    if qq <= 0:
+        return oy, ox
+
+    def ncc(ey: int, ex: int) -> float:
+        p = pa[y0 + ey:y1 + ey:stride, x0 + ex:x1 + ex:stride]
+        m = float(p.mean())
+        pp = float((p * p).sum()) - p.size * m * m
+        return float((p * q).sum()) / float(np.sqrt(pp * qq)) if pp > 0 else -2.0   # q is centred
+    best = max((ncc(ey, ex), ey, ex) for ey in range(-r, r + 1, 2) for ex in range(-r, r + 1, 2))
+    _, by, bx = best
+    for ey in (by - 1, by, by + 1):
+        for ex in (bx - 1, bx, bx + 1):
+            if (ey, ex) != (by, bx) and abs(ey) <= r and abs(ex) <= r:
+                v = ncc(ey, ex)
+                if v > best[0]:
+                    best = (v, ey, ex)
+    return oy + best[1], ox + best[2]
+
+
+def scan_pair(ca: np.ndarray, pa: np.ndarray, cb: np.ndarray, pb: np.ndarray) -> dict | None:
+    """One pair at scale 1, b in one dihedral variant (ca, cb: coarse band-passed; pa, pb: full-resolution band-passed):
+    {ncc: the coarse NCC, oy, ox: b's top-left in a's frame at full resolution, tiles: agreeing tiles} at the better of
+    the coarse search's two candidate translations (best NCC; best NCC x sqrt(overlap)), each refined by scan_offset and
+    counted there; None when no translation overlaps enough."""
+    f = SCAN_FACTOR
+    r, n = masked_ncc_map(ca, cb, max(SCAN_MIN_OVERLAP / (f * f), SCAN_MIN_OVERLAP_FRAC * min(ca.size, cb.size)))
+    ok = r > -2
+    if not ok.any():
+        return None
+    hb, wb = cb.shape
+    best = None
+    for k in sorted({int(np.argmax(r)), int(np.argmax(np.where(ok, r * np.sqrt(n), -np.inf)))}):
+        ky, kx = divmod(k, r.shape[1])
+        oy, ox = scan_offset(pa, pb, f * (ky - hb + 1), f * (kx - wb + 1))
+        rec = {"ncc": round(float(r.flat[k]), 4), "oy": int(oy), "ox": int(ox), "tiles": scan_tiles(pa, pb, oy, ox)}
+        if best is None or (rec["tiles"], rec["ncc"]) > (best["tiles"], best["ncc"]):
+            best = rec
+    return best
+
+
+_SC: dict = {}
+
+
+def _scan_arrays(name: str) -> tuple[np.ndarray, np.ndarray, list[np.ndarray]]:
+    """(grey, full-resolution band-pass, the coarse band-pass of each dihedral variant) of an original, per process."""
+    path = _T["paths"][name]
+    if path not in _SC:
+        g = grey01(load_rgb(Path(path)))
+        _SC[path] = (g, _bandpass(g), [coarse_bandpass(v) for _, v in dihedral(g)[:SCAN_VARIANTS]])
+    return _SC[path]
+
+
+def _scan_row(i: int) -> tuple[int, list]:
+    """Original i against every later original, in each dihedral variant of the later one: [(j, every variant's score,
+    the best variant's record when its score reaches SCAN_PIXEL_MIN, else None)]. A variant's score is its agreeing
+    tiles, or pixel_evidence's tiles when it is computed (tiles >= SCAN_PIXEL_MIN) and higher."""
+    names = _T["names"]
+    ga, pa, ca = _scan_arrays(names[i])
+    out = []
+    for j in range(i + 1, len(names)):
+        gb, pb, cb = _scan_arrays(names[j])
+        pvar = dihedral(pb)
+        scores, best = [], None
+        for v in range(SCAN_VARIANTS):
+            rec = scan_pair(ca[0], pa, cb[v], pvar[v][1])
+            if rec is None:
+                scores.append(0)
+                continue
+            rec["variant"], rec["score"] = v, rec["tiles"]
+            if rec["tiles"] >= SCAN_PIXEL_MIN:
+                gv = np.ascontiguousarray(dihedral(gb)[v][1])
+                rec["refined"] = pixel_evidence(ga, gv, 1.0, -float(rec["ox"]), -float(rec["oy"]))
+                rec["score"] = max(rec["tiles"], rec["refined"]["tiles"])
+            scores.append(rec["score"])
+            if best is None or (rec["score"], rec["tiles"]) > (best["score"], best["tiles"]):
+                best = rec
+        out.append((j, scores, best if best is not None and best["score"] >= SCAN_PIXEL_MIN else None))
+    return i, out
+
+
+def _run_iter(fn, jobs: list, workers: int, payload: dict):
+    """_run's results in job order as they complete (for progress lines)."""
+    if workers <= 1 or len(jobs) <= 1:
+        _trace_init(payload)
+        for j in jobs:
+            yield fn(j)
+        return
+    from data_engine.adapters.custom.brats2021 import mp_context
+    with ProcessPoolExecutor(workers, mp_context=mp_context(), initializer=_trace_init, initargs=(payload,)) as ex:
+        yield from ex.map(fn, jobs, chunksize=1)
+
+
+def scan_constants() -> dict:
+    return {"factor": SCAN_FACTOR, "coarse_lp": SCAN_COARSE_LP, "hp_sigma": TWIN_HP_SIGMA, "tile_bar": SCAN_TILE_BAR,
+            "min_overlap_frac": SCAN_MIN_OVERLAP_FRAC, "min_overlap": SCAN_MIN_OVERLAP, "offset_px": SCAN_OFFSET_PX,
+            "offset_stride": SCAN_OFFSET_STRIDE, "variants": SCAN_VARIANTS, "pixel_min": SCAN_PIXEL_MIN,
+            "tile": TWIN_TILE, "tile_ncc": TWIN_TILE_NCC, "struct_std": TWIN_STRUCT_STD,
+            "refine_side": TWIN_REFINE_SIDE}
+
+
+SCAN_RULE = ("supplement twin pair: two originals not yet in one twin group whose images, at scale 1 in some dihedral "
+             "variant of the second, agree in >= tile_bar band-passed tiles of tile px (NCC >= tile_ncc, both sides "
+             "with structure), counted at the refined best translations of an exhaustive coarse search or by "
+             "pixel_evidence from there; the bar sits above the chance tail of a same-magnification scan; the pairs "
+             "only add drops (apply), the calibration is unchanged")
+
+
+def twin_scan(raw: Path = RAW, state_dir: Path = STATE_DIR, workers: int = WORKERS, entry: dict | None = None,
+              progress=None) -> dict:
+    """(a'') The exhaustive twin scan (module docstring); writes state_dir/SCAN (numbers and training-side ids only)."""
+    gate()
+    t0 = time.time()
+    inp = read_inputs(raw, entry)
+    feats, qpath = _query_for(inp, state_dir)
+    names = sorted(feats, key=name_key)
+    query_sha, twpath = sha256_file(qpath), state_dir / TWINS
+    group_of, tw = load_twins(twpath, inp.digest(), query_sha, names)
+    official = {tuple(p): {"scale": 1.0, "tiles": None, "identical": True} for p in tw["identical_pairs"]}
+    for p in tw["pairs"]:
+        if p["twin"]:
+            official.setdefault((p["a"], p["b"]), {"scale": p["scale"], "tiles": p["tiles"], "identical": False})
+    payload = {"names": names, "paths": {n: str(inp.originals[n]) for n in names}}
+    _SC.clear()
+    rows, jobs = {}, list(range(len(names) - 1))
+    for k, (i, out) in enumerate(_run_iter(_scan_row, jobs, workers, payload), 1):
+        rows[i] = out
+        if progress is not None and (k % 20 == 0 or k == len(jobs)):
+            progress(f"{now()} twin-scan: {k} of {len(jobs)} rows, {round(time.time() - t0)} s")
+    _SC.clear()
+    tail, by_variant = Counter(), [Counter() for _ in range(SCAN_VARIANTS)]
+    controls, candidates = [], []
+    for i in sorted(rows):
+        for j, scores, best in rows[i]:
+            a, b = names[i], names[j]
+            score = max(scores, default=0)
+            if group_of[a] == group_of[b]:
+                off = official.get((a, b))
+                controls.append({"a": a, "b": b, "score": score, "variant": best["variant"] if best else None,
+                                 "official_pair": off is not None, "official_scale": off["scale"] if off else None,
+                                 "official_tiles": off["tiles"] if off else None})
+                continue
+            tail[score] += 1
+            for v, sv in enumerate(scores):
+                by_variant[v][sv] += 1
+            if best is not None:
+                candidates.append({"a": a, "b": b, **best})
+    candidates.sort(key=lambda c: (-c["score"], name_key(c["a"]), name_key(c["b"])))
+    added = sorted((c for c in candidates if c["score"] >= SCAN_TILE_BAR),
+                   key=lambda c: (name_key(c["a"]), name_key(c["b"])))
+    official_pairs = [tuple(p) for p in tw["identical_pairs"] + tw["verified_pairs"]]
+    members = defaultdict(list)
+    for n, g in group_of.items():
+        members[g].append(n)
+    for c in added:
+        c["joins"] = [sorted(members[group_of[c["a"]]], key=name_key), sorted(members[group_of[c["b"]]], key=name_key)]
+    merged = twin_groups(names, official_pairs + [(c["a"], c["b"]) for c in added])
+    mm = defaultdict(list)
+    for n, g in merged.items():
+        mm[g].append(n)
+    groups = sorted((sorted(v, key=name_key) for v in mm.values() if len(v) > 1), key=lambda v: name_key(v[0]))
+    direct = [c for c in controls if c["official_pair"]]
+    unit = [c for c in direct if abs(c["official_scale"] - 1.0) <= 0.01]
+    strong = [c for c in unit if c["official_tiles"] is None or c["official_tiles"] >= SCAN_TILE_BAR]
+
+    def hist(c: Counter) -> dict:
+        return {str(k): v for k, v in sorted(c.items())}
+    below = [s for s in tail if s < SCAN_TILE_BAR]
+    doc = {"entry": ENTRY_ID, "version": CHECK_VERSION, "date": dt.date.today().isoformat(),
+           "inputs_sha256": inp.digest(), "query_sha256": query_sha, "twins_sha256": sha256_file(twpath),
+           "constants": scan_constants(), "rule": SCAN_RULE, "originals": len(names),
+           "pairs_scanned": sum(len(v) for v in rows.values()), "variants": SCAN_VARIANTS,
+           "tail": {"pairs_not_in_one_group": sum(tail.values()), "score_hist": hist(tail),
+                    "score_hist_by_variant": [hist(c) for c in by_variant],
+                    "max_score_below_bar": max(below, default=0),
+                    "pairs_at_or_above_bar": sum(v for s, v in tail.items() if s >= SCAN_TILE_BAR)},
+           "positive_controls": {"pairs_in_one_group": len(controls), "official_pairs": len(direct),
+                                 "official_pairs_at_scale_1": len(unit),
+                                 "official_pairs_at_scale_1_reaching_bar": sum(c["score"] >= SCAN_TILE_BAR
+                                                                               for c in unit),
+                                 "official_pairs_at_scale_1_with_bar_tiles": len(strong),
+                                 "of_those_reaching_bar": sum(c["score"] >= SCAN_TILE_BAR for c in strong),
+                                 "official_pairs_at_other_scales": len(direct) - len(unit),
+                                 "of_those_reaching_bar_at_scale_1": sum(c["score"] >= SCAN_TILE_BAR
+                                                                         for c in direct if c not in unit),
+                                 "pairs": controls},
+           "added_pairs": [[c["a"], c["b"]] for c in added], "added": added, "groups": groups,
+           "counts": {"pairs_added": len(added), "candidates": len(candidates),
+                      "groups_before": len([v for v in members.values() if len(v) > 1]), "groups": len(groups),
+                      "originals_in_groups_before": sum(len(v) for v in members.values() if len(v) > 1),
+                      "originals_in_groups": sum(len(g) for g in groups),
+                      "group_size_hist": hist(Counter(len(g) for g in groups))},
+           "candidates": candidates, "seconds": round(time.time() - t0, 1)}
+    _write_json(state_dir / SCAN, doc)
+    return doc
+
+
+def load_scan(path: Path, inputs_sha256: str, query_sha256: str, twins_sha256: str, names: list[str]
+              ) -> tuple[list[tuple[str, str]], dict]:
+    """(the supplement's pairs, the scan doc) of a SCAN file of these inputs, query and twins files and this rule, over
+    every pair, its decision recomputed from its numbers; SystemExit otherwise."""
+    if not Path(path).exists():
+        raise SystemExit(f"{path}: no twin scan; run twin-scan first")
+    doc = json.loads(Path(path).read_text())
+    if (doc.get("entry") != ENTRY_ID or doc.get("version") != CHECK_VERSION or doc.get("inputs_sha256") != inputs_sha256
+            or doc.get("query_sha256") != query_sha256 or doc.get("twins_sha256") != twins_sha256
+            or doc.get("constants") != scan_constants()):
+        raise SystemExit(f"{path}: a twin scan of other inputs, another query or twins file or other constants; run "
+                         "twin-scan again")
+    n = len(names)
+    if doc.get("pairs_scanned") != n * (n - 1) // 2:
+        raise SystemExit(f"{path}: {doc.get('pairs_scanned')} pairs scanned, not all {n * (n - 1) // 2}")
+    pairs = [tuple(p) for p in doc.get("added_pairs") or []]
+    for c in doc.get("candidates") or []:
+        if c["score"] != max(c["tiles"], (c.get("refined") or {}).get("tiles", 0)):
+            raise SystemExit(f"{path}: candidate {c['a']}/{c['b']}: its score is not its tile counts' maximum")
+    want = sorted((c["a"], c["b"]) for c in doc.get("candidates") or [] if c["score"] >= SCAN_TILE_BAR)
+    if sorted(pairs) != want or sorted((c["a"], c["b"]) for c in doc.get("added") or []) != want:
+        raise SystemExit(f"{path}: the added pairs are not the candidates at or above the bar ({SCAN_TILE_BAR})")
+    if not all(a in names and b in names for a, b in pairs):
+        raise SystemExit(f"{path}: the scan names originals that are not in the query file")
+    return pairs, doc
+
+
 # ---- sparse originals -----------------------------------------------------------------------------------------------
 def robust_keypoints(f: cm.Features, scale: float = PASS_MIN_SCALE) -> int:
     """Query keypoints whose scale a reference showing the original at `scale` can still hold (a crop_match reference
@@ -1515,11 +1934,96 @@ def require_calibration(log: Path, query_path: Path, twins_path: Path) -> dict:
     return doc
 
 
+# ---- the user's approval of this version ------------------------------------------------------------------------------
+def _module_at_commit(commit: str) -> bytes | None:
+    """This module's file as committed at `commit` (git show), or None when git cannot show it."""
+    try:
+        r = subprocess.run(["git", "-C", str(REPO), "show", f"{commit}:{MODULE_PATH}"], capture_output=True,
+                           timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def approval_problems(record: Path | None = None) -> list[str]:
+    """Why the decision record (default APPROVAL_RECORD) does not approve the running module; [] when it does: decision
+    'approve' of this entry, module and CHECK_VERSION by a named person on a date, every APPROVAL_RULINGS key true, and
+    a commit whose copy of this module (git) and module_sha256 both equal the running file."""
+    record = Path(APPROVAL_RECORD if record is None else record)
+    if not record.exists():
+        return ["no decision record"]
+    try:
+        d = json.loads(record.read_text())
+    except ValueError:
+        return ["not JSON"]
+    if not isinstance(d, dict):
+        return ["not a JSON object"]
+    probs = []
+    for key, want in (("decision", "approve"), ("entry", ENTRY_ID), ("check", MODULE_PATH),
+                      ("check_version", CHECK_VERSION)):
+        if d.get(key) != want:
+            probs.append(f"{key} is not {want!r}")
+    if not str(d.get("approved_by") or "").strip():
+        probs.append("approved_by is empty")
+    try:
+        dt.date.fromisoformat(str(d.get("approved_date")))
+    except ValueError:
+        probs.append("approved_date is not a date (YYYY-MM-DD)")
+    rulings = d.get("rulings") if isinstance(d.get("rulings"), dict) else {}
+    missing = [k for k in APPROVAL_RULINGS if rulings.get(k) is not True]
+    if missing:
+        probs.append(f"rulings not set to true: {missing}")
+    running = sha256_file(Path(__file__))
+    if d.get("module_sha256") != running:
+        probs.append(f"module_sha256 is not the running module's ({running[:12]}...)")
+    commit = str(d.get("commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        probs.append("commit is not a git commit id")
+    else:
+        blob = _module_at_commit(commit)
+        if blob is None:
+            probs.append(f"git cannot show {MODULE_PATH} at commit {commit}")
+        elif hashlib.sha256(blob).hexdigest() != running:
+            probs.append(f"{MODULE_PATH} at commit {commit} is not the running module")
+    return probs
+
+
+def require_approval(record: Path | None = None) -> dict:
+    """The user's decision record approving this version at this module's commit; SystemExit otherwise (crop-match,
+    whole-image and apply call it right after the ledger gate, before reading or fetching anything)."""
+    record = Path(APPROVAL_RECORD if record is None else record)
+    probs = approval_problems(record)
+    if probs:
+        raise SystemExit(f"{record}: no approval of version {CHECK_VERSION} of this check holds ({'; '.join(probs)}): "
+                         "crop-match, whole-image and apply refuse until the user writes this decision record "
+                         "(approval-template prints one to fill in; agents never write it)")
+    return json.loads(record.read_text())
+
+
+def approval_template() -> dict:
+    """The decision record for the user to fill in (approved_by, approved_date, each ruling true) and save as
+    APPROVAL_RECORD, naming HEAD's commit; SystemExit when this module differs from HEAD's copy."""
+    try:
+        head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        head = ""
+    running = sha256_file(Path(__file__))
+    blob = _module_at_commit(head) if head else None
+    if blob is None or hashlib.sha256(blob).hexdigest() != running:
+        raise SystemExit(f"{MODULE_PATH} differs from HEAD's copy (or git is unavailable): commit it first")
+    return {"decision": "approve", "entry": ENTRY_ID, "check": MODULE_PATH, "check_version": CHECK_VERSION,
+            "commit": head, "module_sha256": running, "approved_by": "", "approved_date": "",
+            "rulings": {k: None for k in APPROVAL_RULINGS}, "rulings_text": dict(APPROVAL_RULINGS), "note": ""}
+
+
 # ---- (c) crop-match against the benchmark reference sets ------------------------------------------------------------
 def crop_match(state_dir: Path = STATE_DIR, workers: int = CROP_MATCH_WORKERS, sets: tuple[str, ...] = REQUIRED_SETS,
                calibration: Path = CALIBRATION_LOG, scratch_root: Path | None = None) -> dict:
-    """(c) The builder's crop-match mode on each set with QUERY; writes state_dir/RESULT per set (training side only)."""
+    """(c) The builder's crop-match mode on each set with QUERY; writes state_dir/RESULT per set (training side only).
+    Refuses without the user's approval of this version (require_approval)."""
     gate()
+    require_approval()
     bad = [s for s in sets if s not in REQUIRED_SETS]
     if bad:
         raise SystemExit(f"{bad}: not a set of this check ({list(REQUIRED_SETS)})")
@@ -1564,9 +2068,11 @@ def reference_files(ref_dir: Path | None = None, required: set[str] | None = Non
 def whole_image(raw: Path = RAW, state_dir: Path = STATE_DIR, ref_dir: Path | None = None,
                 required: set[str] | None = None, workers: int = WORKERS, entry: dict | None = None) -> dict:
     """(e) The originals through build_shards' Deduper against every reference set; writes state_dir/WHOLE (the
-    training-side originals hit or unreadable, and counts; nothing reference-side)."""
+    training-side originals hit or unreadable, and counts; nothing reference-side). Refuses without the user's
+    approval of this version (require_approval)."""
     from data_engine.decontam.index import Deduper, RefIndex
     gate()
+    require_approval()
     inp = read_inputs(raw, entry)
     files = reference_files(ref_dir, required)
     index = RefIndex.load(files)
@@ -1621,25 +2127,36 @@ def apply(raw: Path = RAW, state_dir: Path = STATE_DIR, drop_list: Path = DROP_L
           calibration: Path = CALIBRATION_LOG, required: set[str] | None = None, entry: dict | None = None,
           max_untraced_frac: float = MAX_UNTRACED_FRAC) -> dict:
     """(d) + (e): DROP_LIST and REPORT from the outputs of every step, all for the inputs on disk (module docstring).
-    Nothing is written on a refusal."""
+    Nothing is written on a refusal (the user's approval of this version included)."""
     gate()
+    require_approval()
     inp = read_inputs(raw, entry)
     digest = inp.digest()
     tpath, qpath, wpath, twpath = state_dir / TRACE, state_dir / QUERY, state_dir / WHOLE, state_dir / TWINS
-    for p, step in ((tpath, "trace"), (qpath, "query"), (twpath, "twins"), (wpath, "whole-image")):
+    spath = state_dir / SCAN
+    for p, step in ((tpath, "trace"), (qpath, "query"), (twpath, "twins"), (spath, "twin-scan"),
+                    (wpath, "whole-image")):
         if not p.exists():
             raise SystemExit(f"{p}: missing; run {step} first")
     tr = json.loads(tpath.read_text())
     if tr.get("entry") != ENTRY_ID or tr.get("version") != CHECK_VERSION or tr.get("inputs_sha256") != digest:
         raise SystemExit(f"{tpath}: traced from other inputs or by another version; run trace again")
+    if tr.get("constants") != trace_constants():
+        raise SystemExit(f"{tpath}: traced with other constants than this module's trace_constants(); run trace again")
     if sorted(set(tr["crops"]) | set(tr["untraced"])) != sorted(inp.crops) or set(tr["crops"]) & set(tr["untraced"]):
         raise SystemExit(f"{tpath}: the trace does not account for every crop exactly once")
+    group_check = resized_group_check(tr["crops"])
+    if group_check["violations"]:
+        raise SystemExit(f"{tpath}: layer C's id-group cross-check fails ({group_check['violations']} violation(s), "
+                         f"e.g. {group_check['first_violations'][:3]}): the training_hold stays and a person looks")
     feats, meta = load_query(qpath)
     names = sorted(feats, key=name_key)
     if meta["entry"] != ENTRY_ID or meta["inputs_sha256"] != digest or sorted(names) != sorted(inp.originals):
         raise SystemExit(f"{qpath}: query file of other inputs; run query (and calibrate, crop-match) again")
     query_sha = sha256_file(qpath)
-    group_of, tw = load_twins(twpath, digest, query_sha, names)
+    official_of, tw = load_twins(twpath, digest, query_sha, names)
+    scan_pairs, sc = load_scan(spath, digest, query_sha, sha256_file(twpath), names)
+    group_of = twin_groups(names, [tuple(p) for p in tw["identical_pairs"] + tw["verified_pairs"]] + scan_pairs)
     cal = require_calibration(calibration, qpath, twpath)
     sparse = sparse_originals(feats)
     if cal["sparse"]["originals"] != sparse:
@@ -1665,13 +2182,14 @@ def apply(raw: Path = RAW, state_dir: Path = STATE_DIR, drop_list: Path = DROP_L
     matched_whole, unreadable = set(wh["hit"]), set(wh["unreadable"])
     matched = matched_cm | matched_whole | unreadable
     base = matched | set(sparse)
-    members = defaultdict(set)
-    for n, g in group_of.items():
-        members[g].add(n)
 
-    def with_twins(ns: set) -> set:
-        return set().union(*(members[group_of[n]] for n in ns)) if ns else set()
+    def with_twins(ns: set, groups: dict[str, str] = group_of) -> set:
+        members = defaultdict(set)
+        for n, g in groups.items():
+            members[g].add(n)
+        return set().union(*(members[groups[n]] for n in ns)) if ns else set()
     dropped = with_twins(base)
+    dropped_official = with_twins(base, official_of)
     with_original = sorted((c for c, t in tr["crops"].items() if set(t["originals"]) & dropped), key=name_key)
     ids = sorted(set(with_original) | set(untraced), key=name_key)
     pat = re.compile(TRAINING_EXCLUDE_PATTERN)
@@ -1682,6 +2200,8 @@ def apply(raw: Path = RAW, state_dir: Path = STATE_DIR, drop_list: Path = DROP_L
               "originals_matched_crop_match": {s: len(v) for s, v in by_set.items()},
               "originals_matched_whole_image": len(matched_whole), "originals_unreadable_whole_image": len(unreadable),
               "originals_sparse": len(sparse), "originals_dropped_as_twins": len(dropped - base),
+              "twin_pairs_added_by_scan": len(scan_pairs),
+              "originals_dropped_through_the_scan": len(dropped - dropped_official),
               "originals_dropped_matched_with_twins": len(with_twins(matched)), "originals_dropped": len(dropped),
               "crops_dropped_with_their_original": len(with_original), "crops_untraced": len(untraced),
               "crops_dropped": len(ids), "crops_kept": len(inp.crops) - len(ids),
@@ -1690,14 +2210,17 @@ def apply(raw: Path = RAW, state_dir: Path = STATE_DIR, drop_list: Path = DROP_L
     doc = {"entry": ENTRY_ID, "version": CHECK_VERSION, "ids": ids, "pattern": TRAINING_EXCLUDE_PATTERN,
            "originals": sorted(dropped, key=name_key), "counts": counts, "cutoff": cm.MIN_INLIERS,
            "query_sha256": query_sha, "trace_sha256": sha256_file(tpath), "twins_sha256": sha256_file(twpath),
-           "whole_image_sha256": sha256_file(wpath), "inputs_sha256": digest, "date": dt.date.today().isoformat(),
+           "twin_scan_sha256": sha256_file(spath), "whole_image_sha256": sha256_file(wpath), "inputs_sha256": digest,
+           "date": dt.date.today().isoformat(),
            "source": "data_engine/decontam/dmid_esd_crop_check.py apply (trace with layer C, query, twins, calibrate, "
-                     "the builder's crop-match mode on gmai_val and gmai_test, whole-image check against every "
-                     "reference set; twin groups dropped together, sparse originals dropped)"}
+                     "twin-scan, the builder's crop-match mode on gmai_val and gmai_test, whole-image check against "
+                     "every reference set; twin groups (official pairs and the scan's supplement) dropped together, "
+                     "sparse originals dropped)"}
     _write_json(drop_list, doc)
     rep = {"entry": ENTRY_ID, "date": doc["date"], "drop_list": str(drop_list),
            "drop_list_sha256": sha256_file(drop_list),
-           "counts": counts, "trace": tr["counts"], "twins": tw["counts"],
+           "counts": counts, "trace": tr["counts"], "trace_id_group_check": group_check, "twins": tw["counts"],
+           "twin_scan": sc["counts"],
            "crop_match": {s: {k: d[k] for k in ("images", "files", "unreadable", "unprocessable", "over_pillow_limit")}
                           for s, d in results.items()},
            "whole_image": {"reference_sets": len(wh["reference_sets"]), "reference_rows": wh["reference_rows"],
@@ -1722,7 +2245,8 @@ def registry_block(doc: dict) -> str:
             f"crops of {c['originals_dropped']} originals (those that matched the crop-tolerant check against gmai_val "
             f"and gmai_test or the whole-image check against every reference set, the {c['originals_sparse']} sparse "
             f"originals the matcher cannot verify, and {c['originals_dropped_as_twins']} more that share content with "
-            f"them), and {c['crops_untraced']} crops that could not be traced to an original.\"\n")
+            "them, found by the matcher's proposals or by an exhaustive pixel scan of every pair), and "
+            f"{c['crops_untraced']} crops that could not be traced to an original.\"\n")
 
 
 def write_registry_block(doc: dict, path: Path = ENTRY_YAML, drop_list: Path = DROP_LIST) -> dict:
@@ -1766,6 +2290,7 @@ def plan(raw: Path = RAW, state_dir: Path = STATE_DIR, calibration: Path = CALIB
                for d in (ORIGINALS_DIR, SUB_DIR)}
     out = {"trace": (state_dir / TRACE).exists(), "query": (state_dir / QUERY).exists(),
            "twins": (state_dir / TWINS).exists(), "calibration": Path(calibration).exists(),
+           "twin_scan": (state_dir / SCAN).exists(), "approval": not approval_problems(),
            **{f"crop_match_{s}": (state_dir / RESULT.format(s)).exists() for s in REQUIRED_SETS},
            "whole_image": (state_dir / WHOLE).exists(), "drop_list": Path(drop_list).exists()}
     holds = None
@@ -1773,8 +2298,11 @@ def plan(raw: Path = RAW, state_dir: Path = STATE_DIR, calibration: Path = CALIB
         holds = json.loads(Path(calibration).read_text()).get("holds")
     mod = "uv run python -m data_engine.decontam.dmid_esd_crop_check"
     steps = [f"uv run python -m data_engine.download {ENTRY_ID}", "read DMID-ESD/readme.docx (masks, label files)",
-             f"{mod} trace", f"{mod} query", f"{mod} twins", f"{mod} calibrate", f"{mod} crop-match",
-             f"{mod} whole-image", f"{mod} apply", "add the printed training_exclude block to the registry entry",
+             f"{mod} trace", f"{mod} query", f"{mod} twins", f"{mod} calibrate", f"{mod} twin-scan",
+             f"the user's approval of version {CHECK_VERSION}: a person writes {_shown(APPROVAL_RECORD)} "
+             f"({mod} approval-template prints one to fill in)",
+             f"{mod} crop-match", f"{mod} whole-image", f"{mod} apply",
+             "add the printed training_exclude block to the registry entry",
              f"uv run python -m data_engine.build_shards --datasets {ENTRY_ID} (standard dedup of the crops), after a "
              "person lifts the training_hold"]
     if blocked:
@@ -1792,14 +2320,18 @@ def plan(raw: Path = RAW, state_dir: Path = STATE_DIR, calibration: Path = CALIB
         nxt = steps[5]
     elif holds is not True:
         nxt = "the cutoff does not hold on DMID-ESD's fields: the training_hold stays and the user is asked"
-    elif not all(out[f"crop_match_{s}"] for s in REQUIRED_SETS):
+    elif not out["twin_scan"]:
         nxt = steps[6]
-    elif not out["whole_image"]:
+    elif not out["approval"]:
         nxt = steps[7]
-    elif not out["drop_list"]:
+    elif not all(out[f"crop_match_{s}"] for s in REQUIRED_SETS):
         nxt = steps[8]
-    else:
+    elif not out["whole_image"]:
         nxt = steps[9]
+    elif not out["drop_list"]:
+        nxt = steps[10]
+    else:
+        nxt = steps[11]
     return {"entry": ENTRY_ID, "version": CHECK_VERSION, "blocked": bool(blocked), "gate": blocked or "approved",
             "raw": str(raw), "png_on_disk": on_disk, "state_dir": str(state_dir), "outputs": out,
             "calibration_holds": holds, "required_sets": list(REQUIRED_SETS), "drop_list": str(drop_list),
@@ -1808,8 +2340,8 @@ def plan(raw: Path = RAW, state_dir: Path = STATE_DIR, calibration: Path = CALIB
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["plan", "trace", "query", "twins", "calibrate", "crop-match", "whole-image",
-                                    "apply"])
+    ap.add_argument("cmd", choices=["plan", "trace", "query", "twins", "calibrate", "twin-scan", "approval-template",
+                                    "crop-match", "whole-image", "apply"])
     ap.add_argument("--workers", type=int, default=None, help=f"processes (at most {WORKERS}; crop-match at most "
                                                                f"{CROP_MATCH_WORKERS})")
     ap.add_argument("--sample", type=int, default=None, help="calibrate: originals used (default all)")
@@ -1838,6 +2370,15 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "calibrate":
             doc = calibrate(workers=workers, sample=a.sample)
             print(json.dumps({k: doc[k] for k in ("originals_used", "references", "holds", "reasons", "seconds")}))
+        elif a.cmd == "twin-scan":
+            doc = twin_scan(workers=workers, progress=lambda s: print(s, flush=True))
+            pc = {k: v for k, v in doc["positive_controls"].items() if k != "pairs"}
+            print(json.dumps({"pairs_scanned": doc["pairs_scanned"], "tail": doc["tail"], "positive_controls": pc,
+                              "added": doc["added"], "counts": doc["counts"], "seconds": doc["seconds"]}, indent=1))
+        elif a.cmd == "approval-template":
+            print(json.dumps(approval_template(), indent=1))
+            print(f"(fill in approved_by and approved_date, set each ruling to true after reading rulings_text, and "
+                  f"save as {_shown(APPROVAL_RECORD)}: a person's decision, never an agent's)", file=sys.stderr)
         elif a.cmd == "crop-match":
             print(json.dumps(crop_match(workers=workers), indent=1))
         elif a.cmd == "whole-image":
