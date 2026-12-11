@@ -2503,3 +2503,18 @@
   in v9.2 and v9.3s replicates alike (soup v9.3s 11/3107; v9.2 soup 0/3107) - a small moonshot lever.
   RUNNING: workflow wf_286b6caa-419 (licence fix + audit, merge of registry-v1 into final-pkg-1210, Track-2 package
   rc3_t2_9b_v93s_mlp, Track-3 text refresh, independent Track-2 gate re-check).
+- 2026-12-11 10:00 FINAL v9.3s PACKAGES BUILT AND VERIFIED (workflow wf_286b6caa-419; Track 3 also wf_3bb3825b-764):
+  Track 3 release/rc3_t3_08b_v93s_ascii (soup_t3_08b_v93s, ASCII trim from the v9.3s corpus = the v9.2 token set, P
+  729,738,304 x1.20371, identity 1000/600 vs the untrimmed soup, dry run P1 1000/1000 P2 600/600, 74.7 GiB) and Track 2
+  release/rc3_t2_9b_v93s_mlp (sft_t2_9b_v93s_mlp; exactly the 64 gate/up tensors differ from stock Qwen3.5-9B; P
+  9,409,813,744; dry runs at 0.92 and 0.85 parse 1000/1000 and 600/600; large images 16.8/24 MP accepted at max_model_len
+  32768, peak 76.3 GiB, no out-of-memory warning). Both: team Mithrl, max_model_len 32768, three dev examples each, tier-C
+  rewording, eval-image line, validate --final 0 errors. Independent re-checks of both gate runs: confirmed.
+  Licence-label fix (6495ee9): chula_parasite_egg11 now reads MIT (the OSI's current URL form was not matched); an
+  audit of all 443 datasets found no other matcher error. Open wording questions for the user: the 12 OCELOT rows
+  (Lunit's terms add a share-alike-like condition the card's ShareAlike line does not name) and 13 tier-B rows whose
+  ledger URL is the CC BY 4.0 deed but whose terms are read as research-only (the label says CC BY 4.0, only the tier
+  shows the restriction). Note: the v9.3s 9B's batched and one-at-a-time replies agree less often (36/50 P1, 26/50 P2)
+  than v9.2's, almost all in the free-text rationale (metadata values identical in 49/50); the dev examples are chosen
+  from stable items. final-pkg-1210 merged into registry-v1 (after the last v9.3s dev look); the v9.2 rc3 packages stay
+  on disk as the fallback.

@@ -7,7 +7,18 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-10 14:15 (read this first)
+## State on 2026-12-11 10:00 (read this first)
+
+- OPTION S DONE: Track 3 soup_t3_08b_v93s and Track 2 sft_t2_9b_v93s_mlp replace the v9.2 candidates (gates in
+  scratch/coordinator/option_s/gate_v93s_t3 and gate_v93s_t2, both independently re-checked). Final packages
+  release/rc3_t3_08b_v93s_ascii and release/rc3_t2_9b_v93s_mlp are verified (validate --final ok, team Mithrl,
+  max_model_len 32768). Fallback: release/rc3_t3_08b_ascii, release/rc3_t2_9b_mlp (v9.2).
+- NEXT: freeze the v9.3s packages by Dec 15; user wording answers (OCELOT share-alike line; 13 tier-B rows labelled
+  CC BY 4.0) -> text-only rerun (scratch/rc3_v93s/rc3_t3_v93s.sh, rc3_t2_v93s_all.sh cpu2); HF private upload test
+  needs the user; moonshot (latest start Dec 21 12:00): user downloads, held rows, wave 2, DMID-ESD redesign
+  (workflow wf_eb8ba902-a4d, then the user approves the changed calibration).
+
+## State on 2026-12-10 14:15 (older)
 
 - sft/v93s FROZEN 13:52 (875,716 rows, sha256 74d1e30b; 16 wave-1 datasets). Chain v9.3s RUNNING since 14:13
   (logs/chain_v93s.log; 0.8B x3 on GPUs 0/1/2 ~8 h, then the MLP-only 9B on 1/2/7 ~12 h).
