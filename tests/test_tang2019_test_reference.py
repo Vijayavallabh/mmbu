@@ -118,7 +118,8 @@ def test_fetch_tiles_requests_only_the_hold_out_tiles(tmp_path, monkeypatch):
     monkeypatch.setattr(F, "registered_set", lambda entries=None: _expected(names))
     monkeypatch.setattr(ledger, "assert_download_allowed", lambda ds, url, *a, **k: gate.append((ds, url)))
     ref, group = tmp_path / "group" / "_reference_only" / F.SET_NAME, tmp_path / "group"
-    line = F.fetch_tiles(ref, group, fetch=fetch, size=len(data), check_disk=False)
+    live = tmp_path / "live"                       # a reference folder without tang2019_test.npz (nothing installed)
+    line = F.fetch_tiles(ref, group, fetch=fetch, size=len(data), check_disk=False, out_dir=live)
     assert gate == [(F.ENTRY, URL)]
     want = sorted(n for n in names if F.HOLDOUT_TILE.match(n))
     assert len(want) == 5 and F.tiles_on_disk(ref) == want and all((ref / n).read_bytes() == _payload(n) for n in want)
@@ -133,9 +134,37 @@ def test_fetch_tiles_requests_only_the_hold_out_tiles(tmp_path, monkeypatch):
     logged = [json.loads(x) for x in (group / "download_log.jsonl").read_text().splitlines()]
     assert logged[-1]["names_sha256"] == line["names_sha256"] == _expected(names)["names_sha256"]
     asked.clear()
-    again = F.fetch_tiles(ref, group, fetch=fetch, size=len(data), check_disk=False)       # resumable: nothing anew
+    again = F.fetch_tiles(ref, group, fetch=fetch, size=len(data), check_disk=False, out_dir=live)  # resumable
     assert again["files"][0]["already"] == 5 and again["files"][0]["fetched"] == 0
     assert asked and min(s for s, _ in asked) >= start_dir                         # only the directory and end records
+
+
+def test_fetch_tiles_refuses_an_installed_set_before_any_network_use(tmp_path, monkeypatch):
+    """As the Tryp receiver: once tang2019_test.npz is installed, a fetch (the CLI without --list) would request the
+    10,873 hold-out tiles again; it is refused before the ledger gate, the size request or any range request, and
+    nothing is written."""
+    import data_engine.fetchers as fetchers
+    import data_engine.registry.ledger as ledger
+    monkeypatch.setattr(ledger, "assert_download_allowed", lambda *a, **k: pytest.fail("ledger gate reached"))
+    monkeypatch.setattr(fetchers, "_http_size", lambda url: pytest.fail("size request sent"))
+    live = tmp_path / "live"
+    live.mkdir()
+    (live / f"{F.SET_NAME}.npz").write_bytes(b"")
+    ref, group = tmp_path / "group" / "_reference_only" / F.SET_NAME, tmp_path / "group"
+    with pytest.raises(SystemExit, match="installed already"):
+        F.fetch_tiles(ref, group, fetch=lambda s, e: pytest.fail("range request sent"), size=1, check_disk=False,
+                      out_dir=live)
+    assert not group.exists()
+    assert F.installed(live) and not F.installed(tmp_path / "nothing_installed")
+
+
+def test_cli_fetch_is_refused_now_that_the_set_is_installed(monkeypatch):
+    """The live reference folder holds tang2019_test.npz since 2026-12-10, so the CLI's fetch stops before listing."""
+    if not (B.OUT_DIR / f"{F.SET_NAME}.npz").is_file():
+        pytest.skip("tang2019_test.npz is not installed on this machine")
+    monkeypatch.setattr(F, "listing", lambda *a, **k: pytest.fail("listing (network) reached"))
+    with pytest.raises(SystemExit, match="installed already"):
+        F.main([])
 
 
 def test_confirm_deleted_refuses_left_files_and_logs(tmp_path):

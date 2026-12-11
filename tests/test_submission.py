@@ -16,6 +16,12 @@ TEMPLATE = ("{%- for m in messages %}{{- '<|im_start|>' + m.role + '\\n' + m.con
             "{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}{%- if enable_thinking is defined and "
             "enable_thinking is true %}{{- '<think>\\n' }}{%- else %}{{- '<think>\\n\\n</think>\\n\\n' }}{%- endif %}"
             "{%- endif %}")
+# The stock Qwen/Qwen3.5-0.8B and -9B preprocessor_config.json (their image settings): at most 16,777,216 pixels, one
+# visual token per 32x32 pixels, so up to 16,384 visual tokens (package.validate_submission.image_budget)
+STOCK_PREPROCESSOR = {"size": {"longest_edge": 16777216, "shortest_edge": 65536}, "patch_size": 16,
+                      "temporal_patch_size": 2, "merge_size": 2, "image_mean": [0.5, 0.5, 0.5],
+                      "image_std": [0.5, 0.5, 0.5], "processor_class": "Qwen3VLProcessor",
+                      "image_processor_type": "Qwen2VLImageProcessorFast"}
 
 
 def _write_st(path: Path, tensors: dict):
@@ -58,7 +64,7 @@ def _export(d: Path, vocab: int = 12, extra_tensors: dict | None = None) -> Path
         "model": {"type": "BPE", "vocab": vocab_map, "merges": []}}))
     (d / "tokenizer_config.json").write_text(json.dumps({"chat_template": TEMPLATE, "eos_token": "<|im_end|>"}))
     (d / "chat_template.jinja").write_text(TEMPLATE)
-    (d / "preprocessor_config.json").write_text(json.dumps({"patch_size": 16}))
+    (d / "preprocessor_config.json").write_text(json.dumps(STOCK_PREPROCESSOR, indent=4))
     (d / "export_report.json").write_text("{}")
     (d / "vocab_remap.json").write_text("{}")
     (d / "LICENSE").write_text("Apache-2.0")
@@ -482,12 +488,16 @@ def test_markdown_standard_known_issues(tmp_path):
     assert "compare the parsed answers and metadata values, not the raw text" in issues
     assert "identical for 48 of 50 Pass-1 and 47 of 50 Pass-2 requests" in issues
     assert "vLLM 0.19.1" in issues and "`gdn_prefill_backend='triton'`" in issues and "vLLM 0.30.0" in issues
-    assert "16,777,216 pixels" in issues and "16,384 visual tokens" in issues and "about 16 megapixels" in issues
-    assert "`max_model_len` is 16,384" in issues
+    # the largest image against max_model_len 32,768 (tests/test_image_budget.py has the full texts)
+    assert ("- Very large images: the processor resizes an image to at most 16,777,216 pixels (`size.longest_edge` in "
+            "`preprocessor_config.json`), that is at most 16,384 visual tokens (32x32 pixels per token), and "
+            "`max_model_len` is 32,768. With an image of that size and the full 4,096 new tokens, 12,288 tokens") in issues
+    assert "megapixels" not in issues and "rejects" not in issues
     (exp / "preprocessor_config.json").write_text(json.dumps({"size": {"longest_edge": 1048576}, "patch_size": 16,
                                                               "merge_size": 2}))
     S.build(exp, tmp_path / "s2", base="b", runtime=_dry())
-    assert "megapixels" not in (tmp_path / "s2" / "MMBU_EVAL.md").read_text()
+    issues = _section((tmp_path / "s2" / "MMBU_EVAL.md").read_text(), "Known issues and workarounds")
+    assert "at most 1,024 visual tokens" in issues and "27,648 tokens of the context remain" in issues
 
 
 def test_markdown_lists_every_config_and_generation_config_deviation(tmp_path):

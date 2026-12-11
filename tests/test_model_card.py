@@ -154,9 +154,44 @@ def test_legal_code_is_the_pinned_cc_by_nc_sa_text():
     # the other Open Data Commons licences are not ODC-By: ODbL is ShareAlike, PDDL a public-domain dedication
     ("https://opendatacommons.org/licenses/odbl/1-0/", "dataset-specific terms"),
     ("https://opendatacommons.org/licenses/pddl/1-0/", "dataset-specific terms"),
+    # MIT and Apache-2.0 from every form of their OSI and SPDX URLs: the OSI's current form (chula_parasite_egg11's
+    # ledger URL, 'dataset-specific terms' until 2026-12-11), its former form and SPDX's
+    ("https://opensource.org/license/mit", "MIT"),
+    ("https://opensource.org/license/mit/", "MIT"),
+    ("https://opensource.org/licenses/MIT", "MIT"),
+    ("http://www.opensource.org/licenses/mit-license.php", "MIT"),
+    ("https://spdx.org/licenses/MIT.html", "MIT"),
+    ("https://opensource.org/license/apache-2-0", "Apache-2.0"),
+    ("https://opensource.org/licenses/Apache-2.0", "Apache-2.0"),
+    ("https://spdx.org/licenses/Apache-2.0.html", "Apache-2.0"),
+    # MIT-0 (MIT No Attribution) and the other MIT variants are other licences, not MIT
+    ("https://opensource.org/license/mit-0", "dataset-specific terms"),
+    ("https://spdx.org/licenses/MIT-0.html", "dataset-specific terms"),
+    ("https://spdx.org/licenses/MIT-CMU.html", "dataset-specific terms"),
 ])
 def test_licence_family(url, family):
     assert M.licence_family(url) == family
+
+
+@pytest.mark.parametrize("url,terms,family", [
+    # terms that are nothing but the licence's name name it under any URL ...
+    ("https://example.org/terms", "MIT License", "MIT"),
+    ("https://example.org/terms", "Apache License 2.0", "Apache-2.0"),
+    # ... terms that only begin with it do not: bccd (blocked) states 'MIT License as stated by the repository, but ...
+    # chain of title unclear' under its repository's LICENSE file, and the OCELOT rows CC BY-NC 4.0 'as granted by'
+    # Lunit's terms, which add their own conditions, under those terms' page
+    ("https://github.com/Shenggan/BCCD_Dataset/blob/master/LICENSE", "MIT License as stated by the repository, but the "
+     "repository only re-organized images and annotations taken from two other GitHub repositories that carry no "
+     "license; chain of title unclear", "dataset-specific terms"),
+    ("https://lunit-io.github.io/research/ocelot_tc/", "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 "
+     "International), as granted by Lunit's OCELOT Terms and Conditions", "dataset-specific terms"),
+    # chula_parasite_egg11's ledger row: named from its URL
+    ("https://opensource.org/license/mit", "MIT License (the licence of the authors' Hugging Face dataset repo, card "
+     "metadata 'license: mit', and of Zenodo record 15866298, field 'MIT License'): use, copy, modify and distribute "
+     "with the copyright and permission notice; no other condition", "MIT"),
+])
+def test_licence_family_reads_a_licence_name_only_from_bare_terms(url, terms, family):
+    assert M.licence_family(url, terms) == family
 
 
 # ---------------------------------------------------------------------------------- split phrase from the registry
@@ -641,7 +676,7 @@ def test_tier_c_with_permission_is_listed_with_its_basis(tmp_path):
     assert c["permission"] == M.PUBLIC_PERMISSION          # the ledger's names stay internal (user decision 2026-12-01)
     assert d["by_tier"] == {"A": 1, "C": 1} and d["tier_c"] == ["ds_c"] and d["tier_c_noncommercial"]
     text = M.render_dataset_list(d, "t")
-    assert "## Used with permission (tier C)" in text
+    assert "\n## Used with permission or an approved exception (tier C)\n" in text
     assert "- `ds_c`: written permission from the data owner (on file)." in text and "Lovelace" not in text
     assert "C = no licence stated" in text and "docs/" not in text and "the user" not in text
 
@@ -681,6 +716,50 @@ def test_tier_c_exception_is_listed_as_an_exception_not_a_permission(tmp_path):
                          tied=True, trim=None, disc=d, teacher=None, generators=[], base_license="")
     for t in (text, card):          # no person, organisation, date or internal reference from the ledger
         assert not re.search(r"organi[sz]er|Lovelace|Example Lab|\b2026-\d\d-\d\d\b|docs/|the user", t), t
+
+
+# User decision 2026-12-10 ('Reword the four'): the general tier C texts cover btcv_cervix_organs' approved exception
+TIER_C_LEGEND = ("no licence stated, unclear terms, or terms that do not by themselves permit this use, such as no "
+                 "derivatives or use only with approval; used only with the permission or approved exception listed for "
+                 "it")
+TIER_C_LINE = ("- {} used with the permission or approved exception listed for each in "
+               "[`TRAINING_DATA.md`](TRAINING_DATA.md).")
+TIER_C_REASON = ("the written permissions for the tier C datasets were given for a release under a non-commercial "
+                 "licence")
+# What the ledger's permission texts hold and the card never shows: a person, an organisation, a date, an internal
+# reference (our documents, drafts, e-mails, the user's rulings and decisions, the ledger, the confirmation).
+NOT_PUBLIC = re.compile(r"organi[sz]|Lovelace|Example Lab|\b\d{4}-\d\d-\d\d\b|docs/|draft \d|e-?mail|\bthe user\b|"
+                        r"user (?:ruling|decision|message)|ledger|compliance|confirmation", re.I)
+
+
+def test_tier_c_general_texts_name_the_permission_or_approved_exception(tmp_path):
+    """The four general tier C texts, exactly as the user worded them on 2026-12-10 (TRAINING_DATA.md heading and tier
+    legend, README.md tier C line in its plural and singular forms, README.md non-commercial reason); the per-dataset
+    bases stay PUBLIC_PERMISSION / PUBLIC_EXCEPTION. No person, organisation, date or internal reference appears."""
+    assert M.TIERS["C"] == TIER_C_LEGEND
+    assert M.TIER_C_HEADING == "## Used with permission or an approved exception (tier C)"
+    rows = DATASETS[:1] + C_ROW + [("btcv_cervix_organs", "No licence stated", "https://example.org/btcv", "C")]
+    inv, led = _tables(tmp_path / "x", rows, permission={"ds_c": PERMISSION, "btcv_cervix_organs": EXCEPTION})
+    reg = dict(REGISTRY, btcv_cervix_organs=_entry("btcv_cervix_organs", official="none", frac=0))
+    texts = []
+    for counts, n, subject in (({"ds_by": 2, "ds_c": 1, "btcv_cervix_organs": 1}, 2, "The 2 tier C datasets are"),
+                               ({"ds_by": 2, "btcv_cervix_organs": 1}, 1, "The tier C dataset is")):
+        d = M.disclosure(counts, inv, led, reg)
+        assert len(d["tier_c"]) == n and d["tier_c_noncommercial"]
+        text = M.render_dataset_list(d, "t")
+        card = M.render_card(base="Qwen/Qwen3.5-0.8B", track=3, team_name="T", params={"total": 1, "by_component": {}},
+                             tied=True, trim=None, disc=d, teacher=None, generators=[], base_license="")
+        assert f"\n{M.TIER_C_HEADING}\n" in text and "## Used with permission (tier C)" not in text
+        assert f"; C = {TIER_C_LEGEND}." in text
+        assert f"tier C ({TIER_C_LEGEND}): {n} dataset{'s' if n > 1 else ''}." in card
+        assert TIER_C_LINE.format(subject) in card and "used with the permission listed" not in card
+        assert f"- Why non-commercial: {TIER_C_REASON}, so the model is non-commercial too." in card   # no tier B here
+        assert "- `btcv_cervix_organs`: used under an approved exception (on file)." in text
+        texts += [text, card]
+    for t in texts:
+        hit = NOT_PUBLIC.search(t)
+        assert hit is None, (hit.group(0), t)
+        assert M.private_references(t) == []
 
 
 def test_permission_basis_forms():
@@ -739,9 +818,9 @@ def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     card = M.render_card(base="Qwen/Qwen3.5-0.8B", track=3, team_name="T", params={"total": 1, "by_component": {}},
                          tied=True, trim=None, disc=disc, teacher=None, generators=[], base_license="")
     n = len(c)
-    assert f"tier C (" in card and f": {n} datasets" in card and f"The {n} tier C datasets are used with the permission" \
-        in card
-    assert "permissions for the tier C datasets were given for a release under a non-commercial licence" in card
+    assert f"tier C ({TIER_C_LEGEND}): {n} datasets" in card and f"C = {TIER_C_LEGEND}." in text
+    assert TIER_C_LINE.format(f"The {n} tier C datasets are") in card and f"\n{M.TIER_C_HEADING}\n" in text
+    assert f", and {TIER_C_REASON}, so the model is non-commercial too." in card
 
 
 def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
@@ -800,6 +879,12 @@ def test_card_names_datasets_with_cc_by_sa_images_of_another_source(tmp_path, mo
     ("https://www.gnu.org/licenses/gpl-3.0.en.html", "GNU GPL, version 3 or any later version", "GPL-3.0-or-later"),
     ("https://spdx.org/licenses/GPL-3.0-or-later.html", "", "GPL-3.0-or-later"),
     ("https://www.gnu.org/licenses/lgpl-3.0.html", "", "dataset-specific terms"),
+    # the OSI's current URL form (lower case, the version's dots as hyphens); its LGPL and AGPL pages are not the GPL
+    ("https://opensource.org/license/gpl-3-0", "", "GPL-3.0"),
+    ("https://opensource.org/license/gpl-3-0", GPL_ROW[1], "GPL-3.0-or-later"),
+    ("https://opensource.org/licenses/GPL-3.0", "", "GPL-3.0"),
+    ("https://opensource.org/license/lgpl-3-0", "", "dataset-specific terms"),
+    ("https://opensource.org/license/agpl-v3", "", "dataset-specific terms"),
     # a GPL statement in the terms of a row whose licence URL is not the GNU GPL (word_organs: research-only applied)
     ("https://github.com/HiLab-git/WORD/blob/c5ab397/README.md", "research use only; README: GNU General Public "
      "License v3.0", "dataset-specific terms"),
@@ -1012,6 +1097,55 @@ def test_real_ledger_every_gpl_statement_is_named_or_read_otherwise(statuses):
     if papila and papila["status"] in statuses:
         assert GPL_TERMS.search(papila["license_url"])
         assert M.licence_family(papila["license_url"], papila["license_terms"]) == "GPL-3.0-or-later"
+
+
+# The sites of licence publishers: a ledger licence URL there is a licence's own page, which the card must name
+# (licence_family), never as 'dataset-specific terms' (chula_parasite_egg11's https://opensource.org/license/mit, MIT,
+# was until 2026-12-11).
+LICENCE_SITES = re.compile(r"https?://(?:www\.)?(?:creativecommons|opensource|spdx|gnu|apache|opendatacommons)\.org/",
+                           re.I)
+
+
+@LEDGER_STATES
+def test_real_ledger_every_licence_page_url_is_named(statuses):
+    """Every row of the real ledger that the scan reads (LEDGER_STATES) and whose licence URL is a page of a licence
+    publisher (LICENCE_SITES) gets a licence name from licence_family, not 'dataset-specific terms'. A new registration
+    whose licence URL the matcher does not know fails the scan with pending rows treated as approved, before its stamp."""
+    read = {d: r for d, r in _real_ledger().items()
+            if r["status"] in statuses and LICENCE_SITES.match(r["license_url"].strip())}
+    unnamed = sorted((d, r["license_url"]) for d, r in read.items()
+                     if M.licence_family(r["license_url"], r["license_terms"]) == "dataset-specific terms")
+    assert unnamed == []
+    assert "chula_parasite_egg11" in read                                          # the scan reads chula's OSI URL
+
+
+def test_real_chula_parasite_egg11_is_named_mit(tmp_path):
+    """chula_parasite_egg11 (tier A, in the v9.3s training data): its ledger licence URL is the OSI's MIT page in its
+    current form, https://opensource.org/license/mit, and its terms begin 'MIT License'. The card names it MIT, linked to
+    that page, and counts it as MIT in its licence summary. Until 2026-12-11 licence_family knew only the OSI's former
+    form (opensource.org/licenses/MIT) and labelled it 'dataset-specific terms' (found by the verifier of the rc3 Track-3
+    package). The ledger row is read from the real ledger, the registry entry from the real registry."""
+    r = _real_ledger()["chula_parasite_egg11"]
+    assert r["status"] == "approved" and r["tier"] == "A"
+    assert r["license_url"] == "https://opensource.org/license/mit" and r["license_terms"].startswith("MIT License (")
+    assert M.licence_family(r["license_url"], r["license_terms"]) == M.licence_family(r["license_url"]) == "MIT"
+    t = tmp_path / "t"
+    t.mkdir()
+    ledger, inv = t / "ledger.csv", t / "inventory.csv"
+    with open(ledger, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(r))
+        w.writeheader()
+        w.writerow(r)
+    with open(inv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["dataset_id", "name", "source_url", "attribution"])
+        w.writeheader()
+        w.writerow({"dataset_id": "chula_parasite_egg11", "name": r["name"], "source_url": r["source_url"],
+                    "attribution": ""})
+    d = M.disclosure(Counter({"chula_parasite_egg11": 3}), inv, ledger, M.load_registry(["chula_parasite_egg11"]))
+    assert [x["family"] for x in d["datasets"]] == ["MIT"] and d["by_family"] == {"MIT": 1}
+    assert d["by_tier"] == {"A": 1} and d["sharealike_only"] == d["sharealike_in_part"] == d["copyleft"] == []
+    assert "| [MIT](https://opensource.org/license/mit) | A |" in M.render_dataset_list(d, "t")
+    assert "By licence: MIT 1." in _card(d) and "dataset-specific terms" not in _card(d)
 
 
 # The round5-sweep verifier's scratch rows (2026-12-02): pending registrations whose licence URL is CC BY 4.0 while
@@ -1440,10 +1574,19 @@ def test_text_only_rewrites_the_texts_and_nothing_else(tmp_path, card_inputs):
 
 def test_text_only_refuses_a_folder_built_with_other_settings(tmp_path, card_inputs):
     exp, out, _ = _build(tmp_path, card_inputs)
-    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs .*team_name 'TODO_TEAM_NAME' there, 'T042' here"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", team_name="T042", card=card_inputs, text_only=True)
-    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+    with pytest.raises(SystemExit, match=r"mmbu_eval.yaml differs .*\(track 3 there, 2 here\)"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", overrides={"track": 2}, card=card_inputs, text_only=True)
+    # a folder built before max_model_len 32,768 (the rc2 packages) needs a full rebuild, not a text-only rewrite
+    y = (out / "mmbu_eval.yaml").read_text()
+    (out / "mmbu_eval.yaml").write_text(y.replace("max_model_len: 32768\n", "max_model_len: 16384\n"))
+    with pytest.raises(SystemExit, match=r"\(max_model_len 16384 there, 32768 here\).*full rebuild \(--force\)"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    (out / "mmbu_eval.yaml").write_text(y + "\n")
+    with pytest.raises(SystemExit, match=r"\(same values, other text\)"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    (out / "mmbu_eval.yaml").write_text(y)
     with pytest.raises(SystemExit, match="FP32"):
         S.build(exp, out, base="Qwen/Qwen3.5-0.8B", cast_fp32=True, card=card_inputs, text_only=True)
     (out / "LICENSE.base-model").write_text("another licence")

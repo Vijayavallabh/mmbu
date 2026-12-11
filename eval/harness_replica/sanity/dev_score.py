@@ -163,18 +163,28 @@ def _domains(rec: dict) -> list[str]:
     return [p for p in out if p]
 
 
-def pass2_gold(rec: dict) -> dict[str, list[str]]:
-    """Annotated fields (non-empty), in the brief's order -> accepted variants (domain: the gold value list)."""
-    gold = {}
+def pass2_fields(rec: dict) -> list[str]:
+    """The annotated fields (non-empty; medical domain: at least one domain), in the brief's order: the fields the
+    Pass-2 request names (infer, dev_examples) and pass2_gold scores. Reads only whether a field holds a value."""
+    out = []
     for f in PASS2_FIELDS:
         v = (rec.get("metadata_" + snake(f)) or "").strip()
         if not v or v in ("[]", "['']"):
             continue
+        if f == "medical domain" and not _domains(rec):
+            continue
+        out.append(f)
+    return out
+
+
+def pass2_gold(rec: dict) -> dict[str, list[str]]:
+    """Annotated fields (pass2_fields), in the brief's order -> accepted variants (domain: the gold value list)."""
+    gold = {}
+    for f in pass2_fields(rec):
         if f == "medical domain":
-            vals = _domains(rec)
-            if vals:
-                gold[f] = vals
+            gold[f] = _domains(rec)
         else:
+            v = (rec.get("metadata_" + snake(f)) or "").strip()
             gold[f] = expand_variants(f, [p.strip() for p in v.split("|") if p.strip()])
     return gold
 
@@ -210,7 +220,7 @@ def infer(model: str, run: str, gpu_mem: float = 0.85, passes=(1, 2), limit: int
         if pss == 1:
             msgs = [pass1_messages(r["question"], r["task"]) for r in recs]
         else:
-            msgs = [pass2_messages(list(pass2_gold(r))) for r in recs]
+            msgs = [pass2_messages(pass2_fields(r)) for r in recs]
         rows, opened, sec = generate(llm, msgs, images)
         meta["opened_think"][str(pss)] = opened
         meta["timing_s"][f"pass{pss}"] = round(sec, 1)
