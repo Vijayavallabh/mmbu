@@ -2518,3 +2518,20 @@
   than v9.2's, almost all in the free-text rationale (metadata values identical in 49/50); the dev examples are chosen
   from stable items. final-pkg-1210 merged into registry-v1 (after the last v9.3s dev look); the v9.2 rc3 packages stay
   on disk as the fallback.
+- 2026-12-11 15:00 CARD WORDING AND DMID-ESD. User decisions (question dialog answered ~12:40): the card's ShareAlike line
+  names the 12 OCELOT datasets (share-alike condition in Lunit's OCELOT terms), and tier-B rows under a CC BY deed read
+  'CC BY 4.0 (used under research-only terms; tier B)' (13 datasets). Implemented in 3f36f77 (workflow wf_08b4d57a-1a7,
+  verified; mutation check 20/20 killed); text-only rebuild of release/rc3_t3_08b_v93s_ascii, rc3_t2_9b_v93s_mlp and the
+  v9.2 fallbacks rc3_t3_08b_ascii, rc3_t2_9b_mlp (only README.md / TRAINING_DATA.md changed; validate --final ok);
+  registry-v1 fast-forwarded to 3f36f77 and pushed. Note for the user: cataracts_step / cataracts_tool / dsad have
+  non-commercial (not research-only) terms; the decided label is stricter and does not contradict them.
+  DMID-ESD redesign (branch dmid-redesign-1211, not merged; hold stays): v2 (e8b329a) traces 11,048 of 11,062 crops
+  (resized spirochaete copies traced by pixels), calibration holds against the approved bar with the twin and sparse rules
+  (recall >= 0.997 in every gated setting over 305 non-sparse originals; 0 of 623,276 negatives), but review 1 failed on
+  non-exhaustive twin discovery; fix 12e457f added an exhaustive scale-1 twin scan (rule committed before the run; 4 pairs
+  added, one a border artefact), an approval gate and trace assertions; review 2 failed again: a known zoomed twin pair
+  (orig_016/orig_242) is still missed, the approval gate can be bypassed through build_reference_hashes --crop-match, and
+  GMAI items showing a rotated or mirrored original are not covered by the calibration. Expected value 3,600-6,000 rows of a
+  two-class task (25-50% GMAI share), 79% of spirochaete rows augmented copies (shortcut risk). Coordinator
+  recommendation to the user: stop and keep DMID-ESD out for good; no further work until the user answers.
+  USER also asked (2026-12-11, relayed note): put questions in messages, not blocking dialogs, while work runs (memory).
