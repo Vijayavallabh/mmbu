@@ -2535,3 +2535,13 @@
   two-class task (25-50% GMAI share), 79% of spirochaete rows augmented copies (shortcut risk). Coordinator
   recommendation to the user: stop and keep DMID-ESD out for good; no further work until the user answers.
   USER also asked (2026-12-11, relayed note): put questions in messages, not blocking dialogs, while work runs (memory).
+- 2026-12-12 01:30 USER DROPS (HF jvv7/mmbu-user rev 2075eac0, uploaded 2026-12-11 22:33 UTC; the repo is still PUBLIC):
+  AIR_LEISH_dataset_v1.zip, clips.zip, splits.zip (sizes, md5 and sha256 equal the registry and the HF LFS records).
+  Intake workflow wf_1ffafa30-ddb (builder + verifier per group, both pass): air_leish_infected_macrophages 930 tile
+  records (864 train / 66 holdout by image; AM 7,629 / HC 1,273 / NU 1,519 train boxes) - adapter fixed for Roboflow's
+  COCO names and 54 doubled '.png.png' names; erdes_rd_diagnosis 5,670 records (1,890 training clips x 3 frames: Normal
+  1,563, PVD 236, RD 91 clips) and erdes_macular_status 273 (MD 56, MI 35 clips); only training clips extracted; caches
+  verified. Open before training: the tier-A sheet review, and the reference-hash dedup in the moonshot data round.
+  Still missing from the user: PTB thin smears, ATLAS 2023. USER 2026-12-11: DMID-ESD round 3 approved if feasible (it
+  is; workflow wf_f1685d87-e01); the tier-B label stays. Safe freeze: release/FREEZE_SAFE_20261211.json (sha256
+  6cae574c...), the four package dirs read-only.
