@@ -3781,10 +3781,24 @@ zn_tb_smear:
     range_workers: 1
     exclude: ["*/val/*", "*/test/*", "*/Val/*", "*/Test/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db",
               "Thumbs.db"]
-# ---- AIR-LEISH (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing placed) ---------------------------
+# ---- AIR-LEISH (registered 2026-12-04, worktree w2-misc; stamped 2026-12-07; placed and reviewed 2026-12-11) -----------
 air_leish:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-12-11 (worktree w2u-airleish), after the user's stamp of 2026-12-07 (batch 2026-12-07a):
+    # AIR_LEISH_dataset_v1.zip placed from the user's HF mirror jvv7/mmbu-user @ 2075eac0 (download_log
+    # 'hf_mirror_placement'; the repo was still public at placement); --local: 997,142,744 bytes and md5
+    # 467fc13e79fb0eefae5e83fbd46a48e2 = the registry ref, sha256 36cfeeec...7451d2e = the mirror's LFS sha256. 361 file
+    # members, 1,003,860,642 bytes, all deflate; no directory entry, link, encrypted member, '..' or absolute path, no OS
+    # metadata; every name is 'AIR LEISH dataset/Set1|Set2/' + Images/<name>.png, Masks/<name>.png or
+    # _annotations.coco.json:
+    #   Set1  Images/20250328_CCimage<1-90>.png 90 (468,977,630 bytes), Masks/ 89 (none for CCimage49),
+    #         _annotations.coco.json 928,898 bytes                                                              180 KEEP
+    #   Set2  Images/20250203_CF<1-90>.png 90 (520,479,579 bytes), Masks/ 90, _annotations.coco.json 7,632,371 bytes  181 KEEP
+    # = the central directory read at registration (361 entries, the same counts and json sizes). No split word in any name
+    # and no split field in either COCO file (image keys: id, license, file_name, height, width, date_captured,
+    # extra.name), so no member is test material: 361 keep / 0 skip, no glob needed narrowing. No two images and no two
+    # masks share size and CRC-32. The COCO files' licence row is 'CC BY 4.0' (= the ledger).
     # Registry air_leish_infected_macrophages: Zenodo record 17384855, downloaded by the user after the stamp (zenodo.org
     # has refused this server's file downloads since 2026-11-26) into raw/air_leish/_downloads/: AIR_LEISH_dataset_v1.zip only
     # (997,142,744 bytes, md5 in the registry ref). Central directory read 2026-12-04 by range requests (361 entries):
