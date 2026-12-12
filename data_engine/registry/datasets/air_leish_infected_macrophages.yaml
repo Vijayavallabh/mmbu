@@ -7,7 +7,8 @@
 # directories of both archives (HTTP range requests, no member data), the authors' GitHub repository
 # Harigua/AI_leish_microscopy at commit d67cba71 (code only) and the paper (Europe PMC full text). No image, mask or
 # annotation file was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); placed from the user's Hugging Face mirror,
+# reviewed, taken in and built 2026-12-11 (worktree w2u-airleish): adapter_args.status and verified_counts; notes.
 id: air_leish_infected_macrophages
 name: "AIR-LEISH: Leishmania-infected macrophages in Giemsa-type stained microscopy (amastigotes, host cells, nuclei)"
 version: "Zenodo record 17384855 (doi:10.5281/zenodo.17384855, published 2025-10-30; second version of concept 15631662,
@@ -91,26 +92,29 @@ tasks:
   - type: detection
     label_source: "the COCO boxes of one class in the tile; K<=10 (largest first)"
 labels:
-  - native: "amastigote"
+  - native: "AM"
     target: "amastigote"
     renderings: [amastigote, Leishmania amastigote, amastigotes]
     synonyms: [intracellular Leishmania, AM]
-    field: "provisional: the paper's class name; the COCO category name replaces it at intake"
+    field: "COCO category 'AM' (id 1) of both sets' _annotations.coco.json and mask value 1 (intake 2026-12-11; it
+      replaced the provisional native 'amastigote', the paper's class name)"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' ('Four object classes were considered: amastigotes, nuclei, host cells
       and background'; 'amastigotes were annotated as a unique instance/object'); 'Model training' ('to detect three
       classes, namely AM, HC, NU'); abstract ('8,140 Leishmania amastigotes')"
-  - native: "host cell"
+  - native: "HC"
     target: "host cell"
     renderings: [host cell, macrophage, infected macrophage]
     synonyms: [HC]
-    field: "provisional (as above)"
+    field: "COCO category 'HC' (id 2) of both sets and mask value 2 (intake 2026-12-11; replaced the provisional 'host
+      cell')"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' (class 'host cells'); 'Data statistics' (host cells per set; 'adjacent
       host cells were fused during annotation' in Set1)"
-  - native: "nucleus"
+  - native: "NU"
     target: "nucleus"
     renderings: [nucleus, host cell nucleus, macrophage nucleus]
     synonyms: [NU, nuclei]
-    field: "provisional (as above)"
+    field: "COCO category 'NU' (id 3) of both sets and mask value 3 (intake 2026-12-11; replaced the provisional
+      'nucleus')"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12966434/ 'Image annotation' (class 'nuclei'); 'Model training' ('three classes, namely AM, HC, NU')"
 question:
   options_name: "cell or parasite structure"
@@ -133,22 +137,54 @@ metadata:
     (infected cell cultures)"
 adapter: custom                      # data_engine/adapters/custom/air_leish.py (module = download_group air_leish)
 adapter_args:
-  status: "WRITTEN 2026-12-04 at registration with provisional label_values and mask_values; tests/test_air_leish_adapter.py
-    runs it on a synthetic release. Intake after the stamp: member review, then set label_values from the COCO
-    categories (Roboflow's extra supercategory row maps to null), mask_values from np.unique of the masks, check the
-    tile size against the amastigote size on the sheets (tier A: images may be viewed in
-    scratch/qa_tier_a/air_leish_infected_macrophages/)"
+  status: "BUILT 2026-12-11 (worktree w2u-airleish) after the user's stamp of 2026-12-07 (batch 2026-12-07a); written
+    2026-12-04 at registration with provisional label_values and mask_values. Placement: AIR_LEISH_dataset_v1.zip from
+    the user's HF mirror jvv7/mmbu-user @ 2075eac0 by a guarded script (download_log 'hf_mirror_placement'): 997,142,744
+    bytes and md5 467fc13e... = this entry's ref, sha256 36cfeeec... = the mirror's LFS sha256; --local listed 361
+    members; member review in fetch_config air_leish; 361 extracted. Intake, numbers only (no image was viewed; the
+    sheets were not rendered): COCO categories id 0 'AM' with supercategory 'none' (Roboflow's project row, no
+    annotation), 1 'AM', 2 'HC', 3 'NU', taken verbatim as natives; instances Set1 AM 1,394 / HC 428 / NU 660, Set2 AM
+    6,600 / HC 999 / NU 974, one polygon each, iscrowd 0, every box inside the 1,844 x 2,709 frame; no split field. In
+    Set2 the COCO names of CF37-CF90 carry a doubled '.png.png' extension (the adapter's match rule). Set1 CCimage49 has
+    no mask (its COCO entry: 4 HC, 5 NU, no AM). The images are RGBA PNGs with alpha 255 everywhere. The masks are 8-bit
+    with values 0-3, and the COCO polygons painted in layer order agree with them (mask_values comment); class agreement
+    per image on the foreground union is min 0.85 / median 0.99 in Set1 and 0.87 / 0.98 in Set2, the 54 renamed Set2
+    images included, so their pairing is right. Tile size against the objects: amastigote boxes measure about 25 px (Set1)
+    and 23 px (Set2) at the median and 16 px at the 5th percentile, on 922 x 903 px tiles (about 13 px in a 512-px view);
+    host cells have medians of 371 x 398 and 305 x 285 px and a 95th percentile up to 1,016 x 1,073 px, so the largest
+    (fused) host cells exceed a tile and keep only their mask parts. Copies: no two images and no two masks share size
+    and CRC-32; a 16 x 16 average-hash and 64 x 64 thumbnail scan and a box-layout match (host cell and nucleus boxes at
+    IoU >= 0.5) found no re-photographed field. adapters.check: 930 tile records (150 empty tiles skipped), train 864 /
+    holdout 66 from 167 / 13 images (default holdout 0.08 by image), none on both sides; the half-inside rule keeps AM
+    7,991 of 7,994 boxes, HC 1,362 of 1,427 and NU 1,626 of 1,634; 232 tiles hold more than 10 amastigotes (at most
+    101), so their detection rows keep the 10 largest"
+  verified_counts: {records: {train: 864, holdout: 66}, groups: {train: 167, holdout: 13}, AM: {train: 573, holdout: 39}, HC: {train: 863, holdout: 64}, NU: {train: 787, holdout: 63}, mask_rows: {AM: {train: 573, holdout: 39}, HC: {train: 860, holdout: 64}, NU: {train: 778, holdout: 63}}, boxes: {AM: {train: 7629, holdout: 362}, HC: {train: 1273, holdout: 89}, NU: {train: 1519, holdout: 107}}, images: {Set1: {train: 83, holdout: 7}, Set2: {train: 84, holdout: 6}}, skipped: {empty_tile: 150}, images_without_mask: 1}   # adapters.check / compact 2026-12-11 (records per split; records with the class; mask rows and boxes per class)
   sets:
     - {root: "AIR LEISH dataset/Set1", annotations: "_annotations.coco.json"}
     - {root: "AIR LEISH dataset/Set2", annotations: "_annotations.coco.json"}
-  label_values: {amastigote: amastigote, "host cell": "host cell", nucleus: nucleus}
-  mask_values: {1: amastigote, 2: "host cell", 3: nucleus}     # provisional: 'A unique numerical label was assigned to each class: amastigotes, host cells, and nuclei' (paper); read at intake
+  # COCO categories of both sets (read 2026-12-11): id 0 'AM' with supercategory 'none' (Roboflow's project row, no
+  # annotation; the adapter drops it by id), id 1 'AM', id 2 'HC', id 3 'NU' (supercategory 'AM'). Verbatim natives.
+  label_values: {AM: AM, HC: HC, NU: NU}
+  # Mask values (np.unique of the 179 masks, 8-bit L, 2026-12-11): 0, 1, 2 and 3 only. The COCO polygons painted host
+  # cell first, then nucleus, then amastigote agree with the masks pixel-wise: value 1 is painted AM for 99.8 % (Set1) /
+  # 99.7 % (Set2) of its pixels, value 2 HC for 98.9 % / 98.3 %, value 3 NU for 99.8 % / 99.7 %. So value 2 covers a
+  # host cell minus its nucleus and amastigotes (the release's semantic layering); mask rows outline that region.
+  mask_values: {1: AM, 2: HC, 3: NU}
   tile_grid: [2, 3]                  # columns x rows: about 922 x 903 px tiles of the 1,844 x 2,709 images
   min_box_frac: 0.5
   min_mask_px: 16
 size_gb: 1.0
-notes: "Registration of 2026-12-04. 180 images (Set1 90: THP-1 with L. major; Set2 90: monocyte-derived macrophages with
-  L. infantum); 8,140 amastigotes (Set1 1,540, Set2 6,600), 1,511 host cells and 1,731 nuclei (paper and coverage note).
-  Inter-annotator Dice is reported in the paper. Build after the stamp: user download, --local, member review, intake
-  (label and mask values, COCO split check), adapter check and sheets, hash-dedup against the reference sets
-  (docs/compliance.md section 4), compact and verify."
+notes: "BUILT 2026-12-11 (worktree w2u-airleish) after the user's stamp of 2026-12-07: placement from the user's HF
+  mirror (bytes and md5 = the ref, sha256 = the mirror's LFS sha256), --local, member review (fetch_config air_leish),
+  intake in numbers (COCO categories, mask values, polygon-to-mask agreement, copies), adapters.check, compact (930
+  records, 0 errors, 767,955,447 bytes in /home/prachh/work/mmbu/compact/air_leish_infected_macrophages: the tiles stay
+  PNG at their native 922 x 903 px) and compact --verify ok (930 raw = 930 cached records, none missing, no problem in
+  the 64 sampled); details in adapter_args.status and verified_counts. No sheet was rendered or
+  viewed (numbers only). The release disagrees with the paper's counts, which this note carried from registration:
+  the COCO files hold 7,994 amastigotes (Set1 1,394, not the paper's 1,540; Set2 6,600 as the paper), 1,427 host cells
+  (paper 1,511) and 1,634 nuclei (paper 1,731); the masks agree with the COCO files (1,392 amastigote components in
+  Set1). Left to the moonshot data round: the hash-dedup against the reference sets (docs/compliance.md section 4) and
+  shards; the raw release is the coordinator's step (raw/air_leish, 1.0 GB extracted plus the 1.0 GB archive). Registration of
+  2026-12-04: 180 images (Set1 90: THP-1 with L. major; Set2 90: monocyte-derived macrophages with L. infantum); 8,140
+  amastigotes (Set1 1,540, Set2 6,600), 1,511 host cells and 1,731 nuclei (paper and coverage note). Inter-annotator
+  Dice is reported in the paper."

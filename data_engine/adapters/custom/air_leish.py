@@ -9,11 +9,16 @@ AIR-Leish_dataset.zip is an earlier 67-image subset with its own annotation file
   <raw>/AIR LEISH dataset/Set<k>/_annotations.coco.json   MS COCO export of the Roboflow polygons (instances)
 Set1: THP-1-derived macrophages infected with L. major; Set2: human monocyte-derived macrophages with L. infantum.
 
-Per set (adapter_args.sets), the COCO file's images are matched to Images/ by file name: the name itself, or the name
-with a Roboflow export suffix ('_png.rf.<hash>.<ext>') reduced to '.png'. Every COCO image must match exactly one file,
-and every file under Images/ must be in the COCO file (AdapterError otherwise, before any pixel is read). Category names
-map to registry natives through adapter_args.label_values; a category mapped to null is dropped (e.g. Roboflow's
-supercategory row), and an unmapped one stops the run. Crowd annotations are skipped.
+Per set (adapter_args.sets), the COCO file's images are matched to Images/ by file name: the name itself, the name
+with a doubled extension reduced to one ('20250203_CF65.png.png' -> '20250203_CF65.png': Set2's CF37-CF90, 54 of its 90
+COCO images, were uploaded to Roboflow under names that kept '.png'; intake 2026-12-11), or the name with a Roboflow
+export suffix ('_png.rf.<hash>.<ext>') reduced to '.png'. Every COCO image must match exactly one file, and every file
+under Images/ must be in the COCO file (AdapterError otherwise, before any pixel is read). Category names map to
+registry natives through adapter_args.label_values; a category mapped to null is dropped, and an unmapped one stops the
+run. Roboflow's project row (the category whose supercategory is 'none'; in this release id 0, named 'AM' like the
+amastigote class id 1) is never a class: it is dropped by id, and an annotation that uses it stops the run. Crowd
+annotations are skipped. The release's images are RGBA PNGs with an opaque alpha channel (intake 2026-12-11); they are
+read as RGB.
 
 Tiles: an image is cut into adapter_args.tile_grid [columns, rows] equal tiles (default 2 x 3, about 922 x 903 px), so
 that amastigotes stay visible at the 512-px training size. A COCO box belongs to a tile when at least min_box_frac of its
@@ -29,7 +34,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Iterator
 
@@ -41,12 +46,16 @@ from data_engine.adapters.masks import load_label_map
 from data_engine.guard import assert_not_quarantined
 
 ROBOFLOW = re.compile(r"^(?P<stem>.+)_(?P<ext>png|jpg|jpeg)\.rf\.[0-9a-f]+\.(?:jpg|jpeg|png)$", re.I)
+DOUBLED = re.compile(r"^(?P<name>.+\.(?P<ext>png|jpg|jpeg))\.(?P=ext)$", re.I)
 
 
 def match_file(file_name: str, names: set[str]) -> str:
     base = Path(file_name).name
     if base in names:
         return base
+    m = DOUBLED.match(base)
+    if m and m["name"] in names:
+        return m["name"]
     m = ROBOFLOW.match(base)
     if m and f"{m['stem']}.{m['ext'].lower()}" in names:
         return f"{m['stem']}.{m['ext'].lower()}"
@@ -90,14 +99,22 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         names = {p.name for p in img_dir.iterdir() if p.is_file() and not p.name.startswith(".")} \
             if img_dir.is_dir() else set()
         data = json.loads((root / s.get("annotations", "_annotations.coco.json")).read_text())
+        anns = defaultdict(list)
+        used = Counter()
+        for an in data.get("annotations", []):
+            anns[an["image_id"]].append(an)
+            used[an["category_id"]] += 1
         cats = {}
         for c in data["categories"]:
             if str(c["name"]) not in label_values:
                 raise AdapterError(f"air_leish: category {c['name']!r} of {s['root']} is not in label_values")
+            if c.get("supercategory") == "none":           # Roboflow's project row: never a class (docstring)
+                if used[c["id"]]:
+                    raise AdapterError(f"air_leish: {used[c['id']]} annotation(s) of {s['root']} use Roboflow's project "
+                                       f"row (category {c['id']} {c['name']!r}, supercategory 'none')")
+                cats[c["id"]] = None
+                continue
             cats[c["id"]] = label_values[str(c["name"])]
-        anns = defaultdict(list)
-        for an in data.get("annotations", []):
-            anns[an["image_id"]].append(an)
         files = {}
         for im in data["images"]:
             f = match_file(im["file_name"], names)
