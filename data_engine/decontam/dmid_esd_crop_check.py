@@ -287,13 +287,13 @@ APPROVAL_RULINGS = {                         # each must be true in the record
                                          "Rotations by other angles are not covered (a reported probe gives their "
                                          "recall).",
     "item_model_premise": "Accepted as the premise of this check: the benchmark's items of this source (gmai_val, "
-                          "gmai_test) show whole original images, as the benchmark's paper describes (arXiv "
-                          "2408.03361v7, section 3 and Tables 4 and 7: "
-                          "a segmentation source of 120 cases; images standardised by the SA-Med2D-20M protocol, i.e. "
-                          "per-image min-max scaling; regions marked at mask or contour level). Items showing a crop "
-                          "around single objects, opaque fills over the erythrocytes, histogram equalisation or "
-                          "rotations by angles other than quarter turns are not reliably caught (numbers in the "
-                          "proposal).",
+                          "gmai_test) show the whole original image, as the benchmark's paper describes (arXiv "
+                          "2408.03361v7, section 3 and Tables 4 and 7): images standardised by the SA-Med2D-20M "
+                          "protocol (per-image min-max scaling), shown unmarked or with a region marked by a box, mask "
+                          "or contour (the paper's four granularities; this is a segmentation source of 120 cases). "
+                          "Items showing a crop around single objects, opaque fills over the erythrocytes, histogram "
+                          "equalisation or rotations by angles other than quarter turns are not reliably caught "
+                          "(numbers in the proposal).",
 }
 WORKERS = 5                                  # default processes (shared node)
 MAX_WORKERS = 15                             # --workers at most this (with BLAS threads at 1: at most 16 processes)
