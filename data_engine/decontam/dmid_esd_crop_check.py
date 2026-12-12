@@ -146,8 +146,12 @@ rotation-probe: PROBE_ORIGINALS non-sparse originals (PROBE_SEED) each shown alo
 Approval: crop-match, whole-image and apply refuse unless APPROVAL_RECORD, a decision record the user writes
 (approval-template prints one to fill in; agents never write it), approves CHECK_VERSION at a commit whose copies of
 every APPROVAL_MODULES file are the ones running (sha256 against the files and against git), with each of
-APPROVAL_RULINGS set to true; the builder's crop-match mode refuses any DMID-ESD query (its entry, or names of DMID-ESD's
-originals whatever entry it claims) unless the same record holds.
+APPROVAL_RULINGS set to true (item_model_premise among them: the user accepts the benchmark's item model this check
+assumes); the builder's crop-match mode refuses any DMID-ESD query (its entry, or any name of a DMID-ESD original or of
+one of its dihedral variants, whatever entry it claims) unless the same record holds. Round 3, fix 2 (2026-12-12, gate
+and completeness only; no rule of any run changed): APPROVAL_MODULES also pins hashing.py (crop_match.grey's overlay
+suppression) and index.py (the whole-image check), is_dmid_query takes any DMID-ESD name, and apply requires each
+crop-match result to have read EXPECTED_SET_IMAGES images.
 
 calibrate (b): the matcher's cutoff (crop_match.MIN_INLIERS) is checked on DMID-ESD's own originals only (no benchmark
 image). Positives: mosaics of MOSAIC_SIZE originals on a black canvas (darkfield fields; at most one member of a twin
@@ -180,15 +184,15 @@ unreadable original cannot be shown clean: its crops are dropped too.
 apply (d) + (e): refuses unless the user's approval holds and the trace (version 2, these constants, its id-group
 cross-check passing), the query and dihedral query files, the twins, the scale-1 scan, the passing calibration, the
 matcher-fit supplement, the multi-scale scan, exactly one complete crop-match result per REQUIRED_SETS set (this entry,
-the dihedral query file, this cutoff, unreadable 0, unprocessable 0) and the whole-image result all belong to the inputs
-on disk. It writes DROP_LIST (data_engine/fetch_lists/dmid_esd_crop_drop.json:
-the crop ids to drop, the pattern for the registry's training_exclude, counts) and REPORT (counts only), and prints the
-registry training_exclude block (apply --write-registry inserts it into the entry's YAML as text, refusing when anything
-but that key would change). The dropped originals are the twin groups (the official pairs and the three supplements
-together) of every original that matched in (c) or (e), was unreadable in (e) or is sparse; the crop ids are every crop
-linked to a dropped original, and every untraced crop;
-build_shards.apply_exclusions drops them (each crop is its own group). The training_hold is lifted by a person only after
-the block is in the registry, and the standard dedup of the crops still runs as usual. Counts never steer data
+the dihedral query file, this cutoff, unreadable 0, unprocessable 0, and the set's EXPECTED_SET_IMAGES images read) and
+the whole-image result all belong to the inputs on disk. It writes DROP_LIST
+(data_engine/fetch_lists/dmid_esd_crop_drop.json: the crop ids to drop, the pattern for the registry's training_exclude,
+counts) and REPORT (counts only), and prints the registry training_exclude block (apply --write-registry inserts it into
+the entry's YAML as text, refusing when anything but that key would change). The dropped originals are the twin groups
+(the official pairs and the three supplements together) of every original that matched in (c) or (e), was unreadable in
+(e) or is sparse; the crop ids are every crop linked to a dropped original, and every untraced crop;
+build_shards.apply_exclusions drops them (each crop is its own group). The training_hold is lifted by a person only
+after the block is in the registry, and the standard dedup of the crops still runs as usual. Counts never steer data
 weighting (docs/compliance.md section 4).
 """
 from __future__ import annotations
@@ -245,12 +249,19 @@ REPORT = Path("/home/prachh/work/mmbu/logs/dmid_esd_crop_check.json")
 DROP_LIST = REPO / "data_engine" / "fetch_lists" / "dmid_esd_crop_drop.json"
 TRAINING_EXCLUDE_PATTERN = r"(?<![0-9A-Za-z_])((?:ero|spi)_\d+)(?![0-9A-Za-z_])"
 REQUIRED_SETS = ("gmai_val", "gmai_test")    # reference-set ids of the approved check (docs/compliance.md section 4)
+# images every crop-match result must have read (apply refuses others): the counts of the benchmark's repository at
+# revision a8c7450a, as the whole-image rebuild of 2026-12-02 hashed them (build_reference_hashes.REFERENCE_SETS
+# comment) and as Lizard's crop-match run of 2026-12-01 read them (data_engine/fetch_lists/lizard_crop_drop.json
+# per_set); another count means a partial fetch or another revision of the benchmark, which a person looks at first
+EXPECTED_SET_IMAGES = {"gmai_val": 4550, "gmai_test": 21281}
 APPROVAL = ("Added 2026-12-06 (user approval): a crop-tolerant check of the source images of "
             "`dmid_esd_object_class`")       # the opening of the section 4 line (the builder checks it is there)
 STAMP_BATCH = "docs/ledger_decisions/2026-12-07a.json"
 MODULE_PATH = "data_engine/decontam/dmid_esd_crop_check.py"
-# the modules whose code decides what a crop-match or apply run does: the approval pins each one at its commit
-APPROVAL_MODULES = (MODULE_PATH, "data_engine/decontam/crop_match.py", "data_engine/decontam/build_reference_hashes.py")
+# the modules whose code decides what a crop-match, whole-image or apply run does: the approval pins each one at its
+# commit (hashing.py: crop_match.grey's overlay suppression and the whole-image hashes; index.py: the whole-image check)
+APPROVAL_MODULES = (MODULE_PATH, "data_engine/decontam/crop_match.py", "data_engine/decontam/build_reference_hashes.py",
+                    "data_engine/decontam/hashing.py", "data_engine/decontam/index.py")
 # the user's approval of this version (a decision record a person writes; approval-template prints one to fill in)
 APPROVAL_RECORD = REPO / "docs" / "ledger_decisions" / "dmid_esd_crop_check_v3.json"
 APPROVAL_RULINGS = {                         # each must be true in the record
@@ -275,6 +286,14 @@ APPROVAL_RULINGS = {                         # each must be true in the record
                                          "turned or mirrored copy of every gated setting, judged by the same bar. "
                                          "Rotations by other angles are not covered (a reported probe gives their "
                                          "recall).",
+    "item_model_premise": "Accepted as the premise of this check: the benchmark's items of this source (gmai_val, "
+                          "gmai_test) show whole original images, as the benchmark's paper describes (arXiv "
+                          "2408.03361v7, section 3 and Tables 4 and 7: "
+                          "a segmentation source of 120 cases; images standardised by the SA-Med2D-20M protocol, i.e. "
+                          "per-image min-max scaling; regions marked at mask or contour level). Items showing a crop "
+                          "around single objects, opaque fills over the erythrocytes, histogram equalisation or "
+                          "rotations by angles other than quarter turns are not reliably caught (numbers in the "
+                          "proposal).",
 }
 WORKERS = 5                                  # default processes (shared node)
 MAX_WORKERS = 15                             # --workers at most this (with BLAS threads at 1: at most 16 processes)
@@ -3017,10 +3036,10 @@ def require_approval(record: Path | None = None) -> dict:
 
 
 def is_dmid_query(entry: str, names) -> bool:
-    """A crop-match query of this entry: its entry is ENTRY_ID, or its region names are DMID-ESD's originals
-    ('orig_<N>', or '<original>~v<k>' of the dihedral query), whatever entry it claims."""
-    names = [str(n) for n in names]
-    return str(entry) == ENTRY_ID or (bool(names) and all(DMID_QUERY_NAME.match(n) for n in names))
+    """A crop-match query of this entry: its entry is ENTRY_ID, or any of its region names is a DMID-ESD original's
+    ('orig_<N>', or '<original>~v<k>' of the dihedral query), whatever entry it claims (a query mixing DMID-ESD's
+    originals with other regions counts too)."""
+    return str(entry) == ENTRY_ID or any(DMID_QUERY_NAME.match(str(n)) for n in names)
 
 
 def approval_template() -> dict:
@@ -3143,6 +3162,9 @@ def _crop_match_result(path: Path, set_name: str, names: list[str], query_sha: s
                              "that and run the set again")
     if not d.get("images"):
         raise SystemExit(f"{s}: no image was checked")
+    if d.get("images") != EXPECTED_SET_IMAGES[s]:
+        raise SystemExit(f"{s}: {d.get('images')} images read, not the {EXPECTED_SET_IMAGES[s]} of the hashed revision "
+                         "(a partial fetch or another revision of the benchmark): a person looks first")
     if sorted(d.get("best_score") or {}) != sorted(names) or not set(d.get("matched") or []) <= set(names):
         raise SystemExit(f"{s}: result originals differ from the query file's")
     if set(d["matched"]) != {n for n, v in d["best_score"].items() if v >= d["cutoff"]}:

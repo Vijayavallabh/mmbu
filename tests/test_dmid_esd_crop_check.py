@@ -160,6 +160,7 @@ def _stamp(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(C, "EXPECTED_ORIGINALS", 5)
     monkeypatch.setattr(C, "CAL_SCALES", SMALL_SCALES)                            # a small calibration everywhere
     monkeypatch.setattr(C, "CAL_DEGRADE", SMALL_DEGRADE)
+    monkeypatch.setattr(C, "EXPECTED_SET_IMAGES", {st: 2 for st in C.REQUIRED_SETS})   # fake_benchmark's 2 images
     monkeypatch.setenv("MMBU_LOG_DIR", str(tmp_path / "logs"))
     approve(monkeypatch, tmp_path)
 
@@ -506,6 +507,29 @@ def test_summary_keeps_twins_apart_and_sparse_originals_off_the_bar():
     assert (sm["negative_pairs"], sm["negatives_at_or_above_cutoff"]) == (1, 1)          # orig_4 only
     assert sm["without_twin_rule"]["negatives_at_or_above_cutoff"] == 2                  # orig_3 counted in version 1
     assert sm["twin_pairs"] == {"pairs": 1, "at_or_above_cutoff": 1}
+
+
+def test_calibration_negatives_take_each_originals_best_dihedral_variant(tmp_path):
+    """Version 3's negatives: an original outside the mosaic (and not registered as a twin) that matches the reference
+    only mirrored is a negative at its best variant's score, not at its identity score (review 3a's mutant M06)."""
+    a = texture(H, W, 21)
+    mirrored = Image.fromarray(np.ascontiguousarray(np.asarray(a)[:, ::-1]))
+    paths = {}
+    for n, im in (("orig_1", a), ("orig_2", mirrored), ("orig_3", texture(H, W, 23))):
+        paths[n] = str(tmp_path / f"{n}.png")
+        im.save(paths[n])
+    queries = [((n, v), cm.Features(xy, sg, hs, tuple(int(x) for x in size)))
+               for n in paths for v, (xy, sg, hs, size) in enumerate(C._features_dihedral(paths[n]))]
+    own = {n: n for n in paths}                                                  # no twin groups, no identical pairs
+    C._cal_init(paths, queries, own, dict(own))
+    r = C._calibrate_one({"group": ["orig_1", "orig_3"], "group_id": 0, "scale": 1.0, "outline": False,
+                          "quality": C.JPEG_QUALITY, "seed": C.SEED_V3, "k": 0})
+    assert r["scores"]["orig_2"][0] >= cm.MIN_INLIERS > r["scores_v0"]["orig_2"]     # found only as variant 1 (mirror)
+    assert r["scores"]["orig_2"][0] == max(r["scores"]["orig_2"][0], r["scores_v0"]["orig_2"])
+    sm = C.summarise([r], {n: Image.open(p).size for n, p in paths.items()})
+    assert (sm["negative_pairs"], sm["negatives_at_or_above_cutoff"]) == (1, 1)
+    assert sm["identity_query_only"]["negatives_at_or_above_cutoff"] == 0           # version 2's matching misses it
+    assert sm["settings"]["scale 1.0"]["recall"] == 1.0
 
 
 def test_calibration_on_training_images_only(stamped_twins, monkeypatch):
@@ -898,6 +922,29 @@ def test_apply_drops_the_scan_twins_of_a_matching_original(stamped_scan, monkeyp
     assert {"ero_2", "spi_2", "ero_3"} <= set(doc["ids"])                         # orig_3's crop goes with orig_2's
 
 
+def test_apply_drops_the_matcher_fit_twins_of_a_matching_original(stamped, monkeypatch):
+    """A pair the matcher-fit supplement added (a consistent twin-fits file: the pair judged twin by the pixel test)
+    joins the twin groups apply drops (review 3a's mutant M16)."""
+    s = stamped
+    p = run_all(s, monkeypatch)
+    f = s["state"] / C.FITS
+    d = json.loads(f.read_text())
+    best = {"a": "orig_1", "va": 0, "b": "orig_2", "vb": 3, "ncc": 0.99, "overlap_px": 50_000, "overlap_frac": 0.6,
+            "tiles": 99, "scale": 1.0, "tx": 0.0, "ty": 0.0, "twin": True}
+    d["pairs"] = d["pairs"] + [{"a": "orig_1", "b": "orig_2", "proposals": 1, "twin": True, "best": best}]
+    d["added"] = d["added"] + [{"a": "orig_1", "b": "orig_2", "proposals": 1, "twin_proposals": 1, "best": best}]
+    d["added_pairs"] = d["added_pairs"] + [["orig_1", "orig_2"]]
+    f.write_text(json.dumps(d))
+    only_matched(s, "orig_1~v0")                                                  # crop-match: orig_1 alone
+    doc = _apply(s, p, max_untraced_frac=0.5)
+    c = doc["counts"]
+    assert doc["originals"] == ["orig_1", "orig_2", "orig_3"]                     # orig_3: the whole-image hit
+    assert (c["twin_pairs_added_by_fits"], c["originals_dropped_through_the_supplements"],
+            c["originals_dropped_as_twins"]) == (1, 1, 1)
+    assert {"ero_1", "spi_1", "ero_2", "spi_2"} <= set(doc["ids"])                # orig_2's crops go with orig_1's
+    assert doc["twin_fits_sha256"] == C.sha256_file(f)
+
+
 def test_apply_drops_sparse_originals(stamped, monkeypatch):
     s = stamped
     monkeypatch.setattr(C, "sparse_originals", lambda feats: ["orig_1"])
@@ -915,7 +962,7 @@ def test_apply_drops_sparse_originals(stamped, monkeypatch):
                                      "calibration_fails", "no_twins", "version1_trace", "trace_constants", "id_group",
                                      "no_scan", "scan_constants", "no_approval", "no_dihedral_query", "no_fits",
                                      "fits_tampered", "fits_other_calibration", "no_ms_scan", "ms_bar_tampered",
-                                     "ms_added_tampered", "identity_query_result"])
+                                     "ms_added_tampered", "identity_query_result", "image_count"])
 def test_apply_refuses_incomplete_or_stale_outputs(stamped, monkeypatch, problem):
     s = stamped
     p = run_all(s, monkeypatch)
@@ -957,6 +1004,8 @@ def test_apply_refuses_incomplete_or_stale_outputs(stamped, monkeypatch, problem
         f.write_text(json.dumps({**json.loads(f.read_text()), "added_pairs": [["orig_1", "orig_3"]]}))
     elif problem == "identity_query_result":                                     # a result of the identity query
         res.write_text(json.dumps({**json.loads(res.read_text()), "query_sha256": C.sha256_file(s["state"] / C.QUERY)}))
+    elif problem == "image_count":                                               # fewer images than the hashed revision
+        res.write_text(json.dumps({**json.loads(res.read_text()), "images": 1}))
     elif problem == "no_result":
         res.unlink()
     elif problem == "unreadable":
@@ -1078,7 +1127,8 @@ def test_approval_record_is_checked_against_git(tmp_path):
     skipped, e.g. with uncommitted changes); a commit git does not know never approves."""
     assert C.APPROVAL_RECORD == REPO / "docs" / "ledger_decisions" / "dmid_esd_crop_check_v3.json"
     assert set(C.APPROVAL_MODULES) == {C.MODULE_PATH, "data_engine/decontam/crop_match.py",
-                                       "data_engine/decontam/build_reference_hashes.py"}
+                                       "data_engine/decontam/build_reference_hashes.py",
+                                       "data_engine/decontam/hashing.py", "data_engine/decontam/index.py"}
     try:
         head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
@@ -1099,6 +1149,40 @@ def test_approval_record_is_checked_against_git(tmp_path):
     assert C.approval_problems(rec) == []
     rec.write_text(json.dumps({**filled, "commit": "0" * 40}))
     assert any("git cannot show" in p for p in C.approval_problems(rec))
+
+
+def test_approval_needs_the_named_commits_copies_to_be_the_running_files(stamped, monkeypatch):
+    """A record pinning the running files' sha256 does not approve when the commit it names holds other copies of any
+    pinned module (git replaced as in approve(); review 3a's mutant M04)."""
+    assert C.approval_problems() == []
+    files = {p: (C.REPO / p).read_bytes() for p in C.APPROVAL_MODULES}
+    for p in C.APPROVAL_MODULES:
+        other = {**files, p: files[p] + b"\n# another copy\n"}
+        monkeypatch.setattr(C, "_file_at_commit",
+                            lambda commit, path=C.MODULE_PATH, o=other: o.get(path) if commit == FAKE_COMMIT else None)
+        assert C.approval_problems() == [f"{p} at commit {FAKE_COMMIT} is not the running file"]
+        with pytest.raises(SystemExit, match="no approval of version 3"):
+            C.require_approval()
+
+
+def test_the_record_rules_on_the_item_model_and_pins_every_deciding_module():
+    """The user's record carries the GMAI-MMBench item model this check assumes (with its source) as a ruling of its
+    own, and pins the whole-image check's code too."""
+    text = C.APPROVAL_RULINGS["item_model_premise"]
+    assert "2408.03361" in text and "SA-Med2D-20M" in text and "crop around single objects" in text
+    assert {"data_engine/decontam/hashing.py", "data_engine/decontam/index.py"} <= set(C.APPROVAL_MODULES)
+    assert all((C.REPO / p).is_file() for p in C.APPROVAL_MODULES)
+
+
+def test_expected_image_counts_are_the_hashed_revisions():
+    """apply's image counts are those the whole-image rebuild hashed and Lizard's crop-match run read (GMAI-MMBench
+    @ a8c7450a)."""
+    lizard = json.loads((REPO / "data_engine" / "fetch_lists" / "lizard_crop_drop.json").read_text())
+    assert C.EXPECTED_SET_IMAGES == {st: lizard["per_set"][st]["images"] for st in C.REQUIRED_SETS}
+    assert C.EXPECTED_SET_IMAGES == {"gmai_val": 4550, "gmai_test": 21281}
+    from data_engine.decontam import build_reference_hashes as BR
+    src = Path(BR.__file__).read_text()
+    assert "gmai_val 4,550 images" in src and "gmai_test 21,281" in src
 
 
 def test_registry_holds_the_entry_until_the_drop_list_is_in_place():
@@ -1363,6 +1447,34 @@ def test_builder_crop_match_refuses_a_dmid_query_without_the_users_record(stampe
             BR.crop_match_hf("gmai_test", q, quote, scratch_root=s["tmp"] / "scratch", workers=1)
     assert not (s["tmp"] / "r.json").exists() and not (s["tmp"] / "scratch").exists()
     assert not C.is_dmid_query("lizard", ["consep_1", "glas_2"])                   # another entry's query is not
+
+
+def test_a_dmid_query_is_known_by_its_entry_or_by_any_dmid_name():
+    """Review 3a's mutant M22 (the dihedral names) and review 3b's mixed query: one DMID-ESD name is enough."""
+    assert C.is_dmid_query(C.ENTRY_ID, ["region_1"])
+    assert C.is_dmid_query("lizard", ["orig_1~v3", "orig_2~v0"])                  # the dihedral query relabelled
+    assert C.is_dmid_query("lizard", ["dpath_1", "orig_7"]) and C.is_dmid_query("lizard", ["dpath_1", "orig_7~v5"])
+    assert not C.is_dmid_query("lizard", ["dpath_1", "consep_2", "orig_x", "orig_1~v8", "xorig_1", "orig_1~v"])
+    assert not C.is_dmid_query("lizard", [])
+
+
+@pytest.mark.parametrize("how", ["relabelled_dihedral", "mixed"])
+def test_builder_crop_match_refuses_a_relabelled_dihedral_or_mixed_dmid_query(stamped, monkeypatch, how):
+    from data_engine.decontam import build_reference_hashes as BR
+    s = stamped
+    monkeypatch.setattr("huggingface_hub.snapshot_download", lambda *a, **k: pytest.fail("downloaded"))
+    C.APPROVAL_RECORD.unlink()                                                    # no decision record
+    C.query(s["raw"], s["state"], workers=1, entry=s["entry"])
+    C.query_dihedral(s["raw"], s["state"], workers=1, entry=s["entry"])
+    z = np.load(s["state"] / C.QUERY_D, allow_pickle=False)
+    names = [str(n) for n in z["names"]]
+    if how == "mixed":                                                            # one DMID-ESD name among others
+        names = [n if k == 0 else n.replace("orig_", "dpath_") for k, n in enumerate(names)]
+    q = s["tmp"] / f"{how}.npz"
+    np.savez(q, **{**{k: z[k] for k in z.files}, "entry": np.asarray("lizard"), "names": np.asarray(names)})
+    with pytest.raises(ComplianceError, match="DMID-ESD query"):
+        BR.crop_match_hf("gmai_test", q, LIZARD_LINE, scratch_root=s["tmp"] / "scratch", workers=1)
+    assert not (s["tmp"] / "scratch").exists()
 
 
 def test_builder_crop_match_runs_a_dmid_query_with_the_users_record(stamped, monkeypatch):
