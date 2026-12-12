@@ -8,7 +8,9 @@
 # clips.zip and splits.zip (HTTP range requests, no member data), the authors' GitHub repository OSUPCVLab/ERDES at
 # commit 4af67e0b (README, data-split code and the 15 split lists, each byte-identical to the splits.zip member) and the
 # arXiv paper. No clip was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Placed and extracted 2026-12-11, built 2026-12-12 (worktree w2u-erdes): adapter_args.status and verified_counts record
+# the outcome.
 id: erdes_macular_status
 name: "ERDES: ocular point-of-care ultrasound clips for retinal detachment (macular status of the detachment:
   macula detached, macula intact)"
@@ -134,11 +136,17 @@ metadata:
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): ultrasound, b-mode, ophthalmology"
 adapter: custom                      # data_engine/adapters/custom/erdes.py (module = download_group erdes)
 adapter_args:
-  status: "WRITTEN 2026-12-04 at registration (shared with erdes_rd_diagnosis); tests/test_erdes_adapter.py runs it on a synthetic release (lists,
-    clips encoded with PyAV). Intake after the stamp: --local extraction, then the adapter's checks (lists equal to the
-    registration's, clips on disk exactly the 1,890 training clips with their sizes, no two byte-identical), the
-    container frame counts and display sizes reviewed, then the sheet (tier A: frames may be viewed in
-    scratch/qa_tier_a/erdes_macular_status/)"
+  status: "BUILT 2026-12-12 (worktree w2u-erdes) after the user's stamp of 2026-12-07 (docs/ledger_decisions/
+    2026-12-07a.json), from the same placed and extracted files as erdes_rd_diagnosis (see its status: the user's
+    Zenodo download through the HF repo jvv7/mmbu-user @ 2075eac0cbc9, bytes and md5 equal the refs and sha256 the LFS
+    sha256; member review; exactly the 1,890 training clips and five train.csv on disk, none of them in any of the
+    record's val or test lists; the same container review) and the same frame files. adapters.check: the same list,
+    clip and copy checks (1,890 distinct sha256); the 91 Retinal_Detachment clips give 273 records (3 frames per clip),
+    all train: Macula_Detached 168 (56 clips: Bilateral 26, TD 30), Macula_Intact 105 (35 clips: ND 17, TD 18), the
+    registration's counts; the 1,799 Normal and PVD clips are outside this label space (skip:not_in_label_space). Per
+    split in verified_counts. The 273 frames in numbers only (no image viewed): grey std 23.6-71.4, none dark. The
+    tier-A sheet was neither rendered nor viewed at this intake (numbers-only brief) and is still open"
+  verified_counts: {records: {train: 273}, groups: {train: 91}, "Macula_Detached": {train: 168}, "Macula_Intact": {train: 105}, clips: {"Macula_Detached": 56, "Macula_Intact": 35}}   # adapters.check 2026-12-12
   mode: macula
   frames_per_clip: 3                 # centres of three equal parts (clips hold 3-638 frames, mean 92: paper Table 6)
   jpeg_quality: 95
@@ -149,5 +157,11 @@ notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of th
   release names clips <random_id>_<counter>.mp4 with one random id per folder (6 ids in the central directory), so names
   carry no patient or encounter. Identical copies (same size and CRC-32 in the central directory): 142 groups (136
   pairs, 6 triples), 8 of them across folders (3 Normal/PVD, 1 Macula_Intact/Macula_Detached, 4 Macula_Intact TD/ND);
-  the rules are in fetch_lists/erdes_split.py. Build after the stamp: user download, --local, adapter checks, sheet
-  review, hash-dedup against the reference sets (docs/compliance.md section 4), compact and verify."
+  the rules are in fetch_lists/erdes_split.py (the intake of 2026-12-11 recounted them on the placed clips.zip: 142
+  groups, 136 pairs and 6 triples, the same 8 across folders). BUILT after the stamp (worktree w2u-erdes;
+  adapter_args.status, verified_counts), with erdes_rd_diagnosis: the user's download placed from the HF mirror and
+  `download --local` with the member review on 2026-12-11, the adapter checks, then on 2026-12-12 `compact` (273
+  records, 0 errors, 15,359,334 bytes) and `compact --verify` (ok: 273 raw = 273 cached records, no problem). The raw
+  stays on disk. Still open: the tier-A sheet review (not done at this numbers-only intake) and the hash-dedup against
+  the reference sets (docs/compliance.md section 4), which is the moonshot data round's job; the raw release comes after
+  both."

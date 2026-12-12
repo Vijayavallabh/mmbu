@@ -8,7 +8,9 @@
 # clips.zip and splits.zip (HTTP range requests, no member data), the authors' GitHub repository OSUPCVLab/ERDES at
 # commit 4af67e0b (README, data-split code and the 15 split lists, each byte-identical to the splits.zip member) and the
 # arXiv paper. No clip was read.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+# STAMPED by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json, written into the ledger in 0373654).
+# Placed and extracted 2026-12-11, built 2026-12-12 (worktree w2u-erdes): adapter_args.status and verified_counts record
+# the outcome.
 id: erdes_rd_diagnosis
 name: "ERDES: ocular point-of-care ultrasound clips for retinal detachment (diagnosis: normal, posterior vitreous
   detachment, retinal detachment)"
@@ -141,11 +143,24 @@ metadata:
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): ultrasound, b-mode, ophthalmology"
 adapter: custom                      # data_engine/adapters/custom/erdes.py (module = download_group erdes)
 adapter_args:
-  status: "WRITTEN 2026-12-04 at registration; tests/test_erdes_adapter.py runs it on a synthetic release (lists,
-    clips encoded with PyAV). Intake after the stamp: --local extraction, then the adapter's checks (lists equal to the
-    registration's, clips on disk exactly the 1,890 training clips with their sizes, no two byte-identical), the
-    container frame counts and display sizes reviewed, then the sheet (tier A: frames may be viewed in
-    scratch/qa_tier_a/erdes_rd_diagnosis/)"
+  status: "BUILT 2026-12-12 (worktree w2u-erdes) after the user's stamp of 2026-12-07 (docs/ledger_decisions/
+    2026-12-07a.json). Route: the user's download of clips.zip and splits.zip from Zenodo record 18644370 came through
+    the user's HF dataset repo jvv7/mmbu-user @ 2075eac0cbc9 and was placed into raw/erdes/_downloads/ on 2026-12-11
+    (download_log.jsonl, method hf_mirror_placement): bytes and md5 equal the refs, sha256 equal the repo's LFS sha256
+    (clips.zip 2c5bc3b5437c..., splits.zip 354a698c37fb...). `download --local`: member review in numbers (fetch_config
+    erdes MEMBER REVIEW), then exactly the 1,895 listed members extracted (the 1,890 clips, 678,924,551 bytes, and the
+    five train.csv); no validation or test clip or list is on disk (checked against the record's own ten val and test
+    lists, read in memory: none of the 1,890 clips is in any of them). Containers (PyAV metadata): one h264 yuv420p video
+    stream, no audio, square pixels, square 272-1088 px frames (multiples of 16; 45 sizes, 496 px for 964 clips), 3-604
+    frames (mean 92.0), 7.0-44.0 fps, 0.12-20.1 s, within the paper's Table 6. adapters.check: the five lists equal the
+    registration's sha256, the clips on disk are exactly the 1,890 training clips with their sizes and no two are
+    byte-identical (1,890 distinct sha256); every clip decodes to its container's frame count; 5,670 records (3 frames
+    per clip), all train: Normal 4,689 (1,563 clips), Posterior_Vitreous_Detachment 708 (236 clips),
+    Retinal_Detachment 273 (91 clips), the registration's counts; per split in verified_counts. Frames in numbers only
+    (frame_measures; no image viewed): none is flat (grey std 10.3-81.6); 22 are dark (under 5% of pixels above grey
+    40: Normal 20, PVD 2) and stay, as no content filter is registered. The tier-A sheet was neither rendered nor viewed
+    at this intake (numbers-only brief) and is still open"
+  verified_counts: {records: {train: 5670}, groups: {train: 1890}, "Normal": {train: 4689}, "Posterior_Vitreous_Detachment": {train: 708}, "Retinal_Detachment": {train: 273}, clips: {"Normal": 1563, "Posterior_Vitreous_Detachment": 236, "Retinal_Detachment": 91}}   # adapters.check 2026-12-12
   mode: diagnosis
   frames_per_clip: 3                 # centres of three equal parts (clips hold 3-638 frames, mean 92: paper Table 6)
   jpeg_quality: 95
@@ -156,5 +171,11 @@ notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of th
   release names clips <random_id>_<counter>.mp4 with one random id per folder (6 ids in the central directory), so names
   carry no patient or encounter. Identical copies (same size and CRC-32 in the central directory): 142 groups (136
   pairs, 6 triples), 8 of them across folders (3 Normal/PVD, 1 Macula_Intact/Macula_Detached, 4 Macula_Intact TD/ND);
-  the rules are in fetch_lists/erdes_split.py. Build after the stamp: user download, --local, adapter checks, sheet
-  review, hash-dedup against the reference sets (docs/compliance.md section 4), compact and verify."
+  the rules are in fetch_lists/erdes_split.py (the intake of 2026-12-11 recounted them on the placed clips.zip: 142
+  groups, 136 pairs and 6 triples, the same 8 across folders). BUILT after the stamp (worktree w2u-erdes;
+  adapter_args.status, verified_counts): the user's download placed from the HF mirror and `download --local` with the
+  member review on 2026-12-11, the adapter checks, then on 2026-12-12 `compact` (5,670 records, 0 errors, 237,628,417
+  bytes) and `compact --verify` (ok: 5,670 raw = 5,670 cached records, no problem). The raw stays on disk (the two
+  archives, the 1,890 clips, the five lists and the 5,670 derived frames). Still open: the tier-A sheet review (not
+  done at this numbers-only intake) and the hash-dedup against the reference sets (docs/compliance.md section 4), which
+  is the moonshot data round's job; the raw release comes after both."

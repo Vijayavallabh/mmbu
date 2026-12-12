@@ -3745,10 +3745,10 @@ dmid_esd:
     # masks/, label files/ (XML) and sub-images/{erythrocytes,spirochaete}/ (PNG). The release has no split, so no member
     # is test material; only OS metadata is excluded (tests/test_dmid_esd_adapter.py).
     exclude: ["__MACOSX", "*/__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
-# ---- ERDES (registered 2026-12-04, worktree w2-misc; both ledger rows pending, nothing placed) -------------------------
+# ---- ERDES (registered 2026-12-04, worktree w2-misc; both rows stamped 2026-12-07; placed and extracted 2026-12-11) -----
 erdes:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true              # member lists reviewed 2026-12-11 (MEMBER REVIEW below)
     # ERDES (registry erdes_rd_diagnosis, erdes_macular_status): Zenodo record 18644370, downloaded by the user after the
     # stamp (zenodo.org has refused this server's file downloads since 2026-11-26) into raw/erdes/_downloads/: clips.zip (1,943,106,518
     # bytes) and splits.zip (64,816 bytes), bytes and md5 declared in the registry refs. include_from: only the members of
@@ -3760,6 +3760,21 @@ erdes:
     # with training clips, so no glob can guard them: the list is the guard, and the adapter refuses any clip or split
     # list on disk that is not on it. Both central directories were read at registration (range requests): set
     # manual_reviewed true at intake once --local's member lists keep exactly those 1,895 members.
+    # MEMBER REVIEW 2026-12-11 (worktree w2u-erdes; numbers and metadata only, no clip opened). The user's two files came
+    # through the user's HF dataset repo jvv7/mmbu-user @ 2075eac0cbc9 (placed into _downloads; raw/erdes/
+    # download_log.jsonl, method hf_mirror_placement): bytes and md5 equal the registry refs, and each sha256 equals the
+    # repo's LFS sha256 (clips.zip 2c5bc3b5437c..., splits.zip 354a698c37fb...). clips.zip.members.txt: 5,382 file
+    # members and 11 folder entries (5,393, as registered), all deflated; no encrypted, linked, absolute, '..' or
+    # duplicate name. The 5,381 mp4 lie in the six leaf folders (Normal 4,233, PVD 646, Macula_Detached Bilateral 152 and
+    # TD 151, Macula_Intact ND 88 and TD 111: the paper's Table 3), one random id per folder; the other file is
+    # Retinal_Detachment/Macula_Detached/.DS_Store. KEEP 1,890 (678,924,551 bytes) = erdes_split.json train_clips exactly
+    # (names, sizes and CRC-32); SKIP 3,492 = the 3,407 clips that a val or test list names, the 84 dropped copies and the
+    # .DS_Store. Identical copies (size + CRC-32): 142 groups (136 pairs, 6 triples), as at registration.
+    # splits.zip.members.txt: 15 lists in five task folders; KEEP = the five splits/<task>/train.csv, SKIP = the ten val
+    # and test lists. All 15 lists equal the registration's sha256 and the central directory's CRC-32 (read in memory to
+    # check them, never written), and the strict rule re-derived from them on this clips.zip central directory gives
+    # erdes_split.json's train_clips, dropped and counts unchanged; no kept clip is named by any val list (1,220 clips
+    # over the five tasks) or test list (2,684). Review script and output: scratch/w2u_erdes/member_review.{py,json}.
     include_from: "fetch_lists/erdes_split.json"
     exclude: ["splits/*/val.csv", "splits/*/test.csv", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db",
               "Thumbs.db"]
