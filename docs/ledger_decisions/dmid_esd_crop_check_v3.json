@@ -1,0 +1,33 @@
+{
+ "decision": "approve",
+ "entry": "dmid_esd_object_class",
+ "check": "data_engine/decontam/dmid_esd_crop_check.py",
+ "check_version": 3,
+ "commit": "d0029ed241248eaba3774a2c9ba561686b8af9c7",
+ "modules": {
+  "data_engine/decontam/dmid_esd_crop_check.py": "55700abad0842037e727a8b6a6e91871722263c82958b77b538ccca3e2ee64b8",
+  "data_engine/decontam/crop_match.py": "44684d245a36b9f3cc2ee2375191537c11b43020a82ae18bad3f2d047fced0e6",
+  "data_engine/decontam/build_reference_hashes.py": "7cda0a68c25141bf12da7117809e9fb10973b762cbfcaf4552617e1bc3415857",
+  "data_engine/decontam/hashing.py": "d81d622cbc252dd78b34a97eb423630cbd8b56cf314d1956501535ba722bc082",
+  "data_engine/decontam/index.py": "dd87e43b76a911220c30b07f50d0a31a59368481231984a52a5fa0f6ce61ea03"
+ },
+ "approved_by": "Vijayavallabh",
+ "approved_date": "2026-12-13",
+ "rulings": {
+  "twins_count_as_neither": true,
+  "sparse_outside_the_recall_bar": true,
+  "sparse_threshold_set_after_the_misses": true,
+  "twin_supplements": true,
+  "dihedral_calibration_and_matching": true,
+  "item_model_premise": true
+ },
+ "rulings_text": {
+  "twins_count_as_neither": "The approved bar of 2026-12-10 (recall >= 0.95 in each gated setting at scale >= 0.25; at most 0.1 % false matches) is measured with twin groups as one unit: an original that is not in a calibration mosaic but whose twin is counts as neither a positive nor a negative for that mosaic.",
+  "sparse_outside_the_recall_bar": "Sparse originals (fewer than 30 keypoints usable at scale 0.25) are left out of the recall bar and are dropped from training with their twin groups.",
+  "sparse_threshold_set_after_the_misses": "Noted: the sparse threshold of 30 was set after seeing the 25 misses of 2026-12-10 (all had at most 26 such keypoints at the registered sigma), then registered before the version-2 and version-3 runs with fresh seeds.",
+  "twin_supplements": "apply also drops the twin groups of three supplements that only add drops: the scale-1 scan (>= 10 agreeing tiles, any dihedral variant), the matcher-fit proposals (every fit with >= 3 inliers between two originals in the version-2 and version-3 calibrations, decided by the twins step's pixel test) and the multi-scale dihedral scan (ratios 0.25 to 4, its bar above its measured chance tail). Weak twins below these bars remain a residual risk (numbers in the proposal).",
+  "dihedral_calibration_and_matching": "crop-match scores each original in its 8 quarter-turned and mirrored variants (best variant counts), and the version-3 calibration has a turned or mirrored copy of every gated setting, judged by the same bar. Rotations by other angles are not covered (a reported probe gives their recall).",
+  "item_model_premise": "Accepted as the premise of this check: the benchmark's items of this source (gmai_val, gmai_test) show the whole original image, as the benchmark's paper describes (arXiv 2408.03361v7, section 3 and Tables 4 and 7): images standardised by the SA-Med2D-20M protocol (per-image min-max scaling), shown unmarked or with a region marked by a box, mask or contour (the paper's four granularities; this is a segmentation source of 120 cases). Items showing a crop around single objects, opaque fills over the erythrocytes, histogram equalisation or rotations by angles other than quarter turns are not reliably caught (numbers in the proposal)."
+ },
+ "note": ""
+}
