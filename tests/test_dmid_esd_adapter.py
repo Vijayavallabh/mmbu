@@ -77,18 +77,56 @@ def test_ledger_row_pending_or_human_stamped():
 
 def test_crop_tolerant_check_holds_the_entry(tmp_path):
     """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so the entry stays out of shard
-    builds (training_hold) until the crop-tolerant check of their source images against GMAI-MMBench VAL and TEST has run
-    and its drops are in place through a training_exclude list (Lizard's check, docs/compliance.md section 4)."""
+    builds (training_hold) until a person lifts the hold. The crop-tolerant check of their source images against
+    GMAI-MMBench VAL and TEST and the whole-image check of the originals ran on 2026-12-13 (check version 3, under the
+    user's approval record), and their drops are in place through the training_exclude list that the check's apply wrote
+    (Lizard's check, docs/compliance.md section 4); the hold stays for a person to lift."""
     from data_engine.build_shards import build_dataset
+    from data_engine.decontam import dmid_esd_crop_check as C
     nh = " ".join(ENTRY["license"]["needs_human"].split())
     assert all(s in nh for s in ("(4) ORIGIN", "366 of 366 equal", "keep tier B, disclose the origin",
                                  "(7) CROP-TOLERANT CHECK", "gmai_val and gmai_test", "dmid_esd_crop_drop.json"))
     hold = ENTRY.get("training_hold")
     assert hold and hold["since"] == "2026-12-05"
     assert all(s in hold["reason"] for s in ("crop-tolerant", "GMAI-MMBench VAL and TEST", "section 4", "training_exclude"))
-    assert "training_exclude" not in ENTRY                 # written only by the check's result
+    te = ENTRY["training_exclude"]                         # written only by the check's result (apply --write-registry)
+    doc = json.loads(C.DROP_LIST.read_text())
+    assert te["ids_file"] == C.DROP_LIST.name == "dmid_esd_crop_drop.json"
+    assert te["pattern"] == doc["pattern"] == C.TRAINING_EXCLUDE_PATTERN and te["since"] == doc["date"] == "2026-12-13"
+    c = doc["counts"]
+    assert f"{c['crops_dropped']} of {c['crops']} crops dropped" in " ".join(te["reason"].split())
     with pytest.raises(SystemExit, match="training_hold"):
         build_dataset(ENTRY, tmp_path, tmp_path, None)
+
+
+def test_crop_check_drop_list_is_complete_and_build_shards_drops_exactly_its_crops():
+    """The committed drop list (dmid_esd_crop_check apply, version 3, run of 2026-12-13 after the builder's crop-match runs
+    on gmai_val and gmai_test and the whole-image check) names crops of this release only, every crop of each dropped
+    original and every untraced crop (the trace's links, ids only), and build_shards drops exactly those records."""
+    from data_engine import build_shards as BS
+    from data_engine.decontam import dmid_esd_crop_check as C
+    doc = json.loads(C.DROP_LIST.read_text())
+    c = doc["counts"]
+    assert doc["entry"] == "dmid_esd_object_class" and doc["version"] == C.CHECK_VERSION == 3
+    assert (c["crops"], c["originals"]) == (11062, 366) and len(doc["ids"]) == len(set(doc["ids"])) == c["crops_dropped"]
+    assert c["crops_dropped"] == c["crops_dropped_with_their_original"] + c["crops_untraced"]
+    assert c["crops_kept"] == c["crops"] - c["crops_dropped"] and len(doc["originals"]) == c["originals_dropped"]
+    assert set(c["originals_matched_crop_match"]) == set(C.REQUIRED_SETS)
+    every = [f"ero_{n}" for n in range(5397)] + [f"spi_{n}" for n in range(5665)]
+    assert set(doc["ids"]) <= set(every)
+    trace = C.STATE_DIR / C.TRACE
+    if trace.is_file():                                    # the trace's links (ids only), when it is on disk
+        tr = json.loads(trace.read_text())
+        dropped = set(doc["originals"])
+        want = {k for k, t in tr["crops"].items() if set(t["originals"]) & dropped} | set(tr["untraced"])
+        assert set(doc["ids"]) == want and doc["trace_sha256"] == C.sha256_file(trace)
+    recs = [{"group": f"{root}/sub-images/{folder}/{cid}.png", "relpath": f"{root}/sub-images/{folder}/{cid}.png",
+             "image_source": f"{root}/sub-images/{folder}/{cid}.png"}
+            for root in (ROOT,) for cid in every for folder in ("erythrocytes" if cid.startswith("ero") else "spirochaete",)]
+    stats = Counter()
+    kept = BS.apply_exclusions(ENTRY, recs, stats)
+    assert {Path(r["relpath"]).stem for r in kept} == set(every) - set(doc["ids"])
+    assert stats["training_exclude:dmid_esd_crop_drop.json:groups"] == len(doc["ids"])
 
 
 def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_originals():
@@ -148,7 +186,8 @@ def make_raw(tmp: Path, n_ery=3, n_spi=2) -> Path:
 def run(raw: Path, **args):
     e = copy.deepcopy(ENTRY)
     e["adapter_args"].update({"expected": {"erythrocytes": 3, "spirochaete": 2}, "identical_groups": [],
-                              "expected_kept_counts": None, **args})   # the release's copy list names real crops
+                              "expected_kept_counts": None, "resized_copies": None, "expected_record_counts": None,
+                              **args})   # the release's copy list and resized range name real crops
     stats = Counter()
     return list(iter_dataset(e, raw, raw.parent / "work", stats, source="raw")), stats
 
@@ -212,6 +251,79 @@ def test_registry_records_the_release_copies():
     assert a["expected_kept_counts"] == {"erythrocytes": 5397, "spirochaete": 5665 - 286}
 
 
+# ---- cuts only (adapter docstring 'Cuts only'; coordinator decision of 2026-12-13) ------------------------------------------
+def test_resized_copies_are_not_records(tmp_path):
+    """The crops adapter_args.resized_copies names are not records (stat drop:resized_copy, after the copy rule); every
+    other crop is, and the record counts are checked."""
+    raw = make_raw(tmp_path, n_spi=5)
+    sub = raw / ROOT / "sub-images"
+    shutil.copyfile(sub / "spirochaete" / "spi_3.png", sub / "spirochaete" / "spi_5.png")   # a copy inside the range
+    recs, st = run(raw, expected={"erythrocytes": 3, "spirochaete": 5},
+                   identical_groups=[["spirochaete/spi_3.png", "spirochaete/spi_5.png"]],
+                   expected_kept_counts={"erythrocytes": 3, "spirochaete": 4},
+                   resized_copies={"folder": "spirochaete", "first": 3, "last": 5},
+                   expected_record_counts={"erythrocytes": 3, "spirochaete": 2})
+    assert sorted(Path(r["relpath"]).name for r in recs) == ["ero_1.png", "ero_2.png", "ero_3.png", "spi_1.png", "spi_2.png"]
+    assert st["drop:identical_copy"] == 1 and st["drop:resized_copy"] == 2 and st["label:spirochaete"] == 2
+    assert st["label:erythrocytes"] == 3 and st["records"] == 5
+
+
+@pytest.mark.parametrize("problem", ["beyond_release", "unknown_folder", "reversed", "malformed", "record_counts"])
+def test_resized_copies_drift_raises(tmp_path, problem):
+    raw = make_raw(tmp_path, n_spi=4)
+    rc = {"folder": "spirochaete", "first": 3, "last": 4}
+    counts = {"erythrocytes": 3, "spirochaete": 2}
+    if problem == "beyond_release":
+        rc["last"] = 5
+    if problem == "unknown_folder":
+        rc["folder"] = "leukocytes"
+    if problem == "reversed":
+        rc.update(first=4, last=3)
+    if problem == "malformed":
+        rc.pop("last")
+    if problem == "record_counts":
+        counts["spirochaete"] = 4
+    with pytest.raises(AdapterError):
+        run(raw, expected={"erythrocytes": 3, "spirochaete": 4}, resized_copies=rc, expected_record_counts=counts)
+
+
+def test_registry_names_the_resized_copies_of_the_trace():
+    """resized_copies is the range of the crop check's layer-C id-groups (RESIZED_FIRST, RESIZED_GROUP x RESIZED_GROUPS
+    ids), and the record counts follow from the release counts and the copy rule: erythrocytes as kept, spirochaete the
+    cuts spi_0 .. spi_1132 less the one copy among them (spi_689 of spi_578)."""
+    from data_engine.decontam import dmid_esd_crop_check as C
+    a = ENTRY["adapter_args"]
+    rc = a["resized_copies"]
+    assert a["prefixes"][rc["folder"]] == C.RESIZED_PREFIX and rc["first"] == C.RESIZED_FIRST
+    assert rc["last"] == C.RESIZED_FIRST + C.RESIZED_GROUP * C.RESIZED_GROUPS - 1 == a["expected"][rc["folder"]] - 1
+    num = lambda k: int(k.rsplit("_", 1)[1].split(".")[0])                     # noqa: E731
+    inside = [g for g in a["identical_groups"] if all(rc["first"] <= num(k) <= rc["last"] for k in g)]
+    cuts = [g for g in a["identical_groups"] if all(num(k) < rc["first"] for k in g)]
+    assert len(inside) == 285 and len(cuts) == 1 and len(inside) + len(cuts) == len(a["identical_groups"])
+    assert a["expected_record_counts"] == {"erythrocytes": a["expected_kept_counts"]["erythrocytes"],
+                                           "spirochaete": rc["first"] - len(cuts)} == {"erythrocytes": 5397,
+                                                                                         "spirochaete": 1132}
+
+
+def test_trace_placed_exactly_the_resized_copies_through_layer_c():
+    """On the real trace (ids and methods only; skipped without it): the crops layer C traced as resized or rotated
+    copies, with the spirochaete crops it could not trace, are exactly resized_copies' range, and every other
+    spirochaete crop is a cut (placed by a label-file box or the exact search)."""
+    from data_engine.decontam import dmid_esd_crop_check as C
+    path = C.STATE_DIR / C.TRACE
+    if not path.is_file():
+        pytest.skip("DMID-ESD trace not on disk")
+    tr = json.loads(path.read_text())
+    rc = ENTRY["adapter_args"]["resized_copies"]
+    pre = ENTRY["adapter_args"]["prefixes"][rc["folder"]]
+    want = {f"{pre}_{n}" for n in range(rc["first"], rc["last"] + 1)}
+    layer_c = {c for c, t in tr["crops"].items() if t["method"] in ("resized_nn", "resized_rot")}
+    untraced = {c for c in tr["untraced"] if c.startswith(f"{pre}_")}
+    cuts = {c for c, t in tr["crops"].items() if c.startswith(f"{pre}_") and t["method"] in ("xml_box", "search")}
+    assert layer_c | untraced == want and not layer_c & untraced and not cuts & want
+    assert len(cuts) == rc["first"] and len(want) == 4532
+
+
 REAL = raw_dir(ENTRY)
 
 
@@ -231,14 +343,15 @@ def test_real_copies():
 
 
 def test_build_recorded_and_hold_kept():
-    """Built 2026-12-07 (worktree w1b-xray), rebuilt 2026-12-10 with the copy rule: the counts are recorded, and the
-    training_hold stays until the crop-tolerant check and the whole-image check of the originals have run
-    (docs/compliance.md section 4, line of 2026-12-06)."""
+    """Built 2026-12-07 (worktree w1b-xray), rebuilt 2026-12-10 with the copy rule and 2026-12-13 with the cuts only
+    (resized_copies): the counts are recorded, and the training_hold stays for a person to lift (docs/compliance.md
+    section 4, line of 2026-12-06)."""
     a = ENTRY["adapter_args"]
     assert a["status"].startswith("BUILT 2026-12-07") and "no image of this entry was viewed" in a["status"]
-    assert "REBUILT 2026-12-10" in a["status"]
-    assert a["verified_counts"] == {"records": {"train": 10776}, "groups": {"train": 10776},
-                                    "erythrocytes": {"train": 5397}, "spirochaete": {"train": 5379}}
+    assert "REBUILT 2026-12-10" in a["status"] and "REBUILT 2026-12-13" in a["status"]
+    assert a["verified_counts"] == {"records": {"train": 6529}, "groups": {"train": 6529},
+                                    "erythrocytes": {"train": 5397}, "spirochaete": {"train": 1132}}
+    assert {k: v["train"] for k, v in a["verified_counts"].items() if k in a["expected"]} == a["expected_record_counts"]
     hold = ENTRY["training_hold"]
     assert hold["since"] == "2026-12-05" and "crop-tolerant" in hold["reason"].lower()
 
@@ -250,8 +363,8 @@ CACHE = compact_root() / "dmid_esd_object_class"
 def test_real_cache_counts():
     mf = json.loads((CACHE / "manifest.json").read_text())
     vc = ENTRY["adapter_args"]["verified_counts"]
-    assert mf["records"] == 11062 - 286 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
-    assert mf["adapter_stats"]["drop:identical_copy"] == 286
+    assert mf["records"] == 11062 - 286 - 4247 and mf["splits"] == vc["records"] and mf["n_errors"] == 0
+    assert mf["adapter_stats"]["drop:identical_copy"] == 286 and mf["adapter_stats"]["drop:resized_copy"] == 4247
     assert mf["verified"]["ok"] is True and mf["verified"]["missing_in_cache"] == 0
     recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
     assert Counter(r["labels"][0] for r in recs) == {k: v["train"] for k, v in vc.items() if k in ("erythrocytes", "spirochaete")}
