@@ -125,8 +125,9 @@ license:
     histai/SPIDER-skin @ 7ab1badb, gated, accepted by the user on 2026-12-13), CC BY-NC 4.0 (research use only), tier
     B, nc_hidden_only; the 48 tar parts (254.9 GB) are streamed once and only official train samples' patches are
     written (at most 1,500 per class, each with its 3 x 3 neighbourhood; test patches never written); central patch
-    ungrounded and the 672 px neighbourhood box-grounded; held out by slide; 'Mercel cell carcinoma' is trained as
-    'merkel cell carcinoma', the release's spelling kept as a rendering (6).' (1) Licence: CC BY-NC 4.0 with 'for
+    ungrounded and the 672 px neighbourhood box-grounded; held out by slide; 'Mercel cell carcinoma' is trained under
+    the release's own spelling ('mercel cell carcinoma'), the corrected 'merkel cell carcinoma' kept as a rendering
+    (6).' (1) Licence: CC BY-NC 4.0 with 'for
     research use only' (cards,
     GitHub README), tier B like the other NC rows; nc_hidden_only. The use is non-commercial research and the released
     model stays CC BY-NC-SA 4.0. (2) Split: the release's slide-level train / test split (131,164 / 28,690 central
@@ -152,10 +153,11 @@ license:
     review reads that script as text (never runs it) and the index, confirms adapter_args.schema against the proposal
     (fetch_lists/spider_histai_lists.py propose), and only then builds the keep list; the adapter then checks the grid
     order on the pixels (numbers only). (6) Skin labels: 'Mercel cell carcinoma' is the release's spelling (card, model
-    card and paper Table A3); the target corrects it to 'merkel cell carcinoma' (a cleanup, so registry QA lists it as a
-    rename for review) and keeps the release's spelling as a rendering; DECIDED 2026-12-13: the user did not choose,
-    and the coordinator applied this recommended option (target 'merkel cell carcinoma', the release's 'Mercel cell
-    carcinoma' kept as a rendering). 'Kaposi’s sarcoma' (curly apostrophe in the card) is matched with any apostrophe.
+    card and paper Table A3). DECIDED 2026-12-13 13:54 CET by the user ('use the release spelling for SPIDER-skin'):
+    the target keeps the release's spelling, 'mercel cell carcinoma' (case-folded like every target here, so registry
+    QA sees no rename), and the corrected 'merkel cell carcinoma' is kept as a rendering for the label-leak and GMAI
+    comparisons. The batch was first prepared with the corrected target, before the answer reached the preparer; this
+    entry now follows the answer. 'Kaposi’s sarcoma' (curly apostrophe in the card) is matched with any apostrophe.
     (7) MMBU-source
     evidence: public since 2025-02-26 (auto gate), before MMBU v1 (2026-06-04); not named in the MMBU paper;
     GMAI-MMBench (2024) predates it; possible source by date and lineage (the FAQ names HISTAI), NC licence, hence
@@ -304,8 +306,8 @@ labels:
       'Melanoma in situ', 4,545 central patches); https://huggingface.co/histai/SPIDER-skin-model README.md @ b594d429
       (same table); arXiv 2503.02876v2 Table A3 ('Melanoma In Situ')"
   - native: "Mercel cell carcinoma"
-    target: merkel cell carcinoma
-    renderings: ["merkel cell carcinoma", "mercel cell carcinoma"]
+    target: mercel cell carcinoma
+    renderings: ["mercel cell carcinoma", "merkel cell carcinoma"]
     synonyms: ["merkel cell tumor"]
     field: "metadata.json class string, matched to this native with case, apostrophes and spacing folded
       (fetch_lists/spider_histai_lists.class_key); the observed string is recorded in the keep list's class_strings"

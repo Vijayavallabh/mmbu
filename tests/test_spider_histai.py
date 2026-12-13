@@ -53,7 +53,7 @@ def test_entry_matches_the_public_metadata(o):
     assert round(sum(p["bytes"] for p in parts) / 1e9, 3) == ref["size_gb"]
     for lab in e["labels"]:
         assert lab["provenance"].startswith(f"https://huggingface.co/datasets/histai/SPIDER-{o} README.md @ ")
-        assert S.class_key(lab["native"]) == S.class_key(lab["target"]) or lab["native"] == "Mercel cell carcinoma"
+        assert S.class_key(lab["native"]) == S.class_key(lab["target"])  # skin keeps 'Mercel' (user, 2026-12-13)
 
 
 def test_groups_are_distinct_and_stream_only():
