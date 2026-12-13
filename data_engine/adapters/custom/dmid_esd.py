@@ -22,17 +22,49 @@ byte-identical pairs, which this entry does not read); a group under one folder 
 first crop (natural order) and drops the others (stat drop:identical_copy), a group across folders would drop every
 member (drop:identical_label_conflict; none in the release). The kept counts per folder must equal
 adapter_args.expected_kept_counts.
+
+Cuts only (2026-12-13, coordinator decision for the MMBU moonshot): adapter_args.resized_copies ({folder, first, last})
+names the crops '<folder>/<prefix>_<n>.png', n = first .. last, that are resized or rotated copies of other crops, not
+cuts of an original image: the release's 4,532 spirochaete crops spi_1133 .. spi_5664 (all 256 x 256 px), which the
+DMID-ESD crop check traced (data_engine/decontam/dmid_esd_crop_check.py, trace layer C, 2026-12-11; ids and numbers only)
+as nearest-neighbour upscales or rotations of the cuts spi_0 .. spi_1132, in id-groups of four. They are not records
+(stat drop:resized_copy, counted after the copy rule, which still hashes and checks every crop of the release): every
+256 px crop is a spirochaete, so the copies add an image-size shortcut and no information, and the per-class quotas cap
+the rows anyway. Every named crop must be in the release, and the record counts per folder must equal
+adapter_args.expected_record_counts when it is set.
 """
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Iterator
 
 from data_engine.adapters.core import AdapterError, Context
-from data_engine.adapters.custom.identical_files import apply_rule, sha256_file
+from data_engine.adapters.custom.identical_files import apply_rule, natural_key, sha256_file
 from data_engine.guard import assert_not_quarantined
 
 ALLOWED_TOP_LEVEL = {"_downloads", "download_log.jsonl"}
+
+
+def resized_copy_keys(args: dict, prefixes: dict[str, str], keys: set[str]) -> set[str]:
+    """The keys '<folder>/<prefix>_<n>.png' that adapter_args.resized_copies names (module docstring, 'Cuts only'); set()
+    without it. AdapterError when it is malformed or names a crop that is not in the release (keys)."""
+    rc = args.get("resized_copies")
+    if not rc:
+        return set()
+    try:
+        folder, first, last = str(rc["folder"]), int(rc["first"]), int(rc["last"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise AdapterError(f"dmid_esd: adapter_args.resized_copies needs folder, first and last: {rc}") from e
+    if folder not in prefixes or first < 0 or last < first:
+        raise AdapterError(f"dmid_esd: adapter_args.resized_copies {rc} names no folder of {sorted(prefixes)} or no "
+                           "id range")
+    want = {f"{folder}/{prefixes[folder]}_{n}.png" for n in range(first, last + 1)}
+    missing = sorted(want - keys, key=natural_key)
+    if missing:
+        raise AdapterError(f"dmid_esd: adapter_args.resized_copies names {len(missing)} crop(s) that are not in the "
+                           f"release, e.g. {missing[:3]}")
+    return want
 
 
 def iter_records(ctx: Context) -> Iterator[dict]:
@@ -65,8 +97,22 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         assert_not_quarantined(p)
     kept, _ = apply_rule(ctx, "dmid_esd", {f"{f}/{p.name}": sha256_file(p) for f, p in items},
                          {f"{f}/{p.name}": (f,) for f, p in items})
+    resized = resized_copy_keys(a, prefixes, {f"{f}/{p.name}" for f, p in items})
+    records = []
     for folder, p in items:
-        if f"{folder}/{p.name}" not in kept:           # a copy (module docstring, 'Copies'); counted by apply_rule
+        key = f"{folder}/{p.name}"
+        if key not in kept:                            # a copy (module docstring, 'Copies'); counted by apply_rule
             continue
+        if key in resized:                             # a resized or rotated copy (module docstring, 'Cuts only')
+            ctx.stats["drop:resized_copy"] += 1
+            continue
+        records.append((folder, p))
+    want = a.get("expected_record_counts")
+    if want is not None:
+        got = Counter(folder for folder, _ in records)
+        if dict(got) != {str(k): int(v) for k, v in want.items()}:
+            raise AdapterError(f"dmid_esd: record counts {dict(got)} (after the copy rule and resized_copies) differ "
+                               f"from adapter_args.expected_record_counts {want}")
+    for folder, p in records:
         ctx.stats[f"label:{folder}"] += 1
         yield ctx.record(p, f"{root}/sub-images/{folder}/{p.name}", "train", labels=[folder])

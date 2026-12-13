@@ -190,8 +190,12 @@ adapter_args:
     copy across folders (the 366 originals hold 7 byte-identical pairs: 006 / 007, 071 / 073, 255 / 343, 263 / 331, 270 /
     306, 277 / 284, 301 / 335); the copy rule (identical_groups, adapter docstring 'Copies') keeps the first crop of each
     pair: adapters.check 10,776 records, all train, erythrocytes 5,397, spirochaete 5,379. training_hold kept: the
-    crop-tolerant check and the whole-image check of the originals have not run"
-  verified_counts: {records: {train: 10776}, groups: {train: 10776}, erythrocytes: {train: 5397}, spirochaete: {train: 5379}}   # adapters.check / compact 2026-12-10, after the copy rule
+    crop-tolerant check and the whole-image check of the originals have not run. REBUILT 2026-12-13 (worktree
+    dmid-redesign-1211, same raw; numbers only), cuts only (resized_copies, adapter docstring 'Cuts only'; coordinator
+    decision of 2026-12-13): the 4,532 spirochaete crops spi_1133 .. spi_5664 that the crop check's trace placed as
+    resized or rotated copies of the cuts are not records: adapters.check 6,529 records, all train, erythrocytes 5,397,
+    spirochaete 1,132 (drop:identical_copy 286, drop:resized_copy 4,247); the training_hold stays for a person to lift"
+  verified_counts: {records: {train: 6529}, groups: {train: 6529}, erythrocytes: {train: 5397}, spirochaete: {train: 1132}}   # adapters.check / compact 2026-12-13, after the copy rule and resized_copies (cuts only)
   root: DMID-ESD
   expected: {erythrocytes: 5397, spirochaete: 5665}   # RAR5 file headers, 2026-12-04
   prefixes: {erythrocytes: ero, spirochaete: spi}
@@ -486,6 +490,14 @@ adapter_args:
     - ["spirochaete/spi_5638.png", "spirochaete/spi_5639.png"]
     - ["spirochaete/spi_5658.png", "spirochaete/spi_5660.png"]
   expected_kept_counts: {erythrocytes: 5397, spirochaete: 5379}   # the crops less the 286 dropped copies
+  # resized_copies (cuts only; coordinator decision of 2026-12-13, adapter docstring 'Cuts only'): the 4,532 spirochaete
+  # crops spi_1133 .. spi_5664, all 256 x 256 px, are resized or rotated copies of the cuts spi_0 .. spi_1132, not cuts
+  # of an original image: the DMID-ESD crop check's trace layer C (data_engine/decontam/dmid_esd_crop_check.py,
+  # 2026-12-11; ids and numbers only) placed 2,266 of them as nearest-neighbour upscales and 2,255 as rotations of a
+  # cut, in 1,133 id-groups of four, and could not trace 11. They are not records (stat drop:resized_copy: the 4,247 of
+  # them the copy rule keeps; the other 285 are the copy rule's drops of the groups above, all inside this range).
+  resized_copies: {folder: spirochaete, first: 1133, last: 5664}
+  expected_record_counts: {erythrocytes: 5397, spirochaete: 1132}   # after the copy rule and resized_copies
   holdout_frac: 0
 training_exclude:                    # data_engine.build_shards.apply_exclusions; ids written by data_engine/decontam/dmid_esd_crop_check.py apply
   ids_file: dmid_esd_crop_drop.json
@@ -566,4 +578,8 @@ notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-
   twin groups (157 originals; the group of 125 holds 23 of the 52) and 40 more for the 61 sparse originals and their
   twin groups, that is 5,363 crops, and the 14 untraced crops: 5,377 of the 11,062 crops. Of the 10,776 records,
   build_shards.apply_exclusions keeps 5,548 (erythrocytes 2,996, spirochaete 2,552). The training_hold stays until a
-  person lifts it."
+  person lifts it. REBUILT 2026-12-13, cuts only (adapter_args.resized_copies; coordinator decision of 2026-12-13): the
+  4,532 resized or rotated spirochaete copies spi_1133 .. spi_5664 are not records; compact 6,529 records (erythrocytes
+  5,397, spirochaete 1,132), 0 errors, 62,459,413 bytes; compact --verify ok (raw 6,529 = cache 6,529, missing 0, extra
+  0, problems none). No record is 256 x 256 px any more (spirochaete median 45 x 41 px, erythrocytes 53 x 52). Of these
+  records the training_exclude above leaves 3,534 (erythrocytes 2,996, spirochaete 538)."
