@@ -3823,17 +3823,42 @@ air_leish:
     # unread, and its folder name never extracts.
     exclude: ["AIR-Leish_dataset.zip", "AIR-Leish_dataset/*", "*Set1_annotations.json", "*Set2_annotations.json",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
-# ---- ATLAS 2023 liver MRI (registered 2026-12-04, worktree w2-misc; ledger row pending, nothing placed) -----------------
+# ---- ATLAS 2023 liver MRI (registered 2026-12-04, worktree w2-misc; stamped 2026-12-07; placed and reviewed 2026-12-13) --
 atlas2023:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true              # member list reviewed 2026-12-13 (MEMBER REVIEW below)
     # Registry atlas2023_liver_tumor: the ATLAS challenge training set (60 patients), downloaded by the user after the
     # stamp from https://atlas-challenge.u-bourgogne.fr/dataset (registered users only) into raw/atlas2023/_downloads/.
     # The archive layout is behind the login: --local lists it into <archive>.members.txt and extracts nothing until the
     # review sets manual_reviewed. The 30-patient test set and patient_info_test.json are never placed: these globs stop
     # the group if a test archive or test member is dropped (the 'metric_calculation' code folder is not test data).
-    exclude: ["*imagesTs*", "*labelsTs*", "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*",
-              "*/Thumbs.db", "Thumbs.db"]
+    # MEMBER REVIEW 2026-12-13 (worktree w2u-atlas2023; central directory, the text members and the NIfTI headers read
+    # in memory; numbers and metadata only, no voxel data, no image viewed). The user's file came through the user's HF
+    # dataset repo jvv7/mmbu-user @ 494949d4 (commit of 2026-12-13 12:53 UTC, which added only this file; the repo was
+    # still public): atlas-train-dataset-1.0.1.zip, 623,362,170 bytes, md5 df609344b563c2f6ad0ed648c64fad12, sha256
+    # 62d75c9771bfea3b192118d363b0a1079c76e6dcb3dcfeb5023b018570b3ff66 (= the repo's LFS sha256; the registry declares
+    # no size or checksum: login wall; raw/atlas2023/download_log.jsonl, method hf_mirror_placement). Central directory:
+    # 134 entries (5 folders, 129 file members, 624,510,994 bytes), all deflated, all below 'atlas-train-dataset-1.0.1/';
+    # no encrypted, linked, absolute, '..', duplicate or OS-metadata name; dates 2023-03-06 to 2023-06-26; no two
+    # members share size and CRC-32. Members:
+    #   train/imagesTr/im0-im59.nii.gz       60 (621,488,526 bytes)                                         KEEP
+    #   train/labelsTr/lb0-lb59.nii.gz       60 (2,965,852 bytes), one per image, ids 0-59 complete          KEEP
+    #   train/patient_info_train.json        60 patients keyed '0'-'59': machine, year 2012-2020, sequence,
+    #                                        spacing, contrast_phase (metadata, no labels)                  KEEP
+    #   train/dataset.json                   labels 0 background / 1 liver / 2 tumour, numTraining 60,
+    #                                        numTest 0, the 60 imagesTr/imN - labelsTr/lbN pairs            KEEP
+    #   README.md, CHANGELOG                 licence CC BY-NC-SA 4.0 (= the ledger); 1.0.0 2023-04-25,
+    #                                        1.0.1 2023-06-25 'Update metrics'                              KEEP
+    #   metric_calculation/ (5 files)        the challenge's metric code, README and requirements: organiser
+    #                                        code, not data, never run (docs/compliance.md section 9)       SKIP
+    # No test material: no imagesTs / labelsTs folder, no patient_info_test.json, no name with a test or validation
+    # word, dataset.json numTest 0, and patient_info_train.json's years end in 2020 (the training set is the 60 oldest
+    # patients, 2012-2020). NIfTI headers: every image 3D, 44-136 axial slices, in-plane 320 x 250 to 512 x 512, voxels
+    # 0.68-1.41 mm x 2.0-4.0 mm, uint16 (53) or int16 (7), qform_code 1 and sform_code 0; labels uint8; each imN / lbN
+    # pair has the same dimensions, voxel size and qform. KEEP 124, SKIP 5. Review script and output:
+    # scratch/w2u_atlas2023/member_review.{py,json}.
+    exclude: ["*imagesTs*", "*labelsTs*", "*test*", "*Test*", "*TEST*", "*/metric_calculation", "*/metric_calculation/*",
+              "metric_calculation/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
 # ---- Coverage wave 1 (registered 2026-12-04, worktree w1-r15; every ledger row pending, nothing placed) ----------------
 fetus_framework:
   extract:
