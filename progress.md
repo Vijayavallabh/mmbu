@@ -2611,7 +2611,7 @@
   filled in as 2026-12-13); tests pin it (test_zn_tb_smear_adapter) and the HBFMID ledger test accepts the rejection.
   Next: SPIDER intake one organ at a time (thorax, breast, colorectal, skin); ZN TB intake once the user's Roboflow
   export arrives (training_hold until its valid/test exclusion is applied).
-- 2026-12-13 19:00 DMID-ESD CHECK v3 APPLIED (workflow wf_3f29b123-ff8, run 13:06-18:25; independent verifier pass;
+- 2026-12-13 18:41 DMID-ESD CHECK v3 APPLIED (workflow wf_3f29b123-ff8, run 13:06-18:25; independent verifier pass;
   merged a0be67b from dmid-redesign-1211 294da7e). crop-match against GMAI-MMBench VAL (4,550 images) and TEST (21,281):
   25 and 52 originals matched (val's all among test's), all in the unturned variant except one also matched turned;
   highest unmatched score 5, cutoff 6 (one match exactly at 6, sparse anyway). Whole-image check against the 19 reference
@@ -2625,3 +2625,8 @@
   offsets of the GMAI data files from /proc (no names, items or content; not item metadata; avoid in future runs); a
   huggingface xet telemetry log of the GMAI fetch sits in /home/prachh/work/cache/huggingface/xet/logs/ (hf_xet deletes
   it after a day).
+- 2026-12-13 19:35 init.sh on integ-1213b (a169c5e: the user's stamp 439124f, the ZN TB addendum 8125548, the DMID-ESD
+  merge a0be67b and its notes): 5,359 passed, 113 skipped, 0 failed; check_forbidden 0; harness full score
+  (log scratch/coordinator/integ_1213b_init2.log). A first run with one deselected test was stopped by the coordinator
+  when the DMID-ESD branch was ready, so that one run covers both. The 18:41 entry above was first stamped '19:00'
+  ahead of time and is corrected.
