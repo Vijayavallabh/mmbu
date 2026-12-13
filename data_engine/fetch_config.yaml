@@ -3700,15 +3700,30 @@ ptb_rtdetr:
   extract:
     manual_reviewed: false
     # Plasmodium / Trypanosoma / Babesia thin smears (registry ptb_thin_smear_parasites): Zenodo record 8358829, downloaded by
-    # the user (zenodo.org refuses this server) into raw/ptb_rtdetr/_downloads/. The record's files were not listed here
-    # (no route from this server): --local lists each archive into <archive>.members.txt and extracts nothing until the
+    # the user (zenodo.org refuses this server; still so for the standard path on 2026-12-13) into raw/ptb_rtdetr/_downloads/
+    # (scp, or fetch_lists/ptb_rtdetr_zenodo.py place-hf from the user's HF mirror). The record's file list (below) was read
+    # on 2026-12-13, no member list yet: --local lists each archive into <archive>.members.txt and extracts nothing until the
     # coordinator has reviewed that list against the paper's partitions (training / validation vs the 170-smear test set)
     # and set manual_reviewed: true. These globs, written before any member list was seen, keep the validation and test
     # sets and the model weights out (only the training images are ever extracted); a loose test or model file in
-    # _downloads/ stops the group unread.
+    # _downloads/ stops the group unread ('models.zip', the record's weights archive, added 2026-12-13).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val", "*/val/*", "val/*", "*/valid", "*/valid/*", "valid/*", "*/validation",
               "*/validation/*", "validation/*", "*Validation*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX",
-              "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db"]
+              "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db", "models.zip"]
+    # The record's files (record API https://zenodo.org/api/records/8358829 read 2026-12-13 13:52, record revision 2,
+    # version 1.0, cc-by-4.0, open; the same names, bytes and md5 the user pasted): models.zip (411,568,219 bytes, md5
+    # 223f32ec..., the study's model weights: never fetched or extracted) and the archive Plasmodium-v1.zip as five
+    # byte-split volumes (44,405,763,333 bytes in all). They are declared here, not in the registry ref, because the ref
+    # feeds the ledger terms_hash of the stamped row. --local checks each part's bytes and md5 and reads the five in order
+    # as one zip (download.split_zip_cfg / SplitReader; no joined copy is written).
+    split_zip:
+      archive: Plasmodium-v1.zip
+      parts:
+        - {name: Plasmodium-v1.zip.001, bytes: 10485760000, md5: de5ed551ac2162c2574b13c6b25d7444}
+        - {name: Plasmodium-v1.zip.002, bytes: 10485760000, md5: 76cbc00b44810cf3c02251636cb94331}
+        - {name: Plasmodium-v1.zip.003, bytes: 10485760000, md5: 8702a650475d13a2c7a301499f1184a3}
+        - {name: Plasmodium-v1.zip.004, bytes: 10485760000, md5: 06b97fd08051a9ce831bcf4e0860be06}
+        - {name: Plasmodium-v1.zip.005, bytes: 2462723333, md5: 9c7337d7e7471d5e1bd84988396cecb8}
 hbfmid:
   extract:
     manual_reviewed: false
