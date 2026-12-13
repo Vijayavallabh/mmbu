@@ -1,9 +1,10 @@
 """ATLAS 2023 liver MRI (atlas2023_liver_tumor): registry entry (tier B, nc_hidden_only), ledger row, the manual-drop
 member rules (the test set and its patient file never extracted; the organisers' metric code never extracted), the
 custom adapter (data_engine/adapters/custom/atlas2023.py: generic nifti_seg slices with the msd_task03_liver speck and
-one-liver-box rules) on a synthetic release laid out like the real one, and, while the raw files or the compact cache
-are on disk, the intake facts and the cache against adapter_args.verified_counts (numbers and metadata only: no image is
-viewed)."""
+one-liver-box rules, and the exclude_volumes data-quality filter: im29 and im52, 'no contrast agent' in
+patient_info_train.json, coordinator decision 2026-12-13) on a synthetic release laid out like the real one, and, while
+the raw files or the compact cache are on disk, the intake facts and the cache against adapter_args.verified_counts
+(numbers and metadata only: no image is viewed)."""
 import copy
 import json
 import shutil
@@ -18,6 +19,7 @@ import yaml
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset
+from data_engine.adapters.custom.atlas2023 import excluded_volumes
 from data_engine.download import _excluded, _extract_cfg, download_dataset
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
@@ -29,6 +31,16 @@ REAL = Path("/home/prachh/work/mmbu/raw/atlas2023")
 TOP = "atlas-train-dataset-1.0.1"
 CACHE = compact_root() / EID
 NATIVES = ("liver", "tumor")
+NO_CONTRAST = ["im29", "im52"]          # patient_info_train.json contrast_phase 'no contrast agent' (keys '29', '52')
+
+
+def _entry(exclude: list[str] | None = None) -> dict:
+    """A copy of the entry whose exclude_volumes lists `exclude` (no block at all when None)."""
+    e = copy.deepcopy(ENTRY)
+    block = e["adapter_args"].pop("exclude_volumes")
+    if exclude is not None:
+        e["adapter_args"]["exclude_volumes"] = {**block, "ids": list(exclude)}
+    return e
 
 
 def test_registry_entry():
@@ -45,6 +57,13 @@ def test_registry_entry():
     assert a["mask_values"] == {1: "liver", 2: "tumor"} and a["images"] == f"{TOP}/train/imagesTr/im*.nii.gz"
     assert a["single_box_classes"] == ["liver"] and a["speck_area"] == 16 and "holdout_frac" not in a
     assert ENTRY["split"]["use"] == ["train"] and "test" not in ENTRY["split"]["use"]
+    # im29 and im52: a data-quality filter inside the adapter (coordinator decision 2026-12-13), not a training_exclude,
+    # which the model card describes as an evaluation-overlap list (split_phrase raises on any other reason)
+    ex = a["exclude_volumes"]
+    assert excluded_volumes(a) == set(NO_CONTRAST) and ex["ids"] == NO_CONTRAST
+    assert "no contrast agent" in ex["reason"] and "coordinator decision 2026-12-13" in ex["reason"]
+    assert "patient_info_train.json" in ex["evidence"] and all(f"'{i[2:]}'" in ex["evidence"] for i in NO_CONTRAST)
+    assert "training_exclude" not in ENTRY
     assert split_phrase(ENTRY) == "official training split; holdout by patient"
 
 
@@ -94,7 +113,7 @@ def test_adapter_on_a_synthetic_release(tmp_path):
         (raw / stray).parent.mkdir(parents=True, exist_ok=True)
         (raw / stray).write_bytes(b"not a volume")
     stats = Counter()
-    recs = list(iter_dataset(copy.deepcopy(ENTRY), raw, tmp_path / "w", stats, source="raw"))
+    recs = list(iter_dataset(_entry(), raw, tmp_path / "w", stats, source="raw"))
     assert len(recs) == 4 and not stats["invalid_records"] and not any(k.startswith("skipped_split") for k in stats)
     by_slice = {int(r["relpath"].rsplit("axial", 1)[1]): r for r in recs}
     assert sorted(by_slice) == [1, 2, 3, 4]
@@ -115,8 +134,79 @@ def test_adapter_on_a_synthetic_release(tmp_path):
 def test_adapter_refuses_subject_groups(tmp_path):
     e = copy.deepcopy(ENTRY)
     e["adapter_args"]["subject_groups"] = [["im0", "im1"]]
-    with pytest.raises(AdapterError):
+    with pytest.raises(AdapterError, match="subject_groups"):
         list(iter_dataset(e, tmp_path, tmp_path / "w", Counter(), source="raw"))
+
+
+def _three_volume_release(raw: Path) -> None:
+    """im0 and im3: liver with a tumour on slices 1-4 (different sizes); im1 a placeholder that is not NIfTI, so any
+    read of its image or label map fails."""
+    rng = np.random.default_rng(1)
+    for n, (lo, hi) in ((0, (5, 30)), (3, (8, 36))):
+        lab = np.zeros((48, 40, 6), dtype=np.uint8)
+        lab[lo:hi, lo:hi, 1:5] = 1
+        lab[12:20, 12:20, 2:4] = 2
+        _volume(raw / f"{TOP}/train/imagesTr/im{n}.nii.gz", rng.normal(100, 20, (48, 40, 6)).astype(np.float32))
+        _volume(raw / f"{TOP}/train/labelsTr/lb{n}.nii.gz", lab)
+    for sub, stem in (("imagesTr", "im"), ("labelsTr", "lb")):
+        (raw / f"{TOP}/train/{sub}/{stem}1.nii.gz").write_bytes(b"not a volume")
+
+
+def _fields(recs: list[dict]) -> list[tuple]:
+    return [(r["relpath"], r["split"], r["group"], r["official_split"], tuple(r["mask_labels"]), tuple(r["box_labels"]),
+             tuple(map(tuple, r["boxes"])), tuple(r["size"])) for r in recs]
+
+
+def test_adapter_drops_excluded_volumes_unread(tmp_path):
+    """exclude_volumes: a listed volume yields no record and is never opened (im1 is not NIfTI), it is counted as
+    drop:excluded_volume, and every other volume gives the records, in order and with the split, of a run on a release
+    without the listed volume (the holdout draw is per volume)."""
+    raw = tmp_path / "raw"
+    _three_volume_release(raw)
+    stats = Counter()
+    recs = list(iter_dataset(_entry(["im1"]), raw, tmp_path / "w", stats, source="raw"))
+    assert stats["drop:excluded_volume"] == 1 and not stats["invalid_records"] and len(recs) == 8
+    assert {r["group"].rsplit("/", 1)[1] for r in recs} == {"im0.nii.gz", "im3.nii.gz"}
+    clean = tmp_path / "clean"
+    shutil.copytree(raw, clean)
+    for sub, stem in (("imagesTr", "im"), ("labelsTr", "lb")):
+        (clean / f"{TOP}/train/{sub}/{stem}1.nii.gz").unlink()
+    ref_stats = Counter()
+    ref = list(iter_dataset(_entry(), clean, tmp_path / "w2", ref_stats, source="raw"))
+    assert _fields(recs) == _fields(ref) and "drop:excluded_volume" not in ref_stats
+    assert {k: v for k, v in stats.items() if k != "drop:excluded_volume"} == dict(ref_stats)
+    with pytest.raises(Exception):                                 # proof that im1 is unreadable, so it was never read
+        list(iter_dataset(_entry(), raw, tmp_path / "w3", Counter(), source="raw"))
+
+
+@pytest.mark.parametrize("ids", [["im1", "im7"], ["im1.nii.gz"], ["lb1"], ["IM1"]])
+def test_adapter_stops_on_an_excluded_id_that_names_no_volume(tmp_path, ids):
+    """An exclude_volumes id that names no volume of the release stops the adapter before its first record (no silent
+    no-op): a typo, a file name instead of the id, a label map's name, another case."""
+    raw = tmp_path / "raw"
+    _three_volume_release(raw)
+    it = iter_dataset(_entry(ids), raw, tmp_path / "w", Counter(), source="raw")
+    with pytest.raises(AdapterError, match="name no volume of the release"):
+        next(it)
+
+
+@pytest.mark.parametrize("block", [
+    {"ids": [], "reason": "r", "evidence": "e"},
+    {"ids": "im1", "reason": "r", "evidence": "e"},
+    {"ids": ["im1", "im1"], "reason": "r", "evidence": "e"},
+    {"ids": [" im1"], "reason": "r", "evidence": "e"},
+    {"ids": ["im1"], "reason": " ", "evidence": "e"},
+    {"ids": ["im1"], "reason": "r"},
+    {"ids": ["im1"], "reason": "r", "evidence": "e", "note": "x"},
+    ["im1"],
+])
+def test_adapter_stops_on_a_malformed_exclusion(tmp_path, block):
+    raw = tmp_path / "raw"
+    _three_volume_release(raw)
+    e = _entry()
+    e["adapter_args"]["exclude_volumes"] = block
+    with pytest.raises(AdapterError, match="exclude_volumes"):
+        next(iter_dataset(e, raw, tmp_path / "w", Counter(), source="raw"))
 
 
 # ---- the real release (numbers and metadata only) --------------------------------------------------------------------
@@ -140,6 +230,8 @@ def test_real_intake_facts():
     assert Counter(v["contrast_phase"] for v in info.values()) == \
         {"arterial": 33, "portal": 10, "delayed": 8, "unkown": 7, "no contrast agent": 2}
     assert sorted(int(k) for k, v in info.items() if v["contrast_phase"] == "no contrast agent") == [29, 52]
+    no_contrast = sorted((k for k, v in info.items() if v["contrast_phase"] == "no contrast agent"), key=int)
+    assert [f"im{k}" for k in no_contrast] == ENTRY["adapter_args"]["exclude_volumes"]["ids"] == NO_CONTRAST   # just those
     assert max(int(v["date"]) for v in info.values()) == 2020 and min(int(v["date"]) for v in info.values()) == 2012
     for n in (0, 29, 51):                                          # header pairing (all 60: scratch intake_numeric.json)
         im, lb = nib.load(str(tr / f"imagesTr/im{n}.nii.gz")), nib.load(str(tr / f"labelsTr/lb{n}.nii.gz"))
@@ -148,8 +240,9 @@ def test_real_intake_facts():
 
 @needs_raw
 def test_real_volumes_reproduce_the_cache():
-    """The adapter on three real volumes (copied into a temporary raw folder, so nothing is written below raw/) gives
-    the records the compact cache holds for them."""
+    """The adapter on three real volumes (copied into a temporary raw folder, so nothing is written below raw/; im31 is
+    a holdout volume) gives the records the compact cache holds for them. The excluded im29 and im52 are present only as
+    placeholders that are not NIfTI: they are skipped unread and give no record."""
     if not (CACHE / "records.jsonl").is_file():
         pytest.skip("atlas2023 cache not built")
     cached = {}
@@ -159,13 +252,18 @@ def test_real_volumes_reproduce_the_cache():
     stats = Counter()
     with tempfile.TemporaryDirectory(dir=compact_root(), prefix=".test_atlas2023_") as tmp:   # on /home, removed after
         raw = Path(tmp) / "raw"
-        for n in (0, 29, 51):
+        for n in (0, 31, 51, 29, 52):
             for sub, stem in (("imagesTr", "im"), ("labelsTr", "lb")):
                 dst = raw / TOP / "train" / sub / f"{stem}{n}.nii.gz"
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(REAL / TOP / "train" / sub / f"{stem}{n}.nii.gz", dst)
+                if f"im{n}" in NO_CONTRAST:
+                    dst.write_bytes(b"not a volume")
+                else:
+                    shutil.copyfile(REAL / TOP / "train" / sub / f"{stem}{n}.nii.gz", dst)
         recs = list(iter_dataset(copy.deepcopy(ENTRY), raw, Path(tmp) / "w", stats, source="raw"))
-    assert len(recs) == 36 and not stats["invalid_records"]
+    assert len(recs) == 36 and not stats["invalid_records"] and stats["drop:excluded_volume"] == 2
+    assert {r["group"].rsplit("/", 1)[1] for r in recs} == {"im0.nii.gz", "im31.nii.gz", "im51.nii.gz"}
+    assert {r["split"] for r in recs if "/im31." in r["group"]} == {"holdout"}
     for r in recs:
         c = cached[r["relpath"]]
         for k in ("labels", "mask_labels", "box_labels", "split", "group", "official_split", "size", "count"):
@@ -179,6 +277,7 @@ def test_real_cache_matches_verified_counts():
     recs = [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
     man = json.loads((CACHE / "manifest.json").read_text())
     assert man["config_hash"] == compact_config_hash(ENTRY) and man["n_errors"] == 0 and man["verified"]["ok"] is True
+    assert man["adapter_stats"]["drop:excluded_volume"] == len(NO_CONTRAST)
 
     def per(pred) -> dict:
         return dict(Counter(r["split"] for r in recs if pred(r)))
@@ -186,7 +285,9 @@ def test_real_cache_matches_verified_counts():
     groups = {}
     for r in recs:
         groups.setdefault(r["group"], set()).add(r["split"])
-    assert len(groups) == 60 and all(len(v) == 1 for v in groups.values())   # every slice of a patient on one side
+    assert len(groups) == 60 - len(NO_CONTRAST) and all(len(v) == 1 for v in groups.values())   # a patient on one side
+    assert not {f"{i}.nii.gz" for i in NO_CONTRAST} & {g.rsplit("/", 1)[1] for g in groups}      # left out entirely
+    assert set(Counter(r["group"] for r in recs).values()) == {12}                              # 12 slices per volume
     assert dict(Counter(next(iter(v)) for v in groups.values())) == vc["groups"]
     assert sorted(g.rsplit("/", 1)[1] for g, v in groups.items() if "holdout" in v) == vc["holdout_volumes"]
     for n in NATIVES:

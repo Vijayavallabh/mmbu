@@ -167,10 +167,12 @@ adapter_args:
   holdout_frac: 0                    # no patient grouping possible (identifiers removed); holdout policy of 2026-11-29
 size_gb: 1.95
 notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of the globe (YOLOv8 crop, padded to a
-  multiple of 16), 7-56 fps, 0.12-25.5 s (paper Table 6); device text overlays were cropped away by the authors. The
-  release names clips <random_id>_<counter>.mp4 with one random id per folder (6 ids in the central directory), so names
-  carry no patient or encounter. Identical copies (same size and CRC-32 in the central directory): 142 groups (136
-  pairs, 6 triples), 8 of them across folders (3 Normal/PVD, 1 Macula_Intact/Macula_Detached, 4 Macula_Intact TD/ND);
+  multiple of 16), 7-56 fps, 0.12-25.5 s (paper Table 6). Some clips keep burned-in device text such as an eye marker
+  (seen on the tier-A sheet of 2026-12-13: a 'RIGHT' marker on frame 164267_03085 f037; corrected 2026-12-13: the
+  registration had said that the authors' crop removed all device text). The release names clips
+  <random_id>_<counter>.mp4 with one random id per folder (6 ids in the central directory), so names carry no patient or
+  encounter. Identical copies (same size and CRC-32 in the central directory): 142 groups (136 pairs, 6 triples), 8 of
+  them across folders (3 Normal/PVD, 1 Macula_Intact/Macula_Detached, 4 Macula_Intact TD/ND);
   the rules are in fetch_lists/erdes_split.py (the intake of 2026-12-11 recounted them on the placed clips.zip: 142
   groups, 136 pairs and 6 triples, the same 8 across folders). BUILT after the stamp (worktree w2u-erdes;
   adapter_args.status, verified_counts): the user's download placed from the HF mirror and `download --local` with the
@@ -183,10 +185,10 @@ notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of th
   f049, each in fetch_lists/erdes_split.json train_clips and in no dropped list), and each shows a normal globe
   (anechoic vitreous, smooth posterior wall, no mobile or tethered membrane); anterior is up, no frame is mirrored, the
   context sentence fits, and the captions carry no file names. Frame 164267_03085 f037 carries a burned-in 'RIGHT' eye
-  marker at the top right: it names the eye, not the diagnosis, so it gives no answer away, but 'device text overlays
-  were cropped away by the authors' (above) does not hold for every clip. The sheet shows no PVD and no RD frame. The
-  273 RD frames are erdes_macular_status's frames (same relpaths); its sheet shows 3 of them (its notes): a clear
-  V-shaped membrane at the posterior pole, an echogenic structure near the posterior pole, and one frame (258033_00083
+  marker at the top right: it names the eye, not the diagnosis, so it gives no answer away; it is why the registration's
+  statement on device text is corrected above. The sheet shows no PVD and no RD frame. The 273 RD frames are
+  erdes_macular_status's frames (same relpaths); its sheet shows 3 of them (its notes): a clear V-shaped membrane at the
+  posterior pole, an echogenic structure near the posterior pole, and one frame (258033_00083
   f121) with no detached membrane visible at sheet scale, the clip-label-per-frame risk of license.needs_human (2) that
   the stamp accepted (2026-12-07a: 3 frames per clip, both entries and the PVD class kept). Still open: the hash-dedup
   against the reference sets (docs/compliance.md section 4), which is the moonshot data round's job; the raw release
