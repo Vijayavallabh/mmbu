@@ -2602,3 +2602,12 @@
   'approval', which is true now that the user's record is merged. Fixed in 3831acb (the test checks step outputs only
   and pins 'approval' to approval_problems()); the file's 97 tests pass, check_forbidden 0 findings, compileall ok,
   harness PASS.
+- 2026-12-13 18:10 USER STAMP AND APPROVAL (chat, 17:44): the user ran tools/stamp_ledger_rows.py --batch
+  docs/ledger_decisions/2026-12-13a.json --write in the main checkout ('wrote 6 decision(s)'): spider_histai_breast,
+  _colorectal, _skin, _thorax and zn_tb_sputum_bacilli approved, hbfmid_fracture rejected (Vijayavallabh, 2026-12-13);
+  only those six rows' decision columns changed (checked against HEAD; 485 approved, 25 blocked, 15 rejected, 1 pending:
+  Duke). Committed as the ledger-only commit 439124f. Same message: 'approve the ZN TB addendum' -> the section 4
+  addendum drafted in docs/ledger_decisions/2026-12-13a_notes.md is now in docs/compliance.md (word for word, the date
+  filled in as 2026-12-13); tests pin it (test_zn_tb_smear_adapter) and the HBFMID ledger test accepts the rejection.
+  Next: SPIDER intake one organ at a time (thorax, breast, colorectal, skin); ZN TB intake once the user's Roboflow
+  export arrives (training_hold until its valid/test exclusion is applied).

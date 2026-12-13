@@ -16,7 +16,8 @@ from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
 from data_engine.adapters.custom import hbfmid as m
 from data_engine.download import _excluded, _extract_cfg, download_dataset, raw_dir
 from data_engine.fetch_lists import hbfmid_files as hf
-from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
+from data_engine.guard import ComplianceError
+from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
 from package.model_card import split_phrase
 
@@ -29,7 +30,7 @@ def test_registry_entry():
     assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "hbfmid"
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
-    # the user's decision of 2026-12-13: reject (option (b)); the row stays pending until the user records it
+    # the user's decision of 2026-12-13: reject (option (b)), recorded by the user's stamp batch 2026-12-13a the same day
     assert lic["needs_human"].startswith("(0) LEDGER ROW PENDING, FOR THE USER'S REJECTION")
     assert "'hbfmid_fracture - " in lic["needs_human"]
     assert "USER DECISION 2026-12-13 (chat): REJECT, option (b) below." in " ".join(lic["needs_human"].split())
@@ -87,10 +88,15 @@ def test_registry_entry():
     assert m.FILES == hf.OUT and m.FILES.is_file()                     # the adapter reads the committed allow-list
 
 
-def test_ledger_row_pending_or_human_stamped():
+def test_ledger_row_pending_or_human_decided():
+    """The user rejected the row on 2026-12-13 (stamp batch 2026-12-13a, written by the user with --write); a decision
+    row carries the decider and the date whether it approves or rejects."""
     row = load_ledger()["hbfmid_fracture"]
-    assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "A" and row["status"] in ("pending", "approved")
-    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
+    assert row["terms_hash"] == terms_hash(ENTRY) and row["tier"] == "A" and row["status"] in ("pending", "rejected")
+    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] != "pending")
+    if row["status"] == "rejected":
+        with pytest.raises(ComplianceError):
+            assert_dataset_approved("hbfmid_fracture")
 
 
 def test_allow_list_is_training_only():

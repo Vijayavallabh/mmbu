@@ -62,6 +62,12 @@ def test_ruling_and_section_4_line_recorded():
     line = compliance.split("Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set (`zn_tb_sputum_bacilli`, "
                             "Mendeley Data 34gymtj5yc version 9)", 1)
     assert len(line) == 2 and "so 619 training images remain (600 with at least one box)" in line[1]
+    # the addendum the user approved on 2026-12-13 (the Roboflow project's valid and test images on top), right after it
+    add = line[1].split("Added 2026-12-13 (user approval): 1,200 of the 1,338 images of versions 1-5 of the "
+                        "Ziehl-Neelsen sputum smear set (`zn_tb_sputum_bacilli`) are Roboflow export copies", 1)
+    assert len(add) == 2 and "- **Training splits" not in add[0]
+    assert "Every kept training image whose project copy is in valid or test is excluded by stem (`training_exclude`), " \
+           "on top of the exclusion of 2026-12-06, and the entry keeps a training_hold until then." in add[1]
     nh = " ".join(ENTRY["license"]["needs_human"].split())
     reason = " ".join(ENTRY["training_exclude"]["reason"].split())
     split_notes = " ".join(ENTRY["split"]["notes"].split())
