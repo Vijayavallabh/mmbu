@@ -15,8 +15,10 @@ checks them against fetch_config ptb_rtdetr.extract.split_zip) or the user's HF 
 
 Route (coordinator, 2026-12-13): the registry was written when zenodo.org refused this server (HTTP 403 'unusual
 traffic', 2026-11-26 and 2026-12-04), so the entry's only ref is 'manual' (a person's download of RECORD_URL). The
-coordinator saw the record API answer 200 and a range read answer 206 at 13:47 on 2026-12-13 and asked for a server
-fetch of the record's files: `place` does it whenever zenodo.org answers the standard path, from the record the stamp
+coordinator's checks at 13:49 on 2026-12-13 (record API 200; a 1 KB range read of .005, 206, discarded) were sent with
+a non-default user agent, which the policy of 2026-11-27 rules out; they are on the disclosure list (progress.md,
+2026-12-13), and the standard path still answers 403. The server fetch asked for on that basis is kept as `place`,
+which works only while zenodo.org answers the standard path, from the record the stamp
 of 2026-12-07 approved and under the conditions of its stamp line: only the training images are extracted (validation
 members excluded), never the 170-smear test set and never the model weights (models.zip is never requested), the file
 names and md5 recorded at placement. The entry's download refs are NOT edited: they feed the ledger terms_hash, so an

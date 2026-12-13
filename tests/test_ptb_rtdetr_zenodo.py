@@ -242,17 +242,23 @@ def test_place_hf_checks_md5_and_lfs_sha256_and_logs(tmp_path, tiny):
     assert sorted(p.name for p in drop.iterdir()) == [P1, P2, P3]                 # staging removed after a full run
 
 
-# ---- the placement of 2026-12-13 (numbers only) -------------------------------------------------------------------------
+# ---- the real placement (numbers only) -----------------------------------------------------------------------------------
 RAW = Path("/home/prachh/work/mmbu/raw") / Z.GROUP
 
 
 def test_real_placement_lines_match_the_record():
+    """Every route the stamp allows counts: `place` (zenodo_direct_placement, only while zenodo.org answers the standard
+    path), `place-hf` (hf_mirror_placement) and a person's copy into _downloads/ checked by `download --local` (its run
+    line lists each part with split_part_of and, when a check fails, mismatch)."""
     log = RAW / "download_log.jsonl"
     lines = [json.loads(x) for x in log.read_text().splitlines() if x.strip()] if log.is_file() else []
-    placed = {x["file"]: x for x in lines if x.get("method") == Z.METHOD and x.get("placed")}
+    files = [f for x in lines for f in (x.get("files") or []) if isinstance(f, dict)]
+    placed = {x["file"]: x for x in lines if x.get("method") in (Z.METHOD, Z.HF_METHOD) and x.get("placed")}
+    placed |= {f["file"]: f for f in files if f.get("split_part_of") == "Plasmodium-v1.zip" and not f.get("mismatch")}
     if set(placed) != set(Z.PARTS):
         pytest.skip("the five parts are not placed on this machine")
     for name, (size, md5) in Z.PARTS.items():
         x = placed[name]
-        assert x["bytes"] == size and x["md5"] == md5 and len(x["sha256"]) == 64 and x["url"] == Z.url_for(name)
-    assert not any(x.get("file") == "models.zip" for x in lines)
+        assert x["bytes"] == size and x["md5"] == md5 and len(x["sha256"]) == 64
+        assert x.get("method") != Z.METHOD or x["url"] == Z.url_for(name)
+    assert not any(x.get("file") == "models.zip" for x in lines + files)

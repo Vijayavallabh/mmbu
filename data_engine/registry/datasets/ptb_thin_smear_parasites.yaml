@@ -211,9 +211,11 @@ notes: "Registration of 2026-12-04 (coverage wave 1). What was read: DataCite (d
   five in order as one zip (no joined copy is written). Route: the coordinator asked for a server fetch from the record
   (fetch_lists/ptb_rtdetr_zenodo.py place: guarded, every part checked against the live record API), but zenodo.org
   answered this server's standard path (curl's default user agent, as download.fetch_http) with HTTP 403 'unusual traffic
-  from your network' at 13:57, 13:59, 14:04, 14:06, 14:21 and 14:41 (the API, once a 1 KB range read of .005); only a
-  request with another user agent (the first API read, 13:52) was answered, and switching the user agent to get past the
-  block is ruled out (policy of 2026-11-27). So nothing was fetched or listed. Open: the five parts, at the top level of
+  from your network' at 13:57, 13:59, 14:04, 14:06, 14:21, 14:41 and 15:05 (the API, once a 1 KB range read of .005);
+  only requests with another user agent were answered: the coordinator's API read and 1 KB range read of .005 at 13:49
+  (the basis of the server-fetch request; the range bytes were discarded) and this intake's first API read at 13:52.
+  Switching the user agent to get past the block is ruled out (policy of 2026-11-27), so those three requests are on the
+  disclosure list (progress.md, 2026-12-13). Nothing was fetched or listed. Open: the five parts, at the top level of
   raw/ptb_rtdetr/_downloads/, by a person from another network (scp, then `download --local`) or through the user's HF
   mirror (`ptb_rtdetr_zenodo place-hf --revision <sha>`); then the member review, intake, adapter check, sheet, hash-dedup,
   compact and verify (steps 2-5). Read in the record's description: P. malariae n = 2,849, where the paper's Methods (the
