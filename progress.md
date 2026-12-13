@@ -2611,3 +2611,17 @@
   filled in as 2026-12-13); tests pin it (test_zn_tb_smear_adapter) and the HBFMID ledger test accepts the rejection.
   Next: SPIDER intake one organ at a time (thorax, breast, colorectal, skin); ZN TB intake once the user's Roboflow
   export arrives (training_hold until its valid/test exclusion is applied).
+- 2026-12-13 19:00 DMID-ESD CHECK v3 APPLIED (workflow wf_3f29b123-ff8, run 13:06-18:25; independent verifier pass;
+  merged a0be67b from dmid-redesign-1211 294da7e). crop-match against GMAI-MMBench VAL (4,550 images) and TEST (21,281):
+  25 and 52 originals matched (val's all among test's), all in the unturned variant except one also matched turned;
+  highest unmatched score 5, cutoff 6 (one match exactly at 6, sparse anyway). Whole-image check against the 19 reference
+  sets (dev included, 2,787,432 hash rows; the dev quarantine not read): 41 hits, all among the 52. apply: 197 of 366
+  originals dropped (52 matched + twins = 157, one twin group of 125 with 23 matched directly dropped whole; sparse +
+  twins 40 more), 5,377 of 11,062 crops dropped (training_exclude, data_engine/fetch_lists/dmid_esd_crop_drop.json).
+  Cuts only (294da7e): the release's 4,532 resized or rotated 256 px spirochaete copies spi_1133..spi_5664 are not
+  records; cache rebuilt 17:25 (6,529 records, verified); rows after the exclusion 3,534 (erythrocytes 2,996,
+  spirochaete 538; all rows would be 5,548). The training_hold stays: lifting it is the user's decision. Notes from the
+  verifier: the crop-match workers used ~155 GB RAM in total (pinned module, unchanged); the run agent printed byte
+  offsets of the GMAI data files from /proc (no names, items or content; not item metadata; avoid in future runs); a
+  huggingface xet telemetry log of the GMAI fetch sits in /home/prachh/work/cache/huggingface/xet/logs/ (hf_xet deletes
+  it after a day).
