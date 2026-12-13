@@ -309,8 +309,11 @@ adapter_args:
     the 117 the train and the test samples are of different classes. 26,724 train and 13,835 test samples lie on those
     slides; 12,881 patch files are in the 5 x 5 grid of a train sample and of a test sample (each file on one slide
     id); 2,063 train samples' 3 x 3 grids hold a test sample's patch, 460 of them a test sample's central patch. The
-    stamp line has the builder refuse a slide in both splits, so the list waits for the user's ruling. The archive was
-    not streamed and no patch was written: besides the parts' resolve answers, only range reads looked for the index
+    stamp line has the builder refuse a slide in both splits, so the list waits for the user's ruling, which goes into
+    adapter_args.slide_rule (fetch_lists/spider_histai_lists: 'refuse', the default; A 'train_only_slides'; B
+    'no_test_grid_patch'); `spider_histai_lists options` gives, in memory, A 20,685 kept (Tumor non-small cell 1,185;
+    Tumor soft from 3 slides) and B 21,000 (2026-12-13; an independent count gives the same). The archive was not
+    streamed and no patch was written: besides the parts' resolve answers, only range reads looked for the index
     (the first run scanned the last 2,048 MB, a header probe the last 64 MB and the first 10 headers, all in memory and
     read past; then metadata.json itself), and raw/spider_histai_thorax holds the index, the reader script in _review/
     and the download log only. Numbers only: no image was viewed"

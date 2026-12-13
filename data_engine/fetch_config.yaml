@@ -3903,8 +3903,14 @@ spider_histai_skin:
     # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
     # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
     # patches is 86-95 KB.
+    # Member names (2026-12-13, after the stamp; tar headers read by range requests, names and sizes only): as
+    # SPIDER-breast, ONE top-level folder with metadata.json as the LAST member: the directory entries 'SPIDER-skin'
+    # (offset 0) and 'SPIDER-skin/images' (512), the patches 'SPIDER-skin/images/patch_<7 digits>.png' in one flat folder
+    # from offset 1,024, then 'SPIDER-skin/metadata.json' (182,906,493 bytes, header at 254,675,493,376) and 6 zero
+    # blocks. index_member names the full member path: the head walk stops at the first patch, and the tail scan finds
+    # the header in the last 192 MiB (three 64 MiB chunks).
     tar_stream:
-      index_member: metadata.json
+      index_member: SPIDER-skin/metadata.json
       index_tail_mb: 2048
       keep_from: _fetch/keep.json
       block_mb: 32
@@ -3925,8 +3931,15 @@ spider_histai_colorectal:
     # sample's patch), the archive is read through once and only the listed members are written; each part's streamed
     # sha256 must give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes /
     # unique patches is 86-95 KB.
+    # Member names (2026-12-13, after the stamp; tar headers read by range requests, names and sizes only): as
+    # SPIDER-breast, ONE top-level folder with metadata.json as the LAST member: the directory entries
+    # 'SPIDER-colorectal' (offset 0) and 'SPIDER-colorectal/images' (512), the patches
+    # 'SPIDER-colorectal/images/patch_<7 digits>.png' in one flat folder from offset 1,024, then
+    # 'SPIDER-colorectal/metadata.json' (88,423,166 bytes, header at 88,714,355,200) and 12 zero blocks. index_member
+    # names the full member path: the head walk stops at the first patch, and the tail scan finds the header in the last
+    # 128 MiB (two 64 MiB chunks).
     tar_stream:
-      index_member: metadata.json
+      index_member: SPIDER-colorectal/metadata.json
       index_tail_mb: 2048
       keep_from: _fetch/keep.json
       block_mb: 32
@@ -3976,8 +3989,14 @@ spider_histai_breast:
     # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
     # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
     # patches is 86-95 KB.
+    # Member names (2026-12-13, after the stamp; tar headers read by range requests, names and sizes only): the archive
+    # (GNU tar) holds ONE top-level folder, as SPIDER-thorax, but its metadata.json is the LAST member: the directory
+    # entries 'SPIDER-breast' (offset 0) and 'SPIDER-breast/images' (512), the patches
+    # 'SPIDER-breast/images/patch_<7 digits>.png' in one flat folder from offset 1,024, then 'SPIDER-breast/metadata.json'
+    # (106,855,339 bytes, header at 86,031,788,032) and 21 zero blocks. index_member names the full member path: the head
+    # walk stops at the first patch, and the tail scan finds the header in the last 128 MiB (two 64 MiB chunks).
     tar_stream:
-      index_member: metadata.json
+      index_member: SPIDER-breast/metadata.json
       index_tail_mb: 2048
       keep_from: _fetch/keep.json
       block_mb: 32

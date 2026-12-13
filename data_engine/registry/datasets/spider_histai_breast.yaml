@@ -13,8 +13,10 @@
 # GATE ACCEPTED 2026-12-13: the user accepted the Hugging Face gate of histai/SPIDER-breast on the account
 # whose token the server uses (chat, 2026-12-13); read access was checked the same day with that token,
 # metadata only (license.needs_human (0)).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py, batch
-# docs/ledger_decisions/2026-12-13a.json). Until then nothing is downloaded, placed or extracted.
+# LEDGER ROW APPROVED 2026-12-13 by the user's stamp (tools/stamp_ledger_rows.py, batch
+# docs/ledger_decisions/2026-12-13a.json, ledger commit 439124f). Metadata stage 2026-12-13 (worktree w2u-spider): index
+# read, schema confirmed, then STOPPED at the member review (adapter_args.status: 875 slides vs 921 in the paper's
+# Table 1, and 275 slides in both splits).
 id: spider_histai_breast
 name: "SPIDER-Breast (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of breast
   tissue in 18 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -343,16 +345,50 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
 adapter_args:
   module: data_engine.adapters.custom.spider_histai
-  status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/spider_histai.py,
-    data_engine/fetch_lists/spider_histai_lists.py, tests/test_spider_histai.py on synthetic releases); NOT run on the
-    release: the ledger row is pending (the user accepted the gate on 2026-12-13) and nothing is downloaded"
+  status: "STOPPED 2026-12-13 AT THE MEMBER REVIEW: SLIDE COUNT (worktree w2u-spider; written 2026-12-04, stamped
+    2026-12-13 in batch 2026-12-13a). Done, metadata only: (1) index: the 17 parts' resolve answers gave the registered
+    sizes, LFS sha256 (git blob ids) and the pinned commit; tar headers read by range requests put
+    'SPIDER-breast/metadata.json' at the END of the archive (fetch_config), and the index run read it (schema_evidence);
+    (2) member review: schema confirmed, the reader script has the thorax reader's git blob. Every count equals expected
+    except the slides: metadata.json has 875 slide ids ('slide_0000' .. 'slide_0874', none missing) against 921 in the
+    paper's Table 1, while samples (92,892), train (80,858), test (12,034) and all 18 class totals are equal; the
+    metadata cannot tell whether the paper counts 46 slides that gave no sample or some slide ids cover more than one
+    WSI. As in thorax the split is not by slide: 828 train and 322 test slides, 275 in both (553 train-only, 47
+    test-only); unlike thorax only 126 of the 275 have disjoint train and test classes (170 slide-class pairs hold train
+    and test samples, with 2,218 train samples). The keep step was not run: the builder's own check refuses the slide
+    count, and under slide_rule 'refuse' (the default) the 275 slides. Options for the user's ruling (spider_histai_lists
+    options, in memory, cap 1,500): A train_only_slides 41,669 eligible, 23,745 kept (below the cap: Fibrocystic changes
+    296, Normal lobules 862, Sclerosing adenosis 913, Lipogranuloma 1,020, Adenosis 1,167, Ductal carcinoma in situ
+    (high-grade) 1,487; fewest slides 10, Malignant phyllodes tumor); B no_test_grid_patch 77,676 eligible, 27,000 kept
+    (486 of them in a slide-class pair with a test sample); the list without a rule would hold 9,580 test-grid patches.
+    Nothing was streamed and no patch written: besides the parts' resolve answers, range reads took the first 10 headers
+    and the last 1 MB and 256 MB (header probes), then the index run's head walk and tail scan (the last 128 MiB), all
+    in memory and read past, then metadata.json itself; raw/spider_histai_breast holds the index and the download log
+    only. Numbers only: no image was viewed"
   organ: breast
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
   # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
   # (keys samples, id, class, slide, split, split_values, central, context, context_layout, path_prefix); the
-  # keep list is refused while it is null
-  schema: null
-  per_class_cap: 1500                  # train samples kept per class (a build draws 300 + 200 per class)
+  # keep list is refused while it is null. Confirmed 2026-12-13 (schema_evidence; worktree w2u-spider).
+  schema: {samples: null, id: null, class: class, slide: slide_id, split: split, split_values: {train: train, test: test},
+    central: image_name, context: context_info, context_layout: dict_row_col, path_prefix: SPIDER-breast/images/}
+  schema_evidence: "Member review 2026-12-13 (after the stamp; numbers and field names only). Archive: GNU tar with ONE
+    top-level folder: directories 'SPIDER-breast' (offset 0) and 'SPIDER-breast/images' (512), the patches
+    'SPIDER-breast/images/patch_<7 digits>.png' in one flat folder from offset 1,024, and 'SPIDER-breast/metadata.json'
+    as the LAST member (header at 86,031,788,032, 106,855,339 bytes, then 21 zero blocks; fetch_config index_member and
+    path_prefix). Index: read by range requests from offset 86,031,788,544 into
+    raw/spider_histai_breast/_index/SPIDER-breast/metadata.json, sha256
+    a248958851f541fa6cdeb48897e118866b65b3db2935fa1aa7ca20674736d5cf. Reader: scripts/spider_dataset.py at the pinned
+    revision lists 6,083 bytes with git blob 271a2a0b9cfa2c8c16455024bd76dee02fe999a2, the thorax reader's (read as
+    text at the thorax review; listing only here). Fields of metadata.json: a list of 92,892 records, every one with
+    exactly the keys class, context_info, image_name, slide_id, split; split values 'train' (80,858) and 'test'
+    (12,034); 875 slide ids; context_info has 24 keys in every record, all '<row>_<col>' cells of the 5 x 5 grid without
+    '2_2', all values 'patch_<7 digits>.png' (984,924 distinct patch names); no sample id field (0 duplicate central
+    names, 0 central patches with two classes); every train sample has its full 3 x 3; the 18 class strings equal the
+    registered natives exactly and their totals equal expected. propose: the thorax schema (samples null, class
+    'class', slide 'slide_id', split 'split' train / test, central 'image_name', context 'context_info', layout
+    dict_row_col); path_prefix set at this review"
+  per_class_cap: 1500                # train samples kept per class (a build draws 300 + 200 per class)
   views: [central, context3_box]
   patch_px: 224
   jpeg_quality: 95                     # the stitched 672 px neighbourhood (JPEG 4:4:4)
@@ -385,8 +421,9 @@ adapter_args:
       "Typical ductal hyperplasia": 5546
       "Vessels": 5469
 size_gb: 21.3                          # kept patches at most (transient raw); the stream reads 86.1 GB
-notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; the user accepted the HF gate on 2026-12-13; nothing
-  downloaded). After the stamp, in order: (1) `HF_TOKEN=... uv run python -m data_engine.download
+notes: "STAMPED 2026-12-13 (batch 2026-12-13a); the metadata stage STOPPED at the member review the same day
+  (adapter_args.status: 875 slides vs 921 expected; only metadata.json was written, no patch). After the stamp, in
+  order: (1) `HF_TOKEN=... uv run python -m data_engine.download
   spider_histai_breast`: checks every part's size and LFS
   sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data, past
   leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_breast/_index/ and stops; (2)
