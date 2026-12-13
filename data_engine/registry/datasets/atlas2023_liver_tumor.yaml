@@ -7,7 +7,9 @@
 # docs/permission_emails_2026-12-04.md section 2) from primary sources: the challenge site's home, dataset and
 # participation pages, and the paper (open-access copy on HAL, hal-04347130, CC BY 4.0; MDPI answered 403). The data sit
 # behind a registered-user login: nothing was requested or downloaded, and the training archive's layout is unknown here.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+# Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); the user's download was placed from the
+# user's Hugging Face mirror, reviewed, taken in and built 2026-12-13 (worktree w2u-atlas2023): adapter_args.status and
+# verified_counts; notes.
 id: atlas2023_liver_tumor
 name: "ATLAS 2023: Tumour and Liver Automatic Segmentation on contrast-enhanced MRI (liver and tumour masks, training set)"
 version: "ATLAS challenge training set (60 patients, released 2023-04-21; NIfTI images and labels plus
@@ -83,6 +85,8 @@ labels:
     target: "liver"
     renderings: [liver, healthy liver]
     synonyms: [hepatic parenchyma, liver parenchyma]
+    field: "label value 1 (train/dataset.json 'labels' {'1': 'liver'}; the paper's healthy liver, i.e. the liver outside
+      the tumours); np.unique {0, 1, 2} in all 60 label maps (intake 2026-12-13)"
     provenance: "https://doi.org/10.3390/data8050079 (open copy https://hal.science/hal-04347130) section 2.4: 'A label is assigned to each voxel of the image
       depending on its location: 0 for the background, 1 for the healthy liver and 2 for the tumour'; 'For the liver
       segmentation, the whole liver was considered; extra-hepatic arteries and gallbladder were excluded';
@@ -91,6 +95,7 @@ labels:
     target: "tumor"
     renderings: [tumor, tumour, liver tumor, liver tumour]
     synonyms: [hepatocellular carcinoma, HCC, liver lesion]
+    field: "label value 2 (train/dataset.json 'labels' {'2': 'tumour'}); present in all 60 label maps (intake 2026-12-13)"
     provenance: "https://doi.org/10.3390/data8050079 section 2.4 ('2 for the tumour'; 'For the tumour segmentation, all tumours were
       considered'; 'necrosis has been classified as tumour if located within the tumour and as liver otherwise');
       https://atlas-challenge.u-bourgogne.fr/dataset ('labels for liver and tumor'); all patients have unresectable HCC
@@ -114,26 +119,87 @@ metadata:
     tumor'); paper Table 4 (training set: arterial 33, portal venous 10, delayed 8 patients; phase unspecified for some).
     Field values from the arXiv 2606.06696 taxonomy: mri, structural mri, oncology / radiology / gastroenterology (as
     msd_task03_liver)"
-adapter: nifti_seg                   # data_engine/adapters/generic.py nifti_seg; provisional args, finalized at intake
+adapter: custom                      # data_engine/adapters/custom/atlas2023.py: generic nifti_seg axial slices with the msd_task03_liver speck and one-liver-box rules
 adapter_args:
-  status: "PROVISIONAL 2026-12-04: the layout is behind the login. tests/test_atlas2023_entry.py runs these args on a
-    synthetic release. At intake, after the member review: set images / label_pair from the real names (each image must
-    pair with exactly one label map of the same grid), check orientation on mid-liver slices (liver on the viewer's
-    left, as msd_task03_liver), read mask values with np.unique, and add a speck rule if tiny islands appear"
-  images: "**/imagesTr/im*.nii.gz"
-  label_pair: {from: "imagesTr/im", to: "labelsTr/lb"}
-  mask_values: {1: liver, 2: tumor}
+  status: "BUILT 2026-12-13 (worktree w2u-atlas2023) after the user's stamp of 2026-12-07 (batch 2026-12-07a); the
+    provisional generic nifti_seg args of 2026-12-04 were finalized at intake. Placement: atlas-train-dataset-1.0.1.zip
+    (623,362,170 bytes, md5 df609344b563c2f6ad0ed648c64fad12, sha256 62d75c97...70b3ff66 = the mirror's LFS sha256) from
+    the user's HF mirror jvv7/mmbu-user @ 494949d4 by a guarded script (download_log 'hf_mirror_placement'); --local
+    listed 129 members; member review in fetch_config atlas2023 (124 kept, the 5 metric_calculation/ code files skipped,
+    no test material); 124 extracted. Intake in numbers only (tier B: no image was viewed): inspected and
+    orientation_evidence. Rules: the msd_task03_liver speck and one-liver-box rules (module docstring), because on the 720
+    chosen slices the generic adapter would have kept 1,116 liver and 12 tumour components under 16 px (liver islands in
+    tumours, edge specks) and 232 slices carried two or more liver components of 16 px or more, i.e. several 'liver' boxes
+    for one organ. adapters.check and compact: 720 records (12 per volume), train 696 / holdout 24 (im31 and im48: the
+    default 0.08 holdout by patient drew 2 of the 60), 0 errors, official split train only; 1,128 specks absorbed (on 3
+    slices the only liver was a speck), 119 slices without a liver box (more than 10% of their liver outside the largest
+    component's box), 182 minor liver boxes dropped, 51 slices without any box (mask rows only), at most 4 tumour boxes on
+    a slice"
+  verified_counts: {records: {train: 696, holdout: 24}, groups: {train: 58, holdout: 2}, holdout_volumes: [im31.nii.gz, im48.nii.gz], mask_rows: {liver: {train: 680, holdout: 24}, tumor: {train: 371, holdout: 13}}, boxes: {liver: {train: 562, holdout: 23}, tumor: {train: 488, holdout: 28}}, mask_only: {train: 50, holdout: 1}}   # adapters.check / compact 2026-12-13 (records and patients per split; mask rows and boxes per class; records without a box)
+  inspected: "2026-12-13, the extracted release only (numbers and headers; scratch/w2u_atlas2023/intake_numeric.{py,json}):
+    60 image volumes im0-im59 and 60 label maps lb0-lb59, each pair on one grid (dimensions, voxel size and qform equal);
+    in-plane 320 x 250 to 512 x 512 (320 x 260 in 23), 44-136 axial slices, 0.68-1.41 mm pixels, 2.0-4.0 mm slices;
+    uint16 (53) or int16 (7), minimum 0 in every volume; labels uint8 with values {0, 1, 2} in all 60, so every volume has
+    tumour. Liver (value 1) 923-2,781 ml (median 1,661), tumour (value 2) 2.6-2,188 ml (median 207) in 1-23 3D components
+    (173 in all); of the voxels sharing a face with tumour, 994,823 are liver and 246,478 background (tumours at the liver
+    surface); im19 and im35 each carry one 2-voxel island apart from the liver. Liver or tumour covers 30 px or more on
+    27-118 axial slices per volume; the 12 chosen slices show tumour on 1 (im51, 2.6 ml) to 12 of them, 384 in all.
+    patient_info_train.json: 60 entries keyed '0'-'59' (its in-plane spacing equals imN's header in all 60): Siemens Aera
+    27, Skyra 13, TrioTim 9, MAGNETOM Sola 4 and GE 7 (Signa HDxt 2, SIGNA Explorer 2, Optima MR450w, OPTIMA MR360, SIGNA
+    Voyager); years 2012-2020; VIBE 24, VIBE CAIPIRINHA 22, VIBE TWIST 7, LAVA 5, LAVA FLEX 2; contrast_phase arterial
+    33, portal 10, delayed 8, 'unkown' 7 and 'no contrast agent' 2 (im29, im52). Its z spacing equals the header's in 53;
+    for im12, 19, 24, 30, 47, 50 and 55 it is twice the header's (4.0-4.6 vs 2.0-2.3 mm: the thickness of overlapping
+    slices), and the header is used. No repeated scan: the 61 pairs of volumes on equal grids correlate at r <= 0.63
+    (im46 / im53, label Dice 0.60)"
+  orientation_evidence: "Every header is LPS (qform_code 1, sform_code 0, quaternion (0, 0, 1): diag(-dx, -dy, dz));
+    nibabel's as_closest_canonical flips x and y to RAS. Left-right: on the largest liver section of every volume the
+    liver centroid lies 5.5-87.4 mm toward the patient's right (+x) of the body centroid (lowest im37, a 2.8-litre liver
+    across the midline with 54% of its section on the right half). Anterior-posterior, from the anatomy
+    (scratch/w2u_atlas2023/lobe_check.py and bright_check.py): on the 5 slices around the largest liver section the
+    patient-left fifth of the liver (left lateral segment) lies anterior to the liver's centre and to its right fifth in
+    59 of 60 (not im37), and the brightest enhancing voxels at and below that section (kidneys, aorta, IVC and portal vein,
+    spleen) lie behind the body's centre in 55 of 60 (not im2, 19, 47, 55, 56); every volume passes one of the two. So
+    nifti_seg shows axial slices with the liver on the viewer's left and anterior up, as msd_task03_liver (checked
+    2026-12-13 in numbers; tier B, no slice viewed)"
+  layout_evidence: "atlas-train-dataset-1.0.1.zip central directory and train/dataset.json read 2026-12-13 (fetch_config
+    atlas2023 MEMBER REVIEW): 'training' pairs {'image': 'imagesTr/imN.nii.gz', 'label': 'labelsTr/lbN.nii.gz'} for N =
+    0-59, numTraining 60, numTest 0, 'labels' {'0': 'background', '1': 'liver', '2': 'tumour'}, 'licence' 'CC BY-NC-SA
+    4.0' (its 'reference' field reads 'Vanderbilt University' and 'name' 'cgfl'; neither is used as provenance); README.md
+    licence CC BY-NC-SA 4.0; CHANGELOG 1.0.0 2023-04-25, 1.0.1 2023-06-25 'Update metrics'"
+  images: "atlas-train-dataset-1.0.1/train/imagesTr/im*.nii.gz"
+  label_pair: {from: "imagesTr/im", to: "labelsTr/lb"}   # imagesTr/im<N>.nii.gz -> labelsTr/lb<N>.nii.gz (dataset.json 'training' pairs)
+  mask_values: {1: liver, 2: tumor}  # dataset.json 'labels' {'0': 'background', '1': 'liver', '2': 'tumour'}; np.unique {0, 1, 2} in all 60 label maps
   intensity: mri
   axes: [axial]
-  max_slices: 12
+  max_slices: 12                     # evenly spaced over the slices with >= min_area px of liver or tumour
   min_area: 30
   box_min_area: 16
+  speck_area: 16                     # msd_task03_liver rule: a component under 16 px takes the most common value of its 1-px ring
+  single_box_classes: [liver]        # registry boxes are 'the tumour components or the liver': at most one liver box per slice
+  liver_max_outside_frac: 0.1        # no liver box when more than 10% of the slice's liver px lie outside the largest component's box
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  split_default: unknown             # an image outside imagesTr is never used
+  split_default: unknown             # an image outside the train folder is never used
   group_from: image                  # one volume per patient
-size_gb: null
-notes: "Registration of 2026-12-04. 90 patients with unresectable HCC treated by TARE (October 2012 - February 2023);
+size_gb: 0.62
+notes: "BUILT 2026-12-13 (worktree w2u-atlas2023) after the user's stamp of 2026-12-07. The user's download from the
+  registered-user site came through the user's HF mirror jvv7/mmbu-user @ 494949d4 (commit of 2026-12-13 12:53 UTC),
+  which was PUBLIC at placement although the registration asked for a private route (docs/permission_emails_2026-12-04.md
+  section 2: the HF repo only once it is private); the repo setting is the user's. Placed file:
+  atlas-train-dataset-1.0.1.zip, 623,362,170 bytes, md5 df609344b563c2f6ad0ed648c64fad12, sha256
+  62d75c9771bfea3b192118d363b0a1079c76e6dcb3dcfeb5023b018570b3ff66 (= the mirror's LFS sha256; the site publishes no
+  checksum). Then --local, the member review (fetch_config atlas2023: the training set only, 60 patients, no test
+  material; the organisers' metric code skipped), the intake in numbers (headers, label values, orientation, specks;
+  adapter_args), adapters.check, compact (720 records, /home/prachh/work/mmbu/compact/atlas2023_liver_tumor) and compact
+  --verify. No sheet was rendered or viewed (tier B: numbers only). Found against this entry: (1) patient_info_train.json
+  marks im29 and im52 'no contrast agent', so question.context ('contrast-enhanced') and metadata.stain
+  ('gadolinium-based contrast agent') do not hold for those two volumes (24 records); they are kept, as the registration
+  noted 'rarely without contrast' (leaving them out would need a small adapter rule: the coordinator's call); (2) the
+  json's z spacing is twice the header's for 7 volumes (slice thickness of overlapping slices), and the header is used.
+  The archive's README and dataset.json state CC BY-NC-SA 4.0 (= the ledger); terms shown at sign-up, if any, are the
+  user's to record (ledger decision 2026-12-07a). Left to the moonshot data round: the hash-dedup against the reference
+  sets (docs/compliance.md section 4) and shards; the raw release is the coordinator's step (raw/atlas2023: 0.62 GB
+  extracted plus the 0.62 GB archive). Registration of 2026-12-04: 90 patients with unresectable HCC treated by TARE (October 2012 - February 2023);
   training = 60 oldest. Volumes: 44-136 axial slices, 0.68-1.41 mm pixels, 2-4 mm slices; T1 VIBE / VIBE TWIST / VIBE
   CAIPIRINHA (Siemens) or LAVA / LAVA FLEX (GE), fat-saturated; one post-contrast phase per patient (arterial, portal or
   delayed; rarely without contrast). patient_info_train.json gives year, resolution, phase, sequence and manufacturer
