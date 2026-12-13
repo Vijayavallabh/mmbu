@@ -162,6 +162,18 @@ notes: "Registration of 2026-12-04. Clips: 272-1088 px square-padded crops of th
   adapter_args.status, verified_counts), with erdes_rd_diagnosis: the user's download placed from the HF mirror and
   `download --local` with the member review on 2026-12-11, the adapter checks, then on 2026-12-12 `compact` (273
   records, 0 errors, 15,359,334 bytes) and `compact --verify` (ok: 273 raw = 273 cached records, no problem). The raw
-  stays on disk. Still open: the tier-A sheet review (not done at this numbers-only intake) and the hash-dedup against
-  the reference sets (docs/compliance.md section 4), which is the moonshot data round's job; the raw release comes after
-  both."
+  stays on disk. Tier-A sheet viewed 2026-12-13 (scratch/qa/erdes_macular_status/sheet.png; `uv run python -m
+  data_engine.adapters.check erdes_macular_status --sheet` at 19:47 CET in worktree v94-pre on registry-v1 b3d8c03, read
+  from the verified compact cache: 273 records, all train and official 'train', exit 0): 3 frames, each in
+  fetch_lists/erdes_split.json train_clips and in no dropped list. 'macula detached' (Macula_Detached/Bilateral
+  755384_00024 f041) shows a bright V-shaped membrane across the posterior pole converging on the optic-nerve region, as
+  the label says. 'macula intact' (Macula_Intact/ND 258033_00069 f119) shows an echogenic structure near the posterior
+  pole in a hazy globe; its macular status cannot be told from one frame at sheet scale. 'macula intact'
+  (Macula_Intact/ND 258033_00083 f121) shows a clear globe with the lens and a smooth posterior wall and no detached
+  membrane visible at sheet scale: no contradiction (an attached posterior pole fits 'macula intact'), but the frame
+  alone does not show the detachment the question presupposes, the clip-label-per-frame risk of license.needs_human (2)
+  that the stamp accepted (2026-12-07a: both entries kept, 3 frames per clip). No frame contradicts its label; anterior
+  is up, no frame is mirrored, there is no text in the frames (one small yellow device marker at the top centre of
+  258033_00083 f121), the context sentence fits, and the captions carry no file names. These 273 frames are also
+  erdes_rd_diagnosis's Retinal_Detachment rows (same relpaths). Still open: the hash-dedup against the reference sets
+  (docs/compliance.md section 4), which is the moonshot data round's job; the raw release comes after it."
