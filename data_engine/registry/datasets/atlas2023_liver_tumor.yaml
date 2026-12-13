@@ -12,8 +12,9 @@
 # verified_counts; notes.
 id: atlas2023_liver_tumor
 name: "ATLAS 2023: Tumour and Liver Automatic Segmentation on contrast-enhanced MRI (liver and tumour masks, training set)"
-version: "ATLAS challenge training set (60 patients, released 2023-04-21; NIfTI images and labels plus
-  patient_info_train.json); archive name, size and checksum recorded at placement"
+version: "ATLAS challenge training set v1.0.1 (CHANGELOG: 1.0.0 2023-04-25, 1.0.1 2023-06-25 metric code only; 60
+  patients, NIfTI images and labels plus patient_info_train.json), placed 2026-12-13 as atlas-train-dataset-1.0.1.zip,
+  623,362,170 bytes, sha256 62d75c9771bfea3b192118d363b0a1079c76e6dcb3dcfeb5023b018570b3ff66"
 mmbu_source_risk: nc_hidden_only    # CC BY-NC-SA 4.0: non-commercial sources sit only in MMBU's hidden set
 source:
   url: https://atlas-challenge.u-bourgogne.fr/dataset
