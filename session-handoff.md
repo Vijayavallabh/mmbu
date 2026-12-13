@@ -7,16 +7,18 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
-## State on 2026-12-13 16:00 (read this first; the 2026-12-11 section below still holds for the packages)
+## State on 2026-12-13 17:20 (read this first; the 2026-12-11 section below still holds for the packages)
 
 - Packages: unchanged since the safe freeze (release/FREEZE_SAFE_20261211.json; the four package dirs read-only).
 - Moonshot data (latest chain start Dec 21 12:00, freeze Dec 24), see progress.md 2026-12-13:
   - Taken in, caches verified: AIR-LEISH, ERDES x2, ATLAS 2023 (im29/im52 to be excluded before shards).
   - USER: stamp batch 2026-12-13a (SPIDER x4, ZN TB; HBFMID reject) with tools/stamp_ledger_rows.py; then the four
     SPIDER organs stream one at a time and ZN TB waits for the user's Roboflow export (training_hold).
-  - USER: make HF jvv7/mmbu-user private (it now holds the ATLAS training archive); confirm the ATLAS sign-up terms.
-  - USER: PTB's five parts (44.4 GB) by hand: zenodo.org refuses the server's standard path; never sidestep it with
-    another user agent (breach disclosed 2026-12-13).
+  - USER: make HF jvv7/mmbu-user private (it now holds the ATLAS training archive). ATLAS sign-up terms confirmed
+    by the user (15:44: nothing beyond CC BY-NC-SA 4.0).
+  - USER: PTB's five parts (44.4 GB) by hand, uploaded to the HF repo (the user's plan, 15:44), then
+    `ptb_rtdetr_zenodo place-hf --revision <sha>`; zenodo.org refuses the server's standard path; never sidestep it
+    with another user agent (breach disclosed 2026-12-13).
   - DMID-ESD: v3 approved by the user; apply running (wf_3f29b123-ff8); the hold stays until the user lifts it.
   - Waiting on replies: Duke split lists (sent 2026-12-13, wanted by Dec 18), MyoPS exception, M&Ms-2 approval.
 - NEXT: the v9.4 data round (all newly approved rows, tier-A sheet reviews, reference-hash dedup), then the moonshot
