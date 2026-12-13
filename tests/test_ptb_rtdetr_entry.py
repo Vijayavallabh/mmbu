@@ -57,6 +57,18 @@ def test_member_rules_wait_for_review_and_skip_test_and_models():
         assert _excluded(name, cfg["exclude"]), name                   # validation members are never extracted either
     for name in ("dataset/train/images/a.jpg", "dataset/train/labels/a.txt", "data.yaml", "interval_notes.txt"):
         assert not _excluded(name, cfg["exclude"]), name
+    assert _excluded("models.zip", cfg["exclude"])           # the record's weights archive stops the group unread
+
+
+def test_split_zip_declares_the_record_parts():
+    """The record's archive is five byte-split volumes; fetch_config declares them with the record API's bytes and md5
+    (the same table as the placement script), so --local checks every part and reads them as one zip."""
+    from data_engine.download import split_zip_cfg
+    from data_engine.fetch_lists.ptb_rtdetr_zenodo import NEVER, PARTS, RECORD_FILES
+    split = split_zip_cfg(_extract_cfg("ptb_rtdetr"))
+    assert split["archive"] == "Plasmodium-v1.zip" and split["names"] == sorted(PARTS)
+    assert {p["name"]: (p["bytes"], p["md5"]) for p in split["parts"]} == PARTS
+    assert set(RECORD_FILES) - set(PARTS) == set(NEVER) == {"models.zip"}
 
 
 def make_raw(tmp: Path) -> Path:

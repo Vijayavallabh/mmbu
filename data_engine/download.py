@@ -16,7 +16,10 @@
   http route never fetches or extracts (it points to --local). With <group>.extract.truncated_zip: true, a drop that is
   a streamed zip cut short (no central directory, e.g. OSF's on-the-fly project zip whose download stopped early) is
   walked by its local headers (zipstream_walk): the complete members are CRC-checked, listed and extracted under the
-  same rules, and the member that the end of the file cuts is never written.
+  same rules, and the member that the end of the file cuts is never written. With <group>.extract.split_zip, the
+  byte-split volumes of one zip (e.g. 7-Zip's name.zip.001, .002, ...) are checked against their declared bytes and
+  md5 / sha256 and read in order as one archive (SplitReader; no joined copy is written), then listed and extracted
+  under the same rules.
 - Entries sharing `source.download_group` share one raw directory and are downloaded once.
 - Disk budget: raw staging <= RAW_BUDGET_GB in total and >= MIN_FREE_GB free on /home before each file.
 - Files land in raw/<group>/_downloads/; zip/tar/rar archives (recognised by content, not name) are extracted into
@@ -34,8 +37,10 @@
 """
 from __future__ import annotations
 
+import bisect
 import fnmatch
 import hashlib
+import io
 import json
 import os
 import re
@@ -170,6 +175,20 @@ def _count(counts: dict | None, listed: int, written: int) -> None:
         counts.update(members=listed, written=written)
 
 
+def extract_zipfile(z: zipfile.ZipFile, label: str, dest: Path, exclude=(), include=None,
+                    counts: dict | None = None) -> None:
+    """The zip part of extract() on an open ZipFile (a file on disk, or a SplitReader over the parts of a split zip)."""
+    members = []
+    for m in z.infolist():                               # refuse traversal; '/'-rooted names are relativized by extractall
+        rel = Path(m.filename.lstrip("/"))
+        if ".." in rel.parts:
+            raise ComplianceError(f"unsafe path in {label}: {m.filename}")
+        if _wanted(m.filename, m.is_dir(), exclude, include):
+            members.append(m)
+    z.extractall(dest, members=members)
+    _count(counts, sum(not m.is_dir() for m in z.infolist()), sum(not m.is_dir() for m in members))
+
+
 def extract(archive: Path, dest: Path, exclude=(), include=None, counts: dict | None = None) -> bool:
     """Extract a zip/tar/rar (detected by content). Returns False if the file is not an archive, including zip-based
     data files (Office documents, .npz, ...), which are kept whole.
@@ -187,15 +206,7 @@ def extract(archive: Path, dest: Path, exclude=(), include=None, counts: dict | 
         with zipfile.ZipFile(archive) as z:
             if "[Content_Types].xml" in z.namelist():         # an Office Open XML document, whatever its name
                 return False
-            members = []
-            for m in z.infolist():                       # refuse traversal; '/'-rooted names are relativized by extractall
-                rel = Path(m.filename.lstrip("/"))
-                if ".." in rel.parts:
-                    raise ComplianceError(f"unsafe path in {archive.name}: {m.filename}")
-                if _wanted(m.filename, m.is_dir(), exclude, include):
-                    members.append(m)
-            z.extractall(dest, members=members)
-            _count(counts, sum(not m.is_dir() for m in z.infolist()), sum(not m.is_dir() for m in members))
+            extract_zipfile(z, archive.name, dest, exclude, include, counts)
         return True
     if tarfile.is_tarfile(archive):
         with tarfile.open(archive) as t:
@@ -1167,6 +1178,211 @@ def _append_log(dest: Path, log: dict) -> None:
         f.write(json.dumps(log) + "\n")
 
 
+# ---- split zips (fetch_config <group>.extract.split_zip) ---------------------------------------------------------------
+class SplitReader(io.RawIOBase):
+    """A read-only, seekable view of byte-split volumes (7-Zip's <name>.001, .002, ...) as the one file they were cut
+    from, so that zipfile reads a split zip without a joined copy on disk. The parts' sizes are fixed at open."""
+
+    def __init__(self, parts):
+        super().__init__()
+        self.parts = [Path(p) for p in parts]
+        if not self.parts:
+            raise ValueError("SplitReader needs at least one part")
+        self.sizes = [p.stat().st_size for p in self.parts]
+        self.starts = [sum(self.sizes[:i]) for i in range(len(self.sizes))]
+        self.size = sum(self.sizes)
+        self.name = self.parts[0].name
+        self._pos = 0
+        self._files: list = [None] * len(self.parts)
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._pos
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        base = {io.SEEK_SET: 0, io.SEEK_CUR: self._pos, io.SEEK_END: self.size}[whence]
+        if base + offset < 0:
+            raise OSError(f"{self.name}: seek to {base + offset}")
+        self._pos = base + offset
+        return self._pos
+
+    def readinto(self, b) -> int:
+        view = memoryview(b).cast("B")
+        done = 0
+        while done < len(view) and self._pos < self.size:
+            i = bisect.bisect_right(self.starts, self._pos) - 1
+            off = self._pos - self.starts[i]
+            if self._files[i] is None:
+                self._files[i] = open(self.parts[i], "rb")
+            f = self._files[i]
+            f.seek(off)
+            n = f.readinto(view[done:done + min(len(view) - done, self.sizes[i] - off)])
+            if not n:
+                raise OSError(f"{self.parts[i].name}: shorter than its {self.sizes[i]} bytes at open")
+            done += n
+            self._pos += n
+        return done
+
+    def close(self) -> None:
+        for f in self._files:
+            if f is not None:
+                f.close()
+        self._files = [None] * len(self.parts)
+        super().close()
+
+
+MD5_HEX, SHA256_HEX = re.compile(r"[0-9a-f]{32}"), re.compile(r"[0-9a-f]{64}")
+
+
+def split_zip_cfg(xcfg: dict) -> dict | None:
+    """fetch_config <group>.extract.split_zip {archive: <name>, parts: [{name, bytes, md5 and/or sha256}, ...] in volume
+    order}: one zip archive published as byte-split volumes (e.g. 7-Zip's <archive>.001, .002, ...), whose parts joined
+    in order are the zip. Returns {"archive", "parts": [{name, bytes, md5, sha256}], "names": [...]} or None; raises
+    ValueError on a block without plain file names, two parts, sizes or a checksum per part."""
+    cfg = xcfg.get("split_zip")
+    if not cfg:
+        return None
+    archive = str(cfg.get("archive") or "")
+    parts = [p if isinstance(p, dict) else {} for p in cfg.get("parts") or []]
+    names = [str(p.get("name") or "") for p in parts]
+    plain = all(n and n not in (".", "..") and not n.startswith(".") and "/" not in n and "\\" not in n
+                for n in [archive, *names])
+    sums_ok = all(isinstance(p.get("bytes"), int) and p["bytes"] > 0 and (p.get("md5") or p.get("sha256"))
+                  and (not p.get("md5") or MD5_HEX.fullmatch(str(p["md5"]).lower()))
+                  and (not p.get("sha256") or SHA256_HEX.fullmatch(str(p["sha256"]).lower())) for p in parts)
+    if not plain or len(parts) < 2 or len(set(names)) != len(names) or archive in names or not sums_ok:
+        raise ValueError(f"extract.split_zip needs an archive name and two or more distinct parts, each a plain file name "
+                         f"with bytes and an md5 or sha256: {cfg!r}")
+    out = [{"name": n, "bytes": p["bytes"], "md5": str(p.get("md5") or "").lower() or None,
+            "sha256": str(p.get("sha256") or "").lower() or None} for n, p in zip(names, parts)]
+    return {"archive": archive, "parts": out, "names": names}
+
+
+def _hash_md5_sha256(path: Path) -> tuple[str, str]:
+    md5, sha = hashlib.md5(), hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""):
+            md5.update(chunk)
+            sha.update(chunk)
+    return md5.hexdigest(), sha.hexdigest()
+
+
+def _ingest_split_part(drop: Path, rel: str, split: dict, index: dict, log: dict) -> None:
+    """One part of a split zip (--local step 3): hashed (md5 and sha256 in one pass; cached in the index by size and
+    mtime) and checked against the bytes and checksums its split_zip block declares. A part is never opened as an
+    archive on its own."""
+    path = drop / rel
+    if path.is_symlink():
+        log["flags"].append(f"{rel}: a symbolic link; not read (place the file itself)")
+        return
+    assert_not_quarantined(path)
+    decl = split["parts"][split["names"].index(rel)]
+    st = path.stat()
+    cached = index.get(rel) or {}
+    if cached.get("bytes") != st.st_size or cached.get("mtime_ns") != st.st_mtime_ns or not cached.get("md5"):
+        md5, sha = _hash_md5_sha256(path)
+        cached = {"bytes": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": sha, "md5": md5}
+    index[rel] = cached
+    rec = {"file": rel, "bytes": st.st_size, "sha256": cached["sha256"], "md5": cached["md5"],
+           "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "split_part_of": split["archive"],
+           "checked": sorted(["bytes"] + [k for k in ("md5", "sha256") if decl.get(k)])}
+    bad = []
+    if st.st_size != decl["bytes"]:
+        bad.append(f"{st.st_size} bytes, declared {decl['bytes']}")
+    if decl.get("md5") and cached["md5"] != decl["md5"]:
+        bad.append(f"md5 {cached['md5']}, declared {decl['md5']}")
+    if decl.get("sha256") and cached["sha256"] != decl["sha256"]:
+        bad.append(f"sha256 differs from the declared {decl['sha256']}")
+    log["files"].append(rec)
+    if bad:
+        rec["mismatch"] = bad
+        log["flags"].append(f"{rel}: {'; '.join(bad)}; {split['archive']} is neither listed nor extracted (replace the "
+                            "part with the published file)")
+
+
+def _ingest_split_zip(drop: Path, dest: Path, raw_root: Path, split: dict, xcfg: dict, reviewed: bool, exclude,
+                      include, rules_hash: str, log: dict) -> None:
+    """--local step 4 for a split zip: once every part is present and passed its checks, the parts are read in order as
+    one archive through SplitReader (no joined copy is written), listed into <archive>.members.txt next to the parts and,
+    after the member review (manual_reviewed: true), extracted under the group's rules, as a dropped zip is. The parts
+    are never deleted; <archive>.done records the extraction with the parts' sha256."""
+    name, group, names = split["archive"], dest.name, split["names"]
+    recs = {r["file"]: r for r in log["files"] if r.get("split_part_of") == name}
+    missing = [n for n in names if n not in recs]
+    if missing:
+        log["deferred"].append(f"{name}: {len(missing)} of its {len(names)} parts not in _downloads yet ({missing})")
+        return
+    if any(recs[n].get("mismatch") for n in names):
+        return                                           # flagged by _ingest_split_part
+    shas = [recs[n]["sha256"] for n in names]
+    rec = {"file": name, "split_parts": names, "bytes": sum(recs[n]["bytes"] for n in names), "parts_sha256": shas,
+           "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    log["files"].append(rec)
+    with SplitReader([drop / n for n in names]) as fh:
+        head = fh.read(4)
+        if not zipfile.is_zipfile(fh):
+            rec["archive"] = False
+            log["flags"].append(f"{name}: its {len(names)} parts joined in order are not a zip archive (a spanned zip "
+                                "with disk numbers is not handled); nothing listed or extracted")
+            return
+        with zipfile.ZipFile(fh) as z:
+            infos = z.infolist()
+            if head != ZIP_LOCAL_HEADER or (infos and min(m.header_offset for m in infos) != 0):
+                rec["archive"] = False             # zipfile tolerates data before the first member; a split zip has none
+                log["flags"].append(f"{name}: its {len(names)} parts joined in order are not a zip archive that starts "
+                                    "with its first member (parts out of order?); nothing listed or extracted")
+                return
+            members = []
+            for m in infos:
+                if ".." in Path(m.filename.lstrip("/")).parts:
+                    raise ComplianceError(f"unsafe path in {name}: {m.filename!r}")
+                members.append((m.filename, m.file_size, m.is_dir()))
+            rec["archive"] = "zip"
+            plan = write_members_txt(drop / name, members, exclude, include,
+                                     f"fetch_config {group}.extract: {len(exclude)} exclude globs, include_from "
+                                     f"{xcfg.get('include_from') or '-'}"
+                                     f"{' (list not built yet)' if include == frozenset() else ''}; split zip: "
+                                     f"{len(names)} parts read in order (no joined copy written); manual_reviewed: "
+                                     f"{reviewed}")
+            rec.update(members=plan["members"], members_passing=plan["keep"], members_passing_bytes=plan["keep_bytes"],
+                       members_list=plan["list"].relative_to(dest).as_posix())
+            if not reviewed:
+                log["human_actions"].append(f"{name}: member list written to {plan['list']} ({plan['keep']} of "
+                                            f"{plan['members']} file members pass the {group}.extract rules); compare it "
+                                            f"with the rules, then set fetch_config {group}.extract.manual_reviewed: true "
+                                            "and rerun --local")
+                return
+            if include == frozenset():
+                log["deferred"].append(f"{name}: extract.include_from {xcfg['include_from']} is not built yet")
+                return
+            marker = drop / f"{name}.done"
+            if marker.exists():
+                done = json.loads(marker.read_text())
+                if done.get("parts_sha256") == shas and done.get("rules") == rules_hash:
+                    rec.update(extracted=True, written=done.get("written"), extracted_at=done.get("time"))
+                else:
+                    log["flags"].append(f"{name}: a part was replaced, or the {group}.extract rules changed, after the "
+                                        f"extraction of {done.get('time')}: not extracted again (remove {marker.name} "
+                                        "and the files written then, listed as 'keep' in the members list, first)")
+                return
+            if plan["members"] and not plan["keep"]:
+                log["flags"].append(f"{name}: none of its {plan['members']} file members passes the {group}.extract "
+                                    "rules; nothing extracted (check the rules)")
+                return
+            check_budget(plan["keep_bytes"] / 1e9, raw_root)
+            counts: dict = {}
+            out_dir = extract_dest(dest, name, xcfg)
+            extract_zipfile(z, name, out_dir, exclude, include, counts)
+    rec.update(extracted=True, extract_dest=out_dir.relative_to(dest).as_posix() or ".", written=counts.get("written"),
+               parts_kept=True)
+    marker.write_text(json.dumps({**rec, "rules": rules_hash}))
+
+
 def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, config: dict | None = None) -> dict:
     """--local: ingest the files a person placed in raw/<group>/_downloads/ for refs behind a login, form or browser
     check (MANUAL_GUIDE).
@@ -1183,6 +1399,11 @@ def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, co
          otherwise the run stops at the list. The archive is never deleted; <archive>.done records the extraction, and
          an archive replaced or rules changed after an extraction are flagged instead of extracted again (remove the
          marker and the files written then first).
+      5. A split zip (fetch_config <group>.extract.split_zip: one zip published as byte-split volumes, e.g. 7-Zip's
+         <archive>.001, .002, ...): each part is checked as in step 3 against the bytes and md5 / sha256 the block
+         declares and never opened on its own; once all parts are present and pass, they are read in order as one
+         archive (SplitReader; no joined copy is written) and listed and extracted as in step 4, with
+         <archive>.members.txt and <archive>.done next to the parts.
     Everything is appended to raw/<group>/download_log.jsonl (method 'local'; files with bytes and sha256)."""
     from data_engine.adapters.core import RAW_RELEASED
     from data_engine.fetchers import load_config
@@ -1222,17 +1443,30 @@ def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, co
     rules["include_sha1"] = hashlib.sha1(inc.read_bytes()).hexdigest() if inc is not None and inc.exists() else None
     if xcfg.get("truncated_zip"):                        # only when set, so the rules hash of every other group is unchanged
         rules["truncated_zip"] = True
+    split = split_zip_cfg(xcfg)
+    if split:                                            # likewise only when set
+        rules["split_zip"] = xcfg["split_zip"]
     rules_hash = hashlib.sha1(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:12]
     idx_path = drop / MANUAL_INDEX
     index = json.loads(idx_path.read_text()) if idx_path.exists() else {}
     for rel in rels:
         try:
+            if split and rel in split["names"]:          # a part of a split zip: checked here, read as one archive below
+                _ingest_split_part(drop, rel, split, index, log)
+                continue
             _ingest_file(drop, rel, dest, raw_root, refs, ledger, entries, index, xcfg, reviewed, exclude, include,
                          rules_hash, log)
         except BudgetError as e:                         # does not fit now: the archive stays listed, not extracted
             log["deferred"].append(f"{rel}: {e}")
         except ComplianceError as e:                     # unsafe member path or link: never extracted
             log["flags"].append(f"{rel}: refused ({e})")
+    if split:
+        try:
+            _ingest_split_zip(drop, dest, raw_root, split, xcfg, reviewed, exclude, include, rules_hash, log)
+        except BudgetError as e:
+            log["deferred"].append(f"{split['archive']}: {e}")
+        except ComplianceError as e:
+            log["flags"].append(f"{split['archive']}: refused ({e})")
     tmp = idx_path.with_name(idx_path.name + ".part")
     tmp.write_text(json.dumps(index, indent=0, sort_keys=True))
     tmp.rename(idx_path)
