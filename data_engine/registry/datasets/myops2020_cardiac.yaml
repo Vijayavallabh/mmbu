@@ -155,4 +155,6 @@ size_gb: null
 notes: "Registration of 2026-12-04 (blocked). The challenge's data page now shows a 2025 Chinese student competition
   that reuses the 45 MyoPS cases as its training set (another use, not ours); the home page offers registration and
   mirrors. Value would be the only LGE scar and T2 edema masks in the registry, but only with the organizers' written
-  exception."
+  exception. 2026-12-13: the user sent the request e-mail (docs/permission_emails_2026-12-04.md, draft 3) on
+  2026-12-13. The row stays BLOCKED until the organizers' written exception is logged (quoted in license.permission;
+  the row then turns pending and needs the user's stamp); nothing is requested or downloaded before then."

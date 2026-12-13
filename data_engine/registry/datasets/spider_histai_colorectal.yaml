@@ -8,10 +8,13 @@
 # blob ids; the API masks the LFS sha256 without access), the public dataset and model cards (README.md, readable
 # without accepting the gate: the dataset page and the /resolve/ endpoint serve it to anonymous requests, while the
 # /raw/ endpoint answers anonymous requests with HTTP 401 and serves only signed-in ones; rechecked 2026-12-06), GitHub
-# HistAI/SPIDER @ 2873ca91 (README, LICENSE) and the paper (arXiv HTML v2). No archive byte was read: the gate is not
+# HistAI/SPIDER @ 2873ca91 (README, LICENSE) and the paper (arXiv HTML v2). No archive byte was read: the gate was not yet
 # accepted, and only the user may accept it.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or
-# extracted.
+# GATE ACCEPTED 2026-12-13: the user accepted the Hugging Face gate of histai/SPIDER-colorectal on the account
+# whose token the server uses (chat, 2026-12-13); read access was checked the same day with that token,
+# metadata only (license.needs_human (0)).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py, batch
+# docs/ledger_decisions/2026-12-13a.json). Until then nothing is downloaded, placed or extracted.
 id: spider_histai_colorectal
 name: "SPIDER-Colorectal (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of
   colorectal tissue in 13 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -82,14 +85,19 @@ license:
     Baseline Models. arXiv:2503.02876 (2025); data: HistAI, SPIDER-Colorectal, Hugging Face histai/SPIDER-colorectal
     (CC BY-NC 4.0)"
   generator: null                    # pathologist-verified class labels; no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, wave 2): a person stamps the row with
-    tools/stamp_ledger_rows.py once the user has accepted the Hugging Face gate of histai/SPIDER-colorectal on the team
-    account (an outward-facing step only the user takes); the four SPIDER rows can go in one batch. Until both, nothing
-    is downloaded, placed or extracted. Stamp line of the registration: 'spider_histai_colorectal - SPIDER-Colorectal
-    (HistAI; HF histai/SPIDER-colorectal @ a180079e, gated, the user accepts), CC BY-NC 4.0 (research use only), tier B,
-    nc_hidden_only; the 17 tar parts (88.8 GB) are streamed once and only official train samples' patches are written
-    (at most 1,500 per class, each with its 3 x 3 neighbourhood; test patches never written); central patch ungrounded
-    and the 672 px neighbourhood box-grounded; held out by slide.' (1) Licence: CC BY-NC 4.0 with 'for research use
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, wave 2). GATE ACCEPTED 2026-12-13: the user accepted
+    the Hugging Face gate of histai/SPIDER-colorectal on the account whose token the server uses (jvv7; chat,
+    2026-12-13). Read access was checked the same day with that token, metadata only (nothing downloaded;
+    /home/prachh/work/mmbu/scratch/stamps_1213/hf_meta/spider_access_2026-12-13.json): the Hugging Face auth check
+    passes with the token and fails without it (GatedRepoError), the head revision is still the pinned a180079e, and
+    the file listing at that revision matches all 17 registered tar parts in size and git blob id. A person stamps the
+    row with tools/stamp_ledger_rows.py (batch docs/ledger_decisions/2026-12-13a.json, the four SPIDER rows together);
+    until then nothing is downloaded, placed or extracted. Stamp line: 'spider_histai_colorectal - SPIDER-Colorectal
+    (HistAI; HF histai/SPIDER-colorectal @ a180079e, gated, accepted by the user on 2026-12-13), CC BY-NC 4.0
+    (research use only), tier B, nc_hidden_only; the 17 tar parts (88.8 GB) are streamed once and only official train
+    samples' patches are written (at most 1,500 per class, each with its 3 x 3 neighbourhood; test patches never
+    written); central patch ungrounded and the 672 px neighbourhood box-grounded; held out by slide.' (1) Licence: CC
+    BY-NC 4.0 with 'for research use
     only' (cards, GitHub README), tier B like the other NC rows; nc_hidden_only. The use is non-commercial research and
     the released model stays CC BY-NC-SA 4.0. (2) Split: the release's slide-level train / test split (63,989 / 13,193
     central patches, paper Table 1). Only official train samples are listed; test patches pass through the stream and
@@ -290,7 +298,7 @@ adapter_args:
   module: data_engine.adapters.custom.spider_histai
   status: "WRITTEN 2026-12-04 (data_engine/adapters/custom/spider_histai.py,
     data_engine/fetch_lists/spider_histai_lists.py, tests/test_spider_histai.py on synthetic releases); NOT run on the
-    release: the ledger row is pending, the gate is not accepted and nothing is downloaded"
+    release: the ledger row is pending (the user accepted the gate on 2026-12-13) and nothing is downloaded"
   organ: colorectal
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
   # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
@@ -325,8 +333,9 @@ adapter_args:
       "Stroma healthy": 8001
       "Vessels": 6082
 size_gb: 15.0                          # kept patches at most (transient raw); the stream reads 88.8 GB
-notes: "AWAITING THE USER: the HF gate and the ledger stamp (registered 2026-12-04; nothing downloaded). After both, in
-  order: (1) `HF_TOKEN=... uv run python -m data_engine.download spider_histai_colorectal`: checks every part's size and
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-04; the user accepted the HF gate on 2026-12-13; nothing
+  downloaded). After the stamp, in order: (1) `HF_TOKEN=... uv run python -m data_engine.download
+  spider_histai_colorectal`: checks every part's size and
   LFS sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data,
   past leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_colorectal/_index/ and
   stops; (2) `uv run python -m data_engine.fetch_lists.spider_histai_lists propose spider_histai_colorectal`; a person

@@ -10,9 +10,18 @@
 # has its own official split, so version-9 training images that an earlier version had in validation or test are
 # excluded (training_exclude; needs_human (2)), and the server fetch requests the listed members only (range_members).
 # Ruling of 2026-12-06: the user chose option (a) of needs_human (2) and approved its docs/compliance.md section 4 line
-# the same day (wording updated 2026-12-07, worktree nits-1207); the Roboflow-origin question of needs_human (7) stays
-# open for the stamp.
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is fetched.
+# the same day (wording updated 2026-12-07, worktree nits-1207); the Roboflow-origin question of needs_human (7) was
+# answered on 2026-12-13 (below).
+# Amended 2026-12-13 (worktree stamps-1213; the user's answer to question 3 of
+# docs/ledger_decisions/2026-12-07a_holds.md): the user checked the Roboflow Universe project page and reports its
+# licence, CC BY 4.0, and the record is treated as that project's export. 1,200 of the 1,338 images of versions 1-5
+# are its Roboflow export copies ('tuberculosis-phone-<n>_jpg.rf.<hash>.jpg', n = 1-1200), and the project's files
+# carry the names of the Makerere AI Lab's 2016 release 'tuberculosis-phonecamera' (air.ug; central directory read
+# 2026-12-13). Amended: attribution, licence terms and evidence, a manual ref for the project's export (names only),
+# the project's own split under the RAM precedent with a training_hold until it is applied, and the MMBU-source
+# check (license.needs_human (0) and (6)-(9)).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py, batch docs/ledger_decisions/2026-12-13a.json).
+# Until then nothing is fetched.
 id: zn_tb_sputum_bacilli
 name: "Ziehl-Neelsen-stained sputum smear microscopy (Surabaya): Mycobacterium tuberculosis bacillus boxes, training
   images"
@@ -26,7 +35,8 @@ version: "Mendeley Data 34gymtj5yc version 9 (doi:10.17632/34gymtj5yc.9, publish
   sputum_<split>_<NNNN> names); v6 2026-04-28 and v7 2026-04-29 (1,438 images, 1,149/142/147, assigned differently); v8 2026-05-08
   (the current files: the same 1,438 images, assigned again). Training members:
   data_engine/fetch_lists/zn_tb_smear_members.json; excluded training stems: zn_tb_smear_training_exclude.json"
-mmbu_source_risk: possible_source   # first public 2026-03-30 (version 1), before the 2026-06-04 MMBU submission
+mmbu_source_risk: possible_source   # record first public 2026-03-30; its images' sources 2016 (Makerere) and 2023 (Roboflow);
+                                    # all before the 2026-06-04 MMBU submission (needs_human (6))
 source:
   url: https://data.mendeley.com/datasets/34gymtj5yc/9
   paper: null                        # no article is linked from the record (related_links and articles empty, 2026-12-04)
@@ -45,9 +55,24 @@ source:
         CRC-checked; the archive is never stored, so its sha256 is not checked on that route. Never transferred:
         images/val, images/test, labels/val, labels/test, the 212 leftover images and the 530 excluded training images.
         metadata.csv (Image_ID, Data_Split, Background_Color, Camera_System) is not needed and not fetched."
+    - method: manual
+      ref: https://universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images
+      needs_human: "AFTER THE LEDGER STAMP ONLY, for the project's own split (license.needs_human (8)): the user signs in
+        to Roboflow Universe, exports the project (every version the page lists; any format, YOLOv8 is the record's own)
+        and places the zip on the server unopened (for example in /home/prachh/work/mmbu/incoming/zn_tb_roboflow/). Only
+        its central directory is read (member names, sizes and CRC-32); nothing is extracted, and the zip is deleted once
+        the project's split is recorded."
+      note: "Roboflow Universe project 'Detection of Tuberculosis from phone Camera Images' (user achuka), the source of
+        1,200 of the record's images (license.needs_human (7)); licence CC BY 4.0 by the user's check of 2026-12-13 (this
+        server gets HTTP 403 on universe.roboflow.com). Version 1, generated 2023-11-11 per a search result (unverified):
+        861 train, 244 valid and 119 test images. Used only for the names, sizes and CRC-32 of its images per split."
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the data licence of Mendeley Data 34gymtj5yc
-    (every version 1-9); attribution required, no other condition"
+    (every version 1-9) and the licence of the sources of most of its images: the Roboflow Universe project 'Detection
+    of Tuberculosis from phone Camera Images' (user achuka; the user's check of 2026-12-13) and the Makerere AI Lab's
+    2016 release whose file names they carry (air.ug/microscopy, page licence notice); attribution to each required,
+    no other
+    condition"
   url: https://creativecommons.org/licenses/by/4.0/
   evidence: "https://data.mendeley.com/public-api/datasets/34gymtj5yc?version=9 (read 2026-12-04): data_licence
     short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', url
@@ -55,23 +80,50 @@ license:
     give appropriate credit, provide a link to the CC BY license, and indicate if changes were made, but you may not do
     so in a way that suggests the rights holder has endorsed you or your use of the dataset. Note that further permission
     may be required for any content within the dataset that is identified as belonging to a third party.' Versions 1-8
-    carry the same licence. No content of the record is identified as a third party's."
+    carry the same licence. The record identifies no content as a third party's. Chain of title (amended 2026-12-13;
+    license.needs_human (7)): (1) the user's check of 2026-12-13 (chat): the Roboflow Universe project page
+    https://universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images shows the licence CC BY
+    4.0 (this server and a web fetch get HTTP 403 there); a search result (unverified) gives the same licence and
+    version 1, generated 2023-11-11, with 861/244/119 train/valid/test images and no stated source. (2) In versions
+    1-5 of the record, 1,200 of the 1,338 images are the project's Roboflow export copies
+    ('tuberculosis-phone-<n>_jpg.rf.<hash>.jpg', n = 1 to 1,200). (3) Those names are the file names of the Makerere
+    AI Lab's release http://air.ug/downloads/tuberculosis-phonecamera.zip (central directory read 2026-12-13, no
+    member data: tuberculosis-phonecamera/tuberculosis-phone-0001.jpg to -1265.jpg, each with an annotation XML, one
+    folder; 478,042,435 bytes, Last-Modified 2021-02-16, members dated 2016-09 and 2016-12), whose page
+    http://air.ug/microscopy (read 2026-12-13) releases 'annotated images captured using the smartphone adapter
+    setup', asks 'If making use of these resources, please cite the paper below' (Quinn et al., MLHC 2016) and states
+    'This work is licensed under a Creative Commons Attribution 4.0 International License.' (link
+    http://creativecommons.org/licenses/by/4.0/)."
   tier: A
   redistribution_ok: true
   derivatives_ok: true
   commercial_ok: true
-  attribution: "Yuniarti H, Fatichah C, Sigit R, et al. A Comprehensive Raw Dataset of Ziehl-Neelsen-Stained Sputum Smear
-    Microscopy Images for Mycobacterium tuberculosis Detection. Mendeley Data, V9 (2026), doi:10.17632/34gymtj5yc.9
-    (CC BY 4.0)"
+  attribution: "Yuniarti H, Fatichah C, Sigit R, et al. A Comprehensive Raw Dataset of Ziehl-Neelsen-Stained Sputum
+    Smear Microscopy Images for Mycobacterium tuberculosis Detection. Mendeley Data, V9 (2026),
+    doi:10.17632/34gymtj5yc.9 (CC BY 4.0). Most images: achuka, Detection of Tuberculosis from phone Camera Images,
+    Roboflow Universe, https://universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images (CC BY
+    4.0), whose file names are those of the Makerere AI Lab's tuberculosis-phonecamera dataset,
+    http://air.ug/microscopy (CC BY
+    4.0): Quinn JA, Nakasi R, Mugagga PK, Byanyima P, Lubega W, Andama A. Deep Convolutional Neural Networks for
+    Microscopy-Based Point of Care Diagnostics. Proceedings of the International Conference on Machine Learning for
+    Health Care, JMLR W&C track 56 (2016)"
   generator: null                    # 'manually annotated bounding-box labels' (record); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, fixed 2026-12-05, worktree w2-misc). Stamp line:
-    'zn_tb_sputum_bacilli - Ziehl-Neelsen sputum smears (Mendeley 34gymtj5yc v9), CC BY 4.0, tier A; the server
-    range-fetches only the 619 kept training images and their labels (the 1,149 version-9 training images minus the 530
-    that an earlier version of the record had in validation or test: option (a) of (2), the user's ruling of
-    2026-12-06; docs/compliance.md section 4, user approval 2026-12-06); val, test, leftover and excluded images never
-    transferred; no holdout.' The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line
-    the same day ('Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set'); what remains before the stamp
-    is the provenance question of (7), which stays open. (1) Leftovers: 212 stems hold two images, and only the
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, fixed 2026-12-05, worktree w2-misc; amended
+    2026-12-13, worktree stamps-1213, after the user's answer to (7)). Stamp line: 'zn_tb_sputum_bacilli -
+    Ziehl-Neelsen sputum smears (Mendeley 34gymtj5yc v9), CC BY 4.0, tier A; most images are an export of the Roboflow
+    Universe project Detection of Tuberculosis from phone Camera Images (user achuka; licence CC BY 4.0, the user's
+    check of 2026-12-13), whose files carry the names of the Makerere AI Lab's 2016 tuberculosis-phonecamera release
+    (air.ug; CC BY 4.0 page notice), and all three are credited; the server range-fetches only the 619 kept training
+    images and their labels (the 1,149 version-9 training images minus the 530 that an earlier version of the record
+    had in validation or test: option (a) of (2), the user's ruling of 2026-12-06; docs/compliance.md section 4, user
+    approval 2026-12-06); on top, every kept image in the project's own valid or test split is excluded (RAM
+    precedent; (8)), the split being read from the central directory of the user's export of the project (names, sizes
+    and CRC-32 only; nothing extracted), and the entry keeps a training_hold until then; the record's val, test,
+    leftover and excluded images never transferred; possible_source; no holdout.' The user ruled option (a) on
+    2026-12-06 and approved its docs/compliance.md section 4 line the same day ('Added 2026-12-06 (user approval): the
+    Ziehl-Neelsen sputum smear set'); the provenance question of (7) was answered on 2026-12-13: the user checked the
+    project page and reports its licence, CC BY 4.0, and the record is treated as the project's export ((6) to (9)
+    amended). (1) Leftovers: 212 stems hold two images, and only the
     one with its label file's timestamp (2026-05-07) is the labelled image; the other (2026-04-26, from
     versions 5-7) is never transferred. All 212 leftovers are byte copies (size and CRC-32) of the current
     image of another stem, 67 of them filed in another split folder, so the files were renamed and re-split
@@ -92,21 +144,62 @@ license:
     catch it (a further section 4 addition; not implemented). (4) Tasks: grounded boxes, detection and counting
     assume every bacillus in an image is boxed; the sheet review at intake checks it (drop detection and
     counting otherwise). (5) Groups: no smear id in the names, several fields per smear likely, so holdout_frac 0
-    (holdout policy of 2026-11-29). (6) MMBU source: first public 2026-03-30: possible_source. (7) PROVENANCE, CHECK
-    BEFORE THE STAMP: in versions 1-5, 1,200 of the 1,338 images were named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg'
-    (a Roboflow export of files named tuberculosis-phone-<n>.jpg), 118 'Screenshot_<n>.png' and 20 'frame<n>.jpg'; the
-    record names the authors' two cameras and no third-party source. A web search (2026-12-05; the page itself answered
-    this server with HTTP 403, so this is unverified) finds the Roboflow Universe project 'Detection of Tuberculosis
-    from phone Camera Images' (universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images; CC BY
-    4.0 and version 1 with 861/244/119 train/valid/test images per the search result) holding a file
-    tuberculosis-phone-0218.jpg. If those are the same images, most of this set is third-party material with its own
-    attribution and its own official split (one more independently drawn split under the RAM precedent) and a
-    further possible MMBU source: the user compares the two and rules before stamping."
+    (holdout policy of 2026-11-29). (6) MMBU source (amended 2026-12-13): possible_source. The record was first public
+    on 2026-03-30, the Roboflow project's version 1 was generated on 2023-11-11 (search result, unverified) and the
+    Makerere release whose file names the images carry dates from December 2016 (zip members dated 2016-09 and
+    2016-12); all predate MMBU v1
+    (2026-06-04), and all are CC BY 4.0, so the images could be in MMBU's public or private set. None of the three is
+    named in the MMBU paper, and no tuberculosis smear set is among the GMAI-MMBench Table 4 or OmniMedVQA microscopy
+    rows or the 25 Micro-Bench sources noted in docs/research/moonshot_2026-12-04_notes/coverage_gaps.md. The Makerere
+    set is the data of an MLHC 2016 paper and public on the lab's site, so possible_source stays (not
+    confirmed_source). Every kept image is hash-deduplicated against the reference sets, the dev set included, before
+    first use (docs/compliance.md section 4). (7) PROVENANCE, ANSWERED 2026-12-13. In versions 1-5, 1,200 of the 1,338
+    images are named 'tuberculosis-phone-<n>_jpg.rf.<hash>.jpg', a Roboflow export of files named
+    tuberculosis-phone-<n>.jpg (n = 1 to 1,200, each once; central directory of version 1's Hayear.zip, re-read
+    2026-12-13, no member data), 118 'Screenshot_<n>.png' and 20 'frame<n>.jpg'; the record names the authors' two
+    cameras and no third-party source. The user checked the Roboflow Universe project 'Detection of Tuberculosis from
+    phone Camera Images' (universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images; this server
+    gets HTTP 403 there) and reports its licence, CC BY 4.0 (chat, 2026-12-13); the record is treated as that
+    project's export (coordinator, 2026-12-13). The project's files carry the names of the Makerere AI Lab's release
+    (by name; no image bytes were compared): http://air.ug/downloads/tuberculosis-phonecamera.zip (478,042,435 bytes;
+    central directory read 2026-12-13, no member data) holds tuberculosis-phonecamera/tuberculosis-phone-0001.jpg to
+    -1265.jpg, each with an annotation XML, in one folder (no split), and its page http://air.ug/microscopy (read
+    2026-12-13) releases 'annotated images captured using the smartphone adapter setup', asks users to cite Quinn et
+    al. 2016 and states 'This work is licensed under a Creative Commons Attribution 4.0 International License.' The
+    chain of title is CC BY 4.0 at every step, and license.attribution credits all three. Of the 619 kept training
+    images, 497 are such Roboflow copies (all in version 1's train folder), 44 Screenshot_*, 10 frame* and 68 images
+    first added in version 6 (no earlier name). (8) THE PROJECT'S OWN SPLIT (RAM precedent; coordinator instruction of
+    2026-12-13): the project's valid and test images are never used. The record does not carry that split: its folders
+    are its own splits (versions 1-5: 856/214/268 of 1,338, the Roboflow copies 771/187/242), Roboflow names do not
+    encode the split, and there are no augmentation copies (each source number occurs once). A search result
+    (2026-12-05 and 2026-12-13; unverified, the page answers this server with HTTP 403) gives the project's version 1,
+    generated 2023-11-11: 861 train, 244 valid and 119 test images (1,224), no augmentation, auto-orient and stretch
+    to 640 x 640. How the training set is fixed: after the stamp the user exports the project (every version the page
+    lists; any format, YOLOv8 is the record's) and places the zip on the server unopened (source.download, manual
+    ref). An agent reads its central directory only (member names, sizes and CRC-32; no member data; the zip is
+    deleted afterwards) and adds to training_exclude, with provenance, every kept training image whose project copy is
+    in valid or test: matched by size and CRC-32 against the record's central directories or, failing that, by source
+    name (the part before '_jpg.rf.' in the version 1-5 names). The 54 Screenshot_* and frame* images are not Roboflow
+    copies and stay under option (a) unless the export names them; the 68 version-6 additions stay only if the
+    export's images are byte-identical to the record's Roboflow copies (then a version-6 image without a byte match is
+    not a project image), else they are dropped. If the project split is random, about 150 of the 497 leave (roughly
+    400 to 470 images remain). The training_hold stands until this is done; the record's fetch may run first, since
+    nothing is trained before the hold is lifted. If the user does not export the project, the 497 Roboflow copies and
+    the 68 version-6 additions are dropped (54 images remain), or the row is rejected. (9) Attribution and description
+    (amended 2026-12-13): license.attribution credits the record, the Roboflow project (achuka) and the Makerere AI
+    Lab (Quinn et al. 2016), as CC BY 4.0 asks of each. The record's description (two microscope cameras, Hayear and
+    Optilab; two Surabaya hospitals; 1,437 x 1,079 px) may not hold for the Roboflow copies, whose names are those of
+    the Makerere smartphone images, so question.context no longer names the camera; the metadata values hold for both.
+    The entry name still says Surabaya
+    (the record's statement); the disclosure (training-data inventory, model card) names the Makerere and Roboflow
+    sources when the entry is built."
   permission: null
 split:
   official:
     train: "images/train and labels/train of version 9: 1,149 stems (the record's split; metadata.csv also has a
-      Data_Split field). Trained on: the 619 whose image no earlier version had in validation or test (training_exclude)"
+      Data_Split field). Trained on: the 619 whose image no earlier version had in validation or test
+      (training_exclude), minus every image in the Roboflow project's own valid or test split (needs_human (8);
+      training_hold until it is applied)"
     val: "images/val and labels/val: 142 stems; never trained on (organizer ruling 2026-10-19), never transferred"
     test: "images/test and labels/test: 147 stems; never used, never transferred"
   use: [train]
@@ -117,7 +210,10 @@ split:
     version had in validation or test (530 of 1,149, exact byte match: fetch_lists/zn_tb_smear_members.py), as for the
     RAM releases (docs/compliance.md section 4: the RAM line of 2026-11-28 and this set's line of 2026-12-06, user
     approval; option (a), the user's ruling of 2026-12-06, needs_human (2)).
-    holdout_frac 0: no smear grouping is known, so no MSV-ID rows from this entry."
+    holdout_frac 0: no smear grouping is known, so no MSV-ID rows from this entry. Amended 2026-12-13: most images are
+    copies of a Roboflow Universe project's images (needs_human (7)), and the project's own split binds as well (RAM
+    precedent): its valid and test images are excluded on top of option (a), read from the user's export of the
+    project (needs_human (8)); the entry keeps a training_hold until then."
 training_exclude:                    # data_engine.build_shards.apply_exclusions; these stems are also never fetched
   ids_file: zn_tb_smear_training_exclude.json
   pattern: "(?<![0-9A-Za-z_])(sputum_train_\\d{4})(?![0-9A-Za-z_])"
@@ -128,6 +224,14 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
     earlier version of the record (294 of them test images: 113 in versions 6-7, 216 in versions 1-5), with the
     version, partition and member of every earlier copy in data_engine/fetch_lists/zn_tb_smear_training_exclude.json.
     They are never listed for extraction; this list drops them again at shard build."
+training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
+  since: "2026-12-13"
+  reason: "The Roboflow project's own split (license.needs_human (8); coordinator instruction of 2026-12-13 under the
+    RAM precedent): the project's valid and test images are never used, and the record does not say which they are.
+    Lift this hold (delete the block, record the counts in notes) only when the project's split has been read from the
+    user's export (central directory only) and every kept training image in the project's valid or test split has been
+    added to training_exclude; or, if the user does not export the project, when the 497 Roboflow copies and the 68
+    version-6 additions are excluded."
 tasks:
   - type: grounded_box
     label_source: "the YOLO label file of the image (labels/train/<stem>.txt, class 0); one box per bacillus"
@@ -147,8 +251,8 @@ labels:
       the archive"
 question:
   options_name: "organism"
-  context: "A brightfield photograph of a Ziehl-Neelsen-stained human sputum smear taken through an optical microscope
-    with a digital microscope camera"
+  context: "A brightfield photograph of a Ziehl-Neelsen-stained human sputum smear taken through an optical
+    microscope"
 metadata:
   medical_domain: [infectious disease, pulmonology]
   specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata
@@ -166,13 +270,18 @@ metadata:
     'Images were acquired using two digital microscope camera systems, Hayear and Optilab'); versions 5-7 descriptions
     ('The clinical specimens were sourced from Dr. Mohamad Soewandhi Regional General Hospital and Surabaya Pulmonary
     Hospital, Indonesia'; 'standard optical microscopes'; '1,437 x 1,079 pixels'). Field values from the arXiv 2606.06696
-    taxonomy (data_engine/registry/taxonomy.yaml): light microscopy, brightfield, infectious disease and pulmonology"
+    taxonomy (data_engine/registry/taxonomy.yaml): light microscopy, brightfield, infectious disease and pulmonology.
+    Amended 2026-12-13: most images (the 1,200 Roboflow copies of versions 1-5; needs_human (7)) carry the file names
+    of the Makerere AI Lab's release of 'annotated images captured using the smartphone adapter setup'
+    (http://air.ug/microscopy, December 2016; 'tuberculosis (in sputum samples)'), so the record's camera, hospital
+    and pixel-size statements above may not hold for them; the field values hold for both"
 adapter: custom                      # data_engine/adapters/custom/zn_tb_smear.py: member check, then the generic yolo adapter
 adapter_args:
   status: "WRITTEN 2026-12-04 at registration, fixed 2026-12-05; tests/test_zn_tb_smear_adapter.py runs it on a synthetic
     release. Intake: the range fetch of the listed members (CRC-32 each), the member check, then the sheet (tier A:
     images may be viewed in scratch/qa_tier_a/zn_tb_sputum_bacilli/) for box completeness, the class and the
-    provenance note of needs_human (7)"
+    provenance note of needs_human (7); amended 2026-12-13: training_hold until the Roboflow project's split is
+    applied (license.needs_human (8))"
   images_root: images
   split_from: dir                    # images/train/... -> train; val and test are never on disk
   names: ["Mycobacterium tuberculosis"]
@@ -186,4 +295,9 @@ notes: "Registration of 2026-12-04. Central directory of the version-9 archive (
   fine-tuning cost the most (memo section 4).
   Related: the AI-TB-ZN candidate (Uganda, msv_ood) is a different set. Build after the stamp: range fetch of the
   listed members, member check, sheet review, hash-dedup against the reference sets (docs/compliance.md section 4),
-  compact and verify."
+  compact and verify. Amendment of 2026-12-13 (worktree stamps-1213; the user's answer to the Roboflow question):
+  license.needs_human (0) and (6)-(9). Order after the stamp: (1) the server range-fetches the 619 listed members
+  (unchanged); (2) the user exports the Roboflow project and places the zip (source.download, manual ref); (3) its
+  central directory only is read (names, sizes and CRC-32), every kept image in the project's valid or test split goes
+  to training_exclude with its provenance, and the zip is deleted; (4) member check, sheet (tier A), hash dedup
+  against the reference sets, compact and verify; (5) the training_hold is lifted and the counts are recorded here."

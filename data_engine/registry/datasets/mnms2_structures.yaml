@@ -148,4 +148,7 @@ size_gb: null
 notes: "Registration of 2026-12-04 (blocked). Same label values as M&Ms (1 LV, 2 MYO, 3 RV; the reverse of ACDC). Shares
   no subject with mnms_* (different challenge cohort); centre overlap with M&Ms is possible (Spanish centres), so the
   hash dedup across cardiac entries runs at the build. The FAQ fragment on the M&Ms-2 site is a copy of the M&Ms FAQ
-  (175 studies, STACOM 2020) and is not used."
+  (175 studies, STACOM 2020) and is not used. 2026-12-13: the user gave the coordinator a download link for the M&Ms-2
+  data (kept privately by the coordinator; no link is recorded in the repository). It is not the organizers' clause-1
+  approval: both M&Ms-2 rows stay BLOCKED until the organizers' written approval of our non-academic use is logged in
+  license.permission, and nothing is downloaded before then."

@@ -29,7 +29,10 @@ def test_registry_entry():
     assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "hbfmid"
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
-    assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and "'hbfmid_fracture - " in lic["needs_human"]
+    # the user's decision of 2026-12-13: reject (option (b)); the row stays pending until the user records it
+    assert lic["needs_human"].startswith("(0) LEDGER ROW PENDING, FOR THE USER'S REJECTION")
+    assert "'hbfmid_fracture - " in lic["needs_human"]
+    assert "USER DECISION 2026-12-13 (chat): REJECT, option (b) below." in " ".join(lic["needs_human"].split())
     # chain of title (verification of 2026-12-04, fix round 2026-12-05): the record names no image source, and the article
     # cites a Kaggle set with licence Unknown and a Roboflow Universe project; the stamp line says so plainly (tier C under
     # docs/compliance.md section 5 unless the user rules otherwise at the stamp)

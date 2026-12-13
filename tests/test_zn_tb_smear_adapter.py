@@ -29,6 +29,7 @@ ENTRY = yaml.safe_load((DATASETS / f"{EID}.yaml").read_text())
 LISTING = zn.load()
 EXCLUDE = json.loads(zn.EXCLUDE_OUT.read_text())
 NATIVE = "Mycobacterium tuberculosis"
+ROBOFLOW = "https://universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images"
 
 
 def test_registry_entry():
@@ -39,20 +40,24 @@ def test_registry_entry():
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and f"Stamp line: '{EID} - " in lic["needs_human"]
     assert "619 kept training images" in lic["needs_human"] and "(c) skip" in lic["needs_human"]
-    (ref,) = ENTRY["source"]["download"]
+    ref, manual = ENTRY["source"]["download"]
     assert ref["method"] == "http" and ref["ref"] == zn.ARCHIVE["url"] and ref["filename"] == zn.ARCHIVE["name"]
     assert ref["bytes"] == zn.ARCHIVE["bytes"] and ref["sha256"] == zn.ARCHIVE["sha256"]
+    # amendment of 2026-12-13: the user's export of the Roboflow project, after the stamp, for its split only
+    assert manual["method"] == "manual" and manual["ref"] == ROBOFLOW
+    assert manual["needs_human"].startswith("AFTER THE LEDGER STAMP ONLY") and "central directory" in manual["needs_human"]
     assert [lab["native"] for lab in ENTRY["labels"]] == [NATIVE] == ENTRY["adapter_args"]["names"]
     assert split_phrase(ENTRY) == f"official training split; no holdout; {EXCLUSION}"
     te = ENTRY["training_exclude"]
     assert te["ids_file"] == zn.EXCLUDE_OUT.name and te["since"] == "2026-12-05"
+    assert ENTRY["training_hold"]["since"] == "2026-12-13" and "needs_human (8)" in ENTRY["training_hold"]["reason"]
 
 
 def test_ruling_and_section_4_line_recorded():
     """The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line the same day. The stamp
     line, needs_human (0) and (2), the training_exclude reason, the split notes, the notes and the member-list builder
-    record both and no longer call them pending; the Roboflow-origin question (needs_human (7)) stays open for the
-    stamp (wording of 2026-12-07)."""
+    record both and no longer call them pending; the Roboflow-origin question (needs_human (7)) was answered on
+    2026-12-13 (test_roboflow_answer_of_2026_12_13)."""
     compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
     line = compliance.split("Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set (`zn_tb_sputum_bacilli`, "
                             "Mendeley Data 34gymtj5yc version 9)", 1)
@@ -72,14 +77,13 @@ def test_ruling_and_section_4_line_recorded():
     zero = nh.split("(1) Leftovers", 1)[0]
     assert "The user ruled option (a) on 2026-12-06 and approved its docs/compliance.md section 4 line the same day " \
            "('Added 2026-12-06 (user approval): the Ziehl-Neelsen sputum smear set')" in zero
-    assert "what remains before the stamp is the provenance question of (7), which stays open." in zero
+    assert "the provenance question of (7) was answered on 2026-12-13" in zero and "stays open" not in zero
     two = nh.split("(2) ", 1)[1].split("(3) Optional", 1)[0]
     assert two.startswith("USER RULING 2026-12-06: option (a) (docs/compliance.md section 4, its line of 2026-12-06 "
                           "approved by the user). Cross-version splits:")
     assert "train on 619 (training_exclude, zn_tb_smear_training_exclude.json; never fetched), CHOSEN on 2026-12-06" in two
     assert "train on 855" in two and "not chosen; (c) skip the entry (reject the row), not chosen." in two
-    seven = nh.split("(7) PROVENANCE, CHECK BEFORE THE STAMP:", 1)[1]           # the origin question stays open
-    assert "Roboflow Universe project" in seven and seven.endswith("the user compares the two and rules before stamping.")
+    assert "(7) PROVENANCE, CHECK BEFORE THE STAMP" not in nh and "(7) PROVENANCE, ANSWERED 2026-12-13." in nh
     assert reason.startswith("Cross-version split overlap (needs_human (2)): option (a), the user's ruling of 2026-12-06, "
                              "recorded in docs/compliance.md section 4 by the line of 2026-12-06 that the user approved: "
                              "the 530 version-9 training stems")
@@ -88,6 +92,35 @@ def test_ruling_and_section_4_line_recorded():
     assert "(2026-12-05; option (a), the user's ruling of 2026-12-06): 619" in notes and "(b), not chosen" in notes
     assert "Default: option (a) of the registry's needs_human (2), the user's ruling of 2026-12-06 (docs/compliance.md " \
            "section 4, its line of 2026-12-06 approved by the user;" in builder
+
+
+def test_roboflow_answer_of_2026_12_13():
+    """The user checked the Roboflow Universe project page (licence CC BY 4.0) and the record is treated as that project's
+    export (2026-12-13). The registration credits the record, the project (achuka) and the Makerere AI Lab release whose
+    file names the project's images carry; the stamp line keeps option (a) and adds the project's own split (RAM
+    precedent), read from the user's export after the stamp, with a training_hold until then; the MMBU-source check stays
+    possible_source; the question context no longer names a camera."""
+    lic = ENTRY["license"]
+    nh, terms, ev, attr = (" ".join(lic[k].split()) for k in ("needs_human", "terms", "evidence", "attribution"))
+    stamp = nh.split("Stamp line: '", 1)[1].split("no holdout.'", 1)[0]
+    assert all(s in stamp for s in (
+        "Roboflow Universe project Detection of Tuberculosis from phone Camera Images (user achuka; licence CC BY 4.0, "
+        "the user's check of 2026-12-13)", "Makerere AI Lab's 2016 tuberculosis-phonecamera release",
+        "all three are credited", "619 kept training images",
+        "every kept image in the project's own valid or test split is excluded (RAM precedent; (8))",
+        "training_hold", "possible_source"))
+    seven = nh.split("(7) PROVENANCE, ANSWERED 2026-12-13.", 1)[1].split("(8) ", 1)[0]
+    assert "reports its licence, CC BY 4.0 (chat, 2026-12-13)" in seven and "(by name; no image bytes were compared)" in seven
+    assert "497 are such Roboflow copies (all in version 1's train folder), 44 Screenshot_*, 10 frame* and 68 images " \
+           "first added in version 6" in seven and 497 + 44 + 10 + 68 == len(LISTING["pairs"])
+    eight = nh.split("(8) THE PROJECT'S OWN SPLIT", 1)[1].split("(9) ", 1)[0]
+    assert "the project's valid and test images are never used" in eight and "central directory" in eight
+    assert "(54 images remain), or the row is rejected" in eight
+    assert terms.startswith("CC BY 4.0") and "user achuka; the user's check of 2026-12-13" in terms and "Makerere" in terms
+    assert "the user's check of 2026-12-13 (chat)" in ev and "tuberculosis-phonecamera.zip" in ev
+    assert ROBOFLOW in attr and "Quinn JA" in attr and attr.startswith("Yuniarti H")
+    assert ENTRY["mmbu_source_risk"] == "possible_source" and "camera" not in ENTRY["question"]["context"]
+    assert "Roboflow project's own valid or test split" in " ".join(ENTRY["split"]["official"]["train"].split())
 
 
 def test_ledger_row_and_gate(tmp_path):

@@ -42,6 +42,11 @@ Message:
 > [name]
 > [affiliation, e-mail]
 
+**2026-12-13:** the user gave the coordinator a download link for the M&Ms-2 data. The coordinator keeps it privately;
+no link is recorded in this repository. The link is not the organizers' clause-1 approval of our non-academic use, so
+`mnms2_pathology` and `mnms2_structures` stay BLOCKED until that written approval is logged in their
+`license.permission`. Nothing is downloaded before then.
+
 ## 2. ATLAS 2023 liver MRI (University Hospital of Dijon / Université de Bourgogne): site registration
 
 No e-mail is needed: the licence is clear. The page states CC BY-NC-SA 4.0 ("remix, adapt, and build upon the ATLAS
@@ -97,3 +102,7 @@ Subject: Permission request: research use of the MyoPS 2020 training data
 > Thank you very much for your time,
 > [name]
 > [affiliation, e-mail]
+
+**2026-12-13:** the user sent this request (draft 3) on 2026-12-13. `myops2020_cardiac` stays BLOCKED until the
+organizers' written exception is logged (quoted in its `license.permission`; the row then turns pending and needs the
+user's stamp). Nothing is requested or downloaded before then.

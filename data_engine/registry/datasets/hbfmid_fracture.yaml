@@ -19,7 +19,9 @@
 # GRAZPEDWRI-DX data descriptor ([35]), a paper on another dataset not shown to be a source of these images (wording of
 # 2026-12-07, as in needs_human (1)). Under docs/compliance.md section 5 an unclear chain of title is tier C unless the
 # user rules otherwise; the user decides at the stamp among three options (license.needs_human (0) and (1)).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed.
+# USER DECISION 2026-12-13: REJECTED (option (b) of license.needs_human (0); chat, 2026-12-13): the chain of title
+# is not verifiable. LEDGER ROW PENDING until the user records the rejection with tools/stamp_ledger_rows.py
+# (batch docs/ledger_decisions/2026-12-13a.json, reject). Nothing is downloaded or placed.
 id: hbfmid_fracture
 name: "HBFMID (Human Bone Fractures Multi-modal Image Dataset) - fracture boxes by anatomical site, training X-ray images"
 version: "Mendeley Data xwfs6xbk47 version 1 (doi:10.17632/xwfs6xbk47.1, published 2024-12-02): 3,080 files, 41,341,051 bytes;
@@ -83,7 +85,13 @@ license:
   attribution: "Parvin S. Human Bone Fractures Multi-modal Image Dataset (HBFMID). Mendeley Data, V1 (2024),
     doi:10.17632/xwfs6xbk47.1 (CC BY 4.0); Parvin S, Rahman A. Applied Intelligence (2024), doi:10.1007/s10489-024-05588-7"
   generator: null                    # boxes drawn by the authors ('We used annotation techniques to label the image data'); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-04, coverage wave 1, worktree w1-infect; fix round 2026-12-05).
+  needs_human: "(0) LEDGER ROW PENDING, FOR THE USER'S REJECTION (registered 2026-12-04, coverage wave 1, worktree
+    w1-infect; fix round 2026-12-05). USER DECISION 2026-12-13 (chat): REJECT, option (b) below. The chain of title is
+    not verifiable: the record's CC BY 4.0 does not name its image sources, and its article cites a Kaggle set with
+    licence 'Unknown' [39] and a Roboflow Universe project whose terms were not read [40]. The row stays pending until
+    the user records the rejection with tools/stamp_ledger_rows.py (batch docs/ledger_decisions/2026-12-13a.json,
+    reject line); nothing is downloaded or placed, and no agent works on the entry. The registration's stamp line,
+    kept as the record of what was put to the user:
     Stamp line: 'hbfmid_fracture - HBFMID bone fracture X-rays (Mendeley xwfs6xbk47 v1), CC BY 4.0 on the record, BUT THE
     CHAIN OF TITLE IS UNCLEAR: the record does not say where its images come from (its third-party note is Mendeley Data's
     standard CC BY 4.0 boilerplate), and the article cites, among others, a Kaggle set [39] with licence Unknown
@@ -180,7 +188,8 @@ adapter_args:
   never_open: ["Bone Fractures Detection/valid", "Bone Fractures Detection/test"]
   holdout_frac: 0.08
 size_gb: 0.041
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: the Mendeley Data public API (metadata, listing, folders)
+notes: "Registration of 2026-12-04 (coverage wave 1). REJECTED by the user on 2026-12-13 (license.needs_human (0)):
+  the build steps below are not run. What was read: the Mendeley Data public API (metadata, listing, folders)
   and the related article's Crossref record; no release file. Build after the stamp: (1) the user's 'Download All' zip and
   `--local` (member list reviewed, manual_reviewed set; valid/ and test/ never written); (2) intake: data.yaml names and MRI
   sources into adapter_args and labels (registry re-validated, ledger regenerated); (3) adapter check and sheet (tier A:
