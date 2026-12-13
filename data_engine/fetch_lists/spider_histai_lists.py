@@ -1,6 +1,6 @@
 """Keep lists of the SPIDER entries (registry spider_histai_skin / _colorectal / _thorax / _breast), built AFTER the user's
-stamp from each organ's metadata.json (fetch_config <group>.hf.tar_stream reads it by range requests into
-raw/<group>/_index/metadata.json; nothing else of the archive is read before the list exists).
+stamp from each organ's metadata.json (fetch_config <group>.hf.tar_stream reads its index_member by range requests into
+raw/<group>/_index/<index_member>; nothing else of the archive is read before the list exists).
 
   uv run python -m data_engine.fetch_lists.spider_histai_lists propose <entry_id>   # print a schema proposal and counts
   uv run python -m data_engine.fetch_lists.spider_histai_lists keep <entry_id>      # write raw/<group>/_fetch/keep.json
@@ -22,6 +22,15 @@ writes <split>/<class>/<slide>/<image>) and the 24 context patches that form the
    the counts differ from adapter_args.expected, a class string is not registered, a slide occurs in both splits, or a
    listed member is any test sample's central or context patch.
 The written list (outside git) carries the normalized samples the adapter reads (data_engine.adapters.custom.spider_histai).
+
+Found at the first member review (SPIDER-thorax, 2026-12-13): the archive holds ONE top-level folder, SPIDER-thorax/
+(metadata.json first, then images/ with every patch in one flat folder), so fetch_config index_member names
+'SPIDER-thorax/metadata.json' and the schema's path_prefix is 'SPIDER-thorax/images/'. metadata.json is a list of records
+{slide_id, image_name, context_info, class, split}; context_info maps '<row>_<col>' to a file name for the 24 cells
+around the centre. The release's reader scripts/spider_dataset.py (git blob 271a2a0b, read as text, never run) pastes
+cell '<i>_<j>' at x = j * 224, y = i * 224, takes the centre from image_name, leaves an unlisted cell blank and loads every
+patch from images/<name>: context_layout 'dict_row_col'. The records carry no sample id, so a sample's id is its central
+member name.
 """
 from __future__ import annotations
 
@@ -34,13 +43,18 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-LAYOUTS = ("row_major_25", "row_major_24", "nested_5x5")
+LAYOUTS = ("row_major_25", "row_major_24", "nested_5x5", "dict_row_col")
+# dict_row_col: the release's own layout (metadata.json of histai/SPIDER-thorax, read 2026-12-13): a mapping
+# '<row>_<col>' -> file name over the 5 x 5 grid without the centre, which scripts/spider_dataset.py (git blob 271a2a0b,
+# read as text) pastes at x = col * 224, y = row * 224 and takes from image_name; a cell it does not list stays empty.
+CELLS = frozenset(f"{r}_{c}" for r in range(5) for c in range(5))
 ALIASES = {"class": ("class", "label", "class_name", "category", "target"),
            "slide": ("slide", "slide_id", "slide_name", "wsi", "wsi_id", "wsi_name"),
            "split": ("split", "subset", "set", "fold"),
-           "central": ("image", "image_path", "path", "file", "filename", "file_name", "center", "centre", "central",
-                       "central_patch", "center_patch", "patch"),
-           "context": ("context", "context_patches", "neighbors", "neighbours", "patches", "grid", "context_images"),
+           "central": ("image", "image_name", "image_path", "path", "file", "filename", "file_name", "center", "centre",
+                       "central", "central_patch", "center_patch", "patch"),
+           "context": ("context", "context_info", "context_patches", "neighbors", "neighbours", "patches", "grid",
+                       "context_images"),
            "id": ("id", "sample_id", "uid", "name")}
 
 
@@ -98,8 +112,12 @@ def propose(meta) -> dict:
             schema["context_layout"] = "nested_5x5"
         elif isinstance(v, list) and len(v) in (24, 25):
             schema["context_layout"] = f"row_major_{len(v)}"
+        elif isinstance(v, dict) and v and set(map(str, v)) <= CELLS:
+            schema["context_layout"] = "dict_row_col"
         else:
             schema["context_layout"] = None
+    else:
+        schema["context_layout"] = None
     vals = Counter(str(r.get(schema["split"])) for r in rows) if schema.get("split") else Counter()
     schema["split_values"] = {"train": next((v for v in vals if v.lower() in ("train", "training")), None),
                               "test": next((v for v in vals if v.lower() in ("test", "testing")), None)}
@@ -122,6 +140,14 @@ def grid5(row: dict, schema: dict) -> list[list[str | None]]:
         flat = list(raw)
     elif lay == "row_major_24":
         flat = list(raw[:12]) + [central] + list(raw[12:])
+    elif lay == "dict_row_col":
+        if not isinstance(raw, dict):
+            raise SchemaError(f"sample {central!r}: context_layout dict_row_col needs a mapping, got {type(raw).__name__}")
+        odd = sorted(str(k) for k in raw if str(k) not in CELLS)
+        if odd:
+            raise SchemaError(f"sample {central!r}: context keys {odd[:3]} are not '<row>_<col>' cells of the 5 x 5 grid")
+        cell = {str(k): v for k, v in raw.items()}
+        flat = [cell.get(f"{r}_{c}", central if (r, c) == (2, 2) else None) for r in range(5) for c in range(5)]
     else:
         raise SchemaError(f"context_layout must be one of {LAYOUTS}, got {lay!r}")
     if len(flat) != 25:

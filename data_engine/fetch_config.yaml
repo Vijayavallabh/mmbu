@@ -3947,8 +3947,15 @@ spider_histai_thorax:
     # patch), the archive is read through once and only the listed members are written; each part's streamed sha256 must
     # give its git blob id again, or the members written from it are deleted. est_kb_per_member: tar bytes / unique
     # patches is 86-95 KB.
+    # Member names (2026-12-13, after the stamp; tar headers read by range requests, names and sizes only): the archive
+    # (GNU tar) holds ONE top-level folder: the directory entry 'SPIDER-thorax' (size 0) at offset 0, then
+    # 'SPIDER-thorax/metadata.json' (89,613,020 bytes, header at 512), the directory 'SPIDER-thorax/images' and the
+    # patches 'SPIDER-thorax/images/patch_<7 digits>.png' in one flat folder. With index_member 'metadata.json' the
+    # first index run found it neither at the head nor in the last 2,048 MB (flag, nothing written), so index_member
+    # names the full member path: the head walk passes the folder entry and finds it (raw/spider_histai_thorax/_index/
+    # SPIDER-thorax/metadata.json).
     tar_stream:
-      index_member: metadata.json
+      index_member: SPIDER-thorax/metadata.json
       index_tail_mb: 2048
       keep_from: _fetch/keep.json
       block_mb: 32

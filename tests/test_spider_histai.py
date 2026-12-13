@@ -64,7 +64,9 @@ def test_groups_are_distinct_and_stream_only():
         hcfg = cfg[g]["hf"]
         assert set(hcfg) == {"tar_stream"}                             # no snapshot, allow list or range route
         assert hcfg["tar_stream"]["keep_from"] == E[o]["adapter_args"]["keep_from"]
-        assert hcfg["tar_stream"]["index_member"] == "metadata.json"
+        # the release's metadata.json, at the archive root or in its one top-level folder (thorax: 'SPIDER-thorax/',
+        # tar headers read 2026-12-13)
+        assert hcfg["tar_stream"]["index_member"] in ("metadata.json", f"SPIDER-{o}/metadata.json")
 
 
 def test_ledger_rows_and_the_download_gate(tmp_path):
@@ -162,6 +164,59 @@ def test_propose_finds_the_fields_and_layouts():
     a = S.normalize(meta, {**SCHEMA}, natives)
     b = S.normalize(rows24, {**sch24, "path_prefix": "images/"}, natives)
     assert [s["grid5"] for s in a] == [s["grid5"] for s in sorted(b, key=lambda s: [x["id"] for x in a].index(s["id"]))]
+
+
+RELEASE_SCHEMA = {"samples": None, "id": None, "class": "class", "slide": "slide_id", "split": "split",
+                  "split_values": {"train": "train", "test": "test"}, "central": "image_name", "context": "context_info",
+                  "context_layout": "dict_row_col", "path_prefix": "images/"}
+
+
+def spider_format(meta: dict, prefix: str = "images/") -> list[dict]:
+    """The release's own layout (metadata.json of histai/SPIDER-thorax, read 2026-12-13; scripts/spider_dataset.py @
+    git blob 271a2a0b): a list of {slide_id, image_name, context_info {'<row>_<col>': file name, the 24 cells around
+    the centre}, class, split}, the file names relative to images/."""
+    out = []
+    for it in meta["items"]:
+        grid = [n.removeprefix(prefix) for n in it["context"]]
+        out.append({"slide_id": it["slide_id"], "image_name": grid[12],
+                    "context_info": {f"{k // 5}_{k % 5}": grid[k] for k in range(25) if k != 12},
+                    "class": it["label"], "split": it["split"]})
+    return out
+
+
+def test_the_release_layout_dict_row_col():
+    """The release's reader pastes context_info['{i}_{j}'] at x = j, y = i (row i, column j of the 5 x 5 grid) and takes
+    the centre from image_name; the records carry no sample id (the id is then the central member name)."""
+    e = entry()
+    natives = [lab["native"] for lab in e["labels"]]
+    meta = release({}, slides_for(e))
+    rel = spider_format(meta)
+    sch = S.propose(rel)
+    assert {k: sch[k] for k in RELEASE_SCHEMA if k not in ("split_values", "path_prefix")} == \
+        {k: v for k, v in RELEASE_SCHEMA.items() if k not in ("split_values", "path_prefix")}
+    a = S.normalize(meta, SCHEMA, natives)
+    b = S.normalize(rel, RELEASE_SCHEMA, natives)
+    assert [s["grid5"] for s in a] == [s["grid5"] for s in b] and [s["native"] for s in a] == [s["native"] for s in b]
+    assert [s["id"] for s in b] == [s["central"] for s in b] and b[0]["central"].startswith("images/")
+    gap = copy.deepcopy(rel)
+    del gap[0]["context_info"]["0_0"]                                         # a cell the release does not have
+    assert S.normalize(gap, RELEASE_SCHEMA, natives)[0]["grid5"][0][0] is None
+    odd = copy.deepcopy(rel)
+    odd[0]["context_info"]["5_0"] = "x.png"
+    with pytest.raises(S.SchemaError, match="not '<row>_<col>' cells"):
+        S.normalize(odd, RELEASE_SCHEMA, natives)
+    centre = copy.deepcopy(rel)
+    centre[0]["context_info"]["2_2"] = "other.png"
+    with pytest.raises(S.SchemaError, match="grid centre"):
+        S.normalize(centre, RELEASE_SCHEMA, natives)
+    flat = copy.deepcopy(rel)
+    flat[0]["context_info"] = list(flat[0]["context_info"].values())
+    with pytest.raises(S.SchemaError, match="dict_row_col"):
+        S.normalize(flat, RELEASE_SCHEMA, natives)
+    e["adapter_args"]["schema"] = dict(RELEASE_SCHEMA)
+    e["adapter_args"]["expected"] = expected_of(rel, e)
+    doc = S.build(e, rel, "x" * 64)
+    assert doc["kept"]["train"] == len(doc["samples"]) and all(s["grid3"][1][1] == s["central"] for s in doc["samples"])
 
 
 def test_normalize_is_strict():
@@ -269,16 +324,16 @@ def test_cli_keep_writes_the_list(tmp_path, monkeypatch):
     meta = release({}, slides_for(e))
     e["adapter_args"]["expected"] = expected_of(meta, e)
     group = e["source"]["download_group"]
-    (tmp_path / group / "_index").mkdir(parents=True)
-    (tmp_path / group / "_index" / "metadata.json").write_text(json.dumps(meta))
+    index = tmp_path / group / "_index" / load_config()[group]["hf"]["tar_stream"]["index_member"]
+    index.parent.mkdir(parents=True)
+    index.write_text(json.dumps(meta))
     monkeypatch.setattr("data_engine.registry.ledger.load_entries", lambda: {e["id"]: e})
     assert S.main(["propose", e["id"], "--raw-root", str(tmp_path)]) == 0
     assert S.main(["keep", e["id"], "--raw-root", str(tmp_path)]) == 0
     keep = tmp_path / group / "_fetch" / "keep.json"
     names, digest = DL.load_keep_list(keep)
     doc = json.loads(keep.read_text())
-    assert digest == doc["sha256_of_names"] and doc["index_sha256"] == hashlib.sha256(
-        (tmp_path / group / "_index" / "metadata.json").read_bytes()).hexdigest()
+    assert digest == doc["sha256_of_names"] and doc["index_sha256"] == hashlib.sha256(index.read_bytes()).hexdigest()
     e["adapter_args"]["schema"] = None
     assert S.main(["keep", e["id"], "--raw-root", str(tmp_path)]) == 1
 
