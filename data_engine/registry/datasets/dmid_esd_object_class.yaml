@@ -487,6 +487,11 @@ adapter_args:
     - ["spirochaete/spi_5658.png", "spirochaete/spi_5660.png"]
   expected_kept_counts: {erythrocytes: 5397, spirochaete: 5379}   # the crops less the 286 dropped copies
   holdout_frac: 0
+training_exclude:                    # data_engine.build_shards.apply_exclusions; ids written by data_engine/decontam/dmid_esd_crop_check.py apply
+  ids_file: dmid_esd_crop_drop.json
+  pattern: '(?<![0-9A-Za-z_])((?:ero|spi)_\d+)(?![0-9A-Za-z_])'
+  since: "2026-12-13"
+  reason: "docs/compliance.md section 4 (DMID-ESD line of 2026-12-06, user approval; license.needs_human (7)): 5377 of 11062 crops dropped: 5363 crops of 197 originals (those that matched the crop-tolerant check against gmai_val and gmai_test in any quarter-turned or mirrored variant, or the whole-image check against every reference set, the 61 sparse originals the matcher cannot verify, and 89 more that share content with them, found by the matcher's proposals, by the pixel test at the matcher's fits in the calibrations, by an exhaustive pixel scan of every pair at scale 1 or by a multi-scale scan of every pair at ratios 0.25 to 4, each in 8 dihedral variants), and 14 crops that could not be traced to an original."
 training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
   since: "2026-12-05"
   reason: "Crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST (license.needs_human (4) and
@@ -548,4 +553,17 @@ notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-
   dev set included (needs_human (7e), same section 4 line: the standard dedup's hashes, counts only; the crops of a
   matching original join the training_exclude list); (5) hash-dedup of the crops against the reference sets
   (docs/compliance.md section 4), lift the training_hold, compact and verify. ORIGIN (fix round 2026-12-05): the originals are the GMAI-MMBench source's images (license.needs_human (4)). Value: the only darkfield blood-microscopy training
-  data with a spirochaete class (coverage research table A rank 4; the GMAI darkfield source's vocabulary)."
+  data with a spirochaete class (coverage research table A rank 4; the GMAI darkfield source's vocabulary). CROP CHECK
+  RUN 2026-12-13 (version 3, worktree dmid-redesign-1211 at fee252e, under the user's approval record
+  docs/ledger_decisions/dmid_esd_crop_check_v3.json of 2026-12-13 for commit d0029ed; training side and counts only, no
+  image viewed; logs in /home/prachh/work/mmbu/logs/dmid_esd_crop_1213/): crop-match (the reference-hash builder's
+  crop-match mode, every original in its 8 quarter-turned and mirrored variants, cutoff 6; the raw files deleted by the
+  builder) read gmai_val 4,550 and gmai_test 21,281 images (unreadable 0, unprocessable 0) and matched 25 and 52
+  originals, 52 in all (the 25 of gmai_val among them; every one in its unturned variant); the whole-image check against
+  the 19 required reference sets (2,787,432 hash rows, the dev set's included) hit 41 originals, all among the 52. apply
+  (training_exclude above; data_engine/fetch_lists/dmid_esd_crop_drop.json; report
+  /home/prachh/work/mmbu/logs/dmid_esd_crop_check.json) drops 197 of the 366 originals: the 52 matched with their 24
+  twin groups (157 originals; the group of 125 holds 23 of the 52) and 40 more for the 61 sparse originals and their
+  twin groups, that is 5,363 crops, and the 14 untraced crops: 5,377 of the 11,062 crops. Of the 10,776 records,
+  build_shards.apply_exclusions keeps 5,548 (erythrocytes 2,996, spirochaete 2,552). The training_hold stays until a
+  person lifts it."

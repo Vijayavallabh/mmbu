@@ -77,18 +77,56 @@ def test_ledger_row_pending_or_human_stamped():
 
 def test_crop_tolerant_check_holds_the_entry(tmp_path):
     """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so the entry stays out of shard
-    builds (training_hold) until the crop-tolerant check of their source images against GMAI-MMBench VAL and TEST has run
-    and its drops are in place through a training_exclude list (Lizard's check, docs/compliance.md section 4)."""
+    builds (training_hold) until a person lifts the hold. The crop-tolerant check of their source images against
+    GMAI-MMBench VAL and TEST and the whole-image check of the originals ran on 2026-12-13 (check version 3, under the
+    user's approval record), and their drops are in place through the training_exclude list that the check's apply wrote
+    (Lizard's check, docs/compliance.md section 4); the hold stays for a person to lift."""
     from data_engine.build_shards import build_dataset
+    from data_engine.decontam import dmid_esd_crop_check as C
     nh = " ".join(ENTRY["license"]["needs_human"].split())
     assert all(s in nh for s in ("(4) ORIGIN", "366 of 366 equal", "keep tier B, disclose the origin",
                                  "(7) CROP-TOLERANT CHECK", "gmai_val and gmai_test", "dmid_esd_crop_drop.json"))
     hold = ENTRY.get("training_hold")
     assert hold and hold["since"] == "2026-12-05"
     assert all(s in hold["reason"] for s in ("crop-tolerant", "GMAI-MMBench VAL and TEST", "section 4", "training_exclude"))
-    assert "training_exclude" not in ENTRY                 # written only by the check's result
+    te = ENTRY["training_exclude"]                         # written only by the check's result (apply --write-registry)
+    doc = json.loads(C.DROP_LIST.read_text())
+    assert te["ids_file"] == C.DROP_LIST.name == "dmid_esd_crop_drop.json"
+    assert te["pattern"] == doc["pattern"] == C.TRAINING_EXCLUDE_PATTERN and te["since"] == doc["date"] == "2026-12-13"
+    c = doc["counts"]
+    assert f"{c['crops_dropped']} of {c['crops']} crops dropped" in " ".join(te["reason"].split())
     with pytest.raises(SystemExit, match="training_hold"):
         build_dataset(ENTRY, tmp_path, tmp_path, None)
+
+
+def test_crop_check_drop_list_is_complete_and_build_shards_drops_exactly_its_crops():
+    """The committed drop list (dmid_esd_crop_check apply, version 3, run of 2026-12-13 after the builder's crop-match runs
+    on gmai_val and gmai_test and the whole-image check) names crops of this release only, every crop of each dropped
+    original and every untraced crop (the trace's links, ids only), and build_shards drops exactly those records."""
+    from data_engine import build_shards as BS
+    from data_engine.decontam import dmid_esd_crop_check as C
+    doc = json.loads(C.DROP_LIST.read_text())
+    c = doc["counts"]
+    assert doc["entry"] == "dmid_esd_object_class" and doc["version"] == C.CHECK_VERSION == 3
+    assert (c["crops"], c["originals"]) == (11062, 366) and len(doc["ids"]) == len(set(doc["ids"])) == c["crops_dropped"]
+    assert c["crops_dropped"] == c["crops_dropped_with_their_original"] + c["crops_untraced"]
+    assert c["crops_kept"] == c["crops"] - c["crops_dropped"] and len(doc["originals"]) == c["originals_dropped"]
+    assert set(c["originals_matched_crop_match"]) == set(C.REQUIRED_SETS)
+    every = [f"ero_{n}" for n in range(5397)] + [f"spi_{n}" for n in range(5665)]
+    assert set(doc["ids"]) <= set(every)
+    trace = C.STATE_DIR / C.TRACE
+    if trace.is_file():                                    # the trace's links (ids only), when it is on disk
+        tr = json.loads(trace.read_text())
+        dropped = set(doc["originals"])
+        want = {k for k, t in tr["crops"].items() if set(t["originals"]) & dropped} | set(tr["untraced"])
+        assert set(doc["ids"]) == want and doc["trace_sha256"] == C.sha256_file(trace)
+    recs = [{"group": f"{root}/sub-images/{folder}/{cid}.png", "relpath": f"{root}/sub-images/{folder}/{cid}.png",
+             "image_source": f"{root}/sub-images/{folder}/{cid}.png"}
+            for root in (ROOT,) for cid in every for folder in ("erythrocytes" if cid.startswith("ero") else "spirochaete",)]
+    stats = Counter()
+    kept = BS.apply_exclusions(ENTRY, recs, stats)
+    assert {Path(r["relpath"]).stem for r in kept} == set(every) - set(doc["ids"])
+    assert stats["training_exclude:dmid_esd_crop_drop.json:groups"] == len(doc["ids"])
 
 
 def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_originals():
