@@ -1062,7 +1062,10 @@ def test_every_step_is_refused_before_the_stamp(tmp_path, monkeypatch, capsys):
             step()
     assert not list(tmp_path.iterdir())                                          # nothing written anywhere
     p = C.plan(raw, state, tmp_path / "cal.json", tmp_path / "d.json")
-    assert p["blocked"] and p["next"].startswith("REFUSED") and not any(p["outputs"].values())
+    assert p["blocked"] and p["next"].startswith("REFUSED")
+    assert not any(v for k, v in p["outputs"].items() if k != "approval")        # no step output anywhere
+    assert p["outputs"]["approval"] == (not C.approval_problems())               # the user's record (merged
+    # 2026-12-13), not a step output: the ledger gate alone refuses every step whether or not the record approves
     assert C.main(["trace"]) == 2 and "refused: dmid_esd_object_class: refused before reading anything" in \
         capsys.readouterr().err
     assert C.main(["twins"]) == 2 and "ledger row is pending" in capsys.readouterr().err
