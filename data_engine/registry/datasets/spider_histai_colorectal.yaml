@@ -18,8 +18,9 @@
 # read, schema confirmed, every count equal to expected; STOPPED before the keep step (adapter_args.status: 696 slides
 # in both splits, the list waits for the user's slide_rule ruling).
 # RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
-# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay). The
-# keep step and the stream wait for this organ's turn (one organ at a time).
+# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay).
+# BUILT 2026-12-14 under option A (worktree w2u-spider): keep list, one-pass stream, adapter check, compaction and its
+# verify (adapter_args.status and verified_counts, notes).
 id: spider_histai_colorectal
 name: "SPIDER-Colorectal (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of
   colorectal tissue in 13 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -308,27 +309,28 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
 adapter_args:
   module: data_engine.adapters.custom.spider_histai
-  status: "RULING 2026-12-14 04:37 CET, NOT BUILT YET (worktree w2u-spider): the user's ruling (chat, '1 A') sets
-    slide_rule train_only_slides for all four SPIDER organs (a train sample is listed only if its slide has no test
-    sample; the list-level refusals stay). Option A numbers (spider_histai_lists options, 2026-12-13; an independent
-    count gives the same): 34,118 eligible train samples on the 941 train-only slides, 19,500 kept at the cap of 1,500
-    (all 13 classes at the cap). The keep step, the stream, the adapter check and compaction wait for this organ's turn
-    (one organ at a time). HISTORY: STOPPED 2026-12-13 BEFORE THE KEEP STEP (written 2026-12-04, stamped 2026-12-13 in
-    batch 2026-12-13a): metadata only; the keep list waited for the user's slide_rule ruling. Done: (1) index: the 17
-    parts' resolve answers gave the registered sizes, LFS sha256 (git blob ids) and the pinned commit; tar headers read
-    by range requests put 'SPIDER-colorectal/metadata.json' at the END of the archive (fetch_config), and the index run
-    read it (schema_evidence); (2) member review: schema confirmed, the reader script has the thorax reader's git blob,
-    and every count equals expected (77,182 samples, 63,989 train, 13,193 test, 1,719 slides, all 13 class totals). As
-    in thorax the split is by slide and class, not by slide: 1,637 train and 778 test slides, 696 in both (941
-    train-only, 82 test-only), each of the 696 with disjoint train and test classes (29,871 train and 11,300 test
-    samples on them). Under slide_rule 'refuse' (the default) the builder refuses those slides, so the keep step was not
-    run. Options for the user's ruling (spider_histai_lists options, in memory, cap 1,500): A train_only_slides 34,118
-    eligible, 19,500 kept (all 13 classes at the cap; fewest slides 59, Adenocarcinoma high grade); B no_test_grid_patch
-    61,785 eligible, 19,500 kept; the list without a rule would hold 3,522 test-grid patches. Nothing was streamed and no
-    patch written: besides the parts' resolve answers, range reads took the first 10 headers and the last 1 MB and 256
-    MB (header probes), then the index run's head walk and tail scan (the last 128 MiB), all in memory and read past,
-    then metadata.json itself; raw/spider_histai_colorectal holds the index and the download log only. Numbers only: no
-    image was viewed"
+  status: "BUILT 2026-12-14 UNDER OPTION A (worktree w2u-spider; the user's ruling, chat, 2026-12-14 04:37 CET, '1 A':
+    slide_rule train_only_slides for all four SPIDER organs, the list-level refusals stay; colorectal's 1,719 slide ids
+    equal the paper's Table 1, so no slide count needed a ruling). (1) Keep list (spider_histai_lists keep, 07:17):
+    raw/spider_histai_colorectal/_fetch/keep.json records slide_rule train_only_slides; 19,500 official train samples
+    from the 941 train-only slides (34,118 eligible): 1,500 per class, all 13 classes at the cap (fewest slides 59,
+    Adenocarcinoma high grade); 140,709 members (the samples' 3 x 3 patches), sha256_of_names 0b5510a0; the index check
+    (every count equal to expected) and the list-level refusals passed (no listed slide holds a test sample, no listed
+    patch is in a test sample's 5 x 5 grid). (2) Stream (data_engine.download, 07:18-07:40): the 17 parts' resolve
+    answers gave the registered sizes and git blob ids; one pass over 88,802,785,280 bytes (1,039,153 members seen);
+    every part's streamed sha256 gave its git blob id; the 140,709 listed members were written (12,737,745,409 bytes),
+    none missing and nothing else (no test patch); the done marker is keyed to the list. (3) Adapter check
+    (data_engine.adapters.check without a sheet: tier B, 07:41-07:48, exit 0): 39,000 records (a central and a 3 x 3 box
+    record per sample), all official train, every class present; seam check on 200 samples: the declared grid order's
+    median seam cost is 0.481 of the best of the 7 other arrangements (limit 0.85); no missing neighbour. Holdout by
+    slide (default holdout_frac 0.08, keyed by the download group): 85 of the 941 slides with 1,677 samples; every class
+    has holdout samples, from Necrosis 15 (70 slides kept) to Muscle 305 of 1,500 (119 slides kept) (verified_counts).
+    Compaction and its verify: notes. Numbers only: no image was viewed. HISTORY: on 2026-12-13 the metadata stage
+    stopped before the keep step: every count equal to expected (77,182 samples, 63,989 train, 13,193 test, 1,719
+    slides, all 13 class totals), but 696 of the 1,719 slides in both splits, each with disjoint train and test classes
+    (29,871 train and 11,300 test samples on them; split.official), which slide_rule 'refuse' (the default) refuses;
+    option B (no_test_grid_patch) would also have kept 19,500 (61,785 eligible), 9,022 of them on slides with a test
+    sample. Index and schema in schema_evidence"
   organ: colorectal
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
   # slide_rule: the user's ruling on slides holding train and test samples (chat, 2026-12-14 04:37 CET, '1 A': option A
@@ -363,6 +365,29 @@ adapter_args:
   jpeg_quality: 95                     # the stitched 672 px neighbourhood (JPEG 4:4:4)
   seam_check_n: 200                    # samples whose pixels test the declared grid order before any record
   seam_max_ratio: 0.85
+  # verified_counts: a fresh adapter run on raw, 2026-12-14 07:48 (numbers only): records, samples (central records =
+  # box records) and slides per split, samples per class and split (a class without holdout samples has no holdout
+  # key), the seam check of the grid order and the neighbours the release lacks
+  verified_counts:
+    records: {train: 35646, holdout: 3354}
+    samples: {train: 17823, holdout: 1677}
+    slides: {train: 856, holdout: 85}
+    classes:
+      "Adenocarcinoma high grade": {train: 1379, holdout: 121}
+      "Adenocarcinoma low grade": {train: 1353, holdout: 147}
+      "Adenoma high grade": {train: 1346, holdout: 154}
+      "Adenoma low grade": {train: 1394, holdout: 106}
+      "Fat": {train: 1370, holdout: 130}
+      "Hyperplastic polyp": {train: 1344, holdout: 156}
+      "Inflammation": {train: 1343, holdout: 157}
+      "Mucus": {train: 1397, holdout: 103}
+      "Muscle": {train: 1195, holdout: 305}
+      "Necrosis": {train: 1485, holdout: 15}
+      "Sessile serrated lesion": {train: 1426, holdout: 74}
+      "Stroma healthy": {train: 1423, holdout: 77}
+      "Vessels": {train: 1368, holdout: 132}
+    seam_check: {samples: 200, ratio_x1000: 481}
+    ctx3_missing_neighbours: 0
   # expected: the paper's Table 1 (samples, train, test, slides) and the card's class table; any difference stops
   # the keep-list builder
   expected:
@@ -392,9 +417,15 @@ notes: "RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all fo
   are per-organ numbers ('slide_0000' onwards in each organ's metadata.json; all 411 thorax ids also occur in breast),
   so the cross-organ check of needs_human (8) ('slide ids must not repeat across organs') cannot be done on the strings;
   the holdout hash is keyed by the download group (data_engine.adapters.core Context.assign hashes
-  '<download_group>::slide:<id>'), so an id string that occurs in two organs gives two separate groups. STAMPED
-  2026-12-13 (batch 2026-12-13a); the metadata stage stopped before the keep step the same day (adapter_args.status:
-  696 slides in both splits; only metadata.json was written, no patch). After the stamp, in
+  '<download_group>::slide:<id>'), so an id string that occurs in two organs gives two separate groups. BUILT
+  2026-12-14 under option A (adapter_args.status, verified_counts): compact cache
+  /home/prachh/work/mmbu/compact/spider_histai_colorectal (data_engine.compact 07:50-07:51: 39,000 records, train
+  35,646 / holdout 3,354, 0 errors, 6.46 GB; `compact --verify` 07:51-07:52 ok: 39,000 records from raw and from the
+  cache, none missing, no problem in the 64 pixel samples). raw/spider_histai_colorectal keeps the 140,709 listed
+  patches (12.74 GB), _derived/ctx3/ and the index until the data round's reference-set dedup and the cross-entry check
+  (needs_human 8); the raw release comes after them. STAMPED 2026-12-13 (batch 2026-12-13a); the metadata stage stopped
+  before the keep step the same day (adapter_args.status: 696 slides in both splits; only metadata.json was written, no
+  patch). After the stamp, in
   order: (1) `HF_TOKEN=... uv run python -m data_engine.download spider_histai_colorectal`: checks every part's size and
   LFS sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data,
   past leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_colorectal/_index/ and
