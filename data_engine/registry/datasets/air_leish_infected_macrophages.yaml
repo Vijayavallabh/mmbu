@@ -179,8 +179,20 @@ notes: "BUILT 2026-12-11 (worktree w2u-airleish) after the user's stamp of 2026-
   intake in numbers (COCO categories, mask values, polygon-to-mask agreement, copies), adapters.check, compact (930
   records, 0 errors, 767,955,447 bytes in /home/prachh/work/mmbu/compact/air_leish_infected_macrophages: the tiles stay
   PNG at their native 922 x 903 px) and compact --verify ok (930 raw = 930 cached records, none missing, no problem in
-  the 64 sampled); details in adapter_args.status and verified_counts. No sheet was rendered or
-  viewed (numbers only). The release disagrees with the paper's counts, which this note carried from registration:
+  the 64 sampled); details in adapter_args.status and verified_counts. The intake was numbers only. Tier-A sheet viewed
+  2026-12-13 (scratch/qa/air_leish_infected_macrophages/sheet.png; `uv run python -m data_engine.adapters.check
+  air_leish_infected_macrophages --sheet` at 19:44 CET in worktree v94-pre on registry-v1 b3d8c03, read from the
+  verified compact cache: 930 records, train 864 / holdout 66, all official 'train', exit 0): 9 train-side tiles of 9
+  images, 3 per task (Set1 CCimage36, 58 and 90; Set2 CF15, 18, 49, 53, 58 and 75). Every label matches what its tile
+  shows as far as the sheet can tell: the mask rows shade round nuclei for 'nucleus' (2 tiles) and the cell bodies
+  without their nuclei for 'host cell' (the release's layering, mask_values); the box rows sit on a nucleus (2) and on
+  a whole cell for 'host cell'; the detection rows box all 4 dark nuclei of a tile for 'nucleus' and the cell material
+  at a tile's right edge with one tall box for 'host cell' (Set1 fused adjacent host cells, labels provenance); the 2
+  'amastigote' detection boxes are about 7 px at sheet scale and cannot be judged there (the polygon-to-mask agreement
+  above covers that class). No text in the tiles, no orientation question (microscopy), and the context sentence fits
+  (round smartphone field edge, Romanowsky-type staining). The captions carry no file names; the tiles' records, mapped
+  by a replay of the sheet's sampling whose sample ids equal the sheet's image names, are all train-side and official
+  'train'. The release disagrees with the paper's counts, which this note carried from registration:
   the COCO files hold 7,994 amastigotes (Set1 1,394, not the paper's 1,540; Set2 6,600 as the paper), 1,427 host cells
   (paper 1,511) and 1,634 nuclei (paper 1,731); the masks agree with the COCO files (1,392 amastigote components in
   Set1). Left to the moonshot data round: the hash-dedup against the reference sets (docs/compliance.md section 4) and

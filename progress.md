@@ -2611,3 +2611,48 @@
   filled in as 2026-12-13); tests pin it (test_zn_tb_smear_adapter) and the HBFMID ledger test accepts the rejection.
   Next: SPIDER intake one organ at a time (thorax, breast, colorectal, skin); ZN TB intake once the user's Roboflow
   export arrives (training_hold until its valid/test exclusion is applied).
+- 2026-12-13 18:41 DMID-ESD CHECK v3 APPLIED (workflow wf_3f29b123-ff8, run 13:06-18:25; independent verifier pass;
+  merged a0be67b from dmid-redesign-1211 294da7e). crop-match against GMAI-MMBench VAL (4,550 images) and TEST (21,281):
+  25 and 52 originals matched (val's all among test's), all in the unturned variant except one also matched turned;
+  highest unmatched score 5, cutoff 6 (one match exactly at 6, sparse anyway). Whole-image check against the 19 reference
+  sets (dev included, 2,787,432 hash rows; the dev quarantine not read): 41 hits, all among the 52. apply: 197 of 366
+  originals dropped (52 matched + twins = 157, one twin group of 125 with 23 matched directly dropped whole; sparse +
+  twins 40 more), 5,377 of 11,062 crops dropped (training_exclude, data_engine/fetch_lists/dmid_esd_crop_drop.json).
+  Cuts only (294da7e): the release's 4,532 resized or rotated 256 px spirochaete copies spi_1133..spi_5664 are not
+  records; cache rebuilt 17:25 (6,529 records, verified); rows after the exclusion 3,534 (erythrocytes 2,996,
+  spirochaete 538; all rows would be 5,548). The training_hold stays: lifting it is the user's decision. Notes from the
+  verifier: the crop-match workers used ~155 GB RAM in total (pinned module, unchanged); the run agent printed byte
+  offsets of the GMAI data files from /proc (no names, items or content; not item metadata; avoid in future runs); a
+  huggingface xet telemetry log of the GMAI fetch sits in /home/prachh/work/cache/huggingface/xet/logs/ (hf_xet deletes
+  it after a day).
+- 2026-12-13 19:28 init.sh on integ-1213b (a169c5e: the user's stamp 439124f, the ZN TB addendum 8125548, the DMID-ESD
+  merge a0be67b and its notes): 5,359 passed, 113 skipped, 0 failed; check_forbidden 0; harness full score
+  (log scratch/coordinator/integ_1213b_init2.log). A first run with one deselected test was stopped by the coordinator
+  when the DMID-ESD branch was ready, so that one run covers both. The 18:41 entry above was first stamped '19:00'
+  ahead of time and is corrected (this entry itself was first stamped '19:35'; written 19:28).
+- 2026-12-13 21:22 SPIDER, v9.4 PREPARATION, PRE-CUTOFF STEPS.
+  - SPIDER thorax (workflow wf_06f504aa-154, commit c14b223 on w2u-spider; verifier confirmed): STOPPED at the keep step,
+    as the stamp line requires. The release splits by slide AND class, not by slide as the card and paper say: 117 of 411
+    slides hold train and test samples, with disjoint classes on every mixed slide. All counts equal the paper's Table 1.
+    No stream ran and no patch was written. Options sent to the user (~20:00): A = train-only slides (thorax 20,685 kept;
+    fits the stamp line's wording; Tumor soft on 3 slides), B = no train 3 x 3 touching any test-grid patch (21,000; 8,517
+    on mixed slides; needs an amendment), or skip; coordinator recommends A. Metadata-only index reads for breast,
+    colorectal and skin and the A/B options behind a setting defaulting to 'refuse' are running (wf_4faf8041-589).
+  - Tier-A sheet reviews (9424b26; wf_10250e4c-5ee, verifier pass, second look agreed): AIR-LEISH, ERDES x2 pass. ERDES
+    observations: one RD-labelled frame shows no detachment at sheet scale (the clip-label-per-frame risk accepted at
+    stamp 2026-12-07a); one frame keeps a burned-in 'RIGHT' eye marker (notes corrected in 00ff2b3).
+  - ATLAS (00ff2b3; wf_f416257b-35b, verifier pass): im29 and im52 ('no contrast agent') dropped by the adapter as a
+    quality filter (adapter_args.exclude_volumes), not a training_exclude: package/model_card.split_phrase describes every
+    training_exclude as an evaluation-overlap list, which these are not. Cache rebuilt 20:46-20:52: 696 records (train
+    672 / holdout 24, holdout im31/im48 unchanged), the kept records byte-identical to before; terms_hash unchanged.
+  - v9.4 preparation (scratch/v94_prep; workflows wf_4424677a-828, wf_4db4fe9e-dee): runbook, ready-row checker, chain
+    and gate drafts, timeline. Reviews 1 and 2 failed (candidate pinning, Track-2 per-dataset bars, then the
+    pre-registration binding); fixed items re-checked; the binding fix runs now (wf_db5ad23c-db5). Coordinator decisions
+    (~20:00): P-1 baselines = the shipped soup_t3_08b_v93s and sft_t2_9b_v93s_mlp (strict_1205 reports on the closed
+    MSV-ID files; v94base dev rescores); P-6 DEV_MODE 'all', the gate reads the replicates' dev aggregates mechanically
+    as in v9.3s, no person reads a v9.4 dev number before both decisions, a dev look only after its track's MSV-ID and
+    proxy succeeded; P-13 / P-15 as drafted. Sent to the user: P-2 (components = the v9.4 data only) and P-4 (Track-2
+    proxy information only or a bar), and disk deletions (old trainsigns caches 57 GB; optimizer states of superseded,
+    exported runs up to 949 GB).
+  - Process slips (no data read): a no-op system python3 call by the ATLAS-filter agent and one by the v9.4 re-reviewer;
+    the v9.4 fixer called the venv interpreter directly twice and wrote one temp file in /tmp (deleted).

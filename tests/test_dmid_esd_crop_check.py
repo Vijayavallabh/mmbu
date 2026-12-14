@@ -856,18 +856,26 @@ def test_apply_writes_the_training_exclude_list_build_shards_applies(stamped, mo
     assert sorted(Path(r["relpath"]).stem for r in kept) == ["ero_1", "spi_1", "spi_3"]
     reg = s["tmp"] / "registry" / C.ENTRY_YAML.name                               # --write-registry on a copy of the entry
     reg.parent.mkdir()
-    reg.write_text(C.ENTRY_YAML.read_text())
+    real = C.ENTRY_YAML.read_text()
+    lines = real.splitlines(keepends=True)
+    if "training_exclude" in ENTRY:                    # the real entry holds the block of the run of 2026-12-13: the copy
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("training_exclude:"))   # is the entry before that run
+        j = next(k for k, ln in enumerate(lines) if k > i and ln.strip() and ln[0] not in " #")
+        lines = lines[:i] + lines[j:]
+    before = {k: v for k, v in ENTRY.items() if k != "training_exclude"}
+    assert yaml.safe_load("".join(lines)) == before
+    reg.write_text("".join(lines))
     te = C.write_registry_block(doc, reg, p["drop"])
     after = yaml.safe_load(reg.read_text())
-    assert after.pop("training_exclude") == te == block and after == ENTRY            # nothing else changed
+    assert after.pop("training_exclude") == te == block and after == before           # nothing else changed
     assert L.terms_hash(yaml.safe_load(reg.read_text())) == L.terms_hash(ENTRY) and after["training_hold"]
-    comments = [ln for ln in C.ENTRY_YAML.read_text().splitlines() if ln.lstrip().startswith("#")]
+    comments = [ln for ln in "".join(lines).splitlines() if ln.lstrip().startswith("#")]
     assert comments and all(ln in reg.read_text().splitlines() for ln in comments)  # comments kept (text insertion)
     with pytest.raises(SystemExit, match="already"):
         C.write_registry_block(doc, reg, p["drop"])
     with pytest.raises(SystemExit, match="not the drop list"):
         C.write_registry_block({**doc, "ids": []}, C.ENTRY_YAML, p["drop"])
-    assert "training_exclude" not in yaml.safe_load(C.ENTRY_YAML.read_text())     # the real entry is untouched
+    assert C.ENTRY_YAML.read_text() == real                                         # the real entry is untouched
 
 
 def test_apply_drops_the_twins_of_a_matching_original(stamped, monkeypatch):

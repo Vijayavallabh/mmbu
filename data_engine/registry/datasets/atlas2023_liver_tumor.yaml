@@ -9,7 +9,8 @@
 # behind a registered-user login: nothing was requested or downloaded, and the training archive's layout is unknown here.
 # Stamped by the user on 2026-12-07 (docs/ledger_decisions/2026-12-07a.json); the user's download was placed from the
 # user's Hugging Face mirror, reviewed, taken in and built 2026-12-13 (worktree w2u-atlas2023): adapter_args.status and
-# verified_counts; notes.
+# verified_counts; notes. The adapter leaves out im29 and im52 ('no contrast agent' in patient_info_train.json) by the
+# coordinator's decision of 2026-12-13 (worktree v94-pre): adapter_args.exclude_volumes, status and notes.
 id: atlas2023_liver_tumor
 name: "ATLAS 2023: Tumour and Liver Automatic Segmentation on contrast-enhanced MRI (liver and tumour masks, training set)"
 version: "ATLAS challenge training set v1.0.1 (CHANGELOG: 1.0.0 2023-04-25, 1.0.1 2023-06-25 metric code only; 60
@@ -131,12 +132,21 @@ adapter_args:
     orientation_evidence. Rules: the msd_task03_liver speck and one-liver-box rules (module docstring), because on the 720
     chosen slices the generic adapter would have kept 1,116 liver and 12 tumour components under 16 px (liver islands in
     tumours, edge specks) and 232 slices carried two or more liver components of 16 px or more, i.e. several 'liver' boxes
-    for one organ. adapters.check and compact: 720 records (12 per volume), train 696 / holdout 24 (im31 and im48: the
-    default 0.08 holdout by patient drew 2 of the 60), 0 errors, official split train only; 1,128 specks absorbed (on 3
-    slices the only liver was a speck), 119 slices without a liver box (more than 10% of their liver outside the largest
-    component's box), 182 minor liver boxes dropped, 51 slices without any box (mask rows only), at most 4 tumour boxes on
-    a slice"
-  verified_counts: {records: {train: 696, holdout: 24}, groups: {train: 58, holdout: 2}, holdout_volumes: [im31.nii.gz, im48.nii.gz], mask_rows: {liver: {train: 680, holdout: 24}, tumor: {train: 371, holdout: 13}}, boxes: {liver: {train: 562, holdout: 23}, tumor: {train: 488, holdout: 28}}, mask_only: {train: 50, holdout: 1}}   # adapters.check / compact 2026-12-13 (records and patients per split; mask rows and boxes per class; records without a box)
+    for one organ. adapters.check and compact, before the exclusion below: 720 records (12 per volume), train 696 /
+    holdout 24 (im31 and im48: the default 0.08 holdout by patient drew 2 of the 60), 0 errors, official split train
+    only; 1,128 specks absorbed (on 3 slices the only liver was a speck), 119 slices without a liver box (more than 10% of
+    their liver outside the largest component's box), 182 minor liver boxes dropped, 51 slices without any box (mask rows
+    only), at most 4 tumour boxes on a slice. EXCLUSION 2026-12-13 (coordinator decision, worktree v94-pre): im29 and
+    im52, the two volumes that patient_info_train.json marks 'no contrast agent', are left out by the adapter
+    (exclude_volumes: skipped before any of their files is read, counted as drop:excluded_volume). It is a data-quality
+    filter, not an evaluation overlap, so it is not a training_exclude (package/model_card.py split_phrase describes every
+    training_exclude as an evaluation-overlap list). Adapter run on the raw files (2026-12-13 20:33-20:36 CET,
+    scratch/v94_pre_b3/dryrun_counts.{py,json}): 696 records = 720 - 24 (12 per volume), train 672 / holdout 24, 56 / 2
+    patients; the holdout volumes are still im31 and im48 (the draw is per volume; im29 and im52 were train-side), and
+    every kept record equals its record of the 720-record cache (relpath, order, split, group, labels, mask labels, boxes,
+    size); 1,119 specks absorbed, 114 slices without a liver box, 182 minor liver boxes dropped, 49 slices without any
+    box, 2 volumes dropped"
+  verified_counts: {records: {train: 672, holdout: 24}, groups: {train: 56, holdout: 2}, holdout_volumes: [im31.nii.gz, im48.nii.gz], mask_rows: {liver: {train: 658, holdout: 24}, tumor: {train: 356, holdout: 13}}, boxes: {liver: {train: 545, holdout: 23}, tumor: {train: 472, holdout: 28}}, mask_only: {train: 48, holdout: 1}}   # adapter run and compact 2026-12-13 after exclude_volumes (records and patients per split; mask rows and boxes per class; records without a box); before it: records 696 / 24, groups 58 / 2, mask rows liver 680 / 24 and tumor 371 / 13, boxes liver 562 / 23 and tumor 488 / 28, mask_only 50 / 1
   inspected: "2026-12-13, the extracted release only (numbers and headers; scratch/w2u_atlas2023/intake_numeric.{py,json}):
     60 image volumes im0-im59 and 60 label maps lb0-lb59, each pair on one grid (dimensions, voxel size and qform equal);
     in-plane 320 x 250 to 512 x 512 (320 x 260 in 23), 44-136 axial slices, 0.68-1.41 mm pixels, 2.0-4.0 mm slices;
@@ -182,6 +192,13 @@ adapter_args:
   split_map: {imagesTr: train, imagesTs: test}
   split_default: unknown             # an image outside the train folder is never used
   group_from: image                  # one volume per patient
+  exclude_volumes:                   # data-quality filter in the adapter (never read; stats drop:excluded_volume), not an evaluation-overlap list (training_exclude)
+    ids: [im29, im52]
+    reason: "patient_info_train.json marks no contrast agent; the context and metadata say contrast-enhanced (coordinator
+      decision 2026-12-13)"
+    evidence: "atlas-train-dataset-1.0.1/train/patient_info_train.json, keys '29' and '52': contrast_phase 'no contrast
+      agent', the only two of the 60 entries (arterial 33, portal 10, delayed 8, 'unkown' 7); key N is volume
+      imagesTr/imN.nii.gz (its in-plane spacing equals imN's header in all 60: adapter_args.inspected)"
 size_gb: 0.62
 notes: "BUILT 2026-12-13 (worktree w2u-atlas2023) after the user's stamp of 2026-12-07. The user's download from the
   registered-user site came through the user's HF mirror jvv7/mmbu-user @ 494949d4 (commit of 2026-12-13 12:53 UTC),
@@ -191,12 +208,24 @@ notes: "BUILT 2026-12-13 (worktree w2u-atlas2023) after the user's stamp of 2026
   62d75c9771bfea3b192118d363b0a1079c76e6dcb3dcfeb5023b018570b3ff66 (= the mirror's LFS sha256; the site publishes no
   checksum). Then --local, the member review (fetch_config atlas2023: the training set only, 60 patients, no test
   material; the organisers' metric code skipped), the intake in numbers (headers, label values, orientation, specks;
-  adapter_args), adapters.check, compact (720 records, /home/prachh/work/mmbu/compact/atlas2023_liver_tumor) and compact
-  --verify. No sheet was rendered or viewed (tier B: numbers only). Found against this entry: (1) patient_info_train.json
-  marks im29 and im52 'no contrast agent', so question.context ('contrast-enhanced') and metadata.stain
-  ('gadolinium-based contrast agent') do not hold for those two volumes (24 records); they are kept, as the registration
-  noted 'rarely without contrast' (leaving them out would need a small adapter rule: the coordinator's call); (2) the
-  json's z spacing is twice the header's for 7 volumes (slice thickness of overlapping slices), and the header is used.
+  adapter_args), adapters.check, compact (720 records before the exclusion of (1) below,
+  /home/prachh/work/mmbu/compact/atlas2023_liver_tumor) and compact --verify. No sheet was rendered or viewed (tier B:
+  numbers only). Found against this entry: (1) patient_info_train.json marks im29 and im52 'no contrast agent', so
+  question.context ('contrast-enhanced') and metadata.stain ('gadolinium-based contrast agent') do not hold for those two
+  volumes (24 records). The intake kept them and left the call to the coordinator, who DECIDED on 2026-12-13, before any
+  v9.4 data, to drop both as a data-quality filter inside the adapter (adapter_args.exclude_volumes: the two volumes are
+  never read and are counted as drop:excluded_volume), not through training_exclude: package/model_card.py split_phrase
+  describes every training_exclude as an evaluation-overlap list (it raises otherwise), and these two volumes are no
+  evaluation overlap (the stopped attempt in the journal of workflow wf_10250e4c-5ee;
+  scratch/v94_pre_b2b3/atlas_exclusion_dryrun.json). Applied in worktree v94-pre: `compact atlas2023_liver_tumor
+  --force` (2026-12-13 20:46-20:49 CET: 696 records = 720 - 24, train 672 / holdout 24, 56 / 2 patients, 0 errors,
+  44,722,694 bytes) and `compact --verify` (20:49-20:52 CET, ok: 696 raw = 696 cached records, no problem); every kept
+  record equals its record of the 720-record cache, as a whole and in order, and the holdout volumes are still im31 and
+  im48, as both left-out volumes were train-side (scratch/v94_pre_b3/compare_caches.json). The 7 volumes whose json
+  phase is 'unkown' (im10, im12, im24, im30, im47, im50, im55) are kept: the json names no phase for them, which is not
+  'no contrast agent', and the dataset page and the paper describe the images as CE-MRI, so question.context and
+  metadata need no other change for the 58 kept volumes; (2) the json's z spacing is twice the header's for 7 volumes
+  (slice thickness of overlapping slices), and the header is used.
   The archive's README and dataset.json state CC BY-NC-SA 4.0 (= the ledger); terms shown at sign-up, if any, are the
   user's to record (ledger decision 2026-12-07a). Left to the moonshot data round: the hash-dedup against the reference
   sets (docs/compliance.md section 4) and shards; the raw release is the coordinator's step (raw/atlas2023: 0.62 GB
