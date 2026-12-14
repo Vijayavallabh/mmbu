@@ -2656,3 +2656,16 @@
     exported runs up to 949 GB).
   - Process slips (no data read): a no-op system python3 call by the ATLAS-filter agent and one by the v9.4 re-reviewer;
     the v9.4 fixer called the venv interpreter directly twice and wrote one temp file in /tmp (deleted).
+- 2026-12-14 05:21 USER ANSWERS (chat, 2026-12-14 04:37: '1 A, 2 yes, 3 yes, 4 a, 5 yes and resume failed/stopped/unattended
+  agents'): (1) SPIDER option A for all four organs (adapter_args.slide_rule train_only_slides), the release's slide counts
+  accepted (breast 875 vs the paper's 921, skin 3,780 vs 3,784); (2) lift the DMID-ESD training_hold; (3) P-2: the
+  moonshot's 'every component passed its bar' covers the v9.4 data only; (4) P-4: the Track-2 proxy is information only
+  (T2_PROXY_RULE=info); (5) disk deletions A and B approved.
+  - DMID-ESD hold lifted (d01d03a; workflow wf_d56619ea-e49, verifier pass; the conditions of the hold re-checked by
+    numbers first): 3,534 rows (erythrocytes 2,996, spirochaete 538) enter the v9.4 round, subject to the moonshot
+    per-dataset bar; terms_hash and the cuts-only cache unchanged.
+  - Disk (~04:50; log scratch/coordinator/disk_deletions_20261214.txt): deleted the 17 optimizer-state folders
+    (global_step*) of finished, superseded runs (every export kept and checked) and the five old trainsigns caches;
+    /home 648 -> 1,585 GB free. Kept: the shipped v9.3s runs, the v9.3s trainsigns cache, sft/v91 and sft/v92 images.
+  - Resumed after the 2026-12-13 22:50 usage limit: the pre-registration binding (wf_db5ad23c-db5). Started: SPIDER
+    option A (wf_a7d69a40-49f; thorax keep list 04:49, stream done 05:08, cache 41,370 records 05:20).
