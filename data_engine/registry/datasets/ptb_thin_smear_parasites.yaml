@@ -14,6 +14,10 @@
 # 2026-12-13 (worktree w2u-ptb): the record's file list was read from the Zenodo record API (notes; fetch_config
 # ptb_rtdetr.extract.split_zip), but the parts were not fetched: zenodo.org still refuses this server's standard path
 # (notes). Nothing is placed yet; the download ref is unchanged (it feeds the terms_hash).
+# PLACED, REVIEWED AND TAKEN IN 2026-12-14 (worktree w2u-ptb2): the five parts from the user's HF mirror jvv7/mmbu-user @
+# 7e10beb704a3 (fetch_lists/ptb_rtdetr_zenodo.py place-hf; bytes and md5 = the record's), member review in fetch_config
+# ptb_rtdetr (training members only extracted), natives from the release's classes.txt, smear groups from its folders:
+# adapter_args.status and verified_counts; notes.
 id: ptb_thin_smear_parasites
 name: "Plasmodium, Trypanosoma and Babesia in MGG-stained thin blood smears (RT-DETR study, Montpellier) - cell and parasite
   boxes, training images"
@@ -78,80 +82,93 @@ license:
 split:
   official:
     train: "the training part of the 24,720 training / validation images from 475 smears (paper: 'The algorithm was trained
-      and validated on a data set consisting in 24,720 images from 475 thin blood smears'); the training / validation
-      partition of the release is read at intake"
-    val: "the validation part of those images: never extracted (fetch_config ptb_rtdetr excludes val / valid / validation
-      members; the member review confirms the release's folder names)"
-    test: "4,508 images from 170 smears of six university hospitals (paper). Never placed; test members are never extracted
-      (fetch_config ptb_rtdetr)"
+      and validated on a data set consisting in 24,720 images from 475 thin blood smears'): the release's
+      Plasmodium-v1/images/train/ (20,830 images in 403 smear folders) with labels/train/ (member review 2026-12-14)"
+    val: "the validation part of those images, the release's images/validation/ and labels/validation/ (3,890 images in 72
+      smear folders): never extracted (fetch_config ptb_rtdetr)"
+    test: "4,508 images from 170 smears of six university hospitals (paper): the release's images/test/ and its zoomed copy
+      images/test-zoom/ (the same 170 smear folders and 4,508 names) with their labels, inside Plasmodium-v1.zip; never
+      extracted (fetch_config ptb_rtdetr)"
   use: [train]
-  group_key: image
-  notes: "Groups: 20-30 photos per smear (paper); no smear id is known before placement, so holdout_frac 0 until one is
-    found in the file names at intake (then group by smear and holdout 0.08)."
+  group_key: smear_id
+  notes: "Groups: the smear, i.e. the release's smear folder (a uuid) above each image (images/train/<smear>/<image>.jpg;
+    1-317 photos per smear, 403 training smears; no smear is in two partitions). Registered with holdout_frac 0 and group
+    key image because no smear id was known before placement; at intake (2026-12-14) the smear folders were found, so the
+    holdout is 0.08 by smear, as this note planned (adapter_args.group_from)."
 tasks:
   - type: grounded_box
-    label_source: "the release's box labels (CVAT export; layout read at intake)"
+    label_source: "the release's YOLO box labels, labels/train/<smear>/<image>.txt (class index into classes.txt; one
+      'class cx cy w h' line per box, normalized)"
   - type: detection
     label_source: "the same boxes; red blood cells dominate (1,887,781 of 2,002,597 labels), so the K=10 cap binds on nearly
       every image (largest first)"
+# Natives: the release's class names, Plasmodium-v1/classes.txt (98 bytes, CRLF, nine lines; line k is YOLO class k-1),
+# read at intake 2026-12-14. They replaced the provisional natives of 2026-12-04 (the paper's category names, in the
+# paper's order), which stay the targets, as at the AIR-LEISH intake. The release's order differs from the paper's, so
+# the provisional names list would have mislabelled classes 3-8. The labels below follow the release's class order.
 labels:
-  - native: "white blood cells"
-    target: "white blood cells"      # the native (provisional) string is the target (fix of 2026-12-05); the singular is a synonym
+  - native: "WBC"
+    target: "white blood cells"      # the paper's category name (the provisional native, target since the fix of 2026-12-05)
     renderings: [white blood cells]
     synonyms: [white blood cell, WBC, leukocyte]
-    field: "provisional: the paper's category name; the release's string replaces it at intake"
+    field: "classes.txt line 1 'WBC' (YOLO class 0; intake 2026-12-14, it replaced the provisional native 'white blood
+      cells', the paper's category name, which stays the target)"
     provenance: "PMC10846087 Methods ('Nine categories of labels were used: white blood cells (n = 3,338), red blood cells
       (n = 1,887,781), platelets (n = 48,520), Trypanosoma brucei (n = 2,773), and red blood cells infected by P. falciparum
       (n = 43,545), P. ovale (n = 4,651), P. vivax (n = 4,115), P. malariae (n = 2,732), and Babesia divergens (n = 5,142)');
-      DataCite description of doi:10.5281/zenodo.8358829 (same list)"
-  - native: "red blood cells"
-    target: "red blood cells"        # native (provisional) string (fix of 2026-12-05)
+      DataCite description of doi:10.5281/zenodo.8358829 (same list); the release's classes.txt (class names)"
+  - native: "RBC"
+    target: "red blood cells"        # the paper's category name (as above)
     renderings: [red blood cells]
     synonyms: [red blood cell, RBC, erythrocyte, uninfected red blood cell]
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
-  - native: "platelets"
-    target: "platelets"              # native (provisional) string (fix of 2026-12-05)
+    field: "classes.txt line 2 'RBC' (YOLO class 1; replaced the provisional native 'red blood cells', which stays the
+      target)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
+  - native: "Platelets"
+    target: "platelets"              # the paper's category name (as above)
     renderings: [platelets]
     synonyms: [platelet, thrombocyte]
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
-  - native: "Trypanosoma brucei"
-    target: "Trypanosoma brucei"
-    renderings: [Trypanosoma brucei, trypanosome]
-    synonyms: [African trypanosome]
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+    field: "classes.txt line 3 'Platelets' (YOLO class 2; replaced the provisional native 'platelets', which stays the
+      target)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
   - native: "P. falciparum"
     target: "P. falciparum"
     renderings: [P. falciparum, Plasmodium falciparum, Plasmodium falciparum-infected red blood cell]
     synonyms: [falciparum malaria parasite]
-    field: "provisional (as above; 'red blood cells infected by P. falciparum')"
+    field: "classes.txt line 4 'P. falciparum' (YOLO class 3; the same string as the provisional native, the paper's
+      'red blood cells infected by P. falciparum')"
     provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); Table 2 class 'P. falciparum'"
   - native: "P. ovale"
     target: "P. ovale"
     renderings: [P. ovale, Plasmodium ovale, Plasmodium ovale-infected red blood cell]
     synonyms: []
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
-  - native: "P. vivax"
-    target: "P. vivax"
-    renderings: [P. vivax, Plasmodium vivax, Plasmodium vivax-infected red blood cell]
-    synonyms: []
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+    field: "classes.txt line 5 'P. ovale' (YOLO class 4; the same string as the provisional native)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
   - native: "P. malariae"
     target: "P. malariae"
     renderings: [P. malariae, Plasmodium malariae, Plasmodium malariae-infected red blood cell]
     synonyms: []
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
-  - native: "Babesia divergens"
-    target: "Babesia divergens"
+    field: "classes.txt line 6 'P. malariae' (YOLO class 5; the same string as the provisional native)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
+  - native: "P. vivax"
+    target: "P. vivax"
+    renderings: [P. vivax, Plasmodium vivax, Plasmodium vivax-infected red blood cell]
+    synonyms: []
+    field: "classes.txt line 7 'P. vivax' (YOLO class 6; the same string as the provisional native)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
+  - native: "Babesia"
+    target: "Babesia divergens"      # the paper's category name (as above); the release names the class 'Babesia'
     renderings: [Babesia divergens, Babesia divergens-infected red blood cell]
     synonyms: [Babesia]
-    field: "provisional (as above)"
-    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above)"
+    field: "classes.txt line 8 'Babesia' (YOLO class 7; replaced the provisional native 'Babesia divergens', the paper's
+      category name, which stays the target: the release's only Babesia class)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
+  - native: "Trypanosoma brucei"
+    target: "Trypanosoma brucei"
+    renderings: [Trypanosoma brucei, trypanosome]
+    synonyms: [African trypanosome]
+    field: "classes.txt line 9 'Trypanosoma brucei' (YOLO class 8; the same string as the provisional native)"
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10846087/ Methods (category list above); classes.txt"
 question:
   options_name: "cell or parasite"
   context: "A brightfield photograph at x1,000 magnification of a May-Grunwald-Giemsa-stained human thin blood smear from a
@@ -175,21 +192,70 @@ metadata:
     laboratories). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): light microscopy,
     brightfield, domains infectious disease and hematology (as nlm_malaria_*), specimen human smear (specificity_provenance), body_part blood, stain
     the paper's MGG"
-adapter: yolo                        # data_engine/adapters/generic.py yolo; args finalized at intake (layout unknown before placement)
+adapter: yolo                        # data_engine/adapters/generic.py yolo on the release's Ultralytics layout (intake 2026-12-14)
 adapter_args:
-  status: "PROVISIONAL 2026-12-04: the expected YOLO layout (Ultralytics training of the paper); tests/test_ptb_rtdetr_entry.py
-    runs the generic yolo adapter with these args on a synthetic release. At intake, after the member review: set
-    images_root, data_yaml (or names), split_from / split_map for the release's train / val folder names, a smear group_from
-    if the names carry one, and replace the provisional natives with the release's class names; the build refuses unknown
-    labels (adapters.check)"
-  images_root: "."
-  split_from: dir
-  split_default: unknown             # an image under no train / val / test folder is never used
-  names: ["white blood cells", "red blood cells", "platelets", "Trypanosoma brucei", "P. falciparum", "P. ovale", "P. vivax",
-          "P. malariae", "Babesia divergens"]
-  holdout_frac: 0
-size_gb: null
-notes: "Registration of 2026-12-04 (coverage wave 1). What was read: DataCite (doi:10.5281/zenodo.8358829) and the paper
+  status: "BUILT 2026-12-14 (worktree w2u-ptb2) after the user's stamp of 2026-12-07 (batch 2026-12-07a); PROVISIONAL args
+    of 2026-12-04 replaced. Placement: Plasmodium-v1.zip.001-.005 from the user's HF mirror jvv7/mmbu-user @ 7e10beb704a3
+    (commit 2026-12-14 05:12 UTC; the repo was public at placement) by fetch_lists/ptb_rtdetr_zenodo.py place-hf
+    (download_log 'hf_mirror_placement'): bytes and md5 = the record's (fetch_config ptb_rtdetr.extract.split_zip), sha256
+    = the mirror's LFS sha256; models.zip was never requested. download --local checked the parts again and read them as
+    one zip: 67,474 members listed; member review in fetch_config ptb_rtdetr (KEEP 41,661: images/train, labels/train and
+    classes.txt; validation, test, test-zoom and image_list.xlsx never extracted); 41,661 extracted. Intake, numbers only
+    (no image viewed): classes.txt names the nine categories of the paper in its own order (natives above); 20,830
+    training label files, 1,677,051 lines, every line 'class cx cy w h' (5 fields, boxes only, normalized, no malformed
+    line), 306 files empty (images without a box: skipped). Training boxes per class against the paper's counts for all
+    24,720 training and validation images: WBC 2,949 of 3,338 (88 %), RBC 1,579,822 of 1,887,781 (84 %), Platelets 42,461
+    of 48,520 (88 %), P. falciparum 36,241 of 43,545 (83 %), P. ovale 3,771 of 4,651 (81 %), P. malariae 2,164 of 2,732
+    (79 %; the record's description gives 2,849), P. vivax 3,246 of 4,115 (79 %), Babesia 4,262 of 5,142 (83 %),
+    Trypanosoma brucei 2,135 of 2,773 (77 %); all 1,677,051 of 2,002,597 (84 %, as the image share 20,830 / 24,720).
+    The class order is borne out by the labels: every training smear holds at most one parasite class (346 smears one:
+    P. falciparum 176, P. ovale 52, P. malariae 48, P. vivax 40, Trypanosoma brucei 22, Babesia 8; 57 none; no mixed
+    smear), and median box sizes run platelets 104 px < RBC 245 < WBC 336 < Trypanosoma brucei 431 px. Images: RGB
+    JPEG, 3840 x 2160 (12,622), 2560 x 1920 (4,129), 1920 x 1080 (3,399), 2592 x 1944 (680); no EXIF orientation tag (4
+    files carry a corrupt EXIF block; their pixels decode). Quirks: 2 exact duplicate boxes; 6 boxes wider than 30 % or
+    taller than 50 % of the frame (WBC 3, RBC 2, P. vivax 1), kept as released. Groups: the smear folders (uuids), 1-317
+    images each. adapters.check (exit 0): 20,524 records, all official 'train', train 18,819 / holdout 1,705 from 372 /
+    31 smears (holdout 0.08 by smear), no unknown label, no class missing; 20,509 records hold more than 10 boxes (at most
+    231), so detection rows keep the 10 largest; the 8 Babesia smears are all train-side"
+  verified_counts: {records: {train: 18819, holdout: 1705}, groups: {train: 372, holdout: 31}, records_with: {WBC: {train: 1722, holdout: 212}, RBC: {train: 18810, holdout: 1705}, Platelets: {train: 11763, holdout: 1175}, "P. falciparum": {train: 7300, holdout: 360}, "P. ovale": {train: 2672, holdout: 367}, "P. malariae": {train: 1634, holdout: 378}, "P. vivax": {train: 2522, holdout: 52}, Babesia: {train: 922}, "Trypanosoma brucei": {train: 1444, holdout: 100}}, boxes: {WBC: {train: 2714, holdout: 235}, RBC: {train: 1429698, holdout: 150124}, Platelets: {train: 38425, holdout: 4036}, "P. falciparum": {train: 35174, holdout: 1067}, "P. ovale": {train: 3345, holdout: 426}, "P. malariae": {train: 1759, holdout: 405}, "P. vivax": {train: 3189, holdout: 57}, Babesia: {train: 4262}, "Trypanosoma brucei": {train: 1993, holdout: 142}}, skipped: {no_annotations: 306}}   # adapters.check / adapter counts 2026-12-14 (records per split, smears per split, records with the class, boxes per class)
+  images_root: "Plasmodium-v1/images"   # images/<partition>/<smear uuid>/<image uuid>.jpg; labels/ mirrors it (.txt)
+  split_from: dir                    # the partition folder: train (validation/, test/ and test-zoom/ are never extracted)
+  split_map: {test-zoom: test}       # the release's zoomed copy of the test set (a guard: never extracted)
+  split_default: unknown             # an image under no partition folder is never used
+  # classes.txt in line order = the YOLO class index (0 WBC ... 8 Trypanosoma brucei)
+  names: ["WBC", "RBC", "Platelets", "P. falciparum", "P. ovale", "P. malariae", "P. vivax", "Babesia", "Trypanosoma brucei"]
+  group_from: "re:^Plasmodium-v1/images/[^/]+/(?P<g>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/"   # the smear folder
+  holdout_frac: 0.08                 # by smear (split.notes)
+size_gb: 44.4                        # the five parts (44,405,763,333 bytes); 29.1 GB of training members extracted
+notes: "BUILT 2026-12-14 (worktree w2u-ptb2) after the user's stamp of 2026-12-07: placement from the user's HF mirror
+  jvv7/mmbu-user @ 7e10beb704a3 (place-hf; every part's bytes and md5 = the record's, sha256 = the mirror's LFS sha256;
+  the repo was public at placement), --local (parts checked again, read as one zip, 67,474 members listed), member review
+  (fetch_config ptb_rtdetr: KEEP 41,661 = images/train 20,830, labels/train 20,830 and classes.txt; the 3,890 validation,
+  4,508 test and 4,508 test-zoom images with their labels and image_list.xlsx never extracted), intake in numbers
+  (classes.txt, label files, per-class counts against the paper, one parasite class per smear, box and image sizes),
+  adapters.check, compact (20,524 records, 0 errors, 6,362,424,986 bytes in
+  /home/prachh/work/mmbu/compact/ptb_thin_smear_parasites; images stored at most 1,280 px on the long side) and compact
+  --verify ok (20,524 raw = 20,524 cached records, none missing, no problem in the 64 sampled); details in
+  adapter_args.status and verified_counts. The natives are the release's class names; the targets stay the paper's
+  category names (the AIR-LEISH precedent of 2026-12-11), so WBC, RBC, Platelets and Babesia train as 'white blood
+  cells', 'red blood cells', 'platelets' and 'Babesia divergens' (the release's strings are synonyms). The release
+  ships its test set twice, test/ and a zoomed copy test-zoom/ (same 170 smears and names); neither is extracted.
+  Tier-A sheet viewed 2026-12-14 (scratch/qa/ptb_thin_smear_parasites/sheet.png; `uv run python -m
+  data_engine.adapters.check ptb_thin_smear_parasites --sheet` at 06:44 CET in worktree w2u-ptb2, read from the verified
+  compact cache: 20,524 records, train 18,819 / holdout 1,705, all official 'train', exit 0): 6 train-side images of 6
+  smears, 3 per task. Every label matches what its image shows as far as the sheet can tell: the three grounded-box rows
+  ('red blood cells') each box one red cell (one at the frame's top edge); the detection rows box ten whole red cells
+  (two images, the 10 largest of 63 and 73 RBC boxes) and the 8 P. falciparum boxes of an image, each on a red cell
+  holding small dark ring-like dots while the unboxed cells mostly hold none. Observations: one grounded-box image (a P.
+  ovale smear; its record labels 142 RBC, 3 P. ovale and 1 platelet) shows a dark round cell of about red-cell size
+  (WBC-like) and a small purple clump with no WBC box and one platelet box, so WBC or platelet labels may be incomplete
+  in places; in the RBC detection image of a P. vivax smear one or two boxed red cells show a small dark dot (a platelet
+  on the cell or a parasite; not decidable at sheet scale). No text in the images, no orientation question, and the
+  context sentence fits (brightfield, MGG-type staining, x1,000). The tiles' records, mapped by a replay of the sheet's
+  sampling whose sample ids equal the sheet's image names, are all train-side and official 'train'. Left to the moonshot
+  data round: the hash-dedup against the reference sets (docs/compliance.md section 4) and shards; the raw release is
+  the coordinator's step (raw/ptb_rtdetr: the 44.4 GB parts plus 29.1 GB extracted). Registration of 2026-12-04
+  (coverage wave 1). What was read: DataCite (doi:10.5281/zenodo.8358829) and the paper
   (PMC10846087); the Zenodo record itself could not be read from this server. Build after the stamp: (1) the user's download
   and `--local` (sizes and md5 recorded, members listed); (2) member review: test members excluded, manual_reviewed set; (3)
   intake: adapter_args and natives finalized from the release (class names, folder names, smear ids), registry re-validated;
