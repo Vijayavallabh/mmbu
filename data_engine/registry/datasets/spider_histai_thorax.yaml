@@ -17,8 +17,9 @@
 # docs/ledger_decisions/2026-12-13a.json, ledger commit 439124f). Intake 2026-12-13 (worktree w2u-spider): index read,
 # schema confirmed, then STOPPED at the keep step (adapter_args.status: 117 slides in both splits).
 # RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
-# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay); the
-# intake resumes at the keep step.
+# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay).
+# BUILT 2026-12-14 under option A (worktree w2u-spider): keep list, one-pass stream, adapter check, compaction and its
+# verify (adapter_args.status and verified_counts, notes).
 id: spider_histai_thorax
 name: "SPIDER-Thorax (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of thoracic
   tissue in 14 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -308,31 +309,24 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
 adapter_args:
   module: data_engine.adapters.custom.spider_histai
-  status: "RESUMED 2026-12-14 UNDER OPTION A (worktree w2u-spider): the user's ruling (chat, 2026-12-14 04:37 CET, '1
-    A') sets slide_rule train_only_slides for all four SPIDER organs: a train sample is listed only if its slide has no
-    test sample, and the list-level refusals stay. Option A numbers (spider_histai_lists options, 2026-12-13; an
-    independent count gives the same): 36,595 eligible train samples on the 253 train-only slides, 20,685 kept at the
-    cap of 1,500 (Tumor non-small cell 1,185, below the cap; Tumor soft from 3 slides). Next: the keep step, the one-pass
-    stream, the adapter check and compaction. HISTORY: STOPPED 2026-12-13 AT THE KEEP STEP (written 2026-12-04, stamped
-    2026-12-13 in batch 2026-12-13a). Done: (1) index: every part's resolve answer gave the registered size and git blob
-    id; the first run
-    (index_member 'metadata.json') found no member of that name at the head or in the last 2,048 MB, because the archive
-    has a top-level folder, so fetch_config names 'SPIDER-thorax/metadata.json' and the rerun read it (schema_evidence);
-    (2) member review: schema confirmed (schema_evidence), every count equal to expected. (3) The keep-list builder then
-    refused (exit 1, nothing written): 'index check failed: 117 slides are in both splits, e.g. [slide_0000,
-    slide_0001, slide_0002]'. The release's split is by slide AND class, not by slide as the card states: of the 411
-    slide ids 370 have train samples and 158 test samples, 117 both (253 train-only, 41 test-only); on every one of
-    the 117 the train and the test samples are of different classes. 26,724 train and 13,835 test samples lie on those
-    slides; 12,881 patch files are in the 5 x 5 grid of a train sample and of a test sample (each file on one slide
-    id); 2,063 train samples' 3 x 3 grids hold a test sample's patch, 460 of them a test sample's central patch. The
-    stamp line has the builder refuse a slide in both splits, so the list waits for the user's ruling, which goes into
-    adapter_args.slide_rule (fetch_lists/spider_histai_lists: 'refuse', the default; A 'train_only_slides'; B
-    'no_test_grid_patch'); `spider_histai_lists options` gives, in memory, A 20,685 kept (Tumor non-small cell 1,185;
-    Tumor soft from 3 slides) and B 21,000 (2026-12-13; an independent count gives the same). The archive was not
-    streamed and no patch was written: besides the parts' resolve answers, only range reads looked for the index
-    (the first run scanned the last 2,048 MB, a header probe the last 64 MB and the first 10 headers, all in memory and
-    read past; then metadata.json itself), and raw/spider_histai_thorax holds the index, the reader script in _review/
-    and the download log only. Numbers only: no image was viewed"
+  status: "BUILT 2026-12-14 UNDER OPTION A (worktree w2u-spider; the user's ruling, chat, 2026-12-14 04:37 CET, '1 A':
+    slide_rule train_only_slides for all four SPIDER organs; the list-level refusals stay). (1) Keep list
+    (spider_histai_lists keep, 04:49): raw/spider_histai_thorax/_fetch/keep.json records slide_rule train_only_slides;
+    20,685 official train samples (1,500 per class, Tumor non-small cell 1,185) from the 253 train-only slides (36,595
+    eligible), 113,386 members (the samples' 3 x 3 patches), sha256_of_names d91dcce9; the index check and the
+    list-level refusals passed (no listed slide holds a test sample, no listed patch is in a test sample's 5 x 5 grid).
+    (2) Stream (data_engine.download, 04:55-05:09): the 11 parts' resolve answers gave the registered sizes and git blob
+    ids; one pass over 56,372,961,280 bytes (599,462 members seen); every part's streamed sha256 gave its git blob id;
+    the 113,386 listed members were written (11,069,423,387 bytes), none missing and nothing else (no test patch); the
+    done marker is keyed to the list. (3) Adapter check (data_engine.adapters.check without a sheet: tier B, 05:09-05:17):
+    41,370 records (a central and a 3 x 3 box record per sample), all official train, every class present; seam check
+    on 200 samples: the declared grid order's median seam cost is 0.342 of the best of the 7 other arrangements (limit
+    0.85); no missing neighbour. Holdout by slide (default holdout_frac 0.08, keyed by the download group): 21 of the
+    253 slides with 1,285 samples; Bronchial cartilage, Lymph node, Pigment and Tumor soft have no holdout sample, and
+    Tumor non-small cell (11 slides) has 643 train and 542 holdout samples (verified_counts). Compaction and its verify:
+    notes. Numbers only: no image was viewed. HISTORY: on 2026-12-13 the keep step refused under slide_rule 'refuse'
+    (117 slides in both splits: the release splits by slide and class, split.official); index and schema in
+    schema_evidence"
   organ: thorax
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
   # slide_rule: the user's ruling on slides holding train and test samples (chat, 2026-12-14 04:37 CET, '1 A': option A
@@ -369,6 +363,30 @@ adapter_args:
   jpeg_quality: 95                     # the stitched 672 px neighbourhood (JPEG 4:4:4)
   seam_check_n: 200                    # samples whose pixels test the declared grid order before any record
   seam_max_ratio: 0.85
+  # verified_counts: a fresh adapter run on raw, 2026-12-14 05:17 (numbers only): records, samples (central records =
+  # box records) and slides per split, samples per class and split (a class without holdout samples has no holdout
+  # key), the seam check of the grid order and the neighbours the release lacks
+  verified_counts:
+    records: {train: 38800, holdout: 2570}
+    samples: {train: 19400, holdout: 1285}
+    slides: {train: 232, holdout: 21}
+    classes:
+      "Alveoli": {train: 1493, holdout: 7}
+      "Bronchial cartilage": {train: 1500}
+      "Bronchial glands": {train: 1450, holdout: 50}
+      "Chronic inflammation + fibrosis": {train: 1481, holdout: 19}
+      "Detritus": {train: 1480, holdout: 20}
+      "Fibrosis": {train: 1339, holdout: 161}
+      "Hemorrhage": {train: 1285, holdout: 215}
+      "Lymph node": {train: 1500}
+      "Pigment": {train: 1500}
+      "Pleura": {train: 1444, holdout: 56}
+      "Tumor non-small cell": {train: 643, holdout: 542}
+      "Tumor small cell": {train: 1327, holdout: 173}
+      "Tumor soft": {train: 1500}
+      "Vessel": {train: 1458, holdout: 42}
+    seam_check: {samples: 200, ratio_x1000: 342}
+    ctx3_missing_neighbours: 0
   # expected: the paper's Table 1 (samples, train, test, slides) and the card's class table; any difference stops
   # the keep-list builder
   expected:
@@ -399,9 +417,14 @@ notes: "RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all fo
   ('slide_0000' onwards in each organ's metadata.json; all 411 thorax ids also occur in breast), so the cross-organ
   check of needs_human (8) ('slide ids must not repeat across organs') cannot be done on the strings; the holdout hash
   is keyed by the download group (data_engine.adapters.core Context.assign hashes '<download_group>::slide:<id>'), so an
-  id string that occurs in two organs gives two separate groups. STAMPED 2026-12-13 (batch 2026-12-13a); the intake
-  STOPPED at the keep step the same day (adapter_args.status: 117 slides in both splits; only metadata.json and the
-  reader script were written, no patch). After the stamp, in
+  id string that occurs in two organs gives two separate groups. BUILT 2026-12-14 under option A (adapter_args.status,
+  verified_counts): compact cache /home/prachh/work/mmbu/compact/spider_histai_thorax (data_engine.compact 05:19-05:20:
+  41,370 records, train 38,800 / holdout 2,570, 0 errors, 7.63 GB; `compact --verify` 05:20-05:21 ok: 41,370 records
+  from raw and from the cache, none missing, no problem in the 64 pixel samples). raw/spider_histai_thorax keeps the
+  113,386 listed patches (11.07 GB), _derived/ctx3/ and the index until the data round's reference-set dedup and the
+  cross-entry check (needs_human 8); the raw release comes after them. STAMPED 2026-12-13 (batch 2026-12-13a); the
+  intake STOPPED at the keep step the same day (adapter_args.status: 117 slides in both splits; only metadata.json and
+  the reader script were written, no patch). After the stamp, in
   order: (1) `HF_TOKEN=... uv run python -m data_engine.download
   spider_histai_thorax`: checks every part's size and LFS
   sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data, past
