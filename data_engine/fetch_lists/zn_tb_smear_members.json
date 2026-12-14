@@ -6,7 +6,7 @@
   "sha256": "b2eeb9113d7bc900289a7c1fb77c9b6a5b1d5ce19f05436a0da8c5639d655e14",
   "url": "https://data.mendeley.com/public-files/datasets/34gymtj5yc/files/1ce83ec1-c157-45f1-a32d-b5f6a745d6b1/file_downloaded"
  },
- "rule": "per stem, the image whose zip timestamp equals its label file's; training stems only; minus every training pair whose image equals (size and CRC-32) a val or test image of an earlier version's archive",
+ "rule": "per stem, the image whose zip timestamp equals its label file's; training stems only; minus every training pair whose image equals (size and CRC-32) a val or test image of an earlier version's archive; minus every training pair that the Roboflow project's own split excludes (zn_tb_smear_training_exclude.json project_split)",
  "counts": {
   "v9_train_pairs": 1149,
   "earlier_val_or_test": 530,
@@ -23,16 +23,18 @@
   "train_pairs_if_only_test_dropped": 855,
   "drop": "val_and_test",
   "excluded": 530,
-  "train_pairs": 619,
-  "empty_label_files": 19,
+  "train_pairs": 401,
+  "empty_label_files": 1,
   "leftover_images_never_listed": 212,
   "leftovers_byte_identical_to_a_current_image": 212,
   "leftovers_of_another_stem": 212,
   "leftovers_in_another_split_folder": 67,
   "train_image_formats": {
-   "jpg": 575,
+   "jpg": 357,
    "png": 44
-  }
+  },
+  "train_pairs_before_project_split": 619,
+  "project_split_excluded": 218
  },
  "earlier_archives": [
   {
@@ -130,22 +132,6 @@
  "training_exclude": "zn_tb_smear_training_exclude.json",
  "pairs": [
   {
-   "image": "images/train/sputum_train_0002.jpg",
-   "label": "labels/train/sputum_train_0002.txt",
-   "image_bytes": 192953,
-   "image_crc32": "29541eff",
-   "label_bytes": 81,
-   "label_crc32": "ecc02922"
-  },
-  {
-   "image": "images/train/sputum_train_0005.jpg",
-   "label": "labels/train/sputum_train_0005.txt",
-   "image_bytes": 264824,
-   "image_crc32": "8703224f",
-   "label_bytes": 63,
-   "label_crc32": "8a22faba"
-  },
-  {
    "image": "images/train/sputum_train_0007.jpg",
    "label": "labels/train/sputum_train_0007.txt",
    "image_bytes": 187668,
@@ -160,14 +146,6 @@
    "image_crc32": "0bbff9e5",
    "label_bytes": 403,
    "label_crc32": "49fd9e67"
-  },
-  {
-   "image": "images/train/sputum_train_0011.jpg",
-   "label": "labels/train/sputum_train_0011.txt",
-   "image_bytes": 220853,
-   "image_crc32": "b98410b4",
-   "label_bytes": 65,
-   "label_crc32": "9aaaa072"
   },
   {
    "image": "images/train/sputum_train_0013.png",
@@ -186,28 +164,12 @@
    "label_crc32": "6a0f8579"
   },
   {
-   "image": "images/train/sputum_train_0016.jpg",
-   "label": "labels/train/sputum_train_0016.txt",
-   "image_bytes": 236208,
-   "image_crc32": "9b7ad01e",
-   "label_bytes": 54,
-   "label_crc32": "6a63f628"
-  },
-  {
    "image": "images/train/sputum_train_0017.jpg",
    "label": "labels/train/sputum_train_0017.txt",
    "image_bytes": 210127,
    "image_crc32": "48b78fef",
    "label_bytes": 1137,
    "label_crc32": "b15432a2"
-  },
-  {
-   "image": "images/train/sputum_train_0018.jpg",
-   "label": "labels/train/sputum_train_0018.txt",
-   "image_bytes": 294411,
-   "image_crc32": "d679e9cf",
-   "label_bytes": 160,
-   "label_crc32": "58ca21ca"
   },
   {
    "image": "images/train/sputum_train_0019.jpg",
@@ -226,22 +188,6 @@
    "label_crc32": "581e3b2d"
   },
   {
-   "image": "images/train/sputum_train_0024.jpg",
-   "label": "labels/train/sputum_train_0024.txt",
-   "image_bytes": 238053,
-   "image_crc32": "0d28e951",
-   "label_bytes": 1220,
-   "label_crc32": "a2837f5a"
-  },
-  {
-   "image": "images/train/sputum_train_0026.jpg",
-   "label": "labels/train/sputum_train_0026.txt",
-   "image_bytes": 218841,
-   "image_crc32": "846e6849",
-   "label_bytes": 958,
-   "label_crc32": "b369ccfe"
-  },
-  {
    "image": "images/train/sputum_train_0027.jpg",
    "label": "labels/train/sputum_train_0027.txt",
    "image_bytes": 224585,
@@ -256,14 +202,6 @@
    "image_crc32": "56981a30",
    "label_bytes": 472,
    "label_crc32": "dd26b350"
-  },
-  {
-   "image": "images/train/sputum_train_0032.jpg",
-   "label": "labels/train/sputum_train_0032.txt",
-   "image_bytes": 205687,
-   "image_crc32": "618f807c",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0033.jpg",
@@ -298,36 +236,12 @@
    "label_crc32": "126a650f"
   },
   {
-   "image": "images/train/sputum_train_0041.jpg",
-   "label": "labels/train/sputum_train_0041.txt",
-   "image_bytes": 196859,
-   "image_crc32": "cd48eb91",
-   "label_bytes": 648,
-   "label_crc32": "3ba9ce81"
-  },
-  {
    "image": "images/train/sputum_train_0042.jpg",
    "label": "labels/train/sputum_train_0042.txt",
    "image_bytes": 256955,
    "image_crc32": "07f7a4a1",
    "label_bytes": 394,
    "label_crc32": "6021ea97"
-  },
-  {
-   "image": "images/train/sputum_train_0045.jpg",
-   "label": "labels/train/sputum_train_0045.txt",
-   "image_bytes": 231380,
-   "image_crc32": "07d2d85d",
-   "label_bytes": 45,
-   "label_crc32": "f0d73efa"
-  },
-  {
-   "image": "images/train/sputum_train_0047.jpg",
-   "label": "labels/train/sputum_train_0047.txt",
-   "image_bytes": 227345,
-   "image_crc32": "82ccc2ac",
-   "label_bytes": 803,
-   "label_crc32": "6d1fd3d0"
   },
   {
    "image": "images/train/sputum_train_0049.jpg",
@@ -338,22 +252,6 @@
    "label_crc32": "ad494b1a"
   },
   {
-   "image": "images/train/sputum_train_0050.jpg",
-   "label": "labels/train/sputum_train_0050.txt",
-   "image_bytes": 245466,
-   "image_crc32": "95214dcb",
-   "label_bytes": 202,
-   "label_crc32": "dfd723cd"
-  },
-  {
-   "image": "images/train/sputum_train_0051.jpg",
-   "label": "labels/train/sputum_train_0051.txt",
-   "image_bytes": 203648,
-   "image_crc32": "7004be94",
-   "label_bytes": 891,
-   "label_crc32": "6799a524"
-  },
-  {
    "image": "images/train/sputum_train_0052.jpg",
    "label": "labels/train/sputum_train_0052.txt",
    "image_bytes": 233409,
@@ -362,36 +260,12 @@
    "label_crc32": "04a1df51"
   },
   {
-   "image": "images/train/sputum_train_0053.jpg",
-   "label": "labels/train/sputum_train_0053.txt",
-   "image_bytes": 277541,
-   "image_crc32": "ed943170",
-   "label_bytes": 245,
-   "label_crc32": "6436d37a"
-  },
-  {
-   "image": "images/train/sputum_train_0054.jpg",
-   "label": "labels/train/sputum_train_0054.txt",
-   "image_bytes": 166075,
-   "image_crc32": "f80f1b29",
-   "label_bytes": 298,
-   "label_crc32": "7d1e4bc0"
-  },
-  {
    "image": "images/train/sputum_train_0055.jpg",
    "label": "labels/train/sputum_train_0055.txt",
    "image_bytes": 191073,
    "image_crc32": "658d5294",
    "label_bytes": 649,
    "label_crc32": "4bbdc581"
-  },
-  {
-   "image": "images/train/sputum_train_0056.jpg",
-   "label": "labels/train/sputum_train_0056.txt",
-   "image_bytes": 185170,
-   "image_crc32": "061a2891",
-   "label_bytes": 47,
-   "label_crc32": "2502d44c"
   },
   {
    "image": "images/train/sputum_train_0057.jpg",
@@ -416,14 +290,6 @@
    "image_crc32": "da49ca84",
    "label_bytes": 808,
    "label_crc32": "f89b3c14"
-  },
-  {
-   "image": "images/train/sputum_train_0062.jpg",
-   "label": "labels/train/sputum_train_0062.txt",
-   "image_bytes": 207784,
-   "image_crc32": "86ebd6a1",
-   "label_bytes": 241,
-   "label_crc32": "f5a67a3e"
   },
   {
    "image": "images/train/sputum_train_0064.jpg",
@@ -490,14 +356,6 @@
    "label_crc32": "6675dd4d"
   },
   {
-   "image": "images/train/sputum_train_0072.jpg",
-   "label": "labels/train/sputum_train_0072.txt",
-   "image_bytes": 189746,
-   "image_crc32": "e8eeacf4",
-   "label_bytes": 80,
-   "label_crc32": "03ffe30f"
-  },
-  {
    "image": "images/train/sputum_train_0075.jpg",
    "label": "labels/train/sputum_train_0075.txt",
    "image_bytes": 194869,
@@ -538,22 +396,6 @@
    "label_crc32": "e252e35c"
   },
   {
-   "image": "images/train/sputum_train_0086.jpg",
-   "label": "labels/train/sputum_train_0086.txt",
-   "image_bytes": 149599,
-   "image_crc32": "4fa69575",
-   "label_bytes": 53,
-   "label_crc32": "53f96f9e"
-  },
-  {
-   "image": "images/train/sputum_train_0087.jpg",
-   "label": "labels/train/sputum_train_0087.txt",
-   "image_bytes": 259874,
-   "image_crc32": "b1501654",
-   "label_bytes": 188,
-   "label_crc32": "1485bd7c"
-  },
-  {
    "image": "images/train/sputum_train_0091.jpg",
    "label": "labels/train/sputum_train_0091.txt",
    "image_bytes": 238562,
@@ -568,30 +410,6 @@
    "image_crc32": "db166d34",
    "label_bytes": 241,
    "label_crc32": "053ec0b7"
-  },
-  {
-   "image": "images/train/sputum_train_0097.jpg",
-   "label": "labels/train/sputum_train_0097.txt",
-   "image_bytes": 268070,
-   "image_crc32": "19950067",
-   "label_bytes": 325,
-   "label_crc32": "0b3478b7"
-  },
-  {
-   "image": "images/train/sputum_train_0098.jpg",
-   "label": "labels/train/sputum_train_0098.txt",
-   "image_bytes": 223173,
-   "image_crc32": "e5870ba7",
-   "label_bytes": 566,
-   "label_crc32": "0018f320"
-  },
-  {
-   "image": "images/train/sputum_train_0099.jpg",
-   "label": "labels/train/sputum_train_0099.txt",
-   "image_bytes": 227090,
-   "image_crc32": "53a59196",
-   "label_bytes": 56,
-   "label_crc32": "258a50b4"
   },
   {
    "image": "images/train/sputum_train_0100.jpg",
@@ -610,44 +428,12 @@
    "label_crc32": "dfd2d2a1"
   },
   {
-   "image": "images/train/sputum_train_0105.jpg",
-   "label": "labels/train/sputum_train_0105.txt",
-   "image_bytes": 215834,
-   "image_crc32": "f6f2b74c",
-   "label_bytes": 2378,
-   "label_crc32": "0c4a9ee3"
-  },
-  {
-   "image": "images/train/sputum_train_0108.jpg",
-   "label": "labels/train/sputum_train_0108.txt",
-   "image_bytes": 279249,
-   "image_crc32": "c86e958d",
-   "label_bytes": 45,
-   "label_crc32": "3f478ea4"
-  },
-  {
-   "image": "images/train/sputum_train_0111.jpg",
-   "label": "labels/train/sputum_train_0111.txt",
-   "image_bytes": 242217,
-   "image_crc32": "0ae5db0f",
-   "label_bytes": 484,
-   "label_crc32": "a31ee554"
-  },
-  {
    "image": "images/train/sputum_train_0112.jpg",
    "label": "labels/train/sputum_train_0112.txt",
    "image_bytes": 212329,
    "image_crc32": "35a2049e",
    "label_bytes": 1523,
    "label_crc32": "64d24d2a"
-  },
-  {
-   "image": "images/train/sputum_train_0114.jpg",
-   "label": "labels/train/sputum_train_0114.txt",
-   "image_bytes": 245091,
-   "image_crc32": "38802e2d",
-   "label_bytes": 559,
-   "label_crc32": "24a0f6d7"
   },
   {
    "image": "images/train/sputum_train_0119.jpg",
@@ -672,14 +458,6 @@
    "image_crc32": "1c14d2f5",
    "label_bytes": 732,
    "label_crc32": "e8ea2300"
-  },
-  {
-   "image": "images/train/sputum_train_0122.jpg",
-   "label": "labels/train/sputum_train_0122.txt",
-   "image_bytes": 255496,
-   "image_crc32": "7cae7138",
-   "label_bytes": 2654,
-   "label_crc32": "73bead56"
   },
   {
    "image": "images/train/sputum_train_0123.jpg",
@@ -738,44 +516,12 @@
    "label_crc32": "0f05a410"
   },
   {
-   "image": "images/train/sputum_train_0137.jpg",
-   "label": "labels/train/sputum_train_0137.txt",
-   "image_bytes": 265041,
-   "image_crc32": "5e6afb87",
-   "label_bytes": 61,
-   "label_crc32": "a26a7004"
-  },
-  {
-   "image": "images/train/sputum_train_0138.jpg",
-   "label": "labels/train/sputum_train_0138.txt",
-   "image_bytes": 206037,
-   "image_crc32": "10ac6b95",
-   "label_bytes": 1054,
-   "label_crc32": "c47b6f80"
-  },
-  {
-   "image": "images/train/sputum_train_0140.jpg",
-   "label": "labels/train/sputum_train_0140.txt",
-   "image_bytes": 232167,
-   "image_crc32": "ee2b8aef",
-   "label_bytes": 553,
-   "label_crc32": "772e7d2a"
-  },
-  {
    "image": "images/train/sputum_train_0143.jpg",
    "label": "labels/train/sputum_train_0143.txt",
    "image_bytes": 200588,
    "image_crc32": "0f1fd923",
    "label_bytes": 160,
    "label_crc32": "5e4c2dd9"
-  },
-  {
-   "image": "images/train/sputum_train_0145.jpg",
-   "label": "labels/train/sputum_train_0145.txt",
-   "image_bytes": 231910,
-   "image_crc32": "faf2471a",
-   "label_bytes": 110,
-   "label_crc32": "64df7b63"
   },
   {
    "image": "images/train/sputum_train_0146.jpg",
@@ -802,14 +548,6 @@
    "label_crc32": "dcf30498"
   },
   {
-   "image": "images/train/sputum_train_0151.jpg",
-   "label": "labels/train/sputum_train_0151.txt",
-   "image_bytes": 209614,
-   "image_crc32": "ab957704",
-   "label_bytes": 1698,
-   "label_crc32": "f7bc473e"
-  },
-  {
    "image": "images/train/sputum_train_0152.jpg",
    "label": "labels/train/sputum_train_0152.txt",
    "image_bytes": 223684,
@@ -826,14 +564,6 @@
    "label_crc32": "092bfd21"
   },
   {
-   "image": "images/train/sputum_train_0155.jpg",
-   "label": "labels/train/sputum_train_0155.txt",
-   "image_bytes": 223510,
-   "image_crc32": "fa684a88",
-   "label_bytes": 648,
-   "label_crc32": "b9fe1e2d"
-  },
-  {
    "image": "images/train/sputum_train_0156.jpg",
    "label": "labels/train/sputum_train_0156.txt",
    "image_bytes": 243184,
@@ -842,36 +572,12 @@
    "label_crc32": "81e9993f"
   },
   {
-   "image": "images/train/sputum_train_0157.jpg",
-   "label": "labels/train/sputum_train_0157.txt",
-   "image_bytes": 257335,
-   "image_crc32": "9b464cde",
-   "label_bytes": 479,
-   "label_crc32": "996bf436"
-  },
-  {
-   "image": "images/train/sputum_train_0159.jpg",
-   "label": "labels/train/sputum_train_0159.txt",
-   "image_bytes": 211907,
-   "image_crc32": "b553a321",
-   "label_bytes": 730,
-   "label_crc32": "5fec9ec1"
-  },
-  {
    "image": "images/train/sputum_train_0165.jpg",
    "label": "labels/train/sputum_train_0165.txt",
    "image_bytes": 184878,
    "image_crc32": "4098b097",
    "label_bytes": 244,
    "label_crc32": "ff3d5b56"
-  },
-  {
-   "image": "images/train/sputum_train_0166.jpg",
-   "label": "labels/train/sputum_train_0166.txt",
-   "image_bytes": 229393,
-   "image_crc32": "6247612d",
-   "label_bytes": 2004,
-   "label_crc32": "1793de70"
   },
   {
    "image": "images/train/sputum_train_0167.jpg",
@@ -906,22 +612,6 @@
    "label_crc32": "37813e9b"
   },
   {
-   "image": "images/train/sputum_train_0177.jpg",
-   "label": "labels/train/sputum_train_0177.txt",
-   "image_bytes": 220743,
-   "image_crc32": "c1f69b75",
-   "label_bytes": 401,
-   "label_crc32": "135b449a"
-  },
-  {
-   "image": "images/train/sputum_train_0178.jpg",
-   "label": "labels/train/sputum_train_0178.txt",
-   "image_bytes": 218412,
-   "image_crc32": "2c5d9b76",
-   "label_bytes": 1532,
-   "label_crc32": "633fdb13"
-  },
-  {
    "image": "images/train/sputum_train_0179.jpg",
    "label": "labels/train/sputum_train_0179.txt",
    "image_bytes": 181533,
@@ -938,36 +628,12 @@
    "label_crc32": "3a779f2e"
   },
   {
-   "image": "images/train/sputum_train_0182.jpg",
-   "label": "labels/train/sputum_train_0182.txt",
-   "image_bytes": 180294,
-   "image_crc32": "82cc68b7",
-   "label_bytes": 63,
-   "label_crc32": "70f49e01"
-  },
-  {
    "image": "images/train/sputum_train_0184.jpg",
    "label": "labels/train/sputum_train_0184.txt",
    "image_bytes": 201071,
    "image_crc32": "0242a7e9",
    "label_bytes": 324,
    "label_crc32": "6adc66fb"
-  },
-  {
-   "image": "images/train/sputum_train_0191.jpg",
-   "label": "labels/train/sputum_train_0191.txt",
-   "image_bytes": 246030,
-   "image_crc32": "ff52a336",
-   "label_bytes": 51,
-   "label_crc32": "e9e8e93c"
-  },
-  {
-   "image": "images/train/sputum_train_0192.jpg",
-   "label": "labels/train/sputum_train_0192.txt",
-   "image_bytes": 204407,
-   "image_crc32": "2cd60e54",
-   "label_bytes": 327,
-   "label_crc32": "e5b8645a"
   },
   {
    "image": "images/train/sputum_train_0193.png",
@@ -986,28 +652,12 @@
    "label_crc32": "0390da2d"
   },
   {
-   "image": "images/train/sputum_train_0196.jpg",
-   "label": "labels/train/sputum_train_0196.txt",
-   "image_bytes": 198472,
-   "image_crc32": "971b0067",
-   "label_bytes": 136,
-   "label_crc32": "a2dea71a"
-  },
-  {
    "image": "images/train/sputum_train_0197.jpg",
    "label": "labels/train/sputum_train_0197.txt",
    "image_bytes": 417345,
    "image_crc32": "88c3bb0f",
    "label_bytes": 474,
    "label_crc32": "6287f314"
-  },
-  {
-   "image": "images/train/sputum_train_0198.jpg",
-   "label": "labels/train/sputum_train_0198.txt",
-   "image_bytes": 186739,
-   "image_crc32": "4192b2b5",
-   "label_bytes": 160,
-   "label_crc32": "9f061e2f"
   },
   {
    "image": "images/train/sputum_train_0199.jpg",
@@ -1042,52 +692,12 @@
    "label_crc32": "1f1f3ad7"
   },
   {
-   "image": "images/train/sputum_train_0204.jpg",
-   "label": "labels/train/sputum_train_0204.txt",
-   "image_bytes": 250974,
-   "image_crc32": "78eb083b",
-   "label_bytes": 243,
-   "label_crc32": "0824edc1"
-  },
-  {
-   "image": "images/train/sputum_train_0205.jpg",
-   "label": "labels/train/sputum_train_0205.txt",
-   "image_bytes": 211762,
-   "image_crc32": "1a6475a8",
-   "label_bytes": 974,
-   "label_crc32": "f78f9e70"
-  },
-  {
-   "image": "images/train/sputum_train_0206.jpg",
-   "label": "labels/train/sputum_train_0206.txt",
-   "image_bytes": 155127,
-   "image_crc32": "5ccf9bf1",
-   "label_bytes": 160,
-   "label_crc32": "a0bd2df0"
-  },
-  {
    "image": "images/train/sputum_train_0209.png",
    "label": "labels/train/sputum_train_0209.txt",
    "image_bytes": 1461247,
    "image_crc32": "6ffef54b",
    "label_bytes": 266,
    "label_crc32": "1b1d5c47"
-  },
-  {
-   "image": "images/train/sputum_train_0210.jpg",
-   "label": "labels/train/sputum_train_0210.txt",
-   "image_bytes": 181036,
-   "image_crc32": "d57e5132",
-   "label_bytes": 321,
-   "label_crc32": "78aa7433"
-  },
-  {
-   "image": "images/train/sputum_train_0213.jpg",
-   "label": "labels/train/sputum_train_0213.txt",
-   "image_bytes": 204368,
-   "image_crc32": "8fd6dd9b",
-   "label_bytes": 728,
-   "label_crc32": "cb528e7e"
   },
   {
    "image": "images/train/sputum_train_0216.jpg",
@@ -1106,44 +716,12 @@
    "label_crc32": "e99cca3b"
   },
   {
-   "image": "images/train/sputum_train_0220.jpg",
-   "label": "labels/train/sputum_train_0220.txt",
-   "image_bytes": 177023,
-   "image_crc32": "dc7c9e8b",
-   "label_bytes": 322,
-   "label_crc32": "8acc052d"
-  },
-  {
-   "image": "images/train/sputum_train_0221.jpg",
-   "label": "labels/train/sputum_train_0221.txt",
-   "image_bytes": 207219,
-   "image_crc32": "d6fa62ea",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
-   "image": "images/train/sputum_train_0223.jpg",
-   "label": "labels/train/sputum_train_0223.txt",
-   "image_bytes": 289929,
-   "image_crc32": "29ecbc59",
-   "label_bytes": 53,
-   "label_crc32": "13c1de5d"
-  },
-  {
    "image": "images/train/sputum_train_0225.jpg",
    "label": "labels/train/sputum_train_0225.txt",
    "image_bytes": 222920,
    "image_crc32": "d8254026",
    "label_bytes": 1294,
    "label_crc32": "a4f4fd60"
-  },
-  {
-   "image": "images/train/sputum_train_0227.jpg",
-   "label": "labels/train/sputum_train_0227.txt",
-   "image_bytes": 224320,
-   "image_crc32": "ebb4b783",
-   "label_bytes": 1611,
-   "label_crc32": "e9f9c732"
   },
   {
    "image": "images/train/sputum_train_0228.jpg",
@@ -1210,14 +788,6 @@
    "label_crc32": "fe0502db"
   },
   {
-   "image": "images/train/sputum_train_0240.jpg",
-   "label": "labels/train/sputum_train_0240.txt",
-   "image_bytes": 253301,
-   "image_crc32": "012be217",
-   "label_bytes": 159,
-   "label_crc32": "dd75a140"
-  },
-  {
    "image": "images/train/sputum_train_0241.jpg",
    "label": "labels/train/sputum_train_0241.txt",
    "image_bytes": 193088,
@@ -1242,14 +812,6 @@
    "label_crc32": "41cf4a19"
   },
   {
-   "image": "images/train/sputum_train_0247.jpg",
-   "label": "labels/train/sputum_train_0247.txt",
-   "image_bytes": 255124,
-   "image_crc32": "993ec201",
-   "label_bytes": 56,
-   "label_crc32": "22837a77"
-  },
-  {
    "image": "images/train/sputum_train_0250.jpg",
    "label": "labels/train/sputum_train_0250.txt",
    "image_bytes": 173225,
@@ -1264,22 +826,6 @@
    "image_crc32": "b5becf36",
    "label_bytes": 158,
    "label_crc32": "1030c749"
-  },
-  {
-   "image": "images/train/sputum_train_0252.jpg",
-   "label": "labels/train/sputum_train_0252.txt",
-   "image_bytes": 215893,
-   "image_crc32": "589c7e59",
-   "label_bytes": 1146,
-   "label_crc32": "845671af"
-  },
-  {
-   "image": "images/train/sputum_train_0253.jpg",
-   "label": "labels/train/sputum_train_0253.txt",
-   "image_bytes": 206656,
-   "image_crc32": "3c6cc2bb",
-   "label_bytes": 327,
-   "label_crc32": "1f8e0531"
   },
   {
    "image": "images/train/sputum_train_0262.jpg",
@@ -1298,28 +844,12 @@
    "label_crc32": "69223d17"
   },
   {
-   "image": "images/train/sputum_train_0265.jpg",
-   "label": "labels/train/sputum_train_0265.txt",
-   "image_bytes": 251145,
-   "image_crc32": "9308bf26",
-   "label_bytes": 52,
-   "label_crc32": "465c2ae7"
-  },
-  {
    "image": "images/train/sputum_train_0267.jpg",
    "label": "labels/train/sputum_train_0267.txt",
    "image_bytes": 244735,
    "image_crc32": "e12add6c",
    "label_bytes": 642,
    "label_crc32": "1c95ae13"
-  },
-  {
-   "image": "images/train/sputum_train_0268.jpg",
-   "label": "labels/train/sputum_train_0268.txt",
-   "image_bytes": 223603,
-   "image_crc32": "158fd0ac",
-   "label_bytes": 92,
-   "label_crc32": "d84e8879"
   },
   {
    "image": "images/train/sputum_train_0270.jpg",
@@ -1354,14 +884,6 @@
    "label_crc32": "4e55e276"
   },
   {
-   "image": "images/train/sputum_train_0278.jpg",
-   "label": "labels/train/sputum_train_0278.txt",
-   "image_bytes": 226933,
-   "image_crc32": "65f4572f",
-   "label_bytes": 560,
-   "label_crc32": "a6c7a822"
-  },
-  {
    "image": "images/train/sputum_train_0279.jpg",
    "label": "labels/train/sputum_train_0279.txt",
    "image_bytes": 256687,
@@ -1376,14 +898,6 @@
    "image_crc32": "235777c8",
    "label_bytes": 481,
    "label_crc32": "b5a63391"
-  },
-  {
-   "image": "images/train/sputum_train_0281.jpg",
-   "label": "labels/train/sputum_train_0281.txt",
-   "image_bytes": 234748,
-   "image_crc32": "db66dcb9",
-   "label_bytes": 169,
-   "label_crc32": "6b36e742"
   },
   {
    "image": "images/train/sputum_train_0282.jpg",
@@ -1402,22 +916,6 @@
    "label_crc32": "a846d7bd"
   },
   {
-   "image": "images/train/sputum_train_0284.jpg",
-   "label": "labels/train/sputum_train_0284.txt",
-   "image_bytes": 220450,
-   "image_crc32": "3245f064",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
-   "image": "images/train/sputum_train_0285.jpg",
-   "label": "labels/train/sputum_train_0285.txt",
-   "image_bytes": 300815,
-   "image_crc32": "37ec927d",
-   "label_bytes": 207,
-   "label_crc32": "4b424aa8"
-  },
-  {
    "image": "images/train/sputum_train_0286.jpg",
    "label": "labels/train/sputum_train_0286.txt",
    "image_bytes": 200481,
@@ -1432,30 +930,6 @@
    "image_crc32": "8fe7868c",
    "label_bytes": 243,
    "label_crc32": "4a6b6144"
-  },
-  {
-   "image": "images/train/sputum_train_0290.jpg",
-   "label": "labels/train/sputum_train_0290.txt",
-   "image_bytes": 234498,
-   "image_crc32": "1983b7a8",
-   "label_bytes": 1605,
-   "label_crc32": "5b442680"
-  },
-  {
-   "image": "images/train/sputum_train_0291.jpg",
-   "label": "labels/train/sputum_train_0291.txt",
-   "image_bytes": 213498,
-   "image_crc32": "750e2d06",
-   "label_bytes": 723,
-   "label_crc32": "68d03e55"
-  },
-  {
-   "image": "images/train/sputum_train_0294.jpg",
-   "label": "labels/train/sputum_train_0294.txt",
-   "image_bytes": 187799,
-   "image_crc32": "3a3341a3",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0295.jpg",
@@ -1514,14 +988,6 @@
    "label_crc32": "873acb49"
   },
   {
-   "image": "images/train/sputum_train_0315.jpg",
-   "label": "labels/train/sputum_train_0315.txt",
-   "image_bytes": 227154,
-   "image_crc32": "63532384",
-   "label_bytes": 54,
-   "label_crc32": "c3f62d5b"
-  },
-  {
    "image": "images/train/sputum_train_0316.jpg",
    "label": "labels/train/sputum_train_0316.txt",
    "image_bytes": 201561,
@@ -1552,14 +1018,6 @@
    "image_crc32": "fb7987a7",
    "label_bytes": 1214,
    "label_crc32": "56c34013"
-  },
-  {
-   "image": "images/train/sputum_train_0320.jpg",
-   "label": "labels/train/sputum_train_0320.txt",
-   "image_bytes": 295171,
-   "image_crc32": "ebe5397c",
-   "label_bytes": 44,
-   "label_crc32": "a23d66e8"
   },
   {
    "image": "images/train/sputum_train_0321.jpg",
@@ -1594,28 +1052,12 @@
    "label_crc32": "3e9cb4ed"
   },
   {
-   "image": "images/train/sputum_train_0325.jpg",
-   "label": "labels/train/sputum_train_0325.txt",
-   "image_bytes": 183115,
-   "image_crc32": "a45756f2",
-   "label_bytes": 161,
-   "label_crc32": "6dbfd516"
-  },
-  {
    "image": "images/train/sputum_train_0326.jpg",
    "label": "labels/train/sputum_train_0326.txt",
    "image_bytes": 180780,
    "image_crc32": "082fb93d",
    "label_bytes": 381,
    "label_crc32": "dbe009d0"
-  },
-  {
-   "image": "images/train/sputum_train_0327.jpg",
-   "label": "labels/train/sputum_train_0327.txt",
-   "image_bytes": 211678,
-   "image_crc32": "2368d2e9",
-   "label_bytes": 321,
-   "label_crc32": "50712624"
   },
   {
    "image": "images/train/sputum_train_0329.jpg",
@@ -1666,28 +1108,12 @@
    "label_crc32": "4ab0e86b"
   },
   {
-   "image": "images/train/sputum_train_0344.jpg",
-   "label": "labels/train/sputum_train_0344.txt",
-   "image_bytes": 268799,
-   "image_crc32": "e07df9ba",
-   "label_bytes": 80,
-   "label_crc32": "23121930"
-  },
-  {
    "image": "images/train/sputum_train_0345.jpg",
    "label": "labels/train/sputum_train_0345.txt",
    "image_bytes": 218284,
    "image_crc32": "9203f5c3",
    "label_bytes": 972,
    "label_crc32": "d82ce3a8"
-  },
-  {
-   "image": "images/train/sputum_train_0348.jpg",
-   "label": "labels/train/sputum_train_0348.txt",
-   "image_bytes": 288721,
-   "image_crc32": "c470ecc7",
-   "label_bytes": 406,
-   "label_crc32": "62ec04af"
   },
   {
    "image": "images/train/sputum_train_0352.jpg",
@@ -1698,28 +1124,12 @@
    "label_crc32": "49b89f78"
   },
   {
-   "image": "images/train/sputum_train_0353.jpg",
-   "label": "labels/train/sputum_train_0353.txt",
-   "image_bytes": 275769,
-   "image_crc32": "cc9d431c",
-   "label_bytes": 161,
-   "label_crc32": "e2b461e3"
-  },
-  {
    "image": "images/train/sputum_train_0355.jpg",
    "label": "labels/train/sputum_train_0355.txt",
    "image_bytes": 224666,
    "image_crc32": "b6c9a1b6",
    "label_bytes": 241,
    "label_crc32": "b2d60ed0"
-  },
-  {
-   "image": "images/train/sputum_train_0358.jpg",
-   "label": "labels/train/sputum_train_0358.txt",
-   "image_bytes": 208012,
-   "image_crc32": "7c89676f",
-   "label_bytes": 47,
-   "label_crc32": "0eee9bb9"
   },
   {
    "image": "images/train/sputum_train_0359.jpg",
@@ -1736,14 +1146,6 @@
    "image_crc32": "8207a536",
    "label_bytes": 242,
    "label_crc32": "21e83361"
-  },
-  {
-   "image": "images/train/sputum_train_0362.jpg",
-   "label": "labels/train/sputum_train_0362.txt",
-   "image_bytes": 270644,
-   "image_crc32": "56a3bf49",
-   "label_bytes": 55,
-   "label_crc32": "0c8e9be8"
   },
   {
    "image": "images/train/sputum_train_0363.jpg",
@@ -1834,28 +1236,12 @@
    "label_crc32": "a804d9ff"
   },
   {
-   "image": "images/train/sputum_train_0380.jpg",
-   "label": "labels/train/sputum_train_0380.txt",
-   "image_bytes": 196484,
-   "image_crc32": "689770d0",
-   "label_bytes": 792,
-   "label_crc32": "5ed007d8"
-  },
-  {
    "image": "images/train/sputum_train_0381.jpg",
    "label": "labels/train/sputum_train_0381.txt",
    "image_bytes": 223258,
    "image_crc32": "98140194",
    "label_bytes": 884,
    "label_crc32": "ee1e9b1c"
-  },
-  {
-   "image": "images/train/sputum_train_0382.jpg",
-   "label": "labels/train/sputum_train_0382.txt",
-   "image_bytes": 292326,
-   "image_crc32": "fc66e08d",
-   "label_bytes": 163,
-   "label_crc32": "4de38cf7"
   },
   {
    "image": "images/train/sputum_train_0383.jpg",
@@ -1954,28 +1340,12 @@
    "label_crc32": "1e958e7b"
   },
   {
-   "image": "images/train/sputum_train_0405.jpg",
-   "label": "labels/train/sputum_train_0405.txt",
-   "image_bytes": 188092,
-   "image_crc32": "8dd2faae",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
    "image": "images/train/sputum_train_0411.jpg",
    "label": "labels/train/sputum_train_0411.txt",
    "image_bytes": 243870,
    "image_crc32": "3c1add5c",
    "label_bytes": 1602,
    "label_crc32": "722aa2c1"
-  },
-  {
-   "image": "images/train/sputum_train_0413.jpg",
-   "label": "labels/train/sputum_train_0413.txt",
-   "image_bytes": 195529,
-   "image_crc32": "b999e600",
-   "label_bytes": 239,
-   "label_crc32": "3c54ceb9"
   },
   {
    "image": "images/train/sputum_train_0415.jpg",
@@ -1986,28 +1356,12 @@
    "label_crc32": "d8a2ea2c"
   },
   {
-   "image": "images/train/sputum_train_0417.jpg",
-   "label": "labels/train/sputum_train_0417.txt",
-   "image_bytes": 231879,
-   "image_crc32": "70df5c90",
-   "label_bytes": 53,
-   "label_crc32": "04dd7561"
-  },
-  {
    "image": "images/train/sputum_train_0420.jpg",
    "label": "labels/train/sputum_train_0420.txt",
    "image_bytes": 173634,
    "image_crc32": "cbf0d092",
    "label_bytes": 647,
    "label_crc32": "b95f0131"
-  },
-  {
-   "image": "images/train/sputum_train_0422.jpg",
-   "label": "labels/train/sputum_train_0422.txt",
-   "image_bytes": 180272,
-   "image_crc32": "021169d2",
-   "label_bytes": 322,
-   "label_crc32": "0d9eb75a"
   },
   {
    "image": "images/train/sputum_train_0425.jpg",
@@ -2018,14 +1372,6 @@
    "label_crc32": "1ebc3f76"
   },
   {
-   "image": "images/train/sputum_train_0429.jpg",
-   "label": "labels/train/sputum_train_0429.txt",
-   "image_bytes": 271874,
-   "image_crc32": "ba5a5faa",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
    "image": "images/train/sputum_train_0430.jpg",
    "label": "labels/train/sputum_train_0430.txt",
    "image_bytes": 49391,
@@ -2034,28 +1380,12 @@
    "label_crc32": "a4910f52"
   },
   {
-   "image": "images/train/sputum_train_0432.jpg",
-   "label": "labels/train/sputum_train_0432.txt",
-   "image_bytes": 209549,
-   "image_crc32": "d8a729eb",
-   "label_bytes": 320,
-   "label_crc32": "26ec03bc"
-  },
-  {
    "image": "images/train/sputum_train_0433.jpg",
    "label": "labels/train/sputum_train_0433.txt",
    "image_bytes": 270292,
    "image_crc32": "1dc41b67",
    "label_bytes": 477,
    "label_crc32": "678be3c8"
-  },
-  {
-   "image": "images/train/sputum_train_0437.jpg",
-   "label": "labels/train/sputum_train_0437.txt",
-   "image_bytes": 254087,
-   "image_crc32": "a5a78af9",
-   "label_bytes": 239,
-   "label_crc32": "5a4919a6"
   },
   {
    "image": "images/train/sputum_train_0438.jpg",
@@ -2080,22 +1410,6 @@
    "image_crc32": "e7c144a6",
    "label_bytes": 494,
    "label_crc32": "c820322f"
-  },
-  {
-   "image": "images/train/sputum_train_0445.jpg",
-   "label": "labels/train/sputum_train_0445.txt",
-   "image_bytes": 246446,
-   "image_crc32": "4422c920",
-   "label_bytes": 87,
-   "label_crc32": "09a24c9b"
-  },
-  {
-   "image": "images/train/sputum_train_0447.jpg",
-   "label": "labels/train/sputum_train_0447.txt",
-   "image_bytes": 160618,
-   "image_crc32": "6041a9c7",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0450.jpg",
@@ -2170,28 +1484,12 @@
    "label_crc32": "8f6af113"
   },
   {
-   "image": "images/train/sputum_train_0465.jpg",
-   "label": "labels/train/sputum_train_0465.txt",
-   "image_bytes": 266287,
-   "image_crc32": "50f01c17",
-   "label_bytes": 810,
-   "label_crc32": "49a8684a"
-  },
-  {
    "image": "images/train/sputum_train_0466.jpg",
    "label": "labels/train/sputum_train_0466.txt",
    "image_bytes": 207575,
    "image_crc32": "ba0e377a",
    "label_bytes": 324,
    "label_crc32": "282b6e8a"
-  },
-  {
-   "image": "images/train/sputum_train_0467.jpg",
-   "label": "labels/train/sputum_train_0467.txt",
-   "image_bytes": 221106,
-   "image_crc32": "4e84040a",
-   "label_bytes": 960,
-   "label_crc32": "49c218f4"
   },
   {
    "image": "images/train/sputum_train_0469.png",
@@ -2226,14 +1524,6 @@
    "label_crc32": "00000000"
   },
   {
-   "image": "images/train/sputum_train_0476.jpg",
-   "label": "labels/train/sputum_train_0476.txt",
-   "image_bytes": 222550,
-   "image_crc32": "c513f56a",
-   "label_bytes": 45,
-   "label_crc32": "c2885b3e"
-  },
-  {
    "image": "images/train/sputum_train_0477.jpg",
    "label": "labels/train/sputum_train_0477.txt",
    "image_bytes": 239180,
@@ -2242,44 +1532,12 @@
    "label_crc32": "204df768"
   },
   {
-   "image": "images/train/sputum_train_0478.jpg",
-   "label": "labels/train/sputum_train_0478.txt",
-   "image_bytes": 214604,
-   "image_crc32": "2388a2c2",
-   "label_bytes": 556,
-   "label_crc32": "cff01dcc"
-  },
-  {
-   "image": "images/train/sputum_train_0479.jpg",
-   "label": "labels/train/sputum_train_0479.txt",
-   "image_bytes": 217246,
-   "image_crc32": "f04af0fc",
-   "label_bytes": 971,
-   "label_crc32": "b8f2ca55"
-  },
-  {
-   "image": "images/train/sputum_train_0480.jpg",
-   "label": "labels/train/sputum_train_0480.txt",
-   "image_bytes": 243329,
-   "image_crc32": "2f5910a3",
-   "label_bytes": 1289,
-   "label_crc32": "0260c56b"
-  },
-  {
    "image": "images/train/sputum_train_0481.jpg",
    "label": "labels/train/sputum_train_0481.txt",
    "image_bytes": 191576,
    "image_crc32": "ec366751",
    "label_bytes": 393,
    "label_crc32": "f419beb2"
-  },
-  {
-   "image": "images/train/sputum_train_0482.jpg",
-   "label": "labels/train/sputum_train_0482.txt",
-   "image_bytes": 237222,
-   "image_crc32": "d392f609",
-   "label_bytes": 243,
-   "label_crc32": "25287fdf"
   },
   {
    "image": "images/train/sputum_train_0483.jpg",
@@ -2322,22 +1580,6 @@
    "label_crc32": "4a58b667"
   },
   {
-   "image": "images/train/sputum_train_0493.jpg",
-   "label": "labels/train/sputum_train_0493.txt",
-   "image_bytes": 291605,
-   "image_crc32": "2aad3dae",
-   "label_bytes": 183,
-   "label_crc32": "2d11b67e"
-  },
-  {
-   "image": "images/train/sputum_train_0494.jpg",
-   "label": "labels/train/sputum_train_0494.txt",
-   "image_bytes": 235483,
-   "image_crc32": "eec1ef89",
-   "label_bytes": 1210,
-   "label_crc32": "b7e76974"
-  },
-  {
    "image": "images/train/sputum_train_0495.jpg",
    "label": "labels/train/sputum_train_0495.txt",
    "image_bytes": 202912,
@@ -2354,28 +1596,12 @@
    "label_crc32": "a59520b8"
   },
   {
-   "image": "images/train/sputum_train_0497.jpg",
-   "label": "labels/train/sputum_train_0497.txt",
-   "image_bytes": 264584,
-   "image_crc32": "bc488beb",
-   "label_bytes": 2733,
-   "label_crc32": "b846257a"
-  },
-  {
    "image": "images/train/sputum_train_0498.jpg",
    "label": "labels/train/sputum_train_0498.txt",
    "image_bytes": 204631,
    "image_crc32": "a39ca9ad",
    "label_bytes": 79,
    "label_crc32": "266baaa4"
-  },
-  {
-   "image": "images/train/sputum_train_0499.jpg",
-   "label": "labels/train/sputum_train_0499.txt",
-   "image_bytes": 225698,
-   "image_crc32": "d8da99a3",
-   "label_bytes": 122,
-   "label_crc32": "b6c72e49"
   },
   {
    "image": "images/train/sputum_train_0500.jpg",
@@ -2402,14 +1628,6 @@
    "label_crc32": "9b70fc58"
   },
   {
-   "image": "images/train/sputum_train_0505.jpg",
-   "label": "labels/train/sputum_train_0505.txt",
-   "image_bytes": 252587,
-   "image_crc32": "aaa37e89",
-   "label_bytes": 321,
-   "label_crc32": "96c1a076"
-  },
-  {
    "image": "images/train/sputum_train_0506.jpg",
    "label": "labels/train/sputum_train_0506.txt",
    "image_bytes": 222433,
@@ -2426,28 +1644,12 @@
    "label_crc32": "36d9d551"
   },
   {
-   "image": "images/train/sputum_train_0513.jpg",
-   "label": "labels/train/sputum_train_0513.txt",
-   "image_bytes": 231275,
-   "image_crc32": "2a4dfa72",
-   "label_bytes": 166,
-   "label_crc32": "39221505"
-  },
-  {
    "image": "images/train/sputum_train_0514.png",
    "label": "labels/train/sputum_train_0514.txt",
    "image_bytes": 1371132,
    "image_crc32": "e37f7205",
    "label_bytes": 684,
    "label_crc32": "fa943e9d"
-  },
-  {
-   "image": "images/train/sputum_train_0515.jpg",
-   "label": "labels/train/sputum_train_0515.txt",
-   "image_bytes": 230869,
-   "image_crc32": "0c761095",
-   "label_bytes": 258,
-   "label_crc32": "2508250b"
   },
   {
    "image": "images/train/sputum_train_0518.jpg",
@@ -2562,44 +1764,12 @@
    "label_crc32": "92ef5f3a"
   },
   {
-   "image": "images/train/sputum_train_0541.jpg",
-   "label": "labels/train/sputum_train_0541.txt",
-   "image_bytes": 228436,
-   "image_crc32": "88376f68",
-   "label_bytes": 1046,
-   "label_crc32": "acdfea08"
-  },
-  {
-   "image": "images/train/sputum_train_0542.jpg",
-   "label": "labels/train/sputum_train_0542.txt",
-   "image_bytes": 166757,
-   "image_crc32": "44bc7ec1",
-   "label_bytes": 393,
-   "label_crc32": "e282675a"
-  },
-  {
    "image": "images/train/sputum_train_0545.jpg",
    "label": "labels/train/sputum_train_0545.txt",
    "image_bytes": 222716,
    "image_crc32": "1c676b3c",
    "label_bytes": 160,
    "label_crc32": "81bdc74d"
-  },
-  {
-   "image": "images/train/sputum_train_0546.jpg",
-   "label": "labels/train/sputum_train_0546.txt",
-   "image_bytes": 229648,
-   "image_crc32": "e2f2680f",
-   "label_bytes": 242,
-   "label_crc32": "5245543e"
-  },
-  {
-   "image": "images/train/sputum_train_0547.jpg",
-   "label": "labels/train/sputum_train_0547.txt",
-   "image_bytes": 202667,
-   "image_crc32": "cae978c4",
-   "label_bytes": 888,
-   "label_crc32": "4b5929fe"
   },
   {
    "image": "images/train/sputum_train_0551.jpg",
@@ -2650,52 +1820,12 @@
    "label_crc32": "a6084b2a"
   },
   {
-   "image": "images/train/sputum_train_0561.jpg",
-   "label": "labels/train/sputum_train_0561.txt",
-   "image_bytes": 271457,
-   "image_crc32": "a4a65b52",
-   "label_bytes": 60,
-   "label_crc32": "2734dd3f"
-  },
-  {
-   "image": "images/train/sputum_train_0562.jpg",
-   "label": "labels/train/sputum_train_0562.txt",
-   "image_bytes": 309086,
-   "image_crc32": "fd50fcc2",
-   "label_bytes": 794,
-   "label_crc32": "95ba7456"
-  },
-  {
    "image": "images/train/sputum_train_0564.jpg",
    "label": "labels/train/sputum_train_0564.txt",
    "image_bytes": 245407,
    "image_crc32": "c448d65d",
    "label_bytes": 402,
    "label_crc32": "f192ba74"
-  },
-  {
-   "image": "images/train/sputum_train_0566.jpg",
-   "label": "labels/train/sputum_train_0566.txt",
-   "image_bytes": 251416,
-   "image_crc32": "44f2c74b",
-   "label_bytes": 71,
-   "label_crc32": "6ad4cfdd"
-  },
-  {
-   "image": "images/train/sputum_train_0567.jpg",
-   "label": "labels/train/sputum_train_0567.txt",
-   "image_bytes": 195694,
-   "image_crc32": "3e901c43",
-   "label_bytes": 724,
-   "label_crc32": "4fb0f515"
-  },
-  {
-   "image": "images/train/sputum_train_0569.jpg",
-   "label": "labels/train/sputum_train_0569.txt",
-   "image_bytes": 237829,
-   "image_crc32": "7571b819",
-   "label_bytes": 1037,
-   "label_crc32": "625c9c1a"
   },
   {
    "image": "images/train/sputum_train_0570.jpg",
@@ -2706,36 +1836,12 @@
    "label_crc32": "b04f2d50"
   },
   {
-   "image": "images/train/sputum_train_0573.jpg",
-   "label": "labels/train/sputum_train_0573.txt",
-   "image_bytes": 189815,
-   "image_crc32": "004058c1",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
    "image": "images/train/sputum_train_0578.jpg",
    "label": "labels/train/sputum_train_0578.txt",
    "image_bytes": 246922,
    "image_crc32": "5a263433",
    "label_bytes": 568,
    "label_crc32": "6958671c"
-  },
-  {
-   "image": "images/train/sputum_train_0580.jpg",
-   "label": "labels/train/sputum_train_0580.txt",
-   "image_bytes": 215465,
-   "image_crc32": "7fd2935f",
-   "label_bytes": 324,
-   "label_crc32": "53673b45"
-  },
-  {
-   "image": "images/train/sputum_train_0582.jpg",
-   "label": "labels/train/sputum_train_0582.txt",
-   "image_bytes": 241592,
-   "image_crc32": "e34a5b4c",
-   "label_bytes": 727,
-   "label_crc32": "b451e14c"
   },
   {
    "image": "images/train/sputum_train_0584.png",
@@ -2770,14 +1876,6 @@
    "label_crc32": "578026f4"
   },
   {
-   "image": "images/train/sputum_train_0590.jpg",
-   "label": "labels/train/sputum_train_0590.txt",
-   "image_bytes": 208930,
-   "image_crc32": "69908683",
-   "label_bytes": 1135,
-   "label_crc32": "6a735d8f"
-  },
-  {
    "image": "images/train/sputum_train_0591.jpg",
    "label": "labels/train/sputum_train_0591.txt",
    "image_bytes": 250455,
@@ -2802,22 +1900,6 @@
    "label_crc32": "25211b55"
   },
   {
-   "image": "images/train/sputum_train_0597.jpg",
-   "label": "labels/train/sputum_train_0597.txt",
-   "image_bytes": 209782,
-   "image_crc32": "fb4ddc20",
-   "label_bytes": 1291,
-   "label_crc32": "39e4788c"
-  },
-  {
-   "image": "images/train/sputum_train_0600.jpg",
-   "label": "labels/train/sputum_train_0600.txt",
-   "image_bytes": 233489,
-   "image_crc32": "4b39a6e5",
-   "label_bytes": 723,
-   "label_crc32": "9b7b00a1"
-  },
-  {
    "image": "images/train/sputum_train_0603.jpg",
    "label": "labels/train/sputum_train_0603.txt",
    "image_bytes": 252507,
@@ -2834,30 +1916,6 @@
    "label_crc32": "c591a220"
   },
   {
-   "image": "images/train/sputum_train_0606.jpg",
-   "label": "labels/train/sputum_train_0606.txt",
-   "image_bytes": 284403,
-   "image_crc32": "85d0a3c6",
-   "label_bytes": 47,
-   "label_crc32": "9a6a7f50"
-  },
-  {
-   "image": "images/train/sputum_train_0607.jpg",
-   "label": "labels/train/sputum_train_0607.txt",
-   "image_bytes": 164999,
-   "image_crc32": "4184a63f",
-   "label_bytes": 324,
-   "label_crc32": "d9013de9"
-  },
-  {
-   "image": "images/train/sputum_train_0608.jpg",
-   "label": "labels/train/sputum_train_0608.txt",
-   "image_bytes": 302661,
-   "image_crc32": "c03f6bc9",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
    "image": "images/train/sputum_train_0609.jpg",
    "label": "labels/train/sputum_train_0609.txt",
    "image_bytes": 215912,
@@ -2872,14 +1930,6 @@
    "image_crc32": "2ebb4e58",
    "label_bytes": 160,
    "label_crc32": "e9a6d409"
-  },
-  {
-   "image": "images/train/sputum_train_0611.jpg",
-   "label": "labels/train/sputum_train_0611.txt",
-   "image_bytes": 281269,
-   "image_crc32": "b0475f15",
-   "label_bytes": 133,
-   "label_crc32": "a567b532"
   },
   {
    "image": "images/train/sputum_train_0613.jpg",
@@ -2922,14 +1972,6 @@
    "label_crc32": "cc3cf126"
   },
   {
-   "image": "images/train/sputum_train_0624.jpg",
-   "label": "labels/train/sputum_train_0624.txt",
-   "image_bytes": 220496,
-   "image_crc32": "19816b2a",
-   "label_bytes": 247,
-   "label_crc32": "625785e3"
-  },
-  {
    "image": "images/train/sputum_train_0628.jpg",
    "label": "labels/train/sputum_train_0628.txt",
    "image_bytes": 177603,
@@ -2938,44 +1980,12 @@
    "label_crc32": "434fdcef"
   },
   {
-   "image": "images/train/sputum_train_0629.jpg",
-   "label": "labels/train/sputum_train_0629.txt",
-   "image_bytes": 237783,
-   "image_crc32": "d3b866e8",
-   "label_bytes": 1216,
-   "label_crc32": "4acada1d"
-  },
-  {
    "image": "images/train/sputum_train_0630.jpg",
    "label": "labels/train/sputum_train_0630.txt",
    "image_bytes": 166712,
    "image_crc32": "962b3832",
    "label_bytes": 241,
    "label_crc32": "b61a92a8"
-  },
-  {
-   "image": "images/train/sputum_train_0633.jpg",
-   "label": "labels/train/sputum_train_0633.txt",
-   "image_bytes": 251507,
-   "image_crc32": "685d9b8b",
-   "label_bytes": 129,
-   "label_crc32": "e00b130b"
-  },
-  {
-   "image": "images/train/sputum_train_0634.jpg",
-   "label": "labels/train/sputum_train_0634.txt",
-   "image_bytes": 246439,
-   "image_crc32": "8b2b80e5",
-   "label_bytes": 2068,
-   "label_crc32": "4d40932c"
-  },
-  {
-   "image": "images/train/sputum_train_0636.jpg",
-   "label": "labels/train/sputum_train_0636.txt",
-   "image_bytes": 255139,
-   "image_crc32": "5aafbbb1",
-   "label_bytes": 206,
-   "label_crc32": "7208b719"
   },
   {
    "image": "images/train/sputum_train_0637.jpg",
@@ -3010,14 +2020,6 @@
    "label_crc32": "0246aa48"
   },
   {
-   "image": "images/train/sputum_train_0650.jpg",
-   "label": "labels/train/sputum_train_0650.txt",
-   "image_bytes": 182514,
-   "image_crc32": "fa7ae033",
-   "label_bytes": 242,
-   "label_crc32": "aecc4baa"
-  },
-  {
    "image": "images/train/sputum_train_0652.jpg",
    "label": "labels/train/sputum_train_0652.txt",
    "image_bytes": 218125,
@@ -3032,14 +2034,6 @@
    "image_crc32": "47ce34a6",
    "label_bytes": 159,
    "label_crc32": "adc681ff"
-  },
-  {
-   "image": "images/train/sputum_train_0656.jpg",
-   "label": "labels/train/sputum_train_0656.txt",
-   "image_bytes": 268483,
-   "image_crc32": "352f0ee0",
-   "label_bytes": 3630,
-   "label_crc32": "a67c35a7"
   },
   {
    "image": "images/train/sputum_train_0657.jpg",
@@ -3058,28 +2052,12 @@
    "label_crc32": "448b707f"
   },
   {
-   "image": "images/train/sputum_train_0660.jpg",
-   "label": "labels/train/sputum_train_0660.txt",
-   "image_bytes": 186044,
-   "image_crc32": "47f971ea",
-   "label_bytes": 163,
-   "label_crc32": "934043f2"
-  },
-  {
    "image": "images/train/sputum_train_0661.jpg",
    "label": "labels/train/sputum_train_0661.txt",
    "image_bytes": 206605,
    "image_crc32": "8e006196",
    "label_bytes": 806,
    "label_crc32": "d785e341"
-  },
-  {
-   "image": "images/train/sputum_train_0662.jpg",
-   "label": "labels/train/sputum_train_0662.txt",
-   "image_bytes": 289684,
-   "image_crc32": "af8343ad",
-   "label_bytes": 239,
-   "label_crc32": "bc465f6d"
   },
   {
    "image": "images/train/sputum_train_0664.jpg",
@@ -3090,28 +2068,12 @@
    "label_crc32": "7bee6a34"
   },
   {
-   "image": "images/train/sputum_train_0671.jpg",
-   "label": "labels/train/sputum_train_0671.txt",
-   "image_bytes": 229942,
-   "image_crc32": "f0236cfb",
-   "label_bytes": 1276,
-   "label_crc32": "39142e4f"
-  },
-  {
    "image": "images/train/sputum_train_0673.jpg",
    "label": "labels/train/sputum_train_0673.txt",
    "image_bytes": 208788,
    "image_crc32": "c38d0dd1",
    "label_bytes": 401,
    "label_crc32": "04ba5718"
-  },
-  {
-   "image": "images/train/sputum_train_0674.jpg",
-   "label": "labels/train/sputum_train_0674.txt",
-   "image_bytes": 215424,
-   "image_crc32": "719b4646",
-   "label_bytes": 56,
-   "label_crc32": "4340fb03"
   },
   {
    "image": "images/train/sputum_train_0675.jpg",
@@ -3146,14 +2108,6 @@
    "label_crc32": "39b86501"
   },
   {
-   "image": "images/train/sputum_train_0683.jpg",
-   "label": "labels/train/sputum_train_0683.txt",
-   "image_bytes": 257929,
-   "image_crc32": "0ee40a9a",
-   "label_bytes": 53,
-   "label_crc32": "da08e595"
-  },
-  {
    "image": "images/train/sputum_train_0684.jpg",
    "label": "labels/train/sputum_train_0684.txt",
    "image_bytes": 254429,
@@ -3178,14 +2132,6 @@
    "label_crc32": "6b33121f"
   },
   {
-   "image": "images/train/sputum_train_0690.jpg",
-   "label": "labels/train/sputum_train_0690.txt",
-   "image_bytes": 251880,
-   "image_crc32": "1ee52107",
-   "label_bytes": 53,
-   "label_crc32": "f63ed4ae"
-  },
-  {
    "image": "images/train/sputum_train_0692.jpg",
    "label": "labels/train/sputum_train_0692.txt",
    "image_bytes": 46557,
@@ -3200,22 +2146,6 @@
    "image_crc32": "a56d3cc9",
    "label_bytes": 266,
    "label_crc32": "84c286ed"
-  },
-  {
-   "image": "images/train/sputum_train_0696.jpg",
-   "label": "labels/train/sputum_train_0696.txt",
-   "image_bytes": 240004,
-   "image_crc32": "f761c734",
-   "label_bytes": 555,
-   "label_crc32": "cde498d6"
-  },
-  {
-   "image": "images/train/sputum_train_0705.jpg",
-   "label": "labels/train/sputum_train_0705.txt",
-   "image_bytes": 183131,
-   "image_crc32": "07a66ebe",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0710.jpg",
@@ -3234,14 +2164,6 @@
    "label_crc32": "d1412724"
   },
   {
-   "image": "images/train/sputum_train_0712.jpg",
-   "label": "labels/train/sputum_train_0712.txt",
-   "image_bytes": 224185,
-   "image_crc32": "4eef5d44",
-   "label_bytes": 728,
-   "label_crc32": "f0dc21a1"
-  },
-  {
    "image": "images/train/sputum_train_0713.jpg",
    "label": "labels/train/sputum_train_0713.txt",
    "image_bytes": 175801,
@@ -3256,22 +2178,6 @@
    "image_crc32": "3b1cd35e",
    "label_bytes": 114,
    "label_crc32": "c7bd5102"
-  },
-  {
-   "image": "images/train/sputum_train_0717.jpg",
-   "label": "labels/train/sputum_train_0717.txt",
-   "image_bytes": 222026,
-   "image_crc32": "91ee3d48",
-   "label_bytes": 977,
-   "label_crc32": "74359dbe"
-  },
-  {
-   "image": "images/train/sputum_train_0718.jpg",
-   "label": "labels/train/sputum_train_0718.txt",
-   "image_bytes": 263881,
-   "image_crc32": "53cce85e",
-   "label_bytes": 951,
-   "label_crc32": "81c4c411"
   },
   {
    "image": "images/train/sputum_train_0719.jpg",
@@ -3354,14 +2260,6 @@
    "label_crc32": "08317ea3"
   },
   {
-   "image": "images/train/sputum_train_0743.jpg",
-   "label": "labels/train/sputum_train_0743.txt",
-   "image_bytes": 220967,
-   "image_crc32": "96f4ba0e",
-   "label_bytes": 1126,
-   "label_crc32": "76056548"
-  },
-  {
    "image": "images/train/sputum_train_0744.jpg",
    "label": "labels/train/sputum_train_0744.txt",
    "image_bytes": 274543,
@@ -3402,28 +2300,12 @@
    "label_crc32": "a87e8114"
   },
   {
-   "image": "images/train/sputum_train_0756.jpg",
-   "label": "labels/train/sputum_train_0756.txt",
-   "image_bytes": 281132,
-   "image_crc32": "9aad72ed",
-   "label_bytes": 1294,
-   "label_crc32": "067e0ccf"
-  },
-  {
    "image": "images/train/sputum_train_0758.jpg",
    "label": "labels/train/sputum_train_0758.txt",
    "image_bytes": 187546,
    "image_crc32": "f5f5e251",
    "label_bytes": 320,
    "label_crc32": "5392df02"
-  },
-  {
-   "image": "images/train/sputum_train_0759.jpg",
-   "label": "labels/train/sputum_train_0759.txt",
-   "image_bytes": 225668,
-   "image_crc32": "3939383e",
-   "label_bytes": 1358,
-   "label_crc32": "739071f3"
   },
   {
    "image": "images/train/sputum_train_0760.jpg",
@@ -3440,22 +2322,6 @@
    "image_crc32": "4827019b",
    "label_bytes": 717,
    "label_crc32": "9d6db256"
-  },
-  {
-   "image": "images/train/sputum_train_0763.jpg",
-   "label": "labels/train/sputum_train_0763.txt",
-   "image_bytes": 197611,
-   "image_crc32": "f82592c6",
-   "label_bytes": 976,
-   "label_crc32": "76b48aff"
-  },
-  {
-   "image": "images/train/sputum_train_0764.jpg",
-   "label": "labels/train/sputum_train_0764.txt",
-   "image_bytes": 219367,
-   "image_crc32": "77d4bdc2",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0767.jpg",
@@ -3498,28 +2364,12 @@
    "label_crc32": "72673b94"
   },
   {
-   "image": "images/train/sputum_train_0775.jpg",
-   "label": "labels/train/sputum_train_0775.txt",
-   "image_bytes": 224837,
-   "image_crc32": "3ef5b662",
-   "label_bytes": 1765,
-   "label_crc32": "25ad44c0"
-  },
-  {
    "image": "images/train/sputum_train_0776.jpg",
    "label": "labels/train/sputum_train_0776.txt",
    "image_bytes": 213865,
    "image_crc32": "c280cd43",
    "label_bytes": 649,
    "label_crc32": "65bf3e27"
-  },
-  {
-   "image": "images/train/sputum_train_0777.jpg",
-   "label": "labels/train/sputum_train_0777.txt",
-   "image_bytes": 196285,
-   "image_crc32": "db69dd42",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0778.jpg",
@@ -3544,30 +2394,6 @@
    "image_crc32": "3cf2c2d6",
    "label_bytes": 190,
    "label_crc32": "fb9322cd"
-  },
-  {
-   "image": "images/train/sputum_train_0785.jpg",
-   "label": "labels/train/sputum_train_0785.txt",
-   "image_bytes": 224306,
-   "image_crc32": "612e25be",
-   "label_bytes": 1676,
-   "label_crc32": "17c4da48"
-  },
-  {
-   "image": "images/train/sputum_train_0786.jpg",
-   "label": "labels/train/sputum_train_0786.txt",
-   "image_bytes": 268633,
-   "image_crc32": "347af573",
-   "label_bytes": 45,
-   "label_crc32": "8810ffc3"
-  },
-  {
-   "image": "images/train/sputum_train_0787.jpg",
-   "label": "labels/train/sputum_train_0787.txt",
-   "image_bytes": 246977,
-   "image_crc32": "2b3b91ec",
-   "label_bytes": 39,
-   "label_crc32": "96632738"
   },
   {
    "image": "images/train/sputum_train_0790.jpg",
@@ -3600,14 +2426,6 @@
    "image_crc32": "7c1200df",
    "label_bytes": 566,
    "label_crc32": "8114c3c7"
-  },
-  {
-   "image": "images/train/sputum_train_0794.jpg",
-   "label": "labels/train/sputum_train_0794.txt",
-   "image_bytes": 250447,
-   "image_crc32": "faea1c80",
-   "label_bytes": 891,
-   "label_crc32": "580b6af7"
   },
   {
    "image": "images/train/sputum_train_0795.jpg",
@@ -3674,14 +2492,6 @@
    "label_crc32": "355a32ee"
   },
   {
-   "image": "images/train/sputum_train_0806.jpg",
-   "label": "labels/train/sputum_train_0806.txt",
-   "image_bytes": 185752,
-   "image_crc32": "f83b8b82",
-   "label_bytes": 633,
-   "label_crc32": "695a7511"
-  },
-  {
    "image": "images/train/sputum_train_0809.jpg",
    "label": "labels/train/sputum_train_0809.txt",
    "image_bytes": 197900,
@@ -3696,14 +2506,6 @@
    "image_crc32": "5fe98ce9",
    "label_bytes": 310,
    "label_crc32": "cee17db9"
-  },
-  {
-   "image": "images/train/sputum_train_0812.jpg",
-   "label": "labels/train/sputum_train_0812.txt",
-   "image_bytes": 264636,
-   "image_crc32": "3180718e",
-   "label_bytes": 647,
-   "label_crc32": "3a14c1ff"
   },
   {
    "image": "images/train/sputum_train_0816.jpg",
@@ -3722,28 +2524,12 @@
    "label_crc32": "5b488ca2"
   },
   {
-   "image": "images/train/sputum_train_0818.jpg",
-   "label": "labels/train/sputum_train_0818.txt",
-   "image_bytes": 229184,
-   "image_crc32": "fc662487",
-   "label_bytes": 78,
-   "label_crc32": "88176cdb"
-  },
-  {
    "image": "images/train/sputum_train_0820.jpg",
    "label": "labels/train/sputum_train_0820.txt",
    "image_bytes": 147654,
    "image_crc32": "7dd9b204",
    "label_bytes": 570,
    "label_crc32": "569a43db"
-  },
-  {
-   "image": "images/train/sputum_train_0822.jpg",
-   "label": "labels/train/sputum_train_0822.txt",
-   "image_bytes": 294571,
-   "image_crc32": "bb242cc8",
-   "label_bytes": 194,
-   "label_crc32": "0ac2aa61"
   },
   {
    "image": "images/train/sputum_train_0823.jpg",
@@ -3762,22 +2548,6 @@
    "label_crc32": "95e886a6"
   },
   {
-   "image": "images/train/sputum_train_0826.jpg",
-   "label": "labels/train/sputum_train_0826.txt",
-   "image_bytes": 267430,
-   "image_crc32": "d255c482",
-   "label_bytes": 55,
-   "label_crc32": "c35df96e"
-  },
-  {
-   "image": "images/train/sputum_train_0828.jpg",
-   "label": "labels/train/sputum_train_0828.txt",
-   "image_bytes": 256995,
-   "image_crc32": "a1750eee",
-   "label_bytes": 111,
-   "label_crc32": "8e33b591"
-  },
-  {
    "image": "images/train/sputum_train_0829.jpg",
    "label": "labels/train/sputum_train_0829.txt",
    "image_bytes": 166347,
@@ -3792,38 +2562,6 @@
    "image_crc32": "39a12335",
    "label_bytes": 1273,
    "label_crc32": "397c9bf5"
-  },
-  {
-   "image": "images/train/sputum_train_0833.jpg",
-   "label": "labels/train/sputum_train_0833.txt",
-   "image_bytes": 240734,
-   "image_crc32": "51632aef",
-   "label_bytes": 809,
-   "label_crc32": "a2a7d792"
-  },
-  {
-   "image": "images/train/sputum_train_0835.jpg",
-   "label": "labels/train/sputum_train_0835.txt",
-   "image_bytes": 195944,
-   "image_crc32": "bd4f8c1f",
-   "label_bytes": 54,
-   "label_crc32": "b81e4566"
-  },
-  {
-   "image": "images/train/sputum_train_0836.jpg",
-   "label": "labels/train/sputum_train_0836.txt",
-   "image_bytes": 226395,
-   "image_crc32": "11f3c17a",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
-   "image": "images/train/sputum_train_0839.jpg",
-   "label": "labels/train/sputum_train_0839.txt",
-   "image_bytes": 210831,
-   "image_crc32": "55dca298",
-   "label_bytes": 54,
-   "label_crc32": "3b7c138b"
   },
   {
    "image": "images/train/sputum_train_0842.png",
@@ -3842,52 +2580,12 @@
    "label_crc32": "37b1a3c0"
   },
   {
-   "image": "images/train/sputum_train_0846.jpg",
-   "label": "labels/train/sputum_train_0846.txt",
-   "image_bytes": 232838,
-   "image_crc32": "e414926a",
-   "label_bytes": 645,
-   "label_crc32": "09aa7401"
-  },
-  {
    "image": "images/train/sputum_train_0847.jpg",
    "label": "labels/train/sputum_train_0847.txt",
    "image_bytes": 185232,
    "image_crc32": "698da887",
    "label_bytes": 323,
    "label_crc32": "67e37b0b"
-  },
-  {
-   "image": "images/train/sputum_train_0849.jpg",
-   "label": "labels/train/sputum_train_0849.txt",
-   "image_bytes": 213357,
-   "image_crc32": "cc5c63eb",
-   "label_bytes": 483,
-   "label_crc32": "9b5bc1b6"
-  },
-  {
-   "image": "images/train/sputum_train_0853.jpg",
-   "label": "labels/train/sputum_train_0853.txt",
-   "image_bytes": 275780,
-   "image_crc32": "32b42247",
-   "label_bytes": 61,
-   "label_crc32": "1f083ac3"
-  },
-  {
-   "image": "images/train/sputum_train_0854.jpg",
-   "label": "labels/train/sputum_train_0854.txt",
-   "image_bytes": 207107,
-   "image_crc32": "b5d3ad0c",
-   "label_bytes": 565,
-   "label_crc32": "6e85bf23"
-  },
-  {
-   "image": "images/train/sputum_train_0855.jpg",
-   "label": "labels/train/sputum_train_0855.txt",
-   "image_bytes": 188151,
-   "image_crc32": "0de6992f",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0856.png",
@@ -3898,36 +2596,12 @@
    "label_crc32": "cef1a431"
   },
   {
-   "image": "images/train/sputum_train_0859.jpg",
-   "label": "labels/train/sputum_train_0859.txt",
-   "image_bytes": 192061,
-   "image_crc32": "f1e74a02",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
-   "image": "images/train/sputum_train_0861.jpg",
-   "label": "labels/train/sputum_train_0861.txt",
-   "image_bytes": 261913,
-   "image_crc32": "544b1266",
-   "label_bytes": 402,
-   "label_crc32": "a030ca69"
-  },
-  {
    "image": "images/train/sputum_train_0862.jpg",
    "label": "labels/train/sputum_train_0862.txt",
    "image_bytes": 238418,
    "image_crc32": "259ad032",
    "label_bytes": 322,
    "label_crc32": "6766fabf"
-  },
-  {
-   "image": "images/train/sputum_train_0866.jpg",
-   "label": "labels/train/sputum_train_0866.txt",
-   "image_bytes": 254541,
-   "image_crc32": "41259e2f",
-   "label_bytes": 1219,
-   "label_crc32": "ee5315e1"
   },
   {
    "image": "images/train/sputum_train_0867.jpg",
@@ -3986,14 +2660,6 @@
    "label_crc32": "88cdd691"
   },
   {
-   "image": "images/train/sputum_train_0881.jpg",
-   "label": "labels/train/sputum_train_0881.txt",
-   "image_bytes": 176741,
-   "image_crc32": "8835988a",
-   "label_bytes": 488,
-   "label_crc32": "52827909"
-  },
-  {
    "image": "images/train/sputum_train_0883.png",
    "label": "labels/train/sputum_train_0883.txt",
    "image_bytes": 971315,
@@ -4026,22 +2692,6 @@
    "label_crc32": "34894d54"
   },
   {
-   "image": "images/train/sputum_train_0889.jpg",
-   "label": "labels/train/sputum_train_0889.txt",
-   "image_bytes": 171779,
-   "image_crc32": "49ef06d2",
-   "label_bytes": 403,
-   "label_crc32": "c6ecb135"
-  },
-  {
-   "image": "images/train/sputum_train_0892.jpg",
-   "label": "labels/train/sputum_train_0892.txt",
-   "image_bytes": 251486,
-   "image_crc32": "5d2177c4",
-   "label_bytes": 326,
-   "label_crc32": "d1294cd0"
-  },
-  {
    "image": "images/train/sputum_train_0893.jpg",
    "label": "labels/train/sputum_train_0893.txt",
    "image_bytes": 189095,
@@ -4056,22 +2706,6 @@
    "image_crc32": "8b667fab",
    "label_bytes": 231,
    "label_crc32": "bd31d4f0"
-  },
-  {
-   "image": "images/train/sputum_train_0898.jpg",
-   "label": "labels/train/sputum_train_0898.txt",
-   "image_bytes": 221499,
-   "image_crc32": "6d9d014e",
-   "label_bytes": 322,
-   "label_crc32": "d1d9f77f"
-  },
-  {
-   "image": "images/train/sputum_train_0900.jpg",
-   "label": "labels/train/sputum_train_0900.txt",
-   "image_bytes": 238483,
-   "image_crc32": "2d6b589a",
-   "label_bytes": 572,
-   "label_crc32": "777fcdda"
   },
   {
    "image": "images/train/sputum_train_0901.png",
@@ -4154,28 +2788,12 @@
    "label_crc32": "6ba16eca"
   },
   {
-   "image": "images/train/sputum_train_0916.jpg",
-   "label": "labels/train/sputum_train_0916.txt",
-   "image_bytes": 221061,
-   "image_crc32": "e6a06bab",
-   "label_bytes": 45,
-   "label_crc32": "1edd8b5b"
-  },
-  {
    "image": "images/train/sputum_train_0917.jpg",
    "label": "labels/train/sputum_train_0917.txt",
    "image_bytes": 166251,
    "image_crc32": "cbc5e95c",
    "label_bytes": 473,
    "label_crc32": "2134e240"
-  },
-  {
-   "image": "images/train/sputum_train_0918.jpg",
-   "label": "labels/train/sputum_train_0918.txt",
-   "image_bytes": 256237,
-   "image_crc32": "4cfa1e7d",
-   "label_bytes": 227,
-   "label_crc32": "8ae74bf6"
   },
   {
    "image": "images/train/sputum_train_0919.jpg",
@@ -4218,22 +2836,6 @@
    "label_crc32": "9f8394be"
   },
   {
-   "image": "images/train/sputum_train_0928.jpg",
-   "label": "labels/train/sputum_train_0928.txt",
-   "image_bytes": 183099,
-   "image_crc32": "7e1ee0b7",
-   "label_bytes": 163,
-   "label_crc32": "ae775e46"
-  },
-  {
-   "image": "images/train/sputum_train_0929.jpg",
-   "label": "labels/train/sputum_train_0929.txt",
-   "image_bytes": 212832,
-   "image_crc32": "fd0734d5",
-   "label_bytes": 1295,
-   "label_crc32": "bb58392b"
-  },
-  {
    "image": "images/train/sputum_train_0930.jpg",
    "label": "labels/train/sputum_train_0930.txt",
    "image_bytes": 242530,
@@ -4266,14 +2868,6 @@
    "label_crc32": "1f46ce50"
   },
   {
-   "image": "images/train/sputum_train_0939.jpg",
-   "label": "labels/train/sputum_train_0939.txt",
-   "image_bytes": 217981,
-   "image_crc32": "d4f959c8",
-   "label_bytes": 241,
-   "label_crc32": "153dab36"
-  },
-  {
    "image": "images/train/sputum_train_0941.jpg",
    "label": "labels/train/sputum_train_0941.txt",
    "image_bytes": 21669,
@@ -4298,36 +2892,12 @@
    "label_crc32": "16b441bc"
   },
   {
-   "image": "images/train/sputum_train_0944.jpg",
-   "label": "labels/train/sputum_train_0944.txt",
-   "image_bytes": 259220,
-   "image_crc32": "f456bf46",
-   "label_bytes": 168,
-   "label_crc32": "39982a4e"
-  },
-  {
-   "image": "images/train/sputum_train_0946.jpg",
-   "label": "labels/train/sputum_train_0946.txt",
-   "image_bytes": 197969,
-   "image_crc32": "95deac2a",
-   "label_bytes": 405,
-   "label_crc32": "34168f48"
-  },
-  {
    "image": "images/train/sputum_train_0947.jpg",
    "label": "labels/train/sputum_train_0947.txt",
    "image_bytes": 173257,
    "image_crc32": "76e05fba",
    "label_bytes": 481,
    "label_crc32": "1110464d"
-  },
-  {
-   "image": "images/train/sputum_train_0948.jpg",
-   "label": "labels/train/sputum_train_0948.txt",
-   "image_bytes": 224325,
-   "image_crc32": "c576991e",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_0951.png",
@@ -4378,36 +2948,12 @@
    "label_crc32": "007bc05d"
   },
   {
-   "image": "images/train/sputum_train_0960.jpg",
-   "label": "labels/train/sputum_train_0960.txt",
-   "image_bytes": 248379,
-   "image_crc32": "cd0a7eed",
-   "label_bytes": 152,
-   "label_crc32": "584a7a39"
-  },
-  {
-   "image": "images/train/sputum_train_0963.jpg",
-   "label": "labels/train/sputum_train_0963.txt",
-   "image_bytes": 179432,
-   "image_crc32": "98508624",
-   "label_bytes": 567,
-   "label_crc32": "468d725a"
-  },
-  {
    "image": "images/train/sputum_train_0966.jpg",
    "label": "labels/train/sputum_train_0966.txt",
    "image_bytes": 217954,
    "image_crc32": "32803648",
    "label_bytes": 1049,
    "label_crc32": "07104405"
-  },
-  {
-   "image": "images/train/sputum_train_0967.jpg",
-   "label": "labels/train/sputum_train_0967.txt",
-   "image_bytes": 288348,
-   "image_crc32": "6070a096",
-   "label_bytes": 112,
-   "label_crc32": "1246e1e5"
   },
   {
    "image": "images/train/sputum_train_0968.jpg",
@@ -4434,14 +2980,6 @@
    "label_crc32": "3effb8b4"
   },
   {
-   "image": "images/train/sputum_train_0974.jpg",
-   "label": "labels/train/sputum_train_0974.txt",
-   "image_bytes": 225012,
-   "image_crc32": "8830d8c0",
-   "label_bytes": 56,
-   "label_crc32": "9834904f"
-  },
-  {
    "image": "images/train/sputum_train_0975.jpg",
    "label": "labels/train/sputum_train_0975.txt",
    "image_bytes": 271193,
@@ -4458,28 +2996,12 @@
    "label_crc32": "b5159c97"
   },
   {
-   "image": "images/train/sputum_train_0978.jpg",
-   "label": "labels/train/sputum_train_0978.txt",
-   "image_bytes": 224153,
-   "image_crc32": "d409ce4f",
-   "label_bytes": 484,
-   "label_crc32": "7a20a467"
-  },
-  {
    "image": "images/train/sputum_train_0980.jpg",
    "label": "labels/train/sputum_train_0980.txt",
    "image_bytes": 313089,
    "image_crc32": "645b0c0e",
    "label_bytes": 161,
    "label_crc32": "68883ffc"
-  },
-  {
-   "image": "images/train/sputum_train_0984.jpg",
-   "label": "labels/train/sputum_train_0984.txt",
-   "image_bytes": 263186,
-   "image_crc32": "2d6a62be",
-   "label_bytes": 56,
-   "label_crc32": "b0d3709c"
   },
   {
    "image": "images/train/sputum_train_0986.jpg",
@@ -4490,22 +3012,6 @@
    "label_crc32": "c92483e4"
   },
   {
-   "image": "images/train/sputum_train_0988.jpg",
-   "label": "labels/train/sputum_train_0988.txt",
-   "image_bytes": 251292,
-   "image_crc32": "1f8ecfcf",
-   "label_bytes": 151,
-   "label_crc32": "e043a7d2"
-  },
-  {
-   "image": "images/train/sputum_train_0990.jpg",
-   "label": "labels/train/sputum_train_0990.txt",
-   "image_bytes": 199315,
-   "image_crc32": "c8842c48",
-   "label_bytes": 392,
-   "label_crc32": "de30e2b5"
-  },
-  {
    "image": "images/train/sputum_train_0993.jpg",
    "label": "labels/train/sputum_train_0993.txt",
    "image_bytes": 178193,
@@ -4514,28 +3020,12 @@
    "label_crc32": "c0fc897c"
   },
   {
-   "image": "images/train/sputum_train_0994.jpg",
-   "label": "labels/train/sputum_train_0994.txt",
-   "image_bytes": 260429,
-   "image_crc32": "2d328d26",
-   "label_bytes": 730,
-   "label_crc32": "2c189b58"
-  },
-  {
    "image": "images/train/sputum_train_0996.jpg",
    "label": "labels/train/sputum_train_0996.txt",
    "image_bytes": 197657,
    "image_crc32": "af7b4803",
    "label_bytes": 648,
    "label_crc32": "5cd31df1"
-  },
-  {
-   "image": "images/train/sputum_train_1002.jpg",
-   "label": "labels/train/sputum_train_1002.txt",
-   "image_bytes": 256624,
-   "image_crc32": "ad334348",
-   "label_bytes": 50,
-   "label_crc32": "18b3bdba"
   },
   {
    "image": "images/train/sputum_train_1003.jpg",
@@ -4562,14 +3052,6 @@
    "label_crc32": "430aeda4"
   },
   {
-   "image": "images/train/sputum_train_1008.jpg",
-   "label": "labels/train/sputum_train_1008.txt",
-   "image_bytes": 219259,
-   "image_crc32": "c86bc3f5",
-   "label_bytes": 328,
-   "label_crc32": "b3509754"
-  },
-  {
    "image": "images/train/sputum_train_1011.jpg",
    "label": "labels/train/sputum_train_1011.txt",
    "image_bytes": 230247,
@@ -4594,36 +3076,12 @@
    "label_crc32": "592960c7"
   },
   {
-   "image": "images/train/sputum_train_1020.jpg",
-   "label": "labels/train/sputum_train_1020.txt",
-   "image_bytes": 214290,
-   "image_crc32": "bdadb360",
-   "label_bytes": 647,
-   "label_crc32": "4229e56d"
-  },
-  {
-   "image": "images/train/sputum_train_1022.jpg",
-   "label": "labels/train/sputum_train_1022.txt",
-   "image_bytes": 258600,
-   "image_crc32": "69539976",
-   "label_bytes": 121,
-   "label_crc32": "5adcc8f9"
-  },
-  {
    "image": "images/train/sputum_train_1023.jpg",
    "label": "labels/train/sputum_train_1023.txt",
    "image_bytes": 212505,
    "image_crc32": "d6264afe",
    "label_bytes": 891,
    "label_crc32": "ca357ff8"
-  },
-  {
-   "image": "images/train/sputum_train_1024.jpg",
-   "label": "labels/train/sputum_train_1024.txt",
-   "image_bytes": 216266,
-   "image_crc32": "e71e6ee6",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
   },
   {
    "image": "images/train/sputum_train_1025.jpg",
@@ -4642,14 +3100,6 @@
    "label_crc32": "0920112c"
   },
   {
-   "image": "images/train/sputum_train_1033.jpg",
-   "label": "labels/train/sputum_train_1033.txt",
-   "image_bytes": 168894,
-   "image_crc32": "fe67474a",
-   "label_bytes": 160,
-   "label_crc32": "b6105fd5"
-  },
-  {
    "image": "images/train/sputum_train_1034.jpg",
    "label": "labels/train/sputum_train_1034.txt",
    "image_bytes": 44351,
@@ -4664,14 +3114,6 @@
    "image_crc32": "80d36fa6",
    "label_bytes": 883,
    "label_crc32": "66255dec"
-  },
-  {
-   "image": "images/train/sputum_train_1041.jpg",
-   "label": "labels/train/sputum_train_1041.txt",
-   "image_bytes": 216315,
-   "image_crc32": "7bdcaa79",
-   "label_bytes": 717,
-   "label_crc32": "4b951a74"
   },
   {
    "image": "images/train/sputum_train_1046.png",
@@ -4706,14 +3148,6 @@
    "label_crc32": "5669fbc5"
   },
   {
-   "image": "images/train/sputum_train_1052.jpg",
-   "label": "labels/train/sputum_train_1052.txt",
-   "image_bytes": 195167,
-   "image_crc32": "760045e5",
-   "label_bytes": 53,
-   "label_crc32": "f37c63e2"
-  },
-  {
    "image": "images/train/sputum_train_1056.jpg",
    "label": "labels/train/sputum_train_1056.txt",
    "image_bytes": 229532,
@@ -4722,36 +3156,12 @@
    "label_crc32": "30b2f8ae"
   },
   {
-   "image": "images/train/sputum_train_1058.jpg",
-   "label": "labels/train/sputum_train_1058.txt",
-   "image_bytes": 210806,
-   "image_crc32": "9e1f79b0",
-   "label_bytes": 325,
-   "label_crc32": "16bfebc1"
-  },
-  {
    "image": "images/train/sputum_train_1059.jpg",
    "label": "labels/train/sputum_train_1059.txt",
    "image_bytes": 272996,
    "image_crc32": "bbeafe80",
    "label_bytes": 480,
    "label_crc32": "61546f40"
-  },
-  {
-   "image": "images/train/sputum_train_1060.jpg",
-   "label": "labels/train/sputum_train_1060.txt",
-   "image_bytes": 288803,
-   "image_crc32": "57afba4b",
-   "label_bytes": 723,
-   "label_crc32": "d75317d2"
-  },
-  {
-   "image": "images/train/sputum_train_1061.jpg",
-   "label": "labels/train/sputum_train_1061.txt",
-   "image_bytes": 292683,
-   "image_crc32": "559b4d43",
-   "label_bytes": 63,
-   "label_crc32": "6d073928"
   },
   {
    "image": "images/train/sputum_train_1062.jpg",
@@ -4786,14 +3196,6 @@
    "label_crc32": "49cfee16"
   },
   {
-   "image": "images/train/sputum_train_1073.jpg",
-   "label": "labels/train/sputum_train_1073.txt",
-   "image_bytes": 227388,
-   "image_crc32": "f2c64eeb",
-   "label_bytes": 45,
-   "label_crc32": "901a558f"
-  },
-  {
    "image": "images/train/sputum_train_1074.jpg",
    "label": "labels/train/sputum_train_1074.txt",
    "image_bytes": 169454,
@@ -4818,14 +3220,6 @@
    "label_crc32": "1edc4330"
   },
   {
-   "image": "images/train/sputum_train_1085.jpg",
-   "label": "labels/train/sputum_train_1085.txt",
-   "image_bytes": 186397,
-   "image_crc32": "6f9b40d4",
-   "label_bytes": 0,
-   "label_crc32": "00000000"
-  },
-  {
    "image": "images/train/sputum_train_1086.jpg",
    "label": "labels/train/sputum_train_1086.txt",
    "image_bytes": 250609,
@@ -4834,68 +3228,12 @@
    "label_crc32": "b56b0033"
   },
   {
-   "image": "images/train/sputum_train_1091.jpg",
-   "label": "labels/train/sputum_train_1091.txt",
-   "image_bytes": 208259,
-   "image_crc32": "79f92367",
-   "label_bytes": 565,
-   "label_crc32": "efed6d72"
-  },
-  {
-   "image": "images/train/sputum_train_1092.jpg",
-   "label": "labels/train/sputum_train_1092.txt",
-   "image_bytes": 172378,
-   "image_crc32": "2b29f4fa",
-   "label_bytes": 80,
-   "label_crc32": "09a87562"
-  },
-  {
-   "image": "images/train/sputum_train_1096.jpg",
-   "label": "labels/train/sputum_train_1096.txt",
-   "image_bytes": 252506,
-   "image_crc32": "0774f8bb",
-   "label_bytes": 1284,
-   "label_crc32": "36c1385f"
-  },
-  {
-   "image": "images/train/sputum_train_1097.jpg",
-   "label": "labels/train/sputum_train_1097.txt",
-   "image_bytes": 240919,
-   "image_crc32": "34d60b88",
-   "label_bytes": 1620,
-   "label_crc32": "ec2be115"
-  },
-  {
-   "image": "images/train/sputum_train_1104.jpg",
-   "label": "labels/train/sputum_train_1104.txt",
-   "image_bytes": 163202,
-   "image_crc32": "27a2b604",
-   "label_bytes": 161,
-   "label_crc32": "67968c7f"
-  },
-  {
-   "image": "images/train/sputum_train_1106.jpg",
-   "label": "labels/train/sputum_train_1106.txt",
-   "image_bytes": 231342,
-   "image_crc32": "f8c527a5",
-   "label_bytes": 811,
-   "label_crc32": "5af28b91"
-  },
-  {
    "image": "images/train/sputum_train_1108.jpg",
    "label": "labels/train/sputum_train_1108.txt",
    "image_bytes": 262664,
    "image_crc32": "82e79fdb",
    "label_bytes": 147,
    "label_crc32": "56b30251"
-  },
-  {
-   "image": "images/train/sputum_train_1109.jpg",
-   "label": "labels/train/sputum_train_1109.txt",
-   "image_bytes": 148430,
-   "image_crc32": "44ad82de",
-   "label_bytes": 400,
-   "label_crc32": "fdcdbf4a"
   },
   {
    "image": "images/train/sputum_train_1111.jpg",
@@ -4922,52 +3260,12 @@
    "label_crc32": "43ca8d43"
   },
   {
-   "image": "images/train/sputum_train_1119.jpg",
-   "label": "labels/train/sputum_train_1119.txt",
-   "image_bytes": 224616,
-   "image_crc32": "0831113c",
-   "label_bytes": 1052,
-   "label_crc32": "f339995b"
-  },
-  {
    "image": "images/train/sputum_train_1120.jpg",
    "label": "labels/train/sputum_train_1120.txt",
    "image_bytes": 189113,
    "image_crc32": "6b98b810",
    "label_bytes": 399,
    "label_crc32": "89627211"
-  },
-  {
-   "image": "images/train/sputum_train_1122.jpg",
-   "label": "labels/train/sputum_train_1122.txt",
-   "image_bytes": 258459,
-   "image_crc32": "681e7050",
-   "label_bytes": 1137,
-   "label_crc32": "f5b03425"
-  },
-  {
-   "image": "images/train/sputum_train_1123.jpg",
-   "label": "labels/train/sputum_train_1123.txt",
-   "image_bytes": 212382,
-   "image_crc32": "a46e276f",
-   "label_bytes": 405,
-   "label_crc32": "386974e6"
-  },
-  {
-   "image": "images/train/sputum_train_1125.jpg",
-   "label": "labels/train/sputum_train_1125.txt",
-   "image_bytes": 289436,
-   "image_crc32": "5728b1d3",
-   "label_bytes": 119,
-   "label_crc32": "12d86a77"
-  },
-  {
-   "image": "images/train/sputum_train_1126.jpg",
-   "label": "labels/train/sputum_train_1126.txt",
-   "image_bytes": 195033,
-   "image_crc32": "d282fd2a",
-   "label_bytes": 243,
-   "label_crc32": "17663490"
   },
   {
    "image": "images/train/sputum_train_1129.jpg",
@@ -4986,36 +3284,12 @@
    "label_crc32": "2308bd24"
   },
   {
-   "image": "images/train/sputum_train_1133.jpg",
-   "label": "labels/train/sputum_train_1133.txt",
-   "image_bytes": 265082,
-   "image_crc32": "0abdbe71",
-   "label_bytes": 640,
-   "label_crc32": "01fe3c05"
-  },
-  {
    "image": "images/train/sputum_train_1134.jpg",
    "label": "labels/train/sputum_train_1134.txt",
    "image_bytes": 199153,
    "image_crc32": "bd458e16",
    "label_bytes": 487,
    "label_crc32": "697bd287"
-  },
-  {
-   "image": "images/train/sputum_train_1136.jpg",
-   "label": "labels/train/sputum_train_1136.txt",
-   "image_bytes": 138620,
-   "image_crc32": "e7f3451b",
-   "label_bytes": 79,
-   "label_crc32": "f9887249"
-  },
-  {
-   "image": "images/train/sputum_train_1138.jpg",
-   "label": "labels/train/sputum_train_1138.txt",
-   "image_bytes": 256106,
-   "image_crc32": "4b7bb594",
-   "label_bytes": 36,
-   "label_crc32": "bbbd801b"
   },
   {
    "image": "images/train/sputum_train_1139.png",
@@ -5050,14 +3324,6 @@
    "label_crc32": "5ba1dc8b"
   },
   {
-   "image": "images/train/sputum_train_1145.jpg",
-   "label": "labels/train/sputum_train_1145.txt",
-   "image_bytes": 283618,
-   "image_crc32": "1d117950",
-   "label_bytes": 110,
-   "label_crc32": "7653da7e"
-  },
-  {
    "image": "images/train/sputum_train_1146.jpg",
    "label": "labels/train/sputum_train_1146.txt",
    "image_bytes": 187347,
@@ -5072,14 +3338,6 @@
    "image_crc32": "0000bc1d",
    "label_bytes": 1357,
    "label_crc32": "61e3a3ac"
-  },
-  {
-   "image": "images/train/sputum_train_1148.jpg",
-   "label": "labels/train/sputum_train_1148.txt",
-   "image_bytes": 283103,
-   "image_crc32": "b8041fe4",
-   "label_bytes": 112,
-   "label_crc32": "9470b1df"
   }
  ],
  "leftovers": [
@@ -5296,45 +3554,28 @@
   "images/val/sputum_val_0139.jpg",
   "images/val/sputum_val_0141.jpg"
  ],
- "sha256_of_names": "ee03737d929565dd905ae674e818edbb6a3d4385b5f0f109d2e063f4952af8fe",
+ "sha256_of_names": "fd1802a09e3ada0a8f36873604223dd46501201ca997dc1e7cd565a2b00231e9",
  "members": [
-  "images/train/sputum_train_0002.jpg",
-  "images/train/sputum_train_0005.jpg",
   "images/train/sputum_train_0007.jpg",
   "images/train/sputum_train_0009.jpg",
-  "images/train/sputum_train_0011.jpg",
   "images/train/sputum_train_0013.png",
   "images/train/sputum_train_0015.jpg",
-  "images/train/sputum_train_0016.jpg",
   "images/train/sputum_train_0017.jpg",
-  "images/train/sputum_train_0018.jpg",
   "images/train/sputum_train_0019.jpg",
   "images/train/sputum_train_0023.jpg",
-  "images/train/sputum_train_0024.jpg",
-  "images/train/sputum_train_0026.jpg",
   "images/train/sputum_train_0027.jpg",
   "images/train/sputum_train_0029.jpg",
-  "images/train/sputum_train_0032.jpg",
   "images/train/sputum_train_0033.jpg",
   "images/train/sputum_train_0036.jpg",
   "images/train/sputum_train_0037.jpg",
   "images/train/sputum_train_0039.jpg",
-  "images/train/sputum_train_0041.jpg",
   "images/train/sputum_train_0042.jpg",
-  "images/train/sputum_train_0045.jpg",
-  "images/train/sputum_train_0047.jpg",
   "images/train/sputum_train_0049.jpg",
-  "images/train/sputum_train_0050.jpg",
-  "images/train/sputum_train_0051.jpg",
   "images/train/sputum_train_0052.jpg",
-  "images/train/sputum_train_0053.jpg",
-  "images/train/sputum_train_0054.jpg",
   "images/train/sputum_train_0055.jpg",
-  "images/train/sputum_train_0056.jpg",
   "images/train/sputum_train_0057.jpg",
   "images/train/sputum_train_0058.jpg",
   "images/train/sputum_train_0059.jpg",
-  "images/train/sputum_train_0062.jpg",
   "images/train/sputum_train_0064.jpg",
   "images/train/sputum_train_0065.jpg",
   "images/train/sputum_train_0066.jpg",
@@ -5343,30 +3584,19 @@
   "images/train/sputum_train_0069.jpg",
   "images/train/sputum_train_0070.jpg",
   "images/train/sputum_train_0071.jpg",
-  "images/train/sputum_train_0072.jpg",
   "images/train/sputum_train_0075.jpg",
   "images/train/sputum_train_0076.jpg",
   "images/train/sputum_train_0078.jpg",
   "images/train/sputum_train_0080.jpg",
   "images/train/sputum_train_0084.png",
-  "images/train/sputum_train_0086.jpg",
-  "images/train/sputum_train_0087.jpg",
   "images/train/sputum_train_0091.jpg",
   "images/train/sputum_train_0095.jpg",
-  "images/train/sputum_train_0097.jpg",
-  "images/train/sputum_train_0098.jpg",
-  "images/train/sputum_train_0099.jpg",
   "images/train/sputum_train_0100.jpg",
   "images/train/sputum_train_0101.jpg",
-  "images/train/sputum_train_0105.jpg",
-  "images/train/sputum_train_0108.jpg",
-  "images/train/sputum_train_0111.jpg",
   "images/train/sputum_train_0112.jpg",
-  "images/train/sputum_train_0114.jpg",
   "images/train/sputum_train_0119.jpg",
   "images/train/sputum_train_0120.jpg",
   "images/train/sputum_train_0121.jpg",
-  "images/train/sputum_train_0122.jpg",
   "images/train/sputum_train_0123.jpg",
   "images/train/sputum_train_0125.jpg",
   "images/train/sputum_train_0129.jpg",
@@ -5374,57 +3604,32 @@
   "images/train/sputum_train_0134.jpg",
   "images/train/sputum_train_0135.jpg",
   "images/train/sputum_train_0136.png",
-  "images/train/sputum_train_0137.jpg",
-  "images/train/sputum_train_0138.jpg",
-  "images/train/sputum_train_0140.jpg",
   "images/train/sputum_train_0143.jpg",
-  "images/train/sputum_train_0145.jpg",
   "images/train/sputum_train_0146.jpg",
   "images/train/sputum_train_0149.jpg",
   "images/train/sputum_train_0150.jpg",
-  "images/train/sputum_train_0151.jpg",
   "images/train/sputum_train_0152.jpg",
   "images/train/sputum_train_0153.jpg",
-  "images/train/sputum_train_0155.jpg",
   "images/train/sputum_train_0156.jpg",
-  "images/train/sputum_train_0157.jpg",
-  "images/train/sputum_train_0159.jpg",
   "images/train/sputum_train_0165.jpg",
-  "images/train/sputum_train_0166.jpg",
   "images/train/sputum_train_0167.jpg",
   "images/train/sputum_train_0170.jpg",
   "images/train/sputum_train_0171.jpg",
   "images/train/sputum_train_0176.jpg",
-  "images/train/sputum_train_0177.jpg",
-  "images/train/sputum_train_0178.jpg",
   "images/train/sputum_train_0179.jpg",
   "images/train/sputum_train_0180.png",
-  "images/train/sputum_train_0182.jpg",
   "images/train/sputum_train_0184.jpg",
-  "images/train/sputum_train_0191.jpg",
-  "images/train/sputum_train_0192.jpg",
   "images/train/sputum_train_0193.png",
   "images/train/sputum_train_0194.jpg",
-  "images/train/sputum_train_0196.jpg",
   "images/train/sputum_train_0197.jpg",
-  "images/train/sputum_train_0198.jpg",
   "images/train/sputum_train_0199.jpg",
   "images/train/sputum_train_0200.png",
   "images/train/sputum_train_0202.png",
   "images/train/sputum_train_0203.jpg",
-  "images/train/sputum_train_0204.jpg",
-  "images/train/sputum_train_0205.jpg",
-  "images/train/sputum_train_0206.jpg",
   "images/train/sputum_train_0209.png",
-  "images/train/sputum_train_0210.jpg",
-  "images/train/sputum_train_0213.jpg",
   "images/train/sputum_train_0216.jpg",
   "images/train/sputum_train_0217.jpg",
-  "images/train/sputum_train_0220.jpg",
-  "images/train/sputum_train_0221.jpg",
-  "images/train/sputum_train_0223.jpg",
   "images/train/sputum_train_0225.jpg",
-  "images/train/sputum_train_0227.jpg",
   "images/train/sputum_train_0228.jpg",
   "images/train/sputum_train_0229.jpg",
   "images/train/sputum_train_0230.jpg",
@@ -5433,37 +3638,24 @@
   "images/train/sputum_train_0236.png",
   "images/train/sputum_train_0238.jpg",
   "images/train/sputum_train_0239.jpg",
-  "images/train/sputum_train_0240.jpg",
   "images/train/sputum_train_0241.jpg",
   "images/train/sputum_train_0242.jpg",
   "images/train/sputum_train_0243.jpg",
-  "images/train/sputum_train_0247.jpg",
   "images/train/sputum_train_0250.jpg",
   "images/train/sputum_train_0251.jpg",
-  "images/train/sputum_train_0252.jpg",
-  "images/train/sputum_train_0253.jpg",
   "images/train/sputum_train_0262.jpg",
   "images/train/sputum_train_0263.jpg",
-  "images/train/sputum_train_0265.jpg",
   "images/train/sputum_train_0267.jpg",
-  "images/train/sputum_train_0268.jpg",
   "images/train/sputum_train_0270.jpg",
   "images/train/sputum_train_0271.png",
   "images/train/sputum_train_0273.jpg",
   "images/train/sputum_train_0275.jpg",
-  "images/train/sputum_train_0278.jpg",
   "images/train/sputum_train_0279.jpg",
   "images/train/sputum_train_0280.jpg",
-  "images/train/sputum_train_0281.jpg",
   "images/train/sputum_train_0282.jpg",
   "images/train/sputum_train_0283.jpg",
-  "images/train/sputum_train_0284.jpg",
-  "images/train/sputum_train_0285.jpg",
   "images/train/sputum_train_0286.jpg",
   "images/train/sputum_train_0288.jpg",
-  "images/train/sputum_train_0290.jpg",
-  "images/train/sputum_train_0291.jpg",
-  "images/train/sputum_train_0294.jpg",
   "images/train/sputum_train_0295.jpg",
   "images/train/sputum_train_0298.jpg",
   "images/train/sputum_train_0301.jpg",
@@ -5471,35 +3663,26 @@
   "images/train/sputum_train_0303.jpg",
   "images/train/sputum_train_0305.png",
   "images/train/sputum_train_0307.jpg",
-  "images/train/sputum_train_0315.jpg",
   "images/train/sputum_train_0316.jpg",
   "images/train/sputum_train_0317.jpg",
   "images/train/sputum_train_0318.jpg",
   "images/train/sputum_train_0319.jpg",
-  "images/train/sputum_train_0320.jpg",
   "images/train/sputum_train_0321.jpg",
   "images/train/sputum_train_0322.jpg",
   "images/train/sputum_train_0323.jpg",
   "images/train/sputum_train_0324.jpg",
-  "images/train/sputum_train_0325.jpg",
   "images/train/sputum_train_0326.jpg",
-  "images/train/sputum_train_0327.jpg",
   "images/train/sputum_train_0329.jpg",
   "images/train/sputum_train_0335.jpg",
   "images/train/sputum_train_0336.jpg",
   "images/train/sputum_train_0337.jpg",
   "images/train/sputum_train_0338.jpg",
   "images/train/sputum_train_0341.png",
-  "images/train/sputum_train_0344.jpg",
   "images/train/sputum_train_0345.jpg",
-  "images/train/sputum_train_0348.jpg",
   "images/train/sputum_train_0352.jpg",
-  "images/train/sputum_train_0353.jpg",
   "images/train/sputum_train_0355.jpg",
-  "images/train/sputum_train_0358.jpg",
   "images/train/sputum_train_0359.jpg",
   "images/train/sputum_train_0360.jpg",
-  "images/train/sputum_train_0362.jpg",
   "images/train/sputum_train_0363.jpg",
   "images/train/sputum_train_0365.jpg",
   "images/train/sputum_train_0366.jpg",
@@ -5511,9 +3694,7 @@
   "images/train/sputum_train_0376.png",
   "images/train/sputum_train_0377.jpg",
   "images/train/sputum_train_0378.jpg",
-  "images/train/sputum_train_0380.jpg",
   "images/train/sputum_train_0381.jpg",
-  "images/train/sputum_train_0382.jpg",
   "images/train/sputum_train_0383.jpg",
   "images/train/sputum_train_0384.jpg",
   "images/train/sputum_train_0386.jpg",
@@ -5526,24 +3707,15 @@
   "images/train/sputum_train_0402.jpg",
   "images/train/sputum_train_0403.jpg",
   "images/train/sputum_train_0404.jpg",
-  "images/train/sputum_train_0405.jpg",
   "images/train/sputum_train_0411.jpg",
-  "images/train/sputum_train_0413.jpg",
   "images/train/sputum_train_0415.jpg",
-  "images/train/sputum_train_0417.jpg",
   "images/train/sputum_train_0420.jpg",
-  "images/train/sputum_train_0422.jpg",
   "images/train/sputum_train_0425.jpg",
-  "images/train/sputum_train_0429.jpg",
   "images/train/sputum_train_0430.jpg",
-  "images/train/sputum_train_0432.jpg",
   "images/train/sputum_train_0433.jpg",
-  "images/train/sputum_train_0437.jpg",
   "images/train/sputum_train_0438.jpg",
   "images/train/sputum_train_0442.jpg",
   "images/train/sputum_train_0443.png",
-  "images/train/sputum_train_0445.jpg",
-  "images/train/sputum_train_0447.jpg",
   "images/train/sputum_train_0450.jpg",
   "images/train/sputum_train_0451.jpg",
   "images/train/sputum_train_0453.jpg",
@@ -5553,41 +3725,27 @@
   "images/train/sputum_train_0462.jpg",
   "images/train/sputum_train_0463.jpg",
   "images/train/sputum_train_0464.png",
-  "images/train/sputum_train_0465.jpg",
   "images/train/sputum_train_0466.jpg",
-  "images/train/sputum_train_0467.jpg",
   "images/train/sputum_train_0469.png",
   "images/train/sputum_train_0470.jpg",
   "images/train/sputum_train_0474.jpg",
   "images/train/sputum_train_0475.jpg",
-  "images/train/sputum_train_0476.jpg",
   "images/train/sputum_train_0477.jpg",
-  "images/train/sputum_train_0478.jpg",
-  "images/train/sputum_train_0479.jpg",
-  "images/train/sputum_train_0480.jpg",
   "images/train/sputum_train_0481.jpg",
-  "images/train/sputum_train_0482.jpg",
   "images/train/sputum_train_0483.jpg",
   "images/train/sputum_train_0487.jpg",
   "images/train/sputum_train_0488.jpg",
   "images/train/sputum_train_0490.jpg",
   "images/train/sputum_train_0491.jpg",
-  "images/train/sputum_train_0493.jpg",
-  "images/train/sputum_train_0494.jpg",
   "images/train/sputum_train_0495.jpg",
   "images/train/sputum_train_0496.jpg",
-  "images/train/sputum_train_0497.jpg",
   "images/train/sputum_train_0498.jpg",
-  "images/train/sputum_train_0499.jpg",
   "images/train/sputum_train_0500.jpg",
   "images/train/sputum_train_0501.png",
   "images/train/sputum_train_0502.jpg",
-  "images/train/sputum_train_0505.jpg",
   "images/train/sputum_train_0506.jpg",
   "images/train/sputum_train_0512.jpg",
-  "images/train/sputum_train_0513.jpg",
   "images/train/sputum_train_0514.png",
-  "images/train/sputum_train_0515.jpg",
   "images/train/sputum_train_0518.jpg",
   "images/train/sputum_train_0519.jpg",
   "images/train/sputum_train_0521.png",
@@ -5602,95 +3760,58 @@
   "images/train/sputum_train_0536.png",
   "images/train/sputum_train_0537.jpg",
   "images/train/sputum_train_0540.jpg",
-  "images/train/sputum_train_0541.jpg",
-  "images/train/sputum_train_0542.jpg",
   "images/train/sputum_train_0545.jpg",
-  "images/train/sputum_train_0546.jpg",
-  "images/train/sputum_train_0547.jpg",
   "images/train/sputum_train_0551.jpg",
   "images/train/sputum_train_0552.jpg",
   "images/train/sputum_train_0553.jpg",
   "images/train/sputum_train_0558.jpg",
   "images/train/sputum_train_0559.jpg",
   "images/train/sputum_train_0560.jpg",
-  "images/train/sputum_train_0561.jpg",
-  "images/train/sputum_train_0562.jpg",
   "images/train/sputum_train_0564.jpg",
-  "images/train/sputum_train_0566.jpg",
-  "images/train/sputum_train_0567.jpg",
-  "images/train/sputum_train_0569.jpg",
   "images/train/sputum_train_0570.jpg",
-  "images/train/sputum_train_0573.jpg",
   "images/train/sputum_train_0578.jpg",
-  "images/train/sputum_train_0580.jpg",
-  "images/train/sputum_train_0582.jpg",
   "images/train/sputum_train_0584.png",
   "images/train/sputum_train_0585.jpg",
   "images/train/sputum_train_0587.jpg",
   "images/train/sputum_train_0588.png",
-  "images/train/sputum_train_0590.jpg",
   "images/train/sputum_train_0591.jpg",
   "images/train/sputum_train_0593.png",
   "images/train/sputum_train_0595.jpg",
-  "images/train/sputum_train_0597.jpg",
-  "images/train/sputum_train_0600.jpg",
   "images/train/sputum_train_0603.jpg",
   "images/train/sputum_train_0604.jpg",
-  "images/train/sputum_train_0606.jpg",
-  "images/train/sputum_train_0607.jpg",
-  "images/train/sputum_train_0608.jpg",
   "images/train/sputum_train_0609.jpg",
   "images/train/sputum_train_0610.jpg",
-  "images/train/sputum_train_0611.jpg",
   "images/train/sputum_train_0613.jpg",
   "images/train/sputum_train_0614.jpg",
   "images/train/sputum_train_0616.jpg",
   "images/train/sputum_train_0617.jpg",
   "images/train/sputum_train_0620.jpg",
-  "images/train/sputum_train_0624.jpg",
   "images/train/sputum_train_0628.jpg",
-  "images/train/sputum_train_0629.jpg",
   "images/train/sputum_train_0630.jpg",
-  "images/train/sputum_train_0633.jpg",
-  "images/train/sputum_train_0634.jpg",
-  "images/train/sputum_train_0636.jpg",
   "images/train/sputum_train_0637.jpg",
   "images/train/sputum_train_0640.jpg",
   "images/train/sputum_train_0648.jpg",
   "images/train/sputum_train_0649.jpg",
-  "images/train/sputum_train_0650.jpg",
   "images/train/sputum_train_0652.jpg",
   "images/train/sputum_train_0653.jpg",
-  "images/train/sputum_train_0656.jpg",
   "images/train/sputum_train_0657.jpg",
   "images/train/sputum_train_0658.jpg",
-  "images/train/sputum_train_0660.jpg",
   "images/train/sputum_train_0661.jpg",
-  "images/train/sputum_train_0662.jpg",
   "images/train/sputum_train_0664.jpg",
-  "images/train/sputum_train_0671.jpg",
   "images/train/sputum_train_0673.jpg",
-  "images/train/sputum_train_0674.jpg",
   "images/train/sputum_train_0675.jpg",
   "images/train/sputum_train_0676.jpg",
   "images/train/sputum_train_0678.jpg",
   "images/train/sputum_train_0679.jpg",
-  "images/train/sputum_train_0683.jpg",
   "images/train/sputum_train_0684.jpg",
   "images/train/sputum_train_0687.jpg",
   "images/train/sputum_train_0689.jpg",
-  "images/train/sputum_train_0690.jpg",
   "images/train/sputum_train_0692.jpg",
   "images/train/sputum_train_0695.png",
-  "images/train/sputum_train_0696.jpg",
-  "images/train/sputum_train_0705.jpg",
   "images/train/sputum_train_0710.jpg",
   "images/train/sputum_train_0711.jpg",
-  "images/train/sputum_train_0712.jpg",
   "images/train/sputum_train_0713.jpg",
   "images/train/sputum_train_0714.png",
-  "images/train/sputum_train_0717.jpg",
-  "images/train/sputum_train_0718.jpg",
   "images/train/sputum_train_0719.jpg",
   "images/train/sputum_train_0720.jpg",
   "images/train/sputum_train_0721.jpg",
@@ -5701,38 +3822,27 @@
   "images/train/sputum_train_0732.jpg",
   "images/train/sputum_train_0737.jpg",
   "images/train/sputum_train_0741.jpg",
-  "images/train/sputum_train_0743.jpg",
   "images/train/sputum_train_0744.jpg",
   "images/train/sputum_train_0748.jpg",
   "images/train/sputum_train_0749.png",
   "images/train/sputum_train_0750.jpg",
   "images/train/sputum_train_0755.jpg",
-  "images/train/sputum_train_0756.jpg",
   "images/train/sputum_train_0758.jpg",
-  "images/train/sputum_train_0759.jpg",
   "images/train/sputum_train_0760.jpg",
   "images/train/sputum_train_0761.jpg",
-  "images/train/sputum_train_0763.jpg",
-  "images/train/sputum_train_0764.jpg",
   "images/train/sputum_train_0767.jpg",
   "images/train/sputum_train_0769.jpg",
   "images/train/sputum_train_0772.jpg",
   "images/train/sputum_train_0773.jpg",
   "images/train/sputum_train_0774.jpg",
-  "images/train/sputum_train_0775.jpg",
   "images/train/sputum_train_0776.jpg",
-  "images/train/sputum_train_0777.jpg",
   "images/train/sputum_train_0778.jpg",
   "images/train/sputum_train_0781.jpg",
   "images/train/sputum_train_0784.png",
-  "images/train/sputum_train_0785.jpg",
-  "images/train/sputum_train_0786.jpg",
-  "images/train/sputum_train_0787.jpg",
   "images/train/sputum_train_0790.jpg",
   "images/train/sputum_train_0791.jpg",
   "images/train/sputum_train_0792.jpg",
   "images/train/sputum_train_0793.jpg",
-  "images/train/sputum_train_0794.jpg",
   "images/train/sputum_train_0795.jpg",
   "images/train/sputum_train_0796.jpg",
   "images/train/sputum_train_0797.jpg",
@@ -5741,38 +3851,20 @@
   "images/train/sputum_train_0800.jpg",
   "images/train/sputum_train_0801.jpg",
   "images/train/sputum_train_0805.jpg",
-  "images/train/sputum_train_0806.jpg",
   "images/train/sputum_train_0809.jpg",
   "images/train/sputum_train_0811.jpg",
-  "images/train/sputum_train_0812.jpg",
   "images/train/sputum_train_0816.jpg",
   "images/train/sputum_train_0817.jpg",
-  "images/train/sputum_train_0818.jpg",
   "images/train/sputum_train_0820.jpg",
-  "images/train/sputum_train_0822.jpg",
   "images/train/sputum_train_0823.jpg",
   "images/train/sputum_train_0825.jpg",
-  "images/train/sputum_train_0826.jpg",
-  "images/train/sputum_train_0828.jpg",
   "images/train/sputum_train_0829.jpg",
   "images/train/sputum_train_0831.jpg",
-  "images/train/sputum_train_0833.jpg",
-  "images/train/sputum_train_0835.jpg",
-  "images/train/sputum_train_0836.jpg",
-  "images/train/sputum_train_0839.jpg",
   "images/train/sputum_train_0842.png",
   "images/train/sputum_train_0844.jpg",
-  "images/train/sputum_train_0846.jpg",
   "images/train/sputum_train_0847.jpg",
-  "images/train/sputum_train_0849.jpg",
-  "images/train/sputum_train_0853.jpg",
-  "images/train/sputum_train_0854.jpg",
-  "images/train/sputum_train_0855.jpg",
   "images/train/sputum_train_0856.png",
-  "images/train/sputum_train_0859.jpg",
-  "images/train/sputum_train_0861.jpg",
   "images/train/sputum_train_0862.jpg",
-  "images/train/sputum_train_0866.jpg",
   "images/train/sputum_train_0867.jpg",
   "images/train/sputum_train_0868.png",
   "images/train/sputum_train_0869.jpg",
@@ -5780,17 +3872,12 @@
   "images/train/sputum_train_0876.png",
   "images/train/sputum_train_0878.jpg",
   "images/train/sputum_train_0880.jpg",
-  "images/train/sputum_train_0881.jpg",
   "images/train/sputum_train_0883.png",
   "images/train/sputum_train_0884.jpg",
   "images/train/sputum_train_0886.jpg",
   "images/train/sputum_train_0888.jpg",
-  "images/train/sputum_train_0889.jpg",
-  "images/train/sputum_train_0892.jpg",
   "images/train/sputum_train_0893.jpg",
   "images/train/sputum_train_0895.jpg",
-  "images/train/sputum_train_0898.jpg",
-  "images/train/sputum_train_0900.jpg",
   "images/train/sputum_train_0901.png",
   "images/train/sputum_train_0903.jpg",
   "images/train/sputum_train_0905.png",
@@ -5801,159 +3888,95 @@
   "images/train/sputum_train_0911.jpg",
   "images/train/sputum_train_0913.jpg",
   "images/train/sputum_train_0914.jpg",
-  "images/train/sputum_train_0916.jpg",
   "images/train/sputum_train_0917.jpg",
-  "images/train/sputum_train_0918.jpg",
   "images/train/sputum_train_0919.jpg",
   "images/train/sputum_train_0920.jpg",
   "images/train/sputum_train_0922.jpg",
   "images/train/sputum_train_0923.jpg",
   "images/train/sputum_train_0927.jpg",
-  "images/train/sputum_train_0928.jpg",
-  "images/train/sputum_train_0929.jpg",
   "images/train/sputum_train_0930.jpg",
   "images/train/sputum_train_0931.jpg",
   "images/train/sputum_train_0933.jpg",
   "images/train/sputum_train_0938.jpg",
-  "images/train/sputum_train_0939.jpg",
   "images/train/sputum_train_0941.jpg",
   "images/train/sputum_train_0942.jpg",
   "images/train/sputum_train_0943.jpg",
-  "images/train/sputum_train_0944.jpg",
-  "images/train/sputum_train_0946.jpg",
   "images/train/sputum_train_0947.jpg",
-  "images/train/sputum_train_0948.jpg",
   "images/train/sputum_train_0951.png",
   "images/train/sputum_train_0952.png",
   "images/train/sputum_train_0954.jpg",
   "images/train/sputum_train_0955.jpg",
   "images/train/sputum_train_0956.jpg",
   "images/train/sputum_train_0958.jpg",
-  "images/train/sputum_train_0960.jpg",
-  "images/train/sputum_train_0963.jpg",
   "images/train/sputum_train_0966.jpg",
-  "images/train/sputum_train_0967.jpg",
   "images/train/sputum_train_0968.jpg",
   "images/train/sputum_train_0970.jpg",
   "images/train/sputum_train_0971.jpg",
-  "images/train/sputum_train_0974.jpg",
   "images/train/sputum_train_0975.jpg",
   "images/train/sputum_train_0977.jpg",
-  "images/train/sputum_train_0978.jpg",
   "images/train/sputum_train_0980.jpg",
-  "images/train/sputum_train_0984.jpg",
   "images/train/sputum_train_0986.jpg",
-  "images/train/sputum_train_0988.jpg",
-  "images/train/sputum_train_0990.jpg",
   "images/train/sputum_train_0993.jpg",
-  "images/train/sputum_train_0994.jpg",
   "images/train/sputum_train_0996.jpg",
-  "images/train/sputum_train_1002.jpg",
   "images/train/sputum_train_1003.jpg",
   "images/train/sputum_train_1004.png",
   "images/train/sputum_train_1006.jpg",
-  "images/train/sputum_train_1008.jpg",
   "images/train/sputum_train_1011.jpg",
   "images/train/sputum_train_1015.png",
   "images/train/sputum_train_1016.jpg",
-  "images/train/sputum_train_1020.jpg",
-  "images/train/sputum_train_1022.jpg",
   "images/train/sputum_train_1023.jpg",
-  "images/train/sputum_train_1024.jpg",
   "images/train/sputum_train_1025.jpg",
   "images/train/sputum_train_1028.jpg",
-  "images/train/sputum_train_1033.jpg",
   "images/train/sputum_train_1034.jpg",
   "images/train/sputum_train_1036.jpg",
-  "images/train/sputum_train_1041.jpg",
   "images/train/sputum_train_1046.png",
   "images/train/sputum_train_1048.jpg",
   "images/train/sputum_train_1049.jpg",
   "images/train/sputum_train_1051.jpg",
-  "images/train/sputum_train_1052.jpg",
   "images/train/sputum_train_1056.jpg",
-  "images/train/sputum_train_1058.jpg",
   "images/train/sputum_train_1059.jpg",
-  "images/train/sputum_train_1060.jpg",
-  "images/train/sputum_train_1061.jpg",
   "images/train/sputum_train_1062.jpg",
   "images/train/sputum_train_1064.jpg",
   "images/train/sputum_train_1065.jpg",
   "images/train/sputum_train_1069.jpg",
-  "images/train/sputum_train_1073.jpg",
   "images/train/sputum_train_1074.jpg",
   "images/train/sputum_train_1075.jpg",
   "images/train/sputum_train_1082.jpg",
-  "images/train/sputum_train_1085.jpg",
   "images/train/sputum_train_1086.jpg",
-  "images/train/sputum_train_1091.jpg",
-  "images/train/sputum_train_1092.jpg",
-  "images/train/sputum_train_1096.jpg",
-  "images/train/sputum_train_1097.jpg",
-  "images/train/sputum_train_1104.jpg",
-  "images/train/sputum_train_1106.jpg",
   "images/train/sputum_train_1108.jpg",
-  "images/train/sputum_train_1109.jpg",
   "images/train/sputum_train_1111.jpg",
   "images/train/sputum_train_1116.jpg",
   "images/train/sputum_train_1117.jpg",
-  "images/train/sputum_train_1119.jpg",
   "images/train/sputum_train_1120.jpg",
-  "images/train/sputum_train_1122.jpg",
-  "images/train/sputum_train_1123.jpg",
-  "images/train/sputum_train_1125.jpg",
-  "images/train/sputum_train_1126.jpg",
   "images/train/sputum_train_1129.jpg",
   "images/train/sputum_train_1131.jpg",
-  "images/train/sputum_train_1133.jpg",
   "images/train/sputum_train_1134.jpg",
-  "images/train/sputum_train_1136.jpg",
-  "images/train/sputum_train_1138.jpg",
   "images/train/sputum_train_1139.png",
   "images/train/sputum_train_1140.jpg",
   "images/train/sputum_train_1142.jpg",
   "images/train/sputum_train_1143.jpg",
-  "images/train/sputum_train_1145.jpg",
   "images/train/sputum_train_1146.jpg",
   "images/train/sputum_train_1147.jpg",
-  "images/train/sputum_train_1148.jpg",
-  "labels/train/sputum_train_0002.txt",
-  "labels/train/sputum_train_0005.txt",
   "labels/train/sputum_train_0007.txt",
   "labels/train/sputum_train_0009.txt",
-  "labels/train/sputum_train_0011.txt",
   "labels/train/sputum_train_0013.txt",
   "labels/train/sputum_train_0015.txt",
-  "labels/train/sputum_train_0016.txt",
   "labels/train/sputum_train_0017.txt",
-  "labels/train/sputum_train_0018.txt",
   "labels/train/sputum_train_0019.txt",
   "labels/train/sputum_train_0023.txt",
-  "labels/train/sputum_train_0024.txt",
-  "labels/train/sputum_train_0026.txt",
   "labels/train/sputum_train_0027.txt",
   "labels/train/sputum_train_0029.txt",
-  "labels/train/sputum_train_0032.txt",
   "labels/train/sputum_train_0033.txt",
   "labels/train/sputum_train_0036.txt",
   "labels/train/sputum_train_0037.txt",
   "labels/train/sputum_train_0039.txt",
-  "labels/train/sputum_train_0041.txt",
   "labels/train/sputum_train_0042.txt",
-  "labels/train/sputum_train_0045.txt",
-  "labels/train/sputum_train_0047.txt",
   "labels/train/sputum_train_0049.txt",
-  "labels/train/sputum_train_0050.txt",
-  "labels/train/sputum_train_0051.txt",
   "labels/train/sputum_train_0052.txt",
-  "labels/train/sputum_train_0053.txt",
-  "labels/train/sputum_train_0054.txt",
   "labels/train/sputum_train_0055.txt",
-  "labels/train/sputum_train_0056.txt",
   "labels/train/sputum_train_0057.txt",
   "labels/train/sputum_train_0058.txt",
   "labels/train/sputum_train_0059.txt",
-  "labels/train/sputum_train_0062.txt",
   "labels/train/sputum_train_0064.txt",
   "labels/train/sputum_train_0065.txt",
   "labels/train/sputum_train_0066.txt",
@@ -5962,30 +3985,19 @@
   "labels/train/sputum_train_0069.txt",
   "labels/train/sputum_train_0070.txt",
   "labels/train/sputum_train_0071.txt",
-  "labels/train/sputum_train_0072.txt",
   "labels/train/sputum_train_0075.txt",
   "labels/train/sputum_train_0076.txt",
   "labels/train/sputum_train_0078.txt",
   "labels/train/sputum_train_0080.txt",
   "labels/train/sputum_train_0084.txt",
-  "labels/train/sputum_train_0086.txt",
-  "labels/train/sputum_train_0087.txt",
   "labels/train/sputum_train_0091.txt",
   "labels/train/sputum_train_0095.txt",
-  "labels/train/sputum_train_0097.txt",
-  "labels/train/sputum_train_0098.txt",
-  "labels/train/sputum_train_0099.txt",
   "labels/train/sputum_train_0100.txt",
   "labels/train/sputum_train_0101.txt",
-  "labels/train/sputum_train_0105.txt",
-  "labels/train/sputum_train_0108.txt",
-  "labels/train/sputum_train_0111.txt",
   "labels/train/sputum_train_0112.txt",
-  "labels/train/sputum_train_0114.txt",
   "labels/train/sputum_train_0119.txt",
   "labels/train/sputum_train_0120.txt",
   "labels/train/sputum_train_0121.txt",
-  "labels/train/sputum_train_0122.txt",
   "labels/train/sputum_train_0123.txt",
   "labels/train/sputum_train_0125.txt",
   "labels/train/sputum_train_0129.txt",
@@ -5993,57 +4005,32 @@
   "labels/train/sputum_train_0134.txt",
   "labels/train/sputum_train_0135.txt",
   "labels/train/sputum_train_0136.txt",
-  "labels/train/sputum_train_0137.txt",
-  "labels/train/sputum_train_0138.txt",
-  "labels/train/sputum_train_0140.txt",
   "labels/train/sputum_train_0143.txt",
-  "labels/train/sputum_train_0145.txt",
   "labels/train/sputum_train_0146.txt",
   "labels/train/sputum_train_0149.txt",
   "labels/train/sputum_train_0150.txt",
-  "labels/train/sputum_train_0151.txt",
   "labels/train/sputum_train_0152.txt",
   "labels/train/sputum_train_0153.txt",
-  "labels/train/sputum_train_0155.txt",
   "labels/train/sputum_train_0156.txt",
-  "labels/train/sputum_train_0157.txt",
-  "labels/train/sputum_train_0159.txt",
   "labels/train/sputum_train_0165.txt",
-  "labels/train/sputum_train_0166.txt",
   "labels/train/sputum_train_0167.txt",
   "labels/train/sputum_train_0170.txt",
   "labels/train/sputum_train_0171.txt",
   "labels/train/sputum_train_0176.txt",
-  "labels/train/sputum_train_0177.txt",
-  "labels/train/sputum_train_0178.txt",
   "labels/train/sputum_train_0179.txt",
   "labels/train/sputum_train_0180.txt",
-  "labels/train/sputum_train_0182.txt",
   "labels/train/sputum_train_0184.txt",
-  "labels/train/sputum_train_0191.txt",
-  "labels/train/sputum_train_0192.txt",
   "labels/train/sputum_train_0193.txt",
   "labels/train/sputum_train_0194.txt",
-  "labels/train/sputum_train_0196.txt",
   "labels/train/sputum_train_0197.txt",
-  "labels/train/sputum_train_0198.txt",
   "labels/train/sputum_train_0199.txt",
   "labels/train/sputum_train_0200.txt",
   "labels/train/sputum_train_0202.txt",
   "labels/train/sputum_train_0203.txt",
-  "labels/train/sputum_train_0204.txt",
-  "labels/train/sputum_train_0205.txt",
-  "labels/train/sputum_train_0206.txt",
   "labels/train/sputum_train_0209.txt",
-  "labels/train/sputum_train_0210.txt",
-  "labels/train/sputum_train_0213.txt",
   "labels/train/sputum_train_0216.txt",
   "labels/train/sputum_train_0217.txt",
-  "labels/train/sputum_train_0220.txt",
-  "labels/train/sputum_train_0221.txt",
-  "labels/train/sputum_train_0223.txt",
   "labels/train/sputum_train_0225.txt",
-  "labels/train/sputum_train_0227.txt",
   "labels/train/sputum_train_0228.txt",
   "labels/train/sputum_train_0229.txt",
   "labels/train/sputum_train_0230.txt",
@@ -6052,37 +4039,24 @@
   "labels/train/sputum_train_0236.txt",
   "labels/train/sputum_train_0238.txt",
   "labels/train/sputum_train_0239.txt",
-  "labels/train/sputum_train_0240.txt",
   "labels/train/sputum_train_0241.txt",
   "labels/train/sputum_train_0242.txt",
   "labels/train/sputum_train_0243.txt",
-  "labels/train/sputum_train_0247.txt",
   "labels/train/sputum_train_0250.txt",
   "labels/train/sputum_train_0251.txt",
-  "labels/train/sputum_train_0252.txt",
-  "labels/train/sputum_train_0253.txt",
   "labels/train/sputum_train_0262.txt",
   "labels/train/sputum_train_0263.txt",
-  "labels/train/sputum_train_0265.txt",
   "labels/train/sputum_train_0267.txt",
-  "labels/train/sputum_train_0268.txt",
   "labels/train/sputum_train_0270.txt",
   "labels/train/sputum_train_0271.txt",
   "labels/train/sputum_train_0273.txt",
   "labels/train/sputum_train_0275.txt",
-  "labels/train/sputum_train_0278.txt",
   "labels/train/sputum_train_0279.txt",
   "labels/train/sputum_train_0280.txt",
-  "labels/train/sputum_train_0281.txt",
   "labels/train/sputum_train_0282.txt",
   "labels/train/sputum_train_0283.txt",
-  "labels/train/sputum_train_0284.txt",
-  "labels/train/sputum_train_0285.txt",
   "labels/train/sputum_train_0286.txt",
   "labels/train/sputum_train_0288.txt",
-  "labels/train/sputum_train_0290.txt",
-  "labels/train/sputum_train_0291.txt",
-  "labels/train/sputum_train_0294.txt",
   "labels/train/sputum_train_0295.txt",
   "labels/train/sputum_train_0298.txt",
   "labels/train/sputum_train_0301.txt",
@@ -6090,35 +4064,26 @@
   "labels/train/sputum_train_0303.txt",
   "labels/train/sputum_train_0305.txt",
   "labels/train/sputum_train_0307.txt",
-  "labels/train/sputum_train_0315.txt",
   "labels/train/sputum_train_0316.txt",
   "labels/train/sputum_train_0317.txt",
   "labels/train/sputum_train_0318.txt",
   "labels/train/sputum_train_0319.txt",
-  "labels/train/sputum_train_0320.txt",
   "labels/train/sputum_train_0321.txt",
   "labels/train/sputum_train_0322.txt",
   "labels/train/sputum_train_0323.txt",
   "labels/train/sputum_train_0324.txt",
-  "labels/train/sputum_train_0325.txt",
   "labels/train/sputum_train_0326.txt",
-  "labels/train/sputum_train_0327.txt",
   "labels/train/sputum_train_0329.txt",
   "labels/train/sputum_train_0335.txt",
   "labels/train/sputum_train_0336.txt",
   "labels/train/sputum_train_0337.txt",
   "labels/train/sputum_train_0338.txt",
   "labels/train/sputum_train_0341.txt",
-  "labels/train/sputum_train_0344.txt",
   "labels/train/sputum_train_0345.txt",
-  "labels/train/sputum_train_0348.txt",
   "labels/train/sputum_train_0352.txt",
-  "labels/train/sputum_train_0353.txt",
   "labels/train/sputum_train_0355.txt",
-  "labels/train/sputum_train_0358.txt",
   "labels/train/sputum_train_0359.txt",
   "labels/train/sputum_train_0360.txt",
-  "labels/train/sputum_train_0362.txt",
   "labels/train/sputum_train_0363.txt",
   "labels/train/sputum_train_0365.txt",
   "labels/train/sputum_train_0366.txt",
@@ -6130,9 +4095,7 @@
   "labels/train/sputum_train_0376.txt",
   "labels/train/sputum_train_0377.txt",
   "labels/train/sputum_train_0378.txt",
-  "labels/train/sputum_train_0380.txt",
   "labels/train/sputum_train_0381.txt",
-  "labels/train/sputum_train_0382.txt",
   "labels/train/sputum_train_0383.txt",
   "labels/train/sputum_train_0384.txt",
   "labels/train/sputum_train_0386.txt",
@@ -6145,24 +4108,15 @@
   "labels/train/sputum_train_0402.txt",
   "labels/train/sputum_train_0403.txt",
   "labels/train/sputum_train_0404.txt",
-  "labels/train/sputum_train_0405.txt",
   "labels/train/sputum_train_0411.txt",
-  "labels/train/sputum_train_0413.txt",
   "labels/train/sputum_train_0415.txt",
-  "labels/train/sputum_train_0417.txt",
   "labels/train/sputum_train_0420.txt",
-  "labels/train/sputum_train_0422.txt",
   "labels/train/sputum_train_0425.txt",
-  "labels/train/sputum_train_0429.txt",
   "labels/train/sputum_train_0430.txt",
-  "labels/train/sputum_train_0432.txt",
   "labels/train/sputum_train_0433.txt",
-  "labels/train/sputum_train_0437.txt",
   "labels/train/sputum_train_0438.txt",
   "labels/train/sputum_train_0442.txt",
   "labels/train/sputum_train_0443.txt",
-  "labels/train/sputum_train_0445.txt",
-  "labels/train/sputum_train_0447.txt",
   "labels/train/sputum_train_0450.txt",
   "labels/train/sputum_train_0451.txt",
   "labels/train/sputum_train_0453.txt",
@@ -6172,41 +4126,27 @@
   "labels/train/sputum_train_0462.txt",
   "labels/train/sputum_train_0463.txt",
   "labels/train/sputum_train_0464.txt",
-  "labels/train/sputum_train_0465.txt",
   "labels/train/sputum_train_0466.txt",
-  "labels/train/sputum_train_0467.txt",
   "labels/train/sputum_train_0469.txt",
   "labels/train/sputum_train_0470.txt",
   "labels/train/sputum_train_0474.txt",
   "labels/train/sputum_train_0475.txt",
-  "labels/train/sputum_train_0476.txt",
   "labels/train/sputum_train_0477.txt",
-  "labels/train/sputum_train_0478.txt",
-  "labels/train/sputum_train_0479.txt",
-  "labels/train/sputum_train_0480.txt",
   "labels/train/sputum_train_0481.txt",
-  "labels/train/sputum_train_0482.txt",
   "labels/train/sputum_train_0483.txt",
   "labels/train/sputum_train_0487.txt",
   "labels/train/sputum_train_0488.txt",
   "labels/train/sputum_train_0490.txt",
   "labels/train/sputum_train_0491.txt",
-  "labels/train/sputum_train_0493.txt",
-  "labels/train/sputum_train_0494.txt",
   "labels/train/sputum_train_0495.txt",
   "labels/train/sputum_train_0496.txt",
-  "labels/train/sputum_train_0497.txt",
   "labels/train/sputum_train_0498.txt",
-  "labels/train/sputum_train_0499.txt",
   "labels/train/sputum_train_0500.txt",
   "labels/train/sputum_train_0501.txt",
   "labels/train/sputum_train_0502.txt",
-  "labels/train/sputum_train_0505.txt",
   "labels/train/sputum_train_0506.txt",
   "labels/train/sputum_train_0512.txt",
-  "labels/train/sputum_train_0513.txt",
   "labels/train/sputum_train_0514.txt",
-  "labels/train/sputum_train_0515.txt",
   "labels/train/sputum_train_0518.txt",
   "labels/train/sputum_train_0519.txt",
   "labels/train/sputum_train_0521.txt",
@@ -6221,95 +4161,58 @@
   "labels/train/sputum_train_0536.txt",
   "labels/train/sputum_train_0537.txt",
   "labels/train/sputum_train_0540.txt",
-  "labels/train/sputum_train_0541.txt",
-  "labels/train/sputum_train_0542.txt",
   "labels/train/sputum_train_0545.txt",
-  "labels/train/sputum_train_0546.txt",
-  "labels/train/sputum_train_0547.txt",
   "labels/train/sputum_train_0551.txt",
   "labels/train/sputum_train_0552.txt",
   "labels/train/sputum_train_0553.txt",
   "labels/train/sputum_train_0558.txt",
   "labels/train/sputum_train_0559.txt",
   "labels/train/sputum_train_0560.txt",
-  "labels/train/sputum_train_0561.txt",
-  "labels/train/sputum_train_0562.txt",
   "labels/train/sputum_train_0564.txt",
-  "labels/train/sputum_train_0566.txt",
-  "labels/train/sputum_train_0567.txt",
-  "labels/train/sputum_train_0569.txt",
   "labels/train/sputum_train_0570.txt",
-  "labels/train/sputum_train_0573.txt",
   "labels/train/sputum_train_0578.txt",
-  "labels/train/sputum_train_0580.txt",
-  "labels/train/sputum_train_0582.txt",
   "labels/train/sputum_train_0584.txt",
   "labels/train/sputum_train_0585.txt",
   "labels/train/sputum_train_0587.txt",
   "labels/train/sputum_train_0588.txt",
-  "labels/train/sputum_train_0590.txt",
   "labels/train/sputum_train_0591.txt",
   "labels/train/sputum_train_0593.txt",
   "labels/train/sputum_train_0595.txt",
-  "labels/train/sputum_train_0597.txt",
-  "labels/train/sputum_train_0600.txt",
   "labels/train/sputum_train_0603.txt",
   "labels/train/sputum_train_0604.txt",
-  "labels/train/sputum_train_0606.txt",
-  "labels/train/sputum_train_0607.txt",
-  "labels/train/sputum_train_0608.txt",
   "labels/train/sputum_train_0609.txt",
   "labels/train/sputum_train_0610.txt",
-  "labels/train/sputum_train_0611.txt",
   "labels/train/sputum_train_0613.txt",
   "labels/train/sputum_train_0614.txt",
   "labels/train/sputum_train_0616.txt",
   "labels/train/sputum_train_0617.txt",
   "labels/train/sputum_train_0620.txt",
-  "labels/train/sputum_train_0624.txt",
   "labels/train/sputum_train_0628.txt",
-  "labels/train/sputum_train_0629.txt",
   "labels/train/sputum_train_0630.txt",
-  "labels/train/sputum_train_0633.txt",
-  "labels/train/sputum_train_0634.txt",
-  "labels/train/sputum_train_0636.txt",
   "labels/train/sputum_train_0637.txt",
   "labels/train/sputum_train_0640.txt",
   "labels/train/sputum_train_0648.txt",
   "labels/train/sputum_train_0649.txt",
-  "labels/train/sputum_train_0650.txt",
   "labels/train/sputum_train_0652.txt",
   "labels/train/sputum_train_0653.txt",
-  "labels/train/sputum_train_0656.txt",
   "labels/train/sputum_train_0657.txt",
   "labels/train/sputum_train_0658.txt",
-  "labels/train/sputum_train_0660.txt",
   "labels/train/sputum_train_0661.txt",
-  "labels/train/sputum_train_0662.txt",
   "labels/train/sputum_train_0664.txt",
-  "labels/train/sputum_train_0671.txt",
   "labels/train/sputum_train_0673.txt",
-  "labels/train/sputum_train_0674.txt",
   "labels/train/sputum_train_0675.txt",
   "labels/train/sputum_train_0676.txt",
   "labels/train/sputum_train_0678.txt",
   "labels/train/sputum_train_0679.txt",
-  "labels/train/sputum_train_0683.txt",
   "labels/train/sputum_train_0684.txt",
   "labels/train/sputum_train_0687.txt",
   "labels/train/sputum_train_0689.txt",
-  "labels/train/sputum_train_0690.txt",
   "labels/train/sputum_train_0692.txt",
   "labels/train/sputum_train_0695.txt",
-  "labels/train/sputum_train_0696.txt",
-  "labels/train/sputum_train_0705.txt",
   "labels/train/sputum_train_0710.txt",
   "labels/train/sputum_train_0711.txt",
-  "labels/train/sputum_train_0712.txt",
   "labels/train/sputum_train_0713.txt",
   "labels/train/sputum_train_0714.txt",
-  "labels/train/sputum_train_0717.txt",
-  "labels/train/sputum_train_0718.txt",
   "labels/train/sputum_train_0719.txt",
   "labels/train/sputum_train_0720.txt",
   "labels/train/sputum_train_0721.txt",
@@ -6320,38 +4223,27 @@
   "labels/train/sputum_train_0732.txt",
   "labels/train/sputum_train_0737.txt",
   "labels/train/sputum_train_0741.txt",
-  "labels/train/sputum_train_0743.txt",
   "labels/train/sputum_train_0744.txt",
   "labels/train/sputum_train_0748.txt",
   "labels/train/sputum_train_0749.txt",
   "labels/train/sputum_train_0750.txt",
   "labels/train/sputum_train_0755.txt",
-  "labels/train/sputum_train_0756.txt",
   "labels/train/sputum_train_0758.txt",
-  "labels/train/sputum_train_0759.txt",
   "labels/train/sputum_train_0760.txt",
   "labels/train/sputum_train_0761.txt",
-  "labels/train/sputum_train_0763.txt",
-  "labels/train/sputum_train_0764.txt",
   "labels/train/sputum_train_0767.txt",
   "labels/train/sputum_train_0769.txt",
   "labels/train/sputum_train_0772.txt",
   "labels/train/sputum_train_0773.txt",
   "labels/train/sputum_train_0774.txt",
-  "labels/train/sputum_train_0775.txt",
   "labels/train/sputum_train_0776.txt",
-  "labels/train/sputum_train_0777.txt",
   "labels/train/sputum_train_0778.txt",
   "labels/train/sputum_train_0781.txt",
   "labels/train/sputum_train_0784.txt",
-  "labels/train/sputum_train_0785.txt",
-  "labels/train/sputum_train_0786.txt",
-  "labels/train/sputum_train_0787.txt",
   "labels/train/sputum_train_0790.txt",
   "labels/train/sputum_train_0791.txt",
   "labels/train/sputum_train_0792.txt",
   "labels/train/sputum_train_0793.txt",
-  "labels/train/sputum_train_0794.txt",
   "labels/train/sputum_train_0795.txt",
   "labels/train/sputum_train_0796.txt",
   "labels/train/sputum_train_0797.txt",
@@ -6360,38 +4252,20 @@
   "labels/train/sputum_train_0800.txt",
   "labels/train/sputum_train_0801.txt",
   "labels/train/sputum_train_0805.txt",
-  "labels/train/sputum_train_0806.txt",
   "labels/train/sputum_train_0809.txt",
   "labels/train/sputum_train_0811.txt",
-  "labels/train/sputum_train_0812.txt",
   "labels/train/sputum_train_0816.txt",
   "labels/train/sputum_train_0817.txt",
-  "labels/train/sputum_train_0818.txt",
   "labels/train/sputum_train_0820.txt",
-  "labels/train/sputum_train_0822.txt",
   "labels/train/sputum_train_0823.txt",
   "labels/train/sputum_train_0825.txt",
-  "labels/train/sputum_train_0826.txt",
-  "labels/train/sputum_train_0828.txt",
   "labels/train/sputum_train_0829.txt",
   "labels/train/sputum_train_0831.txt",
-  "labels/train/sputum_train_0833.txt",
-  "labels/train/sputum_train_0835.txt",
-  "labels/train/sputum_train_0836.txt",
-  "labels/train/sputum_train_0839.txt",
   "labels/train/sputum_train_0842.txt",
   "labels/train/sputum_train_0844.txt",
-  "labels/train/sputum_train_0846.txt",
   "labels/train/sputum_train_0847.txt",
-  "labels/train/sputum_train_0849.txt",
-  "labels/train/sputum_train_0853.txt",
-  "labels/train/sputum_train_0854.txt",
-  "labels/train/sputum_train_0855.txt",
   "labels/train/sputum_train_0856.txt",
-  "labels/train/sputum_train_0859.txt",
-  "labels/train/sputum_train_0861.txt",
   "labels/train/sputum_train_0862.txt",
-  "labels/train/sputum_train_0866.txt",
   "labels/train/sputum_train_0867.txt",
   "labels/train/sputum_train_0868.txt",
   "labels/train/sputum_train_0869.txt",
@@ -6399,17 +4273,12 @@
   "labels/train/sputum_train_0876.txt",
   "labels/train/sputum_train_0878.txt",
   "labels/train/sputum_train_0880.txt",
-  "labels/train/sputum_train_0881.txt",
   "labels/train/sputum_train_0883.txt",
   "labels/train/sputum_train_0884.txt",
   "labels/train/sputum_train_0886.txt",
   "labels/train/sputum_train_0888.txt",
-  "labels/train/sputum_train_0889.txt",
-  "labels/train/sputum_train_0892.txt",
   "labels/train/sputum_train_0893.txt",
   "labels/train/sputum_train_0895.txt",
-  "labels/train/sputum_train_0898.txt",
-  "labels/train/sputum_train_0900.txt",
   "labels/train/sputum_train_0901.txt",
   "labels/train/sputum_train_0903.txt",
   "labels/train/sputum_train_0905.txt",
@@ -6420,121 +4289,74 @@
   "labels/train/sputum_train_0911.txt",
   "labels/train/sputum_train_0913.txt",
   "labels/train/sputum_train_0914.txt",
-  "labels/train/sputum_train_0916.txt",
   "labels/train/sputum_train_0917.txt",
-  "labels/train/sputum_train_0918.txt",
   "labels/train/sputum_train_0919.txt",
   "labels/train/sputum_train_0920.txt",
   "labels/train/sputum_train_0922.txt",
   "labels/train/sputum_train_0923.txt",
   "labels/train/sputum_train_0927.txt",
-  "labels/train/sputum_train_0928.txt",
-  "labels/train/sputum_train_0929.txt",
   "labels/train/sputum_train_0930.txt",
   "labels/train/sputum_train_0931.txt",
   "labels/train/sputum_train_0933.txt",
   "labels/train/sputum_train_0938.txt",
-  "labels/train/sputum_train_0939.txt",
   "labels/train/sputum_train_0941.txt",
   "labels/train/sputum_train_0942.txt",
   "labels/train/sputum_train_0943.txt",
-  "labels/train/sputum_train_0944.txt",
-  "labels/train/sputum_train_0946.txt",
   "labels/train/sputum_train_0947.txt",
-  "labels/train/sputum_train_0948.txt",
   "labels/train/sputum_train_0951.txt",
   "labels/train/sputum_train_0952.txt",
   "labels/train/sputum_train_0954.txt",
   "labels/train/sputum_train_0955.txt",
   "labels/train/sputum_train_0956.txt",
   "labels/train/sputum_train_0958.txt",
-  "labels/train/sputum_train_0960.txt",
-  "labels/train/sputum_train_0963.txt",
   "labels/train/sputum_train_0966.txt",
-  "labels/train/sputum_train_0967.txt",
   "labels/train/sputum_train_0968.txt",
   "labels/train/sputum_train_0970.txt",
   "labels/train/sputum_train_0971.txt",
-  "labels/train/sputum_train_0974.txt",
   "labels/train/sputum_train_0975.txt",
   "labels/train/sputum_train_0977.txt",
-  "labels/train/sputum_train_0978.txt",
   "labels/train/sputum_train_0980.txt",
-  "labels/train/sputum_train_0984.txt",
   "labels/train/sputum_train_0986.txt",
-  "labels/train/sputum_train_0988.txt",
-  "labels/train/sputum_train_0990.txt",
   "labels/train/sputum_train_0993.txt",
-  "labels/train/sputum_train_0994.txt",
   "labels/train/sputum_train_0996.txt",
-  "labels/train/sputum_train_1002.txt",
   "labels/train/sputum_train_1003.txt",
   "labels/train/sputum_train_1004.txt",
   "labels/train/sputum_train_1006.txt",
-  "labels/train/sputum_train_1008.txt",
   "labels/train/sputum_train_1011.txt",
   "labels/train/sputum_train_1015.txt",
   "labels/train/sputum_train_1016.txt",
-  "labels/train/sputum_train_1020.txt",
-  "labels/train/sputum_train_1022.txt",
   "labels/train/sputum_train_1023.txt",
-  "labels/train/sputum_train_1024.txt",
   "labels/train/sputum_train_1025.txt",
   "labels/train/sputum_train_1028.txt",
-  "labels/train/sputum_train_1033.txt",
   "labels/train/sputum_train_1034.txt",
   "labels/train/sputum_train_1036.txt",
-  "labels/train/sputum_train_1041.txt",
   "labels/train/sputum_train_1046.txt",
   "labels/train/sputum_train_1048.txt",
   "labels/train/sputum_train_1049.txt",
   "labels/train/sputum_train_1051.txt",
-  "labels/train/sputum_train_1052.txt",
   "labels/train/sputum_train_1056.txt",
-  "labels/train/sputum_train_1058.txt",
   "labels/train/sputum_train_1059.txt",
-  "labels/train/sputum_train_1060.txt",
-  "labels/train/sputum_train_1061.txt",
   "labels/train/sputum_train_1062.txt",
   "labels/train/sputum_train_1064.txt",
   "labels/train/sputum_train_1065.txt",
   "labels/train/sputum_train_1069.txt",
-  "labels/train/sputum_train_1073.txt",
   "labels/train/sputum_train_1074.txt",
   "labels/train/sputum_train_1075.txt",
   "labels/train/sputum_train_1082.txt",
-  "labels/train/sputum_train_1085.txt",
   "labels/train/sputum_train_1086.txt",
-  "labels/train/sputum_train_1091.txt",
-  "labels/train/sputum_train_1092.txt",
-  "labels/train/sputum_train_1096.txt",
-  "labels/train/sputum_train_1097.txt",
-  "labels/train/sputum_train_1104.txt",
-  "labels/train/sputum_train_1106.txt",
   "labels/train/sputum_train_1108.txt",
-  "labels/train/sputum_train_1109.txt",
   "labels/train/sputum_train_1111.txt",
   "labels/train/sputum_train_1116.txt",
   "labels/train/sputum_train_1117.txt",
-  "labels/train/sputum_train_1119.txt",
   "labels/train/sputum_train_1120.txt",
-  "labels/train/sputum_train_1122.txt",
-  "labels/train/sputum_train_1123.txt",
-  "labels/train/sputum_train_1125.txt",
-  "labels/train/sputum_train_1126.txt",
   "labels/train/sputum_train_1129.txt",
   "labels/train/sputum_train_1131.txt",
-  "labels/train/sputum_train_1133.txt",
   "labels/train/sputum_train_1134.txt",
-  "labels/train/sputum_train_1136.txt",
-  "labels/train/sputum_train_1138.txt",
   "labels/train/sputum_train_1139.txt",
   "labels/train/sputum_train_1140.txt",
   "labels/train/sputum_train_1142.txt",
   "labels/train/sputum_train_1143.txt",
-  "labels/train/sputum_train_1145.txt",
   "labels/train/sputum_train_1146.txt",
-  "labels/train/sputum_train_1147.txt",
-  "labels/train/sputum_train_1148.txt"
+  "labels/train/sputum_train_1147.txt"
  ]
 }

@@ -1,9 +1,11 @@
 """Ziehl-Neelsen sputum smears (zn_tb_sputum_bacilli): registry entry, ledger row and gate, the committed member list
 (fetch_lists/zn_tb_smear_members.json: kept training stems only, the current image of each stem) and training_exclude
 list (zn_tb_smear_training_exclude.json: version-9 training stems whose image was a validation or test image of an
-earlier version), the list rules on synthetic central directories (leftover images, val / test members, cross-version
-exclusion and its completeness checks), the range fetch route, and the adapter on a synthetic release: only listed
-training files may be on disk, and records are the generic yolo adapter's."""
+earlier version, plus the Roboflow project's own split of 2026-12-14: its 'project_split' block), the list rules on
+synthetic central directories (leftover images, val / test members, cross-version exclusion and its completeness
+checks), the guarded read of the export's central directory and the project-split rules on synthetic listings, the range
+fetch route, and the adapter on a synthetic release: only listed training files may be on disk, and records are the
+generic yolo adapter's."""
 import copy
 import hashlib
 import json
@@ -50,7 +52,19 @@ def test_registry_entry():
     assert split_phrase(ENTRY) == f"official training split; no holdout; {EXCLUSION}"
     te = ENTRY["training_exclude"]
     assert te["ids_file"] == zn.EXCLUDE_OUT.name and te["since"] == "2026-12-05"
-    assert ENTRY["training_hold"]["since"] == "2026-12-13" and "needs_human (8)" in ENTRY["training_hold"]["reason"]
+    # the training_hold of 2026-12-13 (the Roboflow project's split, needs_human (8)) was lifted on 2026-12-14 under its
+    # own text, once the project's valid / test exclusion was in training_exclude (test_project_split_committed)
+    reason = " ".join(te["reason"].split())
+    assert "training_hold" not in ENTRY and "Added 2026-12-14" in reason and "so the file holds 748 ids" in reason
+    notes = " ".join(ENTRY["notes"].split())
+    assert "HOLD LIFTED 2026-12-14 06:46 CET" in notes and "this follows the approved rule and is not a new decision" in notes
+    assert "2bb42dd5e422c32599696217a151b8b9600e0f75e009cda2982c06c53aa671a9" in notes
+    assert "eb3393e3dda668b94aa0efde7527c8c1745196ac2cb2d5a57465f53db6a6af20" in notes
+    assert EXCLUDE["project_split"]["export"]["listing_sha256"] in notes
+    vc = ENTRY["adapter_args"]["verified_counts"]
+    assert vc["records"] == {"train": 400} and vc["images"] == {"train": len(LISTING["pairs"])} == {"train": 401}
+    assert vc["images"]["train"] - vc["skipped"]["no_annotations"] == vc["records"]["train"]
+    assert "Tier-A sheet viewed 2026-12-14" in notes
 
 
 def test_ruling_and_section_4_line_recorded():
@@ -118,7 +132,7 @@ def test_roboflow_answer_of_2026_12_13():
     seven = nh.split("(7) PROVENANCE, ANSWERED 2026-12-13.", 1)[1].split("(8) ", 1)[0]
     assert "reports its licence, CC BY 4.0 (chat, 2026-12-13)" in seven and "(by name; no image bytes were compared)" in seven
     assert "497 are such Roboflow copies (all in version 1's train folder), 44 Screenshot_*, 10 frame* and 68 images " \
-           "first added in version 6" in seven and 497 + 44 + 10 + 68 == len(LISTING["pairs"])
+           "first added in version 6" in seven and 497 + 44 + 10 + 68 == LISTING["counts"]["train_pairs_before_project_split"]
     eight = nh.split("(8) THE PROJECT'S OWN SPLIT", 1)[1].split("(9) ", 1)[0]
     assert "the project's valid and test images are never used" in eight and "central directory" in eight
     assert "(54 images remain), or the row is rejected" in eight
@@ -145,18 +159,21 @@ def test_ledger_row_and_gate(tmp_path):
 def test_committed_list():
     pairs, c = LISTING["pairs"], LISTING["counts"]
     assert c["v9_train_pairs"] == 1149 and c["drop"] == "val_and_test"
-    assert len(pairs) == c["train_pairs"] == 619 and c["excluded"] == c["earlier_val_or_test"] == 530
+    assert c["train_pairs_if_val_and_test_dropped"] == c["train_pairs_before_project_split"] == 619
+    assert c["excluded"] == c["earlier_val_or_test"] == 530
+    # the Roboflow project's own split on top (2026-12-14; docs/compliance.md section 4, addendum of 2026-12-13)
+    assert c["project_split_excluded"] == 218 and len(pairs) == c["train_pairs"] == 619 - 218 == 401
     assert c["earlier_test"] == 294 and c["earlier_test_in_versions_6_7"] == 113
     assert c["earlier_test_in_versions_1_5"] == 216
     assert c["train_pairs_if_only_test_dropped"] == 855 and c["without_an_earlier_copy"] == 0
     assert c["v9_train_by_versions_6_7_partition"] == {"train": 918, "val": 118, "test": 113}
-    assert c["empty_label_files"] == 19 and c["train_image_formats"] == {"jpg": 575, "png": 44}
+    assert c["empty_label_files"] == 1 and c["train_image_formats"] == {"jpg": 357, "png": 44}
     assert len(LISTING["leftovers"]) == c["leftover_images_never_listed"] == 212
     assert c["leftovers_byte_identical_to_a_current_image"] == c["leftovers_of_another_stem"] == 212
     assert c["leftovers_in_another_split_folder"] == 67
     assert not set(LISTING["leftovers"]) & set(LISTING["members"])
     members = sorted([p["image"] for p in pairs] + [p["label"] for p in pairs])
-    assert members == LISTING["members"] and len(members) == 1238
+    assert members == LISTING["members"] and len(members) == 802
     assert hashlib.sha256("\n".join(members).encode()).hexdigest() == LISTING["sha256_of_names"]
     assert all(m.split("/")[1] == "train" for m in members)
     assert all(Path(p["image"]).stem == Path(p["label"]).stem for p in pairs)
@@ -172,19 +189,223 @@ def test_committed_list():
 
 def test_training_exclude_list():
     ids = EXCLUDE["ids"]
-    assert len(ids) == len(set(ids)) == EXCLUDE["counts"]["ids"] == 530 and EXCLUDE["drop"] == "val_and_test"
+    assert len(ids) == len(set(ids)) == EXCLUDE["counts"]["ids"] == 530 + 218 and EXCLUDE["drop"] == "val_and_test"
+    assert EXCLUDE["counts"]["cross_version_ids"] == 530 and EXCLUDE["counts"]["project_split_ids"] == 218
     assert set(ids) == set(EXCLUDE["provenance"]) and LISTING["training_exclude"] == zn.EXCLUDE_OUT.name
     kept = {Path(p["label"]).stem for p in LISTING["pairs"]}
     assert not kept & set(ids) and len(kept | set(ids)) == 1149
+    project = set(EXCLUDE["project_split"]["ids"])
+    assert len(project) == 218 and project <= set(ids)
     for stem, prov in EXCLUDE["provenance"].items():
         assert prov["image"].startswith(f"images/train/{stem}.")
-        assert any(e.split()[1] in ("val", "test") for e in prov["earlier"]), stem
-    assert sum(any(e.split()[1] == "test" for e in p["earlier"]) for p in EXCLUDE["provenance"].values()) == 294
+        if stem in project:
+            assert prov["decision"] == "excluded" and prov["export"].startswith(zn.RF_EXPORT["repo"] + "@"), stem
+        else:
+            assert any(e.split()[1] in ("val", "test") for e in prov["earlier"]), stem
+    assert sum(any(e.split()[1] == "test" for e in p["earlier"])
+               for s, p in EXCLUDE["provenance"].items() if s not in project) == 294
     # the registry pattern finds exactly these stems in record paths, so the shard build drops them again
     recs = [{"group": f"train/{s}.jpg", "relpath": f"train/{s}.jpg"} for s in sorted(kept | set(ids))]
     stats = Counter()
     left = apply_exclusions(ENTRY, recs, stats)
-    assert {Path(r["relpath"]).stem for r in left} == kept and stats["training_exclude:records"] == 530
+    assert {Path(r["relpath"]).stem for r in left} == kept and stats["training_exclude:records"] == 748
+
+
+def test_project_split_committed():
+    """The Roboflow project's own split, read on 2026-12-14 from the central directory of the user's export (names,
+    sizes and CRC-32 only): every kept training image whose project copy is in valid or test, every Roboflow copy the
+    export does not place and, since the export's images are not byte copies of the record's, every image first added
+    in version 6 left training (docs/compliance.md section 4, addendum of 2026-12-13)."""
+    b = EXCLUDE["project_split"]
+    ex = b["export"]
+    assert {k: ex[k] for k in ("repo", "revision", "name", "bytes", "sha256")} == \
+        {k: zn.RF_EXPORT[k] for k in ("repo", "revision", "name", "bytes", "sha256")}
+    assert ex["project"] == ROBOFLOW and ex["project_version"] == 1 and len(ex["listing_sha256"]) == 64
+    lay = b["export_layout"]
+    assert lay["images_per_split"] == {"train": 861, "valid": 244, "test": 119} and lay["images"] == 1224
+    assert lay["distinct_source_names"] == 1224 and lay["max_images_per_source_name"] == 1
+    assert lay["source_name_kinds"] == {"tuberculosis-phone-<n>_jpg": 1224}
+    assert sorted(lay["other_members"]) == ["README.dataset.txt", "README.roboflow.txt", "test/_annotations.coco.json",
+                                            "train/_annotations.coco.json", "valid/_annotations.coco.json"]
+    rv = b["record_roboflow_copies_vs_export"]
+    assert rv["record_v1_roboflow_copies"] == 1200 and rv["named_in_export"] == 1160
+    assert rv["byte_identical_to_the_named_copy"] == rv["with_a_byte_copy_anywhere_in_export"] == 0
+    assert rv["export_images_byte_identical"] is False
+    c = b["counts"]
+    assert c["kept_pairs_before"] == 619 and c["excluded"] == 218 and c["kept_after"] == 401 and c["ambiguous"] == 0
+    assert c["by_reason"] == {"project_valid": 92, "project_test": 40, "roboflow_copy_not_in_export": 18,
+                              "version6_addition_unverified": 68, "project_train": 347, "not_a_project_image": 54}
+    assert c["by_kind"]["screenshot"] == {"not_a_project_image": 44} and c["by_kind"]["frame"] == {"not_a_project_image": 10}
+    for s in b["ids"]:
+        p = EXCLUDE["provenance"][s]
+        if p["reason"] in ("project_valid", "project_test"):
+            assert p["kind"] == "roboflow_copy" and p["match"] == "source_name"
+            assert p["project_copy"].startswith(p["reason"].split("_", 1)[1] + "/")
+            assert p["project_copy"].split("/", 1)[1].split(".rf.")[0] == \
+                p["record_v1"].rsplit("/", 1)[1].split(".rf.")[0]
+        elif p["reason"] == "roboflow_copy_not_in_export":
+            assert p["kind"] == "roboflow_copy" and p["match"] is None and ".rf." in p["record_v1"]
+        else:
+            assert p["reason"] == "version6_addition_unverified" and p["kind"] == "version6_addition"
+            assert p["record_v1"] is None
+    assert not {f"images/train/{s}" for s in b["ids"]} & {m.rsplit(".", 1)[0] for m in LISTING["members"]}
+
+
+def _zip_bytes(members: dict[str, bytes], comment: bytes = b"") -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in members.items():
+            z.writestr(name, data)
+        z.comment = comment
+    return buf.getvalue()
+
+
+def _source(data: bytes, calls: list | None = None, sha: str | None = None):
+    def source(repo, name, revision):
+        def fetch(start, end):
+            if calls is not None:
+                calls.append((start, end))
+            return data[start:end + 1]
+        return fetch, len(data), {"sha256": sha or hashlib.sha256(data).hexdigest(), "commit": revision}
+    return source
+
+
+H32 = "0123456789abcdef0123456789abcdef"
+EXPORT_MEMBERS = {f"train/tuberculosis-phone-0001_jpg.rf.{H32}.jpg": b"a" * 3000,
+                  f"valid/tuberculosis-phone-0002_jpg.rf.{H32}.jpg": b"b" * 2000,
+                  f"test/tuberculosis-phone-0003_jpg.rf.{H32}.jpg": b"c" * 1000,
+                  "train/_annotations.coco.json": b"{}", "README.roboflow.txt": b"x"}
+
+
+def test_export_central_directory_reads_only_the_central_directory():
+    import io
+    import zipfile
+    data = _zip_bytes(EXPORT_MEMBERS)
+    calls = []
+    export = {**zn.RF_EXPORT, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    cd = zn.export_central_directory(export, source=_source(data, calls))
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        want = [{"name": i.filename, "size": i.file_size, "crc": f"{i.CRC:08x}"} for i in z.infolist()]
+        last_member_end = max(i.header_offset for i in z.infolist()) + 30
+    assert cd["members"] == want and cd["central_directory"]["entries"] == len(EXPORT_MEMBERS)
+    start = cd["central_directory"]["offset"]
+    assert start > last_member_end and calls and [list(c) for c in calls] == cd["reads"]
+    assert all(start <= s <= e < len(data) for s, e in calls)           # nothing before the central directory
+    assert cd["bytes_read"] == sum(e - s + 1 for s, e in calls) and cd["resolved"]["sha256"] == export["sha256"]
+
+
+def test_export_central_directory_refuses_other_files_and_comments():
+    data = _zip_bytes(EXPORT_MEMBERS)
+    calls = []
+    with pytest.raises(zn.ListError, match="not read"):           # the pinned bytes / sha256 differ: no byte is read
+        zn.export_central_directory({**zn.RF_EXPORT, "bytes": len(data)}, source=_source(data, calls))
+    assert calls == []
+    commented = _zip_bytes(EXPORT_MEMBERS, comment=b"made elsewhere")
+    export = {**zn.RF_EXPORT, "bytes": len(commented), "sha256": hashlib.sha256(commented).hexdigest()}
+    with pytest.raises(zn.ListError, match="not a plain end record"):
+        zn.export_central_directory(export, source=_source(commented, calls))
+    assert calls == [(len(commented) - 22, len(commented) - 1)]     # only the last 22 bytes were requested
+
+
+def test_export_central_directory_needs_the_ledger_gate():
+    data = _zip_bytes(EXPORT_MEMBERS)
+    export = {**zn.RF_EXPORT, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    calls = []
+    pending = {EID: {**load_ledger()[EID], "status": "pending", "approved_by": "", "approved_date": ""}}
+    with pytest.raises(ComplianceError, match="pending"):
+        zn.export_central_directory(export, source=_source(data, calls), ledger=pending)
+    assert calls == []
+
+
+def _pair(stem: str, size: int, crc: str, ext: str = "jpg") -> dict:
+    return {"image": f"images/train/{stem}.{ext}", "label": f"labels/train/{stem}.txt", "image_bytes": size,
+            "image_crc32": crc, "label_bytes": 10, "label_crc32": "00000001"}
+
+
+def _v1(images: dict) -> dict:
+    return {"images": {f"images/{split}/{base}": {"split": split, "size": size, "crc": crc}
+                       for base, (split, size, crc) in images.items()}, "labels": {}}
+
+
+def _export(images: dict) -> list[dict]:
+    return [{"name": n, "size": size, "crc": crc} for n, (size, crc) in images.items()] + \
+           [{"name": "valid/_annotations.coco.json", "size": 5, "crc": "0000000f"}]
+
+
+def _rf(n: int, h: str = H32) -> str:
+    return f"tuberculosis-phone-{n:04d}_jpg.rf.{h}.jpg"
+
+
+def test_project_split_rules_on_synthetic_listings():
+    other = "fedcba9876543210fedcba9876543210"
+    v1 = _v1({_rf(1): ("train", 101, "a1"), _rf(2): ("train", 102, "a2"), _rf(3): ("val", 103, "a3"),
+              _rf(4): ("test", 104, "a4"), "Screenshot_7.png": ("train", 107, "a7"), "frame8.jpg": ("train", 108, "a8"),
+              "Screenshot_9.png": ("train", 109, "a9")})
+    pairs = [_pair("sputum_train_0001", 101, "a1"), _pair("sputum_train_0002", 102, "a2"),
+             _pair("sputum_train_0003", 103, "a3"), _pair("sputum_train_0004", 104, "a4"),
+             _pair("sputum_train_0007", 107, "a7", "png"), _pair("sputum_train_0008", 108, "a8"),
+             _pair("sputum_train_0009", 109, "a9", "png"), _pair("sputum_train_0010", 110, "b0")]   # 10: version 6
+    # re-encoded export (no byte copies): 1 train, 2 valid, 3 test by name, 4 absent, Screenshot_9 named in test
+    ex = _export({f"train/{_rf(1, other)}": (11, "e1"), f"valid/{_rf(2, other)}": (12, "e2"),
+                  f"test/{_rf(3, other)}": (13, "e3"), f"test/Screenshot_9_png.rf.{other}.jpg": (19, "e9")})
+    block, prov = zn.project_split(pairs, v1, ex, listing_sha256="0" * 64)
+    assert block["ids"] == ["sputum_train_0002", "sputum_train_0003", "sputum_train_0004", "sputum_train_0009",
+                            "sputum_train_0010"] == list(prov)
+    assert {s: p["reason"] for s, p in prov.items()} == {
+        "sputum_train_0002": "project_valid", "sputum_train_0003": "project_test",
+        "sputum_train_0004": "roboflow_copy_not_in_export", "sputum_train_0009": "project_test",
+        "sputum_train_0010": "version6_addition_unverified"}
+    assert prov["sputum_train_0002"]["project_copy"] == f"valid/{_rf(2, other)}"
+    assert prov["sputum_train_0002"]["match"] == "source_name"
+    assert block["counts"]["by_reason"]["project_train"] == 1
+    assert block["counts"]["by_reason"]["not_a_project_image"] == 2
+    assert block["record_roboflow_copies_vs_export"]["export_images_byte_identical"] is False
+    # byte-identical export: the byte match wins over names; a version-6 image whose bytes are a project test image
+    # leaves, and one without a byte copy is not a project image and stays
+    ex2 = _export({f"train/{_rf(1)}": (101, "a1"), f"valid/{_rf(2)}": (102, "a2"), f"train/{_rf(3)}": (103, "a3"),
+                   f"test/{_rf(4)}": (104, "a4"), f"test/tuberculosis-phone-1300_jpg.rf.{H32}.jpg": (110, "b0")})
+    block2, prov2 = zn.project_split(pairs, v1, ex2)
+    assert block2["record_roboflow_copies_vs_export"]["export_images_byte_identical"] is True
+    assert {s: p["reason"] for s, p in prov2.items()} == {
+        "sputum_train_0002": "project_valid", "sputum_train_0004": "project_test", "sputum_train_0010": "project_test"}
+    assert prov2["sputum_train_0010"]["match"] == "size_and_crc32"
+    block3, prov3 = zn.project_split(pairs[:-1] + [_pair("sputum_train_0011", 111, "b1")], v1, ex2)
+    assert "sputum_train_0011" not in prov3 and block3["counts"]["by_reason"]["not_a_project_image"] == 4
+    # two candidate copies of one source are ambiguous: excluded, and more than max_ambiguous stop the build
+    ex3 = _export({f"train/{_rf(1, other)}": (11, "e1"), f"valid/{_rf(1, H32)}": (21, "f1")})
+    _, prov4 = zn.project_split(pairs[:1], v1, ex3)
+    assert prov4["sputum_train_0001"]["reason"] == "ambiguous_project_copy"
+    with pytest.raises(zn.ListError, match="ambiguous"):
+        zn.project_split(pairs[:1], v1, ex3, max_ambiguous=0)
+    with pytest.raises(zn.ListError, match="outside the Roboflow COCO export layout"):
+        zn.project_split(pairs, v1, ex + [{"name": "train/labels.txt", "size": 1, "crc": "1"}])
+
+
+def test_apply_project_split_on_top_of_the_cross_version_lists():
+    pairs = [_pair(f"sputum_train_{i:04d}", 100 + i, f"c{i}") for i in (1, 2, 3)]
+    members = sorted([p["image"] for p in pairs] + [p["label"] for p in pairs])
+    listing = {"rule": "r", "counts": {"train_pairs": 3, "excluded": 1}, "pairs": pairs, "members": members,
+               "sha256_of_names": "x"}
+    exclude = {"rule": "r", "counts": {"ids": 1}, "ids": ["sputum_train_0009"],
+               "provenance": {"sputum_train_0009": {"image": "images/train/sputum_train_0009.jpg", "earlier": []}}}
+    prov = {"sputum_train_0002": {"image": "images/train/sputum_train_0002.jpg", "image_bytes": 102,
+                                  "image_crc32": "c2", "reason": "project_test"}}
+    block = {"ids": ["sputum_train_0002"], "counts": {}}
+    lst, exc = zn.apply_project_split(listing, exclude, block, prov)
+    assert [p["image"] for p in lst["pairs"]] == ["images/train/sputum_train_0001.jpg",
+                                                  "images/train/sputum_train_0003.jpg"]
+    assert "images/train/sputum_train_0002.jpg" not in lst["members"] and len(lst["members"]) == 4
+    assert lst["sha256_of_names"] == hashlib.sha256("\n".join(lst["members"]).encode()).hexdigest()
+    assert lst["counts"]["train_pairs"] == 2 and lst["counts"]["project_split_excluded"] == 1
+    assert exc["ids"] == ["sputum_train_0002", "sputum_train_0009"] and exc["counts"]["ids"] == 2
+    assert exc["counts"]["cross_version_ids"] == 1 and exc["project_split"] is block
+    with pytest.raises(zn.ListError, match="not kept training pairs"):            # applied twice, or another --drop
+        zn.apply_project_split(lst, exc, block, prov)
+    bad = {"sputum_train_0002": {**prov["sputum_train_0002"], "image_crc32": "ff"}}
+    with pytest.raises(zn.ListError, match="differs"):
+        zn.apply_project_split(listing, exclude, block, bad)
 
 
 def test_extract_rules_and_range_route():
