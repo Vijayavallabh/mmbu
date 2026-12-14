@@ -257,6 +257,26 @@ def test_tar_stream_route_refusals(tmp_path, monkeypatch):
         DL.download_dataset(e["id"], raw, {e["id"]: r}, {e["id"]: e})
 
 
+def test_tar_stream_route_reads_the_config_once_not_per_listed_member(tmp_path, monkeypatch):
+    """The keep list's exclude check reads fetch_config once per run, not once per listed member (2026-12-14: the
+    SPIDER-thorax list holds 113,386 names and fetch_config.yaml takes 0.18 s to parse, about 5.7 hours before the
+    stream); the check itself still refuses an excluded member."""
+    blob = make_tar([("metadata.json", META)] + IMGS)
+    pieces = split(blob, 3072)
+    e, r = _entry(pieces)
+    raw = tmp_path / "raw"
+    _patch(monkeypatch, tmp_path, pieces, exclude=["images/never/*"])
+    cfg, calls = F.load_config(), []
+    monkeypatch.setattr(F, "load_config", lambda: calls.append(1) or cfg)
+    many = [n for n, _ in IMGS] + [f"images/s9/q{i:04d}.png" for i in range(2000)]
+    _keep(raw / e["id"], many)
+    log = DL.download_dataset(e["id"], raw, {e["id"]: r}, {e["id"]: e}, dry_run=True)
+    assert log["files"][-1]["members_listed"] == len(many) and len(calls) < 10
+    _keep(raw / e["id"], many + ["images/never/x.png"])
+    with pytest.raises(ComplianceError, match="1 listed members match"):
+        DL.download_dataset(e["id"], raw, {e["id"]: r}, {e["id"]: e}, dry_run=True)
+
+
 def test_tar_stream_route_flags_an_index_in_the_middle(tmp_path, monkeypatch):
     """An index that is neither the first member with data (the head walk passes zero-size entries only) nor within the
     last index_tail_mb stops the run with a flag that names both places; nothing is written (prestamp fix 2026-12-07:
