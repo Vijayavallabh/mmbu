@@ -3698,7 +3698,7 @@ btxrd:
     exclude: ["*~$*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
 ptb_rtdetr:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true              # member list reviewed 2026-12-14 (MEMBER REVIEW below)
     # Plasmodium / Trypanosoma / Babesia thin smears (registry ptb_thin_smear_parasites): Zenodo record 8358829, downloaded by
     # the user (zenodo.org refuses this server; still so for the standard path on 2026-12-13) into raw/ptb_rtdetr/_downloads/
     # (scp, or fetch_lists/ptb_rtdetr_zenodo.py place-hf from the user's HF mirror). The record's file list (below) was read
@@ -3707,7 +3707,34 @@ ptb_rtdetr:
     # and set manual_reviewed: true. These globs, written before any member list was seen, keep the validation and test
     # sets and the model weights out (only the training images are ever extracted); a loose test or model file in
     # _downloads/ stops the group unread ('models.zip', the record's weights archive, added 2026-12-13).
-    exclude: ["*test*", "*Test*", "*TEST*", "*/val", "*/val/*", "val/*", "*/valid", "*/valid/*", "valid/*", "*/validation",
+    # MEMBER REVIEW 2026-12-14 (worktree w2u-ptb2; names, sizes and keep/skip of Plasmodium-v1.zip.members.txt only, no
+    # member opened). The five parts came through the user's HF dataset repo jvv7/mmbu-user @ 7e10beb704a3 (commit
+    # 2026-12-14 05:12 UTC; the repo was PUBLIC at placement), placed by fetch_lists/ptb_rtdetr_zenodo.py place-hf
+    # (raw/ptb_rtdetr/download_log.jsonl, method hf_mirror_placement): each part's bytes and md5 equal split_zip below
+    # (the record's), each sha256 the repo's LFS sha256; models.zip was never requested. download --local checked the
+    # parts again and read them in order as one zip: 67,474 file members, 44,724,108,815 bytes, all in one top folder
+    # Plasmodium-v1/: two files there and the rest as Plasmodium-v1/{images,labels}/<partition>/<smear uuid>/<image
+    # uuid>.{jpg,txt}:
+    #   images/train       20,830 jpg (29,048,050,290 bytes) in 403 smear folders; labels/train 20,830 txt   KEEP 41,660
+    #   images/validation   3,890 jpg ( 5,354,579,850 bytes) in  72 smear folders; labels/validation 3,890   SKIP  7,780
+    #   images/test         4,508 jpg ( 6,142,673,122 bytes) in 170 smear folders; labels/test 4,508         SKIP  9,016
+    #   images/test-zoom    4,508 jpg ( 4,075,067,858 bytes): the same 170 smear folders and the same 4,508
+    #                       image names as test/ (zoomed copies of the test set); labels/test-zoom 4,508      SKIP  9,016
+    #   classes.txt (98 bytes; the class names, read at intake)                                               KEEP      1
+    #   image_list.xlsx (1,471,242 bytes; a table of the release's images, all partitions with test, never
+    #                   opened: not needed, the folders give partition and smear)                             SKIP      1
+    # = KEEP 41,661 / SKIP 25,813. 403 + 72 = 475 smears and 20,830 + 3,890 = 24,720 images (the paper's training /
+    # validation set); 170 smears and 4,508 images (the paper's test set, six hospitals). Every image has its label file
+    # (same stem) and nothing else lies in images/ or labels/; no smear folder and no image name is shared between train,
+    # validation and test (test-zoom repeats test only). Case-insensitive check of every path component: the only
+    # partition words are train, validation, test and test-zoom (no Val, VAL, Valid, hold-out, eval, dev or fold, no
+    # partition word in a file name; all names are uuids). The globs of 2026-12-04 already skipped validation/
+    # ('*/validation/*'), test/ and test-zoom/ ('*test*'); added here: the three non-training partitions by name under
+    # images/ and labels/ (six globs) and '*.xlsx' (image_list.xlsx). Review scripts and outputs: scratch/w2u_ptb2/
+    # split_counts.{py,json} (exact counts above) and member_review.{py,json}.
+    exclude: ["Plasmodium-v1/images/validation", "Plasmodium-v1/labels/validation", "Plasmodium-v1/images/test",
+              "Plasmodium-v1/labels/test", "Plasmodium-v1/images/test-zoom", "Plasmodium-v1/labels/test-zoom", "*.xlsx",
+              "*test*", "*Test*", "*TEST*", "*/val", "*/val/*", "val/*", "*/valid", "*/valid/*", "valid/*", "*/validation",
               "*/validation/*", "validation/*", "*Validation*", "*.pt", "*.pth", "*.onnx", "*.engine", "*.ckpt", "__MACOSX",
               "*/.DS_Store", ".DS_Store", "*/._*", "*/Thumbs.db", "Thumbs.db", "models.zip"]
     # The record's files (record API https://zenodo.org/api/records/8358829 read 2026-12-13 13:52, record revision 2,
