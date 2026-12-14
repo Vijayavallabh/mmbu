@@ -699,7 +699,8 @@ def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
     if declared and declared != names_sha:
         raise ValueError(f"{inc.name}: sha256_of_names {declared} does not match its members ({names_sha}); rebuild the "
                          "list with its fetch_lists builder")
-    hit = sorted(n for n in want if _excluded(n, _extract_cfg(dest.name).get("exclude") or ()))
+    exclude = _extract_cfg(dest.name).get("exclude") or ()      # read once: fetch_config.yaml is parsed on every call
+    hit = sorted(n for n in want if _excluded(n, exclude))
     if hit:
         raise ComplianceError(f"{inc.name}: {len(hit)} listed members match {dest.name}.extract.exclude, e.g. {hit[:3]}")
     out = dest / "_downloads" / name
@@ -801,7 +802,8 @@ def _hf_tar_stream(target, ref, dest, raw_root, scfg, dry_run, log) -> None:
     keep = names_sha = None
     if keep_path.exists():
         keep, names_sha = load_keep_list(keep_path)
-        hit = sorted(n for n in keep if _excluded(n, _extract_cfg(dest.name).get("exclude") or ()))
+        exclude = _extract_cfg(dest.name).get("exclude") or ()  # read once, not per member (2026-12-14: 113,386
+        hit = sorted(n for n in keep if _excluded(n, exclude))  # names x 0.18 s per parse would take about 5.7 hours)
         if hit:
             raise ComplianceError(f"{keep_path.name}: {len(hit)} listed members match {dest.name}.extract.exclude, "
                                   f"e.g. {hit[:3]}")
