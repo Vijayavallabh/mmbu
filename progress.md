@@ -2669,3 +2669,31 @@
     /home 648 -> 1,585 GB free. Kept: the shipped v9.3s runs, the v9.3s trainsigns cache, sft/v91 and sft/v92 images.
   - Resumed after the 2026-12-13 22:50 usage limit: the pre-registration binding (wf_db5ad23c-db5). Started: SPIDER
     option A (wf_a7d69a40-49f; thorax keep list 04:49, stream done 05:08, cache 41,370 records 05:20).
+- 2026-12-14 08:39 PTB AND ZN TB TAKEN IN; BASELINE DEV RESCORE; GPU WINDOW ASKED.
+  - The user's HF upload (jvv7/mmbu-user 7e10beb7, 2026-12-14 06:12 CET): Plasmodium-v1.zip.001-.005 (sizes equal the
+    Zenodo record; models.zip not uploaded) and the Roboflow export 'Detection of Tuberculosis from phone Camera
+    Images.v1i.coco.zip'. The repo was still PUBLIC (06:16, 07:05, 07:43); the user was asked again to make it private.
+  - PTB (w2u-ptb2 b2046b0; workflow wf_e44d6c64-add, verifier pass): place-hf, every part's md5 equal to the record and
+    sha256 to the LFS sha256; member review: train 20,830 images / 403 smears, validation 3,890 / 72, test 4,508 / 170 and
+    test-zoom (same 4,508) never extracted; '*.xlsx' excluded; 41,661 members written. Natives in classes.txt order (the
+    provisional list would have mislabelled classes 3-8); targets stay the paper's names (AIR-LEISH precedent; coordinator
+    accepts). Groups by smear, holdout 0.08 (as registered); ledger split_policy regenerated (generated column only).
+    Cache 20,524 records (train 18,819 / holdout 1,705) verified; tier-A sheet passed (some WBC and platelet labels may
+    be incomplete). Raw kept for the round's dedup.
+  - ZN TB (w2u-zntb 67fb092; verifier pass): the export read by its central directory only (157,012 bytes; listing
+    sha256 eb3393e3...); version 1, train 861 / valid 244 / test 119. The record's copies do not match the export by bytes
+    (0 of 1,160; another export or generation of the same Makerere images), so mapped by source name: of the 497 kept
+    Roboflow copies 347 are in the project's train split, 92 valid and 40 test (excluded), 18 not in the export
+    (excluded, conservative); the 68 version-6 images dropped (no byte match), 44 Screenshot and 10 frame kept.
+    training_exclude 530 -> 748; the training_hold lifted at 06:46 under its own text and the approved addendum (the
+    coordinator reads the hold as mechanical; RUNBOOK appendix A's 'only a person lifts' line is to be corrected; the user
+    was told and may ask for a revert). 401 training images range-fetched; cache 400 records verified; tier-A sheet
+    passed. Open for the user: does the Roboflow project list any version other than v1?
+  - B8(b) baseline dev rescore DONE 07:02 (GPU 2 once the user's gen-worker freed it): BASELINE_DEV_AGG_T3_SHA256=
+    2f41af878373442757f4ace5d4a428044fc4c6219ee5bc87ffc083710f85c85b, BASELINE_DEV_AGG_T2_SHA256=
+    1112a877b871c122ce15074264e8d7021bb1118c25f4f391c69bca630f0027c9, EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17;
+    eval/ is frozen on registry-v1 until the last v9.4 dev look.
+  - GPU: the user's perturb-id gen-workers used GPUs 0/1/2/7 (16.6 GB each) from ~02:40; the chain launches a stage only on
+    empty GPUs (< 1 GB, 3 checks) and waits up to 24 h, so the user was asked (~06:45) for a ~20 h window from Dec 16
+    ~16:00 (recommended) or another before a Dec 21 12:00 start.
+  - Process slips (no data read): no-op system python3 calls by the PTB and ZN TB builders.
