@@ -2697,3 +2697,15 @@
     empty GPUs (< 1 GB, 3 checks) and waits up to 24 h, so the user was asked (~06:45) for a ~20 h window from Dec 16
     ~16:00 (recommended) or another before a Dec 21 12:00 start.
   - Process slips (no data read): no-op system python3 calls by the PTB and ZN TB builders.
+- 2026-12-14 11:25 SPIDER TAKEN IN (option A; workflow wf_a7d69a40-49f, builder and independent verifier per organ, all four pass;
+  merged 7cd382f): official train samples on train-only slides only, the release's slide counts accepted (breast 875,
+  skin 3,780); one-pass streams with every part's blob id checked; no test patch on disk (verifiers checked every test
+  patch name at its exact path). thorax 20,685 samples / 41,370 records (253 slides), breast 23,745 / 47,490 (553),
+  colorectal 19,500 / 39,000 (941), skin 34,579 / 69,158 (2,103); caches verified. Holdout by slide at 8% leaves some
+  classes with no MSV-ID holdout sample (thorax: Bronchial cartilage, Lymph node, Pigment, Tumor soft; breast:
+  Malignant phyllodes tumor; skin: Mercel cell carcinoma), and thorax Tumor non-small cell has 542 of 1,185 held out
+  (11 slides): information for the round, not a stop. Shared-code fix b52ccdf: download.py reads the exclude patterns
+  once (the per-member reload would have cost ~5.7 h before the thorax stream). The cross-organ slide-id check of
+  needs_human (8) cannot use the per-organ id strings (recorded in notes). Raw kept for the round's dedup (thorax 11.1 GB,
+  skin 25.4 GB plus composites, breast and colorectal similar). Process slip: one no-op system python3 call by the skin
+  builder (log text only).
