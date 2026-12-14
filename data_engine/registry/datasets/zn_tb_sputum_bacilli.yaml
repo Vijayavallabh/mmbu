@@ -20,8 +20,11 @@
 # 2026-12-13). Amended: attribution, licence terms and evidence, a manual ref for the project's export (names only),
 # the project's own split under the RAM precedent with a training_hold until it is applied, and the MMBU-source
 # check (license.needs_human (0) and (6)-(9)).
-# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py, batch docs/ledger_decisions/2026-12-13a.json).
-# Until then nothing is fetched.
+# Stamped by the user on 2026-12-13 (batch docs/ledger_decisions/2026-12-13a.json; terms_hash fac1cddcc296), with the
+# docs/compliance.md section 4 addendum of 2026-12-13. Intake 2026-12-14 (worktree w2u-zntb): the central directory of
+# the user's Roboflow export (HF mirror, pinned revision; names, sizes and CRC-32 only) gave the project's own split, 218
+# more stems went to training_exclude (its project_split block), the training_hold was lifted under its own text, and
+# the 401 remaining training images were range-fetched, checked, compacted and verified (notes, adapter_args).
 id: zn_tb_sputum_bacilli
 name: "Ziehl-Neelsen-stained sputum smear microscopy (Surabaya): Mycobacterium tuberculosis bacillus boxes, training
   images"
@@ -223,15 +226,18 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
     whose image is byte-identical (size and CRC-32 in the central directories) to a validation or test image of an
     earlier version of the record (294 of them test images: 113 in versions 6-7, 216 in versions 1-5), with the
     version, partition and member of every earlier copy in data_engine/fetch_lists/zn_tb_smear_training_exclude.json.
-    They are never listed for extraction; this list drops them again at shard build."
-training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
-  since: "2026-12-13"
-  reason: "The Roboflow project's own split (license.needs_human (8); coordinator instruction of 2026-12-13 under the
-    RAM precedent): the project's valid and test images are never used, and the record does not say which they are.
-    Lift this hold (delete the block, record the counts in notes) only when the project's split has been read from the
-    user's export (central directory only) and every kept training image in the project's valid or test split has been
-    added to training_exclude; or, if the user does not export the project, when the 497 Roboflow copies and the 68
-    version-6 additions are excluded."
+    They are never listed for extraction; this list drops them again at shard build. Added 2026-12-14 (docs/compliance.md
+    section 4, the addendum of 2026-12-13, user approval; license.needs_human (8)): the Roboflow project's own split,
+    read from the central directory of the user's export (names, sizes and CRC-32 only): 218 more stems, so the file
+    holds 748 ids. 132 kept images whose project copy (matched by source name) is a validation or test image of the
+    project (92 valid, 40 test), 18 Roboflow copies that the export does not place and the 68 images first added in
+    version 6 (the export's images are not byte copies of the record's, so their project status cannot be told); each
+    with its reason and export evidence in the file's provenance and its project_split block. They are never fetched
+    either."
+# training_hold of 2026-12-13 (the Roboflow project's own split; license.needs_human (8)) lifted on 2026-12-14 at 06:46
+# CET under its own text ('Lift this hold (delete the block, record the counts in notes) only when the project's split
+# has been read from the user's export (central directory only) and every kept training image in the project's valid or
+# test split has been added to training_exclude'): see notes, HOLD LIFTED.
 tasks:
   - type: grounded_box
     label_source: "the YOLO label file of the image (labels/train/<stem>.txt, class 0); one box per bacillus"
@@ -277,15 +283,24 @@ metadata:
     and pixel-size statements above may not hold for them; the field values hold for both"
 adapter: custom                      # data_engine/adapters/custom/zn_tb_smear.py: member check, then the generic yolo adapter
 adapter_args:
-  status: "WRITTEN 2026-12-04 at registration, fixed 2026-12-05; tests/test_zn_tb_smear_adapter.py runs it on a synthetic
-    release. Intake: the range fetch of the listed members (CRC-32 each), the member check, then the sheet (tier A:
-    images may be viewed in scratch/qa_tier_a/zn_tb_sputum_bacilli/) for box completeness, the class and the
-    provenance note of needs_human (7); amended 2026-12-13: training_hold until the Roboflow project's split is
-    applied (license.needs_human (8))"
+  status: "BUILT 2026-12-14 (worktree w2u-zntb), after the user's stamp of 2026-12-13 (batch 2026-12-13a); adapter
+    written 2026-12-04, fixed 2026-12-05 (tests/test_zn_tb_smear_adapter.py). The Roboflow project's split was applied
+    first (fetch_lists/zn_tb_smear_members.py build --project-listing, from the central directory of the user's export:
+    218 more stems in training_exclude, 401 training pairs kept; notes). Download: `uv run python -m data_engine.download
+    zn_tb_sputum_bacilli` (fetch_config zn_tb_smear range_members; 06:31-06:43 CET) range-fetched the 802 listed
+    members of Raw_Sputum_Microscopy_Dataset.zip through Mendeley's redirect: 126,964,160 bytes transferred, 132,477,630
+    bytes written, each member CRC-checked; the zip itself was never stored, and no val, test, leftover or excluded
+    member was requested. Member review (numbers only; scratch/w2u_zntb/member_review.json): the files on disk are
+    exactly the member list (802; 0 extra, 0 missing), every size and CRC-32 equal to the central directory's; 401 label
+    files (1 empty), 3,196 boxes, class 0 only, 5 fields per line, coordinates within [0, 1], at most 29 boxes per image
+    (113 images hold more than 10: detection keeps the 10 largest); 357 jpg and 44 png. adapters.check: 400 records, all
+    official train (holdout 0), 1 skipped (the empty label file), grounded_box, detection and counting 400 each. Cache,
+    verification and the tier-A sheet: notes"
   images_root: images
   split_from: dir                    # images/train/... -> train; val and test are never on disk
   names: ["Mycobacterium tuberculosis"]
   holdout_frac: 0
+  verified_counts: {records: {train: 400}, "Mycobacterium tuberculosis": {train: 400}, images: {train: 401}, boxes: 3196, skipped: {no_annotations: 1}}   # adapters.check / compact 2026-12-14
 size_gb: 0.566
 notes: "Registration of 2026-12-04. Central directory of the version-9 archive (3,096 entries): 1,650 images and 1,438
   label files (train 1,149, val 142, test 147; 31, 5 and 5 empty), 212 stems with a .jpg and a .png (one current, one
@@ -300,4 +315,57 @@ notes: "Registration of 2026-12-04. Central directory of the version-9 archive (
   (unchanged); (2) the user exports the Roboflow project and places the zip (source.download, manual ref); (3) its
   central directory only is read (names, sizes and CRC-32), every kept image in the project's valid or test split goes
   to training_exclude with its provenance, and the zip is deleted; (4) member check, sheet (tier A), hash dedup
-  against the reference sets, compact and verify; (5) the training_hold is lifted and the counts are recorded here."
+  against the reference sets, compact and verify; (5) the training_hold is lifted and the counts are recorded here.
+  Intake of 2026-12-14 (worktree w2u-zntb from registry-v1 a9cbe71; a workflow agent; times CET). (1) THE EXPORT. The
+  user exported the project and uploaded the zip to the user's Hugging Face dataset repo jvv7/mmbu-user (revision
+  7e10beb704a33116b979e911d7f59fc9fbb7a846, commit 2026-12-14 05:12 UTC; the repo was public): 'Detection of
+  Tuberculosis from phone Camera Images.v1i.coco.zip', 32,034,406 bytes, LFS sha256
+  2bb42dd5e422c32599696217a151b8b9600e0f75e009cda2982c06c53aa671a9. At 06:25 only its end record and central directory
+  were read, by HTTP range requests on Hugging Face storage (fetch_lists/zn_tb_smear_members.py export-cd: ledger gate,
+  guard.assert_allowed_hf_repo, and the size, LFS sha256 and commit checked before the first byte; every request inside
+  bytes 31,877,436 to 32,034,405, the central directory and end record, 157,012 bytes in all). No member data was read
+  (no image, no annotation file, no README) and no copy of the zip was stored on the server, so there is nothing to
+  delete here; the zip stays in the user's repo. The listing (names, sizes and CRC-32 only) is
+  scratch/w2u_zntb/roboflow_export_cd.json, sha256 eb3393e3dda668b94aa0efde7527c8c1745196ac2cb2d5a57465f53db6a6af20.
+  (2) WHAT IT HOLDS. Version 1 of the project ('v1i' in Roboflow's export name), COCO format: 1,224 images, train 861,
+  valid 244, test 119, one _annotations.coco.json per folder and README.dataset.txt and README.roboflow.txt (none
+  read). Every image is named tuberculosis-phone-<n>_jpg.rf.<hash>.jpg, each source name once (n from 1 to 1,265, 41
+  numbers absent), so no augmentation copies; no Screenshot_* or frame* name. Other versions: the export name gives
+  version 1, and the registration records only version 1 (a search result: generated 2023-11-11, 861/244/119 images),
+  which the export matches exactly; nothing read here names another version (the page answers this server with HTTP
+  403, and no one signed in anywhere). The record's Roboflow copies are not the files of this export: none of the
+  1,160 copies whose source name the export carries has the export image's size and CRC-32 or its rf hash (record
+  copies 51,563 to 417,345 bytes, export images 13,173 to 47,824), and 40 of the record's 1,200 source names are not in
+  the export. So the record took its copies from another Roboflow export of the same Makerere files (another version,
+  workspace or generation), and the project copy is found by source name; the licence chain is unchanged (CC BY 4.0 at
+  every step, all three credited). For the record's 1,200 Roboflow copies, record split -> project split: train ->
+  train 529, valid 144, test 72; val -> 120, 44, 16; test -> 163, 47, 25; not in the export 26, 7 and 7 (independent
+  splits, as the addendum assumed). (3) THE EXCLUSION (fetch_lists/zn_tb_smear_members.py build --project-listing;
+  zn_tb_smear_training_exclude.json, project_split block and per-stem provenance). Of the 619 kept training images:
+  the 497 Roboflow copies, by source name: 347 in the project's train split (kept), 92 valid and 40 test (excluded),
+  18 not in the export (excluded: the export does not place them, so the addendum's rule without an export applies to
+  them); the 44 Screenshot_* and 10 frame* images stay (the export names none of them); the 68 images first added in
+  version 6 are excluded (no byte match, since the export's images are not byte copies of the record's). 0 ambiguous.
+  218 stems went to training_exclude (748 ids with the 530 cross-version ids of 2026-12-06) and left the member list,
+  so 401 training images remain (357 jpg and 44 png; 1 with an empty label file), 802 listed members. HOLD LIFTED
+  2026-12-14 06:46 CET: the condition of the training_hold of 2026-12-13 and of the docs/compliance.md section 4
+  addendum of 2026-12-13 (user approval) is met: the project's split was read from the user's export (central
+  directory only), and every kept training image whose project copy is in valid or test (132) is in training_exclude,
+  with 86 more whose project status cannot be told; counts above; export sha256 2bb42dd5...aa671a9. The block was
+  deleted under its own text; this follows the approved rule and is not a new decision. (4) FETCH AND CHECKS. `uv run
+  python -m data_engine.download zn_tb_sputum_bacilli` (06:31-06:43) range-fetched the 802 listed members (126,964,160
+  bytes transferred, 132,477,630 written, each CRC-checked; no val, test, leftover or excluded member requested);
+  member review, adapters.check and their counts: adapter_args.status and verified_counts. Cache: `uv run python -m
+  data_engine.compact zn_tb_sputum_bacilli` 400 records (train 400), 0 errors, 146,132,090 bytes; `compact --verify`
+  ok (400 raw = 400 cache, 0 missing, 0 problems), 06:44. Tier-A sheet viewed 2026-12-14 06:45
+  (scratch/qa/zn_tb_sputum_bacilli/sheet.png; `uv run python -m data_engine.adapters.check zn_tb_sputum_bacilli
+  --sheet`, read from the verified cache, exit 0): 9 tiles, 3 per task, all from the 400 kept training records. Each
+  grounded box sits on one thin magenta rod; the detection rows box the visible rods (7 and 3 boxes, and the 10
+  largest of a crowded field), and the dark blue nuclei and clumps are left unboxed; the counting answers (18, 11 and
+  2) fit the rods visible. As far as the sheet scale shows, every bacillus is boxed, so grounded_box, detection and
+  counting stay (needs_human (4)). The fields look like smartphone photographs through a microscope eyepiece (one
+  tile shows the round field edge; yellow-green or lavender background, magenta rods), the Makerere setup; the
+  context sentence fits; no text in the tiles. Only the sheet was viewed. Hash dedup against the reference sets
+  (docs/compliance.md section 4, the dev set included) is the v9.4 round's step; the raw files stay for it. Process
+  slip: one no-op system python3 call ('python3 -c pass' in a shell comparison of two saved listings; nothing read
+  or run)."

@@ -3,11 +3,13 @@
 Layout after the stamp: the server requests only the members of fetch_lists/zn_tb_smear_members.json from
 Raw_Sputum_Microscopy_Dataset.zip (Mendeley Data 34gymtj5yc version 9) by HTTP range requests (fetch_config zn_tb_smear
 include_from + range_members; the archive is never stored) and writes them into <raw>/:
-  images/train/sputum_train_<NNNN>.(jpg|png)   the 619 kept training images: the current image of each training stem
+  images/train/sputum_train_<NNNN>.(jpg|png)   the 401 kept training images: the current image of each training stem
                                                (the one whose zip timestamp equals its label file's), minus the 530
                                                whose bytes equal a validation or test image of an earlier version of
-                                               the record (zn_tb_smear_training_exclude.json); never a val or test
-                                               file, never one of the 212 leftover images, never an excluded image
+                                               the record and the 218 that the Roboflow project's own split excludes
+                                               (2026-12-14; zn_tb_smear_training_exclude.json, its project_split);
+                                               never a val or test file, never one of the 212 leftover images, never
+                                               an excluded image
   labels/train/sputum_train_<NNNN>.txt         their YOLO label files ('class cx cy w h', class 0)
 
 Check, before an image is opened (AdapterError): the files under images/ and labels/ are exactly the listed members, with
@@ -15,8 +17,8 @@ their sizes. A leftover image shares its stem with a current one, so the generic
 image's boxes; it must never be on disk, nor any val, test or excluded file. Registry training_exclude repeats the
 excluded stems for the shard build.
 
-Records: the generic yolo adapter (adapter_args names, split_from dir: the train folder; holdout_frac 0). The 19 kept
-training images whose label file is empty give no record (keep_empty false): they show no bacillus.
+Records: the generic yolo adapter (adapter_args names, split_from dir: the train folder; holdout_frac 0). A kept training
+image whose label file is empty (1 of the 401) gives no record (keep_empty false): it shows no bacillus.
 """
 from __future__ import annotations
 

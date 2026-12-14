@@ -3799,13 +3799,15 @@ zn_tb_smear:
     # Registry zn_tb_sputum_bacilli: Mendeley Data 34gymtj5yc version 9, Raw_Sputum_Microscopy_Dataset.zip (565,551,183
     # bytes; central directory read 2026-12-04 and 2026-12-05 by range requests, 3,096 entries), fetched by the server
     # after the stamp. range_members: only the include_from members (fetch_lists/zn_tb_smear_members.py, default
-    # --drop val_and_test: 1,238 members, the 619 kept training images, each the image whose zip timestamp equals its
-    # label file's, and their label files) are requested by HTTP range requests through Mendeley's redirect into its
-    # public-files bucket (fetchers.mendeley_file_source), so no byte of images/val, images/test, labels/val, labels/test,
-    # the 212 leftover images of versions 5-7 or the 530 training images whose bytes equal a validation or test image of
-    # an earlier version (zn_tb_smear_training_exclude.json) is transferred, and the zip is never stored. Each member is
+    # --drop val_and_test, with the Roboflow project's split of 2026-12-14 on top: 802 members, the 401 kept training
+    # images, each the image whose zip timestamp equals its label file's, and their label files) are requested by HTTP
+    # range requests through Mendeley's redirect into its public-files bucket (fetchers.mendeley_file_source), so no byte
+    # of images/val, images/test, labels/val, labels/test, the 212 leftover images of versions 5-7, the 530 training
+    # images whose bytes equal a validation or test image of an earlier version or the 218 that the project's split
+    # excludes (zn_tb_smear_training_exclude.json) is transferred, and the zip is never stored. Each member is
     # CRC-checked while it streams; the ref's sha256 cannot be checked on this route. One worker. exclude repeats val and
-    # test as a second guard (it applies on the whole-file route).
+    # test as a second guard (it applies on the whole-file route). Fetched 2026-12-14 06:31-06:43 CET (worktree
+    # w2u-zntb): 802 of 802 members, 126,964,160 bytes transferred, 132,477,630 written (raw/zn_tb_smear/download_log.jsonl).
     include_from: "fetch_lists/zn_tb_smear_members.json"
     range_members: true
     range_workers: 1

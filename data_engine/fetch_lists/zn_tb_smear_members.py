@@ -43,6 +43,26 @@ listed, so their bytes are never transferred.
 Listed: labels/train/<stem>.txt and its current image for every kept training stem. Never listed: any val or test
 member, every leftover image and every excluded training pair. build raises when the counts, names or timestamps differ
 from the registration.
+
+The Roboflow project's own split (registry license.needs_human (7) and (8); docs/compliance.md section 4, the addendum of
+2026-12-13 that the user approved): 1,200 of the 1,338 images of versions 1-5 are Roboflow export copies of the Roboflow
+Universe project 'Detection of Tuberculosis from phone Camera Images' (user achuka), whose own train/valid/test split was
+drawn independently of the record's; its valid and test images count as evaluation images of the same set. The user
+exported the project after the stamp and mirrored the zip to the user's Hugging Face dataset repo (RF_EXPORT, pinned
+revision). Only its end record and central directory are read (export_central_directory: HTTP range requests on HF
+storage through fetchers.hf_file_source, after the ledger gate and guard.assert_allowed_hf_repo, the file's size, LFS
+sha256 and commit checked first; a request that would reach member data is refused before it is sent): member names,
+sizes and CRC-32, nothing else. project_split maps every kept training image to its project copy: by size and CRC-32,
+else by the source name Roboflow keeps before '.rf.' (that of the image's version-1 name). An image whose project copy
+is in valid or test leaves training: build --project-listing adds it to the training_exclude list (with the export
+evidence) and drops it from the member list, so its bytes are never transferred either. The Screenshot_* and frame*
+images are not Roboflow copies and stay unless the export names them; the images first added in version 6 (no version-1
+copy) stay only if the export's images are byte-identical to the record's Roboflow copies (then one without a byte copy
+in the export is not a project image), else they are dropped. A later build without --project-listing re-applies the
+committed project split (the 'project_split' block of zn_tb_smear_training_exclude.json).
+
+  uv run python -m data_engine.fetch_lists.zn_tb_smear_members export-cd --save FILE   # read and save the export's listing
+  uv run python -m data_engine.fetch_lists.zn_tb_smear_members build --project-listing FILE [--cd-dir DIR]
 """
 from __future__ import annotations
 
@@ -51,6 +71,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import struct
 import sys
 import zipfile
 from collections import Counter, defaultdict
@@ -94,6 +115,21 @@ YOLO_CACHE = re.compile(r"^labels/(train|val|test)\.cache$")      # Ultralytics 
 DROP = {"val_and_test": ("val", "test"), "test": ("test",)}
 OUT = Path(__file__).with_name("zn_tb_smear_members.json")
 EXCLUDE_OUT = Path(__file__).with_name("zn_tb_smear_training_exclude.json")
+ENTRY = "zn_tb_sputum_bacilli"
+# The user's export of the Roboflow project (registry source.download manual ref; license.needs_human (8)), mirrored to
+# the user's HF dataset repo: version 1 of the project ('v1i' in Roboflow's export name), COCO format. Pinned by commit,
+# size and LFS sha256 (HF API, 2026-12-14).
+RF_PROJECT = "https://universe.roboflow.com/achuka/detection-of-tuberculosis-from-phone-camera-images"
+RF_EXPORT = {"repo": "jvv7/mmbu-user", "revision": "7e10beb704a33116b979e911d7f59fc9fbb7a846",
+             "name": "Detection of Tuberculosis from phone Camera Images.v1i.coco.zip", "bytes": 32034406,
+             "sha256": "2bb42dd5e422c32599696217a151b8b9600e0f75e009cda2982c06c53aa671a9",
+             "commit_date": "2026-12-14T05:12:08Z", "project": RF_PROJECT, "project_version": 1, "format": "coco"}
+RF_SPLITS = ("train", "valid", "test")
+RF_IMAGE = re.compile(r"^(?P<split>train|valid|test)/(?P<source>[^/]+?)\.rf\.(?P<hash>[0-9a-f]{32})\.(?:jpg|jpeg|png)$")
+RF_OTHER = re.compile(r"^(?:(?:train|valid|test)/_annotations\.coco\.json|README\.dataset\.txt|README\.roboflow\.txt)$")
+RF_SOURCE_V1 = re.compile(r"^(?P<source>[^/]+?)\.rf\.[0-9a-f]{32}\.(?:jpg|jpeg|png)$")   # version 1-5 Roboflow copy names
+EOCD = struct.Struct("<4s4H2LH")                     # zip end of central directory record (22 bytes, no comment)
+MAX_AMBIGUOUS = 5                                    # more ambiguous mappings than this stop the build (a person decides)
 
 
 class ListError(ValueError):
@@ -126,6 +162,59 @@ def listing(file_id: str, size: int, cd_dir: Path | None = None) -> list[dict]:
             saved.write_text(json.dumps({"url": url, "file": file_id, "bytes": size,
                                          "read": dt.date.today().isoformat(), "members": members}, indent=0))
     return [{"name": m["name"], "size": int(m["size"]), "crc": m["crc"], "date": m["date"][:10]} for m in members]
+
+
+def export_central_directory(export: dict = RF_EXPORT, source=None, entries: dict | None = None,
+                             ledger: dict | None = None) -> dict:
+    """The member names, sizes and CRC-32 of the user's export of the Roboflow project, from its end record and central
+    directory only. Gates first: the entry's name is not excluded, its ledger row is approved with unchanged terms, and
+    the HF repo passes guard.assert_allowed_hf_repo. source(repo, name, revision) -> (fetch, size, meta) defaults to
+    fetchers.hf_file_source with HF_TOKEN (sent only to huggingface.co); its size, LFS sha256 and commit must equal
+    `export` before any byte is read. The first request is the file's last 22 bytes (the end record, no comment
+    allowed); after it, every request must lie inside [central directory start, end of file): any other request is
+    refused before it is sent, so no member data (no image, no annotation file) is ever read. Returns the listing with
+    the requests made."""
+    from data_engine.fetchers import _RangeFile, hf_file_source, hf_token
+    from data_engine.guard import assert_allowed_hf_repo, assert_dataset_not_excluded
+    from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
+    entries = load_entries() if entries is None else entries
+    ledger = load_ledger() if ledger is None else ledger
+    assert_dataset_not_excluded(entries[ENTRY]["name"])
+    assert_dataset_approved(ENTRY, ledger, entries)
+    assert_allowed_hf_repo(export["repo"], purpose="train")
+    if source is None:
+        def source(repo, name, revision):
+            return hf_file_source(repo, name, revision, token=hf_token())
+    fetch, size, meta = source(export["repo"], export["name"], export["revision"])
+    if size != export["bytes"] or meta.get("sha256") != export["sha256"] or \
+            meta.get("commit") not in (None, export["revision"]):
+        raise ListError(f"{export['name']} @ {export['revision'][:12]}: {size} bytes, sha256 {meta.get('sha256')}, "
+                        f"commit {meta.get('commit')}; pinned {export['bytes']} / {export['sha256']}: not read")
+    reads: list[list[int]] = []
+    floor = [size - EOCD.size]
+
+    def guarded(start: int, end: int) -> bytes:
+        if not floor[0] <= start <= end < size:
+            raise ListError(f"{export['name']}: refused a read of bytes {start}-{end}, outside the end record and "
+                            f"central directory [{floor[0]}, {size}): member data is never read")
+        reads.append([start, end])
+        return fetch(start, end)
+
+    sig, disk, cd_disk, n_here, n_all, cd_bytes, cd_start, comment = EOCD.unpack(guarded(size - EOCD.size, size - 1))
+    if sig != b"PK\x05\x06" or comment or disk or cd_disk or n_here != n_all or n_all == 0xFFFF or \
+            0xFFFFFFFF in (cd_bytes, cd_start) or cd_start + cd_bytes != size - EOCD.size or cd_bytes < 20:
+        raise ListError(f"{export['name']}: the last 22 bytes are not a plain end record directly after the central "
+                        "directory (archive comment, zip64 or a gap): not read further")
+    floor[0] = cd_start
+    with zipfile.ZipFile(_RangeFile(size, guarded)) as z:
+        infos = z.infolist()
+    if len(infos) != n_all:
+        raise ListError(f"{export['name']}: {len(infos)} central-directory entries, the end record says {n_all}")
+    return {"export": dict(export), "resolved": {"bytes": size, "sha256": meta.get("sha256"),
+                                                 "commit": meta.get("commit")},
+            "central_directory": {"offset": cd_start, "bytes": cd_bytes, "entries": n_all},
+            "reads": reads, "bytes_read": sum(e - s + 1 for s, e in reads),
+            "members": [{"name": i.filename, "size": i.file_size, "crc": f"{i.CRC:08x}"} for i in infos]}
 
 
 def _stem(name: str) -> str:
@@ -302,24 +391,262 @@ def build(v9_members: list[dict], earlier_members: list[list[dict]], drop: str =
     return listing_json, exclude_json
 
 
+def export_images(members: list[dict]) -> dict:
+    """{"images": {name: {split, size, crc, source}}, "other": [names]} of the export's listing; raises on a member
+    outside the Roboflow COCO export layout (<split>/<source>.rf.<hash>.<ext>, <split>/_annotations.coco.json and the two
+    README files; folder entries are skipped). Nothing but names, sizes and CRC-32 is used."""
+    images, other = {}, []
+    for m in members:
+        n = m["name"]
+        if n.endswith("/"):
+            continue
+        g = RF_IMAGE.match(n)
+        if g:
+            images[n] = {"split": g["split"], "size": int(m["size"]), "crc": m["crc"], "source": g["source"]}
+        elif RF_OTHER.match(n):
+            other.append(n)
+        else:
+            raise ListError(f"export member {n!r} is outside the Roboflow COCO export layout")
+    return {"images": images, "other": sorted(other)}
+
+
+def _rf_source(base: str | None) -> str | None:
+    """The source name Roboflow keeps before '.rf.' in a version 1-5 name ('tuberculosis-phone-0531_jpg'), else None."""
+    g = RF_SOURCE_V1.match(base or "")
+    return g["source"] if g else None
+
+
+def _upload_source(base: str) -> str:
+    """The source name a Roboflow export would carry for an upload named `base` ('Screenshot_11.png' ->
+    'Screenshot_11_png')."""
+    return re.sub(r"\.(jpe?g|png)$", lambda g: "_" + g.group(1), base, flags=re.I)
+
+
+def project_split(pairs: list[dict], v1: dict, members: list[dict], listing_sha256: str | None = None,
+                  export: dict = RF_EXPORT, max_ambiguous: int = MAX_AMBIGUOUS) -> tuple[dict, dict]:
+    """(block, provenance): the Roboflow project's own split applied to the kept training pairs (registry
+    license.needs_human (8); docs/compliance.md section 4, addendum of 2026-12-13). v1 = earlier_images() of version 1's
+    raw archive (each kept image's version-1 name, by size and CRC-32); members = the export's listing.
+    Per kept image, its project copy: the export image with the same size and CRC-32, else the one whose source name
+    (before '.rf.') equals that of the image's version-1 name (a Screenshot_* or frame* upload counts as named only if
+    the export carries its upload name). Decision: project copy in valid or test -> excluded; in train -> kept. No
+    project copy: a Roboflow copy (version-1 name with '.rf.') is excluded, because the export does not place it and
+    the addendum's rule without an export applies to it; a Screenshot_* or frame* image stays (option (a)); an image
+    first added in version 6 (no version-1 copy) stays only if the export's images are byte-identical to the record's
+    Roboflow copies (then it is not a project image), else it is excluded. More than one candidate copy, or copies in
+    different splits, is ambiguous: excluded, and more than max_ambiguous such images raise (a person decides)."""
+    ex = export_images(members)
+    imgs = ex["images"]
+    by_bytes, by_source = defaultdict(list), defaultdict(list)
+    for n, v in imgs.items():
+        by_bytes[(v["size"], v["crc"])].append(n)
+        by_source[v["source"]].append(n)
+    v1_by_bytes = defaultdict(list)
+    for rel, v in v1["images"].items():
+        v1_by_bytes[(v["size"], v["crc"])].append(rel)
+    # Are the export's images byte copies of the record's Roboflow copies? (decides the version-6 additions)
+    rf_v1 = {rel: v for rel, v in v1["images"].items() if _rf_source(rel.rsplit("/", 1)[-1])}
+    named = {rel: by_source[_rf_source(rel.rsplit("/", 1)[-1])] for rel in rf_v1
+             if by_source.get(_rf_source(rel.rsplit("/", 1)[-1]))}
+    same = [rel for rel, hits in named.items()
+            if any((imgs[n]["size"], imgs[n]["crc"]) == (rf_v1[rel]["size"], rf_v1[rel]["crc"]) for n in hits)]
+    any_byte_copy = sum(bool(by_bytes.get((v["size"], v["crc"]))) for v in rf_v1.values())
+    byte_identical = bool(named) and len(same) == len(named)
+    tag = f"{export['repo']}@{export['revision'][:12]}:{export['name']}"
+    prov, decisions, ambiguous = {}, Counter(), []
+    by_kind = defaultdict(Counter)
+    for p in pairs:
+        stem = _stem(p["label"])
+        key = (int(p["image_bytes"]), p["image_crc32"])
+        v1_names = v1_by_bytes.get(key, [])
+        if len(v1_names) > 1:
+            raise ListError(f"{stem}: {len(v1_names)} version-1 images share its size and CRC-32")
+        base = v1_names[0].rsplit("/", 1)[-1] if v1_names else None
+        if base is None:
+            kind = "version6_addition"
+        elif _rf_source(base):
+            kind = "roboflow_copy"
+        elif base.startswith(("Screenshot", "frame")):
+            kind = "screenshot" if base.startswith("Screenshot") else "frame"
+        else:
+            raise ListError(f"{stem}: version-1 name {base!r} is neither a Roboflow copy nor Screenshot_* / frame*")
+        hits, how = by_bytes.get(key, []), "size_and_crc32"
+        if not hits and base is not None:
+            hits, how = by_source.get(_rf_source(base) or _upload_source(base), []), "source_name"
+        splits = sorted({imgs[n]["split"] for n in hits})
+        row = {"image": p["image"], "image_bytes": key[0], "image_crc32": key[1],
+               "record_v1": f"v1 {v1['images'][v1_names[0]]['split']} {EARLIER[0]['root']}{v1_names[0]}"
+               if v1_names else None, "kind": kind}
+        if len(hits) > 1:
+            ambiguous.append(stem)
+            row.update(decision="excluded", reason="ambiguous_project_copy", match=how,
+                       project_copies=[f"{n} ({imgs[n]['size']} bytes, crc32 {imgs[n]['crc']})" for n in hits])
+        elif hits:
+            n = hits[0]
+            row.update(match=how, project_copy=n, project_copy_bytes=imgs[n]["size"], project_copy_crc32=imgs[n]["crc"],
+                       project_split=splits[0])
+            if splits[0] in ("valid", "test"):
+                row.update(decision="excluded", reason=f"project_{splits[0]}")
+            else:
+                row.update(decision="kept", reason="project_train")
+        elif kind == "roboflow_copy":
+            row.update(decision="excluded", reason="roboflow_copy_not_in_export", match=None,
+                       note="the export has no image of this source name and none with its bytes, so it does not "
+                            "place this Roboflow copy; the addendum's rule without an export applies to it")
+        elif kind == "version6_addition" and not byte_identical:
+            row.update(decision="excluded", reason="version6_addition_unverified", match=None,
+                       note="no version-1 name and no byte copy in the export; the export's images are not byte "
+                            "copies of the record's Roboflow copies, so whether it is a project image cannot be told")
+        else:
+            row.update(decision="kept", reason="not_a_project_image", match=None)
+        if row["decision"] == "excluded":
+            prov[stem] = {**row, "export": tag}
+        decisions[row["reason"]] += 1
+        by_kind[kind][row["reason"]] += 1
+    if len(ambiguous) > max_ambiguous:
+        raise ListError(f"{len(ambiguous)} kept images have an ambiguous project copy (e.g. {ambiguous[:3]}), more "
+                        f"than {max_ambiguous}: a person decides")
+    per_split = Counter(v["split"] for v in imgs.values())
+    v1_x = Counter((v["split"], imgs[hits[0]]["split"] if len(hits) == 1 else ("none" if not hits else "several"))
+                   for rel, v in rf_v1.items()
+                   for hits in [by_source.get(_rf_source(rel.rsplit("/", 1)[-1]), [])])
+    block = {
+        "rule": "docs/compliance.md section 4, the addendum of 2026-12-13 (user approval; registry license.needs_human "
+                "(8)): every kept training image whose copy in the Roboflow project 'Detection of Tuberculosis from "
+                "phone Camera Images' (user achuka) is in the project's valid or test split is excluded by stem. The "
+                "project copy is found by size and CRC-32, else by the source name before '.rf.' of the image's "
+                "version-1 name, in the central directory of the user's export (names, sizes and CRC-32 only). A "
+                "Roboflow copy that the export does not place falls under the addendum's rule without an export "
+                "(excluded); Screenshot_* and frame* images stay unless the export names them; the images first "
+                "added in version 6 stay only if the export's images are byte copies of the record's Roboflow copies",
+        "export": {**{k: export[k] for k in ("repo", "revision", "name", "bytes", "sha256", "commit_date", "project",
+                                             "project_version", "format")},
+                   "listing_sha256": listing_sha256, "read": "central directory only (names, sizes, CRC-32)"},
+        "export_layout": {
+            "images_per_split": {s: per_split.get(s, 0) for s in RF_SPLITS}, "images": len(imgs),
+            "other_members": ex["other"], "distinct_source_names": len(by_source),
+            "max_images_per_source_name": max((len(v) for v in by_source.values()), default=0),
+            "source_name_kinds": dict(Counter(re.sub(r"\d+", "<n>", s) for s in by_source))},
+        "record_roboflow_copies_vs_export": {
+            "record_v1_roboflow_copies": len(rf_v1), "named_in_export": len(named),
+            "not_named_in_export": len(rf_v1) - len(named), "byte_identical_to_the_named_copy": len(same),
+            "with_a_byte_copy_anywhere_in_export": any_byte_copy, "export_images_byte_identical": byte_identical,
+            "record_v1_split_x_project_split": {f"{a}->{b}": c for (a, b), c in sorted(v1_x.items())}},
+        "counts": {"kept_pairs_before": len(pairs), "excluded": len(prov), "kept_after": len(pairs) - len(prov),
+                   "by_reason": dict(sorted(decisions.items())),
+                   "by_kind": {k: dict(sorted(v.items())) for k, v in sorted(by_kind.items())},
+                   "ambiguous": len(ambiguous)},
+        "ids": sorted(prov)}
+    return block, dict(sorted(prov.items()))
+
+
+def apply_project_split(listing_json: dict, exclude_json: dict, block: dict, provenance: dict) -> tuple[dict, dict]:
+    """The member list and training_exclude JSON of build() with the project split on top: every stem of block['ids']
+    leaves the listing (pairs and members, so its bytes are never transferred) and joins the exclude ids with its
+    provenance; the cross-version ids and their provenance are unchanged. Raises when a stem is not a kept pair of
+    `listing_json` or its image differs from the provenance (e.g. a rebuild with another --drop)."""
+    ids = list(block["ids"])
+    pairs = {_stem(p["label"]): p for p in listing_json["pairs"]}
+    if set(ids) != set(provenance) or len(set(ids)) != len(ids):
+        raise ListError("project_split ids and provenance differ")
+    stray = sorted(set(ids) - set(pairs))
+    if stray or set(ids) & set(exclude_json["ids"]):
+        raise ListError(f"project_split names stems that are not kept training pairs here (e.g. {stray[:3]})")
+    for s in ids:
+        p, v = pairs[s], provenance[s]
+        if (p["image"], int(p["image_bytes"]), p["image_crc32"]) != (v["image"], int(v["image_bytes"]), v["image_crc32"]):
+            raise ListError(f"{s}: the kept pair's image differs from the project_split provenance")
+    kept = [p for p in listing_json["pairs"] if _stem(p["label"]) not in set(ids)]
+    members_out = sorted([p["image"] for p in kept] + [p["label"] for p in kept])
+    counts = {**listing_json["counts"], "train_pairs_before_project_split": len(listing_json["pairs"]),
+              "project_split_excluded": len(ids), "train_pairs": len(kept),
+              "empty_label_files": sum(p["label_bytes"] == 0 for p in kept),
+              "train_image_formats": dict(sorted(Counter(p["image"].rsplit(".", 1)[1] for p in kept).items()))}
+    listing = {**listing_json,
+               "rule": listing_json["rule"] + "; minus every training pair that the Roboflow project's own split "
+                       "excludes (zn_tb_smear_training_exclude.json project_split)",
+               "counts": counts, "pairs": kept,
+               "sha256_of_names": hashlib.sha256("\n".join(members_out).encode()).hexdigest(), "members": members_out}
+    all_ids = sorted(set(exclude_json["ids"]) | set(ids))
+    exclude = {**exclude_json,
+               "rule": exclude_json["rule"] + "; plus project_split: every kept training stem whose copy in the "
+                       "Roboflow project is in the project's valid or test split, or whose project copy cannot be "
+                       "established (docs/compliance.md section 4, addendum of 2026-12-13)",
+               "counts": {**exclude_json["counts"], "ids": len(all_ids), "cross_version_ids": len(exclude_json["ids"]),
+                          "project_split_ids": len(ids)},
+               "ids": all_ids, "provenance": dict(sorted({**exclude_json["provenance"], **provenance}.items())),
+               "project_split": block}
+    return listing, exclude
+
+
 def load(path: Path = OUT) -> dict:
     return json.loads(path.read_text())
 
 
+def save_export_listing(cd: dict, path: Path) -> str:
+    """Write the export's listing (export_central_directory: member names, sizes and CRC-32, with the pinned source and
+    the requests made) to `path`; returns the sha256 of the written file."""
+    data = {"export": cd["export"], "resolved": cd["resolved"], "central_directory": cd["central_directory"],
+            "reads": cd["reads"], "bytes_read": cd["bytes_read"],
+            "read": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "members": cd["members"]}
+    text = json.dumps(data, indent=0) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_text(text)
+    tmp.replace(path)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def load_export_listing(path: Path, export: dict = RF_EXPORT) -> tuple[list[dict], str]:
+    """(members, sha256 of the file) of a listing saved by save_export_listing; it must name the pinned export."""
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    pinned = {k: export[k] for k in ("repo", "revision", "name", "bytes", "sha256")}
+    if {k: data["export"].get(k) for k in pinned} != pinned or data["resolved"]["sha256"] != export["sha256"]:
+        raise ListError(f"{path}: not the listing of the pinned export {export['name']} @ {export['revision'][:12]}")
+    if any(set(m) != {"name", "size", "crc"} for m in data["members"]):
+        raise ListError(f"{path}: a member carries more than its name, size and CRC-32")
+    return data["members"], hashlib.sha256(raw).hexdigest()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build"])
+    ap.add_argument("cmd", choices=["build", "export-cd"])
     ap.add_argument("--drop", choices=sorted(DROP), default="val_and_test",
                     help="earlier partitions whose byte copies leave training (default: validation and test)")
     ap.add_argument("--cd-dir", type=Path,
                     help="saved central directories, <file uuid>.json (read and saved if absent)")
+    ap.add_argument("--save", type=Path, help="export-cd: where to write the export's listing (names, sizes, CRC-32)")
+    ap.add_argument("--project-listing", type=Path,
+                    help="build: the export's listing (export-cd --save); applies the Roboflow project's split. "
+                         "Without it, build re-applies the committed project split")
     a = ap.parse_args(argv)
+    if a.cmd == "export-cd":
+        if not a.save:
+            ap.error("export-cd needs --save FILE")
+        cd = export_central_directory()
+        sha = save_export_listing(cd, a.save)
+        n = Counter(m["name"].split("/", 1)[0] if "/" in m["name"] else "(root)" for m in cd["members"])
+        print(json.dumps({"saved": str(a.save), "sha256": sha, "entries": len(cd["members"]),
+                          "central_directory": cd["central_directory"], "reads": cd["reads"],
+                          "bytes_read": cd["bytes_read"], "entries_by_top_folder": dict(sorted(n.items()))}))
+        return 0
     v9 = listing(ARCHIVE["url"].split("/files/")[1].split("/")[0], ARCHIVE["bytes"], a.cd_dir)
     earlier = [listing(arc["file"], arc["bytes"], a.cd_dir) for arc in EARLIER]
     data, exclude = build(v9, earlier, a.drop)
+    if a.project_listing:
+        members, sha = load_export_listing(a.project_listing)
+        v1 = earlier_images(earlier[0], EARLIER[0])
+        block, prov = project_split(data["pairs"], v1, members, listing_sha256=sha)
+        data, exclude = apply_project_split(data, exclude, block, prov)
+    elif EXCLUDE_OUT.exists() and "project_split" in (old := json.loads(EXCLUDE_OUT.read_text())):
+        block = old["project_split"]
+        data, exclude = apply_project_split(data, exclude, block, {s: old["provenance"][s] for s in block["ids"]})
     OUT.write_text(json.dumps(data, indent=1) + "\n")
     EXCLUDE_OUT.write_text(json.dumps(exclude, indent=1) + "\n")
     print(json.dumps(data["counts"]))
+    if "project_split" in exclude:
+        print(json.dumps(exclude["project_split"]["counts"]))
     return 0
 
 
