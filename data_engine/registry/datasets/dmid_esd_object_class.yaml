@@ -22,6 +22,8 @@
 # line of 2026-12-06 approved by the user; license.needs_human (4) and (7)).
 # Ledger row approved by the user's stamp of 2026-12-07 (docs/ledger_decisions/2026-12-07a.json). Built 2026-12-07 (worktree
 # w1b-xray): adapter_args.status and notes; the training_hold stays until the crop-tolerant and whole-image checks have run.
+# Both checks ran on 2026-12-13 (check version 3; training_exclude); the user lifted the training_hold on 2026-12-14
+# (chat, 04:37 CET; notes, HOLD LIFTED).
 id: dmid_esd_object_class
 name: "DMID-ESD (darkfield microscopy of erythrocytes and spirochaetes) - object type of the single-object crops"
 version: "figshare article 22179311 version 2 (doi:10.6084/m9.figshare.22179311.v2, published 2023-04-13): DMID-ESD.rar (file
@@ -504,17 +506,6 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
   pattern: '(?<![0-9A-Za-z_])((?:ero|spi)_\d+)(?![0-9A-Za-z_])'
   since: "2026-12-13"
   reason: "docs/compliance.md section 4 (DMID-ESD line of 2026-12-06, user approval; license.needs_human (7)): 5377 of 11062 crops dropped: 5363 crops of 197 originals (those that matched the crop-tolerant check against gmai_val and gmai_test in any quarter-turned or mirrored variant, or the whole-image check against every reference set, the 61 sparse originals the matcher cannot verify, and 89 more that share content with them, found by the matcher's proposals, by the pixel test at the matcher's fits in the calibrations, by an exhaustive pixel scan of every pair at scale 1 or by a multi-scale scan of every pair at ratios 0.25 to 4, each in 8 dihedral variants), and 14 crops that could not be traced to an original."
-training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
-  since: "2026-12-05"
-  reason: "Crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST (license.needs_human (4) and
-    (7); user ruling of 2026-12-04 'Keep as tier B'): the 366 original images are the images of the GMAI-MMBench source
-    'Bacteria detection with darkfield microscopy', and the 11,062 crops cut from them cannot be matched to a benchmark item
-    that shows a whole image by whole-image hashes. The originals are matched scale- and crop-tolerantly (crop_match, the
-    reference-hash builder's crop-match mode) under the docs/compliance.md section 4 line of 2026-12-06 (user approval),
-    and every crop of a matching original is dropped through a training_exclude list (counts only). The same line has the
-    366 originals also hashed whole-image against every reference set, the dev set included; the crops of a matching
-    original join that list (needs_human (7e)). Lift this hold (delete the block, record the counts in notes) only when
-    both checks have run and their drops are in place."
 size_gb: 0.346
 notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-07 (batch 2026-12-07a): steps (1) and (2)
   below and the cache: download (bytes and md5 checked), member review (names digest as registered), readme.docx read,
@@ -582,4 +573,17 @@ notes: "BUILT 2026-12-07 (worktree w1b-xray), after the user's stamp of 2026-12-
   4,532 resized or rotated spirochaete copies spi_1133 .. spi_5664 are not records; compact 6,529 records (erythrocytes
   5,397, spirochaete 1,132), 0 errors, 62,459,413 bytes; compact --verify ok (raw 6,529 = cache 6,529, missing 0, extra
   0, problems none). No record is 256 x 256 px any more (spirochaete median 45 x 41 px, erythrocytes 53 x 52). Of these
-  records the training_exclude above leaves 3,534 (erythrocytes 2,996, spirochaete 538)."
+  records the training_exclude above leaves 3,534 (erythrocytes 2,996, spirochaete 538). HOLD LIFTED 2026-12-14 (the
+  user's decision in chat, 2026-12-14 04:37 CET: '2 yes' to 'Lift the DMID-ESD hold: 3,534 rows remain after dropping
+  everything the check tied to GMAI'; worktree v94-dmid-lift): the training_hold block of 2026-12-05 is deleted, after a
+  mechanical check (numbers, ids and hashes only; nothing re-run, no image read) that every condition its reason named
+  holds: approval_problems() == [] for the user's record of check version 3
+  (docs/ledger_decisions/dmid_esd_crop_check_v3.json); complete crop-match results for gmai_val (4,550 images read, 25
+  originals matched) and gmai_test (21,281 images, 52 matched), and the whole-image result (19 reference sets, the dev set's included, 2,787,432 hash rows, 41 hits, all
+  among the 52), each matching original among the dropped ones; the training_exclude above names the apply's drop list
+  (data_engine/fetch_lists/dmid_esd_crop_drop.json, sha256 5d52eec0..., 5,377 ids, equal to the apply report's); the
+  compact cache verified with the cuts-only configuration (6,529 records, config, code and raw fingerprint current).
+  Counts: 197 of the 366 originals and 5,377 of the 11,062 crops dropped; cuts only: 6,529 records, 3,534 rows after the
+  exclusion (erythrocytes 2,996, spirochaete 538). The standard reference-hash dedup of the crops runs in the shard
+  build, as for every entry. The entry enters the v9.4 round subject to the moonshot per-dataset bar
+  (docs/strategy_update_2026-12-04.md section 5)."

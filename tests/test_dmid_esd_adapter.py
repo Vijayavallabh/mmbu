@@ -75,28 +75,51 @@ def test_ledger_row_pending_or_human_stamped():
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
 
 
-def test_crop_tolerant_check_holds_the_entry(tmp_path):
-    """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so the entry stays out of shard
-    builds (training_hold) until a person lifts the hold. The crop-tolerant check of their source images against
-    GMAI-MMBench VAL and TEST and the whole-image check of the originals ran on 2026-12-13 (check version 3, under the
-    user's approval record), and their drops are in place through the training_exclude list that the check's apply wrote
-    (Lizard's check, docs/compliance.md section 4); the hold stays for a person to lift."""
-    from data_engine.build_shards import build_dataset
+def test_crop_tolerant_check_ran_and_the_user_lifted_the_hold(tmp_path, monkeypatch):
+    """needs_human (4) and (7): the crops are cut from the GMAI-MMBench source's own images, so a training_hold (since
+    2026-12-05) kept the entry out of shard builds until the crop-tolerant check of their source images against
+    GMAI-MMBench VAL and TEST and the whole-image check of the originals had run and their drops were in place. Both ran
+    on 2026-12-13 (check version 3, under the user's approval record); the drops are in place through the
+    training_exclude list that the check's apply wrote (Lizard's check, docs/compliance.md section 4); and the user lifted
+    the hold on 2026-12-14 (chat, 04:37 CET; notes, HOLD LIFTED), so build_shards no longer refuses the entry."""
+    from data_engine import build_shards as BS
     from data_engine.decontam import dmid_esd_crop_check as C
     nh = " ".join(ENTRY["license"]["needs_human"].split())
     assert all(s in nh for s in ("(4) ORIGIN", "366 of 366 equal", "keep tier B, disclose the origin",
                                  "(7) CROP-TOLERANT CHECK", "gmai_val and gmai_test", "dmid_esd_crop_drop.json"))
-    hold = ENTRY.get("training_hold")
-    assert hold and hold["since"] == "2026-12-05"
-    assert all(s in hold["reason"] for s in ("crop-tolerant", "GMAI-MMBench VAL and TEST", "section 4", "training_exclude"))
+    assert "training_hold" not in ENTRY                    # lifted by the user's decision of 2026-12-14
     te = ENTRY["training_exclude"]                         # written only by the check's result (apply --write-registry)
     doc = json.loads(C.DROP_LIST.read_text())
     assert te["ids_file"] == C.DROP_LIST.name == "dmid_esd_crop_drop.json"
     assert te["pattern"] == doc["pattern"] == C.TRAINING_EXCLUDE_PATTERN and te["since"] == doc["date"] == "2026-12-13"
     c = doc["counts"]
     assert f"{c['crops_dropped']} of {c['crops']} crops dropped" in " ".join(te["reason"].split())
-    with pytest.raises(SystemExit, match="training_hold"):
-        build_dataset(ENTRY, tmp_path, tmp_path, None)
+    held = {**ENTRY, "training_hold": {"since": "2026-12-05", "reason": "crop-tolerant check pending"}}
+    with pytest.raises(SystemExit, match="training_hold"):  # the mechanism that kept it out until the lift
+        BS.build_dataset(held, tmp_path, tmp_path, None)
+    monkeypatch.setattr(BS, "iter_dataset", lambda *a, **k: iter(()))   # no records: only the refusal is in question
+    man = BS.build_dataset(ENTRY, tmp_path / "raw", tmp_path / "out", BS.MixConfig(workers=1))
+    assert man["dataset_id"] == "dmid_esd_object_class" and man["records_adapted_train"] == 0 and man["samples"] == 0
+
+
+def test_the_users_lift_decision_is_recorded_with_its_counts():
+    """The user's decision of 2026-12-14 04:37 CET ('2 yes': lift the DMID-ESD hold, 3,534 rows remaining after every drop
+    the check tied to GMAI-MMBench) is recorded in notes after the run it rests on: the approval record of check version
+    3, both crop-match sets and the whole-image check, the drop list's sha256 and size, the counts, and the v9.4 round
+    under the moonshot per-dataset bar."""
+    notes = " ".join(ENTRY["notes"].split())
+    assert notes.index("CROP CHECK RUN 2026-12-13 (version 3") < notes.index("HOLD LIFTED 2026-12-14")
+    lift = notes.split("HOLD LIFTED 2026-12-14", 1)[1]
+    assert all(s in lift for s in (
+        "the user's decision in chat, 2026-12-14 04:37 CET: '2 yes'", "'Lift the DMID-ESD hold: 3,534 rows remain",
+        "approval_problems() == []", "docs/ledger_decisions/dmid_esd_crop_check_v3.json",
+        "gmai_val (4,550 images read, 25 originals matched)", "gmai_test (21,281 images, 52 matched)",
+        "19 reference sets, the dev set's included", "41 hits, all among the 52", "sha256 5d52eec0...", "5,377 ids",
+        "cuts-only configuration", "197 of the 366 originals and 5,377 of the 11,062 crops dropped",
+        "cuts only: 6,529 records, 3,534 rows after the exclusion (erythrocytes 2,996, spirochaete 538)",
+        "standard reference-hash dedup of the crops runs in the shard build",
+        "enters the v9.4 round subject to the moonshot per-dataset bar"))
+    assert 2996 + 538 == 3534 and 6529 - 3534 == 2995
 
 
 def test_crop_check_drop_list_is_complete_and_build_shards_drops_exactly_its_crops():
@@ -131,8 +154,9 @@ def test_crop_check_drop_list_is_complete_and_build_shards_drops_exactly_its_cro
 
 def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_originals():
     """docs/compliance.md section 4 carries the user-approved line of 2026-12-06 for this check, ending with the whole-image
-    check of the 366 originals against every reference set (dev included). The stamp line, needs_human (7), the hold and
-    the post-stamp build plan say so and no longer call the line pending (prestamp fixes of 2026-12-07)."""
+    check of the 366 originals against every reference set (dev included). The stamp line, needs_human (7) and the
+    post-stamp build plan say so and no longer call the line pending (prestamp fixes of 2026-12-07); the hold that said so
+    too was lifted by the user on 2026-12-14 after both checks (notes, HOLD LIFTED)."""
     compliance = " ".join((Path(__file__).resolve().parents[1] / "docs" / "compliance.md").read_text().split())
     approved = ("Added 2026-12-06 (user approval): a crop-tolerant check of the source images of `dmid_esd_object_class` "
                 "against GMAI-MMBench VAL and TEST, as for Lizard.")
@@ -141,9 +165,8 @@ def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_origin
     assert approved in compliance and whole in compliance.split(approved, 1)[1].split("Added 2026-12-06", 1)[0]
     nh = " ".join(ENTRY["license"]["needs_human"].split())
     stamp = nh.split("Stamp line: ", 1)[1].split("' (1)", 1)[0]
-    hold = " ".join(ENTRY["training_hold"]["reason"].split())
     notes = " ".join(ENTRY["notes"].split())
-    for text in (nh, hold, notes):
+    for text in (nh, notes):
         assert "to be added by the user" not in text and "once the user's section 4 line exists" not in text
         assert "after a section 4 line recording the user's approval" not in text
     assert "whole-image check of those 366 originals against every reference set, the dev set included" in stamp
@@ -153,12 +176,13 @@ def test_section_4_line_is_approved_and_adds_the_whole_image_check_of_the_origin
     assert "(e) The same section 4 line has the 366 originals also hashed whole-image against every reference set, the dev " \
            "set included" in seven and "the dev quarantine itself is never read" in seven
     assert "lifted only after (d) and (e)" in seven
-    assert "line of 2026-12-06 (user approval)" in hold and "whole-image against every reference set, the dev set " \
-           "included" in hold and "only when both checks have run" in hold
+    assert "training_hold" not in ENTRY
+    lift = notes.split("HOLD LIFTED 2026-12-14", 1)[1]
+    assert "gmai_val" in lift and "gmai_test" in lift and "whole-image result (19 reference sets, the dev set's included" in lift
     plan = notes.split("Build after the stamp: ", 1)[1]
     assert plan.index("(3) the crop-tolerant check") < plan.index("(4) the whole-image check of the 366 originals against "
                                                                   "every reference set, the dev set included") \
-        < plan.index("(5) hash-dedup of the crops") < plan.index("lift the training_hold")
+        < plan.index("(5) hash-dedup of the crops") < plan.index("lift the training_hold") < plan.index("HOLD LIFTED")
 
 
 def test_extract_rules():
@@ -342,18 +366,18 @@ def test_real_copies():
     assert {frozenset(g) for g in identical_groups(digests)} == {frozenset(g) for g in ENTRY["adapter_args"]["identical_groups"]}
 
 
-def test_build_recorded_and_hold_kept():
+def test_build_recorded_and_hold_lifted():
     """Built 2026-12-07 (worktree w1b-xray), rebuilt 2026-12-10 with the copy rule and 2026-12-13 with the cuts only
-    (resized_copies): the counts are recorded, and the training_hold stays for a person to lift (docs/compliance.md
-    section 4, line of 2026-12-06)."""
+    (resized_copies): the counts are recorded. The training_hold (since 2026-12-05; docs/compliance.md section 4, line of
+    2026-12-06) was lifted by the user on 2026-12-14 after the crop check's drops were in place; adapter_args (and so the
+    verified cuts-only cache, compact_config_hash) were left as they were."""
     a = ENTRY["adapter_args"]
     assert a["status"].startswith("BUILT 2026-12-07") and "no image of this entry was viewed" in a["status"]
     assert "REBUILT 2026-12-10" in a["status"] and "REBUILT 2026-12-13" in a["status"]
     assert a["verified_counts"] == {"records": {"train": 6529}, "groups": {"train": 6529},
                                     "erythrocytes": {"train": 5397}, "spirochaete": {"train": 1132}}
     assert {k: v["train"] for k, v in a["verified_counts"].items() if k in a["expected"]} == a["expected_record_counts"]
-    hold = ENTRY["training_hold"]
-    assert hold["since"] == "2026-12-05" and "crop-tolerant" in hold["reason"].lower()
+    assert "training_hold" not in ENTRY and "HOLD LIFTED 2026-12-14" in " ".join(ENTRY["notes"].split())
 
 
 CACHE = compact_root() / "dmid_esd_object_class"
@@ -369,3 +393,31 @@ def test_real_cache_counts():
     recs = [json.loads(line) for line in open(CACHE / "records.jsonl")]
     assert Counter(r["labels"][0] for r in recs) == {k: v["train"] for k, v in vc.items() if k in ("erythrocytes", "spirochaete")}
     assert len({r["group"] for r in recs}) == vc["groups"]["train"] and {r["split"] for r in recs} == {"train"}
+
+
+@pytest.mark.skipif(not (CACHE / "manifest.json").is_file(), reason="DMID-ESD compact cache not built")
+def test_real_cache_build_shards_exclusion_leaves_3534_train_rows(tmp_path, monkeypatch):
+    """The user's lift of 2026-12-14 rests on this count: build_shards.build_dataset on the current compact cache (the
+    cuts-only records; source 'compact', so the verified cache itself) keeps exactly 3,534 train-side rows after the crop
+    check's training_exclude, erythrocytes 2,996 and spirochaete 538 (2,995 of the 6,529 records dropped). Sampling and
+    rendering are stubbed out (no image is opened) and no deduper is passed: the standard reference-hash dedup runs in
+    the real shard build."""
+    from data_engine import build_shards as BS
+    seen = {}
+
+    def no_plan(entry, records, cfg, rng):              # the rows build_dataset would sample from, kept; nothing rendered
+        seen["records"] = list(records)
+        return []
+    monkeypatch.setattr(BS, "plan_dataset", no_plan)
+    monkeypatch.setattr(BS, "iter_dataset", lambda e, raw, work, stats: iter_dataset(e, raw, work, stats, source="compact"))
+    man = BS.build_dataset(ENTRY, REAL, tmp_path, BS.MixConfig(workers=1))
+    rows = seen["records"]
+    assert man["records_adapted_train"] == man["records_after_dedup"] == len(rows) == 3534
+    assert Counter(r["labels"][0] for r in rows) == {"erythrocytes": 2996, "spirochaete": 538}
+    assert {r["split"] for r in rows} == {r["official_split"] for r in rows} == {"train"}
+    st = man["adapter_stats"]
+    assert st["compact_cache"] == 1 and st["records"] == st["split:train"] == 6529 and st["official_split_excluded"] == 0
+    assert st["training_exclude:dmid_esd_crop_drop.json:groups"] == st["training_exclude:records"] == 6529 - 3534
+    from data_engine.decontam import dmid_esd_crop_check as C
+    dropped = set(json.loads(C.DROP_LIST.read_text())["ids"])
+    assert not {Path(r["relpath"]).stem for r in rows} & dropped

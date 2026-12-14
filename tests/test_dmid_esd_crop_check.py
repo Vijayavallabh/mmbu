@@ -1,5 +1,6 @@
-"""The DMID-ESD crop-source check (registry dmid_esd_object_class: training_hold, needs_human (4) and (7);
-docs/compliance.md section 4, the DMID-ESD line of 2026-12-06, user approval), on a synthetic release only: the tracing of
+"""The DMID-ESD crop-source check (registry dmid_esd_object_class: training_exclude, needs_human (4) and (7); its
+training_hold lifted by the user on 2026-12-14; docs/compliance.md section 4, the DMID-ESD line of 2026-12-06, user
+approval), on a synthetic release only: the tracing of
 every crop to its original (label-file boxes under several conventions, the exact search fallback, crops linked to
 byte-identical originals, untraceable crops, and version 2's layer C: nearest-neighbour and rotated resized copies of
 placed crops), the twin test (pixel agreement over the overlap, globally or in tiles, against a null of unrelated
@@ -820,6 +821,24 @@ def _apply(s: dict, p: dict, **kw) -> dict:
                    required={"set_a", "set_b"}, entry=s["entry"], **kw)
 
 
+# The entry's training_hold as it stood from 2026-12-05 until the user lifted it on 2026-12-14 (notes, HOLD LIFTED): the
+# copy of the entry before the apply run of 2026-12-13 gets it back, since apply --write-registry inserts the
+# training_exclude right before it and never lifts it.
+HOLD_BEFORE_THE_RUN = """\
+training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
+  since: "2026-12-05"
+  reason: "Crop-tolerant check of the crops' source images against GMAI-MMBench VAL and TEST (license.needs_human (4) and
+    (7); user ruling of 2026-12-04 'Keep as tier B'): the 366 original images are the images of the GMAI-MMBench source
+    'Bacteria detection with darkfield microscopy', and the 11,062 crops cut from them cannot be matched to a benchmark item
+    that shows a whole image by whole-image hashes. The originals are matched scale- and crop-tolerantly (crop_match, the
+    reference-hash builder's crop-match mode) under the docs/compliance.md section 4 line of 2026-12-06 (user approval),
+    and every crop of a matching original is dropped through a training_exclude list (counts only). The same line has the
+    366 originals also hashed whole-image against every reference set, the dev set included; the crops of a matching
+    original join that list (needs_human (7e)). Lift this hold (delete the block, record the counts in notes) only when
+    both checks have run and their drops are in place."
+"""
+
+
 def test_apply_writes_the_training_exclude_list_build_shards_applies(stamped, monkeypatch):
     from data_engine import build_shards as BS
     s = stamped
@@ -862,13 +881,19 @@ def test_apply_writes_the_training_exclude_list_build_shards_applies(stamped, mo
         i = next(k for k, ln in enumerate(lines) if ln.startswith("training_exclude:"))   # is the entry before that run
         j = next(k for k, ln in enumerate(lines) if k > i and ln.strip() and ln[0] not in " #")
         lines = lines[:i] + lines[j:]
-    before = {k: v for k, v in ENTRY.items() if k != "training_exclude"}
-    assert yaml.safe_load("".join(lines)) == before
+    if "training_hold" not in ENTRY:                   # lifted on 2026-12-14: before the run the hold stood here
+        k = next(k for k, ln in enumerate(lines) if ln.startswith("size_gb:"))
+        lines = lines[:k] + HOLD_BEFORE_THE_RUN.splitlines(keepends=True) + lines[k:]
+    before = yaml.safe_load("".join(lines))
+    assert before["training_hold"]["since"] == "2026-12-05" and "training_exclude" not in before
+    assert ({k: v for k, v in before.items() if k != "training_hold"}
+            == {k: v for k, v in ENTRY.items() if k not in ("training_exclude", "training_hold")})
     reg.write_text("".join(lines))
     te = C.write_registry_block(doc, reg, p["drop"])
     after = yaml.safe_load(reg.read_text())
     assert after.pop("training_exclude") == te == block and after == before           # nothing else changed
-    assert L.terms_hash(yaml.safe_load(reg.read_text())) == L.terms_hash(ENTRY) and after["training_hold"]
+    assert L.terms_hash(yaml.safe_load(reg.read_text())) == L.terms_hash(ENTRY) and after["training_hold"]   # kept: a
+    # person lifts it (the user did on 2026-12-14)
     comments = [ln for ln in "".join(lines).splitlines() if ln.lstrip().startswith("#")]
     assert comments and all(ln in reg.read_text().splitlines() for ln in comments)  # comments kept (text insertion)
     with pytest.raises(SystemExit, match="already"):
@@ -1196,11 +1221,24 @@ def test_expected_image_counts_are_the_hashed_revisions():
     assert "gmai_val 4,550 images" in src and "gmai_test 21,281" in src
 
 
-def test_registry_holds_the_entry_until_the_drop_list_is_in_place():
-    """The training_hold stays until the check has run: then DROP_LIST exists and the entry's training_exclude names it."""
+LIFTED_DROP_LIST_SHA256 = "5d52eec067364a8cec51c8444f1dbb4543c6bd0809eaa4a48eedf349bb412403"   # apply 2026-12-13
+
+
+def test_registry_lifts_the_hold_only_with_the_drop_list_in_place():
+    """The training_hold stayed until the check had run and DROP_LIST was in place with the entry's training_exclude
+    naming it. The user lifted it on 2026-12-14 (chat, 04:37 CET; notes, HOLD LIFTED) for exactly the drop list of the
+    apply run of 2026-12-13 (sha256 in the report /home/prachh/work/mmbu/logs/dmid_esd_crop_check.json): another drop
+    list is another decision."""
     if C.DROP_LIST.exists():
         te = ENTRY["training_exclude"]
         assert te["ids_file"] == C.DROP_LIST.name and te["pattern"] == C.TRAINING_EXCLUDE_PATTERN
+        assert "training_hold" not in ENTRY and C.sha256_file(C.DROP_LIST) == LIFTED_DROP_LIST_SHA256
+        doc = json.loads(C.DROP_LIST.read_text())
+        assert doc["version"] == C.CHECK_VERSION == 3 and doc["date"] == te["since"] == "2026-12-13"
+        assert (len(doc["ids"]), doc["counts"]["crops"], len(doc["originals"]), doc["counts"]["originals"]) == (
+            5377, 11062, 197, 366)
+        lift = " ".join(ENTRY["notes"].split()).split("HOLD LIFTED 2026-12-14", 1)[1]
+        assert "2026-12-14 04:37 CET" in lift and f"sha256 {LIFTED_DROP_LIST_SHA256[:8]}..." in lift
     else:
         assert ENTRY.get("training_hold") and "training_exclude" not in ENTRY
     assert ENTRY["adapter_args"]["prefixes"] == {"erythrocytes": "ero", "spirochaete": "spi"}
