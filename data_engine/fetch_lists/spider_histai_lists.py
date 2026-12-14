@@ -39,8 +39,9 @@ git blob.
 Slides in both splits (member reviews of 2026-12-13): no organ's release splits by slide as its card and the paper say.
 Slides with train and test samples: thorax 117 of 411, colorectal 696 of 1,719, skin 1,348 of 3,780, each with disjoint
 train and test classes (a split by slide and class); breast 275 of 875, of which only 126 have disjoint classes (170
-slide-class pairs hold samples of both splits). adapter_args.slide_rule carries the user's ruling on such slides; an
-agent never sets it:
+slide-class pairs hold samples of both splits). adapter_args.slide_rule carries the user's ruling on such slides, never
+an agent's choice (chat, 2026-12-14 04:37 CET, '1 A': 'train_only_slides' for all four organs; the release's own slide
+counts accepted where they differ from the paper's Table 1, breast 875 and skin 3,780):
   'refuse' (the default, also when the key is absent or null): the index check refuses a slide in both splits (the
     stamp line);
   'train_only_slides' (option A): a train sample is eligible only if its slide has no test sample;
@@ -50,8 +51,8 @@ The cap and the round-robin then pick from the eligible samples (eligible, selec
 refusals run on the list as built (list_problems): train samples only; no listed patch (a member or a cell of a listed
 3 x 3 grid) is any test sample's central or context patch; under 'refuse' and 'train_only_slides' no listed slide has a
 test sample; the members are exactly the listed samples' 3 x 3 patches. keep.json records the rule, the slide counts
-(split_summary) and the eligible counts. `options` prints, in memory and for every rule, what its list would hold
-(options_report); it writes nothing.
+(split_summary) and the eligible counts; the adapter refuses a list whose recorded rule is not the entry's current one.
+`options` prints, in memory and for every rule, what its list would hold (options_report); it writes nothing.
 """
 from __future__ import annotations
 

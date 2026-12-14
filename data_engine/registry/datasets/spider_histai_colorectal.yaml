@@ -17,6 +17,9 @@
 # docs/ledger_decisions/2026-12-13a.json, ledger commit 439124f). Metadata stage 2026-12-13 (worktree w2u-spider): index
 # read, schema confirmed, every count equal to expected; STOPPED before the keep step (adapter_args.status: 696 slides
 # in both splits, the list waits for the user's slide_rule ruling).
+# RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
+# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay). The
+# keep step and the stream wait for this organ's turn (one organ at a time).
 id: spider_histai_colorectal
 name: "SPIDER-Colorectal (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of
   colorectal tissue in 13 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -137,18 +140,25 @@ license:
   permission: null
 split:
   official:
-    train: "the samples metadata.json marks as train: 63,989 central patches (paper Table 1); split at the slide level
-      ('patches from the same whole slide image (WSI) do not appear in both training and test sets', card)"
+    train: "the samples metadata.json marks as train: 63,989 central patches (paper Table 1). The card says the split is
+      at the slide level ('patches from the same whole slide image (WSI) do not appear in both training and test
+      sets'), but the release splits by slide and class: 696 of the 1,719 slide ids hold train and test samples, and on
+      every one of them the train and test classes differ (member review 2026-12-13). Option A (adapter_args.slide_rule
+      train_only_slides, the user's ruling of 2026-12-14 04:37 CET) lists train samples only from the 941 slides
+      without any test sample (34,118 of the 63,989)"
     test: "the samples marked test: 13,193 central patches; never listed, never written (the stream reads past them;
-      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch)"
+      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch,
+      and under option A one that lists a slide holding a test sample)"
   use: [train]
   group_key: slide
   notes: "Holdout (MSV-ID) by slide: the adapter puts both records of a sample (central patch and neighbourhood) in the
-    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08). The kept samples come only from
-    training slides; the official test samples' patches are streamed past (read in the one pass over the archive, never
-    written), and their records stay only in metadata.json, kept in raw/spider_histai_colorectal/_index/ until the raw
-    release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's training
-    slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as possible."
+    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08; the hash is keyed by the download
+    group). The kept samples come only from train-only slides (option A: no kept sample shares its slide with an
+    official test sample); the official test samples' patches are streamed past (read in the one pass over the archive,
+    never written), and their records stay only in metadata.json, kept in raw/spider_histai_colorectal/_index/ until
+    the raw release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's
+    train-only slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as
+    possible."
 tasks:
   - type: ungrounded_classification
     label_source: "the sample's class in metadata.json (the central patch's class); record = the 224 x 224 central patch
@@ -298,8 +308,13 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
 adapter_args:
   module: data_engine.adapters.custom.spider_histai
-  status: "STOPPED 2026-12-13 BEFORE THE KEEP STEP (worktree w2u-spider; written 2026-12-04, stamped 2026-12-13 in
-    batch 2026-12-13a): metadata only; the keep list waits for the user's slide_rule ruling. Done: (1) index: the 17
+  status: "RULING 2026-12-14 04:37 CET, NOT BUILT YET (worktree w2u-spider): the user's ruling (chat, '1 A') sets
+    slide_rule train_only_slides for all four SPIDER organs (a train sample is listed only if its slide has no test
+    sample; the list-level refusals stay). Option A numbers (spider_histai_lists options, 2026-12-13; an independent
+    count gives the same): 34,118 eligible train samples on the 941 train-only slides, 19,500 kept at the cap of 1,500
+    (all 13 classes at the cap). The keep step, the stream, the adapter check and compaction wait for this organ's turn
+    (one organ at a time). HISTORY: STOPPED 2026-12-13 BEFORE THE KEEP STEP (written 2026-12-04, stamped 2026-12-13 in
+    batch 2026-12-13a): metadata only; the keep list waited for the user's slide_rule ruling. Done: (1) index: the 17
     parts' resolve answers gave the registered sizes, LFS sha256 (git blob ids) and the pinned commit; tar headers read
     by range requests put 'SPIDER-colorectal/metadata.json' at the END of the archive (fetch_config), and the index run
     read it (schema_evidence); (2) member review: schema confirmed, the reader script has the thorax reader's git blob,
@@ -316,6 +331,10 @@ adapter_args:
     image was viewed"
   organ: colorectal
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
+  # slide_rule: the user's ruling on slides holding train and test samples (chat, 2026-12-14 04:37 CET, '1 A': option A
+  # for all four SPIDER organs). fetch_lists/spider_histai_lists lists a train sample only if its slide has no test
+  # sample and records the rule in keep.json; the adapter refuses a keep list built under another rule.
+  slide_rule: train_only_slides
   # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
   # (keys samples, id, class, slide, split, split_values, central, context, context_layout, path_prefix); the
   # keep list is refused while it is null. Confirmed 2026-12-13 (schema_evidence; worktree w2u-spider).
@@ -366,8 +385,16 @@ adapter_args:
       "Stroma healthy": 8001
       "Vessels": 6082
 size_gb: 15.0                          # kept patches at most (transient raw); the stream reads 88.8 GB
-notes: "STAMPED 2026-12-13 (batch 2026-12-13a); the metadata stage stopped before the keep step the same day
-  (adapter_args.status: 696 slides in both splits; only metadata.json was written, no patch). After the stamp, in
+notes: "RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
+  train_only_slides (only official TRAIN samples on slides that hold no test sample; the list-level refusals stay), and
+  the release's own slide counts are accepted where they differ from the paper's Table 1 (breast 875 vs 921, skin 3,780
+  vs 3,784; colorectal's 1,719 equals it); every sample and class count matched. Slide ids: SPIDER's slide-id strings
+  are per-organ numbers ('slide_0000' onwards in each organ's metadata.json; all 411 thorax ids also occur in breast),
+  so the cross-organ check of needs_human (8) ('slide ids must not repeat across organs') cannot be done on the strings;
+  the holdout hash is keyed by the download group (data_engine.adapters.core Context.assign hashes
+  '<download_group>::slide:<id>'), so an id string that occurs in two organs gives two separate groups. STAMPED
+  2026-12-13 (batch 2026-12-13a); the metadata stage stopped before the keep step the same day (adapter_args.status:
+  696 slides in both splits; only metadata.json was written, no patch). After the stamp, in
   order: (1) `HF_TOKEN=... uv run python -m data_engine.download spider_histai_colorectal`: checks every part's size and
   LFS sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data,
   past leading zero-size entries such as './', or the archive's tail) into raw/spider_histai_colorectal/_index/ and

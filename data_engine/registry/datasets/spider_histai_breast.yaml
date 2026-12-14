@@ -17,6 +17,10 @@
 # docs/ledger_decisions/2026-12-13a.json, ledger commit 439124f). Metadata stage 2026-12-13 (worktree w2u-spider): index
 # read, schema confirmed, then STOPPED at the member review (adapter_args.status: 875 slides vs 921 in the paper's
 # Table 1, and 275 slides in both splits).
+# RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
+# train_only_slides (only official train samples on slides without any test sample; the list-level refusals stay), and
+# the release's own slide count is accepted: adapter_args.expected.slides 875 (paper Table 1: 921). The keep step and
+# the stream wait for this organ's turn (one organ at a time).
 id: spider_histai_breast
 name: "SPIDER-Breast (HistAI) - pathologist-verified 224 x 224 px patches at 20x from H&E whole slide images of breast
   tissue in 18 tissue and lesion classes, with their 3 x 3 neighbourhood"
@@ -137,18 +141,26 @@ license:
   permission: null
 split:
   official:
-    train: "the samples metadata.json marks as train: 80,858 central patches (paper Table 1); split at the slide level
-      ('patches from the same whole slide image (WSI) do not appear in both training and test sets', card)"
+    train: "the samples metadata.json marks as train: 80,858 central patches (paper Table 1). The card says the split is
+      at the slide level ('patches from the same whole slide image (WSI) do not appear in both training and test
+      sets'), but the release splits by slide and, mostly, by class: 275 of the 875 slide ids hold train and test
+      samples; on 126 of them the train and test classes differ, while 149 share a class (170 slide-class pairs hold
+      samples of both splits, with 2,218 train samples) (member review 2026-12-13). Option A (adapter_args.slide_rule
+      train_only_slides, the user's ruling of 2026-12-14 04:37 CET) lists train samples only from the 553 slides
+      without any test sample (41,669 of the 80,858)"
     test: "the samples marked test: 12,034 central patches; never listed, never written (the stream reads past them;
-      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch)"
+      fetch_lists/spider_histai_lists.py refuses a keep list that names any test sample's central or context patch,
+      and under option A one that lists a slide holding a test sample)"
   use: [train]
   group_key: slide
   notes: "Holdout (MSV-ID) by slide: the adapter puts both records of a sample (central patch and neighbourhood) in the
-    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08). The kept samples come only from
-    training slides; the official test samples' patches are streamed past (read in the one pass over the archive, never
-    written), and their records stay only in metadata.json, kept in raw/spider_histai_breast/_index/ until the raw
-    release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's training
-    slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as possible."
+    group 'slide:<id>', so a slide is held out whole (default holdout_frac 0.08; the hash is keyed by the download
+    group). The kept samples come only from train-only slides (option A: no kept sample shares its slide with an
+    official test sample); the official test samples' patches are streamed past (read in the one pass over the archive,
+    never written), and their records stay only in metadata.json, kept in raw/spider_histai_breast/_index/ until the
+    raw release (needs_human 2). The keep list caps each class at 1,500 samples picked round-robin over the class's
+    train-only slides (data_engine/fetch_lists/spider_histai_lists.py), so the kept set spans as many slides as
+    possible."
 tasks:
   - type: ungrounded_classification
     label_source: "the sample's class in metadata.json (the central patch's class); record = the 224 x 224 central patch
@@ -345,8 +357,14 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/spider_histai.py, shared by the four SPIDER entries
 adapter_args:
   module: data_engine.adapters.custom.spider_histai
-  status: "STOPPED 2026-12-13 AT THE MEMBER REVIEW: SLIDE COUNT (worktree w2u-spider; written 2026-12-04, stamped
-    2026-12-13 in batch 2026-12-13a). Done, metadata only: (1) index: the 17 parts' resolve answers gave the registered
+  status: "RULING 2026-12-14 04:37 CET, NOT BUILT YET (worktree w2u-spider): the user's ruling (chat, '1 A') sets
+    slide_rule train_only_slides for all four SPIDER organs (a train sample is listed only if its slide has no test
+    sample; the list-level refusals stay) and accepts the release's slide count: expected.slides 875 (the paper's Table
+    1 says 921; every sample and class count matched). Option A numbers (spider_histai_lists options, 2026-12-13; an
+    independent count gives the same): 41,669 eligible train samples on the 553 train-only slides, 23,745 kept at the
+    cap of 1,500. The keep step, the stream, the adapter check and compaction wait for this organ's turn (one organ at a
+    time). HISTORY: STOPPED 2026-12-13 AT THE MEMBER REVIEW: SLIDE COUNT (written 2026-12-04, stamped 2026-12-13 in batch
+    2026-12-13a). Done, metadata only: (1) index: the 17 parts' resolve answers gave the registered
     sizes, LFS sha256 (git blob ids) and the pinned commit; tar headers read by range requests put
     'SPIDER-breast/metadata.json' at the END of the archive (fetch_config), and the index run read it (schema_evidence);
     (2) member review: schema confirmed, the reader script has the thorax reader's git blob. Every count equals expected
@@ -367,6 +385,10 @@ adapter_args:
     only. Numbers only: no image was viewed"
   organ: breast
   keep_from: _fetch/keep.json          # = fetch_config hf.tar_stream.keep_from (outside git)
+  # slide_rule: the user's ruling on slides holding train and test samples (chat, 2026-12-14 04:37 CET, '1 A': option A
+  # for all four SPIDER organs). fetch_lists/spider_histai_lists lists a train sample only if its slide has no test
+  # sample and records the rule in keep.json; the adapter refuses a keep list built under another rule.
+  slide_rule: train_only_slides
   # schema: metadata.json field names, proposed by `spider_histai_lists propose` and confirmed at the member review
   # (keys samples, id, class, slide, split, split_values, central, context, context_layout, path_prefix); the
   # keep list is refused while it is null. Confirmed 2026-12-13 (schema_evidence; worktree w2u-spider).
@@ -400,7 +422,10 @@ adapter_args:
     samples: 92892
     train: 80858
     test: 12034
-    slides: 921
+    # slides: the release's 875 slide ids ('slide_0000' .. 'slide_0874', member review 2026-12-13); the paper's Table 1
+    # says 921. The user's ruling (chat, 2026-12-14 04:37 CET, '1 A') accepts the release's count: every sample and
+    # class count matched.
+    slides: 875
     classes:
       "Adenosis": 2899
       "Benign phyllodes tumor": 4526
@@ -421,8 +446,16 @@ adapter_args:
       "Typical ductal hyperplasia": 5546
       "Vessels": 5469
 size_gb: 21.3                          # kept patches at most (transient raw); the stream reads 86.1 GB
-notes: "STAMPED 2026-12-13 (batch 2026-12-13a); the metadata stage STOPPED at the member review the same day
-  (adapter_args.status: 875 slides vs 921 expected; only metadata.json was written, no patch). After the stamp, in
+notes: "RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all four SPIDER organs, adapter_args.slide_rule
+  train_only_slides (only official TRAIN samples on slides that hold no test sample; the list-level refusals stay), and
+  the release's own slide counts are accepted where they differ from the paper's Table 1: here
+  adapter_args.expected.slides 875 (paper 921; skin 3,780 vs 3,784); every sample and class count matched. Slide ids:
+  SPIDER's slide-id strings are per-organ numbers ('slide_0000' onwards in each organ's metadata.json; all 411 thorax
+  ids also occur here), so the cross-organ check of needs_human (8) ('slide ids must not repeat across organs') cannot
+  be done on the strings; the holdout hash is keyed by the download group (data_engine.adapters.core Context.assign
+  hashes '<download_group>::slide:<id>'), so an id string that occurs in two organs gives two separate groups. STAMPED
+  2026-12-13 (batch 2026-12-13a); the metadata stage STOPPED at the member review the same day (adapter_args.status:
+  875 slides vs 921 expected; only metadata.json was written, no patch). After the stamp, in
   order: (1) `HF_TOKEN=... uv run python -m data_engine.download
   spider_histai_breast`: checks every part's size and LFS
   sha256 against the registered git blob ids, reads metadata.json by range requests (the first member with data, past

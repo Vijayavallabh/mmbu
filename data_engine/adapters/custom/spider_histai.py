@@ -6,7 +6,9 @@ group is the organ's).
 Input (after the user's stamp): raw/<group>/<adapter_args.keep_from>, the keep list written by
 data_engine/fetch_lists/spider_histai_lists.py (official TRAIN samples only, per-class cap, each with its class, slide,
 central patch and 3 x 3 neighbourhood), and the members download._hf_tar_stream wrote for exactly that list (its done
-marker carries the list's names_sha256; a list that differs stops the adapter).
+marker carries the list's names_sha256; a list that differs stops the adapter). The list must also record the slide_rule
+the entry names now (adapter_args.slide_rule, absent = 'refuse'; the user's ruling of 2026-12-14 04:37 CET set
+'train_only_slides' for the four organs): a list built under another rule, or one that records none, stops the adapter.
 
 Records per kept sample, both in the sample's slide group (holdout by slide, adapter_args.holdout_frac default):
 - `central`: the 224 x 224 central patch as released, ungrounded classification (the only image the label covers whole);
@@ -91,8 +93,10 @@ def _save_jpeg(arr: np.ndarray, out: Path, quality: int) -> None:
 
 
 def keep_list(ctx: Context) -> dict:
-    """The keep list, checked against the download's done marker (the members on disk belong to exactly this list)."""
+    """The keep list, checked against the download's done marker (the members on disk belong to exactly this list) and
+    against the entry's slide_rule (the list was built under the rule the entry names now)."""
     from data_engine.download import group_file, load_keep_list
+    from data_engine.fetch_lists.spider_histai_lists import slide_rule_of
     path = group_file(ctx.raw, ctx.args.get("keep_from"))
     if path is None or not path.exists():
         raise AdapterError(f"{ctx.entry['id']}: keep list {ctx.args.get('keep_from')} missing (built after the stamp by "
@@ -105,6 +109,14 @@ def keep_list(ctx: Context) -> dict:
     doc = json.loads(path.read_text())
     if doc.get("entry") != ctx.entry["id"]:
         raise AdapterError(f"keep list of {doc.get('entry')!r} found for {ctx.entry['id']!r}")
+    try:
+        rule = slide_rule_of(ctx.args)
+    except ValueError as e:
+        raise AdapterError(f"{ctx.entry['id']}: {e}") from None
+    if doc.get("slide_rule") != rule:
+        raise AdapterError(f"{ctx.entry['id']}: the keep list was built under slide_rule {doc.get('slide_rule')!r}, but "
+                           f"adapter_args.slide_rule is {rule!r} (rebuild it with spider_histai_lists keep, then rerun "
+                           "data_engine.download)")
     return doc
 
 

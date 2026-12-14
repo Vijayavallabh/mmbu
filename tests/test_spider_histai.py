@@ -1,12 +1,16 @@
 """SPIDER (spider_histai_skin / _colorectal / _thorax / _breast): the registry entries against the public cards (class
-tables, Table 1 counts, the pinned parts), the fetch_config tar_stream groups and the pending ledger rows; the keep-list
-builder (schema proposal, strict normalization, count checks, train-only capped round-robin selection, the test-patch
-refusal, the three slide_rule values for slides in both splits with their list-level refusals) and the adapter (keep
-list tied to the streamed members, central and 3 x 3 box records in the slide group, the pixel seam check of the grid
-order) on synthetic releases. Nothing here touches the real release."""
+tables, Table 1 counts, the pinned parts), the fetch_config tar_stream groups and the ledger rows; the keep-list builder
+(schema proposal, strict normalization, count checks, train-only capped round-robin selection, the test-patch refusal,
+the three slide_rule values for slides in both splits with their list-level refusals) and the adapter (keep list tied to
+the streamed members and to the entry's slide_rule, central and 3 x 3 box records in the slide group, the pixel seam
+check of the grid order) on synthetic releases. The user's ruling of 2026-12-14 04:37 CET ('1 A') sets slide_rule
+train_only_slides in all four entries. The real-release tests at the end run per organ once its keep list, stream and
+compact cache exist (numbers only: no image is viewed)."""
 import copy
 import hashlib
+import inspect
 import json
+import os
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -17,10 +21,10 @@ import yaml
 from PIL import Image
 
 from data_engine import download as DL
-from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset
 from data_engine.adapters.custom import spider_histai as A
 from data_engine.fetch_lists import spider_histai_lists as S
-from data_engine.fetchers import load_config
+from data_engine.fetchers import lfs_blob_oid, load_config
 from data_engine.guard import ComplianceError
 from data_engine.registry.ledger import DATASETS, load_ledger, terms_hash
 
@@ -28,6 +32,9 @@ ORGANS = ("skin", "colorectal", "thorax", "breast")
 E = {o: yaml.safe_load((DATASETS / f"spider_histai_{o}.yaml").read_text()) for o in ORGANS}
 NCLS = {"skin": 24, "colorectal": 13, "thorax": 14, "breast": 18}
 NPARTS = {"skin": 48, "colorectal": 17, "thorax": 11, "breast": 17}
+# the releases' slide ids (member reviews of 2026-12-13); the paper's Table 1 says 3,784 for skin and 921 for breast, and
+# the user's ruling of 2026-12-14 04:37 CET accepts the releases' counts (every sample and class count matched)
+SLIDES = {"skin": 3780, "colorectal": 1719, "thorax": 411, "breast": 875}
 
 
 # ---- registry, fetch_config, ledger -----------------------------------------------------------------------------------
@@ -55,7 +62,9 @@ def test_entry_matches_the_public_metadata(o):
     for lab in e["labels"]:
         assert lab["provenance"].startswith(f"https://huggingface.co/datasets/histai/SPIDER-{o} README.md @ ")
         assert S.class_key(lab["native"]) == S.class_key(lab["target"])  # skin keeps 'Mercel' (user, 2026-12-13)
-    assert S.slide_rule_of(e["adapter_args"]) in S.SLIDE_RULES               # absent = 'refuse'; set only by the user
+    # the user's ruling (chat, 2026-12-14 04:37 CET, '1 A'): option A in all four entries, and the releases' slide counts
+    assert e["adapter_args"]["slide_rule"] == S.slide_rule_of(e["adapter_args"]) == "train_only_slides"
+    assert exp["slides"] == SLIDES[o]
     if schema is not None:                                                  # the release's folder, read 2026-12-13
         assert schema["path_prefix"] == f"SPIDER-{o}/images/" and schema["context_layout"] == "dict_row_col"
 
@@ -280,9 +289,12 @@ def test_build_checks_counts_splits_and_test_patches(tmp_path):
         if it["slide_id"] == "te0":
             it["slide_id"] = "tr0"                                          # a slide in both splits
     e2 = copy.deepcopy(e)
+    e2["adapter_args"].pop("slide_rule")                                    # absent = 'refuse' (the stamp line)
     e2["adapter_args"]["expected"] = expected_of(mixed, e2)
     with pytest.raises(ValueError, match="both splits"):
         S.build(e2, mixed)
+    e2["adapter_args"]["slide_rule"] = "train_only_slides"                  # option A: tr0 now holds a test sample
+    assert "tr0" not in {s["slide"] for s in S.build(e2, mixed)["samples"]}
     leak = copy.deepcopy(meta)
     te = next(it for it in leak["items"] if it["split"] == "test")
     te["context"][0] = doc["samples"][0]["grid3"][0][0].removeprefix("images/")   # a kept neighbour named by a test sample
@@ -311,8 +323,11 @@ def mixed_case(rule=None, cap=100):
     sample of class 0 at (2, 2), 11 train samples of class 2 and a test sample of class 0, the SAME class, at (4, 4),
     whose 5 x 5 grid (rows and columns 2-6) overlaps every train sample's 3 x 3 there; 'te': a test-only slide. A train
     sample (r, c) on 'mx' has a 3 x 3 clear of the test sample's 5 x 5 (rows and columns 0-4) iff r == 6 or c == 6: 9
-    samples."""
-    e = entry(per_class_cap=cap, **({} if rule is None else {"slide_rule": rule}))
+    samples. rule None: no slide_rule key at all (the registry entry's own rule removed), i.e. the default 'refuse'."""
+    e = entry(per_class_cap=cap)
+    e["adapter_args"].pop("slide_rule", None)
+    if rule is not None:
+        e["adapter_args"]["slide_rule"] = rule
     n0, n1, n2 = [lab["native"] for lab in e["labels"]][:3]
     meta = release_mixed({"pure": [("train", n0)] * 5,
                           "mx": [("test", n1)] + [("train", n0)] * 24,
@@ -336,6 +351,17 @@ def test_slide_rule_values():
     e, meta, _ = mixed_case("A")
     with pytest.raises(ValueError, match="slide_rule must be one of"):
         S.build(e, meta)
+
+
+def test_check_refuses_a_slide_in_both_splits_by_default():
+    """check()'s slide_rule defaults to 'refuse' (pinned): a caller that names no rule gets the mixed-slide refusal, and
+    only an explicit rule lets check() leave such slides to eligible()."""
+    assert inspect.signature(S.check).parameters["slide_rule"].default == "refuse"
+    e, _, samples = mixed_case()
+    exp = e["adapter_args"]["expected"]
+    assert S.check(samples, exp) == ["2 slides are in both splits, e.g. ['mx', 'mx2'] (slide_rule 'refuse')"]
+    assert S.check(samples, exp, "refuse") == S.check(samples, exp)
+    assert S.check(samples, exp, "train_only_slides") == [] == S.check(samples, exp, "no_test_grid_patch")
 
 
 @pytest.mark.parametrize("rule", [None, "refuse"])
@@ -589,6 +615,33 @@ def test_adapter_refuses_wrong_grid_order_and_stale_lists(tmp_path):
         list(iter_dataset(e, raw, tmp_path / "w4"))
 
 
+def test_adapter_refuses_a_keep_list_built_under_another_slide_rule(tmp_path):
+    """keep.json records the slide_rule it was built under; the adapter yields nothing unless that equals the entry's
+    adapter_args.slide_rule now (absent = 'refuse'), so a list built before a ruling changed, by hand or before the
+    rule was recorded never reaches the records."""
+    e = entry(seam_check_n=0)
+    assert e["adapter_args"]["slide_rule"] == "train_only_slides"           # the registry's (the user's ruling)
+    raw, doc = stage(tmp_path / "a", e)                                     # no slide in both splits: builds under all
+    assert doc["slide_rule"] == "train_only_slides"
+    assert len(list(iter_dataset(e, raw, tmp_path / "w0"))) == 2 * len(doc["samples"])
+    for other in ("refuse", "no_test_grid_patch", None):
+        e2 = copy.deepcopy(e)
+        e2["adapter_args"].pop("slide_rule")
+        if other is not None:
+            e2["adapter_args"]["slide_rule"] = other
+        with pytest.raises(AdapterError, match=f"built under slide_rule 'train_only_slides', but adapter_args.slide_rule "
+                                               f"is '{other or 'refuse'}'"):
+            list(iter_dataset(e2, raw, tmp_path / f"w_{other}"))
+    e3 = copy.deepcopy(e)
+    e3["adapter_args"]["slide_rule"] = "A"
+    with pytest.raises(AdapterError, match="slide_rule must be one of"):
+        list(iter_dataset(e3, raw, tmp_path / "w_bad"))
+    old = {k: v for k, v in doc.items() if k != "slide_rule"}             # a list that records no rule
+    (raw / "_fetch" / "keep.json").write_text(json.dumps(old))
+    with pytest.raises(AdapterError, match="built under slide_rule None"):
+        list(iter_dataset(e, raw, tmp_path / "w_old"))
+
+
 def test_missing_neighbours_are_white_and_counted(tmp_path):
     e = entry(seam_check_n=0)
     raw, doc = stage(tmp_path, e)
@@ -603,3 +656,100 @@ def test_missing_neighbours_are_white_and_counted(tmp_path):
     s["grid3"][1][1] = None
     with pytest.raises(AdapterError, match="central patch"):
         A.stitch(raw, s["grid3"], PX)
+
+
+# ---- the real releases (numbers only; each test runs once its organ's files exist) ------------------------------------
+# Option A at the cap of 1,500 (`spider_histai_lists options`, 2026-12-13, equal in every field to an independent count;
+# scratch/w2u_spider/spider_options_numbers.json): (eligible train samples, kept samples, listed members = 3 x 3 patches)
+OPTION_A = {"thorax": (36595, 20685, 113386), "breast": (41669, 23745, 155950), "colorectal": (34118, 19500, 140709),
+            "skin": (71602, 34579, 264015)}
+RAW_TOP = {"download_log.jsonl", "_index", "_review", "_fetch", "_downloads", "_derived"}   # + SPIDER-<organ>/
+
+
+def real_paths(o):
+    group = E[o]["source"]["download_group"]
+    raw, tcfg = DL.RAW / group, load_config()[group]["hf"]["tar_stream"]
+    return raw, raw / "_index" / tcfg["index_member"], raw / tcfg["keep_from"], raw / "_downloads" / "tar_stream.done"
+
+
+@pytest.mark.parametrize("o", ORGANS)
+def test_real_keep_list_is_option_a(o):
+    """The written list: option A as ruled, the index counts equal expected, the option A numbers, train samples only,
+    no listed slide with a test sample and no listed patch in a test sample's grid (list_problems on the real index),
+    and the same samples a fresh select() gives."""
+    raw, index, keep, _ = real_paths(o)
+    if not keep.is_file():
+        pytest.skip(f"spider_histai_{o}: no keep list yet")
+    e, doc = E[o], json.loads(keep.read_text())
+    a = e["adapter_args"]
+    eligible_n, kept_n, members_n = OPTION_A[o]
+    assert doc["entry"] == e["id"] and doc["slide_rule"] == a["slide_rule"] == "train_only_slides"
+    assert doc["schema"] == a["schema"] and doc["per_class_cap"] == a["per_class_cap"] == 1500 and doc["context"] == 3
+    assert doc["counts"] == {k: a["expected"][k] for k in ("samples", "train", "test", "slides", "classes")}
+    assert doc["eligible"]["train"] == eligible_n == doc["eligible"]["samples"]
+    assert doc["kept"]["train"] == len(doc["samples"]) == kept_n and doc["kept"]["test"] == 0
+    assert len(doc["members"]) == members_n and DL.load_keep_list(keep)[1] == doc["sha256_of_names"]
+    assert {s["split"] for s in doc["samples"]} == {"train"}
+    blob = index.read_bytes()
+    assert hashlib.sha256(blob).hexdigest() == doc["index_sha256"]
+    samples = S.normalize(json.loads(blob), a["schema"], [lab["native"] for lab in e["labels"]])
+    assert S.list_problems(doc, samples, "train_only_slides") == []
+    assert not {s["slide"] for s in doc["samples"]} & {s["slide"] for s in samples if s["split"] == "test"}
+    assert doc["split_slides"] == S.split_summary(samples)
+    assert [s["id"] for s in S.select(S.eligible(samples, "train_only_slides"), 1500)] == [s["id"] for s in doc["samples"]]
+
+
+@pytest.mark.parametrize("o", ORGANS)
+def test_real_stream_wrote_exactly_the_listed_members(o):
+    """The one pass: every part read whole and its streamed sha256 giving the registered git blob id, every listed member
+    written and nothing else in the patch folder (one folder, listed without recursion) or the group folder."""
+    raw, _, keep, done = real_paths(o)
+    if not done.is_file():
+        pytest.skip(f"spider_histai_{o}: not streamed yet")
+    names, digest = DL.load_keep_list(keep)
+    rec = json.loads(done.read_text())
+    (ref,) = E[o]["source"]["download"]
+    assert rec["method"] == "hf_tar_stream" and rec["revision"] == ref["revision"] and rec["names_sha256"] == digest
+    assert rec["missing"] == 0 and rec["written"] == len(names) == OPTION_A[o][2]
+    assert rec["bytes_read"] == sum(p["bytes"] for p in ref["parts"]) and len(rec["parts_sha256"]) == len(ref["parts"])
+    assert [lfs_blob_oid(sha, p["bytes"]) for sha, p in zip(rec["parts_sha256"], ref["parts"])] == \
+        [p["git_oid"] for p in ref["parts"]]
+    prefix = E[o]["adapter_args"]["schema"]["path_prefix"]
+    assert all(n.startswith(prefix) for n in names)
+    assert {prefix + f for f in os.listdir(raw / prefix)} == set(names)
+    assert set(os.listdir(raw)) <= RAW_TOP | {prefix.split("/")[0]} and os.listdir(raw / prefix.split("/")[0]) == ["images"]
+
+
+@pytest.mark.parametrize("o", ORGANS)
+def test_real_cache_matches_verified_counts(o):
+    """The compact cache against adapter_args.verified_counts: records, samples and slides per split, every class per
+    split in both views, every record official 'train', both records of a sample and all samples of a slide on one side,
+    the seam check's numbers."""
+    e = E[o]
+    cache = compact_root() / e["id"]
+    if not (cache / "records.jsonl").is_file() or "verified_counts" not in e["adapter_args"]:
+        pytest.skip(f"spider_histai_{o}: no compact cache or verified_counts yet")
+    vc = e["adapter_args"]["verified_counts"]
+    man = json.loads((cache / "manifest.json").read_text())
+    assert man["config_hash"] == compact_config_hash(e) and man["n_errors"] == 0 and man["verified"]["ok"] is True
+    recs = [json.loads(x) for x in (cache / "records.jsonl").read_text().splitlines()]
+    central = [r for r in recs if not r["boxes"]]
+    boxed = [r for r in recs if r["boxes"]]
+    assert dict(Counter(r["split"] for r in recs)) == vc["records"]
+    assert dict(Counter(r["split"] for r in central)) == dict(Counter(r["split"] for r in boxed)) == vc["samples"]
+    side = {}
+    for r in recs:
+        assert side.setdefault(r["group"], r["split"]) == r["split"] and r["group"].startswith("slide:")
+    assert dict(Counter(side.values())) == vc["slides"]
+    for native in vc["classes"]:
+        per = vc["classes"][native]
+        assert dict(Counter(r["split"] for r in central if r["labels"] == [native])) == per
+        assert dict(Counter(r["split"] for r in boxed if r["box_labels"] == [native])) == per
+    assert set(vc["classes"]) == {lab["native"] for lab in e["labels"]}
+    assert {r["official_split"] for r in recs} == {"train"}
+    assert {tuple(r["size"]) for r in central} == {(224, 224)} and {tuple(r["size"]) for r in boxed} == {(672, 672)}
+    assert all(r["boxes"] == [[224, 224, 224, 224]] for r in boxed)
+    st = man["adapter_stats"]
+    assert st.get("seam_check_samples") == vc["seam_check"]["samples"] and \
+        st.get("seam_check_ratio_x1000") == vc["seam_check"]["ratio_x1000"] <= 850
+    assert st.get("ctx3_missing_neighbours", 0) == vc["ctx3_missing_neighbours"]
