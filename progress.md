@@ -2709,3 +2709,7 @@
   needs_human (8) cannot use the per-organ id strings (recorded in notes). Raw kept for the round's dedup (thorax 11.1 GB,
   skin 25.4 GB plus composites, breast and colorectal similar). Process slip: one no-op system python3 call by the skin
   builder (log text only).
+- 2026-12-14 12:14 USER (chat, 2026-12-14 11:56): 'go ahead with ZN TB'. zn_tb_sputum_bacilli enters v9.4 as taken in (exclusion
+  from the user's v1 export, training_exclude 748 ids, 401 training images, the hold lift of 06:46 under the approved
+  addendum's condition stands). The user was asked whether the Roboflow page lists versions other than v1 and chose to
+  go ahead without saying; recorded as such. RUNBOOK appendix A's hold-lift line corrected to match B6 and the addendum.
