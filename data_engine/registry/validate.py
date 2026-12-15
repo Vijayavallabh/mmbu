@@ -6,7 +6,10 @@ Rules (docs/compliance.md):
 - required fields present; license tier in {A,B,C}; tier C needs `permission` (usable) or `needs_human` (blocked)
 - every label has native + target + provenance; every metadata value has provenance
 - metadata modality/submodality/domain come from taxonomy.yaml (paper vocabulary)
-- dataset not excluded (guard); download refs not on the denylist
+- dataset not excluded (guard: name and id, an excluded_dataset_exceptions record only as an exact id + name pair);
+  download refs not on the denylist; an hf ref's only_files (exact file names at a pinned revision) never match the
+  denylist's forbidden_hf_files, and a repository with such rules must declare only_files
+- a tier C license.permission that starts with PENDING is a placeholder (text not on file): refused until filled
 - splits never use official test data for training
 """
 from __future__ import annotations
@@ -17,7 +20,8 @@ from pathlib import Path
 
 import yaml
 
-from data_engine.guard import ComplianceError, assert_dataset_not_excluded
+from data_engine.guard import ComplianceError, assert_entry_not_excluded, assert_hf_files_allowed, assert_hf_url_allowed
+from data_engine.registry.ledger import permission_on_file
 
 REG = Path(__file__).resolve().parent
 TAXONOMY = yaml.safe_load((REG / "taxonomy.yaml").read_text())
@@ -39,8 +43,7 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
     if errs:
         return errs
     try:
-        assert_dataset_not_excluded(d["name"])
-        assert_dataset_not_excluded(d["id"])
+        assert_entry_not_excluded(d)
     except ComplianceError as e:
         errs.append(f"{path}: {e}")
     lic = d["license"]
@@ -52,15 +55,24 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
     if lic.get("tier") == "C" and not (lic.get("permission") or lic.get("needs_human")):
         # tier C entries may be registered (documented, blocked); the ledger download gate refuses them
         errs.append(f"{path}: tier C needs license.permission evidence or a needs_human note explaining the block")
+    if lic.get("permission") and not permission_on_file(lic):
+        errs.append(f"{path}: license.permission is a PENDING placeholder: the written permission's text is not on "
+                    "file; record it (date, grantor, scope as written) before this entry can validate or be stamped")
     if d["mmbu_source_risk"] not in RISKS:
         errs.append(f"{path}: mmbu_source_risk must be one of {sorted(RISKS)}")
     if d.get("role", "train") not in ROLES:
         errs.append(f"{path}: role must be one of {sorted(ROLES)} (msv_ood = evaluation only, never trained)")
     for ref in d["source"].get("download", []):
+        names, problems = only_files_of(ref)
+        errs += [f"{path}: {p}" for p in problems]
         repo = _hf_repo_of(ref)
         if repo:
             try:
                 _check_hf(repo)
+                if ref.get("method") == "hf":
+                    assert_hf_files_allowed(repo, names)
+                else:
+                    assert_hf_url_allowed(str(ref.get("ref", "")))
             except ComplianceError as e:
                 errs.append(f"{path}: {e}")
     use = set(d["split"].get("use", []))
@@ -104,6 +116,42 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
         except ValueError as e:
             errs.append(f"{path}: {e}")
     return errs
+
+
+ONLY_FILE_FIELDS = {"filename", "bytes", "git_oid"}
+
+
+def only_files_of(ref: dict) -> tuple[list[str] | None, list[str]]:
+    """(file names, problems) of a download ref's `only_files`: the exact repository files an hf ref may ever fetch, at
+    its pinned 40-hex revision, each {filename, bytes, git_oid} (git_oid = the git blob id of the file's LFS pointer, as
+    the Hugging Face tree API lists it; fetchers.lfs_blob_oid). None when the ref declares no only_files. data_engine.
+    download fetches such a ref only through fetch_config hf.allow_from and only if the allow patterns equal these
+    names."""
+    if "only_files" not in ref:
+        return None, []
+    files, probs = ref.get("only_files"), []
+    if ref.get("method") != "hf":
+        probs.append(f"only_files is for hf refs (got method {ref.get('method')!r})")
+    if not re.fullmatch(r"[0-9a-f]{40}", str(ref.get("revision") or "")):
+        probs.append(f"an hf ref with only_files needs a 40-hex revision (got {ref.get('revision')!r})")
+    if not isinstance(files, list) or not files:
+        return None, probs + ["only_files must be a non-empty list of {filename, bytes, git_oid}"]
+    names = []
+    for f in files:
+        if not isinstance(f, dict) or set(f) != ONLY_FILE_FIELDS:
+            probs.append(f"only_files item {f!r} must hold exactly {sorted(ONLY_FILE_FIELDS)}")
+            continue
+        n = f["filename"]
+        if not isinstance(n, str) or not n or n.startswith("/") or ".." in n.split("/") or any(c in n for c in "*?[]{}"):
+            probs.append(f"only_files filename {n!r} must be an exact relative path (no glob characters)")
+        if not isinstance(f["bytes"], int) or isinstance(f["bytes"], bool) or f["bytes"] <= 0:
+            probs.append(f"only_files {n!r}: bytes must be a positive integer")
+        if not re.fullmatch(r"[0-9a-f]{40}", str(f["git_oid"])):
+            probs.append(f"only_files {n!r}: git_oid must be a 40-hex git blob id")
+        names.append(n)
+    if len(set(names)) != len(names):
+        probs.append("only_files names must be unique")
+    return names, probs
 
 
 def _hf_repo_of(ref: dict) -> str | None:

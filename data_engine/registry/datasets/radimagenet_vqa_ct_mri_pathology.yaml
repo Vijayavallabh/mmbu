@@ -1,0 +1,733 @@
+# RadImageNet-VQA (Butsanets, Corbière, Khlaut, Manceron, Dancette; MIDL 2026, PMLR 315:3036-3068, arXiv 2512.17396;
+# Raidium): the CT and MRI part of RadImageNet (Mei et al., Radiol Artif Intell 2022) with template-generated captions
+# and questions. This entry trains ONLY RadImageNet's native labels on the official training split (alignment/train-*,
+# one row per image), as ungrounded classification of the pathology class within its modality and region. The release's
+# generated captions and questions, its validation split, its instruct files and its benchmark are never trained on.
+# DRAFT 2026-12-15 (worktree w2u-rinvqa), from public metadata only: the Hugging Face API card with its declared
+# dataset_info features and the file tree at the pinned revision (names, sizes, git blob ids; read 2026-12-15 04:31:11Z
+# and 04:55:39Z without a token: the gate was NOT accepted and no data file was requested), the paper (arXiv HTML v1 and
+# v2), RadImageNet's paper and site. Evidence: /home/prachh/work/mmbu/scratch/radimagenet_vqa_1215/ (NOTES.txt, check/,
+# prep/).
+# BLOCKED until three gates open, in this order: (1) RadImageNet LLC's written permission TEXT is on file
+# (license.permission is a PENDING placeholder: validate_entry refuses it and the ledger keeps the row blocked); (2) the
+# user approves the configs/denylist.yaml and docs/compliance.md wording verbatim (scratch WORDING_v2.txt): until then
+# the guard refuses this id and name ('RadImageNet' in excluded_datasets) and the repository (forbidden_mirrors);
+# (3) the user stamps the ledger row (tools/stamp_ledger_rows.py --allow-tier-c) and accepts the Hugging Face gate on
+# the team account. The user approved RadImageNet-VQA in chat on 2026-12-15 (about 05:10 CET) and reported holding
+# written permission countersigned by RadImageNet LLC (about 05:4x CET); its text has been requested.
+id: radimagenet_vqa_ct_mri_pathology
+name: "RadImageNet-VQA (CT/MRI pathology)"
+version: "Hugging Face dataset raidium/RadImageNet-VQA at revision 9add2548cca069f088b9d0e44bfac849a53a5c31 (created
+  2025-12-09, last modified 2026-06-18T13:46:38Z; still the head revision at the read of 2026-12-15 04:55:39Z). Paper
+  arXiv 2512.17396 v2 (2026-03-30); MIDL 2026, PMLR 315:3036-3068"
+mmbu_source_risk: nc_hidden_only     # RadImageNet: a possible private-only MMBU source (the organizers' FAQ names it); non-commercial terms
+source:
+  url: https://huggingface.co/datasets/raidium/RadImageNet-VQA
+  paper: https://arxiv.org/abs/2512.17396
+  download_group: radimagenet_vqa
+  download:
+    - method: hf
+      ref: raidium/RadImageNet-VQA
+      revision: 9add2548cca069f088b9d0e44bfac849a53a5c31
+      size_gb: 34.526
+      note: "Gated repository ('gated': 'auto') behind the RADIMAGENET LLC Dataset Research Use Agreement: only the user
+        accepts it, on the team account, after the permission text is on file. The repository holds 136 files (77.19
+        GB: 134 parquet files plus README.md and .gitattributes); only_files lists exactly the 59 official training files
+        alignment/train-00000..00058-of-00059.parquet
+        (750,009 images, 34,526,424,338 bytes), each with its bytes and the git blob id of its LFS pointer from the HF
+        tree API at this revision (read 2026-12-15 04:55:39Z, equal to the 04:31:11Z listing). data_engine.download
+        fetches them only through fetch_config radimagenet_vqa.hf.allow_from and only if its patterns equal only_files;
+        the adapter's verify step recomputes each git blob id from the file's sha256 (fetchers.lfs_blob_oid). Never
+        fetched: alignment/val-* (7 files), instruct/* (67 files) and benchmark/test-00000-of-00001.parquet."
+      only_files:
+        - {filename: alignment/train-00000-of-00059.parquet, bytes: 479048827, git_oid: f9e32500224ffef597e094937be7538ff288cc27}
+        - {filename: alignment/train-00001-of-00059.parquet, bytes: 496009879, git_oid: db5805ad6b0042c7f875684b22944675e13b6cb7}
+        - {filename: alignment/train-00002-of-00059.parquet, bytes: 438941558, git_oid: cef9d8de5871f0c274b464b0a4465b6664036d02}
+        - {filename: alignment/train-00003-of-00059.parquet, bytes: 506892404, git_oid: 60d179dda9c755625d4174f198e555596fa8a1b2}
+        - {filename: alignment/train-00004-of-00059.parquet, bytes: 480124514, git_oid: 781a4a0864b5d41dd984324424aaa94691abc126}
+        - {filename: alignment/train-00005-of-00059.parquet, bytes: 479790982, git_oid: 1151357c0313bc6859b8d8d10bac302637c30680}
+        - {filename: alignment/train-00006-of-00059.parquet, bytes: 489546842, git_oid: 01c4937ed54852ada9b818959de7c861ba72027a}
+        - {filename: alignment/train-00007-of-00059.parquet, bytes: 446187266, git_oid: 808df9af735e3971d6cfac7fa326ef4304d0e4c1}
+        - {filename: alignment/train-00008-of-00059.parquet, bytes: 503046641, git_oid: 76b359b346c899a8558ff6e0a2541a99d2a61d8c}
+        - {filename: alignment/train-00009-of-00059.parquet, bytes: 816656498, git_oid: 47978ab6766c2b34566562137cb2873d568ec53c}
+        - {filename: alignment/train-00010-of-00059.parquet, bytes: 815872746, git_oid: a9984859596bbc3d64a8b7af38a490ac6c0db63b}
+        - {filename: alignment/train-00011-of-00059.parquet, bytes: 656153455, git_oid: 84e8efe827c9f2cb12a22c01bd3e48aea5d1c1f3}
+        - {filename: alignment/train-00012-of-00059.parquet, bytes: 571444547, git_oid: a6c0bb6ee9e8f2db08154ec29ab3c38ce4e9b2d4}
+        - {filename: alignment/train-00013-of-00059.parquet, bytes: 551906436, git_oid: f6306486e9dd8caf7e491a2f3e79146a68a313bd}
+        - {filename: alignment/train-00014-of-00059.parquet, bytes: 784178260, git_oid: 4cd051cf5e7414af78d5efbf03c5e79d2ea5a32f}
+        - {filename: alignment/train-00015-of-00059.parquet, bytes: 784019140, git_oid: ba120e9d0a51f9c37734066bcf4522961188d0a8}
+        - {filename: alignment/train-00016-of-00059.parquet, bytes: 591685928, git_oid: 8d234adf1bff3e7c90a7688285633429aec73042}
+        - {filename: alignment/train-00017-of-00059.parquet, bytes: 559047954, git_oid: 9d8b44beeca84f8205dcb20b313d81ca6f6b501d}
+        - {filename: alignment/train-00018-of-00059.parquet, bytes: 601774556, git_oid: 844b59089544081630e765ab61b04feed0f6a37f}
+        - {filename: alignment/train-00019-of-00059.parquet, bytes: 624621119, git_oid: dcc6c14356e0fa16d7b89bc7ad35612a59f5fc11}
+        - {filename: alignment/train-00020-of-00059.parquet, bytes: 633892458, git_oid: ccb03f61abbbfb45c645c78267e2e1996dc852b9}
+        - {filename: alignment/train-00021-of-00059.parquet, bytes: 583189938, git_oid: 33a1f9f894b3ca556e5aac8785d62fd74912e6dc}
+        - {filename: alignment/train-00022-of-00059.parquet, bytes: 562299290, git_oid: 4a412be6f7f52c7696dd810e2f3ad218b076afea}
+        - {filename: alignment/train-00023-of-00059.parquet, bytes: 580615513, git_oid: 508aabeb97e24458f33c12f29b430a248864c452}
+        - {filename: alignment/train-00024-of-00059.parquet, bytes: 608543827, git_oid: edcc1b51ea167cc3c2584542507daa8cbb5a7e49}
+        - {filename: alignment/train-00025-of-00059.parquet, bytes: 541207428, git_oid: bec8c02696982e4138aa7da8fc5ac88ac8cdbab9}
+        - {filename: alignment/train-00026-of-00059.parquet, bytes: 537649583, git_oid: d0bd57dd159636d803aa13a7330266e624015c13}
+        - {filename: alignment/train-00027-of-00059.parquet, bytes: 579453005, git_oid: 519603c43a58e25b55c051eb61c4b81c99aeda71}
+        - {filename: alignment/train-00028-of-00059.parquet, bytes: 482294760, git_oid: 255ff147294da1ef4316c7182235eb6fcdb955ca}
+        - {filename: alignment/train-00029-of-00059.parquet, bytes: 508165703, git_oid: 2232765ef183bc8d3dc73966eccf44baedd5da24}
+        - {filename: alignment/train-00030-of-00059.parquet, bytes: 596212843, git_oid: e45b00fae0392528155a8fdcac11bdeb6f7788a1}
+        - {filename: alignment/train-00031-of-00059.parquet, bytes: 577996354, git_oid: 05913a4d60fb86edf3a9f82d5899973e5814b99b}
+        - {filename: alignment/train-00032-of-00059.parquet, bytes: 599825673, git_oid: 7089a6444932885e3a7f4bf5c9bafee960fac271}
+        - {filename: alignment/train-00033-of-00059.parquet, bytes: 603572254, git_oid: 17ae96e031386c152a3035fc8f3719bc801044ff}
+        - {filename: alignment/train-00034-of-00059.parquet, bytes: 630642320, git_oid: 977959176ec5ca4abe9de7568eef9402ff4e5f6b}
+        - {filename: alignment/train-00035-of-00059.parquet, bytes: 660521196, git_oid: 8ce8d551863ecfaaeef9db9da1b941a11344a9db}
+        - {filename: alignment/train-00036-of-00059.parquet, bytes: 650640406, git_oid: a4560a8bfecf19a854773e14ac399b123cd2895e}
+        - {filename: alignment/train-00037-of-00059.parquet, bytes: 643802411, git_oid: 0d1388421266be8b6af456f78f39b5fc38952a70}
+        - {filename: alignment/train-00038-of-00059.parquet, bytes: 638701455, git_oid: d296ca27d57d687920d6115c53eb271651eb4380}
+        - {filename: alignment/train-00039-of-00059.parquet, bytes: 629762393, git_oid: f6ceb289a80f0951c36e41862f3217c17b6bc1a2}
+        - {filename: alignment/train-00040-of-00059.parquet, bytes: 643150796, git_oid: b932ac0924872fa45c40ee693a2d72fa98bd8095}
+        - {filename: alignment/train-00041-of-00059.parquet, bytes: 633009638, git_oid: 7677c8b1ff66ab31e190224c60577766385c8c4d}
+        - {filename: alignment/train-00042-of-00059.parquet, bytes: 606687237, git_oid: 8c9d7f31cbf6cdcdf199057b1f7bd7736ccaaa08}
+        - {filename: alignment/train-00043-of-00059.parquet, bytes: 570188642, git_oid: 525b269eda826a72868890d35328e65ecaf7d7ed}
+        - {filename: alignment/train-00044-of-00059.parquet, bytes: 570661449, git_oid: 38e15b7cec8358e08f27d548dd281b4275b8dac6}
+        - {filename: alignment/train-00045-of-00059.parquet, bytes: 527932060, git_oid: 8c143119166f8db4e10a23c06e99776245a86d7e}
+        - {filename: alignment/train-00046-of-00059.parquet, bytes: 446954730, git_oid: 04642d14a7ab0ff7a9f99433efca5f60525217a1}
+        - {filename: alignment/train-00047-of-00059.parquet, bytes: 483882036, git_oid: a869170b41f4721bdc2482f5f022563fa00eb151}
+        - {filename: alignment/train-00048-of-00059.parquet, bytes: 451821512, git_oid: d6f86b4a426486898e8b2bc89dd91fdf28c87738}
+        - {filename: alignment/train-00049-of-00059.parquet, bytes: 510235330, git_oid: 3d08160097410b43c0e4412d195f5dfac10b0a53}
+        - {filename: alignment/train-00050-of-00059.parquet, bytes: 531387076, git_oid: 56c995840a0e68b87b1907e59b062ef9f7db1488}
+        - {filename: alignment/train-00051-of-00059.parquet, bytes: 673588817, git_oid: b1342f8a67176cb5ff55aead165a46473dd0ebef}
+        - {filename: alignment/train-00052-of-00059.parquet, bytes: 678820360, git_oid: 98d4d7d800633375364029791899a85cf32b9532}
+        - {filename: alignment/train-00053-of-00059.parquet, bytes: 652343498, git_oid: fd18e3dbbbeff73e4632179b49f60418bb4a5ae5}
+        - {filename: alignment/train-00054-of-00059.parquet, bytes: 651134129, git_oid: f3ab06618295b2d92549d83e5b0437bfbf1fa4ec}
+        - {filename: alignment/train-00055-of-00059.parquet, bytes: 618537265, git_oid: 271a48508198a9588fccb4add6df7269c24af87e}
+        - {filename: alignment/train-00056-of-00059.parquet, bytes: 589126621, git_oid: 12a970b610db20b01e228b1e0a5b696947a6b954}
+        - {filename: alignment/train-00057-of-00059.parquet, bytes: 607974727, git_oid: d59b6db88235eedead36923d1e79716247a3597b}
+        - {filename: alignment/train-00058-of-00059.parquet, bytes: 553050053, git_oid: b827eac4b9c601b7bed7dfa251ae99266bcc2616}
+license:
+  terms: "RADIMAGENET LLC Dataset Research Use Agreement (the gate of every file; custom terms): personal,
+    non-commercial research use only, no commercial use or monetization by the user or affiliates; RadImageNet retains
+    all rights; no alteration of the verbatim copy, no modification, no derivative works; no distribution, publication
+    or reproduction of any portion without RadImageNet's express written permission; every user registers individually.
+    Used ONLY under RadImageNet LLC's written permission (license.permission). Conflicting statement: the repository
+    card's Apache-2.0 tag, which does not cover the images; registered under the stricter terms."
+  url: https://huggingface.co/datasets/raidium/RadImageNet-VQA
+  evidence: "https://huggingface.co/api/datasets/raidium/RadImageNet-VQA (read 2026-12-15 04:13:54Z and 04:31:11Z; head
+    sha 9add2548, lastModified 2026-06-18T13:46:38Z; again at 04:55:39Z, unchanged): cardData 'license: apache-2.0' and
+    tag 'license:apache-2.0'; 'gated': 'auto'; extra_gated_prompt '### RADIMAGENET LLC Dataset Research Use Agreement'
+    (identical in the 04:13Z and 04:31Z captures apart from trailing spaces): 1. 'to view and use the Dataset for
+    personal, non-commercial (e.g., academic) research purposes only. Any commercial use, sale, or other monetization,
+    by you or your affiliates, is strictly prohibited under any and all circumstances.'; 2. 'RadImageNet retains all
+    rights, title, and interest in the Dataset.'; 3. 'You may make a verbatim copy ... You may not alter this verbatim
+    copy for any reason. If another user within your organization wishes to use the Dataset, they must register as an
+    individual user'; 4. 'YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion, including the entirety,
+    of the Dataset to anyone without express and specific prior written permission from RadImageNet.'; 5. 'YOU MAY NOT
+    SHARE THE DOWNLOAD LINK'; 6. 'You must not modify, reverse engineer, decompile, or create derivative works from the
+    Dataset.'; 10. on a violation 'RadImageNet may direct that you immediately return all copies of the Dataset and
+    retain no copies thereof.'; closing paragraph: 'limited permission to view and use the Dataset for personal,
+    non-commercial research ... You may not otherwise copy, reproduce, retransmit, distribute, publish, commercially
+    exploit or otherwise transfer any material from or related to the Dataset.'; indemnification of RadImageNet, New
+    York State law. The gate's checkbox also accepts RadImageNet LLC's website Terms of Use 'as posted and updated
+    periodically', which are not published anywhere found. Wayback captures of the dataset page (2025-12-23,
+    2026-02-28) already show the gate next to the apache-2.0 tag. Paper arXiv 2512.17396 (its CC BY 4.0 covers the
+    article only) states no data licence and thanks 'the RadImageNet team for granting access to the RadImageNet
+    dataset'. https://www.radimagenet.com/ (read 2026-12-15 04:15:24Z): 'The data can be licensed for commercial use.',
+    'Copyright (c) 2023 by RadImageNet All Rights Reserved'. Mei et al. 2022 (PMC9530758): 'Requests for data should be
+    directed to the provider at http://radimagenet.com.' The agreement follows the MRNet template (ledger rows mrnet_*
+    and mhist: tier C). Precedent for conflicting statements: kvasir_capsule (registered under the stricter terms, used
+    under the data owner's written permission)."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Butsanets L, Corbière C, Khlaut J, Manceron P, Dancette C. RadImageNet-VQA: A Large-Scale CT and MRI
+    Dataset for Radiologic Visual Question Answering. Proceedings of the 9th International Conference on Medical Imaging
+    with Deep Learning (MIDL 2026), PMLR 315:3036-3068; arXiv:2512.17396. Images and labels: Mei X, Liu Z, Robson PM, et
+    al. RadImageNet: An Open Radiologic Deep Learning Research Dataset for Effective Transfer Learning. Radiol Artif
+    Intell 2022;4(5):e210315 (RadImageNet LLC)"
+  generator: null                    # RadImageNet's native labels only; the release's template captions and questions are not used
+  needs_human: "(0) BLOCKED (tier C) UNTIL RadImageNet LLC's written permission TEXT is on file. The user reported on
+    2026-12-15 that they hold written permission countersigned by RadImageNet LLC covering training, public CC BY-NC-SA
+    4.0 weights with disclosure, the whole team and a for-profit team; the text has been requested. When it is on file,
+    replace license.permission (PENDING) with the permission as written and check that, in its own words, it covers (a)
+    training a model for the Stanford MMBU challenge on the official training split; (b) samples derived from the
+    images (re-encoding, our own question renderings); (c) public release of both tracks' trained checkpoints under CC
+    BY-NC-SA 4.0 and of the technical report, with the source named in the data disclosure; (d) every team member,
+    their compute and agents, a for-profit-affiliated team and the challenge's cash prizes; (e) evaluation use of the
+    validation split, only if an MSV-ID is built from it; (f) fetching and hashing the benchmark images, only if the
+    radimagenet_vqa_test reference set is adopted; that it (g) supersedes, for this use, the gate agreement's clauses 1,
+    3, 4, 5, 6 and 10 and its closing paragraph; and (h) excludes a clause-10 recall of the released weights. A narrower
+    permission does not cure the conflict: stop and ask the user. (1) The user approves the denylist and
+    docs/compliance.md wording verbatim (WORDING_v2.txt); only then does the guard let exactly this id and name through.
+    (2) The user stamps the row (tools/stamp_ledger_rows.py --allow-tier-c) and accepts the Hugging Face gate on the
+    team account (never an agent). Every team member who handles the files accepts the agreement individually unless
+    the permission's text says otherwise; raw files stay in owner-only folders. Tier C: no image is viewed or sent to
+    an external API, and every check is numbers only. (3) Intake checks on the real files (adapter labels pass, numbers
+    only): the exact metadata strings (the natives here are PROVISIONAL, from the paper's Table 3; the label pass lists
+    every unregistered class with its count); Table 3's brain class 'intra-articular abnormality' (registered with the
+    target 'intracranial abnormality' for review: Table 5 has 'Intracranial Pathology', 5,338 images, and no
+    intra-articular row) and 'extra-axial lesion' (perhaps Table 5's 'Extrastructural Pathology'); which abdomen classes
+    are CT and which MRI (both are registered; unobserved natives are pruned at intake); whether image.path or any column
+    carries a patient or study id; the image encodings and sizes. (4) Dedup against every installed reference set before
+    first use: GMAI-MMBench draws on RadImageNet (its Table 4: 'RadImageNet | 1 | UltraSound, MRI, CT | 2D | Cls |
+    4608'), and the gmai_val and gmai_test hashes cover those cases; add radimagenet_vqa_test if the user adopts it
+    (WORDING_v2.txt, optional section 4 text). (5) Mixture weight: the coordinator rules at the round's P8 step (notes)."
+  permission: "PENDING: written permission from RadImageNet LLC, countersigned, reported by the user on 2026-12-15 (chat,
+    about 05:4x CET: training, public CC BY-NC-SA 4.0 weights with disclosure, the whole team and a for-profit team).
+    Its text is requested and NOT on file. Replace this whole value with the permission as written (date
+    <PERMISSION_DATE>, grantor and signatories, scope <SCOPE_AS_WRITTEN>, where the signed copy is archived) once the
+    text is on file. Until then validate_entry refuses this entry, the ledger keeps its row blocked, and no stamp or
+    download passes."
+split:
+  official:
+    train: "alignment/train-00000..00058-of-00059.parquet (only_files): 750,009 rows, one per image (card dataset_info:
+      alignment train num_examples 750,009; the paper's Tables 4 and 5 each sum to 750,009). The paper calls the
+      training corpus 'the full RadImageNet training split' of CT and MRI; RadImageNet splits 75/10/15 and 'Images in
+      the same patient were always included in the same set' (Mei et al. 2022)"
+    val: "alignment/val-*.parquet (7 files, 83,668 images). The paper does not say where they come from: 750,009 at 75%
+      implies about 100K for a 10% validation split, so the split may be filtered or drawn another way. Evaluation only,
+      never trained, and not fetched by this entry (its fetch list is the 59 training files). An MSV-ID built from it
+      needs its own decision and a permission that covers evaluation use"
+    test: "benchmark/test-00000-of-00001.parquet: '1,000 CT/MRI images from the RadImageNet test split' (9,000 questions,
+      28.1% normal). Never used, never fetched. The instruct/* files (template questions on the train and val images)
+      are never used either. Hashing the benchmark images as a reference set (radimagenet_vqa_test) is a separate,
+      optional decision"
+  use: [train]
+  group_key: image
+  notes: "No patient, study or source-image id is declared (the card's 'id' field is not among the declared parquet
+    features), so each image is its own group and holdout_frac is 0 (the holdout budget rule of 2026-11-29). CHECK on the
+    files whether image.path carries an id, and group by it if so. RadImageNet's own split is by patient, so train, val
+    and test are presumably patient-disjoint. Stratified keep list (adapter keep): at most 1,000 images per class
+    (adapter_args.per_class_cap), in a fixed hash order. The per-class quota of 300 rows needs at most 300 distinct
+    images, so the cap leaves room for the dedup and the repeat cap. Never trained: the validation split, the instruct
+    files and the benchmark."
+tasks:
+  - {type: ungrounded_classification, label_source: "metadata.modality, metadata.location and metadata.pathology of each
+      alignment/train row (one row per image; RadImageNet's single key-image label), joined as adapter_args.native_format
+      '{modality} {location}: {pathology}'. The conversations column (template captions) is never selected. CHECK the
+      strings on the files (label pass)"}
+labels:
+  - {native: "CT abdomen: abnormal entire organ", target: "abnormal entire organ", renderings: ["abnormal entire organ", "global organ abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'abnormal entire organ'); Table 5 'Global Organ Abnormality' (211 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: adrenal pathology", target: "adrenal pathology", renderings: ["adrenal pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'adrenal pathology'); Table 5 'Adrenal Pathology' (2,101 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: arterial pathology", target: "arterial pathology", renderings: ["arterial pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'arterial pathology'); Table 5 'Arterial Pathology' (1,154 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: ascites", target: "ascites", renderings: ["ascites"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'ascites'); Table 5 'Ascites' (1,853 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: biliary dilation", target: "biliary dilation", renderings: ["biliary dilation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'biliary dilation'); Table 5 'Biliary Dilation' (833 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: bladder pathology", target: "bladder pathology", renderings: ["bladder pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bladder pathology'); Table 5 'Bladder Pathology' (1,599 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: bowel abnormality", target: "bowel abnormality", renderings: ["bowel abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel abnormality'); Table 5 'Bowel Abnormality' (7,966 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: bowel inflammation", target: "bowel inflammation", renderings: ["bowel inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel inflammation'); Table 5 'Bowel Inflammation' (5,910 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: bowel mass", target: "bowel mass", renderings: ["bowel mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel mass'); Table 5 'Bowel Mass' (460 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: degenerative changes", target: "degenerative changes", renderings: ["degenerative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'degenerative changes'); Table 5 'Degenerative Changes' (197 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: dilated urinary tract", target: "dilated urinary tract", renderings: ["dilated urinary tract"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'dilated urinary tract'); Table 5 'Dilated Urinary Tract' (955 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: enlarged organ", target: "enlarged organ", renderings: ["enlarged organ", "organomegaly"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'enlarged organ'); Table 5 'Organomegaly' (170 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: fat-containing tumor", target: "fat-containing tumor", renderings: ["fat-containing tumor"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'fat-containing tumor'); Table 5 'Fat-containing Tumor' (540 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: gallbladder pathology", target: "gallbladder pathology", renderings: ["gallbladder pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'gallbladder pathology'); Table 5 'Gallbladder Pathology' (517 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: gallstone", target: "gallstone", renderings: ["gallstone"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'gallstone'); Table 5 'Gallstone' (1,923 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: intraperitoneal mass", target: "intraperitoneal mass", renderings: ["intraperitoneal mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'intraperitoneal mass'); Table 5 'Intraperitoneal Mass' (1,303 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: liver disease", target: "liver disease", renderings: ["liver disease"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'liver disease'); Table 5 'Liver Disease' (868 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: liver lesion", target: "liver lesion", renderings: ["liver lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'liver lesion'); Table 5 'Liver Lesion' (11,714 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: marrow abnormality", target: "marrow abnormality", renderings: ["marrow abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'marrow abnormality'); Table 5 'Marrow Abnormality' (600 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: osseous neoplasm", target: "osseous neoplasm", renderings: ["osseous neoplasm"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'osseous neoplasm'); Table 5 'Osseous Neoplasm' (3,324 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: ovarian pathology", target: "ovarian pathology", renderings: ["ovarian pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'ovarian pathology'); Table 5 'Ovarian Pathology' (2,633 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: pancreatic lesion", target: "pancreatic lesion", renderings: ["pancreatic lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'pancreatic lesion'); Table 5 'Pancreatic Lesion' (2,646 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: post-operative state", target: "post-operative state", renderings: ["post-operative state", "post-operative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'post-operative state'); Table 5 'Post-operative Changes' (9,009 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: prostate lesion", target: "prostate lesion", renderings: ["prostate lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'prostate lesion'); Table 5 'Prostate Lesion' (835 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: renal lesion", target: "renal lesion", renderings: ["renal lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'renal lesion'); Table 5 'Renal Lesion' (11,275 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: soft tissue collection", target: "soft tissue collection", renderings: ["soft tissue collection"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'soft tissue collection'); Table 5 'Soft Tissue Collection' (238 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: soft tissue mass", target: "soft tissue mass", renderings: ["soft tissue mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'soft tissue mass'); Table 5 'Soft Tissue Mass' (7,763 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: splenic lesion", target: "splenic lesion", renderings: ["splenic lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'splenic lesion'); Table 5 'Splenic Lesion' (718 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: urolithiasis", target: "urolithiasis", renderings: ["urolithiasis"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'urolithiasis'); Table 5 'Urolithiasis' (1,378 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: uterine pathology", target: "uterine pathology", renderings: ["uterine pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'uterine pathology'); Table 5 'Uterine Pathology' (5,196 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT abdomen: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'abdomen'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: abnormal entire organ", target: "abnormal entire organ", renderings: ["abnormal entire organ", "global organ abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'abnormal entire organ'); Table 5 'Global Organ Abnormality' (211 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: adrenal pathology", target: "adrenal pathology", renderings: ["adrenal pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'adrenal pathology'); Table 5 'Adrenal Pathology' (2,101 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: arterial pathology", target: "arterial pathology", renderings: ["arterial pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'arterial pathology'); Table 5 'Arterial Pathology' (1,154 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: ascites", target: "ascites", renderings: ["ascites"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'ascites'); Table 5 'Ascites' (1,853 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: biliary dilation", target: "biliary dilation", renderings: ["biliary dilation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'biliary dilation'); Table 5 'Biliary Dilation' (833 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: bladder pathology", target: "bladder pathology", renderings: ["bladder pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bladder pathology'); Table 5 'Bladder Pathology' (1,599 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: bowel abnormality", target: "bowel abnormality", renderings: ["bowel abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel abnormality'); Table 5 'Bowel Abnormality' (7,966 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: bowel inflammation", target: "bowel inflammation", renderings: ["bowel inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel inflammation'); Table 5 'Bowel Inflammation' (5,910 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: bowel mass", target: "bowel mass", renderings: ["bowel mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'bowel mass'); Table 5 'Bowel Mass' (460 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: degenerative changes", target: "degenerative changes", renderings: ["degenerative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'degenerative changes'); Table 5 'Degenerative Changes' (197 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: dilated urinary tract", target: "dilated urinary tract", renderings: ["dilated urinary tract"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'dilated urinary tract'); Table 5 'Dilated Urinary Tract' (955 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: enlarged organ", target: "enlarged organ", renderings: ["enlarged organ", "organomegaly"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'enlarged organ'); Table 5 'Organomegaly' (170 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: fat-containing tumor", target: "fat-containing tumor", renderings: ["fat-containing tumor"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'fat-containing tumor'); Table 5 'Fat-containing Tumor' (540 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: gallbladder pathology", target: "gallbladder pathology", renderings: ["gallbladder pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'gallbladder pathology'); Table 5 'Gallbladder Pathology' (517 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: gallstone", target: "gallstone", renderings: ["gallstone"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'gallstone'); Table 5 'Gallstone' (1,923 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: intraperitoneal mass", target: "intraperitoneal mass", renderings: ["intraperitoneal mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'intraperitoneal mass'); Table 5 'Intraperitoneal Mass' (1,303 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: liver disease", target: "liver disease", renderings: ["liver disease"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'liver disease'); Table 5 'Liver Disease' (868 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: liver lesion", target: "liver lesion", renderings: ["liver lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'liver lesion'); Table 5 'Liver Lesion' (11,714 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: marrow abnormality", target: "marrow abnormality", renderings: ["marrow abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'marrow abnormality'); Table 5 'Marrow Abnormality' (600 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: osseous neoplasm", target: "osseous neoplasm", renderings: ["osseous neoplasm"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'osseous neoplasm'); Table 5 'Osseous Neoplasm' (3,324 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: ovarian pathology", target: "ovarian pathology", renderings: ["ovarian pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'ovarian pathology'); Table 5 'Ovarian Pathology' (2,633 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: pancreatic lesion", target: "pancreatic lesion", renderings: ["pancreatic lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'pancreatic lesion'); Table 5 'Pancreatic Lesion' (2,646 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: post-operative state", target: "post-operative state", renderings: ["post-operative state", "post-operative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'post-operative state'); Table 5 'Post-operative Changes' (9,009 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: prostate lesion", target: "prostate lesion", renderings: ["prostate lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'prostate lesion'); Table 5 'Prostate Lesion' (835 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: renal lesion", target: "renal lesion", renderings: ["renal lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'renal lesion'); Table 5 'Renal Lesion' (11,275 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: soft tissue collection", target: "soft tissue collection", renderings: ["soft tissue collection"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'soft tissue collection'); Table 5 'Soft Tissue Collection' (238 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: soft tissue mass", target: "soft tissue mass", renderings: ["soft tissue mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'soft tissue mass'); Table 5 'Soft Tissue Mass' (7,763 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: splenic lesion", target: "splenic lesion", renderings: ["splenic lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'splenic lesion'); Table 5 'Splenic Lesion' (718 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: urolithiasis", target: "urolithiasis", renderings: ["urolithiasis"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'urolithiasis'); Table 5 'Urolithiasis' (1,378 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: uterine pathology", target: "uterine pathology", renderings: ["uterine pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (abdomen: 'uterine pathology'); Table 5 'Uterine Pathology' (5,196 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI abdomen: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'abdomen'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: achilles pathology", target: "achilles pathology", renderings: ["achilles pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'achilles pathology'); Table 5 'Achilles Pathology' (7,413 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: anterior talofibular ligament pathology", target: "anterior talofibular ligament pathology", renderings: ["anterior talofibular ligament pathology", "atfl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'anterior talofibular ligament pathology'); Table 5 'ATFL Pathology' (9,698 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: bone inflammation", target: "bone inflammation", renderings: ["bone inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'bone inflammation'); Table 5 'Bone Inflammation' (32,508 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: calcaneofibular ligament pathology", target: "calcaneofibular ligament pathology", renderings: ["calcaneofibular ligament pathology", "cfl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'calcaneofibular ligament pathology'); Table 5 'CFL Pathology' (3,395 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: chondral abnormality", target: "chondral abnormality", renderings: ["chondral abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'chondral abnormality'); Table 5 'Chondral Abnormality' (76,222 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: coalition (bone fusion)", target: "coalition (bone fusion)", renderings: ["coalition (bone fusion)", "tarsal coalition"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'coalition (bone fusion)'); Table 5 'Tarsal Coalition' (50 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: deltoid pathology", target: "deltoid pathology", renderings: ["deltoid pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'deltoid pathology'); Table 5 'Deltoid Pathology' (2,209 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: extensor pathology", target: "extensor pathology", renderings: ["extensor pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'extensor pathology'); Table 5 'Extensor Pathology' (536 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: fat-containing tumor", target: "fat-containing tumor", renderings: ["fat-containing tumor"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'fat-containing tumor'); Table 5 'Fat-containing Tumor' (540 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: flexor pathology", target: "flexor pathology", renderings: ["flexor pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'flexor pathology'); Table 5 'Flexor Pathology' (2,915 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: hematoma", target: "hematoma", renderings: ["hematoma"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'hematoma'); Table 5 'Hematoma' (642 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: intra-articular abnormality", target: "intra-articular abnormality", renderings: ["intra-articular abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'intra-articular abnormality'); Table 5: no Table 5 row of this name; Table 5 lists 'Intracranial Pathology' (5,338) and 'Extrastructural Pathology' (1,020), which Table 3 does not; PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: Lisfranc joint injury", target: "Lisfranc joint injury", renderings: ["Lisfranc joint injury", "lisfranc pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'Lisfranc joint injury'); Table 5 'Lisfranc Pathology' (37 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: osseous disruption", target: "osseous disruption", renderings: ["osseous disruption"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'osseous disruption'); Table 5 'Osseous Disruption' (10,655 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: osseous neoplasm", target: "osseous neoplasm", renderings: ["osseous neoplasm"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'osseous neoplasm'); Table 5 'Osseous Neoplasm' (3,324 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: peroneal tendon pathology", target: "peroneal tendon pathology", renderings: ["peroneal tendon pathology", "peroneal pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'peroneal tendon pathology'); Table 5 'Peroneal Pathology' (6,017 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: plantar fascia pathology", target: "plantar fascia pathology", renderings: ["plantar fascia pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'plantar fascia pathology'); Table 5 'Plantar Fascia Pathology' (5,183 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: plantar plate tear", target: "plantar plate tear", renderings: ["plantar plate tear"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'plantar plate tear'); Table 5 'Plantar Plate Tear' (536 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: post-operative state", target: "post-operative state", renderings: ["post-operative state", "post-operative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'post-operative state'); Table 5 'Post-operative Changes' (9,009 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: soft tissue edema", target: "soft tissue edema", renderings: ["soft tissue edema"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'soft tissue edema'); Table 5 'Soft Tissue Edema' (14,178 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: soft tissue fluid", target: "soft tissue fluid", renderings: ["soft tissue fluid"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'soft tissue fluid'); Table 5 'Soft Tissue Fluid' (33,461 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: soft tissue mass", target: "soft tissue mass", renderings: ["soft tissue mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'soft tissue mass'); Table 5 'Soft Tissue Mass' (7,763 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: spring ligament injury", target: "spring ligament injury", renderings: ["spring ligament injury"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'spring ligament injury'); Table 5 'Spring Ligament Injury' (83 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: syndesmosis pathology", target: "syndesmosis pathology", renderings: ["syndesmosis pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (ankle foot: 'syndesmosis pathology'); Table 5 'Syndesmosis Pathology' (318 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI ankle foot: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'ankle foot'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: acute infarct", target: "acute infarct", renderings: ["acute infarct"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'acute infarct'); Table 5 'Acute Infarct' (423 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: arteriovenous anomaly", target: "arteriovenous anomaly", renderings: ["arteriovenous anomaly"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'arteriovenous anomaly'); Table 5 'Arteriovenous Anomaly' (217 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: chronic infarct", target: "chronic infarct", renderings: ["chronic infarct"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'chronic infarct'); Table 5 'Chronic Infarct' (1,842 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: edema", target: "edema", renderings: ["edema"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'edema'); Table 5 'Edema' (98 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: extra-axial lesion", target: "extra-axial lesion", renderings: ["extra-axial lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'extra-axial lesion'); Table 5: no Table 5 row of this name (Table 5 'Extrastructural Pathology', 1,020, may be it); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: focal FLAIR hyperintensity", target: "focal FLAIR hyperintensity", renderings: ["focal FLAIR hyperintensity"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'focal FLAIR hyperintensity'); Table 5 'Focal FLAIR Hyperintensity' (592 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: intra-articular abnormality", target: "intracranial abnormality", renderings: ["intracranial abnormality", "intracranial pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'intra-articular abnormality'); Table 5: no Table 5 row of this name; Table 5 lists 'Intracranial Pathology' (5,338) and 'Extrastructural Pathology' (1,020), which Table 3 does not; PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: pituitary lesion", target: "pituitary lesion", renderings: ["pituitary lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'pituitary lesion'); Table 5 'Pituitary Lesion' (64 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: white matter changes", target: "white matter changes", renderings: ["white matter changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (brain: 'white matter changes'); Table 5 'White Matter Changes' (8,166 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI brain: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'brain'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: abductor pathology", target: "abductor pathology", renderings: ["abductor pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'abductor pathology'); Table 5 'Abductor Pathology' (724 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: capsular pathology", target: "capsular pathology", renderings: ["capsular pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'capsular pathology'); Table 5 'Capsular Pathology' (99 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: chondral pathology", target: "chondral pathology", renderings: ["chondral pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'chondral pathology'); Table 5 'Chondral Pathology' (6,598 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: hamstring pathology", target: "hamstring pathology", renderings: ["hamstring pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'hamstring pathology'); Table 5 'Hamstring Pathology' (192 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: hematoma", target: "hematoma", renderings: ["hematoma"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'hematoma'); Table 5 'Hematoma' (642 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: labral pathology", target: "labral pathology", renderings: ["labral pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'labral pathology'); Table 5 'Labral Pathology' (32,744 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: marrow inflammation", target: "marrow inflammation", renderings: ["marrow inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'marrow inflammation'); Table 5 'Marrow Inflammation' (3,853 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: osseous disruption", target: "osseous disruption", renderings: ["osseous disruption"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'osseous disruption'); Table 5 'Osseous Disruption' (10,655 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: osseous lesion", target: "osseous lesion", renderings: ["osseous lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'osseous lesion'); Table 5 'Osseous Lesion' (2,174 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: post-operative state", target: "post-operative state", renderings: ["post-operative state", "post-operative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'post-operative state'); Table 5 'Post-operative Changes' (9,009 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: soft tissue edema", target: "soft tissue edema", renderings: ["soft tissue edema"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'soft tissue edema'); Table 5 'Soft Tissue Edema' (14,178 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: soft tissue fluid", target: "soft tissue fluid", renderings: ["soft tissue fluid"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'soft tissue fluid'); Table 5 'Soft Tissue Fluid' (33,461 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: soft tissue mass", target: "soft tissue mass", renderings: ["soft tissue mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (hip: 'soft tissue mass'); Table 5 'Soft Tissue Mass' (7,763 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI hip: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'hip'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: anterior cruciate ligament pathology", target: "anterior cruciate ligament pathology", renderings: ["anterior cruciate ligament pathology", "acl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'anterior cruciate ligament pathology'); Table 5 'ACL Pathology' (8,191 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: bone inflammation", target: "bone inflammation", renderings: ["bone inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'bone inflammation'); Table 5 'Bone Inflammation' (32,508 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: chondral abnormality", target: "chondral abnormality", renderings: ["chondral abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'chondral abnormality'); Table 5 'Chondral Abnormality' (76,222 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: fibular collateral ligament pathology", target: "fibular collateral ligament pathology", renderings: ["fibular collateral ligament pathology", "fcl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'fibular collateral ligament pathology'); Table 5 'FCL Pathology' (367 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: fracture", target: "fracture", renderings: ["fracture"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'fracture'); Table 5 'Fracture' (1,275 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: hematoma", target: "hematoma", renderings: ["hematoma"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'hematoma'); Table 5 'Hematoma' (642 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: intra-articular abnormality", target: "intra-articular abnormality", renderings: ["intra-articular abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'intra-articular abnormality'); Table 5: no Table 5 row of this name; Table 5 lists 'Intracranial Pathology' (5,338) and 'Extrastructural Pathology' (1,020), which Table 3 does not; PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: medial collateral ligament pathology", target: "medial collateral ligament pathology", renderings: ["medial collateral ligament pathology", "mcl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'medial collateral ligament pathology'); Table 5 'MCL Pathology' (6,427 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: meniscal abnormality", target: "meniscal abnormality", renderings: ["meniscal abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'meniscal abnormality'); Table 5 'Meniscal Abnormality' (36,414 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: muscle strain", target: "muscle strain", renderings: ["muscle strain"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'muscle strain'); Table 5 'Muscle Strain' (424 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: patella pathology", target: "patella pathology", renderings: ["patella pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'patella pathology'); Table 5 'Patella Pathology' (1,147 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: post-operative ACL reconstruction", target: "post-operative ACL reconstruction", renderings: ["post-operative ACL reconstruction", "post-operative acl"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'post-operative ACL reconstruction'); Table 5 'Post-operative ACL' (71 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: posterior cruciate ligament pathology", target: "posterior cruciate ligament pathology", renderings: ["posterior cruciate ligament pathology", "pcl pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'posterior cruciate ligament pathology'); Table 5 'PCL Pathology' (585 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: quadriceps pathology", target: "quadriceps pathology", renderings: ["quadriceps pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'quadriceps pathology'); Table 5 'Quadriceps Pathology' (405 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: soft tissue edema", target: "soft tissue edema", renderings: ["soft tissue edema"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'soft tissue edema'); Table 5 'Soft Tissue Edema' (14,178 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: soft tissue fluid collection", target: "soft tissue fluid collection", renderings: ["soft tissue fluid collection"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'soft tissue fluid collection'); Table 5 'Soft Tissue Fluid Collection' (20,781 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: soft tissue mass", target: "soft tissue mass", renderings: ["soft tissue mass"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (knee: 'soft tissue mass'); Table 5 'Soft Tissue Mass' (7,763 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI knee: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'knee'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: airspace opacity", target: "airspace opacity", renderings: ["airspace opacity"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (lung: 'airspace opacity'); Table 5 'Airspace Opacity' (30,861 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: bronchiectasis", target: "bronchiectasis", renderings: ["bronchiectasis"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (lung: 'bronchiectasis'); Table 5 'Bronchiectasis' (1,408 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: interstitial lung disease", target: "interstitial lung disease", renderings: ["interstitial lung disease"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (lung: 'interstitial lung disease'); Table 5 'Interstitial Lung Disease' (7,872 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: nodule", target: "nodule", renderings: ["nodule"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (lung: 'nodule'); Table 5 'Nodule' (21,047 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: parenchyma destruction", target: "parenchyma destruction", renderings: ["parenchyma destruction", "parenchymal destruction"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (lung: 'parenchyma destruction'); Table 5 'Parenchymal Destruction' (1,519 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "CT lung: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'lung'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: acromioclavicular joint osteoarthritis", target: "acromioclavicular joint osteoarthritis", renderings: ["acromioclavicular joint osteoarthritis", "acromioclavicular joint oa"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'acromioclavicular joint osteoarthritis'); Table 5 'Acromioclavicular Joint OA' (2,158 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: biceps pathology", target: "biceps pathology", renderings: ["biceps pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'biceps pathology'); Table 5 'Biceps Pathology' (1,323 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: calcific tendinosis", target: "calcific tendinosis", renderings: ["calcific tendinosis"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'calcific tendinosis'); Table 5 'Calcific Tendinosis' (63 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: glenohumeral joint osteoarthritis", target: "glenohumeral joint osteoarthritis", renderings: ["glenohumeral joint osteoarthritis", "glenohumeral joint oa"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'glenohumeral joint osteoarthritis'); Table 5 'Glenohumeral Joint OA' (2,378 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: infraspinatus pathology", target: "infraspinatus pathology", renderings: ["infraspinatus pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'infraspinatus pathology'); Table 5 'Infraspinatus Pathology' (76 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: labral pathology", target: "labral pathology", renderings: ["labral pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'labral pathology'); Table 5 'Labral Pathology' (32,744 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: marrow inflammation", target: "marrow inflammation", renderings: ["marrow inflammation"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'marrow inflammation'); Table 5 'Marrow Inflammation' (3,853 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: osseous lesion", target: "osseous lesion", renderings: ["osseous lesion"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'osseous lesion'); Table 5 'Osseous Lesion' (2,174 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: post-operative state", target: "post-operative state", renderings: ["post-operative state", "post-operative changes"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'post-operative state'); Table 5 'Post-operative Changes' (9,009 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: soft tissue edema", target: "soft tissue edema", renderings: ["soft tissue edema"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'soft tissue edema'); Table 5 'Soft Tissue Edema' (14,178 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: soft tissue fluid", target: "soft tissue fluid", renderings: ["soft tissue fluid"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'soft tissue fluid'); Table 5 'Soft Tissue Fluid' (33,461 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: subscapularis pathology", target: "subscapularis pathology", renderings: ["subscapularis pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'subscapularis pathology'); Table 5 'Subscapularis Pathology' (115 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: supraspinatus pathology", target: "supraspinatus pathology", renderings: ["supraspinatus pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (shoulder: 'supraspinatus pathology'); Table 5 'Supraspinatus Pathology' (4,197 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI shoulder: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'shoulder'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: cystic lesions", target: "cystic lesions", renderings: ["cystic lesions"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'cystic lesions'); Table 5 'Cystic Lesions' (1,104 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: disc pathology", target: "disc pathology", renderings: ["disc pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'disc pathology'); Table 5 'Disc Pathology' (26,415 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: dural or epidural abnormality", target: "dural or epidural abnormality", renderings: ["dural or epidural abnormality", "dural/epidural abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'dural or epidural abnormality'); Table 5 'Dural/Epidural Abnormality' (6,668 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: facet arthropathy", target: "facet arthropathy", renderings: ["facet arthropathy"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'facet arthropathy'); Table 5 'Facet Arthropathy' (302 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: foraminal pathology", target: "foraminal pathology", renderings: ["foraminal pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'foraminal pathology'); Table 5 'Foraminal Pathology' (9,674 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: osseous abnormality", target: "osseous abnormality", renderings: ["osseous abnormality"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'osseous abnormality'); Table 5 'Osseous Abnormality' (1,911 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: scoliosis", target: "scoliosis", renderings: ["scoliosis"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'scoliosis'); Table 5 'Scoliosis' (1,655 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: spinal cord pathology", target: "spinal cord pathology", renderings: ["spinal cord pathology"], synonyms: [],
+     provenance: "arXiv 2512.17396 v2 Appendix A.1 Table 3 (spine: 'spinal cord pathology'); Table 5 'Spinal Cord Pathology' (580 training images over every region where the name occurs); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+  - {native: "MRI spine: normal", target: "normal", renderings: ["normal", "Normal"], synonyms: ["no pathology seen", "no abnormality"],
+     provenance: "arXiv 2512.17396 v2 Appendix A.2 Table 5 'Normal' (196,507 training images, 26.20%, every region and modality) and Table 4 (region 'spine'); PROVISIONAL native (modality, location and pathology strings of alignment/train metadata, confirmed by the label pass)"}
+question:
+  options_name: "finding"
+  context: "A computed tomography or magnetic resonance image from a clinical radiology study of the human abdomen and
+    pelvis, chest, brain, spine, shoulder, hip, knee, or ankle and foot"
+metadata:
+  medical_domain: [radiology]
+  modality: mri                      # entry level only: every native's per_class_overrides sets its own modality (CT for lung and CT abdomen)
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: null                    # varies by region: every native's per_class_overrides sets it
+  stain: null
+  per_class_overrides:              # every native: modality, submodality, body part and domain of its region
+    "CT abdomen: abnormal entire organ": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: adrenal pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: arterial pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: ascites": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: biliary dilation": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: bladder pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: bowel abnormality": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: bowel inflammation": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: bowel mass": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: degenerative changes": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: dilated urinary tract": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: enlarged organ": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: fat-containing tumor": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: gallbladder pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: gallstone": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: intraperitoneal mass": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: liver disease": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: liver lesion": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: marrow abnormality": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: osseous neoplasm": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: ovarian pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: pancreatic lesion": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: post-operative state": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: prostate lesion": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: renal lesion": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: soft tissue collection": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: soft tissue mass": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: splenic lesion": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: urolithiasis": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: uterine pathology": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "CT abdomen: normal": {modality: ct, submodality: "conventional ct", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: abnormal entire organ": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: adrenal pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: arterial pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: ascites": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: biliary dilation": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: bladder pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: bowel abnormality": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: bowel inflammation": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: bowel mass": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: degenerative changes": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: dilated urinary tract": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: enlarged organ": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: fat-containing tumor": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: gallbladder pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: gallstone": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: intraperitoneal mass": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: liver disease": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: liver lesion": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: marrow abnormality": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: osseous neoplasm": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: ovarian pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: pancreatic lesion": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: post-operative state": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: prostate lesion": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: renal lesion": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: soft tissue collection": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: soft tissue mass": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: splenic lesion": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: urolithiasis": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: uterine pathology": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI abdomen: normal": {modality: mri, submodality: "structural mri", body_part: "abdomen", medical_domain: [radiology]}
+    "MRI ankle foot: achilles pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: anterior talofibular ligament pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: bone inflammation": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: calcaneofibular ligament pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: chondral abnormality": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: coalition (bone fusion)": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: deltoid pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: extensor pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: fat-containing tumor": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: flexor pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: hematoma": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: intra-articular abnormality": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: Lisfranc joint injury": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: osseous disruption": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: osseous neoplasm": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: peroneal tendon pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: plantar fascia pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: plantar plate tear": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: post-operative state": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: soft tissue edema": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: soft tissue fluid": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: soft tissue mass": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: spring ligament injury": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: syndesmosis pathology": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI ankle foot: normal": {modality: mri, submodality: "structural mri", body_part: "ankle and foot", medical_domain: [orthopedics, radiology]}
+    "MRI brain: acute infarct": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: arteriovenous anomaly": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: chronic infarct": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: edema": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: extra-axial lesion": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: focal FLAIR hyperintensity": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: intra-articular abnormality": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: pituitary lesion": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: white matter changes": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI brain: normal": {modality: mri, submodality: "structural mri", body_part: "brain", medical_domain: [neurology, radiology]}
+    "MRI hip: abductor pathology": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: capsular pathology": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: chondral pathology": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: hamstring pathology": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: hematoma": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: labral pathology": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: marrow inflammation": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: osseous disruption": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: osseous lesion": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: post-operative state": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: soft tissue edema": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: soft tissue fluid": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: soft tissue mass": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI hip: normal": {modality: mri, submodality: "structural mri", body_part: "hip", medical_domain: [orthopedics, radiology]}
+    "MRI knee: anterior cruciate ligament pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: bone inflammation": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: chondral abnormality": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: fibular collateral ligament pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: fracture": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: hematoma": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: intra-articular abnormality": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: medial collateral ligament pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: meniscal abnormality": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: muscle strain": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: patella pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: post-operative ACL reconstruction": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: posterior cruciate ligament pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: quadriceps pathology": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: soft tissue edema": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: soft tissue fluid collection": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: soft tissue mass": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "MRI knee: normal": {modality: mri, submodality: "structural mri", body_part: "knee", medical_domain: [orthopedics, radiology]}
+    "CT lung: airspace opacity": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "CT lung: bronchiectasis": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "CT lung: interstitial lung disease": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "CT lung: nodule": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "CT lung: parenchyma destruction": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "CT lung: normal": {modality: ct, submodality: "conventional ct", body_part: "lung", medical_domain: [pulmonology, radiology]}
+    "MRI shoulder: acromioclavicular joint osteoarthritis": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: biceps pathology": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: calcific tendinosis": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: glenohumeral joint osteoarthritis": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: infraspinatus pathology": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: labral pathology": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: marrow inflammation": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: osseous lesion": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: post-operative state": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: soft tissue edema": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: soft tissue fluid": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: subscapularis pathology": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: supraspinatus pathology": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI shoulder: normal": {modality: mri, submodality: "structural mri", body_part: "shoulder", medical_domain: [orthopedics, radiology]}
+    "MRI spine: cystic lesions": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: disc pathology": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: dural or epidural abnormality": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: facet arthropathy": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: foraminal pathology": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: osseous abnormality": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: scoliosis": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: spinal cord pathology": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+    "MRI spine: normal": {modality: mri, submodality: "structural mri", body_part: "spine", medical_domain: [orthopedics, radiology]}
+  provenance: "RadImageNet-VQA card ('modality: imaging modality (e.g., CT, MRI)', 'location: anatomical region',
+    'pathology: pathology category') and paper (Table 3 regions; captions 'A [modality] scan of the [anatomy] showing
+    [pathology]'); RadImageNet (Mei et al. 2022, figure 2: CT of the chest, abdomen and pelvis; MRI of the ankle, foot,
+    knee, hip, shoulder, brain, spine, abdomen and pelvis), so lung is CT, abdomen CT or MRI and every other region MRI.
+    Body parts are the dataset's own locations ('ankle foot' written 'ankle and foot'; the CT chest region is 'lung' as
+    in the paper). Submodalities 'conventional ct' and 'structural mri' and the domains come from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml). Every record's values come from its native's per_class_overrides;
+    the entry-level values apply to no record."
+adapter: custom                      # data_engine/adapters/custom/radimagenet_vqa.py (module name = download_group)
+adapter_args:
+  status: "DRAFT 2026-12-15 (data_engine/adapters/custom/radimagenet_vqa.py; synthetic tests only): written from the
+    card's declared dataset_info features (alignment config: image {bytes, path}; conversations [{from, value}];
+    metadata {content_type, correct_text (null), is_abnormal, location, modality, pathology, question_id}). No file was
+    read. CHECK on the files before any build: the column paths, the 750,009 rows, the metadata strings (provisional
+    natives), the normal string and is_abnormal, any id in image.path, the image encodings and sizes"
+  snapshot_dir: "_hf/raidium__RadImageNet-VQA"
+  native_format: "{modality} {location}: {pathology}"
+  columns: {modality: metadata.modality, location: metadata.location, pathology: metadata.pathology,
+            is_abnormal: metadata.is_abnormal, image: image.bytes, image_path: image.path}
+  expected: {files: 59, rows: 750009}
+  per_class_cap: 1000
+  keep_from: "_fetch/keep.json"
+  index_dir: "_index"
+  derived_dir: "_derived/images"
+  abnormal_disagree_max: 0
+  holdout_frac: 0
+size_gb: 34.526
+notes: "MIXTURE WEIGHT (proposal; the coordinator rules at the round's P8 step): dataset_scale 0.5. At 1.0 the per-class
+  quotas give up to 300 classification rows per class: with the 100-150 classes the files will show, that is about
+  30,000-45,000 rows plus 15% metadata rows from one tier C source, as many as SPIDER's ~40,000. The labels are single
+  key-image labels ('the images presented may have contained multiple pathologic features, but we only used one label',
+  Mei et al. 2022), and many pathology names repeat across regions (soft tissue edema in four regions; normal in every
+  region and modality). KEEP PLAN: at most 1,000 images per class (adapter keep): at most about 100,000 images (99,741
+  from the paper's Table 5 counts, each name capped at 1,000 per region it occurs in), about 46 KB each on average
+  (34.5 GB / 750,009 rows), so about 4.6 GB of images written once from the 59 files. The registry QA flags every
+  target as a 'rename' and several targets as shared: the natives carry the modality and region prefix while the target
+  is the pathology alone, so 'MRI knee: soft tissue edema' and 'MRI hip: soft tissue edema' keep separate quotas and
+  share their answer (by design, not a merge). INTAKE after the three gates (wall time estimates): allow-list (1 min); download of
+  34.53 GB (0.5-1.5 h; this repository's throughput is unmeasured); verify (hashing 34.5 GB, about 5-15 min); labels
+  (label columns only, a few minutes); correct the PROVISIONAL natives and per_class_overrides from its output (30-60
+  min); keep (1 min); adapter check and compact with the independent verifier (1-2 h); reference-set dedup in the round.
+  The v9.4 data cutoff is 2026-12-16 12:00 CET, and the runbook leaves out any row that is not READY then."

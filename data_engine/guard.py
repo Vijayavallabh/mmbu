@@ -9,6 +9,7 @@ import datetime as _dt
 import fnmatch
 import inspect
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -106,15 +107,126 @@ def _tokens(s: str) -> set[str]:
     return out
 
 
-def assert_dataset_not_excluded(dataset_name: str) -> None:
-    """Normalized matching so spelling variants ('Fitzpatrick 17k', 'RadImageNet (MSK)') are caught.
-    Long excluded names (>= 6 alnum chars) match as substrings; short ones (e.g. 'PH2', 'HRF') only as a
-    whole name or a whole token, to avoid false positives."""
+def _matching_exclusions(dataset_name: str) -> list[str]:
+    """The excluded_datasets entries that match a name or id (normalized, as assert_dataset_not_excluded describes)."""
     key, toks = _name_key(dataset_name), _tokens(dataset_name)
+    hits = []
     for ex in rules()["excluded_datasets"]:
         ek = _name_key(ex)
         if key == ek or (len(ek) >= 6 and ek in key) or (len(ek) < 6 and ek in toks):
+            hits.append(ex)
+    return hits
+
+
+EXCEPTION_FIELDS = ("excluded", "id", "name", "approved")
+_REGISTRY_ID = re.compile(r"[a-z0-9][a-z0-9_]*")
+
+
+def excluded_dataset_exceptions() -> list[dict]:
+    """configs/denylist.yaml `excluded_dataset_exceptions`: registry entries that an excluded_datasets name would refuse
+    but that the user approved by their exact registry id AND name (docs/compliance.md section 5), one record each:
+    {excluded: <the excluded_datasets entry it lifts>, id: <registry id>, name: <registry name>, approved: <basis>}.
+    Absent or empty (the state until the user approves one): no exception, and every excluded name and id stays refused.
+    Read strictly and fail closed: a malformed record raises in every check that reaches it, and so does a record whose
+    id or name the named exclusion would not refuse, or ids and names that repeat."""
+    r = rules()
+    recs = r.get("excluded_dataset_exceptions")
+    if not recs:
+        return []
+    where = "configs/denylist.yaml excluded_dataset_exceptions"
+    if not isinstance(recs, list):
+        raise ComplianceError(f"{where} must be a list of records {EXCEPTION_FIELDS}")
+    out = []
+    for i, rec in enumerate(recs):
+        if not isinstance(rec, dict) or set(rec) != set(EXCEPTION_FIELDS) or \
+                not all(isinstance(rec[k], str) and rec[k] and rec[k] == rec[k].strip() for k in EXCEPTION_FIELDS):
+            raise ComplianceError(f"{where}[{i}] must hold exactly {EXCEPTION_FIELDS}, each a non-empty string")
+        if rec["excluded"] not in (r.get("excluded_datasets") or []):
+            raise ComplianceError(f"{where}[{i}]: {rec['excluded']!r} is not an excluded_datasets entry")
+        if not _REGISTRY_ID.fullmatch(rec["id"]):
+            raise ComplianceError(f"{where}[{i}]: id {rec['id']!r} is not a registry id ([a-z0-9_])")
+        for s in (rec["id"], rec["name"]):
+            if rec["excluded"] not in _matching_exclusions(s):
+                raise ComplianceError(f"{where}[{i}]: {s!r} is not refused by {rec['excluded']!r}, so it needs no exception")
+        out.append(dict(rec))
+    strings = [x["id"] for x in out] + [x["name"] for x in out]
+    if len(set(strings)) != len(strings):
+        raise ComplianceError(f"{where}: every id and name must appear once")
+    return out
+
+
+def assert_dataset_not_excluded(dataset_name: str) -> None:
+    """Normalized matching so spelling variants ('Fitzpatrick 17k', 'RadImageNet (MSK)') are caught.
+    Long excluded names (>= 6 alnum chars) match as substrings; short ones (e.g. 'PH2', 'HRF') only as a
+    whole name or a whole token, to avoid false positives.
+    An excluded_dataset_exceptions record lifts only the exclusion it names, and only for a string EQUAL to its registry
+    id or name (no normalization, no prefix or substring match): any other spelling, copy or split of the same source
+    stays refused."""
+    hits = _matching_exclusions(dataset_name)
+    if not hits:
+        return
+    lifted = {rec["excluded"] for rec in excluded_dataset_exceptions() if dataset_name in (rec["id"], rec["name"])}
+    for ex in hits:
+        if ex not in lifted:
             raise ComplianceError(f"dataset {dataset_name!r} is excluded ({ex}; license/contamination); see docs/compliance.md")
+
+
+def assert_entry_not_excluded(entry: dict) -> None:
+    """A registry entry: its name and its id each pass assert_dataset_not_excluded, and an entry that uses an
+    excluded_dataset_exceptions record uses it whole, its id AND its name equal to the record's (no other entry can
+    borrow the approved name under another id, or the approved id under another name)."""
+    eid, name = str(entry.get("id") or ""), str(entry.get("name") or "")
+    assert_dataset_not_excluded(name)
+    assert_dataset_not_excluded(eid)
+    for rec in excluded_dataset_exceptions():
+        if {eid, name} & {rec["id"], rec["name"]} and (eid, name) != (rec["id"], rec["name"]):
+            raise ComplianceError(f"entry {eid!r} ({name!r}) uses part of the exception for {rec['id']!r} "
+                                  f"({rec['name']!r}); an exception covers its exact id and name together only")
+
+
+def forbidden_hf_file_globs(repo_id: str) -> list[str]:
+    """configs/denylist.yaml `forbidden_hf_files`: '<owner>/<name>/<path glob>' entries for files of a Hugging Face
+    dataset repository that are never fetched, e.g. the benchmark and validation files of a repository whose training
+    files are approved (absent: no rule). Returns the path globs that apply to repo_id."""
+    entries = rules().get("forbidden_hf_files")
+    if not entries:
+        return []
+    if not isinstance(entries, list) or not all(isinstance(x, str) and x.count("/") >= 2 and x.split("/", 2)[2]
+                                                for x in entries):
+        raise ComplianceError("configs/denylist.yaml forbidden_hf_files must be a list of '<owner>/<name>/<path glob>'")
+    return [x.split("/", 2)[2] for x in entries if "/".join(x.split("/", 2)[:2]) == repo_id]
+
+
+_HF_URL = re.compile(r"https?://(?:www\.)?(?:huggingface\.co|hf\.co)/datasets/([^/?#]+/[^/?#]+)"
+                     r"(?:/(?:resolve|blob|raw)/[^/?#]+/([^?#]+))?")
+
+
+def assert_hf_url_allowed(url: str) -> None:
+    """An http ref into a Hugging Face dataset repository is held to the same forbidden_hf_files rules as an hf ref: a
+    resolve/blob/raw URL names one exact file, and any other URL into a repository with rules is refused."""
+    m = _HF_URL.match(str(url))
+    if m:
+        from urllib.parse import unquote
+        assert_hf_files_allowed(m.group(1), [unquote(m.group(2))] if m.group(2) else None)
+
+
+def assert_hf_files_allowed(repo_id: str, paths: list[str] | None) -> None:
+    """Before an hf snapshot (paths = its allow patterns; None = the whole repository) and for a registry ref's declared
+    files: a repository with forbidden_hf_files rules is fetched only by exact file names (no glob characters, never a
+    whole snapshot), and no name may match a rule (compared case-insensitively)."""
+    globs = forbidden_hf_file_globs(repo_id)
+    if not globs:
+        return
+    if paths is None:
+        raise ComplianceError(f"{repo_id} has forbidden_hf_files rules: it is fetched only by exact file names "
+                              "(fetch_config hf.allow_from), never as a whole snapshot")
+    for p in paths:
+        if not isinstance(p, str) or not p or p.endswith("/") or any(c in p for c in "*?[]"):
+            raise ComplianceError(f"{repo_id}: {p!r} is not an exact file name (the repository has forbidden_hf_files "
+                                  "rules)")
+        hit = [g for g in globs if fnmatch.fnmatchcase(p.lower(), g.lower())]
+        if hit:
+            raise ComplianceError(f"{repo_id}/{p} matches forbidden_hf_files {hit[0]!r}; it is never fetched")
 
 
 GRADER_DIRECTED = ("[result]", "true answer:", "model answer:", "label set", "valid labels are")

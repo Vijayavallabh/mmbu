@@ -56,7 +56,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded, assert_not_quarantined
+from data_engine.guard import (ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded,  # noqa: F401
+                               assert_entry_not_excluded, assert_hf_files_allowed, assert_hf_url_allowed,
+                               assert_not_quarantined)
 from data_engine.registry.ledger import assert_dataset_approved, assert_download_allowed, load_entries, load_ledger
 
 RAW = Path("/home/prachh/work/mmbu/raw")
@@ -337,7 +339,7 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     entry = entries[ds_id]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     dest = raw_dir(entry, raw_root)
     log = {"dataset_id": ds_id, "group": dest.name, "files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []}
     if (dest / RAW_RELEASED).exists() and not force_released:     # compacted, verified and released: never refetch
@@ -485,14 +487,23 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             from data_engine.fetchers import load_config
             hcfg = (load_config().get(dest.name) or {}).get("hf") or {}
             if hcfg.get("tar_stream"):                   # a split tar read through once; listed members only
+                assert_hf_files_allowed(target, [str(p.get("filename") or "") for p in ref.get("parts") or []] or None)
                 _hf_tar_stream(target, ref, dest, raw_root, hcfg["tar_stream"], dry_run, log)
                 return
             if ref.get("parts"):
                 raise ComplianceError(f"{target}: an hf ref with parts is read only through fetch_config "
                                       f"{dest.name}.hf.tar_stream (never as a snapshot)")
             if hcfg.get("range_members"):                # one zip of the repo, read member by member (never whole)
+                assert_hf_files_allowed(target, [str(ref.get("filename") or "")])
                 _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log)
                 return
+            from data_engine.registry.validate import only_files_of
+            only, problems = only_files_of(ref)          # the exact files this ref may ever fetch (registry only_files)
+            if problems:
+                raise ComplianceError(f"{target}: only_files: {problems[0]}")
+            if only is not None and not hcfg.get("allow_from"):
+                raise ComplianceError(f"{target}: an hf ref with only_files is fetched only through fetch_config "
+                                      f"{dest.name}.hf.allow_from (never as a whole snapshot)")
             allow = None
             if hcfg.get("allow_from"):                   # only the listed repo paths are ever requested
                 allow = hf_allow_patterns(dest, hcfg)
@@ -500,6 +511,10 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                     log["deferred"].append(f"{target}: hf.allow_from {hcfg['allow_from']} is not built yet (this repo "
                                            "is fetched only through that list)")
                     return
+            if only is not None and sorted(allow) != sorted(only):
+                raise ComplianceError(f"{target}: the allow patterns of fetch_config {dest.name}.hf ({len(allow)}) are "
+                                      f"not exactly the ref's only_files ({len(only)}); nothing is requested")
+            assert_hf_files_allowed(target, allow)       # denylist forbidden_hf_files (e.g. a benchmark split)
             if dry_run:
                 log["files"].append({"ref": target, "dry_run": True, **({"allow_patterns": len(allow)} if allow else {})})
                 return
@@ -514,6 +529,12 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                 rec.update(revision=ref.get("revision"), allow_from=hcfg["allow_from"], allow_patterns=len(allow),
                            files_on_disk=len(got), bytes_on_disk=sum(p.stat().st_size for p in got),
                            time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+                if only is not None:
+                    on_disk = sorted(p.relative_to(path).as_posix() for p in got)
+                    rec["only_files_match"] = on_disk == sorted(only)
+                    if not rec["only_files_match"]:
+                        log["flags"].append(f"{target}: the files on disk are not exactly the ref's only_files "
+                                            f"({len(on_disk)} vs {len(only)}); review before any read")
             log["files"].append(rec)
             return
         if method == "kaggle":                         # needs the team's API token; competitions need rules acceptance
@@ -559,6 +580,7 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                                         f"{dest / '_downloads'} and run `data_engine.download --local {ds_id}`)")
             return
         assert_download_allowed(ds_id, target, ledger, entries)
+        assert_hf_url_allowed(target)                  # denylist forbidden_hf_files also binds http refs into HF repos
         out = dest / "_downloads" / _filename(ref)
         if dry_run:
             log["files"].append({"ref": target, "out": str(out), "dry_run": True})
@@ -1412,7 +1434,7 @@ def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, co
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     entry = entries[ds_id]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_dataset_approved(ds_id, ledger, entries)
     dest = raw_dir(entry, raw_root)
     assert_not_quarantined(dest)

@@ -6,7 +6,9 @@
 Rules (docs/compliance.md section 6):
 - A row is approved only when a human fills `approved_by` and `approved_date`. Regeneration keeps approvals
   unless the license-relevant fields changed (terms_hash), in which case the approval is cleared.
-- Tier C rows are `blocked` unless the YAML carries written `permission`; they can never be approved otherwise.
+- Tier C rows are `blocked` unless the YAML carries written `permission`; they can never be approved otherwise. A
+  permission that starts with PENDING (permission_on_file) is a placeholder: the permission is reported but its text is
+  not on file yet, so the row stays blocked and no stamp or download passes until the text is recorded.
 - A human may also set `status: rejected` (with approved_by/approved_date as the decider); regeneration keeps it.
 - assert_download_allowed(): approved row, unchanged terms, and the URL's host is on the dataset's own allowlist.
 """
@@ -42,6 +44,16 @@ def _hosts(entry: dict) -> list[str]:
     return sorted(hosts)
 
 
+PERMISSION_PENDING = "PENDING"
+
+
+def permission_on_file(lic: dict) -> bool:
+    """True when license.permission records written permission. Empty, or a placeholder starting with PENDING (a
+    permission the user reports but whose text is not yet on file), counts as no permission."""
+    p = lic.get("permission")
+    return bool(p) and not str(p).lstrip().upper().startswith(PERMISSION_PENDING)
+
+
 def terms_hash(entry: dict) -> str:
     lic = entry["license"]
     key = {k: lic.get(k) for k in ("terms", "url", "tier", "redistribution_ok", "derivatives_ok", "commercial_ok",
@@ -52,7 +64,7 @@ def terms_hash(entry: dict) -> str:
 
 def row_for(entry: dict) -> dict:
     lic, split = entry["license"], entry["split"]
-    blocked = lic.get("tier") == "C" and not lic.get("permission")
+    blocked = lic.get("tier") == "C" and not permission_on_file(lic)
     return {
         "dataset_id": entry["id"], "name": entry["name"], "source_url": entry["source"].get("url", ""),
         "host": " ".join(_hosts(entry)), "revision_or_version": str(entry.get("version", "")),
@@ -117,7 +129,7 @@ def assert_dataset_approved(dataset_id: str, ledger: dict[str, dict] | None = No
         raise ComplianceError(f"{dataset_id}: ledger row is {row.get('status') or 'unapproved'}; a human must approve it")
     if row.get("terms_hash") != terms_hash(entry):
         raise ComplianceError(f"{dataset_id}: license fields changed since approval; re-approval required")
-    if entry["license"].get("tier") == "C" and not entry["license"].get("permission"):
+    if entry["license"].get("tier") == "C" and not permission_on_file(entry["license"]):
         raise ComplianceError(f"{dataset_id}: tier C without written permission")
 
 
@@ -132,7 +144,7 @@ def assert_download_allowed(dataset_id: str, url: str, ledger: dict[str, dict] |
         raise ComplianceError(f"{dataset_id}: ledger row is {row.get('status') or 'unapproved'}; a human must approve it")
     if row.get("terms_hash") != terms_hash(entry):
         raise ComplianceError(f"{dataset_id}: license fields changed since approval; re-approval required")
-    if entry["license"].get("tier") == "C" and not entry["license"].get("permission"):
+    if entry["license"].get("tier") == "C" and not permission_on_file(entry["license"]):
         raise ComplianceError(f"{dataset_id}: tier C without written permission")
     host = urlparse(url).netloc.lower()
     if host not in _hosts(entry):
