@@ -4,25 +4,28 @@ ungrounded classification of the pathology class within its modality and region:
 (adapter_args.native_format). The release's generated captions and questions are never read: the conversations column
 is never selected, and neither are the validation, instruct or benchmark files, which are never fetched.
 
-DRAFT of 2026-12-15, written before any file could be read: tier C, the permission is recorded on the user's report (its
-text was not provided to the repository) and the gate has not been accepted. The parquet layout below is the card's declared dataset_info for the alignment config:
-image {bytes, path}, conversations [{from, value}], metadata {content_type, correct_text (null), is_abnormal, location,
-modality, pathology, question_id}. Points marked CHECK must be confirmed on the real files before any build:
-- CHECK the column paths (adapter_args.columns) and the row count (750,009 over 59 files);
-- CHECK the exact metadata strings: the registry natives are PROVISIONAL, built from the paper's Table 3. The label pass
-  refuses any class that is not registered and lists it with its count, so a person can correct the registry;
-- CHECK the string of normal images (NORMAL) and that is_abnormal agrees with it;
-- CHECK whether image.path (or any column) carries a patient or study id; if it does, group by it (holdout stays 0);
-- CHECK the image encodings (PNG and JPEG are recognised by their magic bytes, anything else stops the run) and the
-  sizes and modes. These are counted in the stats as numbers only.
+Written as a draft on 2026-12-15 from the card's declared features; checked on the real files at the intake of
+2026-12-15 (tier C, numbers only: no image was decoded for viewing or shown). What the files showed:
+- one parquet schema in all 59 files: image {bytes, path}, conversations [{from, value}] (never selected), metadata
+  {content_type, correct_text (null on every row), is_abnormal, location, modality, pathology, question_id}; 750,009 rows
+  in 295 row groups;
+- the metadata strings are RadImageNet's own: modality 'ct' / 'mri', eight locations, folder-style pathology strings
+  (e.g. 'bil_dil', 'post_op', 'ca++_tendinosis', 'pituatary_lesion'); 150 classes, registered from the label pass;
+- NORMAL ('normal') holds 196,507 rows and is_abnormal agrees with it on every row;
+- no patient or study id: question_id and content_type each hold one value for all rows, and image.path is a bare file
+  name with a per-image running index; each image is its own group (holdout_frac 0);
+- every image is an 8-bit RGB PNG of 224 x 224 pixels; 35,071 groups of byte-identical images (70,321 rows), 1,060 of
+  them under two or more classes. The keep step uses the hash index (`hashes`) to exclude every row of a group with
+  conflicting classes or with more than adapter_args.dup_max_copies copies, and keeps one copy of a same-class group.
 
 Every step refuses while the guard excludes the entry (configs/denylist.yaml: 'RadImageNet' in excluded_datasets, exact
-id + name exceptions only) or while its ledger row is not approved (a placeholder permission counts as none), so the module is
-inert until the gates open. After the user's stamp and gate acceptance (numbers only; tier C images are never viewed):
+id + name exceptions only) or while its ledger row is not approved (a placeholder permission counts as none). After the
+user's stamp and gate acceptance (numbers only; tier C images are never viewed):
   uv run python -m data_engine.adapters.custom.radimagenet_vqa allow-list  # raw/<group>/_fetch/hf/allow_ids.json (59 ids)
   uv run python -m data_engine.download radimagenet_vqa_ct_mri_pathology   # those 59 files only (fetch_config allow_from)
   uv run python -m data_engine.adapters.custom.radimagenet_vqa verify      # bytes and git blob id of each file
   uv run python -m data_engine.adapters.custom.radimagenet_vqa labels      # label pass (label columns only) -> _index/
+  uv run python -m data_engine.adapters.custom.radimagenet_vqa hashes      # sha1 of each row's image bytes -> _index/
   uv run python -m data_engine.adapters.custom.radimagenet_vqa keep        # stratified keep list -> _fetch/keep.json
 Then data_engine.adapters.check and data_engine.compact, as for every entry. iter_records reads the image column only for
 the row groups that hold kept rows, and writes each kept image once, byte for byte as stored, to _derived/images/.
@@ -52,10 +55,12 @@ TRAIN_RE = re.compile(r"alignment/train-(\d{5})-of-(\d{5})\.parquet")
 DEFAULT_COLUMNS = {"modality": "metadata.modality", "location": "metadata.location", "pathology": "metadata.pathology",
                    "is_abnormal": "metadata.is_abnormal", "image": "image.bytes", "image_path": "image.path"}
 LABEL_KEYS = ("modality", "location", "pathology", "is_abnormal", "image_path")
-NORMAL = "normal"                     # CHECK: the pathology string of normal images (paper Table 5 'Normal'), any case
+NORMAL = "normal"                     # the pathology string of normal images (196,507 rows = paper Table 5 'Normal')
 MAGIC = ((b"\x89PNG\r\n\x1a\n", ".png"), (b"\xff\xd8\xff", ".jpg"))
 VERIFIED = "files_verified.json"
 LABELS = "labels.json"
+HASHES = "image_sha1.json"
+DUP_MAX_COPIES = 3                    # default of adapter_args.dup_max_copies
 
 
 # ---- entry, gate and the 59 files --------------------------------------------------------------------------------------
@@ -310,6 +315,34 @@ def label_pass(entry: dict, raw: Path, args: dict) -> dict:
     return doc
 
 
+def hash_pass(entry: dict, raw: Path, args: dict) -> dict:
+    """sha1 (first 16 hex digits) of every row's image bytes, per verified file in row order, reading ONLY the image
+    column (column projection): the bytes are hashed, never decoded or shown. Writes _index/image_sha1.json, which the
+    keep step uses to find byte-identical images (the release holds 35,071 such groups)."""
+    check_verified(entry, raw, args)
+    col, snap, per_file = columns(args)["image"], snapshot_dir(raw, args), []
+    for f in train_files(entry):
+        path = snap / f["filename"]
+        pf = _parquet(path)
+        _check_columns(pf, path, [col])
+        hs: list[str] = []
+        for i in range(pf.num_row_groups):
+            arr = _leaf(pf.read_row_group(i, columns=[col]), col)
+            for j in range(len(arr)):
+                data = arr[j].as_py()
+                if not data:
+                    raise AdapterError(f"{path.name}: row {len(hs)} holds no image bytes")
+                hs.append(hashlib.sha1(data).hexdigest()[:16])
+        per_file.append({"filename": f["filename"], "rows": len(hs), "sha1_16": hs})
+    sizes = Counter(Counter(h for f in per_file for h in f["sha1_16"]).values())
+    doc = {"entry": entry["id"], "rows": sum(f["rows"] for f in per_file), "files": per_file,
+           "identical_group_sizes": {str(k): v for k, v in sorted(sizes.items())}, "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    d = index_dir(raw, args)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / HASHES).write_text(json.dumps(doc) + "\n")
+    return doc
+
+
 # ---- keep list ---------------------------------------------------------------------------------------------------------
 def _labels_doc(entry: dict, raw: Path, args: dict) -> tuple[dict, str]:
     p = index_dir(raw, args) / LABELS
@@ -324,34 +357,78 @@ def _labels_doc(entry: dict, raw: Path, args: dict) -> tuple[dict, str]:
     return doc, hashlib.sha256(blob).hexdigest()
 
 
+def _hashes_doc(entry: dict, raw: Path, args: dict, labels: dict) -> tuple[dict, str]:
+    """The image hash index, refused unless it covers the label index's files with the same row counts."""
+    p = index_dir(raw, args) / HASHES
+    if not p.exists():
+        raise AdapterError(f"{entry['id']}: {p.name} missing (run `... radimagenet_vqa hashes`)")
+    blob = p.read_bytes()
+    doc = json.loads(blob)
+    if doc.get("entry") != entry["id"] or [(f["filename"], f["rows"]) for f in doc["files"]] != \
+            [(f["filename"], f["rows"]) for f in labels["files"]] or \
+            any(len(f["sha1_16"]) != f["rows"] for f in doc["files"]):
+        raise AdapterError(f"{p.name} does not cover the label index's files and rows (rerun hashes)")
+    return doc, hashlib.sha256(blob).hexdigest()
+
+
 def member(filename: str, row: int) -> str:
     return f"{Path(filename).stem}:{row:06d}"
 
 
+def identical_image_exclusions(entry: dict, labels: dict, hashes: dict, max_copies: int) -> dict[str, str]:
+    """Rows left out of the keep list because their image bytes recur (sha1 index): every row of a byte-identical group
+    under two or more classes ('conflicting_classes': one image cannot train two answers) or with more than max_copies
+    rows ('over_max_copies'); in a same-class group, every row but the first in the keep order ('duplicate_copy')."""
+    order = (lambda m: hashlib.sha1(f"{entry['id']}:{m}".encode()).hexdigest())
+    groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for fl, fh in zip(labels["files"], hashes["files"]):
+        for row, (code, h) in enumerate(zip(fl["codes"], fh["sha1_16"])):
+            groups[h].append((member(fl["filename"], row), labels["classes"][code]))
+    out: dict[str, str] = {}
+    for rows in groups.values():
+        if len(rows) < 2:
+            continue
+        if len(rows) > max_copies or len({c for _, c in rows}) > 1:
+            why = "over_max_copies" if len(rows) > max_copies else "conflicting_classes"
+            out.update((m, why) for m, _ in rows)
+        else:
+            out.update((m, "duplicate_copy") for m in sorted((m for m, _ in rows), key=order)[1:])
+    return out
+
+
 def build_keep(entry: dict, raw: Path, args: dict) -> dict:
     """Stratified keep list: per registered class at most adapter_args.per_class_cap rows, the first ones in a fixed hash
-    order (sha1 of '<entry id>:<member>'), so the list does not depend on file order and is reproducible. Writes
-    adapter_args.keep_from ({members, sha256_of_names}, plus each member's class and the counts)."""
+    order (sha1 of '<entry id>:<member>'), so the list does not depend on file order and is reproducible, after the
+    identical-image exclusions (identical_image_exclusions, from the hash index). Writes adapter_args.keep_from
+    ({members, sha256_of_names}, plus each member's class, the counts and the exclusions by reason)."""
     from data_engine.download import group_file, names_sha256
     doc, labels_sha = _labels_doc(entry, raw, args)
     natives = {lab["native"] for lab in entry["labels"]}
     bad = [c for c in doc["classes"] if c not in natives]
     if bad:
         raise AdapterError(f"{len(bad)} observed classes are not registered (e.g. {bad[0]!r}); no keep list")
-    cap = int(args["per_class_cap"])
+    hashes, hashes_sha = _hashes_doc(entry, raw, args, doc)
+    cap, max_copies = int(args["per_class_cap"]), int(args.get("dup_max_copies", DUP_MAX_COPIES))
+    excluded = identical_image_exclusions(entry, doc, hashes, max_copies)
     by_class: dict[str, list[str]] = defaultdict(list)
+    released: Counter = Counter()
     for f in doc["files"]:
         for row, code in enumerate(f["codes"]):
-            by_class[doc["classes"][code]].append(member(f["filename"], row))
+            cls, m = doc["classes"][code], member(f["filename"], row)
+            released[cls] += 1
+            if m not in excluded:
+                by_class[cls].append(m)
     order = (lambda m: hashlib.sha1(f"{entry['id']}:{m}".encode()).hexdigest())
     classes = {}
     for cls in sorted(by_class):
         for m in sorted(by_class[cls], key=order)[:cap]:
             classes[m] = cls
     members = sorted(classes)
-    keep = {"entry": entry["id"], "per_class_cap": cap, "labels_sha256": labels_sha, "members": members,
-            "sha256_of_names": names_sha256(members), "classes": classes,
-            "class_counts": {c: len(v) for c, v in sorted(by_class.items())},
+    keep = {"entry": entry["id"], "per_class_cap": cap, "dup_max_copies": max_copies, "labels_sha256": labels_sha,
+            "image_sha1_sha256": hashes_sha, "members": members, "sha256_of_names": names_sha256(members),
+            "classes": classes, "class_counts": dict(sorted(released.items())),
+            "eligible_counts": {c: len(v) for c, v in sorted(by_class.items())},
+            "excluded": dict(sorted(Counter(excluded.values()).items())),
             "kept_counts": dict(sorted(Counter(classes.values()).items())), "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
     path = group_file(raw, args.get("keep_from"))
     if path is None:
@@ -362,8 +439,8 @@ def build_keep(entry: dict, raw: Path, args: dict) -> dict:
 
 
 def load_keep(entry: dict, raw: Path, args: dict) -> dict:
-    """The keep list, refused if edited by hand (download.load_keep_list), built for another entry or cap, or built from
-    a label index other than the one on disk."""
+    """The keep list, refused if edited by hand (download.load_keep_list), built for another entry, cap or copy limit,
+    or built from a label or image hash index other than the ones on disk."""
     from data_engine.download import group_file, load_keep_list
     path = group_file(raw, args.get("keep_from"))
     if path is None or not path.exists():
@@ -373,10 +450,13 @@ def load_keep(entry: dict, raw: Path, args: dict) -> dict:
     except ValueError as e:
         raise AdapterError(str(e)) from None
     keep = json.loads(path.read_text())
-    _, labels_sha = _labels_doc(entry, raw, args)
+    labels, labels_sha = _labels_doc(entry, raw, args)
+    _, hashes_sha = _hashes_doc(entry, raw, args, labels)
     if keep.get("entry") != entry["id"] or keep.get("per_class_cap") != int(args["per_class_cap"]) or \
-            keep.get("labels_sha256") != labels_sha or set(keep.get("classes") or {}) != set(keep["members"]):
-        raise AdapterError(f"{path.name} does not belong to this entry, cap and label index (rebuild it with keep)")
+            keep.get("dup_max_copies") != int(args.get("dup_max_copies", DUP_MAX_COPIES)) or \
+            keep.get("labels_sha256") != labels_sha or keep.get("image_sha1_sha256") != hashes_sha or \
+            set(keep.get("classes") or {}) != set(keep["members"]):
+        raise AdapterError(f"{path.name} does not belong to this entry, cap, copy limit and indexes (rebuild it with keep)")
     return keep
 
 
@@ -471,7 +551,7 @@ def iter_records(ctx: Context):
 def main(argv=None) -> int:
     from data_engine.guard import ComplianceError
     ap = argparse.ArgumentParser(description="RadImageNet-VQA intake steps (each refuses until the gates open)")
-    ap.add_argument("command", choices=["allow-list", "verify", "labels", "keep"])
+    ap.add_argument("command", choices=["allow-list", "verify", "labels", "hashes", "keep"])
     ap.add_argument("--raw", type=Path, default=RAW, help="raw root (the group dir is <raw>/<download_group>)")
     a = ap.parse_args(argv)
     entry = load_entry()
@@ -487,9 +567,13 @@ def main(argv=None) -> int:
             elif a.command == "labels":
                 doc = label_pass(entry, raw, args)
                 out = {k: doc[k] for k in ("rows", "checks", "registered_unseen")} | {"classes": len(doc["classes"])}
+            elif a.command == "hashes":
+                doc = hash_pass(entry, raw, args)
+                out = {"rows": doc["rows"], "identical_group_sizes": doc["identical_group_sizes"]}
             else:
                 keep = build_keep(entry, raw, args)
-                out = {"members": len(keep["members"]), "classes": len(keep["kept_counts"])}
+                out = {"members": len(keep["members"]), "classes": len(keep["kept_counts"]), "excluded": keep["excluded"],
+                       "sha256_of_names": keep["sha256_of_names"]}
     except (AdapterError, ComplianceError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 1

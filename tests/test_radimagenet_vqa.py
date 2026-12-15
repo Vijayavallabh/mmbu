@@ -14,6 +14,7 @@ import hashlib
 import io
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +25,7 @@ import yaml
 from PIL import Image
 
 from data_engine import guard
-from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.core import AdapterError, compact_config_hash, compact_root, iter_dataset
 from data_engine.adapters.custom import radimagenet_vqa as R
 from data_engine.guard import ComplianceError
 from data_engine.registry import ledger as L
@@ -975,28 +976,38 @@ def test_registry_wide_validation_today():
     assert (EID in errs) == (not _real_exception())
 
 
-PROVISIONAL_NATIVES = 158     # the paper's Table 3 (abdomen in CT and MRI); the intake's label pass replaces them
+RELEASE_NATIVES = 150     # the intake's label pass of 2026-12-15 (the draft's 158 provisional natives came from Table 3)
+CT_ONLY_ABDOMEN = {"abnormal_entire_organ", "fat_containing_tumor", "gallstone", "post_op", "urolithiasis"}
+MRI_ONLY_ABDOMEN = {"enlarged_organ", "liver_disease_", "marrow_abn"}
 
 
 def test_registry_labels_and_metadata_are_consistent():
-    """Every native has its region's metadata. The draft's provisional label set is pinned until the intake corrects
-    it from the label pass (then update PROVISIONAL_NATIVES and the brain check with the registry)."""
+    """Every native is a release class '<modality> <location>: <pathology>' (the exact metadata strings of
+    alignment/train, label pass of 2026-12-15) with its region's metadata; the abdomen classes are CT or MRI as observed."""
     natives = [lab["native"] for lab in ENTRY["labels"]]
     over = ENTRY["metadata"]["per_class_overrides"]
-    assert len(natives) == len(set(natives)) == len(over) and set(over) == set(natives)
+    assert len(natives) == len(set(natives)) == len(over) == RELEASE_NATIVES and set(over) == set(natives)
     regions = {"abdomen": "abdomen", "ankle foot": "ankle and foot", "brain": "brain", "hip": "hip", "knee": "knee",
                "lung": "lung", "shoulder": "shoulder", "spine": "spine"}
     for n in natives:
         mod, rest = n.split(" ", 1)
-        region = next(r for r in regions if rest.startswith(r + ": "))
+        region, pathology = rest.split(": ", 1)
         o = over[n]
-        assert (o["modality"], o["submodality"]) == {"CT": ("ct", "conventional ct"), "MRI": ("mri", "structural mri")}[mod]
+        assert (o["modality"], o["submodality"]) == {"ct": ("ct", "conventional ct"), "mri": ("mri", "structural mri")}[mod]
         assert o["body_part"] == regions[region] and "radiology" in o["medical_domain"]
-        assert mod == ("CT" if region == "lung" else mod if region == "abdomen" else "MRI")
-    if "PROVISIONAL native" in str(ENTRY["labels"][0]["provenance"]):
-        assert len(natives) == PROVISIONAL_NATIVES and sum(n.endswith(": normal") for n in natives) == 9
-        brain = {lab["native"]: lab for lab in ENTRY["labels"]}["MRI brain: intra-articular abnormality"]
-        assert brain["target"] == "intracranial abnormality" and "intra-articular abnormality" not in brain["renderings"]
+        assert mod == ("ct" if region == "lung" else mod if region == "abdomen" else "mri")
+    labs = {lab["native"]: lab for lab in ENTRY["labels"]}
+    assert sum(n.endswith(": normal") for n in natives) == 9 and len({lab["target"] for lab in labs.values()}) == 98
+    assert not any("PROVISIONAL" in lab["provenance"] for lab in labs.values())
+    assert all(lab["provenance"].startswith("release class (alignment/train metadata: ") for lab in labs.values())
+    ct_abd = {n.split(": ", 1)[1] for n in natives if n.startswith("ct abdomen: ")}
+    mri_abd = {n.split(": ", 1)[1] for n in natives if n.startswith("mri abdomen: ")}
+    assert ct_abd - mri_abd == CT_ONLY_ABDOMEN and mri_abd - ct_abd == MRI_ONLY_ABDOMEN and len(ct_abd & mri_abd) == 23
+    # 'intra' is one release string in three regions: intra-articular in the knee and ankle foot (Table 3); in the brain,
+    # paired with 'extra' (Table 3: extra-axial lesion), intra-axial. Table 3's brain 'intra-articular' is never a target.
+    assert labs["mri knee: intra"]["target"] == labs["mri ankle foot: intra"]["target"] == "intra-articular abnormality"
+    assert labs["mri brain: intra"]["target"] == "intra-axial lesion" and labs["mri brain: extra"]["target"] == "extra-axial lesion"
+    assert "intra-articular abnormality" not in labs["mri brain: intra"]["renderings"]
     a = ENTRY["adapter_args"]
     assert a["holdout_frac"] == 0 and a["per_class_cap"] == 1000 and a["expected"] == {"files": 59, "rows": 750009}
     assert ENTRY["split"]["use"] == ["train"] and ENTRY["mmbu_source_risk"] == "nc_hidden_only"
@@ -1090,7 +1101,7 @@ CONV_TYPE = pa.list_(pa.struct([("from", pa.string()), ("value", pa.string())]))
 META_TYPE = pa.struct([("content_type", pa.string()), ("correct_text", pa.null()), ("is_abnormal", pa.bool_()),
                        ("location", pa.string()), ("modality", pa.string()), ("pathology", pa.string()),
                        ("question_id", pa.string())])
-CLASSES = [("MRI", "knee", "meniscal abnormality"), ("MRI", "knee", "normal"), ("CT", "lung", "nodule")]
+CLASSES = [("mri", "knee", "meniscal_abnormality"), ("mri", "knee", "normal"), ("ct", "lung", "Nodule")]   # release strings
 
 
 def _image_bytes(seed: int, fmt: str) -> bytes:
@@ -1126,7 +1137,7 @@ def _release(tmp_path, n_files=2, rows_per_file=7, extra=None):
                          "img": _image_bytes(k, "PNG" if k % 2 else "JPEG")})
             k += 1
         if extra and fi == 0:
-            rows.append(extra)
+            rows += extra if isinstance(extra, list) else [extra]
         name = f"alignment/train-{fi:05d}-of-{n_files:05d}.parquet"
         _write_parquet(snap / name, rows)
         data = (snap / name).read_bytes()
@@ -1173,9 +1184,15 @@ def test_adapter_end_to_end_on_synthetic_files(tmp_path, monkeypatch, open_gate)
     assert labels["image_path_shapes_top"] == [["a/9.a", 14]]
     assert all(c in [("metadata.modality", "metadata.location", "metadata.pathology", "metadata.is_abnormal",
                       "image.path")] for c in reads)                        # label pass: label columns only
+    with pytest.raises(AdapterError, match="image_sha1.json missing"):
+        R.build_keep(e, raw, args)                                         # no keep list without the hash index
+    reads.clear()
+    hashes = R.hash_pass(e, raw, args)
+    assert set(reads) == {("image.bytes",)} and hashes["rows"] == 14 and hashes["identical_group_sizes"] == {"1": 14}
     keep = R.build_keep(e, raw, args)
-    assert keep["kept_counts"] == {"CT lung: nodule": 2, "MRI knee: meniscal abnormality": 2, "MRI knee: normal": 2}
-    assert keep["class_counts"] == {"CT lung: nodule": 4, "MRI knee: meniscal abnormality": 5, "MRI knee: normal": 5}
+    assert keep["kept_counts"] == {"ct lung: Nodule": 2, "mri knee: meniscal_abnormality": 2, "mri knee: normal": 2}
+    assert keep["class_counts"] == {"ct lung: Nodule": 4, "mri knee: meniscal_abnormality": 5, "mri knee: normal": 5}
+    assert keep["eligible_counts"] == keep["class_counts"] and keep["excluded"] == {}
     assert R.build_keep(e, raw, args)["members"] == keep["members"]       # reproducible
     reads.clear()
     recs = list(iter_dataset(e, raw, tmp_path / "work", source="raw"))
@@ -1213,16 +1230,16 @@ def test_verify_refuses_tampered_or_extra_files(tmp_path, open_gate):
 
 
 def test_label_pass_refuses_unregistered_classes_and_disagreeing_flags(tmp_path, open_gate):
-    odd = {"k": 99, "mod": "MR", "loc": "knee", "pat": "Meniscal Abnormality", "abn": True, "img": _image_bytes(99, "PNG")}
+    odd = {"k": 99, "mod": "MRI", "loc": "knee", "pat": "Meniscal Abnormality", "abn": True, "img": _image_bytes(99, "PNG")}
     e, raw, _ = _release(tmp_path, extra=odd)
     R.verify_files(e, raw, e["adapter_args"])
     with pytest.raises(AdapterError, match="1 classes are not registered"):
         R.label_pass(e, raw, e["adapter_args"])
     doc = json.loads((raw / "_index" / "labels.json").read_text())
-    assert doc["unregistered"] == {"MR knee: Meniscal Abnormality": 1}
+    assert doc["unregistered"] == {"MRI knee: Meniscal Abnormality": 1}          # upper case: not the release spelling
     with pytest.raises(AdapterError, match="not registered"):
         R.build_keep(e, raw, e["adapter_args"])
-    flag = {"k": 98, "mod": "MRI", "loc": "knee", "pat": "normal", "abn": True, "img": _image_bytes(98, "PNG")}
+    flag = {"k": 98, "mod": "mri", "loc": "knee", "pat": "normal", "abn": True, "img": _image_bytes(98, "PNG")}
     e2, raw2, _ = _release(tmp_path / "b", extra=flag)
     R.verify_files(e2, raw2, e2["adapter_args"])
     with pytest.raises(AdapterError, match="is_abnormal disagrees"):
@@ -1234,6 +1251,7 @@ def test_keep_list_tampering_and_unknown_encodings_stop_the_adapter(tmp_path, op
     args = e["adapter_args"]
     R.verify_files(e, raw, args)
     R.label_pass(e, raw, args)
+    R.hash_pass(e, raw, args)
     keep = R.build_keep(e, raw, args)
     path = raw / "_fetch" / "keep.json"
     edited = dict(keep, members=keep["members"] + ["train-00000-of-00002:000001"])
@@ -1243,11 +1261,123 @@ def test_keep_list_tampering_and_unknown_encodings_stop_the_adapter(tmp_path, op
     path.write_text(json.dumps(dict(keep, per_class_cap=5)))
     with pytest.raises(AdapterError, match="does not belong"):
         list(iter_dataset(e, raw, tmp_path / "work", source="raw"))
-    gif = {"k": 97, "mod": "CT", "loc": "lung", "pat": "nodule", "abn": True, "img": b"GIF89a" + bytes(40)}
+    path.write_text(json.dumps(dict(keep, dup_max_copies=9)))
+    with pytest.raises(AdapterError, match="does not belong"):
+        list(iter_dataset(e, raw, tmp_path / "work", source="raw"))
+    path.write_text(json.dumps(keep))
+    hidx = raw / "_index" / "image_sha1.json"
+    h = json.loads(hidx.read_text())
+    hidx.write_text(json.dumps(dict(h, time="changed")) + "\n")               # another hash index than the keep list's
+    with pytest.raises(AdapterError, match="does not belong"):
+        list(iter_dataset(e, raw, tmp_path / "work", source="raw"))
+    h["files"][0]["sha1_16"] = h["files"][0]["sha1_16"][:-1]
+    hidx.write_text(json.dumps(h) + "\n")                                   # one row short of the label index
+    with pytest.raises(AdapterError, match="does not cover the label index"):
+        R.build_keep(e, raw, args)
+    gif = {"k": 97, "mod": "ct", "loc": "lung", "pat": "Nodule", "abn": True, "img": b"GIF89a" + bytes(40)}
     e2, raw2, _ = _release(tmp_path / "c", n_files=1, rows_per_file=1, extra=gif)
     a2 = e2["adapter_args"]
     R.verify_files(e2, raw2, a2)
     R.label_pass(e2, raw2, a2)
+    R.hash_pass(e2, raw2, a2)
     R.build_keep(e2, raw2, a2)
     with pytest.raises(AdapterError, match="neither PNG nor JPEG"):
         list(iter_dataset(e2, raw2, tmp_path / "work2", source="raw"))
+
+
+def test_identical_images_are_excluded_or_kept_once(tmp_path, open_gate):
+    """The keep step's identical-image rules (the release holds 35,071 groups of byte-identical images, 1,060 of them
+    under two or more classes): an image under two classes is left out everywhere, a same-class copy is kept once and a
+    group of more than dup_max_copies copies is left out whole."""
+    def row(k, cls, seed, fmt):
+        mod, loc, pat = cls
+        return {"k": k, "mod": mod, "loc": loc, "pat": pat, "abn": pat != "normal", "img": _image_bytes(seed, fmt)}
+    men, nor, nod = CLASSES
+    extra = [row(90, nod, 0, "JPEG"),                                       # k=0's image (meniscal) as a nodule
+             row(91, nor, 1, "PNG"),                                        # k=1's image (normal) once more
+             row(92, nod, 2, "JPEG"), row(93, nod, 2, "JPEG"), row(94, nod, 2, "JPEG")]   # k=2's image 4 times
+    e, raw, source = _release(tmp_path, extra=extra)
+    args = e["adapter_args"] = dict(e["adapter_args"], per_class_cap=100)
+    R.verify_files(e, raw, args)
+    R.label_pass(e, raw, args)
+    assert R.hash_pass(e, raw, args)["identical_group_sizes"] == {"1": 11, "2": 2, "4": 1}
+    keep = R.build_keep(e, raw, args)
+    assert keep["excluded"] == {"conflicting_classes": 2, "duplicate_copy": 1, "over_max_copies": 4}
+    assert keep["class_counts"] == {"ct lung: Nodule": 8, "mri knee: meniscal_abnormality": 5, "mri knee: normal": 6}
+    assert keep["kept_counts"] == keep["eligible_counts"] == {"ct lung: Nodule": 3, "mri knee: meniscal_abnormality": 4,
+                                                              "mri knee: normal": 5}
+    f0 = "train-00000-of-00002"
+    gone = {f"{f0}:000000", f"{f0}:000007", f"{f0}:000002", f"{f0}:000009", f"{f0}:000010", f"{f0}:000011"}
+    assert not gone & set(keep["members"])
+    assert len({f"{f0}:000001", f"{f0}:000008"} & set(keep["members"])) == 1          # one copy of the normal image
+    recs = list(iter_dataset(e, raw, tmp_path / "work", source="raw"))
+    images = [open(r["image"], "rb").read() for r in recs]
+    assert len(recs) == 12 and len(set(images)) == 12                     # no image twice, none under two classes
+    args3 = dict(args, dup_max_copies=4)                                    # the 4 copies now count as one image
+    e3 = dict(e, adapter_args=args3)
+    assert R.build_keep(e3, raw, args3)["excluded"] == {"conflicting_classes": 2, "duplicate_copy": 4}
+
+
+# ---- the real release and its cache (numbers only: no image is opened or shown; tier C) --------------------------------
+REAL = R.RAW / "radimagenet_vqa"
+VC = ENTRY["adapter_args"]["verified_counts"]
+CACHE = compact_root() / EID
+needs_index = pytest.mark.skipif(not (REAL / "_index" / "image_sha1.json").is_file(),
+                                 reason="RadImageNet-VQA indexes not on disk (not fetched, or the raw folder released)")
+
+
+def _kept_counts() -> dict:
+    """kept per class = min(release - excluded, per_class_cap)"""
+    cap = ENTRY["adapter_args"]["per_class_cap"]
+    return {c: min(n - VC["excluded_by_class"].get(c, 0), cap) for c, n in VC["release_class_counts"].items()}
+
+
+def test_verified_counts_add_up():
+    """The intake's numbers agree with each other and with the registered natives (no data needed)."""
+    assert sorted(VC["release_class_counts"]) == sorted(lab["native"] for lab in ENTRY["labels"])
+    assert sum(VC["release_class_counts"].values()) == VC["rows"] == ENTRY["adapter_args"]["expected"]["rows"] == 750009
+    assert VC["classes"] == len(VC["release_class_counts"]) == RELEASE_NATIVES
+    assert sum(n for c, n in VC["release_class_counts"].items() if c.endswith(": normal")) == VC["normal_rows"] == 196507
+    assert sum(VC["excluded_by_class"].values()) == sum(VC["excluded"].values()) == VC["rows"] - VC["eligible"]
+    assert set(VC["excluded_by_class"]) <= set(VC["release_class_counts"])
+    assert sum(int(k) * v for k, v in VC["identical_group_sizes"].items()) == VC["rows"]
+    assert sum(_kept_counts().values()) == VC["keep"]["members"] == VC["records"]["train"] == 104983
+    assert VC["files"] == 59 and VC["bytes"] == sum(f["bytes"] for f in ENTRY["source"]["download"][0]["only_files"])
+    assert ENTRY["adapter_args"]["dup_max_copies"] == R.DUP_MAX_COPIES == 3
+
+
+@needs_index
+def test_real_indexes_match_verified_counts():
+    ver = json.loads((REAL / "_index" / "files_verified.json").read_text())
+    only = {f["filename"]: f for f in ENTRY["source"]["download"][0]["only_files"]}
+    assert [f["filename"] for f in ver["files"]] == TRAIN
+    assert all((f["bytes"], f["git_oid"]) == (only[f["filename"]]["bytes"], only[f["filename"]]["git_oid"])
+               for f in ver["files"])
+    assert R.local_parquets(R.snapshot_dir(REAL, ENTRY["adapter_args"])) == TRAIN    # never a val/instruct/benchmark file
+    labels = json.loads((REAL / "_index" / "labels.json").read_text())
+    assert labels["rows"] == VC["rows"] and labels["class_counts"] == VC["release_class_counts"]
+    assert not labels["unregistered"] and not labels["registered_unseen"] and labels["checks"]["is_abnormal_disagrees"] == 0
+    hashes = json.loads((REAL / "_index" / "image_sha1.json").read_text())
+    assert hashes["rows"] == VC["rows"] and hashes["identical_group_sizes"] == VC["identical_group_sizes"]
+    assert (REAL.stat().st_mode & 0o7777) == 0o700                         # tier C: owner-only
+
+
+@needs_index
+def test_real_keep_list_matches_verified_counts():
+    keep = R.load_keep(ENTRY, REAL, ENTRY["adapter_args"])                 # refuses an edited list or other indexes
+    assert len(keep["members"]) == VC["keep"]["members"] and keep["sha256_of_names"] == VC["keep"]["sha256_of_names"]
+    assert keep["excluded"] == VC["excluded"] and keep["kept_counts"] == _kept_counts()
+    assert {c: keep["class_counts"][c] - keep["eligible_counts"][c] for c in keep["class_counts"]
+            if keep["class_counts"][c] != keep["eligible_counts"][c]} == VC["excluded_by_class"]
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="radimagenet_vqa cache not built")
+def test_real_cache_matches_verified_counts():
+    recs = [json.loads(x) for x in (CACHE / "records.jsonl").read_text().splitlines()]
+    man = json.loads((CACHE / "manifest.json").read_text())
+    assert man["config_hash"] == compact_config_hash(ENTRY) and man["n_errors"] == 0 and man["verified"]["ok"] is True
+    assert dict(Counter(r["split"] for r in recs)) == VC["records"] and {r["official_split"] for r in recs} == {"train"}
+    assert dict(Counter(r["labels"][0] for r in recs)) == _kept_counts()
+    assert all(len(r["labels"]) == 1 and r["size"] == [224, 224] for r in recs)
+    assert len({r["group"] for r in recs}) == len(recs)                     # each image is its own group
+    assert (CACHE.stat().st_mode & 0o7777) == 0o700                        # tier C: owner-only
