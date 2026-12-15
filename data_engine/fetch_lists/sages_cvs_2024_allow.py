@@ -74,11 +74,11 @@ def expand(ids: list[str], files: list[str], templates: list[str], patterns: lis
 def gate(entries: dict) -> str:
     """Ledger download gate for every SAGES entry (approved row, unchanged terms, host on the allowlist; the repo passes the HF
     denylist); returns the revision all entries pin."""
-    from data_engine.guard import assert_allowed_hf_repo, assert_dataset_not_excluded
+    from data_engine.guard import assert_allowed_hf_repo, assert_entry_not_excluded
     from data_engine.registry.ledger import assert_download_allowed
     revs = set()
     for ds in ENTRIES:
-        assert_dataset_not_excluded(entries[ds]["name"])
+        assert_entry_not_excluded(entries[ds])
         assert_allowed_hf_repo(REPO, purpose="train")
         assert_download_allowed(ds, f"https://huggingface.co/datasets/{REPO}", entries=entries)
         revs.add(entries[ds]["source"]["download"][0]["revision"])

@@ -968,10 +968,15 @@ def hf_file_source(repo: str, filename: str, revision: str, opener=None, token: 
     (X-Linked-Etag = the LFS sha256, X-Repo-Commit, X-Linked-Size), so the caller checks the file against its registered
     sha256 and bytes before any byte is read. Without `token` only public, ungated repositories can be read. `token`
     (hf_token(): a gated repository whose gate the user accepted on the team account) goes ONLY into the resolve request
-    to huggingface.co, which is never followed automatically; the signed storage URL is read without it."""
+    to huggingface.co, which is never followed automatically; the signed storage URL is read without it.
+    The resolve URL passes guard.assert_hf_url_allowed without an entry before any request: a denylisted repository
+    (repository ids compared case-insensitively), even one that an excluded_dataset_exceptions record binds to its
+    entry, is never read through this route."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo) or not re.fullmatch(r"[0-9a-f]{40}", revision or ""):
         raise FetchError(f"hf_file_source needs owner/name and a 40-hex revision, got {repo!r} @ {revision!r}")
     url = f"https://{HF_HOST}/datasets/{repo}/resolve/{revision}/{urllib.parse.quote(filename)}"
+    from data_engine.guard import assert_hf_url_allowed
+    assert_hf_url_allowed(url)
 
     class _NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):

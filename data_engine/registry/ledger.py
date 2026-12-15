@@ -7,23 +7,27 @@ Rules (docs/compliance.md section 6):
 - A row is approved only when a human fills `approved_by` and `approved_date`. Regeneration keeps approvals
   unless the license-relevant fields changed (terms_hash), in which case the approval is cleared.
 - Tier C rows are `blocked` unless the YAML carries written `permission`; they can never be approved otherwise. A
-  permission that starts with PENDING (permission_on_file) is a placeholder: the permission is reported but its text is
-  not on file yet, so the row stays blocked and no stamp or download passes until the text is recorded.
+  placeholder (permission_on_file: PENDING in any position or case, a <...> or {...} token, TBD, N/A and the like, an
+  empty value, or a byte-order mark, invisible character or quote at the start) counts as no permission, so the row
+  stays blocked and no stamp or download passes until the permission is recorded.
 - A human may also set `status: rejected` (with approved_by/approved_date as the decider); regeneration keeps it.
-- assert_download_allowed(): approved row, unchanged terms, and the URL's host is on the dataset's own allowlist.
+- assert_download_allowed(): approved row, unchanged terms, the URL's host is on the dataset's own allowlist, and a
+  Hugging Face URL passes guard.assert_hf_url_allowed for this entry (the gate of every URL fetch).
 """
 from __future__ import annotations
 
 import csv
 import hashlib
 import json
+import re
 import sys
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
 import yaml
 
-from data_engine.guard import ComplianceError
+from data_engine.guard import ComplianceError, assert_hf_url_allowed
 
 REPO = Path(__file__).resolve().parents[2]
 LEDGER = REPO / "docs" / "license_ledger.csv"
@@ -45,13 +49,31 @@ def _hosts(entry: dict) -> list[str]:
 
 
 PERMISSION_PENDING = "PENDING"
+_QUOTES = "\"'`\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u00ab\u00bb\u2039\u203a"
+_PLACEHOLDER_TOKEN = re.compile(r"<[^<>]*>|\{[^{}]*\}|not on file|"
+                                r"(?<![a-z0-9])(?:tbd|tbc|todo|fixme|xxx+|n/a|placeholder)(?![a-z0-9])")
+_PLACEHOLDER_VALUE = {"na", "none", "null", "nil", "unknown", "missing", "-", "--", "?", "...", "\u2026"}
 
 
 def permission_on_file(lic: dict) -> bool:
-    """True when license.permission records written permission. Empty, or a placeholder starting with PENDING (a
-    permission the user reports but whose text is not yet on file), counts as no permission."""
+    """True only when license.permission records written permission: a text that carries no placeholder. Counted as no
+    permission: a value that is not a string, or is empty once whitespace and quotes are stripped; a value that starts
+    with a byte-order mark, another invisible (format) character or a quote; 'PENDING' in any position or case (also
+    inside a word: a recorded text saying 'depending' is reworded, the gate fails closed); a <...> or {...} token (e.g.
+    <PERMISSION_DATE>); the phrase 'not on file'; the words TBD, TBC, TODO, FIXME, XXX, placeholder and N/A; and a whole
+    value such as NA, none, null, unknown, '-' or '?'. Compared after Unicode NFKC normalisation, with format characters
+    (zero-width spaces, soft hyphens, the byte-order mark) removed and case folded."""
     p = lic.get("permission")
-    return bool(p) and not str(p).lstrip().upper().startswith(PERMISSION_PENDING)
+    if not isinstance(p, str):
+        return False
+    first = p.lstrip()[:1]
+    if not first or first in _QUOTES or unicodedata.category(first) == "Cf":
+        return False
+    s = "".join(ch for ch in unicodedata.normalize("NFKC", p) if unicodedata.category(ch) != "Cf").casefold()
+    core = s.strip().strip(_QUOTES).strip()
+    if not core or core in _PLACEHOLDER_VALUE or PERMISSION_PENDING.casefold() in s or _PLACEHOLDER_TOKEN.search(s):
+        return False
+    return True
 
 
 def terms_hash(entry: dict) -> str:
@@ -134,7 +156,12 @@ def assert_dataset_approved(dataset_id: str, ledger: dict[str, dict] | None = No
 
 
 def assert_download_allowed(dataset_id: str, url: str, ledger: dict[str, dict] | None = None,
-                            entries: dict[str, dict] | None = None) -> None:
+                            entries: dict[str, dict] | None = None, repo_page: bool = False) -> None:
+    """The ledger gate of every URL fetch: an approved row with unchanged terms (tier C only with the permission on
+    file), the URL's host on the entry's own allowlist, and guard.assert_hf_url_allowed with this entry (a Hugging Face
+    URL into a denylisted repository is refused, except the resolve form an excluded_dataset_exceptions record allows
+    its own entry). repo_page=True: `url` is only the https://huggingface.co/datasets/<repo> page that an hf ref's host
+    check uses; the hf route applies guard.assert_allowed_hf_repo and assert_hf_files_allowed itself."""
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     row, entry = ledger.get(dataset_id), entries.get(dataset_id)
@@ -149,6 +176,8 @@ def assert_download_allowed(dataset_id: str, url: str, ledger: dict[str, dict] |
     host = urlparse(url).netloc.lower()
     if host not in _hosts(entry):
         raise ComplianceError(f"{dataset_id}: host {host!r} is not on this dataset's allowlist {_hosts(entry)}")
+    if not repo_page:
+        assert_hf_url_allowed(url, entry=entry)
 
 
 def main(argv: list[str]) -> int:

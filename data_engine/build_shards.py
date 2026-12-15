@@ -26,7 +26,7 @@ import yaml
 
 from data_engine.adapters.core import iter_dataset
 from data_engine.decontam.index import candidate_variants
-from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
 from data_engine.harness_view import ViewConfig
 from data_engine.tasks.build import OFFICIAL_META_WEIGHTS, check_meta_style_weights
 
@@ -215,7 +215,7 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
     if entry.get("training_hold"):          # registry decision (e.g. a cross-dataset test overlap that cannot be removed)
         raise SystemExit(f"{entry['id']}: training_hold since {entry['training_hold'].get('since')}: "
                          f"{str(entry['training_hold'].get('reason', ''))[:200]}")
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_not_quarantined(raw_dir)
     stats = Counter()
     records = [r for r in iter_dataset(entry, raw_dir, out_root / "work" / entry["id"], stats) if r["split"] == "train"]

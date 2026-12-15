@@ -212,13 +212,13 @@ def select(names: list[str], rows: list[dict], cd: dict[str, tuple[int, str]]) -
 def archive() -> tuple[Path, dict]:
     """The placed data.zip and its registry ref, after the ledger gate of every hthb entry."""
     from data_engine.download import RAW
-    from data_engine.guard import assert_dataset_not_excluded
+    from data_engine.guard import assert_entry_not_excluded
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     ledger, entries = load_ledger(), load_entries()
     refs = []
     for eid in ENTRIES.values():
         entry = entries[eid]
-        assert_dataset_not_excluded(entry["name"])
+        assert_entry_not_excluded(entry)
         assert_dataset_approved(eid, ledger, entries)
         if entry["source"].get("download_group") != GROUP:
             raise SystemExit(f"{eid}: download_group is not {GROUP!r}")

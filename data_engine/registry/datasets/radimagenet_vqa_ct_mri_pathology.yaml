@@ -8,13 +8,14 @@
 # and 04:55:39Z without a token: the gate was NOT accepted and no data file was requested), the paper (arXiv HTML v1 and
 # v2), RadImageNet's paper and site. Evidence: /home/prachh/work/mmbu/scratch/radimagenet_vqa_1215/ (NOTES.txt, check/,
 # prep/).
-# BLOCKED until three gates open, in this order: (1) RadImageNet LLC's written permission TEXT is on file
-# (license.permission is a PENDING placeholder: validate_entry refuses it and the ledger keeps the row blocked); (2) the
-# user approves the configs/denylist.yaml and docs/compliance.md wording verbatim (scratch WORDING_v2.txt): until then
-# the guard refuses this id and name ('RadImageNet' in excluded_datasets) and the repository (forbidden_mirrors);
-# (3) the user stamps the ledger row (tools/stamp_ledger_rows.py --allow-tier-c) and accepts the Hugging Face gate on
-# the team account. The user approved RadImageNet-VQA in chat on 2026-12-15 (about 05:10 CET) and reported holding
-# written permission countersigned by RadImageNet LLC (about 05:4x CET); its text has been requested.
+# BLOCKED until the gates open, in this order: (1) the user approves the configs/denylist.yaml and docs/compliance.md
+# wording verbatim (scratch WORDING_v3.txt) and an agent applies exactly that text: until then the guard refuses this
+# id and name ('RadImageNet' in excluded_datasets) and the repository (forbidden_mirrors, where it stays: the
+# excluded_dataset_exceptions record binds it to this entry, the 59 files of only_files and the pinned revision only);
+# (2) the user stamps the ledger row (tools/stamp_ledger_rows.py --allow-tier-c) and accepts the Hugging Face gate on
+# the team account. The user approved RadImageNet-VQA in chat on 2026-12-15 (about 05:10 CET). license.permission
+# records, on the user's report, written permission from RadImageNet LLC dated 2026-12-12 that the user holds; its text
+# was not provided to the repository (the user's choice, 2026-12-15 05:49 CET).
 id: radimagenet_vqa_ct_mri_pathology
 name: "RadImageNet-VQA (CT/MRI pathology)"
 version: "Hugging Face dataset raidium/RadImageNet-VQA at revision 9add2548cca069f088b9d0e44bfac849a53a5c31 (created
@@ -31,7 +32,8 @@ source:
       revision: 9add2548cca069f088b9d0e44bfac849a53a5c31
       size_gb: 34.526
       note: "Gated repository ('gated': 'auto') behind the RADIMAGENET LLC Dataset Research Use Agreement: only the user
-        accepts it, on the team account, after the permission text is on file. The repository holds 136 files (77.19
+        accepts it, on the team account, after the WORDING_v3 text is approved and the row stamped. The repository
+        holds 136 files (77.19
         GB: 134 parquet files plus README.md and .gitattributes); only_files lists exactly the 59 official training files
         alignment/train-00000..00058-of-00059.parquet
         (750,009 images, 34,526,424,338 bytes), each with its bytes and the git blob id of its LFS pointer from the HF
@@ -141,23 +143,21 @@ license:
     al. RadImageNet: An Open Radiologic Deep Learning Research Dataset for Effective Transfer Learning. Radiol Artif
     Intell 2022;4(5):e210315 (RadImageNet LLC)"
   generator: null                    # RadImageNet's native labels only; the release's template captions and questions are not used
-  needs_human: "(0) BLOCKED (tier C) UNTIL RadImageNet LLC's written permission TEXT is on file. The user reported on
-    2026-12-15 that they hold written permission countersigned by RadImageNet LLC covering training, public CC BY-NC-SA
-    4.0 weights with disclosure, the whole team and a for-profit team; the text has been requested. When it is on file,
-    replace license.permission (PENDING) with the permission as written and check that, in its own words, it covers (a)
-    training a model for the Stanford MMBU challenge on the official training split; (b) samples derived from the
-    images (re-encoding, our own question renderings); (c) public release of both tracks' trained checkpoints under CC
-    BY-NC-SA 4.0 and of the technical report, with the source named in the data disclosure; (d) every team member,
-    their compute and agents, a for-profit-affiliated team and the challenge's cash prizes; (e) evaluation use of the
-    validation split, only if an MSV-ID is built from it; (f) fetching and hashing the benchmark images, only if the
-    radimagenet_vqa_test reference set is adopted; that it (g) supersedes, for this use, the gate agreement's clauses 1,
-    3, 4, 5, 6 and 10 and its closing paragraph; and (h) excludes a clause-10 recall of the released weights. A narrower
-    permission does not cure the conflict: stop and ask the user. (1) The user approves the denylist and
-    docs/compliance.md wording verbatim (WORDING_v2.txt); only then does the guard let exactly this id and name through.
-    (2) The user stamps the row (tools/stamp_ledger_rows.py --allow-tier-c) and accepts the Hugging Face gate on the
-    team account (never an agent). Every team member who handles the files accepts the agreement individually unless
-    the permission's text says otherwise; raw files stay in owner-only folders. Tier C: no image is viewed or sent to
-    an external API, and every check is numbers only. (3) Intake checks on the real files (adapter labels pass, numbers
+  needs_human: "(0) The permission is recorded on the user's report (license.permission; the kvasir_capsule precedent):
+    written permission from RadImageNet LLC dated 2026-12-12, countersigned, held by the user; its text was not provided
+    to the repository (the user's choice, 2026-12-15 05:49 CET) and its form (a data use agreement or a letter) is not
+    stated. Only the five points the user confirmed on 2026-12-15 05:52 CET are relied on, and nothing beyond them is
+    claimed. Two one-line questions stay with the user: (a) accepting the Hugging Face gate also accepts RadImageNet
+    LLC's website Terms of Use 'as posted and updated periodically', which are not published and which none of the five
+    points names; (b) the gate agreement's clause 3 asks every other user within an organization to register
+    individually: whether points (3) and (4) cover the team without that is for the user to say (until then every team
+    member who handles the files registers individually). (1) The user approves the configs/denylist.yaml and
+    docs/compliance.md wording verbatim (scratch WORDING_v3.txt) and an agent applies exactly that text; until then the
+    guard refuses this id and name and the repository. The repository stays in forbidden_mirrors: the exception record
+    binds it to this entry (id and name), the 59 files of only_files and revision 9add2548 only, so every other entry,
+    file, revision, URL form and fetch path stays refused. (2) The user stamps the row (tools/stamp_ledger_rows.py
+    --allow-tier-c) and accepts the Hugging Face gate on the team account (never an agent); raw files stay in owner-only
+    folders. Tier C: no image is viewed or sent to an external API, and every check is numbers only. (3) Intake checks on the real files (adapter labels pass, numbers
     only): the exact metadata strings (the natives here are PROVISIONAL, from the paper's Table 3; the label pass lists
     every unregistered class with its count); Table 3's brain class 'intra-articular abnormality' (registered with the
     target 'intracranial abnormality' for review: Table 5 has 'Intracranial Pathology', 5,338 images, and no
@@ -165,14 +165,17 @@ license:
     are CT and which MRI (both are registered; unobserved natives are pruned at intake); whether image.path or any column
     carries a patient or study id; the image encodings and sizes. (4) Dedup against every installed reference set before
     first use: GMAI-MMBench draws on RadImageNet (its Table 4: 'RadImageNet | 1 | UltraSound, MRI, CT | 2D | Cls |
-    4608'), and the gmai_val and gmai_test hashes cover those cases; add radimagenet_vqa_test if the user adopts it
-    (WORDING_v2.txt, optional section 4 text). (5) Mixture weight: the coordinator rules at the round's P8 step (notes)."
-  permission: "PENDING: written permission from RadImageNet LLC, countersigned, reported by the user on 2026-12-15 (chat,
-    about 05:4x CET: training, public CC BY-NC-SA 4.0 weights with disclosure, the whole team and a for-profit team).
-    Its text is requested and NOT on file. Replace this whole value with the permission as written (date
-    <PERMISSION_DATE>, grantor and signatories, scope <SCOPE_AS_WRITTEN>, where the signed copy is archived) once the
-    text is on file. Until then validate_entry refuses this entry, the ledger keeps its row blocked, and no stamp or
-    download passes."
+    4608'), and the gmai_val and gmai_test hashes cover those cases. The RadImageNet-VQA benchmark is never fetched and
+    never hashed. (5) Mixture weight: the coordinator rules at the round's P8 step (notes). (6) The validation split:
+    point (5) of the recorded permission covers evaluation use, but this entry and its exception record never fetch it;
+    an MSV built from it needs its own approved text and fetch path."
+  permission: "Written permission from RadImageNet LLC dated 2026-12-12, countersigned (the user's report), held by the
+    user; its text was not provided to the repository (the user's choice, 2026-12-15 05:49 CET). Scope as confirmed by
+    the user on 2026-12-15 05:52 CET: (1) training on the official train split, including training samples derived
+    from its images; (2) the public CC BY-NC-SA 4.0 weights of both tracks with RadImageNet named as the source, and the
+    technical report; (3) the whole team, a for-profit-affiliated team and cash prizes; (4) overriding the Hugging Face
+    click-through agreement's restrictions for this use, with no recall of the released weights; (5) the val split for
+    evaluation. Recorded on the user's report."
 split:
   official:
     train: "alignment/train-00000..00058-of-00059.parquet (only_files): 750,009 rows, one per image (card dataset_info:
@@ -181,12 +184,12 @@ split:
       the same patient were always included in the same set' (Mei et al. 2022)"
     val: "alignment/val-*.parquet (7 files, 83,668 images). The paper does not say where they come from: 750,009 at 75%
       implies about 100K for a 10% validation split, so the split may be filtered or drawn another way. Evaluation only,
-      never trained, and not fetched by this entry (its fetch list is the 59 training files). An MSV-ID built from it
-      needs its own decision and a permission that covers evaluation use"
+      never trained, and not fetched by this entry (its fetch list and its denylist exception record cover the 59
+      training files only). Point (5) of the recorded permission covers evaluation use; an MSV-ID built from it still
+      needs its own approved text and fetch path"
     test: "benchmark/test-00000-of-00001.parquet: '1,000 CT/MRI images from the RadImageNet test split' (9,000 questions,
-      28.1% normal). Never used, never fetched. The instruct/* files (template questions on the train and val images)
-      are never used either. Hashing the benchmark images as a reference set (radimagenet_vqa_test) is a separate,
-      optional decision"
+      28.1% normal). Never used, never fetched and never hashed (no reference set is built from it). The instruct/*
+      files (template questions on the train and val images) are never used either"
   use: [train]
   group_key: image
   notes: "No patient, study or source-image id is declared (the card's 'id' field is not among the declared parquet
@@ -726,7 +729,7 @@ notes: "MIXTURE WEIGHT (proposal; the coordinator rules at the round's P8 step):
   (34.5 GB / 750,009 rows), so about 4.6 GB of images written once from the 59 files. The registry QA flags every
   target as a 'rename' and several targets as shared: the natives carry the modality and region prefix while the target
   is the pathology alone, so 'MRI knee: soft tissue edema' and 'MRI hip: soft tissue edema' keep separate quotas and
-  share their answer (by design, not a merge). INTAKE after the three gates (wall time estimates): allow-list (1 min); download of
+  share their answer (by design, not a merge). INTAKE after the gates (wall time estimates): allow-list (1 min); download of
   34.53 GB (0.5-1.5 h; this repository's throughput is unmeasured); verify (hashing 34.5 GB, about 5-15 min); labels
   (label columns only, a few minutes); correct the PROVISIONAL natives and per_class_overrides from its output (30-60
   min); keep (1 min); adapter check and compact with the independent verifier (1-2 h); reference-set dedup in the round.

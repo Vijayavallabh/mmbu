@@ -690,7 +690,7 @@ def _log(fh, msg: str) -> None:
 
 def build(a) -> int:
     from data_engine.build_shards import MixConfig
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import load_entries, load_ledger
     os.umask(0o077)
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -771,7 +771,7 @@ def build(a) -> int:
         if cur is None or cur.get("role", "train") != "train" or cur.get("training_hold") \
                 or row.get("status") != "approved":
             raise SystemExit(f"{d}: not trainable now (registry role / training_hold / ledger status)")
-        assert_dataset_not_excluded(cur["name"])
+        assert_entry_not_excluded(cur)
         sd = Path(a.shards) / d
         assert_not_quarantined(sd)
         man = json.loads((sd / "manifest.json").read_text())

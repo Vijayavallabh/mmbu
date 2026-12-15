@@ -25,7 +25,7 @@ names and md5 recorded at placement. The entry's download refs are NOT edited: t
 edit there would clear the stamp. The record's file list lives here (RECORD_FILES, the record API of 2026-12-13, the
 same list the user pasted), in fetch_config ptb_rtdetr.extract.split_zip and in the entry's notes.
 
-Guards, in this order: assert_dataset_not_excluded (the entry's name); assert_dataset_approved (approved ledger row,
+Guards, in this order: assert_entry_not_excluded (the entry's id and name); assert_dataset_approved (approved ledger row,
 terms_hash unchanged); the entry's download group, DOI and manual ref must be this record's; the live record (API) must
 be record 8358829, doi 10.5281/zenodo.8358829, version 1.0, licence cc-by-4.0, open access and published, with exactly
 the files of RECORD_FILES (names, bytes, md5) - anything else stops the placement before any request for a file; every
@@ -194,12 +194,12 @@ def place(raw_root: Path | None = None, dry_run: bool = False, workers: int = 2,
     """Place the parts (module docstring). api() -> the record API answer and fetch(url, out) -> writes out (through
     out.with_name(out.name + '.part'), resumable) default to the network; tests pass fakes."""
     from data_engine.download import RAW, check_budget, fetch_http
-    from data_engine.guard import ComplianceError, assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import ComplianceError, assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
     entry = entries[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_dataset_approved(ENTRY, ledger, entries)
     check_entry(entry)
     record = (api or _record_api)()
@@ -328,7 +328,7 @@ def place_hf(revision: str, repo: str = HF_REPO, prefix: str = "", raw_root: Pat
     import re
     import shutil
     from data_engine.download import RAW, check_budget
-    from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     if not re.fullmatch(r"[0-9a-f]{40}", str(revision)):
         raise ComplianceError(f"place_hf needs a pinned revision (a full 40-hex commit sha), not {revision!r}")
@@ -337,7 +337,7 @@ def place_hf(revision: str, repo: str = HF_REPO, prefix: str = "", raw_root: Pat
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
     entry = entries[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_dataset_approved(ENTRY, ledger, entries)
     check_entry(entry)
     assert_allowed_hf_repo(repo, purpose="train")

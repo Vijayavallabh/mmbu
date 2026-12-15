@@ -20,7 +20,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-from data_engine.guard import ComplianceError, assert_dataset_not_excluded, rules
+from data_engine.guard import ComplianceError, assert_dataset_not_excluded, hf_repo_denylisted
 
 CUTOFF = date(2026, 6, 4)
 OUT_DEFAULT = Path(__file__).resolve().parent / "candidates.csv"
@@ -125,7 +125,6 @@ def merge(rows: list[dict]) -> list[dict]:
         if url:
             url_to_key.setdefault(url, k)
         groups[k].append(r)
-    denied = rules()["forbidden_hf_repos"] + rules()["forbidden_mirrors"]
     out = []
     for k, rs in groups.items():
         base = max(rs, key=lambda r: (_int(r.get("n_classes")), len(r.get("evidence_urls") or [])))
@@ -138,8 +137,7 @@ def merge(rows: list[dict]) -> list[dict]:
         except ComplianceError:
             status = "excluded"
         hf = base.get("hf_id") or ""
-        import fnmatch
-        if hf and any(fnmatch.fnmatch(hf, p) for p in denied):
+        if hf and hf_repo_denylisted(hf):                # repository ids compared case-insensitively (guard.repo_key)
             hf = f"DENYLISTED:{hf}"
         if "credential" in (base.get("access") or "").lower():
             status = "excluded_credentialed"

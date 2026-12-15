@@ -4,8 +4,8 @@ ungrounded classification of the pathology class within its modality and region:
 (adapter_args.native_format). The release's generated captions and questions are never read: the conversations column
 is never selected, and neither are the validation, instruct or benchmark files, which are never fetched.
 
-DRAFT of 2026-12-15, written before any file could be read: tier C, the written permission's text is not on file and the
-gate has not been accepted. The parquet layout below is the card's declared dataset_info for the alignment config:
+DRAFT of 2026-12-15, written before any file could be read: tier C, the permission is recorded on the user's report (its
+text was not provided to the repository) and the gate has not been accepted. The parquet layout below is the card's declared dataset_info for the alignment config:
 image {bytes, path}, conversations [{from, value}], metadata {content_type, correct_text (null), is_abnormal, location,
 modality, pathology, question_id}. Points marked CHECK must be confirmed on the real files before any build:
 - CHECK the column paths (adapter_args.columns) and the row count (750,009 over 59 files);
@@ -17,7 +17,7 @@ modality, pathology, question_id}. Points marked CHECK must be confirmed on the 
   sizes and modes. These are counted in the stats as numbers only.
 
 Every step refuses while the guard excludes the entry (configs/denylist.yaml: 'RadImageNet' in excluded_datasets, exact
-id + name exceptions only) or while its ledger row is not approved (a PENDING permission counts as none), so the module is
+id + name exceptions only) or while its ledger row is not approved (a placeholder permission counts as none), so the module is
 inert until the gates open. After the user's stamp and gate acceptance (numbers only; tier C images are never viewed):
   uv run python -m data_engine.adapters.custom.radimagenet_vqa allow-list  # raw/<group>/_fetch/hf/allow_ids.json (59 ids)
   uv run python -m data_engine.download radimagenet_vqa_ct_mri_pathology   # those 59 files only (fetch_config allow_from)
@@ -66,7 +66,7 @@ def load_entry() -> dict:
 
 def gate(entry: dict, ledger: dict | None = None) -> None:
     """Refuses unless the guard lets this exact entry through (its id and name, an excluded_dataset_exceptions record
-    taken whole) and its ledger row is approved with the permission on file (no PENDING placeholder)."""
+    taken whole) and its ledger row is approved with the permission recorded (no placeholder: ledger.permission_on_file)."""
     from data_engine.guard import assert_entry_not_excluded
     from data_engine.registry.ledger import assert_dataset_approved
     assert_entry_not_excluded(entry)

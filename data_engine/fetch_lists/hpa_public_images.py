@@ -550,10 +550,10 @@ def main(argv: list[str] | None = None) -> int:
     if not 1 <= a.workers <= MAX_WORKERS or a.interval < 0.1:
         ap.error(f"1-{MAX_WORKERS} workers and an interval of at least 0.1 s")
     from data_engine.download import check_budget, raw_dir
-    from data_engine.guard import assert_dataset_not_excluded
+    from data_engine.guard import assert_entry_not_excluded
     from data_engine.registry.ledger import assert_dataset_approved, load_entries
     entry = load_entries()[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_dataset_approved(ENTRY)
     raw = raw_dir(entry)
     if a.action == "composites-list":

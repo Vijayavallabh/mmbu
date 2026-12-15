@@ -20,7 +20,7 @@ them.
 
 Route (the sars_cov2_ct counterpart of data_engine/fetch_lists/corn_pro_test_reference.py; here the images come from the
 extracted release, not from an archive):
-  1. the gate of the registry entry (assert_dataset_not_excluded, assert_dataset_approved), the raw group not released,
+  1. the gate of the registry entry (assert_entry_not_excluded, assert_dataset_approved), the raw group not released,
      and the identity of what data_engine.download wrote: each split list equals its registered http ref (bytes and
      sha256, recomputed), its .done marker and a download_log line; the extraction carries kaggle_fetch's .done marker
      for the registered Kaggle ref with the archive's sha256 (a marker from before 2026-12-01 holds none and is refused),
@@ -122,12 +122,12 @@ def raw_check(group_dir: Path = GROUP_DIR, ledger=None, entries=None) -> dict:
     .done marker = a 'kaggle' download_log line). Returns {lists, kaggle, entries}."""
     from data_engine.adapters.core import RAW_RELEASED
     from data_engine.adapters.custom.sars_cov2_ct import KAGGLE_MARKER
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     entry = entries[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     assert_dataset_approved(ENTRY, ledger, entries)
     if entry["source"].get("download_group") != group_dir.name:
         raise SystemExit(f"{ENTRY}: download group {entry['source'].get('download_group')!r}, not {group_dir.name!r}")

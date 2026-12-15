@@ -88,10 +88,10 @@ def select(manifest_uids: list[str], series: list[dict], train: list[str], test:
 def fetch() -> dict:
     from data_engine import fetchers as F
     from data_engine.download import RAW, check_budget, fetch_http, raw_dir
-    from data_engine.guard import assert_dataset_not_excluded
+    from data_engine.guard import assert_entry_not_excluded
     from data_engine.registry.ledger import assert_download_allowed, load_entries
     entry = load_entries()[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     refs = {Path(str(r["ref"])).name: str(r["ref"]) for r in entry["source"]["download"]}
     dest = raw_dir(entry, RAW)
     log = {"dataset_id": ENTRY, "group": dest.name, "files": [], "human_actions": [], "skipped": [], "flags": [],
@@ -253,10 +253,10 @@ def fetch_mr() -> dict:
     every listed MR series is complete (.done marker, ImageCount files)."""
     from data_engine import fetchers as F
     from data_engine.download import RAW, check_budget, raw_dir
-    from data_engine.guard import assert_dataset_not_excluded
+    from data_engine.guard import assert_entry_not_excluded
     from data_engine.registry.ledger import assert_download_allowed, load_entries
     entry = load_entries()[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     check_fetch_config(F.load_config())
     doc = json.loads(OUT_ALL.read_text())
     refs = {Path(str(r["ref"])).name: str(r["ref"]) for r in entry["source"]["download"]}

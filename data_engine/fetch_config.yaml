@@ -4037,21 +4037,24 @@ radimagenet_vqa:
     # RadImageNet-VQA (registry radimagenet_vqa_ct_mri_pathology): HF dataset raidium/RadImageNet-VQA at revision
     # 9add2548cca069f088b9d0e44bfac849a53a5c31, gated 'auto' behind the RADIMAGENET LLC Dataset Research Use Agreement.
     # INERT TODAY: configs/denylist.yaml lists the repository in forbidden_mirrors and 'RadImageNet' in excluded_datasets,
-    # the registry entry is refused (license.permission is a PENDING placeholder) and its ledger row is blocked. Nothing
-    # here may run before (1) RadImageNet LLC's written permission text is on file, (2) the user approves the denylist and
-    # docs/compliance.md wording verbatim, (3) the user stamps the ledger row and accepts the gate on the team account.
-    # The repository holds 136 files, 77.19 GB: 134 parquet files plus README.md and .gitattributes (HF tree API, names,
-    # sizes and blob ids only, read 2026-12-15 04:31:11Z and, for alignment/, at the pinned revision 04:55:39Z):
-    # alignment/train-00000..00058-of-00059.parquet (the official training split,
-    # 750,009 images, 34,526,424,338 bytes), alignment/val-* (7), instruct/train-* (60) and instruct/val-* (7) (template
-    # questions on the same images) and benchmark/test-00000-of-00001.parquet (the 1,000 benchmark images from
-    # RadImageNet's test split with their 9,000 questions and answers). The snapshot is fetched ONLY through allow_from and
-    # only as the 59 alignment/train files: allow_from = raw/radimagenet_vqa/_fetch/hf/allow_ids.json ({"ids": ["00000",
-    # ..., "00058"]}, names only), written after the stamp by `uv run python -m data_engine.adapters.custom.radimagenet_vqa
-    # allow-list` from the registry ref's only_files (59 names with bytes and git blob ids). download.py refuses the ref
-    # unless these patterns equal only_files exactly (and, once the proposed denylist forbidden_hf_files lines exist,
-    # unless no pattern matches benchmark/*, */val-* or instruct/*); tests/test_radimagenet_vqa.py fails if a pattern could
-    # match benchmark/*, */val-* or instruct/* or if the count is not 59. Never val, never instruct, never the benchmark.
+    # and the ledger row is not stamped. Nothing here may run before (1) the user approves the denylist and
+    # docs/compliance.md wording verbatim (scratch WORDING_v3.txt) and it is applied: the repository stays in
+    # forbidden_mirrors, and its excluded_dataset_exceptions record binds it to this entry, the 59 training files and this
+    # revision only; (2) the user stamps the ledger row and accepts the gate on the team account. The permission is
+    # recorded in the registry on the user's report (written permission from RadImageNet LLC dated 2026-12-12, held by
+    # the user). The repository holds 136 files, 77.19 GB: 134 parquet files plus README.md and .gitattributes (HF tree
+    # API, names, sizes and blob ids only, read 2026-12-15 04:31:11Z and, for alignment/, at the pinned revision
+    # 04:55:39Z): alignment/train-00000..00058-of-00059.parquet (the official training split, 750,009 images,
+    # 34,526,424,338 bytes), alignment/val-* (7), instruct/train-* (60) and instruct/val-* (7) (template questions on the
+    # same images) and benchmark/test-00000-of-00001.parquet (the 1,000 benchmark images from RadImageNet's test split
+    # with their 9,000 questions and answers). The snapshot is fetched ONLY through allow_from and only as the 59
+    # alignment/train files: allow_from = raw/radimagenet_vqa/_fetch/hf/allow_ids.json ({"ids": ["00000", ..., "00058"]},
+    # names only), written after the stamp by `uv run python -m data_engine.adapters.custom.radimagenet_vqa allow-list`
+    # from the registry ref's only_files (59 names with bytes and git blob ids). download.py refuses the ref unless these
+    # patterns equal only_files exactly, and guard.assert_hf_files_allowed refuses any name that is not one of the
+    # exception record's 59 files, any other revision and any other entry; tests/test_radimagenet_vqa.py fails if a
+    # pattern could match benchmark/*, */val-* or instruct/* or if the count is not 59. Never val, never instruct, never
+    # the benchmark, never tar_stream, range_members or parts.
     allow_from: "_fetch/hf/allow_ids.json"
     allow_templates: ["alignment/train-{id}-of-00059.parquet"]
     workers: 4

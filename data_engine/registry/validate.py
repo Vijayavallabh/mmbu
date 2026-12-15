@@ -7,9 +7,13 @@ Rules (docs/compliance.md):
 - every label has native + target + provenance; every metadata value has provenance
 - metadata modality/submodality/domain come from taxonomy.yaml (paper vocabulary)
 - dataset not excluded (guard: name and id, an excluded_dataset_exceptions record only as an exact id + name pair);
-  download refs not on the denylist; an hf ref's only_files (exact file names at a pinned revision) never match the
-  denylist's forbidden_hf_files, and a repository with such rules must declare only_files
-- a tier C license.permission that starts with PENDING is a placeholder (text not on file): refused until filled
+  download refs not on the denylist (repository ids compared case-insensitively; Hugging Face URLs parsed by
+  guard.parse_hf_url: any case, port, hf.co alias, api and datasets-server forms, no '.', '..' or empty segments); a
+  repository that an excluded_dataset_exceptions record binds only for that record's entry, through an hf ref whose
+  only_files (exact names at a pinned revision) are among the record's files at its revision, or a resolve URL of one
+  of them
+- a license.permission that is a placeholder (ledger.permission_on_file: PENDING anywhere, <...>, TBD, N/A, empty, a
+  byte-order mark or quote at the start) is refused until the permission is recorded
 - splits never use official test data for training
 """
 from __future__ import annotations
@@ -20,7 +24,8 @@ from pathlib import Path
 
 import yaml
 
-from data_engine.guard import ComplianceError, assert_entry_not_excluded, assert_hf_files_allowed, assert_hf_url_allowed
+from data_engine.guard import (ComplianceError, assert_entry_not_excluded, assert_hf_files_allowed, assert_hf_url_allowed,
+                               check_hf_repo, parse_hf_url)
 from data_engine.registry.ledger import permission_on_file
 
 REG = Path(__file__).resolve().parent
@@ -55,9 +60,10 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
     if lic.get("tier") == "C" and not (lic.get("permission") or lic.get("needs_human")):
         # tier C entries may be registered (documented, blocked); the ledger download gate refuses them
         errs.append(f"{path}: tier C needs license.permission evidence or a needs_human note explaining the block")
-    if lic.get("permission") and not permission_on_file(lic):
-        errs.append(f"{path}: license.permission is a PENDING placeholder: the written permission's text is not on "
-                    "file; record it (date, grantor, scope as written) before this entry can validate or be stamped")
+    if lic.get("permission") not in (None, "") and not permission_on_file(lic):
+        errs.append(f"{path}: license.permission is a placeholder (PENDING, a <...> token, TBD, N/A, empty, or a "
+                    "byte-order mark or quote at the start: ledger.permission_on_file); record the permission (date, "
+                    "grantor, scope) before this entry can validate or be stamped")
     if d["mmbu_source_risk"] not in RISKS:
         errs.append(f"{path}: mmbu_source_risk must be one of {sorted(RISKS)}")
     if d.get("role", "train") not in ROLES:
@@ -65,16 +71,19 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
     for ref in d["source"].get("download", []):
         names, problems = only_files_of(ref)
         errs += [f"{path}: {p}" for p in problems]
-        repo = _hf_repo_of(ref)
-        if repo:
-            try:
-                _check_hf(repo)
-                if ref.get("method") == "hf":
-                    assert_hf_files_allowed(repo, names)
-                else:
-                    assert_hf_url_allowed(str(ref.get("ref", "")))
-            except ComplianceError as e:
-                errs.append(f"{path}: {e}")
+        try:
+            if ref.get("method") == "hf":
+                repo = _hf_repo_of(ref)
+                _check_hf(repo, d)
+                assert_hf_files_allowed(repo, names, ref.get("revision"), d)
+            else:
+                url = str(ref.get("ref", ""))
+                try:
+                    assert_hf_url_allowed(url, entry=d)
+                except ComplianceError as e:
+                    raise ComplianceError(f"download ref {url}: {e}") from None
+        except ComplianceError as e:
+            errs.append(f"{path}: {e}")
     use = set(d["split"].get("use", []))
     if "test" in use:
         errs.append(f"{path}: split.use must never include 'test'")
@@ -155,21 +164,23 @@ def only_files_of(ref: dict) -> tuple[list[str] | None, list[str]]:
 
 
 def _hf_repo_of(ref: dict) -> str | None:
-    """HF repo id of a download ref, whether given as method hf or as a huggingface.co URL."""
+    """HF repo id of a download ref, whether given as method hf or as a Hugging Face URL (guard.parse_hf_url: any case,
+    any port, the hf.co alias, the api, resolve-cache and datasets-server forms)."""
     if ref.get("method") == "hf":
-        return str(ref.get("ref", "")).removeprefix("datasets/")
-    url = str(ref.get("ref", ""))
-    m = re.match(r"https?://(?:www\.)?(?:huggingface\.co|hf\.co)/(?:datasets/|spaces/)?([^/]+/[^/?#]+)", url)
-    return m.group(1) if m else None
+        return str(ref.get("ref", "")).strip().removeprefix("datasets/")
+    u = parse_hf_url(str(ref.get("ref", "")))
+    if u is None:
+        return None
+    return u["repo"] or (u["candidates"][0] if u["candidates"] else None)
 
 
-def _check_hf(repo: str) -> None:
-    # validation must not log downloads; just evaluate the denylist patterns
-    import fnmatch
-    from data_engine.guard import rules
-    r = rules()
-    if any(fnmatch.fnmatch(repo, p) for p in r["forbidden_mirrors"] + r["forbidden_hf_repos"]):
-        raise ComplianceError(f"download ref {repo} is denylisted")
+def _check_hf(repo: str, entry: dict | None = None) -> None:
+    """The guard's repository rules for a registry hf ref, without the download log (guard.check_hf_repo; repository ids
+    compared case-insensitively; a repository bound by an excluded_dataset_exceptions record only for its own entry)."""
+    try:
+        check_hf_repo(repo, purpose="train", entry=entry, caller="data_engine/registry/validate.py")
+    except ComplianceError as e:
+        raise ComplianceError(f"download ref {repo} is denylisted ({e})") from None
 
 
 def main(argv: list[str]) -> int:

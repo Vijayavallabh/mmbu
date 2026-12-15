@@ -1,14 +1,18 @@
-"""RadImageNet-VQA (radimagenet_vqa_ct_mri_pathology), prepared 2026-12-15 before the gates open: the exact-id exception
-for excluded datasets and the forbidden_hf_files rule (guard), the 59-file download allow list, the PENDING permission
-placeholder (validator, ledger, stamp tool) and the adapter on synthetic parquet files laid out like the card's declared
-features. Every denylist change is tested on a TEMPORARY denylist (the real configs/denylist.yaml is never written); with
-the real one, everything here stays refused. No image is viewed: synthetic images are random arrays, checked as bytes.
-PROPOSED_DENYLIST is the exact text proposed to the user (scratch WORDING_v2.txt, which quotes it)."""
+"""RadImageNet-VQA (radimagenet_vqa_ct_mri_pathology), prepared 2026-12-15 before the gates open: the exact id + name
+exception for excluded datasets and its repository binding (guard), the 59-file download allow list, the permission
+record and its placeholder check (validator, ledger, stamp tool) and the adapter on synthetic parquet files laid out like
+the card's declared features. Every denylist change is tested on a TEMPORARY denylist (the real configs/denylist.yaml is
+never written); with the real one, everything here stays refused. No image is viewed: synthetic images are random
+arrays, checked as bytes. D1_*, D2_* and PROPOSED_DENYLIST are the exact text proposed to the user (scratch
+WORDING_v3.txt quotes them). The repository-binding, URL and permission tests start from the independent review's probes
+of 2026-12-15 (scratch review_prep/out/probe_guard.json and probe_download.txt): each bypass found there is a case here."""
 import copy
 import fnmatch
 import hashlib
 import io
 import json
+import re
+from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
@@ -22,7 +26,7 @@ from data_engine.adapters.core import AdapterError, iter_dataset
 from data_engine.adapters.custom import radimagenet_vqa as R
 from data_engine.guard import ComplianceError
 from data_engine.registry import ledger as L
-from data_engine.registry.validate import validate_entry
+from data_engine.registry.validate import _hf_repo_of, validate_entry
 
 EID = "radimagenet_vqa_ct_mri_pathology"
 NAME = "RadImageNet-VQA (CT/MRI pathology)"
@@ -35,28 +39,69 @@ OTHER = ([f"alignment/val-{i:05d}-of-00007.parquet" for i in range(7)] +
          [f"instruct/train-{i:05d}-of-00060.parquet" for i in range(60)] +
          [f"instruct/val-{i:05d}-of-00007.parquet" for i in range(7)] +
          ["benchmark/test-00000-of-00001.parquet", "README.md", ".gitattributes"])
-FORBIDDEN_GLOBS = ["benchmark/*", "*/val-*", "instruct/*"]
+BENCH = "benchmark/test-00000-of-00001.parquet"
 
-# The proposed configs/denylist.yaml additions (WORDING_v2.txt D2 and D3, verbatim); D1 deletes the forbidden_mirrors line
-# "raidium/RadImageNet-VQA" and adds convergedmachine/Refined-RadImagenet.
+# ---- the exact configs/denylist.yaml text proposed to the user (WORDING_v3.txt D1 and D2, verbatim) ----------------------
+# D1: forbidden_mirrors keeps the repository (comment amended), corrects the 500-test comment, adds Refined-RadImagenet.
+D1_OLD = ('  - "VQA-DeepLearning/radimagenet-vqa-500-test"\n'
+          '  - "raidium/RadImageNet-VQA"   # RadImageNet abandoned by the user on 2026-11-26\n')
+D1_NEW = ('  - "VQA-DeepLearning/radimagenet-vqa-500-test"   # ungated re-host of 500 RadImageNet-VQA test items with a '
+          'CC-BY-4.0 tag and no grant from RadImageNet LLC on record; a test set: never used\n'
+          '  - "raidium/RadImageNet-VQA"   # stays denylisted; only its excluded_dataset_exceptions record (end of this file) '
+          'lets one entry fetch 59 training files at one revision\n'
+          '  - "convergedmachine/Refined-RadImagenet"   # ungated re-host of RadImageNet\'s official split lists (the test '
+          'list included) with correction masks, no licence; never used\n')
+# D2: the excluded_datasets comment, and the exception record appended at the end of the file.
+D2_COMMENT_OLD = "# Excluded datasets (license or contamination); adapters for these must not exist.\n"
+D2_COMMENT_NEW = ("# Excluded datasets (license or contamination); adapters for these must not exist, except for the exact "
+                  "registry entries\n# of excluded_dataset_exceptions at the end of this file.\n")
 PROPOSED_DENYLIST = """\
-forbidden_hf_files:
-  - "raidium/RadImageNet-VQA/benchmark/*"   # RadImageNet-VQA benchmark: 1,000 RadImageNet test-split images with 9,000 questions; an official test split, never fetched or trained on
-  - "raidium/RadImageNet-VQA/*/val-*"       # alignment/val and instruct/val (83,668 images): evaluation only, never fetched for training
-  - "raidium/RadImageNet-VQA/instruct/*"    # template questions on the same images: never used
+# Registry entries that an excluded_datasets name would refuse but that the user approved by their exact registry id AND
+# name (docs/compliance.md section 5). data_engine/guard.py lets an entry through only if its id and its name both equal
+# one record's, and lifts only the exclusion that the record names: every other name, id, spelling, copy or split stays
+# refused (e.g. 'RadImageNet', 'RadImageNet (MSK MRI)', 'Refined RadImageNet', 'RadImageNet-VQA benchmark',
+# 'radimagenet_vqa_test', 'RadImageNet-VQA 500 test'). hf_repo binds a repository that stays in forbidden_mirrors: only
+# the record's entry may fetch from it, for training, and only the hf_files at hf_revision, each by its exact name (an hf
+# snapshot whose allow patterns are those names, or https://huggingface.co/datasets/<hf_repo>/resolve/<hf_revision>/<file>).
+# Every other entry, file, revision, URL form and fetch path that reaches the repository stays refused. Repository ids are
+# compared case-insensitively. A malformed record refuses everything it would touch.
 excluded_dataset_exceptions:
   - excluded: "RadImageNet"
     id: "radimagenet_vqa_ct_mri_pathology"
     name: "RadImageNet-VQA (CT/MRI pathology)"
-    approved: "user approval of docs/compliance.md section 5 'RadImageNet-VQA exception'; written permission from RadImageNet LLC (on file); official training split only (alignment/train-*, 59 files at revision 9add2548)"
+    hf_repo: "raidium/RadImageNet-VQA"
+    hf_revision: "9add2548cca069f088b9d0e44bfac849a53a5c31"
+    hf_files: "alignment/train-NNNNN-of-00059.parquet, NNNNN = 00000 to 00058"
+    approved: "user approval of docs/compliance.md section 5 'RadImageNet-VQA exception'; written permission from RadImageNet LLC dated 2026-12-12, held by the user (recorded on the user's report); the official training split only"
 """
+D2_RECORDS = PROPOSED_DENYLIST
+
+# The permission as recorded (coordinator decision of 2026-12-15 on the user's report; the kvasir_capsule precedent).
+PERMISSION_RECORD = (
+    "Written permission from RadImageNet LLC dated 2026-12-12, countersigned (the user's report), held by the user; its "
+    "text was not provided to the repository (the user's choice, 2026-12-15 05:49 CET). Scope as confirmed by the user on "
+    "2026-12-15 05:52 CET: (1) training on the official train split, including training samples derived from its "
+    "images; (2) the public CC BY-NC-SA 4.0 weights of both tracks with RadImageNet named as the source, and the "
+    "technical report; (3) the whole team, a for-profit-affiliated team and cash prizes; (4) overriding the Hugging Face "
+    "click-through agreement's restrictions for this use, with no recall of the released weights; (5) the val split for "
+    "evaluation. Recorded on the user's report.")
+
+
+def _proposed_text() -> str:
+    """The real configs/denylist.yaml with D1 and D2 applied by exact text replacement, as a person following
+    WORDING_v3 would (the real file is only read). Once the user has applied the wording, the real text is used as it is;
+    test_real_denylist_state_for_the_planned_entry then checks that it holds exactly the approved records."""
+    text = guard.DENYLIST_PATH.read_text()
+    if PROPOSED_DENYLIST in text:
+        return text
+    assert text.count(D1_OLD) == 1 and text.count(D2_COMMENT_OLD) == 1, "configs/denylist.yaml changed: re-derive the wording"
+    text = text.replace(D1_OLD, D1_NEW).replace(D2_COMMENT_OLD, D2_COMMENT_NEW)
+    return text.rstrip("\n") + "\n\n" + PROPOSED_DENYLIST
 
 
 def _proposed(tmp_path, extra: dict | None = None):
     """A temporary denylist: the real rules with the proposed changes (and test variations) applied."""
-    r = yaml.safe_load(guard.DENYLIST_PATH.read_text())
-    r["forbidden_mirrors"] = [m for m in r["forbidden_mirrors"] if m != REPO] + ["convergedmachine/Refined-RadImagenet"]
-    r.update(yaml.safe_load(PROPOSED_DENYLIST))
+    r = yaml.safe_load(_proposed_text())
     r.update(extra or {})
     p = tmp_path / "denylist.yaml"
     p.write_text(yaml.safe_dump(r, sort_keys=False))
@@ -65,8 +110,7 @@ def _proposed(tmp_path, extra: dict | None = None):
 
 @pytest.fixture
 def proposed(tmp_path, monkeypatch):
-    p = _proposed(tmp_path)
-    rules = yaml.safe_load(p.read_text())
+    rules = yaml.safe_load(_proposed(tmp_path).read_text())
     monkeypatch.setattr(guard, "rules", lambda: rules)
     return rules
 
@@ -83,8 +127,21 @@ def _pending(e: dict) -> dict:
     return e
 
 
-# The real state moves through the gates (exception key in the real denylist; permission text recorded; row stamped), so
-# the tests on the REAL files check whichever state holds; the gate logic itself is tested on temporary copies.
+def _approved(e):
+    return {e["id"]: dict(L.row_for(e), status="approved", approved_by="tester", approved_date="2026-12-15")}
+
+
+def _other_entry(ref=None, eid="raidium_ct_mri_region", name="Raidium CT/MRI region VQA"):
+    """Another entry, whose id and name avoid every exclusion, pointed at the repository (the review's probe)."""
+    e = _with_permission(ENTRY)
+    e["id"], e["name"] = eid, name
+    if ref is not None:
+        e["source"]["download"] = [ref]
+    return e
+
+
+# The real state moves through the gates (exception record in the real denylist; row stamped), so the tests on the REAL
+# files check whichever state holds; the gate logic itself is tested on temporary copies.
 def _real_exception() -> bool:
     return bool(guard.rules().get("excluded_dataset_exceptions"))
 
@@ -93,13 +150,22 @@ def _real_row_approved() -> bool:
     return (L.load_ledger().get(EID) or {}).get("status") == "approved"
 
 
+def _refused(fn, *a, **k) -> bool:
+    try:
+        fn(*a, **k)
+    except ComplianceError:
+        return True
+    return False
+
+
 # ---- guard: exact id + name exception ------------------------------------------------------------------------------------
 NEGATIVE_NAMES = ["RadImageNet", "radimagenet", "RadImageNet (MSK MRI)", "Refined RadImageNet", "RadImageNet-VQA",
                   "RadImageNet-VQA benchmark", "RadImageNet-VQA 500 test", "radimagenet-vqa (ct/mri pathology)",
                   NAME + " ", " " + NAME, NAME + " benchmark", "RadImageNet-VQA (CT/MRI pathology, test)",
-                  "RadImageNet-VQA (CT/MRI region)"]
+                  "RadImageNet-VQA (CT/MRI region)", "Refined-RadImagenet"]
 NEGATIVE_IDS = ["radimagenet", "radimagenet_vqa", "radimagenet_vqa_test", "radimagenet_vqa_ct_mri_pathology_test",
-                "radimagenet_vqa_ct_mri_region", "radimagenet_vqa_benchmark", "radimagenet_vqa_500_test", EID.upper()]
+                "radimagenet_vqa_ct_mri_region", "radimagenet_vqa_benchmark", "radimagenet_vqa_500_test", EID.upper(),
+                EID + "\n", EID + "_2"]
 
 
 @pytest.mark.parametrize("s", NEGATIVE_NAMES + NEGATIVE_IDS)
@@ -110,27 +176,29 @@ def test_real_denylist_refuses_every_other_radimagenet_name_and_id(s):
 
 
 def test_real_denylist_state_for_the_planned_entry():
-    """Today (no exception key): the id, the name, the entry and the repository are refused. Once WORDING_v2 D1-D3 are
-    applied: the real records must be exactly the approved ones, and only then does this entry pass the guard."""
+    """Today (no exception record): the id, the name, the entry and the repository are refused. Once WORDING_v3 D1-D2 are
+    applied: the real records must be exactly the approved ones, the repository stays in forbidden_mirrors, and only
+    then does this entry pass the guard."""
     r = guard.rules()
     errs = "\n".join(validate_entry(ENTRY, EID))
+    assert REPO in r["forbidden_mirrors"] and "forbidden_hf_files" not in r
     if not _real_exception():
-        assert not r.get("forbidden_hf_files") and REPO in r["forbidden_mirrors"]
         for s in (EID, NAME):
             with pytest.raises(ComplianceError, match="excluded"):
                 guard.assert_dataset_not_excluded(s)
         with pytest.raises(ComplianceError, match="excluded"):
             guard.assert_entry_not_excluded(ENTRY)
         with pytest.raises(ComplianceError, match="denylisted mirror"):
-            guard.assert_allowed_hf_repo(REPO, purpose="train")
+            guard.assert_allowed_hf_repo(REPO, purpose="train", entry=ENTRY)
         assert "is excluded (RadImageNet" in errs and f"download ref {REPO} is denylisted" in errs
     else:
-        want = yaml.safe_load(PROPOSED_DENYLIST)
-        assert r["excluded_dataset_exceptions"] == want["excluded_dataset_exceptions"]
-        assert r["forbidden_hf_files"] == want["forbidden_hf_files"] and REPO not in r["forbidden_mirrors"]
+        want = yaml.safe_load(PROPOSED_DENYLIST)["excluded_dataset_exceptions"]
+        assert r["excluded_dataset_exceptions"] == want
+        text = guard.DENYLIST_PATH.read_text()
+        assert D1_NEW in text and D2_COMMENT_NEW in text and PROPOSED_DENYLIST in text
         guard.assert_entry_not_excluded(ENTRY)
         assert "excluded" not in errs and "denylisted" not in errs
-    assert ("PENDING placeholder" in errs) == (not L.permission_on_file(ENTRY["license"]))
+    assert ("placeholder" in errs) == (not L.permission_on_file(ENTRY["license"]))
 
 
 @pytest.mark.parametrize("s", [EID, NAME])
@@ -161,7 +229,8 @@ def test_exception_leaves_other_exclusions_alone(proposed, s):
     guard.assert_dataset_not_excluded("HyperKvasir")
 
 
-GOOD_REC = {"excluded": "RadImageNet", "id": EID, "name": NAME, "approved": "test"}
+GOOD_REC = yaml.safe_load(PROPOSED_DENYLIST)["excluded_dataset_exceptions"][0]
+BASE_REC = {k: GOOD_REC[k] for k in ("excluded", "id", "name", "approved")}
 
 
 @pytest.mark.parametrize("recs", [
@@ -171,76 +240,424 @@ GOOD_REC = {"excluded": "RadImageNet", "id": EID, "name": NAME, "approved": "tes
     [GOOD_REC | {"id": "Radimagenet VQA"}],                               # not a registry id
     [GOOD_REC | {"id": "hyperkvasir_extra"}],                             # nothing to lift: never refused
     [GOOD_REC | {"name": NAME + " "}],                                    # padded string
-    [GOOD_REC, GOOD_REC | {"id": "radimagenet_vqa_other"}],               # the name twice
+    [GOOD_REC, BASE_REC | {"id": "radimagenet_vqa_other"}],               # the name twice
     {"excluded": "RadImageNet"},                                           # not a list
+    [{k: v for k, v in GOOD_REC.items() if k != "hf_files"}],             # a partial repository binding
+    [GOOD_REC | {"hf_repo": "someorg/radimagenet-copy"}],                  # a repository that is not in forbidden_mirrors
+    [GOOD_REC | {"hf_repo": "raidium/RadImageNet-VQA/benchmark"}],         # not an owner/name id
+    [GOOD_REC | {"hf_revision": "main"}],                                 # a branch, not a pinned commit
+    [GOOD_REC | {"hf_revision": REV.upper()}],                            # not lower-case hex
+    [GOOD_REC | {"hf_files": "alignment/train-*-of-00059.parquet"}],      # a glob, not the NNNNN form
+    [GOOD_REC | {"hf_files": "alignment/train-NNNNN-of-00059.parquet"}],  # no range
+    [GOOD_REC | {"hf_files": "alignment/train-NNNNN-of-00059.parquet, NNNNN = 00058 to 00000"}],    # reversed range
+    [GOOD_REC | {"hf_files": "alignment/../benchmark/NNNNN.parquet, NNNNN = 00000 to 00000"}],     # a dot segment
+    [GOOD_REC | {"hf_files": "alignment//train-NNNNN.parquet, NNNNN = 00000 to 00001"}],          # an empty segment
+    [GOOD_REC | {"hf_files": "alignment/*NNNNN.parquet, NNNNN = 00000 to 00001"}],                # a glob character
+    [GOOD_REC, GOOD_REC | {"id": "radimagenet_vqa_other", "name": "RadImageNet-VQA (other)"}],     # the repository twice
+    [GOOD_REC, GOOD_REC | {"id": "radimagenet_vqa_other", "name": "RadImageNet-VQA (other)",
+                           "hf_repo": "RAIDIUM/radimagenet-vqa"}],                                   # twice, other case
 ])
 def test_malformed_exceptions_fail_closed(tmp_path, monkeypatch, recs):
     rules = yaml.safe_load(_proposed(tmp_path, {"excluded_dataset_exceptions": recs}).read_text())
     monkeypatch.setattr(guard, "rules", lambda: rules)
     with pytest.raises(ComplianceError):
         guard.assert_dataset_not_excluded(NAME)
+    with pytest.raises(ComplianceError):
+        guard.assert_allowed_hf_repo(REPO, purpose="train", entry=ENTRY)
     guard.assert_dataset_not_excluded("HyperKvasir")                       # names no exclusion matches are untouched
 
 
-# ---- guard: forbidden_hf_files and the 59-file allow list --------------------------------------------------------------
-def test_forbidden_hf_files_rules(proposed):
-    guard.assert_hf_files_allowed(REPO, TRAIN)
-    guard.assert_hf_files_allowed("someorg/other", None)                   # repositories without rules: unchanged
-    with pytest.raises(ComplianceError, match="never as a whole snapshot"):
-        guard.assert_hf_files_allowed(REPO, None)
-    for bad in OTHER[:-2] + ["Benchmark/test-00000-of-00001.parquet", "ALIGNMENT/VAL-00000-of-00007.parquet"]:
-        with pytest.raises(ComplianceError, match="forbidden_hf_files"):
-            guard.assert_hf_files_allowed(REPO, [bad])
-    for glob in ("alignment/train-*", "alignment/*", "*.parquet", "alignment/", ""):
-        with pytest.raises(ComplianceError, match="not an exact file name"):
-            guard.assert_hf_files_allowed(REPO, [glob])
-    assert guard.forbidden_hf_file_globs(REPO) == FORBIDDEN_GLOBS and guard.forbidden_hf_file_globs("someorg/x") == []
+def test_an_exception_without_a_repository_binding_binds_no_repository(tmp_path, monkeypatch):
+    """A record of the four base fields lifts the name exclusion only; the repository stays a denylisted mirror."""
+    rules = yaml.safe_load(_proposed(tmp_path, {"excluded_dataset_exceptions": [BASE_REC]}).read_text())
+    monkeypatch.setattr(guard, "rules", lambda: rules)
+    guard.assert_entry_not_excluded(ENTRY)
+    with pytest.raises(ComplianceError, match="denylisted mirror"):
+        guard.assert_allowed_hf_repo(REPO, purpose="train", entry=ENTRY)
+    assert any("denylisted" in x for x in validate_entry(ENTRY, EID))
 
 
-def test_forbidden_hf_files_also_bind_http_refs(proposed, tmp_path):
-    base = f"https://huggingface.co/datasets/{REPO}"
-    guard.assert_hf_url_allowed(f"{base}/resolve/{REV}/{TRAIN[0]}")
-    guard.assert_hf_url_allowed("https://huggingface.co/datasets/someorg/other/resolve/main/benchmark/x.parquet")
-    for bad in (f"{base}/resolve/{REV}/benchmark/test-00000-of-00001.parquet", f"{base}/blob/main/instruct/x.parquet",
-                f"https://hf.co/datasets/{REPO}/resolve/{REV}/alignment/val-00000-of-00007.parquet",
-                f"{base}/resolve/{REV}/benchmark%2Ftest-00000-of-00001.parquet", base, f"{base}/tree/main"):
+# ---- guard: the repository binding (probe_guard.json real_repo_refused / prop_*; probe_download.txt) ---------------------
+REPO_SPELLINGS = [REPO, "raidium/radimagenet-vqa", "RAIDIUM/RadImageNet-VQA", "Raidium/RadImageNet-VQA",
+                  "RAIDIUM/RADIMAGENET-VQA", "datasets/raidium/RadImageNet-VQA", "DATASETS/raidium/radimagenet-vqa",
+                  " raidium/RadImageNet-VQA", "raidium/RadImageNet-VQA ", "raidium/RadImageNet-VQA/",
+                  "ｒａｉｄｉｕｍ/ＲａｄＩｍａｇｅＮｅｔ-ＶＱＡ"]          # the last one fullwidth (NFKC)
+PURPOSES = ["train", "eval", "reference", "audit"]
+
+
+@pytest.mark.parametrize("repo", REPO_SPELLINGS + ["VQA-DeepLearning/RADIMAGENET-VQA-500-TEST", "ryandcunha/MMBU",
+                                                   "OPENGVLAB/gmai-mmbench", "nirschl-lab/X", "MedOtter/BRATS2023-x"])
+@pytest.mark.parametrize("purpose", PURPOSES)
+def test_real_denylist_refuses_denylisted_repositories_in_any_spelling(repo, purpose):
+    """Hugging Face resolves repository ids case-insensitively (review: /api/datasets/RAJPURKAR/SQUAD answers
+    rajpurkar/squad), so the denylist is compared case-folded (and NFKC, without a type prefix or padding). Without an
+    entry every spelling is refused, before and after the wording is applied; once it is applied, the bound entry alone
+    passes, for training."""
+    with pytest.raises(ComplianceError):
+        guard.assert_allowed_hf_repo(repo, purpose=purpose)
+    if _real_exception() and purpose == "train" and guard.repo_key(repo) == guard.repo_key(REPO):
+        guard.assert_allowed_hf_repo(repo, purpose=purpose, entry=ENTRY)
+    else:
         with pytest.raises(ComplianceError):
-            guard.assert_hf_url_allowed(bad)
-    e = _with_permission(ENTRY)
-    e["source"]["download"].append({"method": "http", "ref": f"{base}/resolve/{REV}/benchmark/test-00000-of-00001.parquet"})
-    assert any("forbidden_hf_files" in x for x in validate_entry(e, EID))
+            guard.assert_allowed_hf_repo(repo, purpose=purpose, entry=ENTRY)
+
+
+@pytest.mark.parametrize("repo", REPO_SPELLINGS)
+@pytest.mark.parametrize("purpose", PURPOSES)
+def test_repository_refused_without_its_bound_entry(proposed, repo, purpose):
+    """Every caller without the bound entry (build_reference_hashes, the fetch_lists modules, package/export.py, ...) is
+    refused, for every purpose; the bound entry itself only for training."""
+    with pytest.raises(ComplianceError, match="denylisted mirror"):
+        guard.assert_allowed_hf_repo(repo, purpose=purpose)
+    for other in (_other_entry(), {"id": EID, "name": "RadImageNet-VQA benchmark"}, {"id": "rin_vqa_copy", "name": NAME}):
+        with pytest.raises(ComplianceError):
+            guard.assert_allowed_hf_repo(repo, purpose=purpose, entry=other)
+    if purpose == "train":
+        guard.assert_allowed_hf_repo(repo, purpose=purpose, entry=ENTRY)
+    else:
+        with pytest.raises(ComplianceError):
+            guard.assert_allowed_hf_repo(repo, purpose=purpose, entry=ENTRY)
+
+
+def test_other_repositories_are_unchanged(proposed):
+    guard.assert_allowed_hf_repo("SimulaMet-HOST/HyperKvasir", purpose="train")
+    guard.assert_allowed_hf_repo("simulamet-host/hyperkvasir", purpose="train", entry=_other_entry())
+    guard.assert_hf_files_allowed("SimulaMet-HOST/HyperKvasir", None, None, None)       # no file rule for other repos
+    with pytest.raises(ComplianceError, match="denylisted mirror"):
+        guard.assert_allowed_hf_repo("convergedmachine/refined-radimagenet", purpose="train")
+
+
+@pytest.mark.parametrize("repo", REPO_SPELLINGS)
+def test_only_the_59_files_at_the_pinned_revision(proposed, repo):
+    guard.assert_hf_files_allowed(repo, TRAIN, REV, ENTRY)
+    guard.assert_hf_files_allowed(repo, TRAIN[3:5], REV, ENTRY)             # a subset of the 59 files
+    with pytest.raises(ComplianceError, match="never as a whole snapshot"):
+        guard.assert_hf_files_allowed(repo, None, REV, ENTRY)
+    for files in ([BENCH], ["alignment/val-00000-of-00007.parquet"], ["instruct/train-00000-of-00060.parquet"],
+                  ["README.md"], TRAIN + [BENCH], ["alignment/train-*"], ["alignment/*"], ["*.parquet"], ["alignment/"],
+                  [""], [TRAIN[0].upper()], ["./" + TRAIN[0]], ["/" + TRAIN[0]], ["alignment//" + TRAIN[0][10:]],
+                  ["alignment/train-00059-of-00059.parquet"], [], "alignment/train-00000-of-00059.parquet"):
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_files_allowed(repo, files, REV, ENTRY)
+    for rev in ("main", REV.upper(), REV[:12], "refs/convert/parquet", "0" * 40, None):
+        with pytest.raises(ComplianceError, match="revision"):
+            guard.assert_hf_files_allowed(repo, TRAIN, rev, ENTRY)
+    for entry in (None, _other_entry(), {"id": "rin_vqa_copy", "name": NAME}):
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_files_allowed(repo, TRAIN, REV, entry)
+
+
+# ---- guard: URLs into the repository (probe_guard.json prop_url_refused / validate_hf_repo_of) ---------------------------
+BASE = f"https://huggingface.co/datasets/{REPO}"
+GOOD_URLS = [f"{BASE}/resolve/{REV}/{TRAIN[0]}", f"https://hf.co/datasets/{REPO}/resolve/{REV}/{TRAIN[58]}",
+             f"https://huggingface.co/datasets/raidium/radimagenet-vqa/resolve/{REV}/{TRAIN[7]}",
+             f"HTTPS://HUGGINGFACE.CO/datasets/{REPO}/resolve/{REV}/{TRAIN[1]}"]
+BAD_URLS = [
+    # the review's probe (probe_guard.json prop_url_refused), every one of them refused now
+    f"{BASE}/resolve/{REV}/{BENCH}",
+    f"https://HuggingFace.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"HTTPS://huggingface.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://huggingface.co/datasets/raidium/radimagenet-vqa/resolve/{REV}/{BENCH}",
+    f"https://huggingface.co/api/datasets/{REPO}/parquet/benchmark/test/0.parquet",
+    f"{BASE}/resolve/refs%2Fconvert%2Fparquet/benchmark/test/0000.parquet",
+    f"{BASE}/resolve/refs/convert/parquet/benchmark/test/0000.parquet",
+    f"{BASE}/resolve/{REV}/./{BENCH}",
+    f"{BASE}/resolve/{REV}/alignment/../{BENCH}",
+    f"{BASE}/resolve/{REV}//{BENCH}",
+    f"https://huggingface.co:443/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"{BASE}/resolve/{REV}/benchmark%252Ftest-00000-of-00001.parquet",
+    f"https://datasets-server.huggingface.co/rows?dataset={REPO}&config=benchmark&split=test",
+    # more forms: aliases, encodings, other files and revisions, other URL forms
+    f"https://hf.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://www.huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://huggingface.co.:443/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://huggingface.co:443/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://huggingface.co:8443/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"http://huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://user@huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"{BASE}/resolve/{REV}/alignment%2F..%2F{BENCH}",
+    f"{BASE}/resolve/{REV}/alignment/%2e%2e/{BENCH}",
+    f"{BASE}/resolve/{REV}/alignment/%252e%252e/{BENCH}",
+    f"{BASE}/resolve/{REV}/{TRAIN[0]}/",
+    f"{BASE}/resolve/{REV}/{TRAIN[0]}?download=true",
+    f"{BASE}/resolve/{REV}/{TRAIN[0]}#frag",
+    f"{BASE}/resolve/{REV}/{TRAIN[0]};x",
+    f"{BASE}/resolve/{REV}\\{TRAIN[0]}",
+    f"{BASE}/resolve/{REV}/{TRAIN[0]}\t",
+    f"{BASE}/blob/{REV}/{TRAIN[0]}",
+    f"{BASE}/raw/{REV}/{TRAIN[0]}",
+    f"{BASE}/resolve/main/{TRAIN[0]}",
+    f"{BASE}/resolve/{REV.upper()}/{TRAIN[0]}",
+    f"{BASE}/resolve/{REV}/alignment/val-00000-of-00007.parquet",
+    f"{BASE}/resolve/{REV}/instruct/train-00000-of-00060.parquet",
+    f"{BASE}/resolve/{REV}/README.md",
+    f"{BASE}/resolve/{REV}/alignment/train-00059-of-00059.parquet",
+    BASE, BASE + "/", f"{BASE}/tree/main", f"{BASE}/tree/{REV}/alignment",
+    f"https://huggingface.co/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://huggingface.co/spaces/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://huggingface.co/api/datasets/{REPO}/tree/{REV}/alignment",
+    f"https://huggingface.co/api/resolve-cache/datasets/{REPO}/{REV}/{BENCH}",
+    f"https://huggingface.co/datasets/someorg/other/resolve/main/../../{REPO}/resolve/{REV}/{BENCH}",
+    f"https://cdn-lfs.huggingface.co/datasets/{REPO}/{BENCH}",
+    f"https://datasets-server.huggingface.co/parquet?dataset=raidium%2FRadImageNet-VQA",
+    f"https://datasets-server.huggingface.co/rows?dataset=RAIDIUM/radimagenet-vqa&config=alignment&split=train",
+    f"huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",              # no scheme: curl would complete it
+    f"https:huggingface.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"//huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"HF.CO/datasets/{REPO}/resolve/{REV}/{BENCH}",
+]
+
+
+@pytest.mark.parametrize("url", BAD_URLS)
+def test_every_other_url_into_the_repository_is_refused(proposed, url):
+    """Refused for the bound entry too: only a resolve URL at the pinned revision naming one of the 59 files passes."""
+    for entry in (ENTRY, None, _other_entry()):
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_url_allowed(url, entry=entry)
+
+
+@pytest.mark.parametrize("url", BAD_URLS + GOOD_URLS)
+def test_real_denylist_refuses_every_url_into_the_repository(url):
+    """Before the wording is applied every URL into the repository is refused; after it, only GOOD_URLS pass, for the
+    bound entry only."""
+    with pytest.raises(ComplianceError):
+        guard.assert_hf_url_allowed(url)
+    if _real_exception() and url in GOOD_URLS:
+        guard.assert_hf_url_allowed(url, entry=ENTRY)
+    else:
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_url_allowed(url, entry=ENTRY)
+
+
+@pytest.mark.parametrize("url", GOOD_URLS)
+def test_a_resolve_url_of_a_training_file_passes_for_the_bound_entry_only(proposed, url):
+    guard.assert_hf_url_allowed(url, entry=ENTRY)
+    for entry in (None, _other_entry(), {"id": "rin_vqa_copy", "name": NAME}, {"id": EID, "name": "x"}):
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_url_allowed(url, entry=entry)
+    with pytest.raises(ComplianceError):
+        guard.assert_hf_url_allowed(url, entry=ENTRY, purpose="reference")
+
+
+@pytest.mark.parametrize("url", [u for u in BAD_URLS if "datasets-server" not in u and "cdn-lfs" not in u])
+def test_hf_urls_name_their_repository(url):
+    """validate._hf_repo_of finds the repository of every Hugging Face URL form (the review's probe got None for the
+    upper-case host, the upper-case scheme and the explicit port)."""
+    repo = _hf_repo_of({"method": "http", "ref": url})
+    assert repo is not None and guard.repo_key(repo) in (guard.repo_key(REPO), "someorg/other"), (url, repo)
+
+
+REGISTRY_HF_URLS = sorted({str(r["ref"]) for p in sorted(L.DATASETS.glob("*.yaml"))
+                           for r in (yaml.safe_load(p.read_text())["source"].get("download") or [])
+                           if str(r.get("ref", "")).startswith("https://huggingface.co/")})
+
+
+def test_other_hugging_face_urls_are_unchanged_but_must_be_clean():
+    """Every Hugging Face URL in the registry (other repositories) passes as before; any Hugging Face URL with '.', '..'
+    or empty path segments, a backslash, whitespace or double percent-encoding is refused (a client may resolve it into
+    another repository)."""
+    assert len(REGISTRY_HF_URLS) >= 5
+    for url in REGISTRY_HF_URLS + ["https://huggingface.co/datasets/someorg/other/resolve/main/x.zip",
+                                   "https://huggingface.co/datasets/SomeOrg/Other", "https://hf.co/someorg/model",
+                                   "https://example.org/a/../b.zip", "https://example.org//b.zip"]:
+        guard.assert_hf_url_allowed(url)
+    assert guard.parse_hf_url("someorg/other") is None and guard.parse_hf_url("kaggle:owner/dataset") is None
+    for url in ("huggingface.co/datasets/someorg/other/resolve/main/x.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main/a/../x.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main/./x.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main//x.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main/a%2F..%2Fx.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main/x%2520y.zip",
+                "https://huggingface.co/datasets/someorg/other/resolve/main\\x.zip",
+                "https://HF.CO:443/datasets/someorg/other/resolve/main/a/../x.zip"):
+        with pytest.raises(ComplianceError):
+            guard.assert_hf_url_allowed(url)
+
+
+# ---- validate and download: the review's probe_download.txt cases ------------------------------------------------------
+HTTP_PROBES = [f"{BASE}/resolve/{REV}/{BENCH}", f"{BASE}/resolve/{REV}/alignment/../{BENCH}",
+               f"{BASE}/resolve/{REV}//{BENCH}", f"https://HuggingFace.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+               f"https://huggingface.co:443/datasets/{REPO}/resolve/{REV}/{BENCH}",
+               f"https://huggingface.co/datasets/raidium/radimagenet-vqa/resolve/{REV}/{BENCH}",
+               f"{BASE}/resolve/{REV}/{TRAIN[0]}"]
+PROBE_CASES = (
+    [("hf ref, exact repo id, no only_files", _other_entry({"method": "hf", "ref": REPO, "revision": REV, "size_gb": 77}))] +
+    [("hf ref, lower-case repo id, no only_files",
+      _other_entry({"method": "hf", "ref": "raidium/radimagenet-vqa", "revision": REV, "size_gb": 77}))] +
+    [("hf ref, the 59 files, another entry", _other_entry(copy.deepcopy(ENTRY["source"]["download"][0])))] +
+    [(f"http ref {u[-60:]}", _other_entry({"method": "http", "ref": u, "size_gb": 0.36})) for u in HTTP_PROBES])
+
+
+def _no_fetch(monkeypatch, tmp_path):
+    """Recorders in place of every fetch: snapshot_download, the http fetch and the budget check."""
+    import huggingface_hub
+
     import data_engine.download as DL
-    with pytest.raises(ComplianceError, match="forbidden_hf_files"):
+    calls = []
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", lambda repo, **kw: calls.append(("snapshot", repo)) or str(tmp_path))
+    monkeypatch.setattr(DL, "fetch_http", lambda url, out: calls.append(("http", url)))
+    monkeypatch.setattr(DL, "check_budget", lambda *a, **k: None)
+    return calls
+
+
+@pytest.mark.parametrize("label,e", PROBE_CASES, ids=[c[0] for c in PROBE_CASES])
+def test_review_probe_refs_of_another_entry_are_refused(proposed, monkeypatch, tmp_path, label, e):
+    import data_engine.download as DL
+    import data_engine.fetchers as F
+    calls = _no_fetch(monkeypatch, tmp_path)
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    errs = validate_entry(e, label)
+    assert errs and all("denylisted" in x or "refused" in x for x in errs), errs
+    for dry in (True, False):
+        with pytest.raises(ComplianceError):
+            DL.download_dataset(e["id"], tmp_path / "raw", _approved(e), {e["id"]: e}, dry_run=dry)
+    assert calls == []
+
+
+@pytest.mark.parametrize("url", HTTP_PROBES[:-1] + [f"{BASE}/resolve/{REV}/{TRAIN[0]}?download=true",
+                                                    f"{BASE}/resolve/main/{TRAIN[0]}"])
+def test_review_probe_extra_http_ref_on_the_bound_entry_is_refused(proposed, monkeypatch, tmp_path, url):
+    """The approved entry with one crafted http ref added (an edit that changes terms_hash, so it would need a new
+    human stamp; probed with the stamp simulated): refused by validate and by the download route."""
+    import data_engine.download as DL
+    import data_engine.fetchers as F
+    calls = _no_fetch(monkeypatch, tmp_path)
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    e = _with_permission(ENTRY)
+    e["source"]["download"].append({"method": "http", "ref": url, "size_gb": 0.36})
+    assert any("denylisted" in x or "refused" in x for x in validate_entry(e, EID))
+    with pytest.raises(ComplianceError):
         DL._download_ref(EID, e, e["source"]["download"][-1], tmp_path / "radimagenet_vqa", tmp_path, _approved(e),
-                         {EID: e}, True, False, {"files": [], "human_actions": [], "skipped": [], "flags": [],
-                                                 "deferred": []})
+                         {EID: e}, False, False, {"files": [], "human_actions": [], "skipped": [], "flags": [],
+                                                  "deferred": []})
+    assert calls == []
 
 
-def test_forbidden_hf_files_bind_the_tar_and_range_routes(proposed, tmp_path, monkeypatch):
+def test_a_resolve_url_ref_of_a_training_file_passes_for_the_bound_entry(proposed, monkeypatch, tmp_path):
+    import data_engine.download as DL
+    import data_engine.fetchers as F
+    _no_fetch(monkeypatch, tmp_path)
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    e = _with_permission(ENTRY)
+    e["source"]["download"] = [{"method": "http", "ref": f"{BASE}/resolve/{REV}/{TRAIN[0]}", "size_gb": 0.5}]
+    assert validate_entry(e, EID) == []
+    log = {"files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []}
+    DL._download_ref(EID, e, e["source"]["download"][0], tmp_path / "radimagenet_vqa", tmp_path, _approved(e), {EID: e},
+                     True, False, log)
+    assert log["files"][0]["dry_run"] is True
+
+
+def test_the_bound_repository_never_takes_the_tar_or_range_routes(proposed, tmp_path, monkeypatch):
     import data_engine.download as DL
     import data_engine.fetchers as F
     e = _with_permission(ENTRY)
     called = []
     monkeypatch.setattr(DL, "_hf_tar_stream", lambda *a, **k: called.append("tar"))
     monkeypatch.setattr(DL, "_hf_range_members", lambda *a, **k: called.append("range"))
-    bench = "benchmark/test-00000-of-00001.parquet"
-
-    def run(hcfg, ref):
-        monkeypatch.setattr(F, "load_config", lambda: {"radimagenet_vqa": {"hf": hcfg}})
-        DL._download_ref(EID, e, ref, tmp_path / "radimagenet_vqa", tmp_path, _approved(e), {EID: e}, True, False,
-                         {"files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []})
-    tar = {"tar_stream": {"keep_from": "_fetch/keep.json"}}
     part = {"bytes": 1, "git_oid": "0" * 40}
-    with pytest.raises(ComplianceError, match="forbidden_hf_files"):
-        run(tar, {"method": "hf", "ref": REPO, "revision": REV, "parts": [{"filename": bench, **part}]})
-    with pytest.raises(ComplianceError, match="forbidden_hf_files"):
-        run({"range_members": True}, {"method": "hf", "ref": REPO, "revision": REV, "filename": bench})
+    for hcfg, ref in (({"tar_stream": {"keep_from": "_fetch/keep.json"}},
+                       {"method": "hf", "ref": REPO, "revision": REV, "parts": [{"filename": TRAIN[0], **part}]}),
+                      ({"range_members": True}, {"method": "hf", "ref": REPO, "revision": REV, "filename": TRAIN[0]}),
+                      ({}, {"method": "hf", "ref": REPO, "revision": REV, "parts": [{"filename": TRAIN[0], **part}]})):
+        monkeypatch.setattr(F, "load_config", lambda hcfg=hcfg: {"radimagenet_vqa": {"hf": hcfg}})
+        with pytest.raises(ComplianceError):
+            DL._download_ref(EID, e, ref, tmp_path / "radimagenet_vqa", tmp_path, _approved(e), {EID: e}, True, False,
+                             {"files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []})
     assert not called
-    run(tar, {"method": "hf", "ref": REPO, "revision": REV, "parts": [{"filename": TRAIN[0], **part}]})
-    run({"range_members": True}, {"method": "hf", "ref": REPO, "revision": REV, "filename": TRAIN[0]})
-    assert called == ["tar", "range"]                                       # training files pass the guard
 
 
+# ---- every other fetch path (review: build_reference_hashes, the fetch_lists modules, package/export.py) ----------------
+@pytest.mark.parametrize("repo", REPO_SPELLINGS[:6])
+def test_every_other_fetch_path_refuses_the_repository(proposed, monkeypatch, tmp_path, repo):
+    import huggingface_hub
+
+    import data_engine.fetchers as F
+    from data_engine.decontam import build_reference_hashes as BR
+    from package import export
+    calls = []
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", lambda *a, **k: calls.append(("snapshot", a, k)))
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: calls.append(("file", a, k)))
+    with pytest.raises(ComplianceError):                                   # package/export.py
+        export._snapshot(repo, [TRAIN[0]])
+    monkeypatch.setitem(BR.REFERENCE_SETS, "rin_probe", (repo, [BENCH]))    # the reference-hash builder (hf sets)
+    with pytest.raises(ComplianceError):
+        BR.build_hf("rin_probe", scratch_root=tmp_path, out_dir=tmp_path)
+
+    class _Opener:                                                          # fetchers.hf_file_source: nothing requested
+        def open(self, *a, **k):
+            calls.append(("open", a))
+            raise AssertionError("no request may be sent")
+    for name in (TRAIN[0], BENCH):
+        with pytest.raises(ComplianceError):
+            F.hf_file_source(repo.strip().removeprefix("datasets/").removeprefix("DATASETS/"), name, REV, opener=_Opener())
+    assert calls == []
+
+
+def test_the_ledger_gate_of_every_url_fetch_applies_the_repository_rules(proposed, monkeypatch):
+    """data_engine.registry.ledger.assert_download_allowed is the gate of every URL fetch (download.py, its spanned and
+    crawled parts, the fetch_lists modules, the reference-hash builder's http sets, tools/gmai_vl_audit.py): it applies
+    guard.assert_hf_url_allowed with the entry's own id and name."""
+    e = _with_permission(ENTRY)
+    ledger, entries = _approved(e), {EID: e}
+    L.assert_download_allowed(EID, f"{BASE}/resolve/{REV}/{TRAIN[0]}", ledger, entries)
+    L.assert_download_allowed(EID, BASE, ledger, entries, repo_page=True)  # the hf route's host check (repo and files
+    for url in BAD_URLS:                                                   # are checked by the hf route itself)
+        with pytest.raises(ComplianceError):
+            L.assert_download_allowed(EID, url, ledger, entries)
+    other = _other_entry()
+    with pytest.raises(ComplianceError):
+        L.assert_download_allowed(other["id"], f"{BASE}/resolve/{REV}/{TRAIN[0]}", _approved(other), {other["id"]: other})
+    from data_engine.decontam import build_reference_hashes as BR           # its http sets go through that gate
+    monkeypatch.setattr(L, "load_ledger", lambda *a, **k: ledger)
+    monkeypatch.setattr(L, "load_entries", lambda *a, **k: entries)
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: pytest.fail("no request may be sent"))
+    with pytest.raises(ComplianceError):
+        BR.build_test_split_spec("rin_probe", ("http", EID, f"{BASE}/resolve/{REV}/{BENCH}"))
+
+
+def test_crawled_links_into_the_repository_are_refused(proposed, monkeypatch, tmp_path):
+    import data_engine.download as DL
+    got = []
+
+    def fake_fetch(url, out):
+        got.append(url)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(b"x")
+    monkeypatch.setattr(DL, "fetch_http", fake_fetch)
+    index = "https://huggingface.co/datasets/someorg/other/resolve/main/"
+    page = (f'<html>Index of /<a href="ok.zip">ok</a><a href="a/../../../../{REPO}/resolve/{REV}/{BENCH}">x</a>'
+            f'<a href="b/%2e%2e/c.zip">y</a></html>')
+    with pytest.raises(ComplianceError):
+        DL.crawl_index(index, tmp_path / "crawl", max_bytes=1e9, fetch=lambda u: page)
+    assert got == [index + "ok.zip"]                                       # the clean link only
+
+
+# ---- build paths: the id + name pair check (review: build_shards.py and the fetch_lists modules) -----------------------
+PAIR_CHECK_FILES = ["data_engine/build_shards.py", "data_engine/a1_overlay.py",
+                    *sorted(str(p.relative_to(guard.REPO_ROOT)) for p in (guard.REPO_ROOT / "data_engine" / "fetch_lists").glob("*.py"))]
+
+
+def test_build_and_fetch_list_paths_check_the_id_and_name_pair():
+    """No training-data builder or fetch-list module checks an entry by its name alone: a name-only check would let the
+    approved name through under any id."""
+    name_only = re.compile(r"assert_dataset_not_excluded\([^)]*\[\s*[\"']name[\"']\s*\]\s*\)")
+    hits = [f for f in PAIR_CHECK_FILES if name_only.search((guard.REPO_ROOT / f).read_text())]
+    assert hits == []
+    assert "assert_entry_not_excluded(entry)" in (guard.REPO_ROOT / "data_engine/build_shards.py").read_text()
+
+
+def test_build_shards_refuses_the_approved_name_under_another_id(proposed, tmp_path):
+    from data_engine import build_shards
+    with pytest.raises(ComplianceError, match="uses part of the exception"):
+        build_shards.build_dataset(dict(_with_permission(ENTRY), id="rin_vqa_copy"), tmp_path / "raw", tmp_path / "out", None)
+    with pytest.raises(ComplianceError, match="excluded"):
+        build_shards.build_dataset(dict(_with_permission(ENTRY), id="radimagenet_vqa_test"), tmp_path / "raw",
+                                   tmp_path / "out", None)
+    assert not (tmp_path / "raw").exists() and not (tmp_path / "out").exists()
+
+
+# ---- the registry ref and the 59-file allow list -------------------------------------------------------------------------
 def test_registry_ref_lists_exactly_the_59_training_files():
     (ref,) = ENTRY["source"]["download"]
     assert ref["method"] == "hf" and ref["ref"] == REPO and ref["revision"] == REV
@@ -248,6 +665,14 @@ def test_registry_ref_lists_exactly_the_59_training_files():
     assert [f["filename"] for f in files] == TRAIN and sum(f["bytes"] for f in files) == 34526424338
     assert all(len(f["git_oid"]) == 40 for f in files) and len({f["git_oid"] for f in files}) == 59
     assert R.allow_ids(ENTRY) == [f"{i:05d}" for i in range(59)]
+    rec = yaml.safe_load(PROPOSED_DENYLIST)["excluded_dataset_exceptions"][0]
+    assert (rec["id"], rec["name"], rec["hf_repo"], rec["hf_revision"]) == (EID, NAME, REPO, REV)
+
+
+def test_the_exception_record_allows_exactly_the_registry_files(proposed):
+    (rec,) = guard.excluded_dataset_exceptions()
+    assert sorted(rec["hf_file_set"]) == TRAIN and guard.hf_exception_for("RAIDIUM/radimagenet-vqa") == rec
+    assert guard.hf_exception_for("raidium/RadImageNet-VQA-copy") is None
 
 
 def test_fetch_config_allow_list_is_exactly_the_59_training_files(tmp_path):
@@ -266,50 +691,111 @@ def test_fetch_config_allow_list_is_exactly_the_59_training_files(tmp_path):
     assert len(pats) == 59 and pats == TRAIN == R.allow_patterns(ENTRY, hcfg)
     for p in pats:
         assert not any(c in p for c in "*?[]{}")
-        assert not any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(p.lower(), g) for g in FORBIDDEN_GLOBS), p
+        assert not any(fnmatch.fnmatch(p, g) for g in ("benchmark/*", "*/val-*", "instruct/*")), p
         assert [f for f in TRAIN + OTHER if fnmatch.fnmatch(f, p)] == [p]
 
 
-# ---- validator, ledger and stamp tool: the PENDING placeholder ----------------------------------------------------------
+# ---- the permission record, the placeholder check, the ledger row and the stamp tool --------------------------------------
+PLACEHOLDERS = ["PENDING: x", "pending: x", "  PENDING", "﻿PENDING: x", "\"PENDING\": x", "Pending", "TBD", "tbd",
+                "Written permission dated <PERMISSION_DATE>, scope <SCOPE_AS_WRITTEN>",
+                "Written permission from RadImageNet LLC ... Its text is requested and NOT on file, PENDING",
+                "Written permission from RadImageNet LLC ... Its text is requested and NOT on file",
+                "Written permission from X (text pending)", "Written permission from X; status: Pending review",
+                "Written permission from X, PEN​DING", "Written permission from X <date>", "Written permission {DATE}",
+                "", "   ", "﻿", "\"\"", "''", None, 0, ["Written permission"], {"text": "x"}, "N/A", "n/a",
+                "NA", "none", "null", "-", "?", "TODO", "Written permission (TBC)", "FIXME: permission", "placeholder",
+                "﻿Written permission from RadImageNet LLC", "\"Written permission from RadImageNet LLC\"",
+                "'Written permission from RadImageNet LLC'", "​Written permission", "“Written permission”"]
+
+
+@pytest.mark.parametrize("value", PLACEHOLDERS)
+def test_permission_placeholders_count_as_no_permission(value):
+    assert L.permission_on_file({"permission": value}) is False
+    assert not L.permission_on_file({})
+
+
+def test_recorded_permissions_count_as_on_file():
+    assert L.permission_on_file({"permission": PERMISSION_RECORD})
+    assert L.permission_on_file({"permission": "Written permission from Simula, received by the user on 2026-11-28."})
+    on_file = {}
+    for p in sorted(L.DATASETS.glob("*.yaml")):                           # every permission already registered
+        d = yaml.safe_load(p.read_text())
+        if d["license"].get("permission"):
+            on_file[d["id"]] = L.permission_on_file(d["license"])
+    assert len(on_file) >= 27 and all(on_file.values()), [k for k, v in on_file.items() if not v]
+
+
+def test_registry_permission_is_the_recorded_one():
+    """The coordinator's record of 2026-12-15, on the user's report: nothing beyond the five confirmed points."""
+    lic = ENTRY["license"]
+    assert lic["permission"] == PERMISSION_RECORD and L.permission_on_file(lic)
+    assert "WORDING_v3" in lic["needs_human"] and "WORDING_v2" not in yaml.safe_dump(ENTRY)
+    for gone in ("PENDING", "<PERMISSION_DATE>", "<SCOPE_AS_WRITTEN>", "requested", "benchmark hashing",
+                 "radimagenet_vqa_test reference set is adopted", "(on file)"):
+        assert gone not in lic["needs_human"], gone
+
+
 def test_ledger_row_matches_the_permission_state():
-    """While license.permission is the PENDING placeholder the row is blocked; once the text is recorded it is pending
-    (for the user's stamp) or approved."""
+    """The permission is recorded, so the row is pending (for the user's stamp after the wording) or approved."""
     row = L.load_ledger()[EID]
     assert row["tier"] == "C" and row["terms_hash"] == L.terms_hash(ENTRY)
     assert row["mmbu_source_risk"] == "nc_hidden_only" and row["split_policy"] == "use=train; group=image"
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
-    if L.permission_on_file(ENTRY["license"]):
-        assert row["status"] in ("pending", "approved") and not row["permission"].upper().startswith("PENDING")
-    else:
-        assert row["status"] == "blocked" and row["permission"].startswith("PENDING:")
+    assert row["status"] in ("pending", "approved") and row["permission"] == PERMISSION_RECORD
     assert not L.permission_on_file(_pending(ENTRY)["license"]) and L.permission_on_file(_with_permission(ENTRY)["license"])
 
 
-def test_pending_permission_can_never_be_stamped_or_downloaded():
-    e = _pending(ENTRY)
-    forged = {EID: dict(L.row_for(e), status="approved", approved_by="x", approved_date="2026-12-15")}
-    assert L.row_for(e)["status"] == "blocked" and L.regenerate({EID: e}, forged)[0]["status"] == "blocked"
-    with pytest.raises(ComplianceError, match="tier C without written permission"):
-        L.assert_dataset_approved(EID, forged, {EID: e})
-    with pytest.raises(ComplianceError, match="tier C without written permission"):
-        L.assert_download_allowed(EID, f"https://huggingface.co/datasets/{REPO}", forged, {EID: e})
-    assert L.row_for(_with_permission(e))["status"] == "pending"          # filled: the row becomes stampable
-    if L.load_ledger()[EID]["status"] == "blocked":                         # the real row today
-        from tools.stamp_ledger_rows import plan
-        with pytest.raises(SystemExit, match="status is 'blocked'"):      # reads the real ledger; writes nothing
-            plan({"stamp": ([EID], "test")}, "tester", "2026-12-15", True)
+def test_placeholder_permission_can_never_be_stamped_or_downloaded():
+    for value in ("PENDING: x", "Written permission dated <PERMISSION_DATE>", "TBD", "\"PENDING\""):
+        e = copy.deepcopy(ENTRY)
+        e["license"]["permission"] = value
+        forged = {EID: dict(L.row_for(e), status="approved", approved_by="x", approved_date="2026-12-15")}
+        assert L.row_for(e)["status"] == "blocked" and L.regenerate({EID: e}, forged)[0]["status"] == "blocked"
+        with pytest.raises(ComplianceError, match="tier C without written permission"):
+            L.assert_dataset_approved(EID, forged, {EID: e})
+        with pytest.raises(ComplianceError, match="tier C without written permission"):
+            L.assert_download_allowed(EID, f"https://huggingface.co/datasets/{REPO}", forged, {EID: e}, repo_page=True)
+        assert any("placeholder" in x for x in validate_entry(e, EID))
+    assert L.row_for(ENTRY)["status"] == "pending"                          # recorded: stampable by the user only
 
 
 def test_entry_validates_once_the_gates_are_open(proposed):
+    assert validate_entry(ENTRY, EID) == []
     errs = validate_entry(_pending(ENTRY), EID)
-    assert len(errs) == 1 and "PENDING placeholder" in errs[0]           # only the permission text is missing
-    assert validate_entry(_with_permission(ENTRY), EID) == []
-    bad = _with_permission(ENTRY)
-    bad["source"]["download"][0]["only_files"][0]["filename"] = "benchmark/test-00000-of-00001.parquet"
-    assert any("forbidden_hf_files" in x for x in validate_entry(bad, EID))
-    nofiles = _with_permission(ENTRY)
+    assert len(errs) == 1 and "placeholder" in errs[0]
+    for bad_name in (BENCH, "alignment/val-00000-of-00007.parquet", "alignment/train-00059-of-00059.parquet"):
+        bad = copy.deepcopy(ENTRY)
+        bad["source"]["download"][0]["only_files"][0]["filename"] = bad_name
+        assert any("not one of the 59 files" in x for x in validate_entry(bad, EID)), bad_name
+    nofiles = copy.deepcopy(ENTRY)
     del nofiles["source"]["download"][0]["only_files"]
     assert any("never as a whole snapshot" in x for x in validate_entry(nofiles, EID))
+    other_rev = copy.deepcopy(ENTRY)
+    other_rev["source"]["download"][0]["revision"] = "0" * 40
+    assert any("revision" in x for x in validate_entry(other_rev, EID))
+
+
+def test_registry_wide_validation_is_unchanged(proposed):
+    """Under the proposed denylist no other registry entry gains an error (the only one left is the audit-only
+    gmai_vl_5_5m_audit entry of an excluded dataset, as before), and this entry validates."""
+    errs = {}
+    for p in sorted(L.DATASETS.glob("*.yaml")):
+        d = yaml.safe_load(p.read_text())
+        e = validate_entry(d, d["id"])
+        if e:
+            errs[d["id"]] = e
+    assert set(errs) == {"gmai_vl_5_5m_audit"}, errs
+
+
+def test_registry_wide_validation_today():
+    errs = {}
+    for p in sorted(L.DATASETS.glob("*.yaml")):
+        d = yaml.safe_load(p.read_text())
+        e = validate_entry(d, d["id"])
+        if e:
+            errs[d["id"]] = e
+    assert set(errs) <= {"gmai_vl_5_5m_audit", EID}, errs
+    assert (EID in errs) == (not _real_exception())
 
 
 PROVISIONAL_NATIVES = 158     # the paper's Table 3 (abdomen in CT and MRI); the intake's label pass replaces them
@@ -341,10 +827,6 @@ def test_registry_labels_and_metadata_are_consistent():
 
 
 # ---- the download route (fake snapshot; temporary denylist, ledger row approved in memory) ------------------------------
-def _approved(e):
-    return {e["id"]: dict(L.row_for(e), status="approved", approved_by="tester", approved_date="2026-12-15")}
-
-
 def test_download_refused_until_every_gate_is_open(tmp_path):
     import data_engine.download as DL
     if _real_row_approved() and _real_exception():
@@ -359,7 +841,7 @@ def test_download_route_requests_only_the_59_files(tmp_path, monkeypatch, propos
 
     import data_engine.download as DL
     import data_engine.fetchers as F
-    e = _with_permission(ENTRY)
+    e = copy.deepcopy(ENTRY)
     ledger, entries = _approved(e), {EID: e}
     seen = []
 
@@ -383,6 +865,14 @@ def test_download_route_requests_only_the_59_files(tmp_path, monkeypatch, propos
     allow.write_text(json.dumps({"ids": R.allow_ids(e) + ["00059"]}))      # one pattern more than only_files
     with pytest.raises(ComplianceError, match="not exactly the ref's only_files"):
         DL.download_dataset(EID, tmp_path, ledger, entries, dry_run=True)
+    allow.write_text(json.dumps({"ids": R.allow_ids(e)}))
+    moved = copy.deepcopy(e)                                                 # another revision: refused
+    moved["source"]["download"][0]["revision"] = "0" * 40
+    with pytest.raises(ComplianceError, match="revision"):
+        DL.download_dataset(EID, tmp_path, _approved(moved), {EID: moved}, dry_run=True)
+    other = _other_entry(copy.deepcopy(e["source"]["download"][0]))         # another entry with the same ref: refused
+    with pytest.raises(ComplianceError, match="denylisted mirror"):
+        DL.download_dataset(other["id"], tmp_path, _approved(other), {other["id"]: other}, dry_run=True)
     monkeypatch.setattr(F, "load_config", lambda: {})                       # the fetch_config block removed
     with pytest.raises(ComplianceError, match="only through fetch_config"):
         DL.download_dataset(EID, tmp_path, ledger, entries, dry_run=True)

@@ -28,7 +28,7 @@ build: HfApi.get_paths_info at REVISION (size, LFS sha256, git blob id; no file 
 missing, a BMP has no LFS pointer or a size other than its subset's 8-bit BMP size (400 x 400: 161,078 bytes; 304 x 304:
 93,494; SIZE_EXCEPTIONS lists the one exception of the listing), or when the byte-identical files differ from IDENTICAL.
 place: a file is placed only for an entry whose ledger row is approved (assert_dataset_approved), after the guards
-(assert_dataset_not_excluded, assert_allowed_hf_repo, assert_not_quarantined, check_budget). Each listed file is fetched
+(assert_entry_not_excluded, assert_allowed_hf_repo, assert_not_quarantined, check_budget). Each listed file is fetched
 with hf_hub_download at REVISION into a hidden staging folder, and its size and sha256 (git blob sha1 for the two
 workbooks) are checked against the list before it is moved to raw/octa500/_downloads/<repo path>; a file that fails is
 deleted. One download_log.jsonl line per file (method hf_mirror_placement, with the revision and the repo's visibility).
@@ -253,13 +253,13 @@ def place(raw_root: Path | None = None, dry_run: bool = False, workers: int = 4,
     """Place the allow-listed files of the approved entries (module docstring). fetch(path, stage) -> local file and
     visibility() -> 'public' | 'private' default to the Hub; tests pass fakes."""
     from data_engine.download import RAW, check_budget
-    from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import load_entries, load_ledger
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
     allow = load() if allow is None else allow
     for eid in ENTRIES:
-        assert_dataset_not_excluded(entries[eid]["name"])
+        assert_entry_not_excluded(entries[eid])
     approved = sorted(e for e in ENTRIES if _approved(e, ledger, entries))
     if not approved:
         raise ComplianceError(f"no OCTA-500 ledger row is approved ({', '.join(ENTRIES)}); nothing is placed")

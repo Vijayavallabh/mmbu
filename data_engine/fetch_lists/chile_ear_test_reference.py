@@ -15,7 +15,7 @@ hashed as a reference set (data_engine.decontam.build_reference_hashes kind 'ima
 data_engine/decontam/stage_chile_ear_test.py) build_shards' dedup drops the matching training clusters.
 
 Route (the RAR counterpart of data_engine/fetch_lists/idrid_test_reference.py):
-  1. the gate of the registry entry that declares the archive (assert_dataset_not_excluded, assert_dataset_approved); the
+  1. the gate of the registry entry that declares the archive (assert_entry_not_excluded, assert_dataset_approved); the
      archive must be the file that data_engine.download --local checked: its bytes and sha256 (recomputed) equal its
      Datos.rar.done marker and a 'local' line of raw/chile_ear/download_log.jsonl;
   2. the RAR headers only (data_engine.download.list_members: names, sizes; refuses '..' paths, links and devices; no
@@ -85,13 +85,13 @@ def archive_check(group_dir: Path = GROUP_DIR, ledger=None, entries=None) -> dic
     """Route step 1: the gate of the entry declaring the archive and the archive's identity with the file
     data_engine.download --local checked. Returns {file, bytes, sha256, entries}."""
     from data_engine.download import _hash, declared_name
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     for eid in ENTRIES:
         entry = entries[eid]
-        assert_dataset_not_excluded(entry["name"])
+        assert_entry_not_excluded(entry)
         assert_dataset_approved(eid, ledger, entries)
         if entry["source"].get("download_group") != group_dir.name or \
                 ARCHIVE not in {declared_name(r) for r in entry["source"].get("download", [])}:

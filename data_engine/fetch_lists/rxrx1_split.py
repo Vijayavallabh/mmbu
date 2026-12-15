@@ -22,7 +22,7 @@ appended to the group's download_log.jsonl and printed. Nothing is extracted and
 --fetch-train (fetch_train): the group's raw files were released after the compact cache was verified (RAW_RELEASED,
 2026-11-27); re-rendering the composites needs the channel PNGs again. Instead of the whole 49 GB archive, only the
 members of the 33 training experiments are requested, by HTTP range requests on the same approved ref (no new download
-route), through the same gates (assert_dataset_not_excluded, ledger assert_download_allowed for both refs):
+route), through the same gates (assert_entry_not_excluded, ledger assert_download_allowed for both refs):
   1. rxrx1-metadata.zip members rxrx1/metadata.csv, README.md and LICENSE (fetchers.remote_zip_members) into the group
      dir; metadata.csv must equal the registry pin (adapter_args.metadata_sha256), else nothing more is read;
   2. the central directory of rxrx1-images.zip (names, sizes, CRCs), checked by check_members against that table and
@@ -253,12 +253,12 @@ def fetch_train(raw: Path = RAW, workers: int = 4, entries: dict | None = None, 
     from data_engine.adapters.core import RAW_RELEASED
     from data_engine.download import MIN_FREE_GB, check_budget
     from data_engine.fetchers import _pinned_range, _RangeFile, load_config, remote_zip_members
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_download_allowed, load_entries, load_ledger
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
     entry = entries[ENTRY]
-    assert_dataset_not_excluded(entry["name"])
+    assert_entry_not_excluded(entry)
     for url in (META_URL, IMAGES_URL):
         assert_download_allowed(ENTRY, url, ledger, entries)
     assert_not_quarantined(raw)

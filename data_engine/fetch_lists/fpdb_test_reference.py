@@ -18,7 +18,7 @@ stage_fpdb_test.py), build_shards' dedup drops them.
 
 Route (the local-archive counterpart of data_engine/fetch_lists/idrid_test_reference.py; `data_engine.download --local` is
 not run on this archive, because it would extract all 12,400 images, test images included, into the released raw folder):
-  1. the gate of both registry entries that declare the archive (assert_dataset_not_excluded, assert_dataset_approved);
+  1. the gate of both registry entries that declare the archive (assert_entry_not_excluded, assert_dataset_approved);
      the archive must be the file downloaded on 2026-10-11: its bytes and sha256 (recomputed, with its md5) equal that
      download_log line of the registered ref, and its md5 equals the registered md5;
   2. the central directory (names, sizes, CRCs) and the split table: FETAL_PLANES_DB_data.csv is read from the archive and
@@ -129,12 +129,12 @@ def archive_check(group_dir: Path = GROUP_DIR, ledger=None, entries=None) -> dic
     """Route step 1: the gate of both entries and the archive's identity with the file downloaded on 2026-10-11 (bytes
     and sha256 of that download_log line of the registered ref) and the registered md5. Returns {file, bytes, sha256,
     md5, entries}."""
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     for eid in ENTRIES:
-        assert_dataset_not_excluded(entries[eid]["name"])
+        assert_entry_not_excluded(entries[eid])
         assert_dataset_approved(eid, ledger, entries)
         if entries[eid]["source"].get("download_group") != group_dir.name:
             raise SystemExit(f"{eid}: download group is not {group_dir.name}")

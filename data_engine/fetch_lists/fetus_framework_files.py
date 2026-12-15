@@ -25,7 +25,7 @@ only). Never listed or requested: any file of the two test sets. build raises wh
 frame numbers, counts or the test copy differ from the registration (2026-12-04).
 
 place: a file is placed only for an entry whose ledger row is approved (assert_download_allowed with the file's URL,
-which also checks the host against the entry's allowlist), after the guards (assert_dataset_not_excluded,
+which also checks the host against the entry's allowlist), after the guards (assert_entry_not_excluded,
 assert_not_quarantined, check_budget). Each listed file is fetched from its public-files URL (a redirect to Mendeley's
 public S3 bucket; no other redirect target is accepted) into a hidden staging folder; its size and sha256 are checked
 against the list before it is moved to raw/fetus_framework/_downloads/<name>; a file that fails is deleted. One
@@ -231,13 +231,13 @@ def place(raw_root: Path | None = None, dry_run: bool = False, workers: int = 4,
     """Place the listed files of the approved entries (module docstring). fetch(rec, stage) -> local file defaults to
     Mendeley; tests pass a fake."""
     from data_engine.download import RAW, check_budget
-    from data_engine.guard import ComplianceError, assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import ComplianceError, assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import load_entries, load_ledger
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
     listing = load() if listing is None else listing
     for eid in ENTRIES:
-        assert_dataset_not_excluded(entries[eid]["name"])
+        assert_entry_not_excluded(entries[eid])
     approved = sorted(e for e in ENTRIES if _approved(e, ledger, entries))
     if not approved:
         raise ComplianceError(f"no Fetus Framework ledger row is approved ({', '.join(ENTRIES)}); nothing is placed")

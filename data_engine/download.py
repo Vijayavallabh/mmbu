@@ -5,7 +5,11 @@
   uv run python -m data_engine.download --local <dataset_id> [...]      # files a person placed in _downloads/
 
 - Every URL passes registry.ledger.assert_download_allowed (approved row, unchanged terms, host on the dataset's
-  own allowlist); HF refs pass guard.assert_allowed_hf_repo(purpose="train").
+  own allowlist, and guard.assert_hf_url_allowed for Hugging Face URLs, crawled links included); HF refs pass
+  guard.assert_allowed_hf_repo(purpose="train", entry=<the entry>). A repository that an excluded_dataset_exceptions
+  record binds (configs/denylist.yaml) is fetched only by that record's entry, only as an hf snapshot of exact file
+  names (fetch_config allow_from equal to the ref's only_files) at the record's revision
+  (guard.assert_hf_files_allowed), never through tar_stream, range_members or parts.
 - fetch_config.yaml <group>.hf.allow_from: an hf ref fetches only the repo paths built from that id list (e.g. the
   patients of the official training and validation lists; hf_allow_patterns); until the list exists the ref is deferred.
 - --local (ingest_local): refs behind a login, form or browser check are downloaded by a person into
@@ -58,7 +62,7 @@ from urllib.parse import unquote, urlparse
 
 from data_engine.guard import (ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded,  # noqa: F401
                                assert_entry_not_excluded, assert_hf_files_allowed, assert_hf_url_allowed,
-                               assert_not_quarantined)
+                               assert_not_quarantined, hf_exception_for)
 from data_engine.registry.ledger import assert_dataset_approved, assert_download_allowed, load_entries, load_ledger
 
 RAW = Path("/home/prachh/work/mmbu/raw")
@@ -289,6 +293,7 @@ def crawl_index(url: str, dest: Path, max_bytes: float, fetch=None, exclude=()) 
             nxt = cur + href
             if not nxt.startswith(base):
                 continue
+            assert_hf_url_allowed(nxt)                   # a link into a denylisted HF repository, or with '..' segments
             if href.endswith("/"):
                 stack.append(nxt)
                 continue
@@ -482,19 +487,22 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["skipped"].append(f"{reason}: {target}")
             return
         if method == "hf":
-            assert_allowed_hf_repo(target, purpose="train")
-            assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries)
+            assert_allowed_hf_repo(target, purpose="train", entry=entry)
+            assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries, repo_page=True)
             from data_engine.fetchers import load_config
             hcfg = (load_config().get(dest.name) or {}).get("hf") or {}
+            if hf_exception_for(target) is not None and (hcfg.get("tar_stream") or hcfg.get("range_members")
+                                                         or ref.get("parts")):
+                raise ComplianceError(f"{target} is bound by an excluded_dataset_exceptions record: it is fetched only as "
+                                      "the record's exact files (hf snapshot through fetch_config allow_from), never "
+                                      "through tar_stream, range_members or parts")
             if hcfg.get("tar_stream"):                   # a split tar read through once; listed members only
-                assert_hf_files_allowed(target, [str(p.get("filename") or "") for p in ref.get("parts") or []] or None)
                 _hf_tar_stream(target, ref, dest, raw_root, hcfg["tar_stream"], dry_run, log)
                 return
             if ref.get("parts"):
                 raise ComplianceError(f"{target}: an hf ref with parts is read only through fetch_config "
                                       f"{dest.name}.hf.tar_stream (never as a snapshot)")
             if hcfg.get("range_members"):                # one zip of the repo, read member by member (never whole)
-                assert_hf_files_allowed(target, [str(ref.get("filename") or "")])
                 _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log)
                 return
             from data_engine.registry.validate import only_files_of
@@ -514,7 +522,8 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             if only is not None and sorted(allow) != sorted(only):
                 raise ComplianceError(f"{target}: the allow patterns of fetch_config {dest.name}.hf ({len(allow)}) are "
                                       f"not exactly the ref's only_files ({len(only)}); nothing is requested")
-            assert_hf_files_allowed(target, allow)       # denylist forbidden_hf_files (e.g. a benchmark split)
+            # an exception-bound repository: only its record's entry, its exact files, its pinned revision (no-op else)
+            assert_hf_files_allowed(target, allow, ref.get("revision"), entry)
             if dry_run:
                 log["files"].append({"ref": target, "dry_run": True, **({"allow_patterns": len(allow)} if allow else {})})
                 return
@@ -579,8 +588,7 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["human_actions"].append(f"{method}: {target} (manual-drop group: download it by hand into "
                                         f"{dest / '_downloads'} and run `data_engine.download --local {ds_id}`)")
             return
-        assert_download_allowed(ds_id, target, ledger, entries)
-        assert_hf_url_allowed(target)                  # denylist forbidden_hf_files also binds http refs into HF repos
+        assert_download_allowed(ds_id, target, ledger, entries)   # includes guard.assert_hf_url_allowed (this entry)
         out = dest / "_downloads" / _filename(ref)
         if dry_run:
             log["files"].append({"ref": target, "out": str(out), "dry_run": True})

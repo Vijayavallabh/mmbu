@@ -175,11 +175,11 @@ def export_central_directory(export: dict = RF_EXPORT, source=None, entries: dic
     refused before it is sent, so no member data (no image, no annotation file) is ever read. Returns the listing with
     the requests made."""
     from data_engine.fetchers import _RangeFile, hf_file_source, hf_token
-    from data_engine.guard import assert_allowed_hf_repo, assert_dataset_not_excluded
+    from data_engine.guard import assert_allowed_hf_repo, assert_entry_not_excluded
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     entries = load_entries() if entries is None else entries
     ledger = load_ledger() if ledger is None else ledger
-    assert_dataset_not_excluded(entries[ENTRY]["name"])
+    assert_entry_not_excluded(entries[ENTRY])
     assert_dataset_approved(ENTRY, ledger, entries)
     assert_allowed_hf_repo(export["repo"], purpose="train")
     if source is None:

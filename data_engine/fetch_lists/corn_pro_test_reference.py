@@ -18,7 +18,7 @@ a reference set (data_engine.decontam.build_reference_hashes kind 'images', stag
 data_engine/decontam/stage_corn_pro_test.py) build_shards' dedup drops the matching training records.
 
 Route (the CORN-Pro counterpart of data_engine/fetch_lists/idrid_test_reference.py and fpdb_test_reference.py):
-  1. the gate of the registry entry that declares the archive (assert_dataset_not_excluded, assert_dataset_approved); the
+  1. the gate of the registry entry that declares the archive (assert_entry_not_excluded, assert_dataset_approved); the
      archive must be the registered file: its bytes and sha256 (recomputed, with its md5) equal the registered download
      ref, its <archive>.done marker and a 'local' line of raw/corn_pro/download_log.jsonl (the file data_engine.download
      --local checked), and its bytes, sha256 and md5 equal the placement line of that log (the restricted record
@@ -125,13 +125,13 @@ def archive_check(group_dir: Path = GROUP_DIR, ledger=None, entries=None) -> dic
     (bytes and sha256 of the registered ref, the .done marker and a 'local' log line; bytes, sha256 and md5 of the
     placement log line). Returns {file, bytes, sha256, md5, entries}."""
     from data_engine.download import declared_name
-    from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+    from data_engine.guard import assert_entry_not_excluded, assert_not_quarantined
     from data_engine.registry.ledger import assert_dataset_approved, load_entries, load_ledger
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     for eid in ENTRIES:
         entry = entries[eid]
-        assert_dataset_not_excluded(entry["name"])
+        assert_entry_not_excluded(entry)
         assert_dataset_approved(eid, ledger, entries)
         if entry["source"].get("download_group") != group_dir.name or \
                 ARCHIVE not in {declared_name(r) for r in entry["source"].get("download", [])}:
