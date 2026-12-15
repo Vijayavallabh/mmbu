@@ -836,6 +836,22 @@ def test_real_ledger_tier_c_rows_read_their_basis_by_form():
     assert len(basis) > 1 and all(b == M.PUBLIC_PERMISSION for d, b in basis.items() if d != "btcv_cervix_organs")
 
 
+def test_permission_held_by_the_user_reads_the_approved_wording_only_for_its_dataset():
+    """A written permission the user holds, recorded on the user's report (docs/compliance.md section 5, RadImageNet-VQA
+    exception, approved 2026-12-15): the card reads PUBLIC_PERMISSION for the dataset whose wording the user approved
+    (HELD_BY_USER_WORDING); the same form for any other dataset stops the build; the form is not the _WRITTEN one."""
+    held = ("Written permission from RadImageNet LLC dated 2026-12-12, countersigned (the user's report), held by the "
+            "user; its text was not provided to the repository (the user's choice, 2026-12-15 05:49 CET).")
+    assert M.HELD_BY_USER_WORDING == {"radimagenet_vqa_ct_mri_pathology"}
+    assert not M._WRITTEN.match(held) and M._HELD.match(held)
+    assert M.permission_basis("radimagenet_vqa_ct_mri_pathology", {"permission": held}) == M.PUBLIC_PERMISSION
+    with pytest.raises(SystemExit, match="HELD_BY_USER_WORDING"):
+        M.permission_basis("some_other_dataset", {"permission": held})
+    with pytest.raises(SystemExit):   # a held form without the user's report or the date is not accepted
+        M.permission_basis("radimagenet_vqa_ct_mri_pathology",
+                           {"permission": "Written permission from RadImageNet LLC, held by the user"})
+
+
 def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     """sft/v9 holds 12 tier C datasets (2026-12-01): each is listed with its permission basis from the ledger. The pinned
     basis texts apply while the ledger keeps those rows in tier C."""
