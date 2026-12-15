@@ -397,6 +397,14 @@ _WRITTEN = re.compile(r"(?P<what>Written (?:permission|[\w-]+ approval(?: for [\
                       r"received by the user\b[^.]*?\bon (?P<date>\d{4}-\d{2}-\d{2})")
 _CONFIRMED = re.compile(r"User-approved exception to the tier-C 'unclear terms' rule\b.*?\bwith the "
                         r"(?P<who>[\w -]+?)' confirmation\b.*?\bon (?P<date>\d{4}-\d{2}-\d{2})")
+# A written permission the user holds and reported, its text not provided to the repository (recorded on the user's
+# report, docs/compliance.md section 5). The card reads PUBLIC_PERMISSION for it only for the datasets in
+# HELD_BY_USER_WORDING, whose card wording the user approved; another dataset of that form stops the build.
+_HELD = re.compile(r"(?P<what>Written permission) from (?P<who>.+?) dated (?P<date>\d{4}-\d{2}-\d{2}), countersigned "
+                   r"\(the user's report\), held by the user\b")
+# User approval of docs/compliance.md section 5 'RadImageNet-VQA exception' (2026-12-15 11:26 CET): "The model card reads
+# 'written permission from the data owner (on file)', where 'on file' means held by the user."
+HELD_BY_USER_WORDING = frozenset({"radimagenet_vqa_ct_mri_pathology"})
 
 
 PUBLIC_PERMISSION = "written permission from the data owner (on file)"
@@ -419,6 +427,12 @@ def permission_basis(dataset_id: str, ledger_row: dict) -> str:
     text = " ".join((ledger_row.get("permission") or "").split())
     if _WRITTEN.match(text):
         return PUBLIC_PERMISSION
+    if _HELD.match(text):
+        if dataset_id in HELD_BY_USER_WORDING:
+            return PUBLIC_PERMISSION
+        raise SystemExit(f"{dataset_id}: tier C under a written permission held by the user, but the user has not "
+                         f"approved the card's wording {PUBLIC_PERMISSION!r} for it (package.model_card."
+                         f"HELD_BY_USER_WORDING)")
     if _CONFIRMED.match(text):
         if dataset_id in EXCEPTION_WORDING:
             return PUBLIC_EXCEPTION
