@@ -852,6 +852,17 @@ def test_permission_held_by_the_user_reads_the_approved_wording_only_for_its_dat
                            {"permission": "Written permission from RadImageNet LLC, held by the user"})
 
 
+def test_a_permission_for_a_cc_by_nc_release_counts_as_non_commercial():
+    """The card's tier C non-commercial sentence needs every tier C permission to be for a non-commercial release: the
+    ledger text says 'non-commercial' or names a CC BY-NC licence for the release (RadImageNet-VQA's 'the public CC
+    BY-NC-SA 4.0 weights of both tracks', 2026-12-15); a permission that says neither does not count."""
+    rx = M.NONCOMMERCIAL_PERMISSION
+    assert rx.search("for non-commercial research use only") and rx.search("Non-Commercial use")
+    assert rx.search("(2) the public CC BY-NC-SA 4.0 weights of both tracks") and rx.search("released under CC BY-NC 4.0")
+    assert not rx.search("for research use, weights released publicly") and not rx.search("CC BY 4.0 release")
+    assert not rx.search("CC BY-NCX")   # a whole licence name only
+
+
 def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     """sft/v9 holds 12 tier C datasets (2026-12-01): each is listed with its permission basis from the ledger. The pinned
     basis texts apply while the ledger keeps those rows in tier C."""
