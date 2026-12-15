@@ -683,9 +683,9 @@ metadata:
     MRI only. Body parts are the dataset's own locations ('ankle foot' written 'ankle and foot'; the CT chest region is
     'lung' as in the paper). Submodalities 'conventional ct' and 'structural mri' and the domains come from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Every record's metadata values come from its native's
-    per_class_overrides (the metadata pass). The prompts and rationales still use the entry level: data_engine/tasks/
-    build.py _sub ('structural mri') fills the {sub} of classification stems, rationales and think sentences, and
-    build_context writes 'A mri image' at its 'modality' context level, also for the CT records (notes, review item b)."
+    per_class_overrides (the metadata pass), and since 2026-12-15 so do the modality and submodality of its prompts,
+    rationales and think text (data_engine/tasks/build.py _card, read by _sub and build_context): the CT classes say
+    'conventional ct' and 'A ct image', never the entry level's 'structural mri' (notes, review item b)."
 adapter: custom                      # data_engine/adapters/custom/radimagenet_vqa.py (module name = download_group)
 adapter_args:
   status: "BUILT 2026-12-15 (intake, worktree w2u-rinvqa-intake; numbers only, no image viewed or sent anywhere). (1)
@@ -837,11 +837,15 @@ notes: "MIXTURE WEIGHT (proposal; the coordinator rules at the round's P8 step):
   'mri', 799 of them in the assistant's text; the metadata pass is right: per_class_overrides). This is the only
   registry entry whose per-class
   modality differs from the entry level, and no registry value fixes it (the taxonomy has no neutral modality; a split
-  into a CT and an MRI entry would need a second denylist exception). tasks/build.py is render code (build_v9.py
-  RENDER_CODE) and is not changed by the intake: before the round, either use the native's per_class_overrides in _sub
-  and build_context when its modality differs from the entry's (changes this entry's samples only), or leave the 34 CT
-  classes out of the round; (c) the keep step leaves out byte-identical images under two or more classes (2,118
-  rows), duplicate copies within a class (34,011) and the 9-, 53- and 120-copy groups (182), mostly ankle-foot images
+  into a CT and an MRI entry would need a second denylist exception). FIXED 2026-12-15 in the render code
+  (tasks/build.py, build_v9.py RENDER_CODE; worktree w2u-rinvqa-intake): when a record's class overrides the modality
+  with another one, _sub and build_context read that class's modality and submodality (_card), so the CT records say
+  'conventional ct' and 'A ct image' and no CT sample mentions 'mri' (tests/test_radimagenet_vqa.py); an entry whose
+  classes never override the modality renders byte for byte as before. The render code digest moves from e8086b1b, so
+  the round's STEP 1 installs the reviewed code_equiv pair (proposal and equivalence evidence: /home/prachh/work/mmbu/
+  scratch/w2u_rinvqa/code_equiv_pair_v94.json, ROUND_NOTE_modality.txt); if the pair is not accepted, the round runs on
+  render code e8086b1b without this fix and keeps the 34 CT classes out; (c) the keep step leaves out byte-identical
+  images under two or more classes (2,118 rows), duplicate copies within a class (34,011) and the 9-, 53- and 120-copy groups (182), mostly ankle-foot images
   stored twice; (d) the reference-set
   dedup runs in the round (GMAI-MMBench's Table 4 lists 4,608 RadImageNet cases; gmai_val and gmai_test cover them);
   (e) license.needs_human (3) still lists the pre-intake checks, now answered in adapter_args.status: license.* feeds

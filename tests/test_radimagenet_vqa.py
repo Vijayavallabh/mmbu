@@ -13,6 +13,7 @@ import fnmatch
 import hashlib
 import io
 import json
+import random
 import re
 from collections import Counter
 from pathlib import Path
@@ -1381,3 +1382,89 @@ def test_real_cache_matches_verified_counts():
     assert all(len(r["labels"]) == 1 and r["size"] == [224, 224] for r in recs)
     assert len({r["group"] for r in recs}) == len(recs)                     # each image is its own group
     assert (CACHE.stat().st_mode & 0o7777) == 0o700                        # tier C: owner-only
+
+
+# ---- render text of the CT classes (tasks.build._card; the intake's review item b) ---------------------------------------
+# The entry level is MRI ('structural mri'); the 34 CT classes set modality 'ct' / 'conventional ct' in their
+# per_class_overrides. The question, rationale, think text and modality context follow the record's class (the metadata
+# pass always did). Text only: no image is opened (the view's image path is never read by tasks.build).
+OVER = ENTRY["metadata"]["per_class_overrides"]
+CT_NATIVES = sorted(n for n in OVER if OVER[n]["modality"] == "ct")
+
+
+def _view(native, image="/nonexistent/view.png"):
+    return {"dataset_id": EID, "image": image, "labels": [native], "relpath": native, "group": native}
+
+
+def _without_overrides(entry):
+    e = copy.deepcopy(entry)
+    del e["metadata"]["per_class_overrides"]
+    return e
+
+
+def _sample_text(s):
+    return "\n".join(m["content"] for m in s["messages"])
+
+
+def test_ct_classes_render_ct_wording_and_never_mri():
+    """Every CT class over 40 seeds (each context level, the thinking branch, every container, Pass 2): no 'mri' in the
+    prompts, answers, rationales or think text; 'conventional ct' and 'A ct image' where the image type is named."""
+    from data_engine.tasks import build as B
+    assert len(CT_NATIVES) == 34 and all(n.startswith(("ct abdomen: ", "ct lung: ")) for n in CT_NATIVES)
+    assert {(OVER[n]["modality"], OVER[n]["submodality"]) for n in CT_NATIVES} == {("ct", "conventional ct")}
+    seen = Counter()
+    for n in CT_NATIVES:
+        for seed in range(40):
+            u = B.ungrounded(ENTRY, _view(n), random.Random(seed))
+            m = B.metadata(ENTRY, _view(n), random.Random(seed))
+            for s in (u, m):
+                assert "mri" not in _sample_text(s).lower(), (n, seed, s["task"])
+            user, asst = u["messages"][-2]["content"], u["messages"][-1]["content"]
+            seen["modality context"] += "A ct image" in user
+            seen["question"] += "conventional ct" in user
+            seen["think"] += asst.startswith("<think>\nThe image is a conventional ct;")
+            seen["rationale"] += "conventional ct" in asst.split("\n</think>\n\n")[-1]
+    assert len(seen) == 4 and min(seen.values()) > 0, seen
+
+
+def test_mri_classes_unchanged_and_ct_classes_differ_only_in_the_modality_words():
+    """Against the entry level (what the earlier code rendered for every class): an MRI class renders byte for byte the
+    same; a CT class renders the same sample with 'structural mri' -> 'conventional ct' and 'A mri image' -> 'A ct
+    image' (same draws, same answer, same everything else)."""
+    from data_engine.tasks import build as B
+    level = _without_overrides(ENTRY)
+    changed = 0
+    for n in sorted(OVER):
+        for seed in range(12):
+            new = json.dumps(B.ungrounded(ENTRY, _view(n), random.Random(seed)))
+            old = json.dumps(B.ungrounded(level, _view(n), random.Random(seed)))
+            if OVER[n]["modality"] == "mri":
+                assert new == old, (n, seed)
+            else:
+                assert new == old.replace("structural mri", "conventional ct").replace("A mri image", "A ct image")
+                changed += new != old
+    assert len(OVER) - len(CT_NATIVES) == 116 and changed > 0
+
+
+@pytest.mark.skipif(not (CACHE / "records.jsonl").is_file(), reason="radimagenet_vqa cache not built")
+def test_real_ct_records_render_without_mri():
+    """The cached records (label fields only; no image is opened): 26,794 CT records in the 34 CT classes; 20 of each
+    class, rendered as text, never say 'mri' and their metadata answers modality 'ct'."""
+    from data_engine.tasks import build as B
+    by_class = {}
+    n_ct = 0
+    for line in (CACHE / "records.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        if r["labels"][0] in CT_NATIVES:
+            n_ct += 1
+            by_class.setdefault(r["labels"][0], [])
+            if len(by_class[r["labels"][0]]) < 20:
+                by_class[r["labels"][0]].append(r)
+    assert n_ct == 26794 and sorted(by_class) == CT_NATIVES
+    for n, recs in by_class.items():
+        for i, r in enumerate(recs):
+            for s in (B.ungrounded(ENTRY, r, random.Random(i)), B.metadata(ENTRY, r, random.Random(i))):
+                assert "mri" not in _sample_text(s).lower(), (n, i, s["task"])
+            meta = B.metadata(ENTRY, r, random.Random(1000 + i), style_weights=[1, 0, 0, 0])
+            pred = json.loads(meta["messages"][-1]["content"])["predicted_metadata"]
+            assert pred.get("modality", "ct") == "ct" and pred.get("submodality", "conventional ct") == "conventional ct"

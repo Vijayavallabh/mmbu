@@ -1,5 +1,6 @@
 import json
 import random
+from collections import Counter
 
 import pytest
 
@@ -165,3 +166,135 @@ def test_metadata_fields_follow_the_brief_order_and_rationales_vary():
         words = [w.replace(" ", "_") for w in obj["predicted_metadata"]]
         assert words == sorted(words, key=B.BRIEF_META_ORDER.index)
     assert seen_official > 0
+
+
+# ---- the record's class modality (tasks.build._card, 2026-12-15) ------------------------------------------------------
+# _sub and build_context read the modality and submodality of the record's class per_class_overrides (its first label,
+# as the metadata pass does) when the class overrides the modality with another one, so a CT class of an MRI-level entry
+# is not called MRI. Before, they read the entry level only; the entry level without the overrides (_entry_level) is
+# therefore what the earlier code rendered, and it is what every class without a modality change still renders.
+MIXED = {
+    "id": "example_mixed", "mmbu_source_risk": "none",
+    "labels": [{"native": n, "target": n.split(": ")[1] + " finding", "provenance": "x"}
+               for n in ("ct: nodule", "ct: gap", "ct: nosub", "mri: edema", "mri: sub", "mri: other", "mri: null",
+                         "mri: plain")],
+    "question": {"options_name": "finding", "context": "A computed tomography or magnetic resonance image of the body"},
+    "metadata": {"medical_domain": ["radiology"], "modality": "mri", "submodality": "structural mri",
+                 "specimen": "homo sapiens", "body_part": None, "stain": None, "provenance": "x",
+                 "per_class_overrides": {
+                     "ct: nodule": {"modality": "ct", "submodality": "conventional ct", "body_part": "lung"},
+                     "ct: gap": {"modality": "ct", "submodality": None},            # taxonomy gap: the class modality
+                     "ct: nosub": {"modality": "ct"},                             # no submodality: never the MRI one
+                     "mri: edema": {"modality": "mri", "submodality": "structural mri", "body_part": "brain"},
+                     "mri: sub": {"submodality": "other mri"},     # same modality, more specific submodality
+                     "mri: other": {"body_part": "knee"},
+                     "mri: null": {"modality": None, "body_part": "spine"}}},    # 'mri: plain' has no override
+}
+KINDS = ("ungrounded_classification", "grounded_box", "detection", "counting")
+
+
+def _entry_level(entry):
+    import copy
+    e = copy.deepcopy(entry)
+    e["metadata"].pop("per_class_overrides", None)
+    return e
+
+
+def _class_rec(entry, native):
+    return {"dataset_id": entry["id"], "image": "/tmp/x.jpg", "labels": [native], "boxes": [[4, 5, 30, 20]],
+            "box_labels": [native], "count": 2, "relpath": native, "group": native}
+
+
+def _render(entry, rec, kind, seed):
+    rng = random.Random(seed)
+    if kind == "ungrounded_classification":
+        return B.ungrounded(entry, rec, rng)
+    if kind == "grounded_box":
+        return B.grounded(entry, rec, rng, kind)
+    if kind == "detection":
+        return B.detection(entry, rec, rng, rec["box_labels"][0])
+    return B.counting(entry, rec, rng, "objects", "object")
+
+
+def _text(s):
+    return "\n".join(m["content"] for m in s["messages"])
+
+
+def test_class_modality_override_renders_the_class_modality():
+    """A CT class of an MRI-level entry: its question, rationale and think text name 'conventional ct', its modality
+    context says 'A ct image', no text says 'mri', and the sample is the entry-level one with exactly those words
+    replaced (same draws, same everything else)."""
+    rec = _class_rec(MIXED, "ct: nodule")
+    assert B._sub(MIXED, rec) == "conventional ct" and B._card(MIXED, rec)["modality"] == "ct"
+    seen = Counter()
+    for kind in KINDS:
+        for seed in range(150):
+            s = _render(MIXED, rec, kind, seed)
+            assert "mri" not in _text(s).lower(), (kind, seed, _text(s))
+            old = json.dumps(_render(_entry_level(MIXED), rec, kind, seed))
+            assert json.dumps(s) == old.replace("structural mri", "conventional ct").replace("A mri image", "A ct image")
+            seen["context"] += "A ct image" in s["messages"][-2]["content"]
+            seen["think"] += s["messages"][-1]["content"].startswith("<think>\nThe image is a conventional ct;")
+            seen["prompt_or_rationale"] += "conventional ct" in _strip_think(s["messages"][-1]["content"]) + \
+                s["messages"][-2]["content"]
+    assert min(seen.values()) > 0 and len(seen) == 3, seen
+
+
+def test_class_modality_override_without_submodality_falls_back_to_the_class_modality():
+    """A class that changes the modality and gives no submodality (null or absent) is named by its modality, never by
+    the entry's submodality of the other modality."""
+    for native in ("ct: gap", "ct: nosub"):
+        rec = _class_rec(MIXED, native)
+        assert B._sub(MIXED, rec) == "ct" and B._card(MIXED, rec)["submodality"] is None
+        for seed in range(60):
+            s = _render(MIXED, rec, "ungrounded_classification", seed)
+            assert "mri" not in _text(s).lower() and "None" not in _text(s)
+
+
+def test_classes_without_a_modality_change_render_exactly_as_the_entry_level():
+    """Overrides that repeat the entry's modality, change only the submodality within the same modality, give a null
+    modality or touch other fields only, classes without an override, records without labels, and entries without
+    per_class_overrides (ENTRY's override is body_part only): every task renders byte for byte as the entry level, i.e.
+    as before."""
+    cases = [(MIXED, _class_rec(MIXED, n)) for n in ("mri: edema", "mri: sub", "mri: other", "mri: null", "mri: plain")]
+    cases += [(MIXED, dict(_class_rec(MIXED, "mri: plain"), labels=[])), (ENTRY, REC), (_entry_level(ENTRY), REC)]
+    for entry, rec in cases:
+        assert B._card(entry, rec) is entry["metadata"]
+        assert B._sub(entry, rec) == B._sub(entry) == entry["metadata"]["submodality"]
+        for kind in KINDS:
+            if kind == "ungrounded_classification" and not rec["labels"]:
+                continue
+            for seed in range(40):
+                assert _render(entry, rec, kind, seed) == _render(_entry_level(entry), rec, kind, seed), (kind, seed)
+    assert B._card(MIXED, None) is MIXED["metadata"]
+    for lvl in ("modality", "full", "none"):                   # build_context without a record: the entry level
+        assert B.build_context(MIXED, lvl, random.Random(1)) == \
+            B.build_context(MIXED, lvl, random.Random(1), _class_rec(MIXED, "mri: sub"))
+    assert "A mri image" in B.build_context(MIXED, "modality", random.Random(1))
+    assert "A ct image" in B.build_context(MIXED, "modality", random.Random(1), _class_rec(MIXED, "ct: nodule"))
+
+
+def test_registry_class_overrides_change_the_text_of_one_entry_only():
+    """In the registry, only radimagenet_vqa_ct_mri_pathology has classes of another modality than its entry level
+    (its 34 CT classes). The entries whose classes override only the submodality within the entry's modality
+    (endoscopy: colonoscopy / gastroscopy under white-light endoscopy; fetal ultrasound: b-mode / color doppler) render
+    every class byte for byte as the entry level: the v9 shards rendered them so (render code e8086b1b). A new entry
+    with classes of another modality changes only its own samples; list it here once its wording is checked."""
+    import yaml
+    from data_engine.registry.ledger import DATASETS
+    changed, submodality_only = {}, set()
+    for f in sorted(DATASETS.glob("*.yaml")):
+        e = yaml.safe_load(f.read_text())
+        over = (e.get("metadata") or {}).get("per_class_overrides") or {}
+        for native, o in over.items():
+            rec = _class_rec(e, native)
+            if B._card(e, rec) is not e["metadata"]:
+                changed.setdefault(e["id"], set()).add(native)
+                continue
+            if (o or {}).get("submodality", e["metadata"].get("submodality")) != e["metadata"].get("submodality"):
+                submodality_only.add(e["id"])
+                for seed in range(3):
+                    s = _render(e, rec, "ungrounded_classification", seed)
+                    assert s == _render(_entry_level(e), rec, "ungrounded_classification", seed), (e["id"], native)
+    assert {k: len(v) for k, v in changed.items()} == {"radimagenet_vqa_ct_mri_pathology": 34}
+    assert submodality_only >= {"edd2020", "fetal_planes_organs_plane", "gastrovision", "hyperkvasir", "kvasir_v2"}

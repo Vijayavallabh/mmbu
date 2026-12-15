@@ -48,9 +48,27 @@ def _stem(bank: str, rng: random.Random) -> str:
     return re.sub(r"(?<!the )(?<!The )\bregion \{region\}", "the region {region}", s)
 
 
-def _sub(entry: dict) -> str:
-    """Image-type phrase for templates: the submodality, or the modality for a documented taxonomy gap."""
+def _card(entry: dict, rec: dict | None = None) -> dict:
+    """The card's metadata as one record's text sees it. When the record's class (its first image-level label, as in
+    the metadata pass and render.sample_modality) overrides the modality with another one, its per_class_overrides
+    modality and submodality (None if it gives none) replace the entry level, so the CT classes of an MRI-level entry
+    (radimagenet_vqa_ct_mri_pathology) are not called MRI. Otherwise the entry level is returned unchanged, so an entry
+    whose classes never override the modality renders as before (also where a class names a more specific
+    submodality of the same modality, e.g. gastroscopy under white-light endoscopy: the metadata pass answers it)."""
     m = entry["metadata"]
+    over = m.get("per_class_overrides")
+    if not over or rec is None:
+        return m
+    over = over.get((rec.get("labels") or [None])[0]) or {}
+    if (over.get("modality") or m.get("modality")) == m.get("modality"):
+        return m
+    return {**m, "modality": over["modality"], "submodality": over.get("submodality")}
+
+
+def _sub(entry: dict, rec: dict | None = None) -> str:
+    """Image-type phrase for templates: the submodality, or the modality for a documented taxonomy gap (the record's
+    class override applied, _card)."""
+    m = _card(entry, rec)
     return m.get("submodality") or m["modality"]
 
 
@@ -85,11 +103,11 @@ def label_target(entry: dict, native: str) -> str:
     raise KeyError(f"label {native!r} not in registry entry {entry['id']}")
 
 
-def build_context(entry: dict, level: str, rng: random.Random) -> str:
+def build_context(entry: dict, level: str, rng: random.Random, rec: dict | None = None) -> str:
     if level == "none":
         return ""
     if level == "modality":
-        ctx = f"A {entry['metadata']['modality']} image"
+        ctx = f"A {_card(entry, rec)['modality']} image"
     else:
         ctx = entry["question"]["context"]
     wrapper = rng.choices(T.CONTEXT_WRAPPERS, weights=T.CONTEXT_WRAPPER_WEIGHTS)[0]
@@ -138,7 +156,7 @@ def _finalize(entry, rec, kind, question, rationale, answer, rng, json_value=Non
     body = _assistant(rationale, answer, container, rng, json_value)
     thinking = rng.random() < THINKING_BRANCH_PROB
     if thinking:  # non-empty think block: token-consistent with a stock thinking-default prompt ending "<think>\n"
-        sub = _sub(entry)
+        sub = _sub(entry, rec)
         body = "<think>\n" + rng.choice(T.THINK_SENTENCES).format(sub=sub) + "\n</think>\n\n" + body
     msgs.append({"role": "assistant", "content": body})
     return {"messages": msgs, "images": [rec["image"]], "task": kind, "dataset_id": entry["id"],
@@ -148,8 +166,8 @@ def _finalize(entry, rec, kind, question, rationale, answer, rng, json_value=Non
 def ungrounded(entry, rec, rng) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     q = entry["question"]
-    sub = _sub(entry)
-    question = build_context(entry, level, rng) + _stem("CLASSIFICATION_STEMS", rng).format(opt=q["options_name"], sub=sub)
+    sub = _sub(entry, rec)
+    question = build_context(entry, level, rng, rec) + _stem("CLASSIFICATION_STEMS", rng).format(opt=q["options_name"], sub=sub)
     label = label_target(entry, rec["labels"][0])
     rationale = rng.choice(T.RATIONALE_CLS).format(sub=sub, label=label)
     s = _finalize(entry, rec, "ungrounded_classification", question, rationale, label, rng)
@@ -165,7 +183,7 @@ def grounded(entry, rec, rng, kind: str) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     q = entry["question"]
     phrases = T.REGION_PHRASES_BOX if kind == "grounded_box" else T.REGION_PHRASES_MASK
-    question = build_context(entry, level, rng) + _stem("GROUNDED_STEMS", rng).format(opt=q["options_name"], region=rng.choice(phrases))
+    question = build_context(entry, level, rng, rec) + _stem("GROUNDED_STEMS", rng).format(opt=q["options_name"], region=rng.choice(phrases))
     natives = rec["box_labels"][:1] if kind == "grounded_box" else sorted(set(rec["mask_labels"]))
     if len(natives) != 1:
         raise ValueError(f"{kind} answers exactly one label, got {natives!r} for {rec.get('relpath') or rec['image']}")
@@ -183,7 +201,7 @@ def detection(entry, rec, rng, target_native: str) -> dict:
     boxes = sorted(boxes, key=lambda b: (-(b[2] * b[3]), b[1], b[0]))[:K_MAX_BOXES]   # area-desc, raster ties
     boxes = [[int(round(v)) for v in b] for b in boxes]
     answer = json.dumps(boxes[0] if len(boxes) == 1 else boxes).replace(",", ", ").replace(",  ", ", ")
-    question = build_context(entry, level, rng) + _stem("DETECTION_STEMS", rng).format(target=target)
+    question = build_context(entry, level, rng, rec) + _stem("DETECTION_STEMS", rng).format(target=target)
     rationale = rng.choice(T.RATIONALE_DET).format(target=target)
     s = _finalize(entry, rec, "detection", question, rationale, answer, rng,
                   json_value=boxes[0] if len(boxes) == 1 else boxes)
@@ -194,7 +212,7 @@ def detection(entry, rec, rng, target_native: str) -> dict:
 def counting(entry, rec, rng, objects: str, singular: str) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     n = int(rec["count"])
-    question = build_context(entry, level, rng) + _stem("COUNTING_STEMS", rng).format(objects=objects)
+    question = build_context(entry, level, rng, rec) + _stem("COUNTING_STEMS", rng).format(objects=objects)
     rationale = rng.choice(T.RATIONALE_COUNT).format(obj_singular=singular, objects=objects, n=n)
     s = _finalize(entry, rec, "counting", question, rationale, str(n), rng, json_value=n)
     s["context_level"] = level
