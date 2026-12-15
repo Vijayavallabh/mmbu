@@ -2737,3 +2737,16 @@
     attestation that mmbu_eval.yaml and MMBU_EVAL.md are in the repo at that SHA; both rc3 packages have them).
   - Open with the user: the chain's GPU window (GPUs 0/1/2/7 busy with the user's perturb-id gen-workers), the HF
     submission account and repo names, making jvv7/mmbu-user private.
+- 2026-12-15 12:56 RADIMAGENET-VQA WORDING APPLIED. USER (chat, 2026-12-15 11:26 CET): 'approve the RadImageNet-VQA wording' = verbatim
+  approval of scratch/radimagenet_vqa_1215/WORDING_v3.txt (sha256 dd6a056b14a8a7f6aa8e4ca08dd4d32194eda8734a49bb7a1ff3fdfca7323a09;
+  read-only copy WORDING_v3.APPROVED_20261215_1126.txt), the Refined-RadImagenet line kept. Applied exactly its D1, D2
+  (comment and excluded_dataset_exceptions record), C1 and C2 to configs/denylist.yaml and docs/compliance.md section 5,
+  nothing else; the denylist equals the tests' approved text byte for byte; 571 RadImageNet-VQA, registry, ledger and stamp
+  tests pass; the registry validates with only the pre-existing gmai_vl_5_5m_audit error. Branch w2u-rinvqa: exact-id
+  exception bound to radimagenet_vqa_ct_mri_pathology, the 59 alignment/train files at 9add2548 only, guard hardened on
+  every fetch path (repo ids case-folded, URL parsing and Unicode host normalisation, placeholder permissions refused),
+  render code unchanged (e8086b1b). Reviews: wf_e5860b41-90b (failed), wf_a00067bf-0a5 (pass), wf_bc89118a-76d (pass).
+  Residual, non-blocking (each needs a human stamp of a crafted ref): '.git' repo suffix, hf-mirror.com, hf:// URLs, a
+  scheme-less 'host:443/...' form. Questions to the user, unanswered: (a) RadImageNet LLC's unpublished website Terms of
+  Use bound by the HF gate; (b) whether the permission covers the team without individual gate registration (C2's rule
+  stands until the user says so). Next: the user's stamp (tier C), then the guarded intake of the 59 training files.

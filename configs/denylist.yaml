@@ -27,8 +27,9 @@ forbidden_mirrors:
   - "Benxelua/vindr-*"
   - "ASD9987/vinbigdata-*"
   - "sngsfydy/Messidor2"
-  - "VQA-DeepLearning/radimagenet-vqa-500-test"
-  - "raidium/RadImageNet-VQA"   # RadImageNet abandoned by the user on 2026-11-26
+  - "VQA-DeepLearning/radimagenet-vqa-500-test"   # ungated re-host of 500 RadImageNet-VQA test items with a CC-BY-4.0 tag and no grant from RadImageNet LLC on record; a test set: never used
+  - "raidium/RadImageNet-VQA"   # stays denylisted; only its excluded_dataset_exceptions record (end of this file) lets one entry fetch 59 training files at one revision
+  - "convergedmachine/Refined-RadImagenet"   # ungated re-host of RadImageNet's official split lists (the test list included) with correction masks, no licence; never used
   - "kaggle:blackfox20092006/radimg"
   - "resyhgerwshshgdfghsdfgh/SD-198"   # unlicensed SD-198 re-host (R14)
   - "Agarwalmehul/SD-198"   # unlicensed SD-198 re-host (R14)
@@ -68,7 +69,8 @@ forbidden_code_strings:
   - "Biomedica2025EvalSet"
   - "nirschl-lab"
 
-# Excluded datasets (license or contamination); adapters for these must not exist.
+# Excluded datasets (license or contamination); adapters for these must not exist, except for the exact registry entries
+# of excluded_dataset_exceptions at the end of this file.
 excluded_datasets:
   - "RadImageNet"        # abandoned by the user on 2026-11-26
   - "Fitzpatrick17k"
@@ -91,3 +93,21 @@ excluded_datasets:
   - "Brain Tumor MRI Images 44 Classes"   # Kaggle fernando2rad: ~94% Radiopaedia images (third-party CC BY-NC-SA 3.0, ML use needs Radiopaedia permission); user decision 2026-10-03
   - "brain-tumor-mri-images-44c"
   - "SD-198"   # DermQuest images under Galderma's all-rights-reserved copyright (round 5, R14, user approval 2026-12-03)
+
+# Registry entries that an excluded_datasets name would refuse but that the user approved by their exact registry id AND
+# name (docs/compliance.md section 5). data_engine/guard.py lets an entry through only if its id and its name both equal
+# one record's, and lifts only the exclusion that the record names: every other name, id, spelling, copy or split stays
+# refused (e.g. 'RadImageNet', 'RadImageNet (MSK MRI)', 'Refined RadImageNet', 'RadImageNet-VQA benchmark',
+# 'radimagenet_vqa_test', 'RadImageNet-VQA 500 test'). hf_repo binds a repository that stays in forbidden_mirrors: only
+# the record's entry may fetch from it, for training, and only the hf_files at hf_revision, each by its exact name (an hf
+# snapshot whose allow patterns are those names, or https://huggingface.co/datasets/<hf_repo>/resolve/<hf_revision>/<file>).
+# Every other entry, file, revision, URL form and fetch path that reaches the repository stays refused. Repository ids are
+# compared case-insensitively. A malformed record refuses everything it would touch.
+excluded_dataset_exceptions:
+  - excluded: "RadImageNet"
+    id: "radimagenet_vqa_ct_mri_pathology"
+    name: "RadImageNet-VQA (CT/MRI pathology)"
+    hf_repo: "raidium/RadImageNet-VQA"
+    hf_revision: "9add2548cca069f088b9d0e44bfac849a53a5c31"
+    hf_files: "alignment/train-NNNNN-of-00059.parquet, NNNNN = 00000 to 00058"
+    approved: "user approval of docs/compliance.md section 5 'RadImageNet-VQA exception'; written permission from RadImageNet LLC dated 2026-12-12, held by the user (recorded on the user's report); the official training split only"
