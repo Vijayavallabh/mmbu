@@ -2713,3 +2713,27 @@
   from the user's v1 export, training_exclude 748 ids, 401 training images, the hold lift of 06:46 under the approved
   addendum's condition stands). The user was asked whether the Roboflow page lists versions other than v1 and chose to
   go ahead without saying; recorded as such. RUNBOOK appendix A's hold-lift line corrected to match B6 and the addendum.
+- 2026-12-15 06:16 2026-12-15 SO FAR (account switched after the weekly limit of the previous one; resumed the stopped work).
+  - SPIDER cross-entry check (needs_human (8)): the computation of 2026-12-14 12:21-13:33 (wf_e23350e3-bee, stopped by the
+    usage limit after the match) found 0 shared images with each entry's own (8) list (thorax 11, breast 17, colorectal 14
+    of which mhist has no cache and was not compared, skin 10) and 0 across organs, over the 38 cached sets of the union;
+    2 boundary pairs (long 0.2698; pHash 10 and 14, dHash 26) between near-blank Fat patches and Kather 2016 08_EMPTY tiles,
+    treated as false positives by the numbers (kather2016_crc_textures has no training rows). Recorded in the four entries'
+    notes and the evidence file; independent verification wf_094d24e5-7b9 confirmed the computation and the rule and asked
+    for two wording corrections (2b8ceb8). All 11 v9.4 candidates READY (ready_v94.py).
+  - RadImageNet-VQA: the user approved it (~05:10), then stated (~05:44, 'It was b)') that they hold written permission
+    countersigned by RadImageNet LLC, declined to share its text, and confirmed (05:52) its date 2026-12-12 and its scope:
+    training on the train split incl. derived samples; public CC BY-NC-SA 4.0 weights of both tracks with RadImageNet
+    named, and the technical report; the whole team, a for-profit-affiliated team and cash prizes; overriding the HF
+    click-through agreement's restrictions for this use with no recall of released weights; val for evaluation. The card's
+    Apache-2.0 tag does not cover the images (files gated behind RadImageNet LLC's research use agreement; facts in
+    scratch/radimagenet_vqa_1215, wf_e1731e4f-681). Preparation on branch w2u-rinvqa (wf_e5860b41-90b; nothing downloaded,
+    denylist and compliance.md untouched until the user's verbatim approval and stamp).
+  - Duke 3D: TCIA's reply (TH-60697) points to the 2D train/test ID lists that duke_breast_mri_breast_fgt_2d already uses;
+    they are not Lew et al.'s 70/15/15 split. The user reports the professor said 'go ahead'; his exact reply was asked for.
+    The row stays held meanwhile.
+  - The organizers' final submission form is live (relayed by the user; deadline Dec 31 11:59pm PST; one form per track;
+    fields include the HF model repo, the full commit SHA, licence, total parameters, base model, eval runner and the
+    attestation that mmbu_eval.yaml and MMBU_EVAL.md are in the repo at that SHA; both rc3 packages have them).
+  - Open with the user: the chain's GPU window (GPUs 0/1/2/7 busy with the user's perturb-id gen-workers), the HF
+    submission account and repo names, making jvv7/mmbu-user private.
