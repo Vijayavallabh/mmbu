@@ -1601,7 +1601,9 @@ def test_real_v9_ctpelvic1k_shard_holds_its_clinic_cases_only():
 
 
 def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
-    """sft/v9 as the v9.3s data round built it (v9 extension 5, 2026-12-10: 875,716 rows from 443 datasets): 24 CC BY-SA
+    """sft/v9 as the v9.4 data round built it (v9 extension 6, 2026-12-15: 950,900 rows from 455 datasets; the v9.3s data
+    of 2026-12-10, 875,716 rows from 443 datasets, had the same lists, and none of the 12 v9.4 entries is CC BY-SA or
+    GPL): 24 CC BY-SA
     datasets (VerSe included, the Sechenov cystoscopy videos, cystoscopy_videos_lesions, new in v9.1, and the three
     PCST entries, CC BY-SA 4.0, new in v9.2), FLARE22, whose CT images are Medical Segmentation Decathlon Task07 scans
     (CC BY-SA 4.0), and MSD Task03, whose LiTS scans are used under MSD's CC BY-SA 4.0 re-release (the user's decision
