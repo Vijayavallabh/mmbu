@@ -7,8 +7,11 @@ Hugging Face repository ids are compared with the denylist case-insensitively (r
 without padding, slashes or a 'datasets/' type prefix), because the Hub resolves repository ids that way. A Hugging Face
 URL is parsed (parse_hf_url: any case, any port, the hf.co alias, the api, resolve-cache and datasets-server forms) and
 refused when its decoded path holds '.', '..' or empty segments, a backslash, whitespace or a second layer of
-percent-encoding. An excluded_dataset_exceptions record may bind one denylisted mirror to its one registry entry: only that
-entry, for training, may then fetch from it, and only the record's exact files at its pinned revision.
+percent-encoding. Its host is normalised first, as clients resolve it (normalize_host: NFKC, IDNA to lower-case ASCII,
+the ideographic and the other full stops as '.', no trailing dot), so 'ｈｕｇｇｉｎｇｆａｃｅ.co' and 'huggingface。co' are
+Hugging Face hosts; a URL whose host cannot be normalised is refused. An excluded_dataset_exceptions record may bind
+one denylisted mirror to its one registry entry: only that entry, for training, may then fetch from it, and only the
+record's exact files at its pinned revision.
 """
 from __future__ import annotations
 
@@ -331,37 +334,101 @@ def assert_hf_files_allowed(repo_id: str, files, revision: str | None = None, en
 HF_HOSTS = ("huggingface.co", "hf.co")
 HF_MAIN_HOSTS = frozenset({"huggingface.co", "www.huggingface.co", "hf.co", "www.hf.co"})
 _REPO_TYPES = {"datasets": "dataset", "spaces": "space", "models": "model"}
+# Host spellings that clients resolve to one host. curl (libidn2, UTS #46) and Python's idna codec (IDNA 2003, used by
+# socket and urllib) map compatibility forms (NFKC: fullwidth letters and digits) and case, drop invisible characters
+# (soft hyphen, zero-width joiners, variation selectors, ...) and read these full stops as the label separator '.':
+# U+3002 ideographic, U+FF0E fullwidth, U+FF61 halfwidth ideographic, and U+FE12, U+FE52, U+2024, which NFKC maps to
+# U+3002 or '.'.
+_HOST_DOTS = str.maketrans(dict.fromkeys("\u3002\uff0e\uff61\ufe12\ufe52\u2024", "."))
+_HOST_IGNORED = frozenset({0x00AD, 0x034F, 0x1806, 0x180B, 0x180C, 0x180D, 0x180F, *range(0xFE00, 0xFE10),
+                           *range(0xE0100, 0xE01F0)})
+_PLAIN_HOST = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*|[0-9a-f:.]*:[0-9a-f:.]*")
+_BARE_HOST = re.compile(r"([^/?#\\@:\s]+)(?::\d*)?(?:[/?#]|$)")
 
 
 def _is_hf_host(host: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in HF_HOSTS)
 
 
+def _host_chars(s) -> str:
+    """NFKC, case-folded, without format (Cf) or the other invisible characters of _HOST_IGNORED, the full stops of
+    _HOST_DOTS read as '.'."""
+    t = unicodedata.normalize("NFKC", str(s)).casefold()
+    t = "".join(c for c in t if ord(c) not in _HOST_IGNORED and unicodedata.category(c) != "Cf")
+    return unicodedata.normalize("NFKC", t).translate(_HOST_DOTS)
+
+
+def normalize_host(host) -> str | None:
+    """The host as clients resolve it, in lower-case ASCII ('' when there is no host), or None when it cannot be
+    normalised. _host_chars (NFKC, case folding, invisible characters dropped, the ideographic and the other full stops
+    as '.'), one trailing dot dropped, then IDNA ToASCII (Python's idna codec: nameprep, punycode for other scripts);
+    the result must be a plain host name (dot-separated labels of ASCII letters, digits, '-' and '_') or an IP address.
+    'ｈｕｇｇｉｎｇｆａｃｅ.co', 'huggingface。co', 'ＨＦ．ＣＯ.' and 'hugging<soft hyphen>face.co' all give a Hugging Face
+    host; '%', an empty label ('..', two trailing dots) or a label that IDNA refuses give None."""
+    raw = str(host or "")
+    if not raw:
+        return ""
+    h = _host_chars(raw)
+    if h.endswith("."):
+        h = h[:-1]
+    try:
+        a = h.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return None
+    return a if a and _PLAIN_HOST.fullmatch(a) else None
+
+
+def _unusable_url(s: str, problem: str) -> dict:
+    return {"url": s, "scheme": "", "host": "", "host_as_written": "", "host_plain": False, "main_host": False,
+            "port": None, "userinfo": False, "params": "", "query": "", "fragment": "", "kind": None, "repo": None,
+            "op": None, "revision": None, "file": None, "candidates": [], "problems": [problem]}
+
+
+def _bare_hf_host(bare: str) -> str | None:
+    """For a string without '//host' ('huggingface.co/...', 'https:hf.co/...', which a client may complete): the leading
+    host name (an optional ':port' and then '/', '?', '#' or the end follow it) when it is a Hugging Face host,
+    normalised, or '' when it names one but cannot be normalised (percent-encoded, for example); None otherwise."""
+    m = _BARE_HOST.match(bare)
+    if not m:
+        return None
+    host = normalize_host(m[1])
+    if host is not None:
+        return host if _is_hf_host(host) else None
+    t = _host_chars(unquote(m[1]))
+    return "" if any(h in t for h in HF_HOSTS) else None
+
+
 def parse_hf_url(url) -> dict | None:
-    """A Hugging Face URL taken apart, or None when its host is not huggingface.co, hf.co or one of their subdomains
-    (any case, any port, a trailing dot). Returns {scheme, host, main_host, port, userinfo, params, query, fragment,
-    kind ('dataset' | 'model' | 'space' | 'api' | None), repo, op (resolve, blob, tree, ...), revision, file, candidates,
-    problems}. The path is percent-decoded once; 'problems' lists what makes the URL unusable for any repository ('.',
-    '..' or empty segments, a backslash, whitespace or control characters, percent-encoding left after decoding).
-    'candidates' are every owner/name pair the URL could address: the repository of the path form, each pair of
-    consecutive path segments and of a query value's segments (e.g. the api and datasets-server forms)."""
+    """A Hugging Face URL taken apart, or None when its host is not huggingface.co, hf.co or one of their subdomains.
+    The host is compared as normalize_host gives it (any case, a trailing dot, NFKC, IDNA, the ideographic and the other
+    full stops), so 'https://ｈｕｇｇｉｎｇｆａｃｅ.co/...', 'https://huggingface。co/...' and 'https://ｈｆ.co/...' are
+    Hugging Face URLs and are judged by the same rules; a URL that urlparse cannot parse or whose host cannot be
+    normalised is returned with that problem (refused by assert_hf_url_allowed), never as None. Returns {scheme, host
+    (normalised), host_as_written (urlparse's lower-case hostname), host_plain (written in plain ASCII, the same host up
+    to a trailing dot), main_host, port, userinfo, params, query, fragment, kind ('dataset' | 'model' | 'space' |
+    'api' | None), repo, op (resolve, blob, tree, ...), revision, file, candidates, problems}. The path is
+    percent-decoded once; 'problems' lists what makes the URL unusable for any repository ('.', '..' or empty segments,
+    a backslash, whitespace or control characters, percent-encoding left after decoding). 'candidates' are every
+    owner/name pair the URL could address: the repository of the path form, each pair of consecutive path segments and
+    of a query value's segments (e.g. the api and datasets-server forms)."""
     s = str(url)
     schemeless = False
     try:
         p = urlparse(s)
         if not p.netloc:                         # 'huggingface.co/...', 'https:hf.co/...': a client may complete it
             bare = re.sub(r"^\s*[A-Za-z][A-Za-z0-9+.-]*:", "", s).lstrip("/\\ ")
-            if re.match(r"(?i)(?:www\.)?(?:huggingface\.co|hf\.co)\.?(?::\d*)?(?:[/?#]|$)", bare):
+            bare_host = _bare_hf_host(bare)
+            if bare_host == "":
+                return _unusable_url(s, "a host that names Hugging Face but cannot be normalised")
+            if bare_host is not None:
                 p, schemeless = urlparse("https://" + bare), True
-        host = (p.hostname or "").rstrip(".")
+        written = p.hostname or ""
         port = p.port
-    except ValueError:
-        low = _fold(s)
-        if any(h in low for h in HF_HOSTS):
-            return {"url": s, "scheme": "", "host": "", "main_host": False, "port": None, "userinfo": False, "params": "",
-                    "query": "", "fragment": "", "kind": None, "repo": None, "op": None, "revision": None, "file": None,
-                    "candidates": [], "problems": ["an unparsable URL that names a Hugging Face host"]}
-        return None
+    except ValueError as e:                      # a netloc that NFKC turns into '/', ':', '?', '#' or '@', an unclosed
+        return _unusable_url(s, f"an unparsable URL ({e})")     # IPv6 bracket, a bad port: no host can be read
+    host = normalize_host(written)
+    if host is None:
+        return _unusable_url(s, f"a host that cannot be normalised ({written!r})")
     if not _is_hf_host(host):
         return None
     problems = ["no http(s) scheme and host (a client may complete it)"] if schemeless else []
@@ -397,7 +464,8 @@ def parse_hf_url(url) -> dict | None:
             problems.append("percent-encoding left in the query after decoding")
         vs = [x for x in v.strip().strip("/").split("/") if x]
         cands += [f"{a}/{b}" for a, b in zip(vs, vs[1:])]
-    return {"url": s, "scheme": p.scheme, "host": host, "main_host": main, "port": port,
+    return {"url": s, "scheme": p.scheme, "host": host, "host_as_written": written,
+            "host_plain": written.removesuffix(".") == host, "main_host": main, "port": port,
             "userinfo": bool(p.username or p.password), "params": p.params, "query": p.query, "fragment": p.fragment,
             "kind": kind, "repo": repo, "op": op, "revision": revision, "file": file,
             "candidates": list(dict.fromkeys(cands)), "problems": problems}
@@ -408,8 +476,10 @@ def assert_hf_url_allowed(url, entry: dict | None = None, purpose: str = "train"
     entry; also fetchers.hf_file_source and crawled links): a Hugging Face URL (parse_hf_url) with problems is refused;
     one that reaches a denylisted repository (any candidate) is refused, except, for a repository bound by an
     excluded_dataset_exceptions record, the one form https://huggingface.co/datasets/<repo>/resolve/<hf_revision>/<file>
-    (or hf.co; no port, user, parameters, query or fragment) naming one of the record's hf_files, fetched by the record's
-    entry for training. Any other URL is unchanged."""
+    (or hf.co, the host written in plain ASCII; no port, user, parameters, query or fragment) naming one of the record's
+    hf_files, fetched by the record's entry for training. A host written in another spelling (fullwidth letters, an
+    ideographic full stop, ...) is a Hugging Face host for every rule here, never that one form. A URL whose host cannot
+    be normalised is refused. Any other URL is unchanged."""
     u = parse_hf_url(url)
     if u is None:
         return
@@ -419,8 +489,8 @@ def assert_hf_url_allowed(url, entry: dict | None = None, purpose: str = "train"
     if not ruled:
         return
     rec = hf_exception_for(ruled[0])
-    canonical = (rec is not None and u["scheme"] == "https" and u["host"] in HF_HOSTS and u["port"] is None
-                 and not u["userinfo"] and not (u["params"] or u["query"] or u["fragment"])
+    canonical = (rec is not None and u["scheme"] == "https" and u["host"] in HF_HOSTS and u["host_plain"]
+                 and u["port"] is None and not u["userinfo"] and not (u["params"] or u["query"] or u["fragment"])
                  and u["kind"] == "dataset" and u["op"] == "resolve" and u["repo"] is not None
                  and all(repo_key(c) == repo_key(rec["hf_repo"]) for c in [u["repo"], *ruled]))
     if not canonical:

@@ -5,7 +5,9 @@ the card's declared features. Every denylist change is tested on a TEMPORARY den
 never written); with the real one, everything here stays refused. No image is viewed: synthetic images are random
 arrays, checked as bytes. D1_*, D2_* and PROPOSED_DENYLIST are the exact text proposed to the user (scratch
 WORDING_v3.txt quotes them). The repository-binding, URL and permission tests start from the independent review's probes
-of 2026-12-15 (scratch review_prep/out/probe_guard.json and probe_download.txt): each bypass found there is a case here."""
+of 2026-12-15 (scratch review_prep/out/probe_guard.json and probe_download.txt): each bypass found there is a case here.
+The review of 1dce948 (scratch review_fix/out/probe_review_*.json) found Hugging Face hosts in other spellings (A02-A04,
+A39, A42, B07, B08, B12: fullwidth letters, the ideographic full stop); each is a case here too."""
 import copy
 import fnmatch
 import hashlib
@@ -405,6 +407,17 @@ BAD_URLS = [
     f"https:huggingface.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
     f"//huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
     f"HF.CO/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    # the host in other spellings (review of 1dce948, A02-A04; curl resolves them to huggingface.co): never the one form
+    f"https://ｈｕｇｇｉｎｇｆａｃｅ.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://huggingface。co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://ｈｆ.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"https://ｈｕｇｇｉｎｇｆａｃｅ.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://ＨＵＧＧＩＮＧＦＡＣＥ．ＣＯ/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://huggingface\uff61co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    f"https://hugging\u00adface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+    # a variation selector (UTS #46 drops it)
+    f"https://hugging\U000e0100face.co/datasets/{REPO}/resolve/{REV}/{BENCH}",
+    f"ｈｕｇｇｉｎｇｆａｃｅ.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
 ]
 
 
@@ -472,6 +485,119 @@ def test_other_hugging_face_urls_are_unchanged_but_must_be_clean():
                 "https://HF.CO:443/datasets/someorg/other/resolve/main/a/../x.zip"):
         with pytest.raises(ComplianceError):
             guard.assert_hf_url_allowed(url)
+
+
+# ---- the review of 1dce948 (scratch review_fix/out/probe_review_wt*.json): the host in other spellings ---------------
+# A02-A04, A39 and A42 passed assert_hf_url_allowed in both states (parse_hf_url gave None, validate._hf_repo_of None),
+# and B07, B08 and B12 reached fetch_http, i.e. curl, which resolves a fullwidth host to huggingface.co (libidn2,
+# UTS #46). guard.normalize_host now reads the host as clients do before any matching.
+FW = "ｈｕｇｇｉｎｇｆａｃｅ.co"
+REVIEW_HOST_URLS = {
+    "A02 fullwidth host, benchmark": (f"https://{FW}/datasets/{REPO}/resolve/{REV}/{BENCH}", REPO, "huggingface.co"),
+    "A03 ideographic full stop in host, benchmark": (
+        f"https://huggingface。co/datasets/{REPO}/resolve/{REV}/{BENCH}", REPO, "huggingface.co"),
+    "A04 fullwidth hf.co, benchmark": (f"https://ｈｆ.co/datasets/{REPO}/resolve/{REV}/{BENCH}", REPO, "hf.co"),
+    "A39 500-test re-host, fullwidth host": (
+        f"https://{FW}/datasets/VQA-DeepLearning/radimagenet-vqa-500-test/resolve/main/data/test.parquet",
+        "VQA-DeepLearning/radimagenet-vqa-500-test", "huggingface.co"),
+    "A42 fullwidth host, dev set repo (forbidden_hf_repos)": (f"https://{FW}/datasets/ryandcunha/mmbu/resolve/main/x",
+                                                              "ryandcunha/mmbu", "huggingface.co"),
+}
+HOST_SPELLINGS = {                       # host as written -> the host clients resolve (curl, Python's socket, urllib)
+    "ｈｕｇｇｉｎｇｆａｃｅ.co": "huggingface.co", "ＨＵＧＧＩＮＧＦＡＣＥ．ＣＯ": "huggingface.co",
+    "huggingface。co": "huggingface.co", "huggingface\uff61co": "huggingface.co", "huggingface．co": "huggingface.co",
+    "huggingface\ufe52co": "huggingface.co", "huggingface\u2024co": "huggingface.co",
+    "huggingface\ufe12co": "huggingface.co",
+    "ｈｆ.co": "hf.co", "ｈｆ。ｃｏ": "hf.co", "hf.co。": "hf.co", "HUGGINGFACE.CO.": "huggingface.co",
+    "hugging\u00adface.co": "huggingface.co", "hugging\u200bface.co": "huggingface.co",
+    "hugging\u200dface.co": "huggingface.co", "hugging\ufe0fface.co": "huggingface.co",
+    "hugging\U000e0100face.co": "huggingface.co", "hugging\u180fface.co": "huggingface.co",
+    "datasets-server。huggingface。co": "datasets-server.huggingface.co", "cdn-lfs.ｈｆ.co": "cdn-lfs.hf.co",
+    "huggingface.co": "huggingface.co", "bücher.example": "xn--bcher-kva.example",
+    "huggingface.cö": "huggingface.xn--c-1ga", "": ""}
+UNNORMALISABLE_HOSTS = ["huggingface.co..", ".huggingface.co", "huggingface.co。。", "hugging%66ace.co",
+                        "hugging face.co", "\u200b", "a" * 64 + ".huggingface.co"]
+
+
+@pytest.mark.parametrize("written,want", HOST_SPELLINGS.items())
+def test_normalize_host_reads_the_host_as_clients_do(written, want):
+    assert guard.normalize_host(written) == want
+
+
+@pytest.mark.parametrize("written", UNNORMALISABLE_HOSTS)
+def test_a_host_that_cannot_be_normalised_is_refused(written):
+    """Refused for any repository, a clean path into a repository that no rule names included."""
+    assert guard.normalize_host(written) is None
+    url = f"https://{written}/datasets/someorg/other/resolve/main/x.zip"
+    u = guard.parse_hf_url(url)
+    assert u is not None and u["problems"] and u["repo"] is None
+    with pytest.raises(ComplianceError, match="cannot be normalised"):
+        guard.assert_hf_url_allowed(url)
+
+
+@pytest.mark.parametrize("url", [f"https://huggingface.co\uff1a443/datasets/{REPO}/resolve/{REV}/{BENCH}",   # NFKC ':'
+                                 f"https://huggingface。co\ufe55443/datasets/{REPO}/resolve/{REV}/{BENCH}",
+                                 "https://example.org\uff0fx.zip", "https://[::1/x.zip",
+                                 "https://example.org:99999/x.zip"])
+def test_an_unparsable_url_is_refused(url):
+    """urlparse refuses these (a netloc that NFKC turns into ':' or '/', an unclosed IPv6 bracket, a port out of range):
+    their host cannot be normalised, so the Hugging Face rules refuse them, whichever host they name."""
+    assert guard.parse_hf_url(url)["problems"]
+    with pytest.raises(ComplianceError, match="unparsable"):
+        guard.assert_hf_url_allowed(url)
+
+
+@pytest.mark.parametrize("label", REVIEW_HOST_URLS)
+def test_review_host_spellings_are_hugging_face_urls(label):
+    url, repo, host = REVIEW_HOST_URLS[label]
+    u = guard.parse_hf_url(url)
+    assert u is not None
+    assert (u["host"], u["host_plain"], u["kind"], u["repo"], u["problems"]) == (host, False, "dataset", repo, [])
+    assert _hf_repo_of({"method": "http", "ref": url}) == repo
+
+
+@pytest.mark.parametrize("label", REVIEW_HOST_URLS)
+@pytest.mark.parametrize("applied", [False, True], ids=["real denylist", "wording applied"])
+def test_review_host_spellings_are_refused(tmp_path, monkeypatch, label, applied):
+    """A02-A04, A39, A42: refused with the real denylist and with WORDING_v3 applied, for the bound entry, another entry
+    and no entry, for every purpose."""
+    if applied:
+        rules = yaml.safe_load(_proposed(tmp_path).read_text())
+        monkeypatch.setattr(guard, "rules", lambda: rules)
+    url = REVIEW_HOST_URLS[label][0]
+    for entry in (ENTRY, _other_entry(), None):
+        for purpose in ("train", "reference"):
+            with pytest.raises(ComplianceError, match="denylisted"):
+                guard.assert_hf_url_allowed(url, entry=entry, purpose=purpose)
+
+
+@pytest.mark.parametrize("written", [h for h, want in HOST_SPELLINGS.items() if want in guard.HF_MAIN_HOSTS and
+                                     guard.normalize_host(h) != h.lower().removesuffix(".")])
+def test_other_spellings_of_the_host_are_judged_by_the_same_rules(proposed, written):
+    """A Hugging Face host in another spelling: a clean URL into a repository that no rule names passes as before, one
+    with '..' segments or into a denylisted repository is refused, and a training file at the pinned revision is refused
+    for the bound entry too (only https://huggingface.co/... or https://hf.co/..., the host in plain ASCII, is the one
+    form that passes)."""
+    clean = f"https://{written}/datasets/someorg/other/resolve/main/x.zip"
+    if not guard.parse_hf_url(clean)["problems"]:          # invisible characters (format, Cf) are problems themselves
+        guard.assert_hf_url_allowed(clean)
+    for url in (f"https://{written}/datasets/someorg/other/resolve/main/a/../x.zip",
+                f"https://{written}/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}",
+                f"https://{written}/datasets/{REPO}/resolve/{REV}/{BENCH}",
+                f"https://{written}/datasets/ryandcunha/mmbu/resolve/main/x",
+                f"{written}/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}"):
+        for entry in (ENTRY, None):
+            with pytest.raises(ComplianceError):
+                guard.assert_hf_url_allowed(url, entry=entry)
+    guard.assert_hf_url_allowed(f"https://huggingface.co/datasets/{REPO}/resolve/{REV}/{TRAIN[0]}", entry=ENTRY)
+
+
+def test_hosts_of_other_sites_are_unchanged():
+    for url in ("https://bücher.example/x.zip", "https://例え.テスト/x.zip", "https://huggingface.cö/datasets/" + REPO,
+                "https://hf-co.example/datasets/" + REPO, "https://a_b.example.org/x.zip", "https://192.0.2.1/x.zip",
+                "https://[2001:db8::1]:8443/x.zip", "kaggle:owner/dataset", "owner/dataset", "…/x.zip"):
+        assert guard.parse_hf_url(url) is None, url
+        guard.assert_hf_url_allowed(url)
 
 
 # ---- validate and download: the review's probe_download.txt cases ------------------------------------------------------
@@ -545,6 +671,48 @@ def test_a_resolve_url_ref_of_a_training_file_passes_for_the_bound_entry(propose
     DL._download_ref(EID, e, e["source"]["download"][0], tmp_path / "radimagenet_vqa", tmp_path, _approved(e), {EID: e},
                      True, False, log)
     assert log["files"][0]["dry_run"] is True
+
+
+# The review of 1dce948 (probe_review_wt*.json B_download): B07 and B08 (another entry) and B12 (the bound entry with an
+# http ref added; its stamp simulated) reached fetch_http with a fullwidth-host URL. Now validate.py and the download
+# route refuse them before any request, with the real denylist and with WORDING_v3 applied.
+REVIEW_HOST_REFS = {
+    "B07 other entry, fullwidth-host http ref to the benchmark": (
+        "other", REVIEW_HOST_URLS["A02 fullwidth host, benchmark"][0]),
+    "B08 other entry, fullwidth-host http ref to the 500-test re-host": (
+        "other", REVIEW_HOST_URLS["A39 500-test re-host, fullwidth host"][0]),
+    "B12 bound entry + fullwidth-host http ref to the benchmark": (
+        "bound", REVIEW_HOST_URLS["A02 fullwidth host, benchmark"][0]),
+}
+
+
+@pytest.mark.parametrize("label", REVIEW_HOST_REFS)
+@pytest.mark.parametrize("applied", [False, True], ids=["real denylist", "wording applied"])
+def test_review_fullwidth_host_refs_are_refused_before_any_request(monkeypatch, tmp_path, label, applied):
+    import data_engine.download as DL
+    import data_engine.fetchers as F
+    if applied:
+        rules = yaml.safe_load(_proposed(tmp_path).read_text())
+        monkeypatch.setattr(guard, "rules", lambda: rules)
+    kind, url = REVIEW_HOST_REFS[label]
+    ref = {"method": "http", "ref": url, "size_gb": 0.36}
+    if kind == "other":
+        e = _other_entry(ref)
+    else:
+        e = _with_permission(ENTRY)
+        e["source"]["download"].append(ref)
+    calls = _no_fetch(monkeypatch, tmp_path)
+    monkeypatch.setattr(F, "load_config", lambda: {"radimagenet_vqa": {"hf": {
+        "allow_from": "_fetch/hf/allow_ids.json", "allow_templates": ["alignment/train-{id}-of-00059.parquet"]}}})
+    allow = tmp_path / "raw" / "radimagenet_vqa" / "_fetch" / "hf"
+    allow.mkdir(parents=True)
+    (allow / "allow_ids.json").write_text(json.dumps({"ids": R.allow_ids(ENTRY)}))
+    errs = validate_entry(e, label)
+    assert any("denylisted" in x for x in errs), errs
+    for dry in (True, False):
+        with pytest.raises(ComplianceError):
+            DL.download_dataset(e["id"], tmp_path / "raw", _approved(e), {e["id"]: e}, dry_run=dry)
+    assert calls == []
 
 
 def test_the_bound_repository_never_takes_the_tar_or_range_routes(proposed, tmp_path, monkeypatch):
@@ -633,28 +801,37 @@ def test_crawled_links_into_the_repository_are_refused(proposed, monkeypatch, tm
     assert got == [index + "ok.zip"]                                       # the clean link only
 
 
-# ---- build paths: the id + name pair check (review: build_shards.py and the fetch_lists modules) -----------------------
-PAIR_CHECK_FILES = ["data_engine/build_shards.py", "data_engine/a1_overlay.py",
+# ---- build paths: the id + name pair check (review: a1_overlay.py and the fetch_lists modules) -----------------------
+# data_engine/build_shards.py is render code (build_v9.py RENDER_CODE; e8086b1b is the render code of all 447 v9
+# shards), so it keeps its name check, byte-identical to registry-v1 (coordinator, 2026-12-15): for this entry the
+# adapter's gate and validate.py check the id and the name together, so no build of the approved name under another id
+# gets a record.
+PAIR_CHECK_FILES = ["data_engine/a1_overlay.py",
                     *sorted(str(p.relative_to(guard.REPO_ROOT)) for p in (guard.REPO_ROOT / "data_engine" / "fetch_lists").glob("*.py"))]
+BORROWED = [("rin_vqa_copy", NAME, "uses part of the exception"), ("radimagenet_vqa_test", NAME, "excluded")]
 
 
-def test_build_and_fetch_list_paths_check_the_id_and_name_pair():
-    """No training-data builder or fetch-list module checks an entry by its name alone: a name-only check would let the
-    approved name through under any id."""
+def test_overlay_and_fetch_list_paths_check_the_id_and_name_pair():
+    """No fetch-list module, and not the A1 overlay builder, checks an entry by its name alone: a name-only check would
+    let the approved name through under any id."""
     name_only = re.compile(r"assert_dataset_not_excluded\([^)]*\[\s*[\"']name[\"']\s*\]\s*\)")
     hits = [f for f in PAIR_CHECK_FILES if name_only.search((guard.REPO_ROOT / f).read_text())]
     assert hits == []
-    assert "assert_entry_not_excluded(entry)" in (guard.REPO_ROOT / "data_engine/build_shards.py").read_text()
+    assert "assert_entry_not_excluded(cur)" in (guard.REPO_ROOT / "data_engine/a1_overlay.py").read_text()
 
 
-def test_build_shards_refuses_the_approved_name_under_another_id(proposed, tmp_path):
+@pytest.mark.parametrize("eid,name,why", BORROWED)
+def test_build_shards_refuses_the_approved_name_under_another_id(proposed, tmp_path, eid, name, why):
+    """build_shards.build_dataset passes the approved name (its name check), and the adapter's gate refuses the entry
+    before any record is read or written; validate.py refuses the entry as well."""
     from data_engine import build_shards
-    with pytest.raises(ComplianceError, match="uses part of the exception"):
-        build_shards.build_dataset(dict(_with_permission(ENTRY), id="rin_vqa_copy"), tmp_path / "raw", tmp_path / "out", None)
-    with pytest.raises(ComplianceError, match="excluded"):
-        build_shards.build_dataset(dict(_with_permission(ENTRY), id="radimagenet_vqa_test"), tmp_path / "raw",
-                                   tmp_path / "out", None)
+    e = dict(_with_permission(ENTRY), id=eid, name=name)
+    with pytest.raises(ComplianceError, match=why):
+        build_shards.build_dataset(e, tmp_path / "raw", tmp_path / "out", None)
     assert not (tmp_path / "raw").exists() and not (tmp_path / "out").exists()
+    with pytest.raises(ComplianceError, match=why):
+        R.gate(e, _approved(e))
+    assert any(why in x for x in validate_entry(e, eid))
 
 
 # ---- the registry ref and the 59-file allow list -------------------------------------------------------------------------
