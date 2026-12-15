@@ -448,12 +448,14 @@ notes: "RULING 2026-12-14 04:37 CET (the user, chat, '1 A'): option A for all fo
   own unit, as convert_to_imagenet's context size 1) stays ungrounded; the build's per-class quotas set the mix. The 3 x
   3 choice costs no extra download (the stream is read through either way) and at most 15.0 GB of transient patches
   against about 1.7 GB for central patches alone.
-  SPIDER cross-entry check (needs_human (8)) found no shared image with the 11 named sets and none across the four
-  SPIDER organs: 2026-12-14 12:21-13:33 CET, numbers only (workflow wf_e23350e3-bee;
-  scratch/spider_xcheck/out/summary.json and matches.json): every image of the four SPIDER caches (197,018) hashed
-  with the build's candidate-side decontamination hashes and matched with the reference dedup's rule against 38
-  training sets (the 11 named ones included) and across organs. The only 2 pairs under the rule (long-hash distance
-  0.2698 at the boundary; pHash 10 and dHash 26 bits apart, not near-exact) are near-blank patches (breast
-  patch_0014167, skin patch_1400831) against Kather 2016 08_EMPTY background tiles; the coordinator treats them as
-  false positives by the numbers (2026-12-15): kather2016_crc_textures contributes no training rows, and the v9.4
-  round's reference dedup re-checks every SPIDER image against the 19 reference sets."
+  SPIDER cross-entry check (needs_human (8)) found no shared image with the 14 sets this entry's (8) names (13 with a
+  cache; mhist has no cache, its ledger row is blocked, and was not compared) and none across the four SPIDER organs:
+  2026-12-14 12:21-13:33 CET, numbers only (workflow wf_e23350e3-bee; scratch/spider_xcheck/out/summary.json and
+  matches.json): every image of the four SPIDER caches (197,018) was hashed with the build's candidate-side
+  decontamination hashes and matched with the reference dedup's rule against the 38 cached sets of the union of the
+  four entries' (8) lists and across organs; independently re-derived on 2026-12-15 (workflow wf_094d24e5-7b9). The
+  only 2 pairs under the rule (long-hash distance 0.2698 at the boundary; pHash 10 and 14, dHash 26 bits apart, not
+  near-exact) are near-blank Fat patches (breast patch_0014167, skin patch_1400831) against Kather 2016 08_EMPTY
+  background tiles; the coordinator treats them as false positives by the numbers (2026-12-15):
+  kather2016_crc_textures contributes no training rows, and the v9.4 round's reference dedup re-checks every SPIDER
+  training image against the 19 reference sets."
