@@ -2750,3 +2750,22 @@
   scheme-less 'host:443/...' form. Questions to the user, unanswered: (a) RadImageNet LLC's unpublished website Terms of
   Use bound by the HF gate; (b) whether the permission covers the team without individual gate registration (C2's rule
   stands until the user says so). Next: the user's stamp (tier C), then the guarded intake of the 59 training files.
+- 2026-12-15 20:55 RADIMAGENET-VQA TAKEN IN (branch w2u-rinvqa-intake; ledger stamp 18a3580 by the user ~14:40 CET).
+  - Run 1 (wf_e804ca71-f11) stopped correctly at the raw staging budget (400 GB); its verifier also found init.sh failing
+    after the stamp: package/model_card.permission_basis had no form for a permission held by the user. Coordinator:
+    released raw (standing OK) of hthb, endovis2017_ris, chula_parasite_egg11 and hcat (47.04 GB); model card reads
+    'written permission from the data owner (on file)' for the held-by-the-user form only for HELD_BY_USER_WORDING =
+    radimagenet_vqa_ct_mri_pathology (ade85fd, 4f42227).
+  - Run 2 (wf_dcbca89e-3f4, verifier pass): exactly the 59 alignment/train files at 9add2548 (34,526,424,338 bytes, sizes
+    and blob ids verified; no benchmark, val or instruct file on disk); 150 classes (CT 34, MRI 116) with the release's
+    own strings; identical-image rules (714,759 distinct of 750,009; multi-class groups and >3-copy groups dropped, one
+    copy per class); kept 104,983 (cap 1,000 per class; CT 26,794, MRI 78,189); no patient ids (holdout 0); cache 104,983
+    records verified (6442f14). Brain 'intra' trained as 'intra-axial lesion'.
+  - Modality fix (wf_b852fcaa-268, review pass; 2947821): data_engine/tasks/build.py used the entry-level modality in the
+    text of CT records ('structural mri'); _card now uses a class's per_class_overrides only when the class names another
+    modality. All 447 v9.3s datasets re-render byte-identically (204,437 jobs); five entries that override only the
+    submodality keep their wording. RENDER_CODE e8086b1b -> 0b136bb4; the reviewed code_equiv pair proposal is
+    scratch/w2u_rinvqa/code_equiv_pair_v94.json, to be installed at the round's STEP 1 (scratch/w2u_rinvqa/
+    ROUND_NOTE_modality.txt). The entry's shared question.context names both modalities ('A computed tomography or
+    magnetic resonance image ...'), kept.
+  - Process slips (no data read): no-op system python3 calls by the run-1 builder and the modality fixer.
