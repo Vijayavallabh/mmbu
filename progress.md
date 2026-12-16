@@ -2769,3 +2769,43 @@
     ROUND_NOTE_modality.txt). The entry's shared question.context names both modalities ('A computed tomography or
     magnetic resonance image ...'), kept.
   - Process slips (no data read): no-op system python3 calls by the run-1 builder and the modality fixer.
+- 2026-12-16 01:26 V9.4 DATA ROUND DONE: sft/v94 FROZEN; PRE-REGISTRATION RECORDED AND PINNED (task #283).
+  - Round: wf_c78a8ded-80f stopped correctly at step 6a; wf_0636a222-812 resumed it after the coordinator's fix. Both
+    independent verifiers passed. GO 783bd6e; the 12 READY rows (round/ready_ids.txt da13c0e7...); 447 datasets' shards
+    kept unchanged (493 part files), 12 built. STEP 1 installed the reviewed code_equiv pair (render code 0b136bb4).
+    G-ROWS v3 passed live and on the frozen copy: 875,716 of 875,716 v9.3s rows identical, 0 missing, 0 repeated, plus
+    75,184 new rows. Every drop entry and shard manifest covers the 19 reference sets. MSV new_v9_ext6: 1,080 items and
+    174 metadata items, 0 dropped by the filter. The 22 MSV-ID, proxy and msd01 files are unchanged, and step 5b's 36
+    filtered files too.
+  - Step 6a stop: tests/test_model_card.py::test_real_v9_lists_the_tier_c_exceptions_with_their_permission failed on
+    the v9.4 rows. package/model_card.py counted a tier C permission as non-commercial only if it contained the words
+    'non-commercial', and RadImageNet-VQA's says 'the public CC BY-NC-SA 4.0 weights'. Coordinator decision (a):
+    NONCOMMERCIAL_PERMISSION accepts 'non-commercial' or a CC BY-NC licence name (eaba759, unit test; merged as f9b50c3),
+    so the card keeps its tier C non-commercial sentence. Of the 21 tier C datasets, only RadImageNet-VQA uses the new
+    branch. The round's diagnostic full pytest on the v9.4 data had exactly that one failure (5,973 passed).
+  - sft/v94 frozen 2026-12-16 00:48 CET: 950,900 rows, 455 datasets (tiers A 247 / B 187 / C 21), 950,900 images
+    (45.87 GB). full.jsonl 1245c328..., full.meta.jsonl 3f74ac41..., V94_TRAIN_GO 950900. init.sh on 82565e2: 5,975
+    passed, 0 failed.
+  - New datasets (rows): air_leish_infected_macrophages 1,708; atlas2023_liver_tumor 1,380; dmid_esd_object_class 690;
+    erdes_macular_status 690; erdes_rd_diagnosis 1,035; ptb_thin_smear_parasites 4,140;
+    radimagenet_vqa_ct_mri_pathology 25,385 (dataset_scale 0.5); spider_histai_breast 10,350; spider_histai_colorectal
+    7,475; spider_histai_skin 13,800; spider_histai_thorax 8,050; zn_tb_sputum_bacilli 481.
+  - Cross-check v9/msv_xcheck_new_v9_ext6.json (ed05f630...): RadImageNet-VQA training candidates match 1 item of
+    unseen_v92 (leon_ncct_stroke) and 1 of new_v8_ext2 (lld_mmri_lesion_type). v1cu: 0. Gap ruling 3 takes
+    leon_ncct_stroke's items out of both sides of the proxy comparison; the new_v8_ext2 match is report-only.
+  - Integrated into registry-v1 as merge 93570cb, whose tree equals 82565e2's; no eval/ change.
+  - Per-dataset bars: scratch/coordinator/moonshot_v94/per_dataset_bars_v94.json (12 'pass', d9294fef...).
+  - Pre-registration recorded in docs/moonshot_chain_plan_2026-12-07.md, lines 179-305 at e52269e. P-7 adds the READY
+    list and the per-row outcomes; P-11 adds RadImageNet-VQA's scale ruling of 2026-12-15 20:57 CET.
+  - Gate wrapper scratch/coordinator/moonshot_gate_v94.py pinned (sha256 955fb681...); --check-prereg passes.
+  - Tests in place: 346 passed, 5 skipped (draft-mode only); option_s_gate 82 passed
+    (scratch/v94_prep/adoption_tests/manual_1216_0109). gate_v94_job.sh prep: PREP OK at 01:13:58
+    (adoption_tests/prep_20261216T011240_3950805/PREP_OK).
+  - Independent check of the pinned wrapper and the record (wf_99fd9287-e28): pass, nothing blocking. Pin values
+    recomputed from the files; record = draft section 2 plus only the filled fields, P-7's READY paragraph and P-11;
+    facts checked against their sources; P-2 and P-4 agree with their pin lines. Its own slips: one system
+    'python3 --version' (printed the version only) and an extract briefly written to /tmp/.x and deleted (outside its
+    folder; no project file touched).
+  - Housekeeping: the v9.3s training-sign cache v9/trainsigns/signs_c2b30aee835a397e903c_3017031.npy (12.3 GB) is
+    kept (/home has 1,410 GB free).
+  - Process slip by the first round agent: one no-op 'python3 --version' (22:32 CET, self-reported; no data effect).
