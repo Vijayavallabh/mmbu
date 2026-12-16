@@ -27,7 +27,7 @@ Before submitting each form:
 | 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
 | 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
 | 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
-| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v93s; dense, active = total; vision encoder included, tied embedding counted once). **[v9.4]** the recount from the replacing model's package (its vocabulary is trimmed on the v9.4 corpus, so the count can differ slightly) | 9,409,813,744 (dense, active = total; vision encoder included). **[v9.4]** same architecture; take the replacing package's recount |
+| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v93s; dense, active = total; vision encoder included, tied embedding counted once). **[v9.4]** the recount from the replacing model's package (its vocabulary is trimmed on the v9.4 corpus, so the count can differ slightly) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc4_t2_9b_v94_mlp, recounted 2026-12-16; dense, active = total; vision encoder included) |
 | 9 | Track 2/3 Base Model HuggingFace | Qwen/Qwen3.5-0.8B | Qwen/Qwen3.5-9B |
 | 10 | Eval Runner * | vLLM (`runner: vllm` in mmbu_eval.yaml) | vLLM |
 | 11 | If transformers, what version | (empty: the runner is vLLM) | (empty) |
@@ -56,13 +56,15 @@ Before submitting each form:
 
 > Pretraining: none by us; the base model is Qwen/Qwen3.5-9B (Apache-2.0) as released by Qwen. Fine-tuning:
 > supervised fine-tuning of only the language model's MLP gate and up projections (every other weight is the base
-> model's, unchanged) on 875,716 examples rendered from the labels of 443 public biomedical image datasets, using the
+> model's, unchanged) on 950,900 examples rendered from the labels of 455 public biomedical image datasets, using the
 > official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
 > attribution is TRAINING_DATA.md in the model repo. Synthetic: part of the question wording comes from paraphrases of
 > our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from the datasets'
 > own labels. Distillation: none. Teacher models: none.
 
-**[v9.4]** If the v9.4 candidate replaces it, the numbers become 950,900 examples from 455 datasets.
+**Track 2 decided 2026-12-16 20:38:** the v9.4 9B (sft_t2_9b_v94_mlp) replaces the safe 9B; Text B above carries its
+numbers. Package release/rc4_t2_9b_v94_mlp (built and independently verified 2026-12-16): the dev examples and validate
+--final follow after Track 3's decision.
 
 ## Text C: question 16, both tracks
 

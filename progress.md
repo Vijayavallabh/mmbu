@@ -2866,3 +2866,19 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     Fix the function (draft, adopted copy and test) after both decisions.
   - Track 3: still waiting for the user's ruling on sft_t3_08b_v94's one unparsable MSV-ID judge verdict (eval ABORT
     10:41:30, before any dev look).
+- 2026-12-16 21:35 TRACK-2 PACKAGE BUILT AND VERIFIED: release/rc4_t2_9b_v94_mlp (workflow wf_6e14c45e-a3c, packager and
+  independent verifier pass).
+  - 20 files, 18,843,119,194 bytes, read-only, built on GPU 7 with the package tools at a663c1e and no code change.
+  - The 4 shards are byte-identical to ckpt/sft_t2_9b_v94_mlp/export. Exactly the 64 MLP gate/up tensors differ from
+    stock Qwen3.5-9B; the other 696 are identical. P 9,409,813,744.
+  - Card (package/model_card.py on sft/v94): 455 datasets, 950,900 examples, tiers A 247 / B 187 / C 21. RadImageNet-VQA
+    reads 'written permission from the data owner (on file)'. mmbu_eval.yaml is byte-identical to rc3's.
+  - vLLM 0.32.0 dry runs: at 0.92, parse 1000/1000 and 600/600, fields 2997/2997, truncation 0, peak 76.3 GiB; at 0.85,
+    the same parse rates, peak 71.4 GiB.
+  - Large images 16.8 / 24 / 8.4 MP accepted at max_model_len 32768.
+  - validate without --final: 0 errors, 1 warning (the dev-example placeholder).
+  - No dev access: dev_access.log was last written 20:22:38, before packaging.
+  - After Track 3's decision: the dev examples (eval.harness_replica.sanity.dev_examples), the text-only rewrite,
+    validate --final and a freeze record.
+  - docs/final_form_draft.md: Track 2's text B and parameter count now carry the v9.4 9B (950,900 examples, 455
+    datasets; 9,409,813,744).
