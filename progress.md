@@ -2813,3 +2813,43 @@
   a889bf0, data sft/v94 950,900 rows; stages B, B2, B3 = the three 0.8B replicates on GPUs 0, 1, 2, then A = the 9B on
   GPUs 1, 2, 7). Its anchors, committed whole and once before the start (RUNBOOK 8f):
 MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPER_SHA256=955fb6817c739a4d1910c4228d41e7e9cbb570f75940a0d4c6b5ffeb9825be33 OPTION_S_GATE_SHA256=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8 CODE_COMMIT=a889bf0dfd8db60ea7aa2330e144ec49a6ea984e EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17 CHAIN_SHA256=4da46ebabc96b51f3ddea750aeee2b701105311eb3b6f7b10506d62ee8e0f4ad EVAL_JOB_SHA256=7829a579ee2502480f95688e9d515e8f58f725ab73419ddd876dfda130dc4539 RESUME_SHA256=4621b6e6b171fa2740df5f219f2f2e5351067d803545d3dadef42b301db1fe5f
+- 2026-12-16 09:35 HARNESS FILES UPDATED (user, 08:39: 'update all the harness files and other files and then commit
+  and push').
+  - Chain: the three 0.8B replicates have trained since 01:30:38 at 1.2-1.5 steps/s. At 09:30 they were at 99%, 95% and
+    95% of 40,500 steps. The 9B follows on GPUs 1, 2, 7, and the eval job (GPU 0) waits for the three exports.
+  - feature_list.json reconciled with the project history: workflow wf_ecdd22ed-f54 (three reconcilers and three
+    adversarial verifiers, all read-only); the coordinator applied only the verified text.
+    - Every feature except feat-027 got a dated '2026-12-16 reconciliation' evidence entry with its sources. feat-027
+      kept its 01:36 evidence.
+    - Status changes:
+      - feat-002, feat-003: not-started -> superseded.
+      - feat-004, feat-029: not-started -> in-progress.
+      - feat-010, feat-014, feat-016, feat-018: in-progress -> done.
+      - feat-015, feat-019, feat-023: in-progress -> superseded.
+      - feat-017, feat-021, feat-024, feat-025: not-started -> superseded.
+      - feat-020: not-started -> done.
+      - feat-022: in-progress -> dropped; feat-026: not-started -> dropped.
+    - New status values: 'superseded' means the goal was met, or made moot, by later work named in the evidence;
+      'dropped' means abandoned by a recorded decision.
+    - Now: 14 done, 9 superseded, 2 dropped, 4 in progress (feat-004, feat-027, feat-028, feat-029).
+  - Doc edits from a verified doc audit:
+    - session-handoff.md: the current objective, older sections marked historical, a P-6 reminder in the startup steps,
+      a pointer to the final-form draft.
+    - CLAUDE.md: the freeze sentence (safe packages frozen 2026-12-11; the moonshot freezes by Dec 24).
+    - MMBU_PLAN.md: the status line, and the RadImageNet-VQA exception next to the RadImageNet line.
+  - docs/final_form_draft.md Text C (dev-set use) corrected.
+    - The first draft named the 2026-10-04 aggregate design statistics but not their use: they set our rendering
+      defaults (JPEG quality, overlay colours and styles, the question-wrapper mix, MSV option counts; compliance
+      section 2 (a)).
+    - The Guide asks how dev was used '(checkpoint or data selection only)'. USER decision: keep the full wording, or
+      ask the organizers first.
+  - Memory, outside git: project facts refreshed (team Mithrl, the shipped candidates, the final form) and compute facts
+    (the GPU window; the root FS is full).
+- 2026-12-16 10:14 USER (chat): 'keep the Text C wording and disclose it in full'.
+  - docs/final_form_draft.md Text C (how the public dev set was used, question 16, both tracks) stays as corrected.
+  - It discloses that the 2026-10-04 aggregate design statistics set our rendering defaults (compliance section 2 (a)),
+    beside checkpoint and data selection, decontamination and format checks. Open point closed.
+  - Chain at the same time:
+    - the three 0.8B replicates exported (B 09:35:57, B2 09:53:20, B3 09:57:02); the P-13 limit is Dec 22 18:00;
+    - the 9B (stage A) launched 10:00:39 on GPUs 1, 2, 7;
+    - the eval job built soup_t3_08b_v94 (09:59:59) and runs the Track-3 MSV-ID block on GPU 0.

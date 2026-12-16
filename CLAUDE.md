@@ -1,6 +1,6 @@
 # CLAUDE.md: MMBU Challenge (mmbu-win)
 
-This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** and the internal freeze is ~Dec 15.
+This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** (final form, 23:59 PST, one per track). The freeze has two stages (`MMBU_PLAN.md` §13): the safe packages were frozen on 2026-12-11, and the moonshot candidate freezes by Dec 24.
 - Strategy, dates and decision gates: `MMBU_PLAN.md`.
 - Rules that can disqualify the whole team: `docs/compliance.md`. **Read it before touching data, evaluation or training.**
 

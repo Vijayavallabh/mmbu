@@ -2,17 +2,32 @@
 
 ## Current Objective
 
-- Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31, freeze ~Dec 15.
-- Immediate goal (2026-10-18): coverage to shards v3, GRPO pilot, Track 2 SFT-MVP (9B instruct), 4B teacher SFT,
-  MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
-- Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
+- Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31 23:59 PST: the final
+  form, one per track; the repos go public at least 48 h before (compliance section 10). Two-stage freeze (D2,
+  MMBU_PLAN.md section 13): the safe packages were frozen on 2026-12-11 (release/FREEZE_SAFE_20261211.json); the
+  moonshot candidate freezes by Dec 24.
+- Immediate goal (2026-12-16): the v9.4 moonshot chain (started 2026-12-16 01:28) finishes and each track is decided
+  once by its gate (P-15; state of 2026-12-16 below); each track ships its safe package unless its v9.4 gate replaces
+  it. Then the HF upload (creating the repos and making them public are user actions; public by Dec 29, the internal
+  target) and the final form (draft answers: docs/final_form_draft.md). The user delegated decisions on 2026-10-18
+  ("choose ... so that we can dominate"), within compliance.
+- Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-16 01:45 (read this first)
+## State on 2026-12-16 09:30 (read this first)
 
 - The v9.4 moonshot chain is RUNNING. It started 2026-12-16 01:28:31 (driver pid 4131190;
-  scratch/coordinator/chain_v94/chain_v94.sh, read-only). The three 0.8B replicates are on GPUs 0, 1, 2 (stages B, B2,
-  B3; seeds 42, 2, 3; about 9 h). The 9B MLP gate+up (stage A) follows on GPUs 1, 2, 7 (about 11 h). The eval job
-  scratch/coordinator/jobs/chain_v94_eval.sh (GPU 0, pid 4133989) waits for the exports.
+  scratch/coordinator/chain_v94/chain_v94.sh, read-only).
+  - The three 0.8B replicates (stages B, B2, B3; seeds 42, 2, 3) have trained on GPUs 0, 1, 2 since 01:30:38, at 1.2-1.5
+    steps/s over 40,500 steps each. At 09:30 they were at 99%, 95% and 95%, so their exports come at about
+    09:40-10:15.
+  - The 9B MLP gate+up (stage A) follows on GPUs 1, 2, 7 (about 11 h), ending about 22:00-23:00 today.
+  - The eval job scratch/coordinator/jobs/chain_v94_eval.sh (GPU 0, pid 4133989) waits for the three 0.8B exports.
+    Then it runs Track 3 (soup, MSV-ID, proxy, dev looks), and later Track 2 after the 9B export.
+  - One watcher in the coordinator's session reports exports, FAIL/ABORT lines and stalled training logs.
+- Harness reconciled on 2026-12-16 (workflow wf_ecdd22ed-f54, three reconcilers and three adversarial verifiers):
+  every feature in feature_list.json now carries its 2026-12-16 status and evidence.
+- docs/final_form_draft.md Text C (dev-set use): the user decided on 2026-12-16 at 10:14 CET to keep the wording and
+  disclose in full that the dev set's aggregate statistics set our rendering defaults.
 - Data: sft/v94 is frozen (950,900 rows: the v9.3s rows unchanged plus 12 new datasets).
 - Pre-registration: docs/moonshot_chain_plan_2026-12-07.md, lines 179-305 at e52269e.
 - Pinned wrapper: scratch/coordinator/moonshot_gate_v94.py (sha256 955fb681). Its anchors line is committed once in
@@ -38,10 +53,11 @@
 - USER, still open:
   - the HF account and repo names for the two submissions;
   - making jvv7/mmbu-user private;
-  - the final form (one per track, by Dec 31 23:59 PST; models public at least 48 h before).
+  - the final form (one per track, by Dec 31 23:59 PST; models public at least 48 h before; draft answers and the
+    USER fields: docs/final_form_draft.md).
 - The safe packages are unchanged (release/FREEZE_SAFE_20261211.json); they ship unless a v9.4 gate replaces them.
 
-## State on 2026-12-13 17:20 (read this first; the 2026-12-11 section below still holds for the packages)
+## State on 2026-12-13 17:20 (older; the 2026-12-11 section below still holds for the packages)
 
 - Packages: unchanged since the safe freeze (release/FREEZE_SAFE_20261211.json; the four package dirs read-only).
 - Moonshot data (latest chain start Dec 21 12:00, freeze Dec 24), see progress.md 2026-12-13:
@@ -362,7 +378,7 @@
 - Metadata reward fixed: multi-valued medical_domain compared as a set (Jaccard); it caused 1,367 of 1,372
   "never perfect" metadata prompts.
 
-## Blockers / Risks
+## Blockers / Risks (2026-10-18; historical: the open items now are in the 2026-12-16 state at the top)
 
 - Organizer Q1 (training on datasets that overlap MMBU sources) decides full vs clean (0.70 vs 0.31 on MSV v1-cu);
   the email is unsent; office hours Thursdays.
@@ -373,7 +389,8 @@
 
 1. Read `CLAUDE.md` and `docs/compliance.md`.
 2. Read `feature_list.json` and `progress.md`.
-3. Review this handoff; check the running jobs above (logs end with DONE markers).
+3. Review this handoff; check the running jobs above (logs end with DONE markers). Until both v9.4 track decisions,
+   never open the files that P-6 names (state of 2026-12-16 above).
 4. Run `./init.sh` before editing.
 
 ## Update 2026-10-19 01:30
@@ -390,7 +407,7 @@
   docs/training_data_inventory.{csv,md} from the v5 manifests with tools/training_inventory.py; retrain 2B / 4B
   (+ prune/KD) / 9B on v5; v4 checkpoints are research only.
 
-## Recommended Next Step
+## Recommended Next Step (2026-10-18; historical: the current next step is the immediate goal under Current Objective)
 
 - GRPO pilot done -> `package.fp32_from_zero` ran in the pilot script -> export + `eval/eval_checkpoint.sh
   grpo_t3_2b_v1 <gpu> /home/prachh/work/mmbu/msv/v1cu/items.jsonl Qwen/Qwen3.5-2B v1cu` and the Hard subset; compare

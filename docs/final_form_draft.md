@@ -68,20 +68,32 @@ Before submitting each form:
 
 This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approval of 2026-11-26.
 
-> For checkpoint or data selection only, plus decontamination and format checks. It was never used for training,
-> nor for tuning prompts, decoding, the image processor or training settings.
+> For checkpoint and data selection, decontamination, format checks and aggregate design statistics. It was never
+> used for training, and no prompt, decoding, image-processor or training setting was tuned on dev scores.
 > (1) We scored our checkpoints and the stock base models on the public dev set (revision cf3445eb) with the official
 > strict parser and judge. We used only the aggregate scores, to choose among checkpoints and to decide which datasets
 > to add. Per-item predictions stayed in a quarantine.
 > (2) Perceptual hashes of the dev images removed near-duplicate images from our training data.
-> (3) We computed aggregate design statistics with no per-item text: image sizes, JPEG quality, overlay colour and
-> thickness, and number of options.
+> (3) Early on (2026-10-04) we computed aggregate statistics of the dev set with no per-item text: image sizes, JPEG
+> quality, overlay colours and styles, number of answer options, question length and task-type shares. They set
+> defaults of how our own training images and questions are rendered (JPEG quality, overlay colours and styles, the mix
+> of question wrappers) and the number of answer options in our internal validation questions. Later, the image-size
+> statistic also set the image sizes of one internal validation test.
 > (4) We ran parse and format checks of our outputs.
 > (5) MMBU_EVAL.md shows three dev items with our model's exact outputs, as the Submission Guide asks.
 > No dev label, option, question text or metadata value entered our training data, templates or prompts.
 
 ## Open points for the user
 
+- **Text C item (3): DECIDED by the user on 2026-12-16 at 10:14 CET: 'keep the Text C wording and disclose it in
+  full'.**
+  - Text C is submitted as written above, for both tracks.
+  - The Submission Guide asks how the dev set was used "(checkpoint or data selection only)", and the organizers' FAQ
+    allows "checkpoint or dataset choice".
+  - Our use of the dev set's aggregate statistics to set rendering defaults goes beyond both phrases, though no
+    per-item content was used. It is compliance section 2 (a), allowed since 2026-10-03 and applied 2026-10-04
+    (feature_list.json feat-011), and it is disclosed in full rather than folded into those phrases.
+  - (Corrected 2026-12-16: the first draft named the statistics but not their use.)
 - The HF account and the two repo names (questions 4 and 5).
 - Whether to name the code repo (question 6).
 - The POC's e-mail and attestation (questions 2 and 17).
