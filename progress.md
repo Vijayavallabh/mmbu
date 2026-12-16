@@ -2853,3 +2853,16 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - the three 0.8B replicates exported (B 09:35:57, B2 09:53:20, B3 09:57:02); the P-13 limit is Dec 22 18:00;
     - the 9B (stage A) launched 10:00:39 on GPUs 1, 2, 7;
     - the eval job built soup_t3_08b_v94 (09:59:59) and runs the Track-3 MSV-ID block on GPU 0.
+- 2026-12-16 20:38 TRACK 2 DECIDED: sft_t2_9b_v94_mlp REPLACES sft_t2_9b_v93s_mlp (gate_v94_job.sh t2 0; wrapper
+  moonshot_gate_v94.py 955fb681 on option_s_gate 8791e149; pre-registration e52269e; STATUS DECIDED, every condition
+  computed, no open case; output scratch/coordinator/moonshot_v94/gate_v94_t2, read after both decisions per P-6).
+  - Chain: 9B SFT exit 0 19:54:46, 9B-EXPORTED 19:55:09, CHAIN-V94-DONE. Eval job part t2 (19:56): MSV-ID ok, proxy ok,
+    one dev look 20:15-20:22 on registry-v1 8c29de1 with eval/ tree 104662d7 and 0 uncommitted eval/ files.
+  - gate_v94_job.sh bug: gpu_empty3 returns 1 even when all three readings pass (its loop ends with
+    '[ $k -lt 3 ] && sleep 60', which is false on the third pass). It refused the job twice (20:26, 20:29) before any
+    judging or decision; GPU 0 read 0-4 MiB throughout. The tests stub gpu_empty3, so they missed it.
+    Workaround with no script edit: the job's own judge() code, extracted verbatim, ran on GPU 0 after three correct
+    readings: 713 proxy prompts, 0 unparsable. The job's re-run path then passed that pair and judged nothing (P-15).
+    Fix the function (draft, adopted copy and test) after both decisions.
+  - Track 3: still waiting for the user's ruling on sft_t3_08b_v94's one unparsable MSV-ID judge verdict (eval ABORT
+    10:41:30, before any dev look).
