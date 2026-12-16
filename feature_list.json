@@ -437,8 +437,8 @@
       "checks": [
         "MSV results"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "2026-12-16: the v9.4 moonshot is this late-data SFT. 12 new datasets, including RadImageNet-VQA under the docs/compliance.md section 5 exception approved 2026-12-15 (the original RadImageNet stays excluded). sft/v94 frozen 00:48 CET: 950,900 rows = the 875,716 v9.3s rows unchanged (G-ROWS v3 pass on the frozen copy) + 75,184 new; init.sh on 82565e2 5,975 passed; round verifiers wf_c78a8ded-80f and wf_0636a222-812 pass; merged 93570cb. Pre-registration e52269e (plan doc lines 179-305), wrapper pinned (sha256 955fb681), PREP OK, independent check wf_99fd9287-e28 pass; anchors 685dcc0; chain started 01:28:31 (three 0.8B replicates on GPUs 0-2, then the 9B MLP gate+up on 1, 2, 7). Pending: the MSV-ID, proxy, per-dataset-bar and dev gates (gate_v94_job.sh t3 / t2) after the exports."
     },
     {
       "id": "feat-028",

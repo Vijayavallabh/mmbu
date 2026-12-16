@@ -7,6 +7,40 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-16 01:45 (read this first)
+
+- The v9.4 moonshot chain is RUNNING. It started 2026-12-16 01:28:31 (driver pid 4131190;
+  scratch/coordinator/chain_v94/chain_v94.sh, read-only). The three 0.8B replicates are on GPUs 0, 1, 2 (stages B, B2,
+  B3; seeds 42, 2, 3; about 9 h). The 9B MLP gate+up (stage A) follows on GPUs 1, 2, 7 (about 11 h). The eval job
+  scratch/coordinator/jobs/chain_v94_eval.sh (GPU 0, pid 4133989) waits for the exports.
+- Data: sft/v94 is frozen (950,900 rows: the v9.3s rows unchanged plus 12 new datasets).
+- Pre-registration: docs/moonshot_chain_plan_2026-12-07.md, lines 179-305 at e52269e.
+- Pinned wrapper: scratch/coordinator/moonshot_gate_v94.py (sha256 955fb681). Its anchors line is committed once in
+  progress.md (685dcc0).
+- Until both track decisions, NEVER:
+  - touch that progress.md line, or write its token anywhere else;
+  - commit anything that touches eval/;
+  - edit the wrapper, the chain, the eval job, jobs/resume_stage_v94.sh, the bars file, round/ready_ids.txt, the
+    cross-check, or the baseline files the record pins.
+- Run moonshot_gate_v94.py --check-anchors before every push.
+- P-6: before both decisions, no person and no agent opens logs/eval_dev_*v94*, logs/dev_scores/*v94*@cf3445ebef35.json
+  or the gate runs' .stdout, decision.txt and gate.json. Safe to read: logs/chain_v94.log, logs/chain_v94_eval.log,
+  logs/dev_snapshot_cf3445ebef35.log.
+- If a stage fails or is stopped: resume it ONCE with scratch/coordinator/jobs/resume_stage_v94.sh (P-13; RUNBOOK
+  appendix D).
+- Limits: the three 0.8B exports by Dec 22 18:00 and the 9B export by Dec 23 06:00. A track that misses its limit is
+  abandoned and its safe package ships.
+- Gates:
+  - scratch/coordinator/gate_v94_job.sh t3 0 after the whole line '<time> CHAIN-V94-EVAL-T3-PREDS-DONE' in
+    logs/chain_v94_eval.log;
+  - t2 0 after '<time> CHAIN-V94-EVAL-PREDS-DONE'.
+  - Each track is decided once (P-15). A replacing candidate is packaged mechanically (P-14).
+- USER, still open:
+  - the HF account and repo names for the two submissions;
+  - making jvv7/mmbu-user private;
+  - the final form (one per track, by Dec 31 23:59 PST; models public at least 48 h before).
+- The safe packages are unchanged (release/FREEZE_SAFE_20261211.json); they ship unless a v9.4 gate replaces them.
+
 ## State on 2026-12-13 17:20 (read this first; the 2026-12-11 section below still holds for the packages)
 
 - Packages: unchanged since the safe freeze (release/FREEZE_SAFE_20261211.json; the four package dirs read-only).
