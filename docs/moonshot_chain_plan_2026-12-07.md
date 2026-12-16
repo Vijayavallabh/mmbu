@@ -175,3 +175,131 @@ its data is frozen (by Dec 21 12:00). If nothing new passes its bars, the safe c
 5. Team name, the Step-1 form by Dec 10, and making the HF repo jvv7/mmbu-user private.
 6. Option S (a safe re-run with wave 1 if you stamp by Dec 8): yes or no.
 7. Approval of this plan, or changes.
+
+## v9.4 moonshot pre-registration
+
+**v9.4 moonshot execution details (pre-registered 2026-12-16 01:08 CET, before the v9.4 chain started; nothing
+here changes a rule).** The moonshot replaces a track's safe candidate only under D2 ('every component passed its bar
+and one dev look is not below the safe candidate by more than 1.52 base points'), applied as follows. The pins block
+at the end of this section is the machine-read part. The gate reads each pin there, once, as a whole line.
+
+- **P-1 Baselines (coordinator decision 2026-12-13 ~20:00).** Track 3: soup_t3_08b_v93s. Track 2: sft_t2_9b_v93s_mlp.
+  These are the safe candidates shipped since 2026-12-11 (release/FREEZE_SAFE_20261211.json); Option S replaced the
+  v9.2 runs that lines 145-148 name.
+  - MSV-ID: their reports on the closed MSV-ID files of 2026-12-10 (items_f_f2 674df773..., n 6,702;
+    metadata_items_f2 f90ceac3..., n 2,586). The eval tag holding them is strict_1205; strict/ is empty. The files are
+    `eval/soup_t3_08b_v93s/strict_1205/report.json` and `eval/sft_t2_9b_v93s_mlp/strict_1205/report.json`; their
+    sha256 are pinned below.
+  - Dev: their stored dev replies are rescored as v94base, with no inference, before the chain starts and so before
+    any v9.4 look: `logs/dev_scores/<run>@cf3445ebef35.v94base.json`, sha256 pinned below. The v9.3s looks scored
+    0.3820 and 0.4603.
+- **P-2 Components [USER].** 'Every component passed its bar' covers the v9.4 data only. A1 and A4 are resolved, A5
+  was dropped and A6 never ran. No other lever enters the moonshot chain: no recipe, size, vocabulary or processor
+  change. The user's answer: 'yes', in the chat on 2026-12-14 at 04:37 CET ('1 A, 2 yes, 3 yes, 4 a, 5 yes and
+  resume failed/stopped/unattended agents'), to question 3 of the coordinator's message of 2026-12-13 20:43 CET:
+  'Moonshot bar, P-2: only the v9.4 data must pass its bar; Track 2's recipe isn't judged again'. So its pin line
+  says data-only (it would say all-levers had the user disagreed). Under all-levers the gate would refuse Track 2,
+  because A4 failed its own bar, and the safe 9B would stay.
+- **P-3 MSV-ID bar.** Each pass is not lower than the baseline by more than 1.0 point (the user widened it on
+  2026-12-10). It is read jointly for all added rows, as Option S Step B (1) did, with no per-dataset MSV ablation.
+- **P-4 Track 2 and the proxy [USER].** Plan line 147 gates Track 2 'on MSV-ID and the proxy', but Option S made the
+  proxy information only for Track 2. The user chose (a), answering '4 a' in the chat on 2026-12-14 at 04:37 CET
+  (the message quoted in P-2) to question 4 of the coordinator's message of 2026-12-13 20:43 CET: 'Track-2
+  unseen-source proxy, P-4: (a) information only, as in Option S, or (b) a hard bar of CI lower bound >= -1.0'
+  (quoted here with ASCII signs). The two options as drafted:
+  - (a) information only, as in Option S (pin value info);
+  - (b) a bar: the paired Pass-1 CI lower bound, on the proxy rows still unseen by v9.4, is >= -1.0 against
+    sft_t2_9b_v93s_mlp (4,000 paired bootstrap draws, seed 2, the computation of Step B (3)). If the proxy cannot be
+    scored, Track 2 is refused and re-run after the remedy, not decided (pin value bar).
+
+  For context: the v9.3s 9B read -0.24 (CI -1.75..+1.27) against the v9.2 9B, which would fail (b).
+- **P-5 Step A for Track 3.** S3' and gap rulings 1-4 apply within v9.4 exactly as within v9.3s. The tie-break seed
+  order is sft_t3_08b_v94, sft_t3_08b_v94_d2, sft_t3_08b_v94_d3 (seeds 42, 2, 3). Bootstraps use 4,000 draws.
+- **P-6 Dev looks (coordinator decision 2026-12-13, confirmed reading).**
+  - DEV_MODE is 'all', as in v9.3s. The eval job takes one look per run: the three replicates, the soup and the 9B.
+  - The unchanged gate reads the replicates' dev aggregates mechanically where its rules need them: as the ingredient
+    mean of S3' condition (4) (gap ruling 2), and as Step B (5)'s look if gap ruling 1 picks a replicate.
+  - No person reads any v9.4 dev number before both track decisions.
+  - Each dev look runs only after its track's MSV-ID and proxy blocks succeeded; otherwise the eval job aborts and
+    takes no look. 'Succeeded' means that what the gate reads is there and complete for every run of the track:
+    both MSV-ID labels with every row predicted, no prompt waiting for the judge, no failure logged in the block,
+    and proxy predictions for every row.
+  - The baselines' looks are the v94base rescore (P-1). eval/ stays the rescore's tree (pinned below) on registry-v1
+    and in the dev checkout until the last v9.4 look. No commit may touch eval/ in that time, even one that is
+    later reverted. The eval job takes no look otherwise.
+- **P-7 Data.** The row list is fixed by the round at the 2026-12-16 12:00 cutoff, or earlier once every candidate
+  is READY or definitively OUT. Each SPIDER organ is its own row. Nothing joins after the cutoff, and there is no
+  second v9.4 round after any v9.4 result. Per-row decisions:
+  - ATLAS im29/im52 are excluded (coordinator decision of 2026-12-13).
+  - DMID enters only if the user lifts its hold before the cutoff.
+  - ZN TB enters with the Roboflow export, or with the addendum's fallback (about 54 images left), or not at all. It is
+    READY only with more than its 530 cross-version ids in training_exclude, or an 'exclusion_applied' record.
+  - PTB enters only if it is verified by the cutoff.
+
+  The READY list (scratch/v94_prep/round/ready_ids.txt, sha256 pinned below) was fixed by the round on 2026-12-15 at
+  21:02 CET, before the cutoff, once every candidate was READY or definitively out: air_leish_infected_macrophages,
+  erdes_rd_diagnosis, erdes_macular_status, atlas2023_liver_tumor, dmid_esd_object_class, spider_histai_thorax,
+  spider_histai_breast, spider_histai_colorectal, spider_histai_skin, zn_tb_sputum_bacilli, ptb_thin_smear_parasites
+  and radimagenet_vqa_ct_mri_pathology (12). Every dataset with rows in sft/v94 and none in sft/v93s is on it. Outcomes:
+  the user lifted DMID's hold on 2026-12-14 at 04:37 CET; ZN TB has 748 ids in training_exclude and an
+  'exclusion_applied' record; PTB was verified; radimagenet_vqa_ct_mri_pathology joined under the RadImageNet-VQA
+  exception of docs/compliance.md section 5 (approved by the user on 2026-12-15); duke_breast_mri_breast_fgt_vessels_3d
+  is definitively out (no split lists and no stamp by the round).
+- **P-8 File drift.** If the round's close changes v1cu items_f_f2 or metadata_items_f2, both baselines' stored
+  predictions are rescored on the closed files first. The gate then runs with `--expect-items-sha` values that the
+  overrides pin of the pins block lists, and no others. If unseen_v92's filtered files change, option_s_gate's
+  'manifest froze' remedy applies, with `--expect-proxy-sha` values from the same pin. The wrapper accepts only these
+  values. The pin says none unless such a value was recorded here before the chain started.
+- **P-9 Gap ruling 3's input.** The input is `v9/msv_xcheck_new_v9_ext6.json` (counts only; sha256 pinned below).
+  Every item of a dataset with a count above 0 leaves both sides of the comparison.
+- **P-10 Per-dataset bars.** `scratch/coordinator/moonshot_v94/per_dataset_bars_v94.json` is written from the round's
+  verified evidence (`per_dataset_evidence_v94.py`) before the chain (sha256 pinned below). It holds exactly the
+  datasets with rows in sft/v94 and none in sft/v93s, each 'pass'. Track 3 uses it in Step B (2). The wrapper also
+  applies it to Track 2: a missing file, a missing dataset or a failed bar means no replacement.
+- **P-11 Mixture.** Every v9.4 row enters at scale 1.0 by the v8 rules, except radimagenet_vqa_ct_mri_pathology at
+  dataset_scale 0.5, as its entry proposes (the scale ruling at P8: coordinator ruling of 2026-12-15 20:57 CET, before
+  any v9.4 build, recorded in scratch/v94_prep/evidence_v94.json; at 1.0 this one tier C source would give about as
+  many rows as the four SPIDER organs together). SPIDER's rows enter under the per-class quotas without reweighting.
+- **P-12 Seeds and recipe.**
+  - The 0.8B runs use SEED/DATA_SEED 42/42, 2/2 and 3/3, LR 2e-5, ZeRO-2, 2 epochs and SAVE_STEPS 1000, on GPUs 0, 1
+    and 2.
+  - The 9B uses SEED 42 and DATA_SEED 42 (the defaults), TRAINABLE=mlp_gate_up, LR 1e-5, ZeRO-3, 2 epochs and
+    SAVE_STEPS 500, on GPUs 1, 2 and 7.
+  - The code is registry-v1 at make_chain time. The recipe code must equal 9573b62.
+- **P-13 Failures and time limits (as drafted; coordinator decision 2026-12-13 ~20:00).**
+  - A failed stage is resumed once from its last checkpoint with the same seeds and the same number of GPUs, using
+    `resume_stage_v94.sh`. A stage stopped with the chain's driver by a signal is resumed the same way. After a reboot
+    or SIGKILL, the manual procedure in that script's header applies.
+  - If Track 3 does not have three exported replicates by Dec 22 18:00, the Track-3 moonshot is abandoned and the safe
+    package ships. There are no two-ingredient soups.
+  - If the 9B is not exported by Dec 23 06:00, the Track-2 moonshot is abandoned.
+  - The latest chain start stays Dec 21 12:00 (D2).
+  - The gate checks these limits from the marker times in the chain log, and refuses a track that missed them.
+- **P-14 Packaging is mechanical.** A replacing Track-3 candidate is packaged as rc3 was: ASCII trim from the v9.4
+  corpus, P recount, identity check against the untrimmed model, vLLM 0.32.0 dry run and validate --final. The card's
+  licence lines are recomputed. Nothing in packaging can change the decision.
+- **P-15 Independence (as drafted; coordinator decision 2026-12-13 ~20:00).** Each track is decided once, in its own
+  gate call. A failed track is not retried with other data, seeds or rules after a v9.4 result exists.
+
+Already fixed and restated here: the thresholds (MSV-ID -1.0 point per pass, proxy CI lower bound -1.0, parse 0.997
+and 1.000, dev -1.52 base points), 4,000 bootstrap draws, the evaluation sets (dev cf3445eb with field judge
+181d6187468b / 4682e74ec0e5; MSV-ID 674df773... / f90ceac3...; proxy unseen_v92, frozen 2026-12-06 15:02, 2,053 Pass-1
+and 224 Pass-2 items), and the rule that dev never breaks a tie.
+
+Pins (the gate reads these lines and nothing else; P-4's answer, P-2's answer, then the pinned files):
+
+```
+T2_PROXY_RULE=info
+P2_COMPONENTS=data-only
+PER_DATASET_BARS_SHA256=d9294fef701b98c50a452d2a4e141d34870a1ab1ec062d25b1204876c4ce772a
+BASELINE_MSV_REPORT_T3_SHA256=138581d22763dc6556592ecaebc1944c389005f95f1c7124435c58b7b1818b55
+BASELINE_MSV_REPORT_T2_SHA256=ccd244d36ce393d5e4d3415717c4c024b67c9a576fc1186bc404e1e116dc4e42
+BASELINE_DEV_AGG_T3_SHA256=2f41af878373442757f4ace5d4a428044fc4c6219ee5bc87ffc083710f85c85b
+BASELINE_DEV_AGG_T2_SHA256=1112a877b871c122ce15074264e8d7021bb1118c25f4f391c69bca630f0027c9
+READY_IDS_SHA256=da13c0e7325c608c7aacd7724ce4e521399ec4a9b12907a241c073d6addf2146
+PROXY_VERDICTS_SHA256=68bfba4eef64ed12b1e706cedc334c73018a5db4da1e8d0f0386e31d12bdb58e
+XCHECK_SHA256=ed05f63057d4c0bc16bc5fee4ff2f8afe49effe8894b31b090bcb09139530b19
+EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17
+PREREG_EXPECT=none
+OPTION_S_GATE_SHA256=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8
+```
