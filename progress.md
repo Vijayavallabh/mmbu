@@ -2809,3 +2809,7 @@
   - Housekeeping: the v9.3s training-sign cache v9/trainsigns/signs_c2b30aee835a397e903c_3017031.npy (12.3 GB) is
     kept (/home has 1,410 GB free).
   - Process slip by the first round agent: one no-op 'python3 --version' (22:32 CET, self-reported; no data effect).
+- 2026-12-16 01:27 V9.4 CHAIN MADE: make_chain_v94.sh at 01:27 wrote scratch/coordinator/chain_v94/chain_v94.sh (mode 0400; code
+  a889bf0, data sft/v94 950,900 rows; stages B, B2, B3 = the three 0.8B replicates on GPUs 0, 1, 2, then A = the 9B on
+  GPUs 1, 2, 7). Its anchors, committed whole and once before the start (RUNBOOK 8f):
+MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPER_SHA256=955fb6817c739a4d1910c4228d41e7e9cbb570f75940a0d4c6b5ffeb9825be33 OPTION_S_GATE_SHA256=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8 CODE_COMMIT=a889bf0dfd8db60ea7aa2330e144ec49a6ea984e EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17 CHAIN_SHA256=4da46ebabc96b51f3ddea750aeee2b701105311eb3b6f7b10506d62ee8e0f4ad EVAL_JOB_SHA256=7829a579ee2502480f95688e9d515e8f58f725ab73419ddd876dfda130dc4539 RESUME_SHA256=4621b6e6b171fa2740df5f219f2f2e5351067d803545d3dadef42b301db1fe5f
