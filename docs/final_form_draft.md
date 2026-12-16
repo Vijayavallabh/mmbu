@@ -1,0 +1,88 @@
+# MMBU final submission form: draft answers (one form per track; due 2026-12-31 23:59 PST)
+
+**Status: DRAFT for the user.** The point of contact (POC) submits. Each track ships its safe candidate unless the v9.4
+gate of that track replaces it; the v9.4 chain has been running since 2026-12-16 01:28 CET. Answers marked **[v9.4]**
+change if a track's candidate is replaced. Answers marked **USER** need the user's input.
+
+The form is "MMBU Final Submission", https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq9UDlXHnKNdLcebWk12qPgEo/viewform.
+It was read on 2026-12-16 at about 01:45 CET:
+- It has 17 questions and no sections.
+- It does not require Google sign-in; signing in only saves progress.
+- It collects no e-mail automatically; question 2 asks for the POC's e-mail.
+- Its description says: "please **submit one form per track** ... only one model can be submitted to a track".
+
+Before submitting each form:
+- The model must be on a public, ungated Hugging Face repo, pinned to the 40-character commit SHA given in question 5.
+- It must be public at least 48 h before the deadline. Internal target: Dec 29.
+- At that SHA the repo must hold the weights (safetensors, BF16), `mmbu_eval.yaml`, `MMBU_EVAL.md`, `README.md` (model
+  card), `LICENSE`, `LICENSE.base-model` and `TRAINING_DATA.md`. Both frozen packages contain all of these
+  (release/FREEZE_SAFE_20261211.json).
+
+| # | Question (verbatim; * = required) | Track 3 form | Track 2 form |
+|---|---|---|---|
+| 1 | Team Name * | Mithrl | Mithrl |
+| 2 | Point of Contact (Email) * | **USER**: the POC's e-mail, as on the Step-1 form | same |
+| 3 | Track for Submission * | Track 3: Efficient Inference | Track 2: Medically Fine-Tuned Model |
+| 4 | HuggingFace Model Repo * | **USER**: repo name pending (public, ungated) | **USER**: repo name pending (public, ungated) |
+| 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
+| 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
+| 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
+| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v93s; dense, active = total; vision encoder included, tied embedding counted once). **[v9.4]** the recount from the replacing model's package (its vocabulary is trimmed on the v9.4 corpus, so the count can differ slightly) | 9,409,813,744 (dense, active = total; vision encoder included). **[v9.4]** same architecture; take the replacing package's recount |
+| 9 | Track 2/3 Base Model HuggingFace | Qwen/Qwen3.5-0.8B | Qwen/Qwen3.5-9B |
+| 10 | Eval Runner * | vLLM (`runner: vllm` in mmbu_eval.yaml) | vLLM |
+| 11 | If transformers, what version | (empty: the runner is vLLM) | (empty) |
+| 12 | Does the model need custom code (trust_remote_code) * | No | No |
+| 13 | I attest mmbu_eval.yaml and MMBU_EVAL.md are in the repo at this SHA * | I agree, after checking that the HF repo lists both files at that SHA | same |
+| 14 | If over 27B, paste the API key here (we will reach out with more details) | (empty: both models are under 27B; no key is ever pasted) | (empty) |
+| 15 | Training data sources: pretraining, fine-tuning, synthetic, distillation, teacher models * | text A below | text B below |
+| 16 | How was the public MMBU set used? * | text C below | text C below |
+| 17 | I attest I have follow all rules for the MMBU Challenge to the best of my knowledge * | **USER**: the POC's own attestation | same |
+
+## Text A: question 15, Track 3
+
+> Pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by Qwen. Fine-tuning:
+> supervised fine-tuning on 875,716 examples rendered from the labels of 443 public biomedical image datasets, using
+> the official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
+> attribution is TRAINING_DATA.md in the model repo. The submitted weights are a uniform average of three such
+> fine-tuning runs that differ only in seed and data order. Synthetic: part of the question wording comes from
+> paraphrases of our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from
+> the datasets' own labels. Distillation: none. Teacher models: none.
+
+**[v9.4]** If the v9.4 candidate replaces it:
+- the numbers become 950,900 examples from 455 datasets;
+- if the gate picks a single replicate rather than the soup (gap ruling 1), drop the averaging sentence.
+
+## Text B: question 15, Track 2
+
+> Pretraining: none by us; the base model is Qwen/Qwen3.5-9B (Apache-2.0) as released by Qwen. Fine-tuning:
+> supervised fine-tuning of only the language model's MLP gate and up projections (every other weight is the base
+> model's, unchanged) on 875,716 examples rendered from the labels of 443 public biomedical image datasets, using the
+> official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
+> attribution is TRAINING_DATA.md in the model repo. Synthetic: part of the question wording comes from paraphrases of
+> our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from the datasets'
+> own labels. Distillation: none. Teacher models: none.
+
+**[v9.4]** If the v9.4 candidate replaces it, the numbers become 950,900 examples from 455 datasets.
+
+## Text C: question 16, both tracks
+
+This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approval of 2026-11-26.
+
+> For checkpoint or data selection only, plus decontamination and format checks. It was never used for training,
+> nor for tuning prompts, decoding, the image processor or training settings.
+> (1) We scored our checkpoints and the stock base models on the public dev set (revision cf3445eb) with the official
+> strict parser and judge. We used only the aggregate scores, to choose among checkpoints and to decide which datasets
+> to add. Per-item predictions stayed in a quarantine.
+> (2) Perceptual hashes of the dev images removed near-duplicate images from our training data.
+> (3) We computed aggregate design statistics with no per-item text: image sizes, JPEG quality, overlay colour and
+> thickness, and number of options.
+> (4) We ran parse and format checks of our outputs.
+> (5) MMBU_EVAL.md shows three dev items with our model's exact outputs, as the Submission Guide asks.
+> No dev label, option, question text or metadata value entered our training data, templates or prompts.
+
+## Open points for the user
+
+- The HF account and the two repo names (questions 4 and 5).
+- Whether to name the code repo (question 6).
+- The POC's e-mail and attestation (questions 2 and 17).
+- Review of texts A to C.
