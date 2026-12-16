@@ -405,6 +405,10 @@ _HELD = re.compile(r"(?P<what>Written permission) from (?P<who>.+?) dated (?P<da
 # User approval of docs/compliance.md section 5 'RadImageNet-VQA exception' (2026-12-15 11:26 CET): "The model card reads
 # 'written permission from the data owner (on file)', where 'on file' means held by the user."
 HELD_BY_USER_WORDING = frozenset({"radimagenet_vqa_ct_mri_pathology"})
+# A tier C permission is for a non-commercial release when its ledger text says 'non-commercial' or names a CC BY-NC
+# licence for the release (e.g. RadImageNet-VQA's 'the public CC BY-NC-SA 4.0 weights of both tracks', 2026-12-15); the
+# card's tier C non-commercial sentence needs every tier C permission to say so.
+NONCOMMERCIAL_PERMISSION = re.compile(r"non-commercial|\bCC BY-NC\b", re.I)
 
 
 PUBLIC_PERMISSION = "written permission from the data owner (on file)"
@@ -535,7 +539,7 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
                "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": listed and applied,
                "not_applied": listed and not applied,
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
-               "permission_noncommercial": bool(re.search(r"non-commercial", l.get("permission") or "", re.I)),
+               "permission_noncommercial": bool(NONCOMMERCIAL_PERMISSION.search(l.get("permission") or "")),
                "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d]}
         for k in ("name", "licence_url", "source", "attribution", "permission"):
             assert_public(row[k], f"{d} {k}")

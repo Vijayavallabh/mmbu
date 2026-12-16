@@ -70,7 +70,7 @@ Do not edit by hand.
   exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
-443 datasets, 875,716 training samples; 438 datasets are known or possible MMBU sources; 37,672 groups dropped by deduplication; 385,787 official-validation records excluded from training.
+455 datasets, 950,900 training samples; 450 datasets are known or possible MMBU sources; 38,310 groups dropped by deduplication; 385,787 official-validation records excluded from training.
 
 ## Datasets
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
@@ -79,6 +79,7 @@ Do not edit by hand.
 | acdc_diagnosis | MICCAI 2017 release; Girder collection 637218c173e9f0047faa0 | CC BY-NC-SA 4.0 plus the ACDC specific t (B) | nc_hidden_only | official training split; holdout by patient | 1725 | 540 (528) | 2 |
 | acdc_structures | MICCAI 2017 release; Girder collection 637218c173e9f0047faa0 | CC BY-NC-SA 4.0 plus the ACDC specific t (B) | nc_hidden_only | official training split; holdout by patient | 1587 | 1080 (1020) | 5 |
 | african_fetal_planes | Zenodo record 7540448 version v1.0 (doi:10.5281/zenodo.75404 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; no holdout | 749 | 217 (217) | 0 |
+| air_leish_infected_macrophages | Zenodo record 17384855 (doi:10.5281/zenodo.17384855, publish | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; the paper's split is unpublished; holdout by image | 1708 | 864 (829) | 7 |
 | amd_sd | figshare article 25513435 v1 (doi:10.6084/m9.figshare.255134 | CC0 1.0 Universal public domain dedicati (A) | possible_source | official training split; holdout by patient | 2990 | 2186 (2186) | 0 |
 | aml_cytomorphology_lmu | 1 | CC BY 3.0 (A) | possible_source | no official split; holdout by image (smear group where known) | 3195 | 16863 (16862) | 1 |
 | amos22_ct | Zenodo 7262581 (2022-11-28) | CC BY-NC-SA (applied as CC BY-NC-SA 4.0; (B) | nc_hidden_only | official training split; holdout by patient | 8273 | 2220 (2208) | 1 |
@@ -88,6 +89,7 @@ Do not edit by hand.
 | aptos2019 | Kaggle competition aptos2019-blindness-detection (id 14774); | Kaggle competition rules of APTOS 2019 B (B) | nc_hidden_only | official training split; no holdout | 1608 | 3486 (966) | 2519 |
 | arcade_stenosis | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 690 | 897 (897) | 0 |
 | arcade_syntax | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 7911 | 918 (918) | 0 |
+| atlas2023_liver_tumor | ATLAS challenge training set v1.0.1 (CHANGELOG: 1.0.0 2023-0 | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient | 1380 | 672 (576) | 8 |
 | bagls_glottis | Zenodo record 3762320, version 1.1a (doi:10.5281/zenodo.3762 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by video | 690 | 10520 (10460) | 3 |
 | bagls_rt | Zenodo record 7113473, version 1.0 (doi:10.5281/zenodo.71134 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video | 690 | 3880 (3700) | 9 |
 | bagls_vf | Zenodo record 19593658 (doi:10.5281/zenodo.19593658; concept | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by video | 1380 | 5260 (5170) | 9 |
@@ -202,6 +204,7 @@ Do not edit by hand.
 | digital_knee_xray_kl | Mendeley Data t9ndx37v5h version 1 (doi:10.17632/t9ndx37v5h. | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by image | 1208 | 608 (607) | 1 |
 | dmid_abnormality | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split; holdout by case | 1665 | 280 (280) | 0 |
 | dmid_density | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split; holdout by case | 611 | 464 (464) | 0 |
+| dmid_esd_object_class | figshare article 22179311 version 2 (doi:10.6084/m9.figshare | Non-commercial use: the authors' paper s (B) | confirmed_source | no official split; no holdout; evaluation-overlap exclusion list applied | 690 | 3534 (3515) | 19 |
 | dmid_pathology | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split; holdout by case | 1948 | 434 (434) | 0 |
 | drac2022_dr_grading | Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by image | 831 | 561 (526) | 24 |
 | drac2022_image_quality | Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by image | 780 | 607 (572) | 24 |
@@ -230,6 +233,8 @@ Do not edit by hand.
 | endovis2017_ris_parts | 2017 challenge release (8 x 225-frame training sequences); c | EndoVis challenge rules (no named licenc (C) | nc_hidden_only | official training split; no holdout | 1002 | 1647 (1647) | 0 |
 | endovis2017_ris_types | 2017 challenge release (8 x 225-frame training sequences); c | EndoVis challenge rules (no named licenc (C) | nc_hidden_only | official training split; no holdout | 4595 | 1647 (1647) | 0 |
 | endovis2018_rss | 2018 challenge training release (Data page: 16 procedures x  | EndoVis challenge rules (no named licenc (C) | nc_hidden_only | official training split; no holdout | 172 | 1368 (25) | 3 |
+| erdes_macular_status | Zenodo record 18644370 (doi:10.5281/zenodo.18644370; created | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; no holdout | 690 | 273 (273) | 0 |
+| erdes_rd_diagnosis | Zenodo record 18644370 (doi:10.5281/zenodo.18644370; created | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; no holdout | 1035 | 5670 (5670) | 0 |
 | evisan_sperm | Zenodo record 4303768 (doi:10.5281/zenodo.4303768, published | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; no holdout | 460 | 176 (176) | 0 |
 | fassd_fetal_abdomen | Mendeley Data 4gcpm9dsc3 version 1 (doi:10.17632/4gcpm9dsc3. | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by subject | 1332 | 1384 (1384) | 0 |
 | fedbca_muscle_invasion | Zenodo concept 10.5281/zenodo.10409144, latest version recor | CC BY 4.0 (Creative Commons Attribution  (A) | none | no official split; holdout by patient | 1610 | 636 (636) | 0 |
@@ -444,9 +449,11 @@ Do not edit by hand.
 | prostatex_prostate_gland | TCIA PROSTATEx Version 2 (updated 2022/07/05); rcuocolo/PROS | CC BY 4.0 (whole-gland masks and NIfTI c (A) | possible_source | official training split; holdout by patient | 690 | 2240 (2195) | 4 |
 | prostatex_seg_zones | TCIA analysis result Version 1 (updated 2020/11/25); DOI 10. | CC BY 3.0 (A) | possible_source | no official split; holdout by patient | 2760 | 804 (780) | 2 |
 | prostatex_zones | TCIA PROSTATEx Version 2 (updated 2022/07/05); rcuocolo/PROS | CC BY 4.0 (zonal masks and NIfTI convers (A) | possible_source | official training split; holdout by patient | 1380 | 2240 (2195) | 4 |
+| ptb_thin_smear_parasites | Zenodo record 8358829 (doi:10.5281/zenodo.8358829, version ' | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by smear | 4140 | 18819 (18819) | 0 |
 | puma_nuclei | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official training split; holdout by case ROI | 4863 | 3038 (3038) | 0 |
 | puma_specimen_type | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official training split; holdout by case ROI | 656 | 190 (190) | 0 |
 | puma_tissue | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official training split; holdout by case ROI | 489 | 159 (159) | 0 |
+| radimagenet_vqa_ct_mri_pathology | Hugging Face dataset raidium/RadImageNet-VQA at revision 9ad | RADIMAGENET LLC Dataset Research Use Agr (C) | nc_hidden_only | official training split; no holdout | 25385 | 104983 (104383) | 600 |
 | ram_h1200_erosion_score | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient; evaluation-overlap exclusion list applied | 2512 | 8976 (6919) | 21 |
 | ram_h1200_hand_bones | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient; evaluation-overlap exclusion list applied | 711 | 528 (407) | 21 |
 | ram_h1200_jsn_score | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient; evaluation-overlap exclusion list applied | 2722 | 8448 (6512) | 21 |
@@ -482,6 +489,10 @@ Do not edit by hand.
 | sicapv2 | 2 (Mendeley Data v2, published 2020-10-22) | CC BY 4.0 (A) | possible_source | official training split; holdout by patient | 2070 | 7095 (7095) | 0 |
 | sics155_phase | Zenodo record 19482928 = version v5 of concept 10.5281/zenod | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by video | 6210 | 14756 (14756) | 0 |
 | smids_sperm_class | Mendeley Data version 1 (doi:10.17632/6xvdhc9fyb.1, publishe | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by image | 1035 | 2730 (2704) | 21 |
+| spider_histai_breast | Hugging Face dataset histai/SPIDER-breast at revision cd697e | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by slide | 10350 | 43198 (43198) | 0 |
+| spider_histai_colorectal | Hugging Face dataset histai/SPIDER-colorectal at revision a1 | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by slide | 7475 | 35646 (35646) | 0 |
+| spider_histai_skin | Hugging Face dataset histai/SPIDER-skin at revision 7ab1badb | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by slide | 13800 | 64050 (63858) | 1 |
+| spider_histai_thorax | Hugging Face dataset histai/SPIDER-thorax at revision 0583a6 | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by slide | 8050 | 38800 (38800) | 0 |
 | spider_lumbar_spine_mri | Zenodo 10159290 (2023-11-20) | CC BY 4.0 (A) | possible_source | official training split; holdout by patient | 708 | 1463 (1463) | 0 |
 | spine_mets_ct_lesion_type | TCIA Version 1 (Updated 2024/09/25; NBIA DateReleased 2024-0 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by patient | 3179 | 2585 (2585) | 0 |
 | spine_mets_ct_vertebrae | TCIA Version 1 (Updated 2024/09/25; NBIA DateReleased 2024-0 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by patient | 2383 | 260 (260) | 0 |
@@ -519,3 +530,4 @@ Do not edit by hand.
 | vestibular_schwannoma_seg | TCIA collection Vestibular-Schwannoma-SEG, Version 2 (update | CC BY 4.0 (Creative Commons Attribution  (A) | none | official training split; holdout by patient | 1150 | 1730 (1716) | 1 |
 | visem_tracking | Zenodo record 7293726, version 2.0 (doi:10.5281/zenodo.72937 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video | 1354 | 415 (385) | 1 |
 | word_organs | WORD-V0.1.0: WORD-V0.1.0.zip in the authors' Google Drive fo | Conflicting statements by the data owner (B) | nc_hidden_only | official training split; holdout by case | 6778 | 1472 (1312) | 10 |
+| zn_tb_sputum_bacilli | Mendeley Data 34gymtj5yc version 9 (doi:10.17632/34gymtj5yc. | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; no holdout; evaluation-overlap exclusion list applied | 481 | 400 (397) | 3 |

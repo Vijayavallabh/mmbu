@@ -852,6 +852,17 @@ def test_permission_held_by_the_user_reads_the_approved_wording_only_for_its_dat
                            {"permission": "Written permission from RadImageNet LLC, held by the user"})
 
 
+def test_a_permission_for_a_cc_by_nc_release_counts_as_non_commercial():
+    """The card's tier C non-commercial sentence needs every tier C permission to be for a non-commercial release: the
+    ledger text says 'non-commercial' or names a CC BY-NC licence for the release (RadImageNet-VQA's 'the public CC
+    BY-NC-SA 4.0 weights of both tracks', 2026-12-15); a permission that says neither does not count."""
+    rx = M.NONCOMMERCIAL_PERMISSION
+    assert rx.search("for non-commercial research use only") and rx.search("Non-Commercial use")
+    assert rx.search("(2) the public CC BY-NC-SA 4.0 weights of both tracks") and rx.search("released under CC BY-NC 4.0")
+    assert not rx.search("for research use, weights released publicly") and not rx.search("CC BY 4.0 release")
+    assert not rx.search("CC BY-NCX")   # a whole licence name only
+
+
 def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     """sft/v9 holds 12 tier C datasets (2026-12-01): each is listed with its permission basis from the ledger. The pinned
     basis texts apply while the ledger keeps those rows in tier C."""
@@ -1590,7 +1601,9 @@ def test_real_v9_ctpelvic1k_shard_holds_its_clinic_cases_only():
 
 
 def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
-    """sft/v9 as the v9.3s data round built it (v9 extension 5, 2026-12-10: 875,716 rows from 443 datasets): 24 CC BY-SA
+    """sft/v9 as the v9.4 data round built it (v9 extension 6, 2026-12-15: 950,900 rows from 455 datasets; the v9.3s data
+    of 2026-12-10, 875,716 rows from 443 datasets, had the same lists, and none of the 12 v9.4 entries is CC BY-SA or
+    GPL): 24 CC BY-SA
     datasets (VerSe included, the Sechenov cystoscopy videos, cystoscopy_videos_lesions, new in v9.1, and the three
     PCST entries, CC BY-SA 4.0, new in v9.2), FLARE22, whose CT images are Medical Segmentation Decathlon Task07 scans
     (CC BY-SA 4.0), and MSD Task03, whose LiTS scans are used under MSD's CC BY-SA 4.0 re-release (the user's decision
