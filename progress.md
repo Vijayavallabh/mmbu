@@ -2899,3 +2899,26 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Next: restart chain_v94_eval.sh 0 (RUNBOOK appendix D 4). A watcher stops it right after the whole line
     CHAIN-V94-EVAL-T3-PREDS-DONE, during its two-minute-or-longer GPU wait before any Track-2 step. Then the Track-3 gate
     (same gpu_empty3 workaround as Track 2).
+- 2026-12-17 16:55 TRACK 3 DECIDED: soup_t3_08b_v94 REPLACES soup_t3_08b_v93s. BOTH v9.4 MOONSHOTS REPLACE THE SAFE
+  CANDIDATES.
+  - Gate: gate_v94_job.sh t3 0, parts A B; wrapper 955fb681 on option_s_gate 8791e149; pre-registration e52269e.
+  - STEP A DECISION: soup_t3_08b_v94 (the soup passes (1), (2), (3) and its confirming dev look (4)).
+  - STEP B DECISION: soup_t3_08b_v94 REPLACES soup_t3_08b_v93s. STATUS DECIDED, every condition computed, no open case.
+  - Output: scratch/coordinator/moonshot_v94/gate_v94_t3.
+  - Before the gate: the eval job restart (part all, 15:15) gave MSV-ID and proxy ok for all 4 runs (15:29) and the dev
+    block 15:31-15:52 on e6fdde1 with eval/ tree 104662d7. The watcher stopped the job at 15:52:08, in its GPU wait
+    before any Track-2 step; Track 2's 7 recorded sha256 are unchanged.
+  - The gate job's gpu_empty3 bug refused its first attempt (15:54) after computing 2,547 pending proxy prompts. The
+    job's judge() ran by hand on GPU 0: 1 verdict unparsable after the retry.
+  - USER ruling (chat, 2026-12-17 16:54, 'yes'): ruling (a) extended to that verdict. Item
+    garden_femoral_neck_ct-3cd74250ea7f3f75, reference 'Garden type III', model answer 'Garden type-4' (only replicate
+    d3): verdict 0.
+  - Implemented as one line of eval/proxy_unseen_v92/verdicts_v94_t3.jsonl. The judge's original file is kept read-only
+    as verdicts_v94_t3.jsonl.orig_20261217 (87b4b0e4...); the record is RULING_v94_t3_20261217.txt.
+  - The gate job's re-run path then passed the pair and judged nothing (P-15).
+  - P-6 is now lifted: both gates' decision.txt and gate.json may be read.
+  - Next:
+    - independent re-check of both gate runs;
+    - the Track-3 package as P-14 says (ASCII trim on the v9.4 corpus, P recount, identity, dry run, validate --final);
+    - the Track-2 package's dev examples and validate --final;
+    - a final freeze record, the gpu_empty3 fix and the final form draft.
