@@ -2960,3 +2960,22 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - feature_list.json: feat-027 and feat-028 done; feat-029 in progress (HF upload and forms).
   - Process slip by the Track-2 packager: one no-op system 'python3 -c 1' at about 17:13 (recorded in
     scratch/rc4_t2/PACKAGE_NOTES.txt section 11).
+- 2026-12-17 19:40 HARNESS FILES UPDATED TO THE FINAL STATE (user, 19:14: 'update all the harness files and other
+  files and then commit and push').
+  - No MMBU training, evaluation or packaging job runs (checked 19:20): the v9.4 chain (2026-12-16 01:28-19:55), its
+    evaluation, both gates, their re-check and both packages are finished. Final freeze:
+    release/FREEZE_FINAL_20261217.json (18:17).
+  - CLAUDE.md: the freeze sentence names the final freeze, with the safe packages of 2026-12-11 as fallbacks; the root
+    filesystem note reads full (100%, under 0.5 GB free).
+  - MMBU_PLAN.md: the status line (2026-12-17) carries both gate decisions and the final packages.
+  - session-handoff.md: the current objective names the final freeze. Startup step 3 no longer points at running jobs
+    or at the files P-6 named; it says P-6 ended with the second decision and points at the audit list.
+  - feature_list.json: dated 2026-12-17 notes on feat-003, feat-004, feat-008, feat-019 and feat-020. Statuses are
+    unchanged since 18:40: 16 done, 9 superseded, 2 dropped, 2 in progress (feat-004, feat-029).
+  - docs/moonshot_chain_plan_2026-12-07.md: an outcome section after the pinned record. Lines 179-305 are unchanged,
+    and the gate reads the record at e52269e only.
+  - Memory, outside git: the index and the compute note (no MMBU job holds a GPU), the anchors-line note (the chain
+    finished; gpu_empty3 fixed) and the project note (the open user items).
+  - USER, still open: the HF account and the two repo names; creating the repos, the upload (only with approval) and
+    making them public by Dec 29; making jvv7/mmbu-user private; the final form's POC e-mail, the code-repo decision
+    and the attestations (docs/final_form_draft.md).

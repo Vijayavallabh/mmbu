@@ -3,9 +3,10 @@
 ## Current Objective
 
 - Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31 23:59 PST: the final
-  form, one per track; the repos go public at least 48 h before (compliance section 10). Two-stage freeze (D2,
-  MMBU_PLAN.md section 13): the safe packages were frozen on 2026-12-11 (release/FREEZE_SAFE_20261211.json); the
-  moonshot candidate freezes by Dec 24.
+  form, one per track; the repos go public at least 48 h before (compliance section 10). The final packages are frozen:
+  the v9.4 moonshot won both tracks' pre-registered gates (D2, MMBU_PLAN.md section 13), and its packages were frozen on
+  2026-12-17 (release/FREEZE_FINAL_20261217.json), with the safe packages of 2026-12-11 (FREEZE_SAFE_20261211.json) as
+  fallbacks.
 - Immediate goal (2026-12-17): upload the two final packages (release/FREEZE_FINAL_20261217.json) to public, ungated
   HF repos by Dec 29, the internal target; creating the repos and making them public are user actions. Then submit the
   final form, one per track, from docs/final_form_draft.md. The user delegated decisions on 2026-10-18 ("choose ... so
@@ -418,8 +419,9 @@
 
 1. Read `CLAUDE.md` and `docs/compliance.md`.
 2. Read `feature_list.json` and `progress.md`.
-3. Review this handoff; check the running jobs above (logs end with DONE markers). Until both v9.4 track decisions,
-   never open the files that P-6 names (state of 2026-12-16 above).
+3. Review this handoff, starting with the state of 2026-12-17 at the top. No MMBU job runs (checked 2026-12-17 19:20):
+   the v9.4 chain, its evaluation and both gates are finished, and P-6 ended with the second decision (2026-12-17
+   16:55). Follow that state's 'Keep for audits and re-checks' list.
 4. Run `./init.sh` before editing.
 
 ## Update 2026-10-19 01:30

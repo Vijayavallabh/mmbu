@@ -1,6 +1,6 @@
 # CLAUDE.md: MMBU Challenge (mmbu-win)
 
-This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** (final form, 23:59 PST, one per track). The freeze has two stages (`MMBU_PLAN.md` §13): the safe packages were frozen on 2026-12-11, and the moonshot candidate freezes by Dec 24.
+This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** (final form, 23:59 PST, one per track). The final packages are frozen: the v9.4 moonshot won both tracks' pre-registered gates, and its packages were frozen on 2026-12-17 (`release/FREEZE_FINAL_20261217.json` under /home/prachh/work/mmbu), with the safe packages of 2026-12-11 as fallbacks (`MMBU_PLAN.md` §13).
 - Strategy, dates and decision gates: `MMBU_PLAN.md`.
 - Rules that can disqualify the whole team: `docs/compliance.md`. **Read it before touching data, evaluation or training.**
 
@@ -26,7 +26,7 @@ If baseline verification is failing, repair that first before adding new scope.
 - **Dev-set quarantine.** `/home/prachh/work/mmbu/dev_quarantine/` is readable only by `eval/harness_replica/sanity/` and `data_engine/decontam/build_reference_hashes.py`.
 - **Licenses.** No dataset is downloaded without an approved row in `docs/license_ledger.csv`.
 - **Storage.**
-  - Large data, checkpoints and caches go under `/home/prachh/work/mmbu/`, never in git and never on the root filesystem (it is 97% full).
+  - Large data, checkpoints and caches go under `/home/prachh/work/mmbu/`, never in git and never on the root filesystem (it is full: 100%, under 0.5 GB free on 2026-12-17).
   - Keep ≥300 GB free on /home.
 - **GPUs are shared** with the user's perturb-id jobs.
   - Check `nvidia-smi` and pin `CUDA_VISIBLE_DEVICES` before any GPU job.

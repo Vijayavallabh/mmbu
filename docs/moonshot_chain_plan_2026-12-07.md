@@ -303,3 +303,31 @@ EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17
 PREREG_EXPECT=none
 OPTION_S_GATE_SHA256=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8
 ```
+
+## v9.4 outcome (appended 2026-12-17; the record above is unchanged)
+
+This section reports results and changes no rule. The gate reads the record (lines 179-305) at e52269e, not this
+file as it stands now. Numbers: each gate's decision.txt (scratch/coordinator/moonshot_v94/gate_v94_t2 and
+gate_v94_t3) and feature_list.json feat-027.
+
+- Track 2, decided 2026-12-16 20:38 (gate_v94_job.sh t2 0): sft_t2_9b_v94_mlp REPLACES sft_t2_9b_v93s_mlp. STATUS
+  DECIDED: every condition computed, no open case.
+- Track 3, decided 2026-12-17 16:55 (gate_v94_job.sh t3 0, parts A B): Step A picks the soup soup_t3_08b_v94, and
+  Step B: soup_t3_08b_v94 REPLACES soup_t3_08b_v93s. STATUS DECIDED: every condition computed, no open case.
+- Each track was decided once (P-15). P-13's limits were met: the three 0.8B replicates exported on 2026-12-16 at
+  09:36-09:57 and the 9B at 19:55. P-6's restriction ended with the second decision.
+- User rulings of 2026-12-17 15:12 and 16:54: an answer whose local-judge output is still unparsable after the
+  192-token retry counts as not correct. Neither ruling changes a decision. The first ruling's item is an MSV-OOD
+  item, not MSV-ID (corrected 18:20), so it changed no gate number. Records, under /home/prachh/work/mmbu:
+  eval/sft_t3_08b_v94/strict/RULING_20261217.txt and eval/proxy_unseen_v92/RULING_v94_t3_20261217.txt.
+- gate_v94_job.sh's gpu_empty3 returned 1 after three good GPU readings, so it stopped the gate job before any
+  judging (Track 2 at 20:26 and 20:29, Track 3 at 15:54). For each track the job's own judge() code then ran by hand
+  on GPU 0, and the job's re-run judged nothing more (P-15). The function was fixed after both decisions
+  (2026-12-17), with a regression test.
+- Both gate runs were re-checked independently (workflow wf_6627838e-90b): a recomputation from the stored
+  predictions, verdicts and dev aggregates, and a re-run of the pinned gate code, confirm both decisions.
+  --check-anchors and --check-prereg exit 0.
+- Packages per P-14: release/rc4_t3_08b_v94_ascii (P 729,738,304; the v9.4 ASCII trim keeps the same 127,961 tokens)
+  and release/rc4_t2_9b_v94_mlp (P 9,409,813,744). Both pass validate --final with 0 errors and the vLLM 0.32.0 dry
+  runs (P1 1000/1000, P2 600/600). They are frozen read-only in release/FREEZE_FINAL_20261217.json (2026-12-17
+  18:17), with the safe v9.3s packages of release/FREEZE_SAFE_20261211.json as fallbacks.
