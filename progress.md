@@ -2922,3 +2922,41 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - the Track-3 package as P-14 says (ASCII trim on the v9.4 corpus, P recount, identity, dry run, validate --final);
     - the Track-2 package's dev examples and validate --final;
     - a final freeze record, the gpu_empty3 fix and the final form draft.
+- 2026-12-17 18:40 FINAL PACKAGES FROZEN; BOTH GATE RUNS INDEPENDENTLY RE-CHECKED (workflow wf_6627838e-90b).
+  - Gate re-check: both decisions confirmed.
+    - Two ways: (1) the re-checker's own recomputation from the stored predictions, verdict pairs and dev aggregates,
+      with its own pairing, caches and bootstraps; (2) the pinned gate code re-run in-process on each run's argv.
+    - Both reproduce every decisive number. gate.json is equal apart from written_at, code and argv.
+    - --check-anchors and --check-prereg exit 0. Each track was decided once.
+    - The 7 sha256 of Track 2's decided inputs match. Every v9.4 dev look ran with eval/ tree 104662d7.
+    - P-13's limits were met. The judge() runs by hand used the job's code verbatim and judged each prompt once.
+    - Counting either ruled item as correct leaves both decisions unchanged. Under ruling (b) as correct, Step A (1)
+      would read +2.59 instead of +2.61.
+  - CORRECTION found by the re-check: ruling (a)'s item firat_lumbar_mri_stenosis_grade-1b946bf1263a795a is an MSV-OOD
+    item (msv/ood_v1, label official_ood_v1), not MSV-ID as the 15:12 entry, the question to the user and commit e6fdde1
+    say.
+    - The strict_1205 report covers MSV-ID and MSV-OOD, and the eval job requires its pending_left.jsonl to be empty,
+      so the item blocked the job.
+    - The gate reads only the MSV-ID labels, so ruling (a) changed no gate number.
+    - The ruling stands as given. A dated correction is appended to eval/sft_t3_08b_v94/strict/RULING_20261217.txt.
+  - Track-3 package release/rc4_t3_08b_v94_ascii (P-14; packager and verifier pass):
+    - The ASCII trim on the v9.4 corpus (sft/v94 plus 108 MSV files, unseen sets left out) keeps the same 127,961 tokens
+      as v9.3s: the 168 new corpus tokens were already kept. P 729,738,304, multiplier 1.2037100.
+    - Identity with the untrimmed soup: 1000/1000 and 600/600 identical.
+    - vLLM 0.32.0 dry run P1 1000/1000, P2 600/600, peak 74.7 GiB. Large images accepted.
+    - Three dev examples through eval.harness_replica.sanity.dev_examples (rc3's rule, 461ed4bb).
+    - Card on sft/v94. validate --final: 0 errors, 0 warnings. Read-only.
+  - Track-2 package release/rc4_t2_9b_v94_mlp finished: the dev examples (GPU 1, sanctioned module) and the text-only
+    rewrite changed only MMBU_EVAL.md. validate --final: 0 errors, 0 warnings. Read-only.
+  - release/FREEZE_FINAL_20261217.json (read-only; sha256 4521a967...):
+    - both rc4 packages with every file's sha256 and both gate records' sha256;
+    - the safe rc3 v9.3s packages as fallbacks, checked byte-equal to FREEZE_SAFE_20261211.json.
+  - gate_v94_job.sh gpu_empty3 fixed: 'return 0' after the loop, in the draft and the adopted copy (still equal).
+    - test_gate_job_v94.py's stub was updated, and a regression test was added.
+    - Tests: 44 passed, 2 skipped. The mutation check fails the regression test on the pre-fix copy.
+    - Pre-fix copies kept read-only as *.pre_fix_20261217.
+  - docs/final_form_draft.md carries both v9.4 models: Track 3 P 729,738,304 and Text A 950,900 / 455; Track 2's package
+    finished.
+  - feature_list.json: feat-027 and feat-028 done; feat-029 in progress (HF upload and forms).
+  - Process slip by the Track-2 packager: one no-op system 'python3 -c 1' at about 17:13 (recorded in
+    scratch/rc4_t2/PACKAGE_NOTES.txt section 11).

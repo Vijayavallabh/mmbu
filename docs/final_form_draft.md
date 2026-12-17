@@ -1,8 +1,14 @@
 # MMBU final submission form: draft answers (one form per track; due 2026-12-31 23:59 PST)
 
-**Status: DRAFT for the user.** The point of contact (POC) submits. Each track ships its safe candidate unless the v9.4
-gate of that track replaces it; the v9.4 chain has been running since 2026-12-16 01:28 CET. Answers marked **[v9.4]**
-change if a track's candidate is replaced. Answers marked **USER** need the user's input.
+**Status: DRAFT for the user.** The point of contact (POC) submits.
+
+Both v9.4 gates have decided, and both replace their safe candidates:
+- Track 2, decided 2026-12-16 20:38: sft_t2_9b_v94_mlp.
+- Track 3, decided 2026-12-17 16:55: soup_t3_08b_v94.
+
+The final packages are release/rc4_t3_08b_v94_ascii and release/rc4_t2_9b_v94_mlp, frozen in
+release/FREEZE_FINAL_20261217.json; the safe v9.3s packages stay as fallbacks. Answers marked **USER** need the user's
+input.
 
 The form is "MMBU Final Submission", https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq9UDlXHnKNdLcebWk12qPgEo/viewform.
 It was read on 2026-12-16 at about 01:45 CET:
@@ -15,8 +21,8 @@ Before submitting each form:
 - The model must be on a public, ungated Hugging Face repo, pinned to the 40-character commit SHA given in question 5.
 - It must be public at least 48 h before the deadline. Internal target: Dec 29.
 - At that SHA the repo must hold the weights (safetensors, BF16), `mmbu_eval.yaml`, `MMBU_EVAL.md`, `README.md` (model
-  card), `LICENSE`, `LICENSE.base-model` and `TRAINING_DATA.md`. Both frozen packages contain all of these
-  (release/FREEZE_SAFE_20261211.json).
+  card), `LICENSE`, `LICENSE.base-model` and `TRAINING_DATA.md`. Both final packages contain all of these
+  (release/FREEZE_FINAL_20261217.json; validate --final 0 errors).
 
 | # | Question (verbatim; * = required) | Track 3 form | Track 2 form |
 |---|---|---|---|
@@ -27,7 +33,7 @@ Before submitting each form:
 | 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
 | 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
 | 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
-| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v93s; dense, active = total; vision encoder included, tied embedding counted once). **[v9.4]** the recount from the replacing model's package (its vocabulary is trimmed on the v9.4 corpus, so the count can differ slightly) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc4_t2_9b_v94_mlp, recounted 2026-12-16; dense, active = total; vision encoder included) |
+| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v94, release/rc4_t3_08b_v94_ascii, recounted 2026-12-17: the v9.4 trim keeps the same 127,961 tokens; dense, active = total; vision encoder included, tied embedding counted once) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc4_t2_9b_v94_mlp, recounted 2026-12-16; dense, active = total; vision encoder included) |
 | 9 | Track 2/3 Base Model HuggingFace | Qwen/Qwen3.5-0.8B | Qwen/Qwen3.5-9B |
 | 10 | Eval Runner * | vLLM (`runner: vllm` in mmbu_eval.yaml) | vLLM |
 | 11 | If transformers, what version | (empty: the runner is vLLM) | (empty) |
@@ -41,16 +47,15 @@ Before submitting each form:
 ## Text A: question 15, Track 3
 
 > Pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by Qwen. Fine-tuning:
-> supervised fine-tuning on 875,716 examples rendered from the labels of 443 public biomedical image datasets, using
+> supervised fine-tuning on 950,900 examples rendered from the labels of 455 public biomedical image datasets, using
 > the official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
 > attribution is TRAINING_DATA.md in the model repo. The submitted weights are a uniform average of three such
 > fine-tuning runs that differ only in seed and data order. Synthetic: part of the question wording comes from
 > paraphrases of our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from
 > the datasets' own labels. Distillation: none. Teacher models: none.
 
-**[v9.4]** If the v9.4 candidate replaces it:
-- the numbers become 950,900 examples from 455 datasets;
-- if the gate picks a single replicate rather than the soup (gap ruling 1), drop the averaging sentence.
+**Track 3 decided 2026-12-17 16:55:** the v9.4 soup (soup_t3_08b_v94) replaces the safe soup; Text A above carries its
+numbers. The gate picked the soup, so the averaging sentence stays.
 
 ## Text B: question 15, Track 2
 
@@ -63,8 +68,8 @@ Before submitting each form:
 > own labels. Distillation: none. Teacher models: none.
 
 **Track 2 decided 2026-12-16 20:38:** the v9.4 9B (sft_t2_9b_v94_mlp) replaces the safe 9B; Text B above carries its
-numbers. Package release/rc4_t2_9b_v94_mlp (built and independently verified 2026-12-16): the dev examples and validate
---final follow after Track 3's decision.
+numbers. Package release/rc4_t2_9b_v94_mlp: built and independently verified 2026-12-16; dev examples added and
+validate --final 0 errors on 2026-12-17.
 
 ## Text C: question 16, both tracks
 

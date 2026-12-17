@@ -6,14 +6,43 @@
   form, one per track; the repos go public at least 48 h before (compliance section 10). Two-stage freeze (D2,
   MMBU_PLAN.md section 13): the safe packages were frozen on 2026-12-11 (release/FREEZE_SAFE_20261211.json); the
   moonshot candidate freezes by Dec 24.
-- Immediate goal (2026-12-16): the v9.4 moonshot chain (started 2026-12-16 01:28) finishes and each track is decided
-  once by its gate (P-15; state of 2026-12-16 below); each track ships its safe package unless its v9.4 gate replaces
-  it. Then the HF upload (creating the repos and making them public are user actions; public by Dec 29, the internal
-  target) and the final form (draft answers: docs/final_form_draft.md). The user delegated decisions on 2026-10-18
-  ("choose ... so that we can dominate"), within compliance.
+- Immediate goal (2026-12-17): upload the two final packages (release/FREEZE_FINAL_20261217.json) to public, ungated
+  HF repos by Dec 29, the internal target; creating the repos and making them public are user actions. Then submit the
+  final form, one per track, from docs/final_form_draft.md. The user delegated decisions on 2026-10-18 ("choose ... so
+  that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-16 09:30 (read this first)
+## State on 2026-12-17 18:40 (read this first)
+
+- BOTH v9.4 MOONSHOTS REPLACE THE SAFE CANDIDATES. Each was decided once by its pre-registered gate (record e52269e;
+  wrapper 955fb681).
+  - Track 2 (2026-12-16 20:38): sft_t2_9b_v94_mlp replaces sft_t2_9b_v93s_mlp.
+  - Track 3 (2026-12-17 16:55): soup_t3_08b_v94 replaces soup_t3_08b_v93s.
+  - An independent re-check (workflow wf_6627838e-90b) confirmed both. Gate outputs:
+    scratch/coordinator/moonshot_v94/gate_v94_t2 and gate_v94_t3.
+- Final packages, read-only, validate --final 0 errors, frozen in release/FREEZE_FINAL_20261217.json (sha256 4521a967):
+  - Track 3: release/rc4_t3_08b_v94_ascii (P 729,738,304, multiplier 1.20371);
+  - Track 2: release/rc4_t2_9b_v94_mlp (P 9,409,813,744).
+  - The safe v9.3s packages stay as fallbacks; FREEZE_SAFE_20261211.json is unchanged.
+- User rulings (2026-12-17 15:12 and 16:54): an answer whose local-judge output stays unparsable after the 192-token
+  retry counts as not correct.
+  - Records: eval/sft_t3_08b_v94/strict/RULING_20261217.txt and eval/proxy_unseen_v92/RULING_v94_t3_20261217.txt.
+  - Neither ruling changes a decision. The first concerned an MSV-OOD item, not MSV-ID (corrected 18:20).
+- Keep for audits and re-checks:
+  - the anchors line (progress.md:2815, 685dcc0), unchanged;
+  - no commit that touches eval/;
+  - the pinned files, the gate outputs and the ruling files unchanged;
+  - eval/sft_t2_9b_v94_mlp read-only.
+  - Never run gate_v94_job.sh t2/t3 again (P-15).
+- gate_v94_job.sh gpu_empty3 is fixed (it returned 1 after three good readings). The fix is in the draft and the
+  adopted copy, with a regression test (mutation-checked); the pre-fix copies are kept as *.pre_fix_20261217.
+- USER, still open:
+  - the HF account and the two repo names; then creating the repos, the upload (I upload only with approval) and making
+    them public by Dec 29;
+  - making jvv7/mmbu-user private;
+  - the final form: the POC e-mail, the code-repo decision and the attestations (docs/final_form_draft.md).
+
+## State on 2026-12-16 09:30 (older: the chain and the gates are finished, see above)
 
 - The v9.4 moonshot chain is RUNNING. It started 2026-12-16 01:28:31 (driver pid 4131190;
   scratch/coordinator/chain_v94/chain_v94.sh, read-only).
