@@ -2882,3 +2882,20 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     validate --final and a freeze record.
   - docs/final_form_draft.md: Track 2's text B and parameter count now carry the v9.4 9B (950,900 examples, 455
     datasets; 9,409,813,744).
+- 2026-12-17 15:12 USER RULING (chat: 'ultrathink for Track 3 a)'): option (a) of the coordinator's 2026-12-16 question.
+  - sft_t3_08b_v94's MSV-ID item firat_lumbar_mri_stenosis_grade-1b946bf1263a795a (Pass 1) counts as NOT correct.
+  - Its local-judge output (greedy, 96 tokens, then one 192-token retry: the organizers' judge settings) stayed
+    unparsable after the retry.
+  - This can only lower that replicate's MSV-ID, by at most 1/6,702 of a point.
+  - Implemented with no code change: eval/sft_t3_08b_v94/strict/ holds pending.jsonl (that one prompt, byte-identical to
+    strict_1205/pending_left.jsonl), verdicts.jsonl (verdict 0, the original cut-off judge output, the ruling as
+    provenance) and RULING_20261217.txt, all read-only. msv_only_eval.sh and option_s_gate.per_item_msv both read
+    strict/ pairs.
+  - Check: eval.strict_rescore with that pair and the original strict_1205 pair leaves 0 pending judge prompts
+    (scratch/t3_ruling_check; scores not read).
+  - Decided Track 2: eval/sft_t2_9b_v94_mlp made read-only (contents unchanged; 7 sha256 recorded in
+    scratch/t3_ruling_check/t2_files_before.sha256). A restarted eval job (part all) would otherwise re-judge and rewrite
+    the 9B's MSV-ID report after its gate decided.
+  - Next: restart chain_v94_eval.sh 0 (RUNBOOK appendix D 4). A watcher stops it right after the whole line
+    CHAIN-V94-EVAL-T3-PREDS-DONE, during its two-minute-or-longer GPU wait before any Track-2 step. Then the Track-3 gate
+    (same gpu_empty3 workaround as Track 2).
