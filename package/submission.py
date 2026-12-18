@@ -946,6 +946,7 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         disc = M.disclosure(M.dataset_rows([Path(p) for p in card["meta"]]),
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
                             Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"), card.get("shards"))
+        disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
     elif (out / M.DATA_LIST_NAME).exists():
         (out / M.DATA_LIST_NAME).unlink()

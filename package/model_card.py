@@ -126,6 +126,61 @@ def dataset_rows(meta_paths: list[Path]) -> Counter:
     return out
 
 
+def task_rows(meta_paths: list[Path]) -> Counter:
+    """task -> number of training rows, from the same .meta.jsonl file(s) (the card states the metadata rows)."""
+    out: Counter = Counter()
+    for p in meta_paths:
+        with open(p) as f:
+            for line in f:
+                if line.strip():
+                    out[json.loads(line).get("task", "")] += 1
+    return out
+
+
+# The inventory's mmbu_source_risk values (docs/compliance.md section 4). Every value but 'none' marks a known or
+# possible source dataset of MMBU, which brief rule 6 asks to disclose ("including any known overlap with datasets
+# contributing to MMBU").
+MMBU_RISK_VALUES = ("none", "possible_source", "confirmed_source", "nc_hidden_only")
+# Source datasets that the organizers' documents name (docs/mmbu_source_coverage.csv): the MMBU paper names
+# Bone-Marrow-Cytomorphology, its only named source dataset; the challenge brief's Fig. 2 caption names BBBC048 as the
+# image source. Each name lists the registry entries of that dataset.
+NAMED_MMBU_SOURCES = (("Bone-Marrow-Cytomorphology", ("bone_marrow_cytomorphology_mll",)),
+                      ("BBBC048", ("bbbc048_brightfield", "bbbc048_darkfield", "bbbc048_fluorescence")))
+
+
+def _source_key(url: str) -> str:
+    return " ".join((url or "").split()).rstrip("/")
+
+
+def mmbu_overlap(datasets: list[dict]) -> dict | None:
+    """The known overlap with MMBU (brief rule 6), from each row's inventory mmbu_source_risk: n entries are or may be
+    MMBU sources; tiers_all: the tiers among B and C present in the data whose every entry is one; named: the
+    NAMED_MMBU_SOURCES with an entry in the data. None when the inventory has no mmbu_source_risk (nothing to state);
+    an empty or unknown value stops the build."""
+    if all(r.get("mmbu_source_risk") is None for r in datasets):
+        return None
+    bad = sorted(r["dataset_id"] for r in datasets if r.get("mmbu_source_risk") not in MMBU_RISK_VALUES)
+    if bad:
+        raise SystemExit(f"inventory mmbu_source_risk is empty or not one of {MMBU_RISK_VALUES} for: {bad}")
+    src = {r["dataset_id"] for r in datasets if r["mmbu_source_risk"] != "none"}
+    tiers_all = [t for t in ("B", "C") if any(r["tier"] == t for r in datasets)
+                 and all(r["dataset_id"] in src for r in datasets if r["tier"] == t)]
+    named = [name for name, ids in NAMED_MMBU_SOURCES if any(i in src for i in ids)]
+    return {"n": len(src), "tiers_all": tiers_all, "named": named}
+
+
+def overlap_clause(ov: dict) -> str:
+    """'including every tier B and tier C entry and the sources named in the MMBU paper or the challenge brief (...)'
+    as far as it applies ('' if nothing applies)."""
+    parts = []
+    if ov["tiers_all"]:
+        parts.append("every " + " and ".join(f"tier {t}" for t in ov["tiers_all"]) + " entry")
+    if ov["named"]:
+        noun = "source" if len(ov["named"]) == 1 else "sources"
+        parts.append(f"the {noun} named in the MMBU paper or the challenge brief ({', '.join(ov['named'])})")
+    return (", including " + " and ".join(parts)) if parts else ""
+
+
 def load_registry(ids, directory: Path | None = None) -> dict[str, dict]:
     """The registry entries of these dataset ids (data_engine/registry/datasets/<id>.yaml); missing ones are left out."""
     import yaml
@@ -540,12 +595,15 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
                "not_applied": listed and not applied,
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
                "permission_noncommercial": bool(NONCOMMERCIAL_PERMISSION.search(l.get("permission") or "")),
+               "mmbu_source_risk": i.get("mmbu_source_risk"),
                "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d]}
         for k in ("name", "licence_url", "source", "attribution", "permission"):
             assert_public(row[k], f"{d} {k}")
         datasets.append(row)
     tier_c = [r for r in datasets if r["tier"] == "C"]
     return {"datasets": datasets, "n_datasets": len(datasets), "n_rows": sum(rows_per_dataset.values()),
+            "n_sources": len({_source_key(r["source"]) for r in datasets}),
+            "mmbu_overlap": mmbu_overlap(datasets),
             "by_tier": dict(sorted(Counter(r["tier"] for r in datasets).items())),
             "by_family": dict(Counter(r["family"] for r in datasets).most_common()),
             "by_licence": dict(Counter(r["licence"] for r in datasets).most_common()),
@@ -574,8 +632,21 @@ def _default_share() -> str:
     return f"{DEFAULT_HOLDOUT_FRAC:.0%}"
 
 
-DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets and against official "
-              "validation or test images of several training datasets, and a match removed its whole unit")
+DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets (the public MMBU dev set "
+              "among them) and against official validation or test images of several training datasets, and a match "
+              "removed its whole unit")
+ENTRIES_NOTE = "larger datasets are split into entries by task, organ or tissue"
+OVERLAP_TAIL = "the per-entry mapping is available on request"
+META_FIELDS = "modality, submodality, specimen, body part, stain, medical domain"
+
+
+def entries_phrase(disc: dict) -> str:
+    """'455 dataset entries from about 255 public biomedical image datasets' when entries share a source (the card and
+    the data list count entries as datasets), else 'N public biomedical image datasets'."""
+    n, s = disc["n_datasets"], disc.get("n_sources") or disc["n_datasets"]
+    if s < n:
+        return f"{n} dataset entries from about {s} public biomedical image datasets"
+    return f"{n} public biomedical image datasets"
 OVERLAP_UNITS = "units that overlap, or probably overlap, official validation or test material"
 EXCLUSION_TEXT = f"{OVERLAP_UNITS} of this or another dataset were removed before training"
 NOT_APPLIED_HELP = (f"the dataset's list of {OVERLAP_UNITS} of this or another dataset was made after this model's "
@@ -620,9 +691,16 @@ def never_trained_sentence(disc: dict, where: str) -> str:
 def render_dataset_list(disc: dict, title: str) -> str:
     tiers = [t for t in TIERS if t in disc["by_tier"]]
     splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
+    n, s = disc["n_datasets"], disc.get("n_sources") or disc["n_datasets"]
+    head = (f"{n} dataset entries from about {s} distinct datasets ({ENTRIES_NOTE}; the table lists entries)"
+            if s < n else f"{n} datasets")
     lines = [f"# Training data of {title}", "",
-             f"{disc['n_datasets']} datasets, {disc['n_rows']:,} training examples. "
-             f"{never_trained_sentence(disc, 'the table below')}", "",
+             f"{head}, {disc['n_rows']:,} training examples. {never_trained_sentence(disc, 'the table below')}", ""]
+    ov = disc.get("mmbu_overlap")
+    if ov:
+        lines += [f"By our own mapping, {ov['n']:,} of these entries are or may be source datasets of MMBU"
+                  f"{overlap_clause(ov)}; {OVERLAP_TAIL}.", ""]
+    lines += [
              "How to read the table:",
              "- Tier: " + "; ".join(f"{t} = {TIERS[t]}" for t in tiers) + ".",
              "- Split used: " + "; ".join(f"'{SPLIT_TEXT[k]}': {SPLIT_HELP[k]}" for k in splits) + "."]
@@ -854,10 +932,22 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "
                "dataset, for example of a small one)" +
                (f"; {_n(n_no)} {'has' if n_no == 1 else 'have'} no holdout." if n_no else "."))
+    entries = entries_phrase(disc)
+    note = f" ({ENTRIES_NOTE}; this card and {DATA_LIST_NAME} count entries as datasets)" if "entries" in entries else ""
     lines += ["", "## Training data", "",
-              f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels of {disc['n_datasets']} public "
-              "biomedical image datasets.",
-              _splits_line(disc), holdout]
+              f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels and documentation of {entries}"
+              f"{note}."]
+    ov = disc.get("mmbu_overlap")
+    if ov:
+        lines.append(f"- Overlap with MMBU: by our own mapping, {ov['n']:,} of the {disc['n_datasets']:,} dataset "
+                     f"entries are or may be source datasets of MMBU{overlap_clause(ov)}; {OVERLAP_TAIL}.")
+    n_meta = (disc.get("rows_per_task") or {}).get("metadata", 0)
+    if disc.get("rows_per_task") is not None:
+        lines.append("- Answers: the datasets' own labels" +
+                     (f", except that the {n_meta:,} image-metadata examples take their answers from each dataset's "
+                      f"documented properties ({META_FIELDS}), using the MMBU paper's metadata terms where it has one"
+                      if n_meta else "") + "; rationales are fixed template sentences.")
+    lines += [_splits_line(disc), holdout]
     excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}"] if disc["n_excluded"] else []
     u = len(disc.get("not_applied") or [])
     if u:

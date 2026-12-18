@@ -1876,3 +1876,96 @@ def test_text_only_refuses_a_folder_built_with_other_settings(tmp_path, card_inp
         S.build(exp, tmp_path / "empty", base="Qwen/Qwen3.5-0.8B", text_only=True)
     with pytest.raises(SystemExit):
         S.main(["--export", str(exp), "--out", str(out), "--base", "b", "--text-only", "--force"])
+
+
+# 2026-12-18 (user: 'yes, update the cards and re-freeze'): the card and the data list match the corrected final-form
+# texts. They state dataset entries against distinct datasets, the known overlap with MMBU (brief rule 6) and where
+# the answers come from.
+RISK = {"ds_by": "none", "ds_cc0": "possible_source", "ds_ncsa": "nc_hidden_only", "ds_sa": "confirmed_source",
+        "ds_custom": "possible_source"}
+
+
+def _with_risk(inv: Path, risk: dict) -> Path:
+    rows = list(csv.DictReader(open(inv, newline="")))
+    cols = list(rows[0]) + ["mmbu_source_risk"]
+    with open(inv, "w", newline="") as f:
+        w = csv.DictWriter(f, cols)
+        w.writeheader()
+        for r in rows:
+            w.writerow({**r, "mmbu_source_risk": risk.get(r["dataset_id"], "none")})
+    return inv
+
+
+def test_disclosure_counts_sources_and_the_mmbu_overlap(card_inputs):
+    rows = M.dataset_rows(card_inputs["meta"])
+    d = M.disclosure(rows, card_inputs["inventory"], card_inputs["ledger"], REGISTRY)
+    assert d["n_sources"] == 5 and d["mmbu_overlap"] is None       # no mmbu_source_risk column: nothing to state
+    d = M.disclosure(rows, _with_risk(card_inputs["inventory"], RISK), card_inputs["ledger"], REGISTRY)
+    assert d["mmbu_overlap"] == {"n": 4, "tiers_all": ["B"], "named": []}
+
+
+def test_disclosure_refuses_an_unknown_mmbu_source_value(card_inputs):
+    rows = M.dataset_rows(card_inputs["meta"])
+    inv = _with_risk(card_inputs["inventory"], {**RISK, "ds_sa": "maybe"})
+    with pytest.raises(SystemExit, match="mmbu_source_risk"):
+        M.disclosure(rows, inv, card_inputs["ledger"], REGISTRY)
+
+
+def test_card_and_data_list_state_entries_overlap_and_answers(card_inputs, monkeypatch):
+    monkeypatch.setattr(M, "NAMED_MMBU_SOURCES", (("Example-Source", ("ds_sa",)),))
+    rows = M.dataset_rows(card_inputs["meta"])
+    d = M.disclosure(rows, _with_risk(card_inputs["inventory"], RISK), card_inputs["ledger"], REGISTRY)
+    d["n_sources"] = 3                                             # as if two source pages held two entries each
+    d["rows_per_task"] = {"metadata": 2, "ungrounded_classification": 6}
+    text = _card(d)
+    assert ("- Fine-tuned on 8 examples rendered from the labels and documentation of 5 dataset entries from about 3 "
+            "public biomedical image datasets (larger datasets are split into entries by task, organ or tissue; this "
+            "card and TRAINING_DATA.md count entries as datasets).") in text
+    assert ("- Overlap with MMBU: by our own mapping, 4 of the 5 dataset entries are or may be source datasets of "
+            "MMBU, including every tier B entry and the source named in the MMBU paper or the challenge brief "
+            "(Example-Source); the per-entry mapping is available on request.") in text
+    assert ("- Answers: the datasets' own labels, except that the 2 image-metadata examples take their answers from "
+            "each dataset's documented properties (modality, submodality, specimen, body part, stain, medical "
+            "domain), using the MMBU paper's metadata terms where it has one; rationales are fixed template "
+            "sentences.") in text
+    assert "public benchmark image sets (the public MMBU dev set among them)" in text
+    data_list = M.render_dataset_list(d, "x")
+    assert data_list.splitlines()[2].startswith("5 dataset entries from about 3 distinct datasets (larger datasets are "
+                                                "split into entries by task, organ or tissue; the table lists "
+                                                "entries), 8 training examples.")
+    assert ("By our own mapping, 4 of these entries are or may be source datasets of MMBU, including every tier B "
+            "entry and the source named in the MMBU paper or the challenge brief (Example-Source); the per-entry "
+            "mapping is available on request.") in data_list
+    assert "public benchmark image sets (the public MMBU dev set among them)" in data_list
+
+
+def test_card_without_overlap_or_task_counts_keeps_the_plain_wording(card_inputs):
+    rows = M.dataset_rows(card_inputs["meta"])
+    d = M.disclosure(rows, card_inputs["inventory"], card_inputs["ledger"], REGISTRY)
+    text = _card(d)
+    assert ("- Fine-tuned on 8 examples rendered from the labels and documentation of 5 public biomedical image "
+            "datasets.") in text
+    assert "Overlap with MMBU" not in text and "- Answers:" not in text
+    data_list = M.render_dataset_list(d, "x")
+    assert data_list.splitlines()[2].startswith("5 datasets, 8 training examples.")
+    assert "source datasets of MMBU" not in data_list
+
+
+def test_task_rows_counts_rows_per_task(tmp_path):
+    p = tmp_path / "m.jsonl"
+    p.write_text("".join(json.dumps({"dataset_id": "a", "task": t}) + "\n" for t in ("metadata", "metadata", "detection")))
+    assert M.task_rows([p]) == {"metadata": 2, "detection": 1}
+
+
+def test_card_files_carry_the_task_counts_of_the_training_meta(tmp_path, card_inputs):
+    disc = S.write_card_files(tmp_path, base="b", track=3, team_name="T", params={"total": 1, "by_component": {}},
+                              tied=True, trim=None, base_licence=b"", card=card_inputs)
+    assert disc["rows_per_task"] == {"x": 8}
+
+
+def test_real_v94_disclosure_states_the_overlap_and_the_entry_count(real_rows):
+    rows = real_rows(Path("/home/prachh/work/mmbu/sft/v94/full.meta.jsonl"))
+    d = M.disclosure(rows, shards=_real_shards())
+    assert d["n_datasets"] == 455 and d["n_sources"] == 255
+    assert d["mmbu_overlap"] == {"n": 450, "tiers_all": ["B", "C"],
+                                 "named": ["Bone-Marrow-Cytomorphology", "BBBC048"]}
