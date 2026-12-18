@@ -3049,3 +3049,41 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - Changing them means new packages and a new freeze, so it was put to the user as a decision.
     - Recommendation: regenerate the cards through package/model_card.py into new rc5 packages with byte-identical
       weights, run validate --final, freeze anew, and keep rc4 unchanged.
+- 2026-12-18 16:55 MODEL CARDS RE-GENERATED; FINAL PACKAGES RE-FROZEN AS rc5 (user, 15:57: 'yes, update the cards and
+  re-freeze'); 'ORGANIZER TSV' TRACED.
+  - Card generator (package/model_card.py; commits 9485e94 and f44aa25; 7 new tests):
+    - the card states 455 dataset entries from about 255 datasets (larger ones split, for example by task, organ,
+      tissue, modality or image channel);
+    - new bullet 'Overlap with MMBU': 450 of 455 entries by our own mapping, every tier B and C entry among them, and
+      the sources named by the paper or the brief (Bone-Marrow-Cytomorphology, BBBC048);
+    - new bullet 'Answers': the 124,039 metadata examples take their answers from documented properties, and
+      rationales are fixed templates;
+    - the dedup sentence names the public MMBU dev set;
+    - TRAINING_DATA.md's header states the entries and the overlap.
+  - rc5 packages (scratch/rc5/rc5_build.sh):
+    - the build is rc4's package.submission arguments and inputs with --text-only; weights are hard-linked to rc4's,
+      and only README.md and TRAINING_DATA.md differ;
+    - validate --final gives 0 errors and 0 warnings on both;
+    - independent verification (wf_3f6e1e2b-853): both tracks pass.
+    - From the verifiers' notes: the entries phrase was made exact, the form states the split exceptions and the
+      mapping per entry (3 entries from 2 datasets), and the packages were rebuilt. The rebuild differs from the
+      verified build only in that phrase.
+    - The first, never-frozen rc5 build was removed (its weights were hard links). Its records are kept in
+      release/rc5_*_work_first_build_1605.
+  - release/FREEZE_FINAL_20261218.json (sha256 a5d6b352, read-only), written by scratch/rc5/make_freeze.py after checking
+    rc4 against the old freeze and rc5 against rc4. rc4 and FREEZE_FINAL_20261217.json are unchanged.
+  - Docs now point at rc5: the form draft, the handoff, CLAUDE.md, the MMBU_PLAN status line, the moonshot plan's
+    outcome note, and feat-028 and feat-029.
+  - 'Organizer TSV' (a side agent's question, forwarded by the user):
+    - The '≤512 px, measured on one organizer TSV' line of MMBU_PLAN.md is the organizers' own count, printed in their
+      public notebook (dcunhrya/MMBU-vlm-eval, notebooks/run_all-gemma.ipynb: 1,768 images, 28 over 512 px). It was
+      read on 2026-10-02 by a planning agent. We never downloaded or measured that TSV.
+    - Text C item (3) now says the 512 px cap came a day before dev access, from the organizers' public code and that
+      notebook; the dev statistic only removed our 5% share of larger stored images.
+    - Also found and recorded in docs/compliance_incidents.md: on 2026-10-02, before the firewall, a planning agent
+      read part of GMAI-MMBench_VAL.tsv. Nothing was saved, and no use of its content was found.
+  - Verification:
+    - init.sh on the generator change: 5,984 passed, 119 skipped, check_forbidden 0, harness at full score, exit 0;
+    - test_model_card.py and test_submission.py on f44aa25: 250 passed;
+    - the other test files that touch packaging: exit 0;
+    - --check-anchors and --check-prereg exit 0.

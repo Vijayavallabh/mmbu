@@ -2,6 +2,36 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-10-02 (found 2026-12-18): a planning agent read part of GMAI-MMBench_VAL.tsv before the firewall existed (pre-firewall exposure, compliance §1)
+
+**Rule.** `docs/compliance.md` §1, in force since the first commit (053477a, 2026-10-03 20:08 CEST): never download, train
+on, select on, or copy labels from denylisted sources, GMAI-MMBench among them. The project's sanctioned contact with
+GMAI-MMBench is the hash-only reference sets `gmai_val` and `gmai_test`, used for decontamination.
+
+**What happened.** On 2026-10-02 at 21:45 UTC, during the first planning research (session 9ed99de2, workflow
+wf_94e02ca1-c97, agent 'followup:gmai_corpora_overlap'), an agent made range requests for two files:
+- the first 4 KB, then the first 12 MB, of `VLMEval/GMAI-MMBench` `GMAI-MMBench_VAL.tsv` on Hugging Face;
+- the first 300 bytes of a copy, `louis-mart/GMAI-MMBench-val`.
+
+The bytes were piped into a one-line script, and nothing was saved. The script printed:
+- the header;
+- the first row's fields, cut to 120 characters (the question text and options of one item);
+- the PNG width and height of up to 12 rows.
+
+The aim was to judge how GMAI-MMBench overlaps the planned training sources, the research behind the dedup design.
+
+**Found** on 2026-12-18 by the coordinator, while tracing the 'organizer TSV' of MMBU_PLAN.md line 40. That figure turned
+out to be the organizers' own notebook output, not this file. The transcript search printed only commands, timestamps
+and counts, never any row content of the TSV.
+
+**Scale and effect.** This was one partial read of one file, a day before the denylist existed. We found no use of its
+content:
+- the registry, labels, templates and metadata come from source documents;
+- the 512 px storage cap came from the organizers' public code and notebook;
+- GMAI-MMBench later entered the project only as the hash-only reference sets for decontamination.
+
+**Open.** Nothing, unless the user wants a further step.
+
 ## 2026-12-18: challenge-brief page images, including a tier-B dataset image, sent to the model API (compliance §6)
 
 **Rule.** `docs/compliance.md` §6: "Only Tier-A images may be sent to external APIs." When the Read tool opens a PDF,

@@ -331,3 +331,8 @@ gate_v94_t3) and feature_list.json feat-027.
   and release/rc4_t2_9b_v94_mlp (P 9,409,813,744). Both pass validate --final with 0 errors and the vLLM 0.32.0 dry
   runs (P1 1000/1000, P2 600/600). They are frozen read-only in release/FREEZE_FINAL_20261217.json (2026-12-17
   18:17), with the safe v9.3s packages of release/FREEZE_SAFE_20261211.json as fallbacks.
+- 2026-12-18: the model cards were re-generated so that they match the corrected final-form texts (user decision 15:57).
+  They now state entries against distinct datasets, the known overlap with MMBU (brief rule 6) and where the answers
+  come from. The packages were re-frozen as release/rc5_t3_08b_v94_ascii and release/rc5_t2_9b_v94_mlp
+  (release/FREEZE_FINAL_20261218.json). Only README.md and TRAINING_DATA.md differ from rc4. The models, the decisions
+  and the record above are unchanged.

@@ -6,9 +6,13 @@ Both v9.4 gates have decided, and both replace their safe candidates:
 - Track 2, decided 2026-12-16 20:38: sft_t2_9b_v94_mlp.
 - Track 3, decided 2026-12-17 16:55: soup_t3_08b_v94.
 
-The final packages are release/rc4_t3_08b_v94_ascii and release/rc4_t2_9b_v94_mlp, frozen in
-release/FREEZE_FINAL_20261217.json; the safe v9.3s packages stay as fallbacks. Answers marked **USER** need the user's
+The final packages are release/rc5_t3_08b_v94_ascii and release/rc5_t2_9b_v94_mlp, frozen in
+release/FREEZE_FINAL_20261218.json; the safe v9.3s packages stay as fallbacks. Answers marked **USER** need the user's
 input.
+- The rc5 packages are the rc4 packages of 2026-12-17 with re-generated model cards (README.md and TRAINING_DATA.md),
+  so the cards match Texts A and B below (user decision 2026-12-18 15:57).
+- The weights and every other file are byte-identical to rc4's.
+- rc4 and FREEZE_FINAL_20261217.json stay unchanged as the previous freeze.
 
 The form is "MMBU Final Submission", https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq9UDlXHnKNdLcebWk12qPgEo/viewform.
 It was read on 2026-12-16 at about 01:45 CET:
@@ -28,7 +32,7 @@ Before submitting each form:
 - The model must be on a public, ungated Hugging Face repo, pinned to the 40-character commit SHA given in question 5.
 - It must be public at least 48 h before the deadline. Internal target: Dec 29.
 - At that SHA the repo root must hold exactly the files of the frozen package, byte-identical to their sha256 values in
-  release/FREEZE_FINAL_20261217.json. Nothing else may be there except the .gitattributes file that Hugging Face
+  release/FREEZE_FINAL_20261218.json. Nothing else may be there except the .gitattributes file that Hugging Face
   creates. Track 3 has 16 files; Track 2 has 20, including the four weight shards and model.safetensors.index.json.
   - These cover what the Submission Guide requires: `mmbu_eval.yaml` and `MMBU_EVAL.md` at the root; .safetensors
     weights only, with no .bin, .pt, .pth, .ckpt or .pkl file; and the config, tokenizer, processor and chat-template
@@ -45,7 +49,7 @@ Before submitting each form:
 | 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
 | 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
 | 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
-| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v94, release/rc4_t3_08b_v94_ascii, recounted 2026-12-17: the v9.4 trim keeps the same 127,961 tokens; dense, active = total; vision encoder included, tied embedding counted once) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc4_t2_9b_v94_mlp, recounted 2026-12-16; dense, active = total; vision encoder included) |
+| 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v94, release/rc5_t3_08b_v94_ascii, recounted 2026-12-17 and again on rc5 2026-12-18: the v9.4 trim keeps the same 127,961 tokens; dense, active = total; vision encoder included, tied embedding counted once) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc5_t2_9b_v94_mlp, recounted 2026-12-16 and again on rc5 2026-12-18; dense, active = total; vision encoder included) |
 | 9 | Track 2/3 Base Model HuggingFace | Qwen/Qwen3.5-0.8B | Qwen/Qwen3.5-9B |
 | 10 | Eval Runner * | vLLM (`runner: vllm` in mmbu_eval.yaml) | vLLM |
 | 11 | If transformers, what version | (empty: the runner is vLLM) | (empty) |
@@ -101,7 +105,8 @@ numbers. The gate picked the soup, so the averaging sentence stays.
 
 **Track 2 decided 2026-12-16 20:38:** the v9.4 9B (sft_t2_9b_v94_mlp) replaces the safe 9B; Text B above carries its
 numbers. Package release/rc4_t2_9b_v94_mlp: built and independently verified 2026-12-16; dev examples added and
-validate --final 0 errors on 2026-12-17.
+validate --final 0 errors on 2026-12-17. Since 2026-12-18 the final package is release/rc5_t2_9b_v94_mlp: rc4 with the
+re-generated card; validate --final 0 errors.
 
 ## Text C: question 16, both tracks
 
@@ -129,8 +134,10 @@ opened (eval/harness_replica/prompts.py, first commit 053477a). It is not dev-se
 > options, question length, the share of questions that begin with "Context:", and task-type shares. They set defaults
 > of how our own training images and questions are rendered (image size: no training image is stored above 512 px on
 > its longest side; JPEG quality; overlay colours and styles; the mix of question wrappers) and the number of answer
-> options in our internal validation questions. Later, the image-size statistic also set the image sizes of one
-> internal validation test.
+> options in our internal validation questions. The 512 px cap itself was set a day earlier, from the organizers'
+> public evaluation code, which pads images to 512 px, and the image-size counts printed in its public notebook; the
+> dev statistic removed our remaining 5% share of larger stored images. Later, the image-size statistic also set the
+> image sizes of one internal validation test.
 > (4) We ran parse and format checks of our outputs.
 > (5) MMBU_EVAL.md shows three dev items with our model's exact outputs, as the Submission Guide asks.
 > (6) Our training prompts reuse, verbatim, the prompt format published on the dev set's card: 30% of training examples
@@ -178,6 +185,16 @@ opened (eval/harness_replica/prompts.py, first commit 053477a). It is not dev-se
     - aggregates per task, modality, domain and field, used also to order the data waves and find weak areas;
     - item (3) names the 512 px image-size default and the 'Context:' statistic.
   - Preamble: the two-track approval, the POC's Google sign-in and the exact file set at the SHA.
+- **'Organizer TSV' traced (2026-12-18; a side agent's question, forwarded by the user).** MMBU_PLAN.md line 40
+  says 'Organizer images are mostly ≤512 px (measured on one organizer TSV)'.
+  - That figure is the organizers' own count, printed in the stored outputs of their public notebook
+    (github.com/dcunhrya/MMBU-vlm-eval, notebooks/run_all-gemma.ipynb): 1,768 images, 28 of them wider or taller
+    than 512 px.
+  - A planning research agent read those outputs on 2026-10-02 (21:46 UTC; session 9ed99de2, workflow
+    wf_94e02ca1-c97). We never downloaded or measured that TSV.
+  - With the code's pad_to_512, it set the 512 px storage cap of the first commit (053477a, 2026-10-03). The dev
+    statistic of 2026-10-04 only removed the 5% share of larger stored images.
+  - Text C item (3) now says so.
 - The organizers' approval of our two-track entry (feat-004): not logged. Confirm it before submitting the second
   form.
 - The HF account and the two repo names (questions 4 and 5).

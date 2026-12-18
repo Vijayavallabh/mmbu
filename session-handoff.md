@@ -4,10 +4,12 @@
 
 - Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31 23:59 PST: the final
   form, one per track; the repos go public at least 48 h before (compliance section 10). The final packages are frozen:
-  the v9.4 moonshot won both tracks' pre-registered gates (D2, MMBU_PLAN.md section 13), and its packages were frozen on
-  2026-12-17 (release/FREEZE_FINAL_20261217.json), with the safe packages of 2026-12-11 (FREEZE_SAFE_20261211.json) as
-  fallbacks.
-- Immediate goal (2026-12-17): upload the two final packages (release/FREEZE_FINAL_20261217.json) to public, ungated
+  the v9.4 moonshot won both tracks' pre-registered gates (D2, MMBU_PLAN.md section 13).
+  - Its packages were frozen on 2026-12-17 (release/FREEZE_FINAL_20261217.json).
+  - On 2026-12-18 they were re-frozen with re-generated model cards (release/FREEZE_FINAL_20261218.json: the rc5
+    packages). Only README.md and TRAINING_DATA.md differ.
+  - The safe packages of 2026-12-11 (FREEZE_SAFE_20261211.json) stay as fallbacks.
+- Immediate goal (2026-12-18): upload the two final packages (release/FREEZE_FINAL_20261218.json) to public, ungated
   HF repos by Dec 29, the internal target; creating the repos and making them public are user actions. Then submit the
   final form, one per track, from docs/final_form_draft.md. The user delegated decisions on 2026-10-18 ("choose ... so
   that we can dominate"), within compliance.
@@ -21,9 +23,13 @@
   - Track 3 (2026-12-17 16:55): soup_t3_08b_v94 replaces soup_t3_08b_v93s.
   - An independent re-check (workflow wf_6627838e-90b) confirmed both. Gate outputs:
     scratch/coordinator/moonshot_v94/gate_v94_t2 and gate_v94_t3.
-- Final packages, read-only, validate --final 0 errors, frozen in release/FREEZE_FINAL_20261217.json (sha256 4521a967):
-  - Track 3: release/rc4_t3_08b_v94_ascii (P 729,738,304, multiplier 1.20371);
-  - Track 2: release/rc4_t2_9b_v94_mlp (P 9,409,813,744).
+- Final packages, read-only, validate --final 0 errors. Since 2026-12-18 they are frozen in
+  release/FREEZE_FINAL_20261218.json (sha256 a5d6b352):
+  - Track 3: release/rc5_t3_08b_v94_ascii (P 729,738,304, multiplier 1.20371);
+  - Track 2: release/rc5_t2_9b_v94_mlp (P 9,409,813,744).
+  - rc5 = rc4 with re-generated model cards (user decision 2026-12-18 15:57; card code f44aa25). The weights are hard
+    links to rc4's, and every other file is byte-identical. Independently verified (workflow wf_3f6e1e2b-853).
+  - The previous final freeze, release/FREEZE_FINAL_20261217.json (sha256 4521a967; the rc4 packages), is unchanged.
   - The safe v9.3s packages stay as fallbacks; FREEZE_SAFE_20261211.json is unchanged.
 - User rulings (2026-12-17 15:12 and 16:54): an answer whose local-judge output stays unparsable after the 192-token
   retry counts as not correct.
@@ -53,8 +59,8 @@
   - Where did the "organizer TSV" come from? MMBU_PLAN.md line 40 says image sizes were measured on it before our first
     dev access.
   - (Answered 2026-12-18: the §6 Read hook now blocks PDF reads, in both copies, with tests.)
-  - Should the model cards in the frozen packages match the corrected form? This needs new packages and a re-freeze;
-    see the progress entry of 2026-12-18 15:55.
+  - (Answered 2026-12-18 15:57: yes. The cards were updated and the packages re-frozen as rc5,
+    FREEZE_FINAL_20261218.json.)
 
 ## State on 2026-12-16 09:30 (older: the chain and the gates are finished, see above)
 

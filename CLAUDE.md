@@ -1,6 +1,6 @@
 # CLAUDE.md: MMBU Challenge (mmbu-win)
 
-This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** (final form, 23:59 PST, one per track). The final packages are frozen: the v9.4 moonshot won both tracks' pre-registered gates, and its packages were frozen on 2026-12-17 (`release/FREEZE_FINAL_20261217.json` under /home/prachh/work/mmbu), with the safe packages of 2026-12-11 as fallbacks (`MMBU_PLAN.md` §13).
+This repo builds our entries for the Stanford MMBU biomedical VLM challenge. Track 3 is the main effort (≤4B active parameters); Track 2 (domain adaptation) uses a separate checkpoint. The deadline is **2026-12-31** (final form, 23:59 PST, one per track). The final packages are frozen. The v9.4 moonshot won both tracks' pre-registered gates, and its packages were frozen on 2026-12-17. On 2026-12-18 they were re-frozen with re-generated model cards as the rc5 packages (`release/FREEZE_FINAL_20261218.json` under /home/prachh/work/mmbu; the weights are unchanged). The safe packages of 2026-12-11 are the fallbacks (`MMBU_PLAN.md` §13).
 - Strategy, dates and decision gates: `MMBU_PLAN.md`.
 - Rules that can disqualify the whole team: `docs/compliance.md`. **Read it before touching data, evaluation or training.**
 
