@@ -50,7 +50,7 @@ Before submitting each form:
 | 2 | Point of Contact (Email) * | **USER**: the POC's e-mail, as on the Step-1 form | same |
 | 3 | Track for Submission * | Track 3: Efficient Inference | Track 2: Medically Fine-Tuned Model |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 (created 2026-12-18, private until the user makes it public, ungated) | jvv7/mithrl-mmbu-track2 (created 2026-12-18, private until the user makes it public, ungated) |
-| 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
+| 5 | Full 40-character commit SHA * | The commit of the model finally chosen. Current candidate (rc5, uploaded privately and verified 2026-12-18, not designated): 0c2ba535383cb2c4454a285393f0819a7c762128 | Current candidate (rc5, uploaded privately and verified 2026-12-18, not designated): 1c2a021365f70c36261ef349b574bfc9bf6c4ac2 |
 | 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
 | 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 729,738,304 (soup_t3_08b_v94, release/rc5_t3_08b_v94_ascii, recounted 2026-12-17 and again on rc5 2026-12-18: the v9.4 trim keeps the same 127,961 tokens; dense, active = total; vision encoder included, tied embedding counted once) | 9,409,813,744 (sft_t2_9b_v94_mlp, release/rc5_t2_9b_v94_mlp, recounted 2026-12-16 and again on rc5 2026-12-18; dense, active = total; vision encoder included) |

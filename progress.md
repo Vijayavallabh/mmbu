@@ -3121,3 +3121,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     MMBU_PLAN status line, feat-029, memory.
   - Noted for the user: jvv7/mmbu-user (dataset) is still PUBLIC. Making it private is the user's open item; the
     assistant does not change that repo's settings.
+- 2026-12-18 18:40 rc5 CANDIDATES UPLOADED TO THE PRIVATE HF REPOS (user: 'yes, upload them privately').
+  - package.hub_upload, which validates each folder, refuses a public repo and reads the token from its file (never
+    printed). Script scratch/rc5/hf_upload_rc5.sh; commit message 'Upload model package'.
+    - Track 3: jvv7/mithrl-mmbu-track3 @ 0c2ba535383cb2c4454a285393f0819a7c762128 (18:36:25).
+    - Track 2: jvv7/mithrl-mmbu-track2 @ 1c2a021365f70c36261ef349b574bfc9bf6c4ac2 (18:37:02). The fast upload is
+      consistent with Xet dedup.
+  - Verified:
+    - scratch/rc5/hf_verify.py: each repo holds exactly the frozen files plus .gitattributes (17 and 21 files). The
+      LFS sha256 and size checks gave 1 and 5 matches, and the git blob checks 15 and 15. Both repos are private.
+    - The Track-3 snapshot downloaded at its commit: 16/16 files re-hash to FREEZE_FINAL_20261218.json, and
+      validate --final gives 0 errors and 0 warnings. The downloaded copy was then removed.
+  - Candidates only, not designated and not public; this is not the final submission (user, 2026-12-18).

@@ -15,11 +15,16 @@
     before Dec 31.
   - Nothing is designated, made public or submitted until the user says so.
   - The team is one person: the user, who is the POC.
-- HF repos (created 2026-12-18 by the assistant on the user's account jvv7; PRIVATE; only the initial .gitattributes
-  commit):
-  - Track 3: https://huggingface.co/jvv7/mithrl-mmbu-track3
-  - Track 2: https://huggingface.co/jvv7/mithrl-mmbu-track2
-  - Uploads go in as new commits, and only with the user's approval (package/hub_upload.py keeps repos private).
+- HF repos (created 2026-12-18 by the assistant on the user's account jvv7; PRIVATE). The current rc5 candidates were
+  uploaded on 2026-12-18 (user: 'yes, upload them privately'):
+  - Track 3: https://huggingface.co/jvv7/mithrl-mmbu-track3, candidate commit 0c2ba535383cb2c4454a285393f0819a7c762128
+  - Track 2: https://huggingface.co/jvv7/mithrl-mmbu-track2, candidate commit 1c2a021365f70c36261ef349b574bfc9bf6c4ac2
+  - Checks:
+    - scratch/rc5/hf_verify.py: each repo holds exactly the frozen files plus .gitattributes; every LFS sha256 and git
+      blob matches FREEZE_FINAL_20261218.json; both repos are private.
+    - The Track-3 snapshot downloaded at its commit re-hashes to the freeze, and validate --final gives 0 errors.
+  - These commits are candidates, not designated. Later models go in as new commits, only with the user's approval
+    (package/hub_upload.py keeps repos private).
   - The final SHA is designated at submission time. Making the repos public is the user's action, at least 48 h before
     the deadline (compliance section 10).
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
