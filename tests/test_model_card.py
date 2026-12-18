@@ -1919,8 +1919,8 @@ def test_card_and_data_list_state_entries_overlap_and_answers(card_inputs, monke
     d["rows_per_task"] = {"metadata": 2, "ungrounded_classification": 6}
     text = _card(d)
     assert ("- Fine-tuned on 8 examples rendered from the labels and documentation of 5 dataset entries from about 3 "
-            "public biomedical image datasets (larger datasets are split into entries by task, organ or tissue; this "
-            "card and TRAINING_DATA.md count entries as datasets).") in text
+            "public biomedical image datasets (larger datasets are split into entries, for example by task, organ, "
+            "tissue, modality or image channel; this card and TRAINING_DATA.md count entries as datasets).") in text
     assert ("- Overlap with MMBU: by our own mapping, 4 of the 5 dataset entries are or may be source datasets of "
             "MMBU, including every tier B entry and the source named in the MMBU paper or the challenge brief "
             "(Example-Source); the per-entry mapping is available on request.") in text
@@ -1931,8 +1931,8 @@ def test_card_and_data_list_state_entries_overlap_and_answers(card_inputs, monke
     assert "public benchmark image sets (the public MMBU dev set among them)" in text
     data_list = M.render_dataset_list(d, "x")
     assert data_list.splitlines()[2].startswith("5 dataset entries from about 3 distinct datasets (larger datasets are "
-                                                "split into entries by task, organ or tissue; the table lists "
-                                                "entries), 8 training examples.")
+                                                "split into entries, for example by task, organ, tissue, modality or "
+                                                "image channel; the table lists entries), 8 training examples.")
     assert ("By our own mapping, 4 of these entries are or may be source datasets of MMBU, including every tier B "
             "entry and the source named in the MMBU paper or the challenge brief (Example-Source); the per-entry "
             "mapping is available on request.") in data_list

@@ -60,20 +60,21 @@ Before submitting each form:
 
 > Pretraining and continued pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by
 > Qwen. Fine-tuning: supervised fine-tuning on 950,900 examples rendered from the labels and documentation of 455
-> dataset entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries
-> by task, organ or tissue). We used the official training split wherever a source defines one, with exceptions stated
-> per dataset in TRAINING_DATA.md: 4 datasets also contribute labelled images that their published split does not
-> list, and the released training data of 3 datasets includes their papers' validation images, which we trained on.
-> TRAINING_DATA.md in the model repo lists every entry with its licence, split, holdout and attribution. Known overlap
-> with MMBU: by our own mapping, 450 of the 455 entries are or may be MMBU source datasets, including every
-> non-commercially licensed entry and the two sources that the MMBU paper and the challenge brief name
-> (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-dataset mapping. Every training image was hash-checked
-> against the public MMBU dev set, and a match removed its whole patient, case, slide or video. The submitted weights
+> dataset entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries,
+> for example by task, organ, tissue, modality or image channel). We used the official training split wherever a source
+> defines one, with exceptions stated per entry in TRAINING_DATA.md: 4 datasets also contribute labelled images that
+> their published split does not list, and the released training data of 3 entries (from 2 datasets) includes their
+> papers' validation images, which we trained on. TRAINING_DATA.md in the model repo lists every entry with its
+> licence, split, holdout and attribution. Known overlap with MMBU: by our own mapping, 450 of the 455 entries are or
+> may be MMBU source datasets, including every non-commercially licensed entry and the two sources that the MMBU paper
+> and the challenge brief name (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-entry mapping. Every
+> training image was hash-checked against the public MMBU dev set, and a match removed its whole patient, case, slide
+> or video. The submitted weights
 > are a uniform average of three such fine-tuning runs that differ only in seed and data order; unused vocabulary rows
 > were then removed. Synthetic: part of the question wording comes from paraphrases of our question templates
 > generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0). Answers are the datasets' own labels, except that the 124,039
-> image-metadata examples take their answers from each dataset's documented properties, in the MMBU paper's metadata
-> terms; rationales are fixed template sentences. Distillation: none. Teacher models: none.
+> image-metadata examples take their answers from each dataset's documented properties, using the MMBU paper's
+> metadata terms where it has one; rationales are fixed template sentences. Distillation: none. Teacher models: none.
 
 **Track 3 decided 2026-12-17 16:55:** the v9.4 soup (soup_t3_08b_v94) replaces the safe soup; Text A above carries its
 numbers. The gate picked the soup, so the averaging sentence stays.
@@ -83,19 +84,20 @@ numbers. The gate picked the soup, so the averaging sentence stays.
 > Pretraining and continued pretraining: none by us; the base model is Qwen/Qwen3.5-9B (Apache-2.0) as released by
 > Qwen. Fine-tuning: supervised fine-tuning of only the language model's MLP gate and up projections (every other
 > weight is the base model's, unchanged) on 950,900 examples rendered from the labels and documentation of 455 dataset
-> entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries by task,
-> organ or tissue). We used the official training split wherever a source defines one, with exceptions stated per
-> dataset in TRAINING_DATA.md: 4 datasets also contribute labelled images that their published split does not list,
-> and the released training data of 3 datasets includes their papers' validation images, which we trained on.
-> TRAINING_DATA.md in the model repo lists every entry with its licence, split, holdout and attribution. Known overlap
-> with MMBU: by our own mapping, 450 of the 455 entries are or may be MMBU source datasets, including every
-> non-commercially licensed entry and the two sources that the MMBU paper and the challenge brief name
-> (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-dataset mapping. Every training image was hash-checked
-> against the public MMBU dev set, and a match removed its whole patient, case, slide or video. Synthetic: part of the
+> entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries, for
+> example by task, organ, tissue, modality or image channel). We used the official training split wherever a source
+> defines one, with exceptions stated per entry in TRAINING_DATA.md: 4 datasets also contribute labelled images that
+> their published split does not list, and the released training data of 3 entries (from 2 datasets) includes their
+> papers' validation images, which we trained on. TRAINING_DATA.md in the model repo lists every entry with its
+> licence, split, holdout and attribution. Known overlap with MMBU: by our own mapping, 450 of the 455 entries are or
+> may be MMBU source datasets, including every non-commercially licensed entry and the two sources that the MMBU paper
+> and the challenge brief name (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-entry mapping. Every
+> training image was hash-checked against the public MMBU dev set, and a match removed its whole patient, case, slide
+> or video. Synthetic: part of the
 > question wording comes from paraphrases of our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8
 > (Apache-2.0). Answers are the datasets' own labels, except that the 124,039 image-metadata examples take their
-> answers from each dataset's documented properties, in the MMBU paper's metadata terms; rationales are fixed template
-> sentences. Distillation: none. Teacher models: none.
+> answers from each dataset's documented properties, using the MMBU paper's metadata terms where it has one;
+> rationales are fixed template sentences. Distillation: none. Teacher models: none.
 
 **Track 2 decided 2026-12-16 20:38:** the v9.4 9B (sft_t2_9b_v94_mlp) replaces the safe 9B; Text B above carries its
 numbers. Package release/rc4_t2_9b_v94_mlp: built and independently verified 2026-12-16; dev examples added and

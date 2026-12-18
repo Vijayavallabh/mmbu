@@ -635,7 +635,7 @@ def _default_share() -> str:
 DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets (the public MMBU dev set "
               "among them) and against official validation or test images of several training datasets, and a match "
               "removed its whole unit")
-ENTRIES_NOTE = "larger datasets are split into entries by task, organ or tissue"
+ENTRIES_NOTE = "larger datasets are split into entries, for example by task, organ, tissue, modality or image channel"
 OVERLAP_TAIL = "the per-entry mapping is available on request"
 META_FIELDS = "modality, submodality, specimen, body part, stain, medical domain"
 
