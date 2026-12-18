@@ -48,9 +48,9 @@
     them public by Dec 29;
   - making jvv7/mmbu-user private;
   - the final form: the POC e-mail, the code-repo decision and the attestations (docs/final_form_draft.md).
-  - the organizers' approval of the two-track entry (feat-004). None is logged; confirm it before submitting the second
-    form and attesting question 17. The e-mail to send is drafted and reviewed in docs/organizer_email_2026-12-18.md
-    (2026-12-18). The POC sends it early, after checking the inbox and Discord for an answer.
+  - (Resolved 2026-12-18: the user wrote 'the approval is just the Google form filling'. The Step-1 form of
+    2026-12-10 declared both tracks, and the final form is submitted once per track. No e-mail is needed;
+    docs/organizer_email_2026-12-18.md was not sent. feat-004 is done.)
 - 2026-12-18: the form texts were corrected against the files.
   - Text C item (1) was fixed at 08:33.
   - All 12 confirmed fixes from the form-wide check (workflow wf_f69d8094-4f1) were applied at 15:33, with the user's

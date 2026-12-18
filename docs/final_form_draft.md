@@ -23,11 +23,10 @@ It was read on 2026-12-16 at about 01:45 CET:
 - Its description says: "please **submit one form per track** ... only one model can be submitted to a track".
 
 Before submitting each form:
-- Entering two tracks needs the organizers' approval. The Submission Guide (Step 1) says "Multiple tracks require
-  approval", and brief rule 2 allows several tracks "if registration is approved". Our Step-1 form of 2026-12-10
-  declared both tracks and asked for approval (docs/step1_form_draft.md). No organizer answer is logged
-  (docs/office_hours_log.md; feature_list.json feat-004). Confirm the approval, or ask the organizers (draft e-mail:
-  docs/organizer_email_2026-12-18.md), before submitting the second form and attesting question 17.
+- Two tracks: the Submission Guide (Step 1) says "Multiple tracks require approval", and brief rule 2 allows several
+  tracks "if registration is approved". The user wrote on 2026-12-18: 'the approval is just the Google form filling'.
+  Our Step-1 Google form of 2026-12-10 declared both tracks (docs/step1_form_draft.md), and the final form is
+  submitted once per track. No separate e-mail is needed (docs/organizer_email_2026-12-18.md, not sent).
 - The POC submits one response per track, signed in with the POC's Google account (Submission Guide).
 - The model must be on a public, ungated Hugging Face repo, pinned to the 40-character commit SHA given in question 5.
 - It must be public at least 48 h before the deadline. Internal target: Dec 29.
@@ -195,8 +194,8 @@ opened (eval/harness_replica/prompts.py, first commit 053477a). It is not dev-se
   - With the code's pad_to_512, it set the 512 px storage cap of the first commit (053477a, 2026-10-03). The dev
     statistic of 2026-10-04 only removed the 5% share of larger stored images.
   - Text C item (3) now says so.
-- The organizers' approval of our two-track entry (feat-004): not logged. Confirm it before submitting the second
-  form.
+- The two-track entry (feat-004): resolved by the user on 2026-12-18 ('the approval is just the Google form filling').
+  The Step-1 form declared both tracks; submit the final form once per track.
 - The HF account and the two repo names (questions 4 and 5).
 - Whether to name the code repo (question 6).
 - The POC's e-mail and attestation (questions 2 and 17).

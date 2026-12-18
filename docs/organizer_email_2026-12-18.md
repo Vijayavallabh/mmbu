@@ -1,5 +1,9 @@
 # Draft for the user to send: organizer e-mail of 2026-12-18 (two-track approval; not sent by agents)
 
+**Status: NOT NEEDED, not sent.** The user wrote on 2026-12-18 (by 18:18 CET): 'the approval is just the Google form
+filling'. The Step-1 Google form, submitted 2026-12-10, declared both tracks, and the final form is submitted once per
+track. This draft is kept only as a record.
+
 Drafted by the assistant on 2026-12-18 at the user's request ('draft the organizer e-mail for the two-track approval').
 Two independent read-only reviews followed (workflow wf_cde5782c-fb6: facts and privacy; the organizer's view), and
 their edits are applied. The POC sends it from their own e-mail account, as early as possible: today (Fri Dec 18) or Mon
