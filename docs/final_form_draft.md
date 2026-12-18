@@ -77,9 +77,12 @@ This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approva
 
 > For checkpoint and data selection, decontamination, format checks and aggregate design statistics. It was never
 > used for training, and no prompt, decoding, image-processor or training setting was tuned on dev scores.
-> (1) We scored our checkpoints and the stock base models on the public dev set (revision cf3445eb) with the official
-> strict parser and judge. We used only the aggregate scores, to choose among checkpoints and to decide which datasets
-> to add. Per-item predictions stayed in a quarantine.
+> (1) We scored our checkpoints on the public dev set: our copy of 2026-10-03 (3,147 items) until 2026-12-05, then the
+> organizers' revision cf3445eb (3,107 items). We also scored the stock Qwen/Qwen3.5-9B, on the earlier copy only.
+> Scoring used our replica of the official strict parser and the judge prompt published with the dev set
+> (open_per_dataset_v3), run on a local judge model (Qwen/Qwen3.5-35B-A3B-FP8), with our own prompt for the metadata
+> fields. We used only the aggregate scores, to choose among checkpoints and to decide which datasets to add. Per-item
+> predictions stayed in a quarantine.
 > (2) Perceptual hashes of the dev images removed near-duplicate images from our training data.
 > (3) Early on (2026-10-04) we computed aggregate statistics of the dev set with no per-item text: image sizes, JPEG
 > quality, overlay colours and styles, number of answer options, question length and task-type shares. They set
@@ -101,6 +104,16 @@ This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approva
     per-item content was used. It is compliance section 2 (a), allowed since 2026-10-03 and applied 2026-10-04
     (feature_list.json feat-011), and it is disclosed in full rather than folded into those phrases.
   - (Corrected 2026-12-16: the first draft named the statistics but not their use.)
+- **Text C item (1): CORRECTED on 2026-12-18 at 08:33 CET.** The user forwarded a side agent's note saying the sentence
+  must be corrected before submission. The earlier wording read: "We scored our checkpoints and the stock base models
+  on the public dev set (revision cf3445eb) with the official strict parser and judge." The files show otherwise:
+  - Only the stock Qwen3.5-9B was scored on dev, and only on our copy of 2026-10-03 (3,147 items, scored 2026-11-26;
+    logs/dev_scores/stock_qwen3.5_9b.json). The stock 0.8B was never scored on dev.
+  - Checkpoint and data decisions before 2026-12-05 used that October copy, not cf3445eb.
+  - The judge was ours, not the organizers'. Our local Qwen3.5-35B-A3B-FP8 ran the dev set's published answer-judge
+    prompt (open_per_dataset_v3, verbatim, eval/harness_replica/scoring.py) and our own metadata-field prompt
+    (eval/harness_replica/official_score.py).
+  - Found by the read-only fact check of 2026-12-18 (workflow wf_5538947b-b13), and independently by a side agent.
 - The HF account and the two repo names (questions 4 and 5).
 - Whether to name the code repo (question 6).
 - The POC's e-mail and attestation (questions 2 and 17).

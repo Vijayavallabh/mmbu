@@ -2979,3 +2979,32 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - USER, still open: the HF account and the two repo names; creating the repos, the upload (only with approval) and
     making them public by Dec 29; making jvv7/mmbu-user private; the final form's POC e-mail, the code-repo decision
     and the attestations (docs/final_form_draft.md).
+- 2026-12-18 09:20 FINAL-FORM TEXT C ITEM (1) CORRECTED; THE WHOLE FORM DRAFT CHECKED; A §6 INCIDENT LOGGED.
+  - The user asked for a full explanation of the final solution per track. A read-only fact check (workflow
+    wf_5538947b-b13) checked 236 facts: 212 confirmed, 24 corrected, 0 unsupported. It found that Text C item (1) of
+    docs/final_form_draft.md did not match the files.
+  - The user then forwarded a side agent's note with the same finding, asking that the sentence be corrected before
+    submission. It was corrected at 08:33, and the draft's open points keep the old wording. The facts:
+    - only the stock 9B was scored on dev, and only on the copy of 2026-10-03 (3,147 items;
+      logs/dev_scores/stock_qwen3.5_9b.json);
+    - decisions before 2026-12-05 used that copy;
+    - the judge was our local Qwen3.5-35B-A3B-FP8, running the published open_per_dataset_v3 prompt and our own
+      metadata-field prompt.
+  - A read-only check of every claim in the draft followed (workflow wf_f69d8094-4f1: three checkers, each followed by a
+    skeptic). It upheld 28 problems and refuted 1:
+    - 1 must-fix: questions 15 (Texts A and B) state no known overlap with MMBU source datasets, which brief rule 6
+      requires;
+    - 11 should-fix, 16 optional.
+    Proposed texts went to the user. Nothing beyond item (1) is applied without the user's OK.
+  - Also found:
+    - no organizer approval of the two-track entry is logged (feat-004);
+    - the Submission Guide asks the POC to submit signed in with the POC's Google account.
+  - Compliance §6 incident (docs/compliance_incidents.md, 2026-12-18): two subagents of wf_f69d8094-4f1 read the brief
+    PDF with the Read tool, 24 page images in all, including Fig. 2's image from BBBC048 (tier B). The cause was the
+    coordinator's brief. The fix: PDFs are read only through pdftotext.
+  - Process notes:
+    - a subagent created three empty files in /home/prachh/work/tmp (argdump_sft_t3_08b_v94*.txt), and the
+      coordinator deleted them;
+    - two agents' heading scans printed the '### Example' headings of the MMBU_EVAL.md dev-examples sections, but no
+      body text.
+  - Nothing under eval/ changed, and the anchors line is unchanged.

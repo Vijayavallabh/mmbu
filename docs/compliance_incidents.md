@@ -2,6 +2,40 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-12-18: challenge-brief page images, including a tier-B dataset image, sent to the model API (compliance §6)
+
+**Rule.** `docs/compliance.md` §6: "Only Tier-A images may be sent to external APIs." When the Read tool opens a PDF,
+it returns every page as an image, so a PDF's figures go to the model.
+
+**What happened.** On 2026-12-18 the coordinator ran a read-only check of the final-form draft against the files
+(workflow wf_f69d8094-4f1). Two of its subagents opened the challenge brief at the repo root
+(`MMBU_challenge_update.pdf`, 14 pages) with the Read tool:
+- check:table-package: pages 1-10 at 08:34:33 CET;
+- check:training-texts: pages 1-10 at 08:35:41 CET and pages 11-14 at 08:35:52 CET.
+
+The brief's Fig. 2 (page 5) shows an image from BBBC048, a tier-B dataset under CC BY-NC-SA 3.0; its caption names
+the source. Fig. 1 (page 4) shows example MMBU items whose source datasets and tiers are unknown. The table-package agent
+reported its read itself. A scan of both workflows run that morning found the second agent; the scan covered every Read
+call on a .pdf or image file in their 14 agent transcripts. The earlier workflow (wf_5538947b-b13) read the brief
+only as text (pdftotext).
+
+**Scale.** 2 agents and 24 page images (10 + 10 + 4). Pages 4 and 5 went twice. No image file from our data, no dev-set
+file and no other PDF was opened. The images are the organizers' published figures, not files from our dataset copies.
+The rule makes no such distinction, so this is recorded as an incident.
+
+**Cause.** The coordinator's brief. It said "Never open image files" and pointed agents to the brief PDF ("find them
+with ls/grep"). It did not say that the Read tool renders PDF pages as images, or that the brief must be read only as
+text. The office-hours log already noted, on 2026-12-04, that Fig. 2 shows a tier-B image (`docs/office_hours_log.md`
+row of 2026-12-04, "Challenge website"), but the brief did not carry that note. The §6 Read hook allows image files only
+in the QA folders, and it does not cover PDFs.
+
+**Fixes (2026-12-18).** Coordinator briefs now tell agents to read PDFs only through `pdftotext` (text only), never
+with the Read tool. The coordinator itself reads the brief only as text.
+
+**Open.**
+- Whether to extend the §6 Read hook to block PDF reads (a settings change, proposed to the user).
+- Whether this incident needs any further step.
+
 ## 2026-12-10: rows of a Cholec80-CVS test video scored in MSV-ID (near miss, compliance §4)
 
 **What happened.** MSV-ID (`msv/v1cu/items_f_f2.jsonl`, set v1cu built 2026-10-18) held 76 Pass-1 rows of cholecseg8k
