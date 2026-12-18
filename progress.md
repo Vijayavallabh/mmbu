@@ -3035,3 +3035,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - session-handoff.md and feat-004 updated.
   - Still open with the user: the two-track approval; the source of the 'organizer TSV' (MMBU_PLAN.md line 40); whether
     to extend the §6 Read hook to PDFs.
+- 2026-12-18 15:55 §6 READ HOOK EXTENDED TO PDFs (user: 'yes, extend the guard to block PDFs').
+  - Both copies of mmbu_image_read_guard.sh now deny every PDF read, inside the tier-A QA folders too: the repo's
+    .claude/hooks (project hook) and the account's hooks (user hook).
+    - A file counts as a PDF by its extension, as given or after resolving symlinks, or by the %PDF- signature.
+    - The denial message points to pdftotext.
+    - Each copy was swapped in from a temporary file. The two still differ only in their header comment.
+  - tests/test_image_read_guard.py: 2 new tests, which failed before the change; all 7 pass after it. A live Read of a
+    PDF path in this session was denied by the hook.
+  - docs/compliance_incidents.md (2026-12-18): the open item on the hook is closed.
+  - Mid-turn, the user forwarded a side agent's note: the model cards (README.md) of the frozen rc4 packages still say
+    '455 ... datasets' and have no MMBU-overlap statement, unlike the corrected form.
+    - Changing them means new packages and a new freeze, so it was put to the user as a decision.
+    - Recommendation: regenerate the cards through package/model_card.py into new rc5 packages with byte-identical
+      weights, run validate --final, freeze anew, and keep rc4 unchanged.

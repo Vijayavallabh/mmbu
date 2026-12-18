@@ -62,6 +62,25 @@ def test_everything_else_is_denied(ids, tmp_path):
         assert decide(p) == "deny", p
 
 
+def test_pdfs_are_denied_everywhere(ids, tmp_path):
+    """Incident of 2026-12-18 (docs/compliance_incidents.md): the Read tool returns PDF pages as images, figures
+    included, so every PDF read is denied, by extension or by the %PDF- signature, inside a tier-A QA folder too."""
+    (tmp_path / "doc.txt").write_bytes(b"%PDF-1.6\n%\xe2\xe3\xcf\xd3\n")
+    (tmp_path / "real.pdf").write_bytes(b"%PDF-1.6\n")
+    (tmp_path / "alias.md").symlink_to(tmp_path / "real.pdf")
+    for p in (str(ROOT / "MMBU_challenge_update.pdf"), "/home/prachh/work/mmbu/scratch/x/report.PDF",
+              f"{QA}/{ids['A']}/paper.pdf", str(tmp_path / "doc.txt"), str(tmp_path / "alias.md"),
+              str(tmp_path / "missing.pdf")):
+        assert decide(p) == "deny", p
+
+
+def test_pdf_denial_points_to_text_extraction():
+    out = subprocess.run([str(HOOK)], input=json.dumps({"tool_name": "Read", "tool_input": {"file_path": "/x/brief.pdf"}}),
+                         capture_output=True, text=True, timeout=60)
+    reason = json.loads(out.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "PDF" in reason and "pdftotext" in reason
+
+
 def test_symlink_from_a_tier_a_folder_to_outside_is_denied(tmp_path, ids):
     target = tmp_path / "outside.png"
     target.write_bytes(b"\x89PNG\r\n\x1a\n0000")

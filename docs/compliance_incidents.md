@@ -39,9 +39,15 @@ in the QA folders, and it does not cover PDFs.
   - A re-check found 0 images left.
   - The placeholder text still carries the script's original date, 2026-12-01.
 
-**Open.**
-- Whether to extend the §6 Read hook to block PDF reads (a settings change, proposed to the user).
-- Whether this incident needs any further step.
+**Open.** Whether this incident needs any further step.
+
+**Closed, 2026-12-18 by 15:53 CET (user: 'yes, extend the guard to block PDFs').** The §6 Read hook now denies every
+PDF read, inside the tier-A QA folders too. It recognises a PDF by its extension, as given or after resolving
+symlinks, or by the %PDF- signature, and its message points to pdftotext.
+- Both copies changed: the repo's project hook (`.claude/hooks/mmbu_image_read_guard.sh`) and the account's user hook.
+  The scripts still differ only in their header comment, and each was swapped in from a temporary file.
+- tests/test_image_read_guard.py has two new PDF tests. They failed before the change; all 7 tests pass after it.
+- A live Read of a PDF path in the session was denied by the hook.
 
 ## 2026-12-10: rows of a Cholec80-CVS test video scored in MSV-ID (near miss, compliance §4)
 

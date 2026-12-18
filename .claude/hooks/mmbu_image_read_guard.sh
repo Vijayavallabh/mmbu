@@ -8,8 +8,11 @@
 #   /home/prachh/work/mmbu/scratch/qa_tier_a/<dataset_id>/  (other tier-A QA views)
 # whose <dataset_id> has tier A, with status approved or pending, in the main checkout's docs/license_ledger.csv (for a
 # dataset not merged yet: in every git worktree ledger that has its row; see mmbu_ledger_tier.py).
-# Paths are resolved first (symlinks followed). A file is an image by its extension or by its first bytes. Every
-# doubtful case is denied (fail closed); non-image reads pass untouched and silently.
+# PDFs are denied everywhere (added 2026-12-18 by user decision, after that day's incident in
+# docs/compliance_incidents.md): the Read tool returns PDF pages as images, figures included, and a figure can show a
+# tier-B/C dataset image. Read PDFs as text only (pdftotext).
+# Paths are resolved first (symlinks followed). A file is an image or a PDF by its extension or by its first bytes.
+# Every doubtful case is denied (fail closed); other reads pass untouched and silently.
 JQ=/usr/bin/jq
 UV=/home/prachh/.local/bin/uv
 LEDGER=/home/prachh/v/mmbu/docs/license_ledger.csv
@@ -23,10 +26,20 @@ deny() {
   exit 0
 }
 
+deny_pdf() {
+  "$JQ" -cn --arg r "MMBU compliance section 6 (only Tier-A images may be sent to the model API): $1 is a PDF. The Read tool returns PDF pages as images, figures included, and a figure can show a tier-B/C dataset image (incident of 2026-12-18, docs/compliance_incidents.md). Read PDFs only as text, for example: pdftotext -layout <file> - | sed -n 1,200p. Never convert, rename or re-encode a PDF to get past this guard." \
+    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
+  exit 0
+}
+
 input=$(cat)
 f=$(printf '%s' "$input" | "$JQ" -r '.tool_input.file_path // empty' 2>/dev/null)
 [ -n "$f" ] || exit 0
 real=$(realpath -m -- "$f" 2>/dev/null)
+
+# PDFs: denied by extension (as given or resolved) or, below, by the %PDF- signature
+case "${f,,}" in *.pdf) deny_pdf "$f" ;; esac
+case "${real,,}" in *.pdf) deny_pdf "$f" ;; esac
 
 is_image=0
 case "${f,,}" in
@@ -36,10 +49,11 @@ case "${real,,}" in
   *.png|*.jpg|*.jpeg|*.jpe|*.jfif|*.gif|*.webp|*.bmp|*.tif|*.tiff|*.avif|*.heic|*.heif) is_image=1 ;;
 esac
 if [ "$is_image" = 0 ]; then
-  # an image under another name: PNG, JPEG, GIF, WebP, TIFF signatures
+  # an image or a PDF under another name: PNG, JPEG, GIF, WebP, TIFF and %PDF- signatures
   [ -n "$real" ] && [ -f "$real" ] && [ -r "$real" ] || exit 0
   magic=$(head -c 12 -- "$real" 2>/dev/null | od -An -tx1 | tr -d ' \n')
   case "$magic" in
+    255044462d*) deny_pdf "$f" ;;
     89504e47*|ffd8ff*|47494638*|52494646????????57454250*|49492a00*|4d4d002a*) ;;
     *) exit 0 ;;
   esac

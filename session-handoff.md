@@ -52,7 +52,9 @@
 - Open questions (2026-12-18):
   - Where did the "organizer TSV" come from? MMBU_PLAN.md line 40 says image sizes were measured on it before our first
     dev access.
-  - Should the §6 Read hook be extended to block PDF reads? See docs/compliance_incidents.md, 2026-12-18.
+  - (Answered 2026-12-18: the §6 Read hook now blocks PDF reads, in both copies, with tests.)
+  - Should the model cards in the frozen packages match the corrected form? This needs new packages and a re-freeze;
+    see the progress entry of 2026-12-18 15:55.
 
 ## State on 2026-12-16 09:30 (older: the chain and the gates are finished, see above)
 
