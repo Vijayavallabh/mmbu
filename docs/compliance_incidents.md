@@ -29,8 +29,15 @@ text. The office-hours log already noted, on 2026-12-04, that Fig. 2 shows a tie
 row of 2026-12-04, "Challenge website"), but the brief did not carry that note. The §6 Read hook allows image files only
 in the QA folders, and it does not cover PDFs.
 
-**Fixes (2026-12-18).** Coordinator briefs now tell agents to read PDFs only through `pdftotext` (text only), never
-with the Read tool. The coordinator itself reads the brief only as text.
+**Fixes (2026-12-18).**
+- Coordinator briefs now tell agents to read PDFs only through `pdftotext` (text only), never with the Read tool. The
+  coordinator itself reads the brief only as text.
+- At 09:18 CET the 24 page images were purged from the two agents' transcripts, under the user's decision of 2026-12-01
+  ("Purge images, keep text").
+  - Tool: `scratch/coordinator/incident_s6/purge_transcript_images.py`, run on that workflow's folder only.
+  - Report: `purge_20261218_report.json`. 2 files and 24 payloads, 7,539,344 bytes before and 3,893,620 after.
+  - A re-check found 0 images left.
+  - The placeholder text still carries the script's original date, 2026-12-01.
 
 **Open.**
 - Whether to extend the §6 Read hook to block PDF reads (a settings change, proposed to the user).
