@@ -42,6 +42,17 @@
     them public by Dec 29;
   - making jvv7/mmbu-user private;
   - the final form: the POC e-mail, the code-repo decision and the attestations (docs/final_form_draft.md).
+  - the organizers' approval of the two-track entry (feat-004). None is logged; confirm it before submitting the second
+    form and attesting question 17.
+- 2026-12-18: the form texts were corrected against the files.
+  - Text C item (1) was fixed at 08:33.
+  - All 12 confirmed fixes from the form-wide check (workflow wf_f69d8094-4f1) were applied at 15:33, with the user's
+    approval. The main one is the known-overlap-with-MMBU statement that brief rule 6 requires.
+  - The user reviews the final wording before submitting.
+- Open questions (2026-12-18):
+  - Where did the "organizer TSV" come from? MMBU_PLAN.md line 40 says image sizes were measured on it before our first
+    dev access.
+  - Should the §6 Read hook be extended to block PDF reads? See docs/compliance_incidents.md, 2026-12-18.
 
 ## State on 2026-12-16 09:30 (older: the chain and the gates are finished, see above)
 

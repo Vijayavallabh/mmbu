@@ -3008,3 +3008,30 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - two agents' heading scans printed the '### Example' headings of the MMBU_EVAL.md dev-examples sections, but no
       body text.
   - Nothing under eval/ changed, and the anchors line is unchanged.
+- 2026-12-18 15:45 FINAL-FORM FIXES APPLIED (user, 15:33 CET: 'go ahead and apply the confirmed fixes').
+  - docs/final_form_draft.md now carries all 12 confirmed fixes from the form-wide check (workflow wf_f69d8094-4f1):
+    1 must-fix and 11 should-fix. The 16 optional items are not applied, except the small precision edits shown in the
+    proposal.
+  - Texts A and B (question 15):
+    - a known-overlap-with-MMBU statement (brief rule 6): by our mapping 450 of 455 entries are or may be MMBU sources,
+      including every NC entry and the two sources named by the paper and the brief (Bone-Marrow-Cytomorphology,
+      BBBC048);
+    - the split exceptions (4 datasets with labelled images outside the published split; 3 releases whose training
+      data holds their papers' validation images);
+    - the metadata answers come from documentation;
+    - 455 entries from about 255 datasets. The 255 distinct Source values in TRAINING_DATA.md and the 5 risk-'none'
+      entries (all CC BY 4.0, tier A) were re-checked by the coordinator.
+  - Text C (question 16):
+    - the opening and item (1): dev comparisons of finished checkpoints shaped the recipes we kept (0.8B over 2B or a
+      third-party derivative, the three-run average, no distillation, MLP gate+up for Track 2); aggregates per task,
+      modality, domain and field were also used to order the data waves and find weak areas;
+    - item (3) names the 512 px image-size default and the 'Context:' statistic;
+    - new item (6): the dev card's prompt format in 30% (answer-format text) and 56% (system prompt or its first
+      sentence) of training examples.
+  - Preamble:
+    - the two-track approval is not logged (feat-004);
+    - the POC submits signed in with the POC's Google account;
+    - the repo root holds exactly the frozen files.
+  - session-handoff.md and feat-004 updated.
+  - Still open with the user: the two-track approval; the source of the 'organizer TSV' (MMBU_PLAN.md line 40); whether
+    to extend the §6 Read hook to PDFs.

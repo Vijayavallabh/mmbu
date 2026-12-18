@@ -13,16 +13,28 @@ input.
 The form is "MMBU Final Submission", https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq9UDlXHnKNdLcebWk12qPgEo/viewform.
 It was read on 2026-12-16 at about 01:45 CET:
 - It has 17 questions and no sections.
-- It does not require Google sign-in; signing in only saves progress.
+- It did not require Google sign-in when read; signing in only saved progress. The Submission Guide still says to submit
+  "signed in with the POC's Google account", so the POC signs in with that account for both forms.
 - It collects no e-mail automatically; question 2 asks for the POC's e-mail.
 - Its description says: "please **submit one form per track** ... only one model can be submitted to a track".
 
 Before submitting each form:
+- Entering two tracks needs the organizers' approval. The Submission Guide (Step 1) says "Multiple tracks require
+  approval", and brief rule 2 allows several tracks "if registration is approved". Our Step-1 form of 2026-12-10
+  declared both tracks and asked for approval (docs/step1_form_draft.md). No organizer answer is logged
+  (docs/office_hours_log.md; feature_list.json feat-004). Confirm the approval, or ask the organizers, before submitting
+  the second form and attesting question 17.
+- The POC submits one response per track, signed in with the POC's Google account (Submission Guide).
 - The model must be on a public, ungated Hugging Face repo, pinned to the 40-character commit SHA given in question 5.
 - It must be public at least 48 h before the deadline. Internal target: Dec 29.
-- At that SHA the repo must hold the weights (safetensors, BF16), `mmbu_eval.yaml`, `MMBU_EVAL.md`, `README.md` (model
-  card), `LICENSE`, `LICENSE.base-model` and `TRAINING_DATA.md`. Both final packages contain all of these
-  (release/FREEZE_FINAL_20261217.json; validate --final 0 errors).
+- At that SHA the repo root must hold exactly the files of the frozen package, byte-identical to their sha256 values in
+  release/FREEZE_FINAL_20261217.json. Nothing else may be there except the .gitattributes file that Hugging Face
+  creates. Track 3 has 16 files; Track 2 has 20, including the four weight shards and model.safetensors.index.json.
+  - These cover what the Submission Guide requires: `mmbu_eval.yaml` and `MMBU_EVAL.md` at the root; .safetensors
+    weights only, with no .bin, .pt, .pth, .ckpt or .pkl file; and the config, tokenizer, processor and chat-template
+    files that offline evaluation needs.
+  - They also cover our own `README.md` (model card), `LICENSE`, `LICENSE.base-model` and `TRAINING_DATA.md`.
+  - Both packages pass validate --final with 0 errors.
 
 | # | Question (verbatim; * = required) | Track 3 form | Track 2 form |
 |---|---|---|---|
@@ -46,26 +58,44 @@ Before submitting each form:
 
 ## Text A: question 15, Track 3
 
-> Pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by Qwen. Fine-tuning:
-> supervised fine-tuning on 950,900 examples rendered from the labels of 455 public biomedical image datasets, using
-> the official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
-> attribution is TRAINING_DATA.md in the model repo. The submitted weights are a uniform average of three such
-> fine-tuning runs that differ only in seed and data order. Synthetic: part of the question wording comes from
-> paraphrases of our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from
-> the datasets' own labels. Distillation: none. Teacher models: none.
+> Pretraining and continued pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by
+> Qwen. Fine-tuning: supervised fine-tuning on 950,900 examples rendered from the labels and documentation of 455
+> dataset entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries
+> by task, organ or tissue). We used the official training split wherever a source defines one, with exceptions stated
+> per dataset in TRAINING_DATA.md: 4 datasets also contribute labelled images that their published split does not
+> list, and the released training data of 3 datasets includes their papers' validation images, which we trained on.
+> TRAINING_DATA.md in the model repo lists every entry with its licence, split, holdout and attribution. Known overlap
+> with MMBU: by our own mapping, 450 of the 455 entries are or may be MMBU source datasets, including every
+> non-commercially licensed entry and the two sources that the MMBU paper and the challenge brief name
+> (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-dataset mapping. Every training image was hash-checked
+> against the public MMBU dev set, and a match removed its whole patient, case, slide or video. The submitted weights
+> are a uniform average of three such fine-tuning runs that differ only in seed and data order; unused vocabulary rows
+> were then removed. Synthetic: part of the question wording comes from paraphrases of our question templates
+> generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0). Answers are the datasets' own labels, except that the 124,039
+> image-metadata examples take their answers from each dataset's documented properties, in the MMBU paper's metadata
+> terms; rationales are fixed template sentences. Distillation: none. Teacher models: none.
 
 **Track 3 decided 2026-12-17 16:55:** the v9.4 soup (soup_t3_08b_v94) replaces the safe soup; Text A above carries its
 numbers. The gate picked the soup, so the averaging sentence stays.
 
 ## Text B: question 15, Track 2
 
-> Pretraining: none by us; the base model is Qwen/Qwen3.5-9B (Apache-2.0) as released by Qwen. Fine-tuning:
-> supervised fine-tuning of only the language model's MLP gate and up projections (every other weight is the base
-> model's, unchanged) on 950,900 examples rendered from the labels of 455 public biomedical image datasets, using the
-> official training split wherever a source defines one; the per-dataset list with licence, split, holdout and
-> attribution is TRAINING_DATA.md in the model repo. Synthetic: part of the question wording comes from paraphrases of
-> our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8 (Apache-2.0); every answer comes from the datasets'
-> own labels. Distillation: none. Teacher models: none.
+> Pretraining and continued pretraining: none by us; the base model is Qwen/Qwen3.5-9B (Apache-2.0) as released by
+> Qwen. Fine-tuning: supervised fine-tuning of only the language model's MLP gate and up projections (every other
+> weight is the base model's, unchanged) on 950,900 examples rendered from the labels and documentation of 455 dataset
+> entries, which come from about 255 public biomedical image datasets (larger datasets are split into entries by task,
+> organ or tissue). We used the official training split wherever a source defines one, with exceptions stated per
+> dataset in TRAINING_DATA.md: 4 datasets also contribute labelled images that their published split does not list,
+> and the released training data of 3 datasets includes their papers' validation images, which we trained on.
+> TRAINING_DATA.md in the model repo lists every entry with its licence, split, holdout and attribution. Known overlap
+> with MMBU: by our own mapping, 450 of the 455 entries are or may be MMBU source datasets, including every
+> non-commercially licensed entry and the two sources that the MMBU paper and the challenge brief name
+> (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-dataset mapping. Every training image was hash-checked
+> against the public MMBU dev set, and a match removed its whole patient, case, slide or video. Synthetic: part of the
+> question wording comes from paraphrases of our question templates generated with Qwen/Qwen3.5-35B-A3B-FP8
+> (Apache-2.0). Answers are the datasets' own labels, except that the 124,039 image-metadata examples take their
+> answers from each dataset's documented properties, in the MMBU paper's metadata terms; rationales are fixed template
+> sentences. Distillation: none. Teacher models: none.
 
 **Track 2 decided 2026-12-16 20:38:** the v9.4 9B (sft_t2_9b_v94_mlp) replaces the safe 9B; Text B above carries its
 numbers. Package release/rc4_t2_9b_v94_mlp: built and independently verified 2026-12-16; dev examples added and
@@ -73,25 +103,40 @@ validate --final 0 errors on 2026-12-17.
 
 ## Text C: question 16, both tracks
 
-This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approval of 2026-11-26.
+Items (1) to (5) mirror docs/compliance.md section 2, allowed uses (a) to (e) (user approval of 2026-11-26). Item (6)
+is the prompt text published on the dev set's card. We read it as benchmark documentation before any dev file was
+opened (eval/harness_replica/prompts.py, first commit 053477a). It is not dev-set data.
 
-> For checkpoint and data selection, decontamination, format checks and aggregate design statistics. It was never
-> used for training, and no prompt, decoding, image-processor or training setting was tuned on dev scores.
+> For checkpoint and data selection, decontamination, format checks, aggregate design statistics and the prompt format
+> published on its card. No dev item was used for training. No prompt, decoding or image-processor setting was tuned on
+> dev scores; dev scores shaped training recipes only through the comparisons of finished checkpoints in (1).
 > (1) We scored our checkpoints on the public dev set: our copy of 2026-10-03 (3,147 items) until 2026-12-05, then the
 > organizers' revision cf3445eb (3,107 items). We also scored the stock Qwen/Qwen3.5-9B, on the earlier copy only.
 > Scoring used our replica of the official strict parser and the judge prompt published with the dev set
 > (open_per_dataset_v3), run on a local judge model (Qwen/Qwen3.5-35B-A3B-FP8), with our own prompt for the metadata
-> fields. We used only the aggregate scores, to choose among checkpoints and to decide which datasets to add. Per-item
-> predictions stayed in a quarantine.
+> fields. We used only aggregate scores (overall and per task type, modality, medical domain and metadata field),
+> alongside our own validation sets. We used them to choose among checkpoints, including checkpoints of different
+> recipes whose winners we then re-trained on the final data: Qwen3.5-0.8B rather than Qwen3.5-2B or a third-party
+> 0.8B derivative for Track 3, averaging three runs, no distillation stage, and for Track 2 training only the MLP gate
+> and up projections. We also used them to decide which datasets to add and in what order, and to find weak areas,
+> which we then investigated and tested on our own validation sets. The stock 9B's score served only as a reference.
+> Per-item predictions stayed in a quarantine, apart from the three examples in (5).
 > (2) Perceptual hashes of the dev images removed near-duplicate images from our training data.
-> (3) Early on (2026-10-04) we computed aggregate statistics of the dev set with no per-item text: image sizes, JPEG
-> quality, overlay colours and styles, number of answer options, question length and task-type shares. They set
-> defaults of how our own training images and questions are rendered (JPEG quality, overlay colours and styles, the mix
-> of question wrappers) and the number of answer options in our internal validation questions. Later, the image-size
-> statistic also set the image sizes of one internal validation test.
+> (3) Early on (2026-10-04) we computed aggregate statistics of the dev set with no per-item text: image sizes, shapes
+> and file formats, JPEG quality, the share of images with overlays and their colours and styles, number of answer
+> options, question length, the share of questions that begin with "Context:", and task-type shares. They set defaults
+> of how our own training images and questions are rendered (image size: no training image is stored above 512 px on
+> its longest side; JPEG quality; overlay colours and styles; the mix of question wrappers) and the number of answer
+> options in our internal validation questions. Later, the image-size statistic also set the image sizes of one
+> internal validation test.
 > (4) We ran parse and format checks of our outputs.
 > (5) MMBU_EVAL.md shows three dev items with our model's exact outputs, as the Submission Guide asks.
-> No dev label, option, question text or metadata value entered our training data, templates or prompts.
+> (6) Our training prompts reuse, verbatim, the prompt format published on the dev set's card: 30% of training examples
+> carry its answer-format instructions (which include the example answers "glioblastoma" and
+> "effusion, cardiomegaly"), and 56% use its system prompt or that prompt's first sentence as their system prompt. No
+> dev item, image or answer was used.
+> Apart from that published format text, no dev label, option, question text or metadata value entered our training
+> data, question templates or training prompts.
 
 ## Open points for the user
 
@@ -114,6 +159,25 @@ This mirrors docs/compliance.md section 2: allowed uses (a) to (e), user approva
     prompt (open_per_dataset_v3, verbatim, eval/harness_replica/scoring.py) and our own metadata-field prompt
     (eval/harness_replica/official_score.py).
   - Found by the read-only fact check of 2026-12-18 (workflow wf_5538947b-b13), and independently by a side agent.
+- **Form-wide check: fixes APPLIED on 2026-12-18. The user approved at 15:33 CET ('go ahead and apply the confirmed
+  fixes').**
+  - A read-only check of every claim in the draft (workflow wf_f69d8094-4f1: three checkers, each followed by a
+    skeptic) upheld 1 must-fix and 11 should-fix problems. All 12 are applied. The 16 optional ones are not, except the
+    small precision edits shown in the proposal: 'continued pretraining', the removed vocabulary rows, 'apart from the
+    three examples in (5)' and 'training prompts'.
+  - Texts A and B:
+    - a known-overlap-with-MMBU statement (brief rule 6; the must-fix);
+    - the split exceptions;
+    - metadata answers come from each dataset's documentation, not its labels;
+    - 455 entries from about 255 datasets.
+  - Text C:
+    - item (6): the card's prompt format in our training prompts;
+    - dev comparisons of finished checkpoints shaped the recipes we kept;
+    - aggregates per task, modality, domain and field, used also to order the data waves and find weak areas;
+    - item (3) names the 512 px image-size default and the 'Context:' statistic.
+  - Preamble: the two-track approval, the POC's Google sign-in and the exact file set at the SHA.
+- The organizers' approval of our two-track entry (feat-004): not logged. Confirm it before submitting the second
+  form.
 - The HF account and the two repo names (questions 4 and 5).
 - Whether to name the code repo (question 6).
 - The POC's e-mail and attestation (questions 2 and 17).
