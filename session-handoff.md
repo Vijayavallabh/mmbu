@@ -9,10 +9,20 @@
   - On 2026-12-18 they were re-frozen with re-generated model cards (release/FREEZE_FINAL_20261218.json: the rc5
     packages). Only README.md and TRAINING_DATA.md differ.
   - The safe packages of 2026-12-11 (FREEZE_SAFE_20261211.json) stay as fallbacks.
-- Immediate goal (2026-12-18): upload the two final packages (release/FREEZE_FINAL_20261218.json) to public, ungated
-  HF repos by Dec 29, the internal target; creating the repos and making them public are user actions. Then submit the
-  final form, one per track, from docs/final_form_draft.md. The user delegated decisions on 2026-10-18 ("choose ... so
-  that we can dominate"), within compliance.
+- NOT THE FINAL SUBMISSION. The user wrote on 2026-12-18: 'use the same hf account and you create the repo and I am the
+  only person in the team and most importantly this is not our final submission'.
+  - The frozen rc5 packages are the current candidates, not the final submission. Better models may replace them
+    before Dec 31.
+  - Nothing is designated, made public or submitted until the user says so.
+  - The team is one person: the user, who is the POC.
+- HF repos (created 2026-12-18 by the assistant on the user's account jvv7; PRIVATE; only the initial .gitattributes
+  commit):
+  - Track 3: https://huggingface.co/jvv7/mithrl-mmbu-track3
+  - Track 2: https://huggingface.co/jvv7/mithrl-mmbu-track2
+  - Uploads go in as new commits, and only with the user's approval (package/hub_upload.py keeps repos private).
+  - The final SHA is designated at submission time. Making the repos public is the user's action, at least 48 h before
+    the deadline (compliance section 10).
+- The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
 ## State on 2026-12-17 18:40 (read this first)
@@ -44,7 +54,8 @@
 - gate_v94_job.sh gpu_empty3 is fixed (it returned 1 after three good readings). The fix is in the draft and the
   adopted copy, with a regression test (mutation-checked); the pre-fix copies are kept as *.pre_fix_20261217.
 - USER, still open:
-  - the HF account and the two repo names; then creating the repos, the upload (I upload only with approval) and making
+  - (2026-12-18: account jvv7; the repos jvv7/mithrl-mmbu-track3 and jvv7/mithrl-mmbu-track2 are created, private.)
+    Still open: the upload (I upload only with approval), then making
     them public by Dec 29;
   - making jvv7/mmbu-user private;
   - the final form: the POC e-mail, the code-repo decision and the attestations (docs/final_form_draft.md).

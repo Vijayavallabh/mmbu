@@ -2,6 +2,11 @@
 
 **Status: DRAFT for the user.** The point of contact (POC) submits.
 
+**Not the final submission yet.** The user wrote on 2026-12-18: 'this is not our final submission'.
+- The packages below are the current candidates. Better models may replace them before Dec 31, and then rows 4, 5 and 8
+  and Texts A and B follow the new models.
+- The team has one member, the user, who is the POC.
+
 Both v9.4 gates have decided, and both replace their safe candidates:
 - Track 2, decided 2026-12-16 20:38: sft_t2_9b_v94_mlp.
 - Track 3, decided 2026-12-17 16:55: soup_t3_08b_v94.
@@ -44,7 +49,7 @@ Before submitting each form:
 | 1 | Team Name * | Mithrl | Mithrl |
 | 2 | Point of Contact (Email) * | **USER**: the POC's e-mail, as on the Step-1 form | same |
 | 3 | Track for Submission * | Track 3: Efficient Inference | Track 2: Medically Fine-Tuned Model |
-| 4 | HuggingFace Model Repo * | **USER**: repo name pending (public, ungated) | **USER**: repo name pending (public, ungated) |
+| 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 (created 2026-12-18, private until the user makes it public, ungated) | jvv7/mithrl-mmbu-track2 (created 2026-12-18, private until the user makes it public, ungated) |
 | 5 | Full 40-character commit SHA * | The HF commit of the upload, filled in after the upload is verified | same |
 | 6 | Code repo link (optional but will be needed if finalist) | **USER** decision. Proposed: leave it empty now (the GitHub repo is private) and give the organizers access if we are finalists | same |
 | 7 | Model License * | CC BY-NC-SA 4.0 | CC BY-NC-SA 4.0 |
@@ -196,7 +201,11 @@ opened (eval/harness_replica/prompts.py, first commit 053477a). It is not dev-se
   - Text C item (3) now says so.
 - The two-track entry (feat-004): resolved by the user on 2026-12-18 ('the approval is just the Google form filling').
   The Step-1 form declared both tracks; submit the final form once per track.
-- The HF account and the two repo names (questions 4 and 5).
+- Questions 4 and 5:
+  - The repos are created on the user's account jvv7 (2026-12-18, private): jvv7/mithrl-mmbu-track3 and
+    jvv7/mithrl-mmbu-track2.
+  - Open: the upload, only with the user's approval; making the repos public, the user's action, at least 48 h before
+    the deadline; and the commit SHA of the model finally chosen.
 - Whether to name the code repo (question 6).
 - The POC's e-mail and attestation (questions 2 and 17).
 - Review of texts A to C.

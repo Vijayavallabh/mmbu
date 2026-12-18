@@ -3107,3 +3107,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - feat-004 is done.
   - docs/organizer_email_2026-12-18.md is marked NOT NEEDED (not sent; kept as a record).
   - The final-form checklist, its open points and the session handoff now read 'resolved'.
+- 2026-12-18 18:40 PRIVATE HF REPOS CREATED; NOT THE FINAL SUBMISSION. The user wrote: 'use the same hf account and you
+  create the repo and I am the only person in the team and most importantly this is not our final submission'.
+  - Account jvv7: the server token is fine-grained, scoped to user jvv7 with repo.write. Only name and role were
+    printed, never the token.
+  - Created PRIVATE model repos, each with only the initial .gitattributes commit:
+    - https://huggingface.co/jvv7/mithrl-mmbu-track3 (initial commit 0d2ef457);
+    - https://huggingface.co/jvv7/mithrl-mmbu-track2 (initial commit ecb9891d).
+  - Nothing is uploaded, public or designated. The upload needs the user's approval (standing rule), and making the
+    repos public is the user's action, at least 48 h before the deadline (compliance section 10).
+  - The rc5 packages are the current candidates, not the final submission. The team has one member, the user (POC).
+  - Records updated: the session handoff, the form draft (status note; row 4 names the repos), CLAUDE.md, the
+    MMBU_PLAN status line, feat-029, memory.
+  - Noted for the user: jvv7/mmbu-user (dataset) is still PUBLIC. Making it private is the user's open item; the
+    assistant does not change that repo's settings.
