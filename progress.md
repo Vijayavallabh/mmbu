@@ -3087,3 +3087,18 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - test_model_card.py and test_submission.py on f44aa25: 250 passed;
     - the other test files that touch packaging: exit 0;
     - --check-anchors and --check-prereg exit 0.
+- 2026-12-18 17:20 ORGANIZER E-MAIL FOR THE TWO-TRACK APPROVAL DRAFTED (user: 'draft the organizer e-mail for the
+  two-track approval').
+  - docs/organizer_email_2026-12-18.md (to rdcunha@stanford.edu, as the e-mails of 2026-12-03 and 2026-12-04): one
+    yes/no question, whether team Mithrl's registration for Tracks 3 and 2 is approved.
+  - The facts it gives: both entries are finished, separately trained, distinct checkpoints from different bases
+    (Qwen/Qwen3.5-0.8B, about 0.73B; Qwen/Qwen3.5-9B instruct, about 9.41B); repos public by Dec 29; a reply by Dec 28
+    would help. No results, data choices or analyses.
+  - Two independent read-only reviews (wf_cde5782c-fb6) both said 'send with edits'. All edits are applied:
+    - the unasked 'Track 3 only' fallback is removed from the body and kept as our own plan in the notes;
+    - 'due December 10' replaces 'of December 10', because the form was submitted on Dec 9 PST;
+    - a neutral 'not heard yet whether this is approved';
+    - 'both entries are finished' is added;
+    - the notes add a check of the inbox and Discord before sending, and a plan for each outcome.
+  - support@mmbu.ai was left out: our records give it only as the Paperclip tool's support address.
+  - Not sent. The POC sends it, early (Dec 18 or 21), and forwards the reply so that feat-004 can be closed.
