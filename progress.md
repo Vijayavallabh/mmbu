@@ -3195,3 +3195,14 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Restart procedure (scratch/coordinator/moe/user_vllm/README.txt): when our job is done, kill the reservation; the
     harvest loop restarts the server within 30 min; verify with tools/gpu_model.sh status, else start it with
     tools/gpu_model.sh start qwen3-235b.
+- 2026-12-20 00:46 CET TRACK-3 MoE RUN 1 STARTED on GPUs 3-6 (chain scratch/coordinator/moe/chain_moe1/chain_moe1.sh,
+  sha256 ee29a6ee...fe45, 0400; code snapshot c7671c0).
+  - Smoke of 00:5x (15 steps, 4k rows, then deleted): Qwen3.6-35B-A3B under the Track-3 recipe with the 256 routed experts
+    frozen trains at ~3.3 s/step, ~40 GiB per GPU, 2,894.9M of 35,107.2M parameters trainable; loss fell normally.
+  - Run sft_t3_q36moe_v94_nr: v9.4 data, train/sft.sh TRAINABLE=all (LLM 2e-5, ViT 2e-6, aligner 1e-5), 2 epochs, ZeRO-3,
+    SEED/DATA_SEED 42, --freeze_parameters_regex '\.mlp\.experts\.' --router_aux_loss_coef 0.001, hourly checkpoints.
+    Expected end ~07:00-10:00. Unpruned full SFT and experts gate/up do not fit 4 GPUs without offload (study note
+    scratchpad overhaul/rebase/moe/c_training.md).
+  - Cache note: refs/main of Qwen3.6-35B-A3B written as 345d467b (the downloaded revision) so offline loading resolves it.
+  - No export or scoring of this run before its decision rules are written and committed; its training loss is not used
+    for any decision.
