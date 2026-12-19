@@ -3133,3 +3133,18 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - The Track-3 snapshot downloaded at its commit: 16/16 files re-hash to FREEZE_FINAL_20261218.json, and
       validate --final gives 0 errors and 0 warnings. The downloaded copy was then removed.
   - Candidates only, not designated and not public; this is not the final submission (user, 2026-12-18).
+- 2026-12-19 13:00 OVERHAUL ANALYSIS FOR THE USER'S APPROVAL (request of 2026-12-19 via /ambition-lift: a complete,
+  objective overhaul of model selection, compression/inference, fine-tuning and the data recipe for both tracks).
+  - Read-only work, nothing trained, downloaded, uploaded, stamped or changed in rules:
+    - research by 8 independent agents (rules, our lever history, the data mix, compute, and the literature);
+    - design by 3 planners and 3 judges, then a merge;
+    - three adversarial verification rounds (6+19, 3+21 and 0+8 must/should-fix findings, all applied).
+  - A check of the research agents' tool calls found no fenced read.
+  - Result: docs/overhaul_plan_2026-12-19.md.
+    - Most named candidates are blocked by the rules (the Step-1 base lock of office_hours_log l.21, the brief's 4B-base
+      sentence, BF16/FP16 only, no auxiliary models, custom code off) or cannot raise S.
+    - The measured v9.4 regressions: 0.8B counting soup 0.416 -> 0.266; pathology domain -9.5 (0.8B soup) and -11 (9B).
+    - Proposed: Track 3 v9.5 (the counting cap lifted, about 13k rows) souped over 4 runs, with a 4-run v9.4 fallback;
+      Track 2 a 3-run (optionally 5-run) MLP-only 9B soup.
+  - Decisions D1-D8 are pending (by Sun Dec 20 12:00 CET); rc5 stays until then.
+  - Working files (scratch): /home/prachh/work/tmp/claude-1004/s/144304640479/scratchpad/overhaul/.

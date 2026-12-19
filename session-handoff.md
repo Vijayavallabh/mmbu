@@ -30,7 +30,25 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-17 18:40 (read this first)
+## State on 2026-12-19 13:00 (read this first): overhaul plan awaiting the user's approval
+
+- The user asked on 2026-12-19 (via /ambition-lift) for a complete, objective overhaul of model selection,
+  compression/inference, fine-tuning and the data recipe for both tracks.
+- Answer: docs/overhaul_plan_2026-12-19.md, drafted by the assistant and verified in three adversarial rounds.
+  NOTHING RUNS until the user answers its decisions D1-D8 (deadline Sun Dec 20 12:00 CET). With no answer, rc5 stays.
+- Gist:
+  - Most requested candidates are blocked by the rules (Step-1 base lock, the 4B-base rule, BF16/FP16 only, no
+    auxiliary models, no custom code) or cannot raise S.
+  - Proposed Track 3: v9.5 = v9.4 with its 1,507 counting rows replaced by about 13,000 (the 2% WS3 cap lifted;
+    needs the user's ruling under compliance §2(e)), four data-order runs souped (C1). Fallback F1 = rc5's three
+    v9.4 runs + a fourth.
+  - Proposed Track 2: the first 9B soup, G1 = three MLP-only v9.4 runs; optional G5 (five runs) and a conditional
+    WiSE candidate V.
+  - Decision rules: §5 of the plan (v9.4 bars plus listed changes).
+- Working files (scratch, not durable): /home/prachh/work/tmp/claude-1004/s/144304640479/scratchpad/overhaul/.
+- GPUs 0, 1, 2 and 7 were idle at 08:00; 3-6 hold the user's jobs.
+
+## State on 2026-12-17 18:40
 
 - BOTH v9.4 MOONSHOTS REPLACE THE SAFE CANDIDATES. Each was decided once by its pre-registered gate (record e52269e;
   wrapper 955fb681).
