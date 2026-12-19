@@ -3184,3 +3184,14 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     log logs/download_qwen36_35b_a3b.log).
   - Read-only studies running: base re-evaluation (wf_6b120027-cd9) and the Track-3 MoE route (wf_aab0344c-a02); the
     approved builds (gate, M1, v9.5) in wf_9de70ae3-79f.
+- 2026-12-20 00:31 CET GPUs 3-6 LENT TO THE MoE JOB (user: "yes, stop the vLLM server on GPUs 3-6 and restart it once our
+  job finished").
+  - The user's qwen3-235b vLLM server (pid 1137744, TP 4, port 8011) was stopped with the user's own
+    tools/gpu_model.sh stop (00:31:53); its API process hung on open client connections and was force-quit (00:35).
+    It was serving the user's tools/harvest.sh loop, whose cycle of 00:14 was interrupted (the earlier note that the
+    server was idle was wrong: it had 0% utilization at that moment but an active client).
+  - A small reservation process of ours (pid 2050067, ~1.55 GB on each of GPUs 3-6) keeps the harvest loop from
+    restarting the server while our job runs ("GPUs busy; retry in 30 min", logged 00:35:13).
+  - Restart procedure (scratch/coordinator/moe/user_vllm/README.txt): when our job is done, kill the reservation; the
+    harvest loop restarts the server within 30 min; verify with tools/gpu_model.sh status, else start it with
+    tools/gpu_model.sh start qwen3-235b.
