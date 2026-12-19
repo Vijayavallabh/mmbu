@@ -1,9 +1,17 @@
 # Overhaul analysis and plan for Track 3 and Track 2 (2026-12-19)
 
-**Status: drafted by the assistant for the user's approval. Nothing in this plan trains, downloads, uploads, stamps,
-e-mails or changes a rule before the user approves it.** It answers the user's request of 2026-12-19 for a complete,
-objective overhaul of model selection, compression and inference, fine-tuning and the dataset recipe for both tracks.
-Answer the decisions in §8 in one message.
+**Status: drafted by the assistant; APPROVED by the user on 2026-12-19 at 23:38 CET: "approve all your
+recommendations and start the runs asap"** (D1-D7 as recommended in §8; D8 stays the user's). The first runs started at
+23:43 CET (chain_v95a: sft_t3_08b_v94_d4 on GPU 0; sft_t2_9b_v94_mlp_d2, then _d3, on GPUs 1, 2 and 7). It answers the
+user's request of 2026-12-19 for a complete, objective overhaul of model selection, compression and inference,
+fine-tuning and the dataset recipe for both tracks.
+
+**Correction of a premise (user, 2026-12-19 23:47 CET): "understand that I can basically change all the options that I
+have submitted in the earlier forms".** The Step-1 base lock that §1-§3 rely on therefore does not hold. The Submission
+Guide agrees ("You may change the base declared at registration; Track 2 bases must be instruct models"). The rules of
+the brief and the guide stay (Track 3 base ≤ 4B and P cap 4.66B; Track 2 base instruct, an API above 27B active; BF16/FP16;
+no auxiliary models; custom code within the guide's limits). Base swaps are re-evaluated in an addendum; the approved runs
+continue meanwhile.
 
 How it was made:
 - Eight independent read-only researchers covered: the rules; our own lever history; the data mix; compute and

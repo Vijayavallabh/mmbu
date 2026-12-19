@@ -3148,3 +3148,23 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
       Track 2 a 3-run (optionally 5-run) MLP-only 9B soup.
   - Decisions D1-D8 are pending (by Sun Dec 20 12:00 CET); rc5 stays until then.
   - Working files (scratch): /home/prachh/work/tmp/claude-1004/s/144304640479/scratchpad/overhaul/.
+- 2026-12-19 23:38 CET THE USER APPROVED THE OVERHAUL PLAN: "approve all your recommendations and start the runs asap".
+  - That approves D1-D7 of docs/overhaul_plan_2026-12-19.md as recommended (plan, section 5 as the pre-registration with
+    its listed rule changes, GPUs 0, 1, 2 and 7 through Dec 27 24:00, the commits, feat-030 alongside feat-029; D2 the
+    counting cap lift and the compliance section 2(e) line, now added; D3 the question-bank v1 counting section; D4 the
+    standing pre-approvals; D5 the disclosure templates; D6 the conditional WiSE candidate; D7 G5). D8 stays the user's.
+  - 23:41:44 chain_v95a started, detached (scratch/coordinator/chain_v95a/chain_v95a.sh, sha256 059be1d4...231d, 0400;
+    code snapshot of registry-v1 6924996, whose recipe code equals the v9.4 chain's a889bf0; data sft/v94, 950,900 rows,
+    sha256 1245c328...; HF_HUB_OFFLINE=1, so the cached base snapshots the v9.4 runs used load: Qwen3.5-0.8B 2fc06364,
+    Qwen3.5-9B c2022362, both still upstream main).
+    - T3D4 sft_t3_08b_v94_d4 on GPU 0, SEED/DATA_SEED 4 (F1's fourth run), launched 23:43:53 (train/sft.sh pid 1597530).
+    - T2D2 sft_t2_9b_v94_mlp_d2 on GPUs 1, 2 and 7, SEED/DATA_SEED 2, TRAINABLE=mlp_gate_up, launched 23:43:55 (pid
+      1598060); T2D3 (SEED/DATA_SEED 3) follows on the same GPUs. rc5's 9B run used sft.sh's defaults 42/42.
+    - Exports run automatically (package.export, as in v9.4). No scoring yet: the V95 gate code and pins come first.
+    - Logs: logs/chain_v95a.log, logs/sft_sft_t3_08b_v94_d4.log, logs/sft_sft_t2_9b_v94_mlp_d2.log.
+- 2026-12-19 23:47 CET PREMISE CORRECTION (user): "understand that I can basically change all the options that I have
+  submitted in the earlier forms".
+  - Logged in docs/office_hours_log.md (user statement; organizer source not shown). The Submission Guide's Step 1 agrees:
+    "You may change the base declared at registration; Track 2 bases must be instruct models".
+  - The plan's base-lock verdicts no longer hold; the brief's and guide's own limits stay. Base choices for both tracks
+    are being re-evaluated (addendum for the user's approval). The approved runs continue meanwhile.

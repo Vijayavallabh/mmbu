@@ -30,7 +30,20 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-19 13:00 (read this first): overhaul plan awaiting the user's approval
+## State on 2026-12-19 23:55 (read this first): overhaul plan approved, first runs running, base choices re-opened
+
+- 23:38 CET the user approved every recommendation of docs/overhaul_plan_2026-12-19.md (D1-D7; D8 stays the user's):
+  "approve all your recommendations and start the runs asap".
+- chain_v95a runs detached since 23:41 (scratch/coordinator/chain_v95a/chain_v95a.sh, read-only; never edit it while
+  it runs): sft_t3_08b_v94_d4 on GPU 0 (about 8.4 h), sft_t2_9b_v94_mlp_d2 then _d3 on GPUs 1, 2 and 7 (about 9.9 h each).
+  Exports are automatic; scoring waits for the V95 gate code and pins (plan section 4.3).
+- 23:47 the user wrote: "understand that I can basically change all the options that I have submitted in the earlier
+  forms". The Step-1 base lock is gone (office_hours_log 2026-12-19 row); the brief's and guide's limits stay. Base choices
+  for both tracks are being re-evaluated; any download, GPU change or new run needs the user's approval.
+- Next (plan 4.3): V95 gate code and pins with an independent check (by about Dec 20 11:40), the M1 counting slice (D3),
+  the v9.5 build (D2), then scoring on GPU 0 after the T3 run ends.
+
+## State on 2026-12-19 13:00: overhaul plan awaiting the user's approval
 
 - The user asked on 2026-12-19 (via /ambition-lift) for a complete, objective overhaul of model selection,
   compression/inference, fine-tuning and the data recipe for both tracks.
