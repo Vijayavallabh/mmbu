@@ -3168,3 +3168,19 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     "You may change the base declared at registration; Track 2 bases must be instruct models".
   - The plan's base-lock verdicts no longer hold; the brief's and guide's own limits stay. Base choices for both tracks
     are being re-evaluated (addendum for the user's approval). The approved runs continue meanwhile.
+- 2026-12-20 00:05-00:25 CET TRACK-3 MoE ROUTE OPENED (user).
+  - User: "Track 3 base [active params is only need to be like 4B] [same for Track 3 27b]" (the second bracket means
+    Track 2's 27B active limit). The assistant quoted the brief: Track 3 scores on active P, but "For MoE models,
+    submissions are limited to <= 12B total parameters and <= 4B active parameters", and the FAQ paraphrase says P = total.
+  - User, 00:20: "Organizers have no issues with the changes and you have my full approval for above" (logged in
+    docs/office_hours_log.md as a relay, not verified). Approved: the download of Qwen/Qwen3.6-35B-A3B; the MoE route
+    (unpruned allowed per the relay; an expert-pruned <= 12B variant as the fallback); freeing GPUs 3-6 (they are still
+    held by the user's vLLM server, which the assistant did not start and will not stop without an explicit request).
+  - Measured from safetensors headers (scratchpad overhaul/rebase/tools/param_breakdown.py): Qwen3.6-35B-A3B (= Qwen3.5-35B-A3B
+    architecture) 35.107B total, 3.902B active (256 experts, 8 per token; embeddings 1.017B untied; vision 0.447B); after
+    the ASCII vocabulary trim about 3.41B active -> multiplier 1.032. Qwen3.5-122B-A10B 122.6B/10.2B; 397B-A17B 396.8B/17.8B;
+    Qwen3.5/3.6/3.8-27B 27.357B dense. vLLM 0.32.0 registers Qwen3_5MoeForConditionalGeneration; ms-swift 4.5.3 has qwen3_5_moe.
+  - 00:22 download started (scratch/coordinator/moe/download_qwen36_35b_a3b.sh, revision 345d467b, ~71.9 GB, guard checked;
+    log logs/download_qwen36_35b_a3b.log).
+  - Read-only studies running: base re-evaluation (wf_6b120027-cd9) and the Track-3 MoE route (wf_aab0344c-a02); the
+    approved builds (gate, M1, v9.5) in wf_9de70ae3-79f.

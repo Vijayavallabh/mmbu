@@ -13,6 +13,10 @@ the brief and the guide stay (Track 3 base ≤ 4B and P cap 4.66B; Track 2 base 
 no auxiliary models; custom code within the guide's limits). Base swaps are re-evaluated in an addendum; the approved runs
 continue meanwhile.
 
+**Second premise update (user, 2026-12-20 00:05-00:20 CET):** Track 3 is judged by ACTIVE parameters (about 4B) and
+Track 2 by 27B active; "Organizers have no issues with the changes and you have my full approval for above". A Track-3
+MoE route (Qwen3.6-35B-A3B, 3.41B active after the vocabulary trim) is being added (office_hours_log 2026-12-20 row).
+
 How it was made:
 - Eight independent read-only researchers covered: the rules; our own lever history; the data mix; compute and
   calendar; and the literature on compression, inference optimization, fine-tuning and base models.
