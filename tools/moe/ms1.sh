@@ -99,6 +99,9 @@ if [ $st -eq 0 ] && [ $hf -eq 0 ]; then
     fi
     gpu_check && {
       log "smoke: TRAINABLE=$TR, 20 steps on GPUs $GPUS, run $RUN (log /home/prachh/work/mmbu/logs/sft_$RUN.log)"
+      # one CPU thread per library: the pruned model stores experts per expert, transformers stacks them on load with
+      # OpenMP threads, and the forked datasets.map workers then deadlock in the image processor (diagnosed 2026-12-20)
+      OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
       MODEL_TYPE=qwen3_5_moe TRAINABLE=$TR SEED=42 DATA_SEED=42 SAVE_STEPS=1000 \
         train/sft.sh "$PRUNED" "$GPUS" "$WORK/smoke.jsonl" "$RUN" 1 1e-5 zero3 20 "${EXTRA[@]}" \
         --router_aux_loss_coef 0.001 --save_strategy no > "$OUT/smoke.outer.log" 2>&1

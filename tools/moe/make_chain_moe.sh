@@ -521,7 +521,9 @@ MOE_LOCK=@MOE_LOCK@
 T_SUN14=@T_SUN14@; T_MON00=@T_MON00@; T_MON12=@T_MON12@; T_TUE00=@T_TUE00@; T_TUE08=@T_TUE08@
 POLL_S=@POLL_S@
 CONFIRM_S=@CONFIRM_S@
-export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 NUMEXPR_NUM_THREADS=4 NUMPY_MADVISE_HUGEPAGE=0
+# one CPU thread per library (was 4): a per-expert MoE checkpoint is stacked on load with OpenMP threads, after which the
+# forked datasets.map workers deadlock in the image processor (MS1 smoke hangs of 2026-12-20; a smoke with 1 thread passed)
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
 export TMPDIR=/home/prachh/work/tmp HF_HOME=/home/prachh/work/cache/huggingface HF_HUB_OFFLINE=1
 unset VIRTUAL_ENV TRAINABLE SEED DATA_SEED MODEL_TYPE SAVE_STEPS TEMPLATE; export CUDA_VISIBLE_DEVICES=   # sft.sh pins GPUs
 
