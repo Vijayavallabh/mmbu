@@ -3392,3 +3392,30 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   P), with the stored total 11,446,560,112 and the expert configuration alongside (or in MMBU_EVAL.md, the card and Q15 if
   the box takes only a number). Recorded in the MoE addendum and docs/final_form_draft.md; the MoE packaging text
   (MMBU_EVAL.md, model card), still to be written before K4, follows it.
+- 2026-12-20 20:54 CET G1 DECIDED: NOT_ADOPTED (eval_v95/gate/G1/prelook.json). It failed before the dev look, so no
+  dev data was read:
+  - B1, MSV-ID Pass 1: soup minus rc5's run = -6.12 points (95% CI -7.00 to -5.27; n 6,702). Pass 2: -0.08.
+  - B2, MSV-new Pass 1: -8.99 (CI -10.65 to -7.38; n 1,869).
+  - Reported only: B3 proxy +0.98 (CI -0.36 to +2.33). B4: soup minus runs' mean on the proxy -0.21; soup minus best
+    run (_d3) -2.12; MSV-ID against the runs' mean -6.42 (Pass 1) and -0.15 (Pass 2). B5 passed (parse 1.000, zero
+    truncations, zero grader strings).
+  - Largest MSV-ID losses: CT -17.2 (n 476) and MRI -11.0 (n 1,223).
+  - Consequences under plan §5: rc5 stays Track 2's candidate. V is not built (no soup adopted, §4.2). G5's comparator
+    is rc5.
+  - 20:56: the coordinator created chain_v95b/state/T2_PACKAGING_DONE (no packaging needed), so R4 starts on GPU 1 at
+    its next 30-minute poll (about 21:25).
+- 2026-12-20 21:00 CET G1 diagnostic. Weights only, no evaluation data; scripts in scratch/coordinator/g1diag/.
+  - The soup is the exact mean of its runs (max |soup - mean| 6.5e-4, bf16 rounding). No build bug.
+  - The three 9B runs' gate/up changes are only 0.38-0.39 cosine-aligned: 0.27-0.32 in the early and middle layers,
+    0.70-0.77 in the last. So the soup's change is 0.77 the size of one run's: it steps about a quarter of the way back
+    toward stock Qwen3.5-9B. Its biggest losses are where fine-tuning added most (CT, MRI).
+  - rc5's three 0.8B runs (full SFT) have the same MLP alignment: 0.39 (attention 0.33, vision 0.44; 0.92 overall,
+    because their embedding changes agree). Yet that soup passed its validity bars in v9.4. Weight alignment alone does
+    not predict whether a soup works; the recipes differ in what is trained.
+  - Implication for the Track-3 MoE: the X_P heals use the 9B's recipe family (gate/up-only SFT at LR 1e-5, 2 epochs,
+    everything else frozen). A soup of two heals risks the same in-distribution loss, and failing X6 would drop X_P with
+    no fallback.
+  - Proposals to the user, pending: (1) skip G5, since a 5-run soup steps further toward stock (about 0.71 of one
+    run's change); (2) skip heal seed 2, so that X_P = heal 42 alone (X6 does not apply to a single run, and GPUs 3-6
+    return about a day earlier). Overnight, heal 42 is exported and scored on GPUs 3-6 as planned, which every option
+    needs.
