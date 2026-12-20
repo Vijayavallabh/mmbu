@@ -3387,3 +3387,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   addendum, after the decisions table): put the active count 3,393,496,432 in that box, with the stored total and the
   expert configuration alongside or in MMBU_EVAL.md; pending the user's OK. Matters only if X_P wins at K4 and is
   designated.
+- 2026-12-20 20:15 CET The user approved the U5 amendment: "yes, put the active count first". If X_P is adopted and
+  designated, the final form's "Total Parameters" box (Q8) holds the active count 3,393,496,432 first (the organizers'
+  P), with the stored total 11,446,560,112 and the expert configuration alongside (or in MMBU_EVAL.md, the card and Q15 if
+  the box takes only a number). Recorded in the MoE addendum and docs/final_form_draft.md; the MoE packaging text
+  (MMBU_EVAL.md, model card), still to be written before K4, follows it.
