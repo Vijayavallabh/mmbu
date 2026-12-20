@@ -104,9 +104,9 @@ XP_HEAL_RUNS=sft_t3_q36moe72_v94_heal sft_t3_q36moe72_v94_heal_d2 sft_t3_q36moe7
 XP_SOUP=soup_t3_q36moe72_v94_xp
 #
 # --- X_P (addendum 2.3, MS1): TO_FILL until they exist (step 6); XP_KEEP_SET=none if X_P is not built ---
-XP_KEEP_SET=TO_FILL
-XP_PRUNED_DIR=TO_FILL
-XP_MS1_EVIDENCE=TO_FILL
+XP_KEEP_SET=7d409cbf122ea57be704e9117391c83be9c7f83d858ae46894d7b6dffde75480  /home/prachh/work/mmbu/eval_moe/prune_k72/keep_experts.json
+XP_PRUNED_DIR=/home/prachh/work/mmbu/ckpt/q36moe72_v94_xp_base
+XP_MS1_EVIDENCE=27f823daa2365d28f61019476dbc53985a310f1d7763f60939a3a2997a0b8a7e  /home/prachh/work/mmbu/eval_moe/prune_k72/ms1/ms1_report.json
 #
 # --- copied from registry-v1's committed tools/v95/PINS.txt (equal values; the files R's records and the judge pairs are) ---
 EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17
