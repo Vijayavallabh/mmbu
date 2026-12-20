@@ -3312,3 +3312,14 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - 14:37 calibration (tools/moe/calibrate.sh 3,4,5,6 on 4,096 v9.4 training rows; first GPU run of the prune tool).
   - Pending: an independent re-check of the fix pass before the MoE pins; MoE pins; select, slice, MS1 (K1 Mon 06:00);
     heal 42 (K2 Mon 12:00); X_U scoring; Track-2 probe; E5 at Mon 08:30.
+- 2026-12-20 14:41-16:00 CET X_P BUILD. Calibration and selection done (14:41: criterion reap_modality, answer-token NLL
+  0.150 on 512 held-out training rows, half-split Jaccard 0.934); slice done (14:43: 72 of 256 experts per layer,
+  11,939,550,576 total / 3,886,486,896 active, exactly the pre-registered census; ckpt/q36moe72_v94_xp_base, 23 GB).
+  - MS1 attempt 1 (14:43): static census/config/bytes/layer-equivalence PASS, transformers load PASS, vLLM 0.32.0 load
+    PASS (Triton MoE backend); the 20-step smoke then hung in ms-swift's multiprocessing dataset encoding (all 16 map
+    workers in futex waits from 14:47, rank 0 waiting on them, the other ranks spinning at a barrier; no training step
+    ran). Stopped at about 15:58 before any report was written (an infrastructure hang, not a failed check); files kept
+    in eval_moe/prune_k72/ms1_attempt1_hung_20261220/. MS1 attempt 2 started 15:59 (one rerun; a real failure in it
+    drops X_P, as the rules say).
+  - Re-check of the MoE fix pass: FAIL on one must-fix (K2 read as "launched by" instead of "running at" Mon 12:00);
+    fixed and independently verified PASS (wf_3864c494-b22); committed on moe-route. MoE pins next.
