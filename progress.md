@@ -3297,3 +3297,4 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   level (Q1(a)) but not Q1(b) (35.1B-total MoE as a Track-3 base), Q2 (12B MoE cap) or Q3 (P basis), so no MoE can be
   designated yet. The e-mail draft is narrowed to those questions: docs/organizer_email_2026-12-20_moe.md (the user
   sends it; by Mon Dec 21 12:00 at the latest).
+- 2026-12-20 10:16 CET the user sent the MoE e-mail (docs/organizer_email_2026-12-20_moe.md); logged in docs/office_hours_log.md; awaiting the organizers' written answers.
