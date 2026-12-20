@@ -3206,3 +3206,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Cache note: refs/main of Qwen3.6-35B-A3B written as 345d467b (the downloaded revision) so offline loading resolves it.
   - No export or scoring of this run before its decision rules are written and committed; its training loss is not used
     for any decision.
+- 2026-12-20 05:15 CET BASE RE-EVALUATION AND MoE ROUTE STUDIES DONE (read-only workflows wf_6b120027-cd9 and
+  wf_aab0344c-a02; three and two adversarial reviews applied). For the user's approval, nothing in them has run:
+  docs/overhaul_addendum_bases_2026-12-20.md (decisions E1-E11) and docs/overhaul_addendum_moe_2026-12-20.md (the
+  Track-3 MoE route: pre-registered rules X1-X8, cutoffs K1-K5, the draft organizer e-mail).
+  - Track 3: keep Qwen3.5-0.8B as the dense base; the MoE (Qwen3.6-35B-A3B) is the only switch worth making, and it
+    should ship only with the organizers' answers in writing: the live FAQ says "The count is total parameters at
+    inference time" and calls Gemma-4-E2B (5.12B stored) invalid; the brief caps MoE entries at 12B total and the base
+    at "a 4B model". Run 1 needs dev base >= 0.448 to tie rc5's S (P = active); under P = total no MoE beats rc5.
+  - Track 2: keep the 9B (G1, G5); a stock-model probe of Qwen3.6-35B-A3B as information; a fine-tune only under E5's
+    mechanical conditions (expected default: G5). Dense 27B models are 27.36B at inference (unruled): dropped.
+  - Compliance note: one research agent (MoE task B) used system python3 once to URL-encode search strings (uv-only
+    rule); no data or rule impact.
