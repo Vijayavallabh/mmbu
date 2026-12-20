@@ -26,9 +26,9 @@
 #          date, channel and sender (e.g. "2026-12-21 e-mail from the organizers to the point of contact"). For
 #          unanswered both stay empty.
 RULE_STATUS_FORMAT=moe-rules-1
-Q1=unanswered
-Q1_VERBATIM=
-Q1_SOURCE=
+Q1=yes
+Q1_VERBATIM=You can edit all aspects of the form until the deadline of the challenge
+Q1_SOURCE=part (a): the organizers' words relayed by the point of contact on 2026-12-20 10:13 CET, counted as written by the user's decision of 2026-12-20 20:00 CET; part (b): 2026-12-20 Discord message from the organizer Ryan DCunha ('Yes to all.'); docs/office_hours_log.md rows of 2026-12-20, registry-v1 2ae1f9c
 Q2=no
 Q2_VERBATIM=Yes to all. In efficiency term P is the active parameter count. Total parameters at inference time are how many are active!
 Q2_SOURCE=2026-12-20 Discord message from the organizer Ryan DCunha to the point of contact (Vijayavallabh), pasted verbatim by the user; docs/office_hours_log.md row of 2026-12-20, registry-v1 ad422c7 (answer to 'Does the brief's MoE limit ... apply to our submitted model?': yes, it applies)
