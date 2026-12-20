@@ -3247,3 +3247,16 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     mutants caught). Remaining minors (log wording, a test gap on gpu_release, sub-second boundary) recorded, no effect
     on any decision. Two agents ran system python3 once each without effect (uv-only rule).
   - Final files: tools/v95/v95_gate.py 1fffc310..., tools/v95/chain_v95_eval.sh 8ad1fc18..., PINS_TEMPLATE.txt 254962a6...
+- 2026-12-20 08:32 CET PINS COMMITTED (f886885) AND SCORING STARTED.
+  - tools/v95/PINS.txt: gate 1fffc310, eval job 8ad1fc18 (installed as scratch/coordinator/jobs/chain_v95_eval.sh),
+    transcription-check reference, v9.5 freeze cc43f5a1 / ea9403a4, M1 counting_m1_v1, chain_v95b 47417b42; G5_* stay
+    TO_FILL until the G5 chain exists. check-pins --loaders --for T3 and --for T2: "V95 PINS OK" (rc5's MSV-ID reports
+    reproduced item by item; proxy rows as pinned; dev aggregates well-formed, no score printed).
+  - Eval job modes started detached at 08:31-08:32: t3 (GPU 0: F1 soup and scoring, rc5 on MSV-new and M1, M1 validity),
+    m8 (GPU 0: stock 9B on the proxy, non-thinking and default), t2 (GPU 1 after chain_v95a's T2 runs), g5, v (wait for
+    their records). Logs: logs/chain_v95_eval_<mode>.log. Candidates' dev numbers are read only by the gate.
+  - chain_v95b started 08:32:38 (scratch/coordinator/chain_v95b/chain_v95b.sh, 0400, code c95d24b): smoke then
+    sft_t3_08b_v95 / _d2 / _d3 / _d4 (seeds 42/2/3/4) on GPUs 0, 2, 7, 1. GPU 0 waits for the eval job's F1, M1 validity
+    and M8 records; GPUs 2 and 7 for chain_v95a's T2D3_ended; GPU 1 for state/T2_PACKAGING_DONE (the coordinator touches
+    it after the Track-2 packaging). No stage starts after Thu Dec 24 09:00.
+  - chain_v95a: sft_t3_08b_v94_d4 trained and exported (07:55, export ok); _d2 ends about 09:35, then _d3.

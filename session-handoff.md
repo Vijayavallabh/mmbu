@@ -30,7 +30,23 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-19 23:55 (read this first): overhaul plan approved, first runs running, base choices re-opened
+## State on 2026-12-20 08:35 (read this first): pins committed, scoring and the v9.5 chain running, MoE route pending decisions
+
+- Approved plan running (docs/overhaul_plan_2026-12-19.md): pins f886885 (tools/v95/PINS.txt; check-pins OK). Detached:
+  eval job modes t3, m8, t2, g5, v (scratch/coordinator/jobs/chain_v95_eval.sh; logs/chain_v95_eval_<mode>.log) and
+  chain_v95b (v9.5 0.8B runs; logs/chain_v95b.log). chain_v95a: _d4 exported 07:55; _d2 ends ~09:35, then _d3 ~19:45.
+  - Coordinator markers still to create by hand: chain_v95b/state/T2_PACKAGING_DONE after the Track-2 packaging
+    (releases GPU 1 for R4); G5's chain and its pins (G5_CHAIN_SCRIPT/LOG) after the C1 runs, or G5_CHAIN_SCRIPT=none.
+  - v9.5 = 959,495 rows (D-a: 1,180 defective counting rows dropped; sft/v95_defect_20261220 must never be trained on).
+- Track-3 MoE route (user, 2026-12-20 00:05-00:31): Qwen3.6-35B-A3B run 1 (routed experts frozen, v9.4) on GPUs 3-6
+  (chain scratch/coordinator/moe/chain_moe1), ends ~09:20; no export or scoring code yet (Qwen3.6 BF16 GDN and template).
+  The user's vLLM server on GPUs 3-6 is stopped; our reservation pid 2050067 holds them; release by killing it
+  (scratch/coordinator/moe/user_vllm/README.txt). Default: release when run 1 ends unless the user keeps them (U3).
+- Awaiting the user: docs/overhaul_addendum_bases_2026-12-20.md section 5 (E1-E11) and the MoE section's U-decisions:
+  E1 the organizer e-mail (draft in the MoE addendum section 5) and the rule that an MoE ships only with written answers;
+  U3 GPUs 3-6; E2/E10/E11 MoE pre-registration, disk rules, code branch; E4/E5 Track-2 probe; E8 HF storage check.
+
+## State on 2026-12-19 23:55: overhaul plan approved, first runs running, base choices re-opened
 
 - 23:38 CET the user approved every recommendation of docs/overhaul_plan_2026-12-19.md (D1-D7; D8 stays the user's):
   "approve all your recommendations and start the runs asap".
