@@ -3381,3 +3381,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - chain_v95a DONE (19:40: sft_t2_9b_v94_mlp_d3 exported). chain_v95b: v9.5 R1 ended; R2 (GPU 2) and R3 (GPU 7) training
     since 19:44; R4 waits for T2_PACKAGING_DONE. V95 eval job t2: G1 plan GO 19:51, soup and scoring under way.
   - Heal 42 at step ~4,400 of 10,124 (2.4 s/step), ending about 23:50; then its export, D-1 and heal seed 2 (slot 2).
+- 2026-12-20 ~20:15 CET A side agent flagged that the approved U5 text for the final form's single "Total Parameters"
+  box puts X_P's 11.4B total first, while the organizers wrote "Total parameters at inference time are how many are
+  active!" (P = active). Read as P, the total would cut X_P's multiplier from 1.0322 to 0.914. Proposed amendment (MoE
+  addendum, after the decisions table): put the active count 3,393,496,432 in that box, with the stored total and the
+  expert configuration alongside or in MMBU_EVAL.md; pending the user's OK. Matters only if X_P wins at K4 and is
+  designated.
