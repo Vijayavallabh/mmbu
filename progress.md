@@ -3419,3 +3419,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     run's change); (2) skip heal seed 2, so that X_P = heal 42 alone (X6 does not apply to a single run, and GPUs 3-6
     return about a day earlier). Overnight, heal 42 is exported and scored on GPUs 3-6 as planned, which every option
     needs.
+- 2026-12-21 00:40 CET MoE (X_P) status.
+  - Heal 42 trained 10,124/10,124 steps; its export was verified at 23:47 (MOE-heal42-EXPORTED, ckpt/sft_t3_q36moe72_v94_heal/export_verify.json).
+  - D-1 at 00:35: checkpoint-10124 deleted after tools/moe/d1_delete_checkpoint.sh re-verified the export
+    (scratch/coordinator/moe/d1_deletions.log). /home had 1,633 GB free before.
+  - The MoE gate's check-pins refused ("the quoted addendum sections differ ... a rule changed after the approval"). The
+    cause: the approved U5 amendment (20:15) had been appended inside the pinned section 6 of the MoE addendum. Fixed in
+    f2f776c by moving it verbatim into a new section 5b, outside the quoted sections. check-pins now passes ("MOE PINS
+    OK"), and no rule text changed. The card workflow's verifier had flagged the same issue.
+  - Blocker found before launch: score_moe.sh's runs mode scores run 1 (X_U, 65.4 GiB) first. Run 1 OOMs on one H100 at
+    --gpu-mem 0.92 (as e5 did), which would end the mode before heal 42. Pending fix, tested in a scratch copy: skip X_U
+    runs while the gate's rule status says Q2 = no (X_U can then never be designated); re-pin SCORE_JOB_SHA256. It will be
+    committed once the card workflow's fix agent stops editing the moe-route worktree. No X_P statistic exists yet.
+  - The three research workflows (MoE card, new-data plan evidence, literature update B-D) paused during a usage limit
+    (about 21:27 to 00:31) and resumed on their own.
