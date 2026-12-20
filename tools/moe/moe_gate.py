@@ -34,7 +34,7 @@ OTHER COMMANDS
                        copied from registry-v1's committed tools/v95/PINS.txt, the code blobs, the rule text.
   rule-status          the committed RULE_STATUS.txt as the gate reads it (written answers; no score).
   plan                 R's status, both variants' existence and ingredients, the variant the written answers select now
-                       (no statistic; records only export times and the K2 sighting when first seen). Exit 0 GO /
+                       (no statistic; records only export times and the K2 decision once decided). Exit 0 GO /
                        NO_MOE / RECORDED, 3 not yet, 2 refused.
   pending --runs R.. --out F   Pass-1 judge prompts of MoE predictions (eval_moe) that no judged pair holds.
   ms1                  MS1 (the X_P build, by K1): census of the pruned folder from its headers, plus the build
@@ -255,9 +255,13 @@ How this gate reads the addendum where it leaves a choice (written down before a
    finite loss, and this gate's own census of XP_PRUNED_DIR (72 experts per layer in either layout, routers [72, 2048],
    no mtp.*, 11,939,550,576 total and 3,886,486,896 active untrimmed) and the keep-set's form (40 strictly increasing
    lists of 72 ids in [0, 256)); the gate's MS1 record says PASSED, FAILED (any failure drops X_P) or DROPPED (report
-   after K1). K2: heal seed 42 (the first XP_HEAL_RUNS name) runs by Mon 21 12:00: a line '<ISO time> ... launching
-   <run> on GPUs ...' of its chain log (logs/chain_moe_heal42.log, tools/moe/make_chain_moe.sh) at or before K2 and its
-   training log's 'run sh:' line (recorded once when first seen in eval_moe/gate/K2/k2.json); otherwise X_P is dropped.
+   after K1). K2: heal seed 42 (the first XP_HEAL_RUNS name) is running at Mon 21 12:00: in its chain log
+   (logs/chain_moe_heal42.log, tools/moe/make_chain_moe.sh; its one resume writes the same log) an attempt, the first
+   launch or the resume ('<ISO time> ... launching <run> on GPUs ...'), launched at or before K2 and had not ended in
+   failure at K2: no end line ('<ISO time> heal42: train/sft.sh exit <rc>', or 'CHAIN-MOE-heal42-FAILED' after a signal)
+   at or before K2, or an end by K2 followed by the chain's 'heal42: trained:' line; and its training log exists
+   (recorded once, when decided, in eval_moe/gate/K2/k2.json); otherwise X_P is dropped. An attempt that failed before
+   K2 never counts, whatever launched after K2.
    K3 ('the last MoE training run is exported'):
    a training run is an ingredient only if its export time is at or before Tue 22 12:00, so the ingredients are final
    at K3; the decision therefore starts no earlier than K3. K4: X's prelook starts only after R is decided (the V95
@@ -1182,47 +1186,96 @@ def v94_data_ok() -> dict:
     return {"file": str(V94_DATA), "sha256": V94_DATA_SHA256}
 
 
-# --- K2: heal seed 42 running by Mon 21 12:00 --------------------------------------------------------------------------
+# --- K2: heal seed 42 running at Mon 21 12:00 -------------------------------------------------------------------------
 LAUNCH = re.compile(r"^(\S+) .*\blaunching (\S+) on GPUs\b")
 
 
-def heal_launch(pins: dict) -> tuple[dt.datetime, str] | None:
-    """The first '<ISO time> ... launching <heal 42> on GPUs ...' line of the pinned heal chain log."""
-    run = names(pins, "XP_HEAL_RUNS")[0]
+def heal_attempts(pins: dict) -> list[dict]:
+    """Heal seed 42's training attempts in its chain log (logs/chain_moe_heal42.log: the chain of
+    tools/moe/make_chain_moe.sh and its one resume write the same log), in order. An attempt starts at a '<ISO time> ...
+    launching <run> on GPUs' line and ends at the first '<ISO time> heal42: train/sft.sh exit <rc>' line after it, or
+    at a '<ISO time> CHAIN-MOE-heal42-FAILED' line if that comes first (the driver stopped by a signal). Its outcome:
+    'trained' (the chain's 'heal42: trained:' line after the end), 'failed' (a 'FAIL: heal42:' or
+    'CHAIN-MOE-heal42-FAILED' line after the end, or the end itself such a line) or None (not logged yet).
+    Refused: a line with an unreadable time, or a launch while the previous attempt has no end line (stop and ask)."""
+    run, tag = names(pins, "XP_HEAL_RUNS")[0], chain_tag("XP", 0)
     log = chain_files("XP", 0)[1]
     if not log.is_file():
-        return None
+        return []
+    q = re.escape(tag)
+    exit_rx = re.compile(rf"^(\S+) {q}: train/sft\.sh exit -?\d+\b")
+    failed_rx = re.compile(rf"^(\S+) CHAIN-MOE-{q}-FAILED\b")
+    fail_rx = re.compile(rf"^(\S+) FAIL: {q}: ")
+    trained_rx = re.compile(rf"^(\S+) {q}: trained: ")
+    out: list[dict] = []
+
+    def at(m: re.Match, line: str) -> dt.datetime:
+        try:
+            return parse_time(m.group(1))
+        except ValueError:
+            raise Refused(f"{log}: a line with an unreadable time: {line.strip()[:120]}") from None
     with open(log, errors="replace") as f:
         for line in f:
             m = LAUNCH.match(line)
             if m and m.group(2) == run:
-                try:
-                    return parse_time(m.group(1)), line.strip()[:200]
-                except ValueError:
-                    raise Refused(f"{log}: launch line with an unreadable time: {line.strip()[:120]}") from None
-    return None
+                if out and out[-1]["ended_at"] is None:
+                    raise Refused(f"{log}: {run} launched again at {m.group(1)} while its attempt launched at "
+                                  f"{iso(out[-1]['launched_at'])} has no end line: stop and ask")
+                out.append({"launched_at": at(m, line), "line": line.strip()[:200], "ended_at": None,
+                            "end_line": None, "outcome": None})
+            elif out and out[-1]["ended_at"] is None:
+                m = exit_rx.match(line) or failed_rx.match(line)
+                if m:
+                    out[-1].update(ended_at=at(m, line), end_line=line.strip()[:200],
+                                   outcome="failed" if failed_rx.match(line) else None)
+            elif out and out[-1]["outcome"] is None:
+                if trained_rx.match(line):
+                    out[-1]["outcome"] = "trained"
+                elif fail_rx.match(line) or failed_rx.match(line):
+                    out[-1]["outcome"] = "failed"
+    return out
 
 
 def k2_status(pins: dict, recs: dict, t: dt.datetime) -> dict:
-    """READING 11 K2: {'met': True|False|None} (None: not decided yet, before K2 without a launch line)."""
+    """READING 11 K2, 'heal seed 42 running' at Mon 21 12:00: {'met': True|False|None}. Met only if an attempt of heal
+    seed 42 (its first launch or its one resume: heal_attempts) launched at or before K2 and had not ended in failure at
+    K2: no end line at or before K2 (it was running at K2), or an end by K2 followed by the chain's 'trained' line. An
+    attempt that failed before K2 never counts, whatever launched after K2. None: not decided yet (before K2 while an
+    attempt runs or none has launched; an ended attempt's outcome not logged yet). Recorded once, when decided."""
     if recs.get("K2"):
         return recs["K2"]
     if pins.get("XP_KEEP_SET") == "none":
         return {"met": False, "why": "XP_KEEP_SET=none: no heal"}
-    found = heal_launch(pins)
-    run = names(pins, "XP_HEAL_RUNS")[0]
-    if found and found[0] <= CUTOFFS["K2"]:
-        if not (LOGS / f"sft_{run}.log").is_file():
-            if t <= CUTOFFS["K2"]:
-                return {"met": None, "why": f"{run} launched, its training log not yet written"}
-            raise Refused(f"{run}: launched at {iso(found[0])} but no training log {LOGS / f'sft_{run}.log'}: stop and ask")
-        rec = {"met": True, "run": run, "launched_at": found[0], "line": found[1], "first_seen_at": t, "pins": pins}
+    run, k2 = names(pins, "XP_HEAL_RUNS")[0], CUTOFFS["K2"]
+    atts = [a for a in heal_attempts(pins) if a["launched_at"] <= k2]
+    if atts and not (LOGS / f"sft_{run}.log").is_file():
+        if t <= k2:
+            return {"met": None, "why": f"{run} launched, its training log not yet written"}
+        raise Refused(f"{run}: launched at {iso(atts[0]['launched_at'])} but no training log "
+                      f"{LOGS / f'sft_{run}.log'}: stop and ask")
+    seen = [{k: a[k] for k in ("launched_at", "ended_at", "outcome")} for a in atts]
+    ran = [a for a in atts if a["ended_at"] is None or a["ended_at"] > k2]           # no end at or before K2
+    trained = [a for a in atts if a["ended_at"] is not None and a["ended_at"] <= k2 and a["outcome"] == "trained"]
+    if trained or (ran and t >= k2):
+        a = (trained or ran)[0]
+        end = f"ended {iso(a['ended_at'])}" if a["ended_at"] else "no end line yet"
+        how = f"{'trained by' if trained else 'running at'} K2 (launched {iso(a['launched_at'])}, {end})"
+        rec = {"met": True, "run": run, "launched_at": a["launched_at"], "line": a["line"], "how": how,
+               "attempts": seen, "first_seen_at": t, "pins": pins}
         write_atomic(GATE_DIR / "K2" / "k2.json", json.dumps(to_json(rec), indent=1) + "\n")
         return json.loads(json.dumps(to_json(rec)))
-    if t <= CUTOFFS["K2"]:
-        return {"met": None, "why": f"{run} not launched yet; K2 is {iso(CUTOFFS['K2'])}"}
-    rec = {"met": False, "run": run, "why": f"{run} was not running by {iso(CUTOFFS['K2'])} (launch line: "
-           f"{iso(found[0]) if found else 'none'}): X_P is dropped", "first_seen_at": t, "pins": pins}
+    if ran:
+        return {"met": None, "why": f"{run} runs (launched {iso(ran[0]['launched_at'])}); K2 {iso(k2)} is decided "
+                                    "when it comes"}
+    unknown = [a for a in atts if a["outcome"] is None]
+    if unknown:
+        return {"met": None, "why": f"{run}: the attempt launched {iso(unknown[0]['launched_at'])} ended "
+                                    f"{iso(unknown[0]['ended_at'])}; its outcome is not logged yet"}
+    if t <= k2:
+        return {"met": None, "why": f"{run} {'not launched yet' if not atts else 'not running (failed)'}; K2 is "
+                                    f"{iso(k2)}"}
+    rec = {"met": False, "run": run, "why": f"{run} was not running at {iso(k2)} ({len(atts)} attempt(s) launched by "
+           "then, each ended in failure before it): X_P is dropped", "attempts": seen, "first_seen_at": t, "pins": pins}
     write_atomic(GATE_DIR / "K2" / "k2.json", json.dumps(to_json(rec), indent=1) + "\n")
     return json.loads(json.dumps(to_json(rec)))
 

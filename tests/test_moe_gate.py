@@ -694,6 +694,80 @@ def test_k2_from_heal42s_chain_log(tmp_path, monkeypatch):
     assert g.k2_status({**pins, "XP_KEEP_SET": "none"}, {}, T("2026-12-21T10:00"))["met"] is False
 
 
+HEAL42 = g.NAME_DEFAULTS["XP_HEAL_RUNS"].split()[0]
+K2_LINES = {   # tools/moe/make_chain_moe.sh's chain lines for heal 42 (its log() and note_fail(), as written)
+    "launch": f"heal42: launching {HEAL42} on GPUs 3,4,5,6 (nvidia-smi: 3:1MiB 4:1MiB 5:1MiB 6:1MiB ; /home free 8GiB)",
+    "resume": f"heal42: launching {HEAL42} on GPUs 3,4,5,6 (nvidia-smi: 3:1MiB ; /home free 700 GiB) resuming from "
+              f"/c/{HEAL42}/v0-x/checkpoint-2000",
+    "started": "chain chain_moe_heal42 started (MoE addendum, approved 2026-12-20 09:35 CET; driver pid 1, code /c "
+               f"at x); the one RESUME of the failed stage from /c/{HEAL42}/v0-x/checkpoint-2000",
+    "exit": "heal42: train/sft.sh exit 1 (its fp32_from_zero epilogue may fail on Qwen3.6's BF16 GDN tensors; "
+            "training is judged below)",
+    "fail": f"FAIL: heal42: training of {HEAL42} did not complete: no final summary with global_step == max_steps",
+    "failed": "CHAIN-MOE-heal42-FAILED",
+    "signal": "CHAIN-MOE-heal42-FAILED (signal)",
+    "trained": f"heal42: trained: steps 10124/10124, checkpoint /c/{HEAL42}/v0-x/checkpoint-10124",
+}
+
+
+def k2_log(*events: tuple[str, str]) -> str:
+    """events: (CET time 'HH:MM:SS' on Mon 21, or a full ISO time without offset, K2_LINES key)."""
+    return "".join(f"{t if 'T' in t else '2026-12-21T' + t}+01:00 {K2_LINES[k]}\n" for t, k in events)
+
+
+FAILS = ("exit", "fail", "failed")
+
+
+@pytest.mark.parametrize("events, t, met", [
+    # the re-check's probe: launched 08:00, failed 10:30, resumed 15:05: heal 42 was NOT running at K2
+    ([("08:00:00", "launch"), *[("10:30:00", k) for k in FAILS], ("15:00:00", "started"), ("15:05:00", "resume")],
+     "2026-12-21T16:00", False),
+    # its resume launched before K2 and runs at K2
+    ([("08:00:00", "launch"), *[("10:30:00", k) for k in FAILS], ("10:50:00", "started"), ("11:00:00", "resume")],
+     "2026-12-21T12:30", True),
+    # the resume also failed before K2
+    ([("08:00:00", "launch"), *[("10:30:00", k) for k in FAILS], ("11:00:00", "resume"),
+      *[("11:59:59", k) for k in FAILS]], "2026-12-21T12:30", False),
+    # the first attempt ran at K2 and failed after it (its resume after K2 is the chain's business)
+    ([("08:00:00", "launch"), *[("13:00:00", k) for k in FAILS], ("15:05:00", "resume")], "2026-12-21T16:00", True),
+    # boundaries: an end at 12:00:00 is not running at K2, 12:00:01 is
+    ([("08:00:00", "launch"), *[("12:00:00", k) for k in FAILS]], "2026-12-21T12:30", False),
+    ([("08:00:00", "launch"), *[("12:00:01", k) for k in FAILS]], "2026-12-21T12:30", True),
+    # the driver stopped by a signal before K2
+    ([("08:00:00", "launch"), ("10:00:00", "signal")], "2026-12-21T12:30", False),
+    # trained (not failed) before K2: met, decided at once
+    ([("01:00:00", "launch"), ("09:00:00", "exit"), ("09:00:01", "trained")], "2026-12-21T10:00", True),
+    # not decided: running before K2; ended without its outcome line yet
+    ([("08:00:00", "launch")], "2026-12-21T11:00", None),
+    ([("08:00:00", "launch"), ("10:30:00", "exit")], "2026-12-21T12:30", None),
+    ([("08:00:00", "launch"), *[("10:30:00", k) for k in FAILS]], "2026-12-21T11:00", None),   # a resume may come
+])
+def test_k2_needs_heal42_running_at_k2(tmp_path, monkeypatch, events, t, met):
+    """Must-fix 1 of the re-check: K2 is 'heal seed 42 running' at Mon 21 12:00, not 'launched by K2'."""
+    monkeypatch.setattr(g, "LOGS", tmp_path)
+    monkeypatch.setattr(g, "GATE_DIR", tmp_path / "gate")
+    pins = {"XP_KEEP_SET": f"{'0' * 64}  /k", "XP_HEAL_RUNS": g.NAME_DEFAULTS["XP_HEAL_RUNS"]}
+    (tmp_path / f"sft_{HEAL42}.log").write_text("run sh: `x`\n")
+    (tmp_path / "chain_moe_heal42.log").write_text(k2_log(*events))
+    r = g.k2_status(pins, {}, T(t))
+    assert r["met"] is met, r
+    rec = tmp_path / "gate" / "K2" / "k2.json"
+    assert rec.is_file() == (met is not None)                                         # recorded once decided
+    if met is not None:
+        assert g.k2_status(pins, {"K2": json.loads(rec.read_text())}, T("2026-12-22T09:00"))["met"] is met
+
+
+def test_k2_refuses_a_second_launch_without_an_end_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(g, "LOGS", tmp_path)
+    monkeypatch.setattr(g, "GATE_DIR", tmp_path / "gate")
+    pins = {"XP_KEEP_SET": f"{'0' * 64}  /k", "XP_HEAL_RUNS": g.NAME_DEFAULTS["XP_HEAL_RUNS"]}
+    (tmp_path / f"sft_{HEAL42}.log").write_text("run sh: `x`\n")
+    (tmp_path / "chain_moe_heal42.log").write_text(k2_log(("08:00:00", "launch"), ("11:00:00", "resume")))
+    with pytest.raises(g.Refused, match="no end line"):
+        g.k2_status(pins, {}, T("2026-12-21T12:30"))
+    assert not (tmp_path / "gate" / "K2" / "k2.json").exists()
+
+
 # --- training provenance -----------------------------------------------------------------------------------------------------
 RUN1_SH = ("run sh: `/v/python -m torch.distributed.run --nproc_per_node 4 --master_port 30216 /v/sft.py --model "
            "Qwen/Qwen3.6-35B-A3B --use_hf true --template qwen3_5 --tuner_type full --torch_dtype bfloat16 --dataset "
@@ -1304,10 +1378,13 @@ def test_e5_check_agrees_with_the_record_at_the_boundary(tmp_path, monkeypatch, 
 
 
 # --- score_moe.sh -----------------------------------------------------------------------------------------------------------
+NO_LOCK = "/nonexistent/moe_gate_tests/MOE_TRAINING.lock"   # by default never the real MoE lock (a live chain holds it)
+
+
 def sh(script: str, **env) -> subprocess.CompletedProcess:
     full = f"SCORE_MOE_TEST=1 source {JOB_FILE}\n{script}"
     return subprocess.run(["bash", "-c", full], capture_output=True, text=True, timeout=120,
-                          env={**os.environ, "CUDA_VISIBLE_DEVICES": "", **env})
+                          env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "MOE_LOCK": NO_LOCK, **env})
 
 
 def test_job_syntax_modes_and_gpu_list():
@@ -1404,6 +1481,74 @@ def test_job_usable3_uses_gpu0_only_when_it_is_open(tmp_path):
     assert sh(base + "used() { echo 5000; }; usable3 0 && echo used || echo refused").stdout.strip() == "refused"
 
 
+def test_job_gpu0_stays_closed_in_c1s_window(tmp_path):
+    """Should-fix 2 of the re-check: after v9.5 run 1 ended, a GPU-0 block is refused while the V95 gate's C1 plan is GO
+    and C1 is undecided (read only: the eval job's 'C1 plan:' line, eval_v95/gate/C1/), whatever DEADLINE says."""
+    st, v95, logs = tmp_path / "st", tmp_path / "v95", tmp_path / "logs"
+    for d in (st, v95, logs):
+        d.mkdir()
+    (st / "R1_ended").write_text("")                                                     # open by chain_v95b's rule
+    c1, t3 = v95 / "gate" / "C1", logs / "chain_v95_eval_t3.log"
+    base = (f"V95B_ST={st}; C={tmp_path}; V95={v95}; L={logs}; CL={logs / 'job.log'}; LK={tmp_path / 'lk'}; "
+            "V95B_END=; DL0=$(( $(date +%s) + 99999 )); SUN_GAP_START=2099-01-01T00:00:00+01:00; GPUS=0\n"
+            "used() { echo 0; }\n")
+    probe = lambda: sh(base + "gpu0_open && echo open || echo closed").stdout.strip()   # noqa: E731
+    assert probe() == "open"
+    t3.write_text("2026-12-21T03:39:41+01:00 C1: C1 is decided at the fourth v9.5 export or at "
+                  "2026-12-24T18:00:00+01:00: 3 exported now\n")
+    assert probe() == "open"                                                             # C1's plan not GO yet
+    with open(t3, "a") as f:
+        f.write('2026-12-21T04:10:00+01:00 C1 plan: {"candidate": "C1", "status": "GO", "why": "the fourth v9.5 '
+                'export", "ingredients": ["a", "b", "c", "d"], "parent": null, "R": null, "decision_time": "x"}\n')
+    assert probe() == "closed"                                                           # GO, no C1 record yet
+    r = sh(base + "sleep() { :; }; usable3 0 && echo used || echo refused")
+    assert r.stdout.strip() == "refused"
+    r = sh(base + "sleep() { echo WAITED; exit 3; }; gpu_acquire probe; echo rc=$?")     # it waits, never takes GPU 0
+    assert r.stdout.split() == ["WAITED"] and "GPU 0 is closed: the V95 gate's C1 plan is GO" in (logs / "job.log").read_text()
+    c1.mkdir(parents=True)
+    (c1 / "prelook.json").write_text(json.dumps({"status": "LOOK_AUTHORIZED", "plan": {"status": "GO"}}))
+    assert probe() == "closed"                                                           # C1's look: until its final
+    (c1 / "final.json").write_text(json.dumps({"status": "ADOPTED"}))
+    assert probe() == "open"                                                             # decided
+    (c1 / "final.json").write_text("{not json")
+    assert probe() == "closed"                                                           # unreadable: fails closed
+    (c1 / "final.json").unlink()
+    (c1 / "prelook.json").write_text(json.dumps({"status": "NOT_ADOPTED", "plan": {"status": "GO"}}))
+    assert probe() == "open"                                                             # decided at the prelook
+    (c1 / "prelook.json").write_text("")
+    assert probe() == "closed"
+    (c1 / "prelook.json").unlink()
+    t3.write_text('2026-12-24T18:00:05+01:00 C1 plan: {"candidate": "C1", "status": "ABANDONED", "why": "2 exported"}\n')
+    assert probe() == "open"                                                             # no C1 to score
+    assert sorted(p.relative_to(v95).as_posix() for p in v95.rglob("*")) == ["gate", "gate/C1"]   # only read
+
+
+def test_job_dev_look_needs_dev_min_left_before_its_gpus_deadline(tmp_path):
+    """Minor 1 of the re-check (its mutant m3 survived): the dev look asks for DEV_MIN_LEFT (default 14,400 s) before
+    its GPU's deadline, not MIN_LEFT. With 2 h left it is not started: nothing runs, no logs/dev_access.log line."""
+    logs, c, jm, ran = tmp_path / "logs", tmp_path / "ckpt", tmp_path / "judge", tmp_path / "ran"
+    for d in (logs, tmp_path / "gate" / "X", c / "sft_x" / "export", jm):
+        d.mkdir(parents=True)
+    (c / "sft_x" / "export" / "config.json").write_text("{}")
+    (jm / "config.json").write_text("{}")
+    (tmp_path / "PINS.txt").write_text(f"JUDGE_SNAPSHOT={jm}\n")
+    (tmp_path / "gate" / "X" / "prelook.json").write_text(json.dumps(
+        {"status": "LOOK_AUTHORIZED", "X": "sft_x", "plan": {"k4_latest": "2099-01-01T00:00:00+01:00"}}))
+    base = (f"L={logs}; GD={tmp_path / 'gate'}; CL={logs / 'job.log'}; C={c}; PINS={tmp_path / 'PINS.txt'}; "
+            f"REPO={tmp_path / 'no_repo'}; LK={tmp_path / 'lk'}; V95={tmp_path / 'v95'}; V95B_ST={tmp_path / 'st'}; "
+            "V95B_END=; SUN_GAP_START=2099-01-01T00:00:00+01:00; GPUS=0; DL0=$(( $(date +%s) + 7200 ))\n"
+            f"eval_frozen() {{ :; }}; used() {{ echo 0; }}; gpu_run() {{ echo gpu_run >> {ran}; return 99; }}\n"
+            "sleep() { echo WAITED; exit 3; }\n")
+    assert sh("echo $DEV_MIN_LEFT $MIN_LEFT").stdout.split() == ["14400", "900"]
+    r = sh(base + "dev_look; echo rc=$?")
+    assert r.stdout.split() == ["rc=1"], (r.stdout, r.stderr)
+    log = (logs / "job.log").read_text()
+    assert "not started: no GPU of 0 has 14400s before its deadline" in log and "no dev look now" in log
+    assert not (logs / "dev_access.log").exists() and not ran.exists()
+    r = sh(base + "DEV_MIN_LEFT=3600; dev_look; echo rc=$?")                             # 2 h > 1 h: it would wait
+    assert r.stdout.split() == ["WAITED"] and not (logs / "dev_access.log").exists() and not ran.exists()
+
+
 def test_job_never_uses_gpus_3_to_6_after_the_release_and_skips_late_exports(tmp_path):
     """Mutation gaps found by V1: GPUs 3-6 after Wed 23 18:00, and runs exported after K3."""
     r = sh("reserved_ok() { return 0; }; sleep() { :; }; RELEASE_LATEST=2026-01-01T00:00:00+01:00\n"
@@ -1485,7 +1630,8 @@ def test_job_reservation_rule_for_gpus_3_to_6(tmp_path):
     res = tmp_path / "res.pid"
     pid = os.getpid()
     res.write_text(str(pid))
-    env = {"PATH": f"{bin_}:{os.environ['PATH']}", "RES_PID_FILE": str(res)}
+    env = {"PATH": f"{bin_}:{os.environ['PATH']}", "RES_PID_FILE": str(res),
+           "MOE_LOCK": str(tmp_path / "MOE_TRAINING.lock")}                              # never the real lock
     ok = lambda **e: sh("reserved_ok 3 && echo ok || echo no", **env, **e).stdout.strip()
     assert ok(FAKE_PIDS=str(pid)) == "ok"
     assert ok(FAKE_PIDS=f"{pid} 12345") == "no"                                            # another process on it

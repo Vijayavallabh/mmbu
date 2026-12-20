@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import stat
@@ -674,7 +675,9 @@ if [ -n "${STUB_FAIL:-}" ]; then   # a failed stage: a checkpoint at step 5, no 
   V=$STUB_C/$4/v0-20261221-020000
   mkdir -p "$V/checkpoint-5/global_step5"
   cp "$1"/*.safetensors "$1"/config.json "$V/checkpoint-5/"
-  echo '{"loss": 0.9, "grad_norm": 1.5, "global_step/max_steps": "5/10"}' >> "$V/logging.jsonl"
+  for s in 1 2 3 4 5; do   # ms-swift's step lines: 3 s a step, 4 s for the 4th (the measured step time a resume uses)
+    echo "{\"loss\": 0.9, \"grad_norm\": 1.5, \"global_step/max_steps\": \"$s/10\", \"elapsed_time\": \"$((s * 3 + (s >= 4)))s\"}" >> "$V/logging.jsonl"
+  done
   exit 1
 fi
 env | grep -E '^(SEED|DATA_SEED|TRAINABLE|SAVE_STEPS|MODEL_TYPE|CUDA_VISIBLE_DEVICES|HF_HUB_OFFLINE)=' | sort > "$STUB_OUT/sft_env.txt"
@@ -820,6 +823,13 @@ def test_d1_refuses_unknown_expert_counts_outside_tests(tmp_path, fakes):
 # ---------------------------------------------------------------------------------------------------- the generator
 
 REV = "345d467b117d1fd5eda9b879a5988de9ae5f47a7"
+RUN1_EXPORT_LOG = (   # tools/moe/export_run.sh's lines as run 1's export wrote them (148 s from start to verified)
+    "2026-12-20T10:13:54+01:00 export_run start: checkpoint /c/sft_t3_q36moe_v94_nr/v0-1/checkpoint-10124 -> "
+    "/c/sft_t3_q36moe_v94_nr/export (sibling Qwen/Qwen3.6-35B-A3B; repo /r at 16e93b6)\n"
+    "2026-12-20T10:13:54+01:00 1/2 package.export\n"
+    "2026-12-20T10:14:58+01:00 2/2 tools/moe/verify_export (sibling dir /s)\n"
+    "2026-12-20T10:16:22+01:00 EXPORT-VERIFIED: /c/sft_t3_q36moe_v94_nr/export (report /c/v.json); the checkpoint "
+    "/c/x is untouched\n")
 
 
 @pytest.fixture
@@ -839,6 +849,7 @@ def world(tmp_path, fakes):
     make_model(pd, 72)
     ms1 = w / "eval_moe" / "prune_k72" / "ms1" / "ms1_report.json"
     ms1.write_text(json.dumps({"ok": True, "checks": {"static": True, "transformers_load": True}}))
+    (w / "logs" / "export_sft_t3_q36moe_v94_nr.log").write_text(RUN1_EXPORT_LOG)    # run 1's measured export, 148 s
     repo, run1 = make_code_repo(tmp_path)
     env = dict(fakes["env"])
     env.update(MAKE_CHAIN_MOE_TEST="1", MAKE_MOE_X_W=str(w), MAKE_MOE_X_REPO=str(repo), MAKE_MOE_X_PYPROJ=str(REPO),
@@ -1094,6 +1105,8 @@ def test_one_resume_of_a_failed_stage(world):
         assert r.returncode == 0, r.stdout + r.stderr
         rg = g.parent / "chain_moe_heal42_resume.sh"
         assert stat.S_IMODE(rg.stat().st_mode) == 0o400 and f"RESUME_FROM={ck5}" in rg.read_text()
+        # its first attempt ended before K2 (the stub fails at once): heal 42 must be running again by K2
+        assert f"LATEST_START={K2_EP}" in rg.read_text() and "5 steps left x 4.00 s/step" in rg.read_text()
         assert f"RESUME_FROM={ck5}" in (g.parent / "PINS_resume").read_text()
         assert make(world, RESUME="1", **HEAL).returncode != 0                          # once
         r = subprocess.run(["bash", str(rg)], env=env, capture_output=True, text=True, timeout=240)
@@ -1112,6 +1125,175 @@ def test_one_resume_of_a_failed_stage(world):
     assert json.loads((w / "ckpt" / "sft_t3_q36moe72_v94_heal" / "export_verify.json").read_text())["ok"] is True
     r = make(world, RESUME="1", **HEAL)
     assert r.returncode != 0 and "refused: RESUME=1" in r.stdout                        # done: nothing to resume
+
+
+# --- the one resume, sized by the stage's own measurements (the re-check's must-fix 1) ---------------------------------
+def ep(day: int, hh: int, mm: int = 0, ss: int = 0) -> int:
+    return int(time.mktime((2026, 12, day, hh, mm, ss, 0, 0, -1)))
+
+
+K1_EP, K2_EP, K3_EP = ep(21, 6), ep(21, 12), ep(22, 12)
+
+
+def rates(n: int, slow_at: int) -> list[int]:
+    """n logged intervals (s/step): 100 in the first (outside the last 200 when n > 200: ignored), 7 at slow_at (the
+    slowest of the last 200), 3 otherwise."""
+    out = [100] + [3] * (n - 1)
+    out[slow_at] = 7
+    return out
+
+
+RATES = rates(249, 200)                 # step lines 10 .. 2,500
+
+
+def swift_time(s: int) -> str:   # ms-swift's elapsed_time ('45s', '30m 36s', '1h 1m 57s', '1d 2h 3m 4s')
+    d, r = divmod(s, 86400)
+    h, r = divmod(r, 3600)
+    m, r = divmod(r, 60)
+    return (f"{d}d {h}h {m}m {r}s" if d else f"{h}h {m}m {r}s" if h else f"{m}m {r}s" if m else f"{r}s")
+
+
+def step_log(rates, every=10, max_steps=10124) -> str:
+    """logging.jsonl step lines every `every` steps from step `every` (45 s), then rates[i] s/step for interval i."""
+    el, rows = 45, []
+    for i in range(len(rates) + 1):
+        el += rates[i - 1] * every if i else 0
+        rows.append({"loss": 0.9, "grad_norm": 1.2, "global_step/max_steps": f"{(i + 1) * every}/{max_steps}",
+                     "elapsed_time": swift_time(el), "train_speed(s/it)": 3.0})
+    return "".join(json.dumps(r) + "\n" for r in rows)
+
+
+def chain_lines(tag: str, run: str, launch: int, end: int | None) -> str:
+    """The chain's lines (its template's log() and note_fail()) of a training attempt that failed at `end`."""
+    iso = lambda e: time.strftime("%Y-%m-%dT%H:%M:%S+01:00", time.localtime(e))   # noqa: E731  (CET)
+    out = (f"{iso(launch)} {tag}: launching {run} on GPUs 3,4,5,6 (nvidia-smi: 3:1MiB ; /home free 800 GiB)\n"
+           f"{iso(launch)} {tag}: train/sft.sh pid 1 (log /l/sft_{run}.log)\n")
+    if end is not None:
+        out += (f"{iso(end)} {tag}: train/sft.sh exit 1 (its fp32_from_zero epilogue may fail; training is judged below)\n"
+                f"{iso(end)} FAIL: {tag}: training of {run} did not complete: no final summary\n"
+                f"{iso(end)} CHAIN-MOE-{tag}-FAILED\n")
+    return out
+
+
+def failed_stage(world, tag: str, run: str, step: int, logging: str, lines: str) -> None:
+    """A generated stage as its chain leaves a failed training (no chain is run here): state/launched, the FAILED
+    marker, the last checkpoint at `step` with its version folder's logging.jsonl, and the chain log."""
+    (chain_of(world, tag).parent / "state" / "launched").touch()
+    (world["w"] / "ckpt" / f"chain_moe_{tag}.FAILED").write_text(f"{tag} chain FAILED: test\n")
+    vd = world["w"] / "ckpt" / run / "v0-20261221-080000"
+    (vd / f"checkpoint-{step}").mkdir(parents=True)
+    (vd / "logging.jsonl").write_text(logging)
+    (world["w"] / "logs" / f"chain_moe_{tag}.log").write_text(lines)
+
+
+def resume_latest(world, tag: str) -> int:
+    t = (chain_of(world, tag).parent / f"chain_moe_{tag}_resume.sh").read_text()
+    return int(re.search(r"^LATEST_START=(\d+)$", t, re.M).group(1))
+
+
+H42 = "sft_t3_q36moe72_v94_heal"
+NEED_2000 = 8124 * 7 + 148 + 3600      # from checkpoint-2000: 8,124 steps x 7 s + run 1's 148 s export + 1 h = 60,616 s
+
+
+@needs_chains
+@pytest.mark.parametrize("launch, end, now, want", [
+    # the re-check's probe: launched Mon 08:00, failed 10:30 (before K2): a resume after K2 is refused
+    (ep(21, 8), ep(21, 10, 30), ep(21, 15, 5), "refused"),
+    # the same failure, resumed before K2: it must launch by K2 (heal 42 running at K2)
+    (ep(21, 8), ep(21, 10, 30), ep(21, 11), K2_EP),
+    # first attempt running at K2, failed at 13:00: the resume may launch after K2, if it can export by K3
+    (ep(21, 8), ep(21, 13), ep(21, 15, 5), K3_EP - NEED_2000),
+    (ep(21, 8), ep(21, 13), K3_EP - NEED_2000, "refused"),                       # too late to export by K3
+    # an end exactly at K2 is not running at K2; one second later is
+    (ep(21, 8), K2_EP, ep(21, 12, 30), "refused"),
+    (ep(21, 8), K2_EP + 1, ep(21, 12, 30), K3_EP - NEED_2000),
+])
+def test_heal42_resume_follows_k2_and_k3(world, launch, end, now, want):
+    assert make(world, **HEAL).returncode == 0
+    failed_stage(world, "heal42", H42, 2000, step_log(RATES), chain_lines("heal42", H42, launch, end))
+    r = make(world, RESUME="1", MAKE_MOE_X_NOW=str(now), **HEAL)
+    if want == "refused":
+        assert r.returncode != 0 and "has passed" in r.stdout, r.stdout + r.stderr
+        assert not (chain_of(world, "heal42").parent / "chain_moe_heal42_resume.sh").exists()
+        return
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert resume_latest(world, "heal42") == want
+    pins = (chain_of(world, "heal42").parent / "PINS_resume").read_text()
+    assert ("8124 steps left x 7.00 s/step (the slowest of the last 200 logged intervals" in pins
+            and "+ 148 s export" in pins and f"= {NEED_2000} s" in pins), pins
+    assert ("was running at K2" in pins) == (end > K2_EP) and ("LATEST_REASON=K2:" in pins) == (want == K2_EP)
+
+
+@needs_chains
+def test_later_slot_resume_is_sized_to_export_by_k3(world):
+    """Slot 2 (heal 2): the steps left x the slowest of the last 200 intervals + the slowest measured MoE export + 1 h
+    must end before K3; K2 plays no part."""
+    assert make(world, **HEAL).returncode == 0
+    assert make(world, KIND="heal", SEED="2", MS1_OK="x").returncode == 0
+    run = "sft_t3_q36moe72_v94_heal_d2"
+    # sorted around run 1's 148 s (the slowest of the three): 100 s and 120 s from the rerun's start (130 s and 150 s from
+    # the first start, which a verified export after a rerun does not measure)
+    for log, verified in ((f"export_{H42}.log", "20:02:10"), ("export_sft_t3_q36moe_v94_nr_d2.log", "20:02:30")):
+        (world["w"] / "logs" / log).write_text(
+            "2026-12-21T20:00:00+01:00 export_run start: checkpoint /c/x -> /c/y (sibling s)\n"
+            "2026-12-21T20:00:30+01:00 export_run start: checkpoint /c/x -> /c/y (sibling s; the rerun)\n"
+            f"2026-12-21T{verified}+01:00 EXPORT-VERIFIED: /c/y (report /c/y.json)\n")
+    failed_stage(world, "heal2", run, 2000, step_log(rates(949, 900)), chain_lines("heal2", run, ep(22, 0), ep(22, 1)))
+    r = make(world, KIND="heal", SEED="2", MS1_OK="x", RESUME="1", MAKE_MOE_X_NOW=str(ep(22, 1, 30)))
+    assert r.returncode != 0 and "has passed" in r.stdout          # K3 - (8,124 x 7 + 148 + 3,600) = Mon 21 19:09:44
+    (world["w"] / "ckpt" / run / "v0-20261221-080000" / "checkpoint-9000").mkdir()   # the last one: 1,124 steps left
+    need = 1124 * 7 + 148 + 3600
+    r = make(world, KIND="heal", SEED="2", MS1_OK="x", RESUME="1", MAKE_MOE_X_NOW=str(ep(22, 1, 30)))
+    assert r.returncode == 0, r.stdout + r.stderr
+    pins = (chain_of(world, "heal2").parent / "PINS_resume").read_text()
+    assert resume_latest(world, "heal2") == K3_EP - need and "+ 148 s export (the slowest measured, logs/export_sft_t3_" \
+        "q36moe_v94_nr.log)" in pins and "K2" not in pins.split("LATEST_REASON=")[1].split("\n")[0], pins
+
+
+@needs_chains
+def test_gap_filler_resume_keeps_k1_and_k2_free(world):
+    at15 = str(ep(20, 15))
+    assert make(world, KIND="xu", SEED="2", XU_BASIS="gapfill", XU_OK="calibration code not ready",
+                MAKE_MOE_X_NOW=at15).returncode == 0
+    run = "sft_t3_q36moe_v94_nr_d2"
+    failed_stage(world, "xu2", run, 10000, step_log(rates(1011, 900)), chain_lines("xu2", run, ep(20, 15), ep(20, 20)))
+    need = 124 * 7 + 148 + 3600
+    r = make(world, KIND="xu", SEED="2", XU_BASIS="gapfill", XU_OK="x", RESUME="1", MAKE_MOE_X_NOW=str(ep(20, 21)))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert resume_latest(world, "xu2") == K1_EP - 4 * 3600 - need               # X_P built (4 h) by K1 after it
+    assert "gap-filler (addendum 3)" in (chain_of(world, "xu2").parent / "PINS_resume").read_text()
+
+
+@needs_chains
+@pytest.mark.parametrize("case, want", [
+    ("no_export", "no measured MoE export"),
+    ("one_step", "fewer than two logged steps"),
+    ("no_elapsed", "fewer than two logged steps"),
+    ("time_back", "go back"),
+    ("no_end_line", "no end line"),
+    ("bad_elapsed", "elapsed_time"),
+])
+def test_resume_refuses_without_its_measurements(world, case, want):
+    assert make(world, **HEAL).returncode == 0
+    log, end = step_log(RATES), ep(21, 13)
+    if case == "no_export":
+        (world["w"] / "logs" / "export_sft_t3_q36moe_v94_nr.log").write_text(RUN1_EXPORT_LOG.split("\n")[0] + "\n")
+    elif case == "one_step":
+        log = log.splitlines()[0] + "\n"
+    elif case == "no_elapsed":
+        log = "".join(json.dumps({k: x for k, x in json.loads(r).items() if k != "elapsed_time"}) + "\n"
+                      for r in log.splitlines())
+    elif case == "time_back":
+        rows = log.splitlines()
+        log = "\n".join(rows[:5] + [rows[3]] + rows[5:]) + "\n"
+    elif case == "no_end_line":
+        end = None
+    elif case == "bad_elapsed":
+        log = log.replace('"elapsed_time": "45s"', '"elapsed_time": "45 seconds"')
+    failed_stage(world, "heal42", H42, 2000, log, chain_lines("heal42", H42, ep(21, 8), end))
+    r = make(world, RESUME="1", MAKE_MOE_X_NOW=str(ep(21, 15, 5)), **HEAL)
+    assert r.returncode != 0 and "refused: RESUME=1" in r.stdout and want in r.stdout, r.stdout + r.stderr
+    assert not (chain_of(world, "heal42").parent / "chain_moe_heal42_resume.sh").exists()
 
 
 def test_refuses_test_overrides_outside_test_mode(world):

@@ -42,7 +42,11 @@
 # eval_v95/locks/gpu0.lock is opened read-only and locked) and open to MoE work: chain_v95b's v9.5 run 1 ended (its
 # state/R1_ended, or the chain ended), or, in the Sunday gap (Sun 20 18:38-19:40, bases addendum 3.3 and 4), after the
 # V95 eval job's GPU-0 scoring and with a DEADLINE at or before 19:40 (chain_v95b takes GPU 0 when it is empty, without a
-# lock). Each block holds eval_moe/locks/gpu<g>.lock, so two modes never share a GPU; processes this job did not start
+# lock). Never while C1's window is open (plan section 5: C1 first; the V95 eval job holds its GPU-0 lock only per
+# block): the V95 gate's C1 plan is GO (the eval job's '<time> C1 plan: {... "status": "GO" ...}' line in
+# logs/chain_v95_eval_t3.log, or C1's prelook record) and C1 is undecided (no final record in eval_v95/gate/C1/, and no
+# prelook record decided without a look); an unreadable C1 record keeps GPU 0 closed. Read only; in addition to the
+# DEADLINE. Each block holds eval_moe/locks/gpu<g>.lock, so two modes never share a GPU; processes this job did not start
 # are never touched.
 # Hard stops: DEADLINE=<ISO> is REQUIRED whenever GPUS names GPU 0 (the coordinator's slot end: Sun 19:40, Mon 08:00
 # before the C1 packaging, ...) and optional otherwise; on GPUs 3-6 the deadline is the earlier of DEADLINE and Wed 23
@@ -144,8 +148,19 @@ gpu0_scored() {   # the V95 eval job's GPU-0 scoring is done (chain_v95b's own g
   [ -s "$V95/gate/M1/validity.json" ] && [ -s "$V95/gate/M8_stock_qwen35_9b/m8.json" ] \
     && grep -q 'F1 scored' "$L/chain_v95_eval_t3.log" 2>/dev/null
 }
-gpu0_open() {   # GPU 0 is open to MoE work: v9.5 run 1 ended (or chain_v95b ended), or the Sunday gap with a deadline in it
+jq_read() { jq -r "$1 // empty" "$2" 2>/dev/null; }     # a field of a JSON file, or nothing (read only)
+c1_window() {   # C1's window: the V95 gate's C1 plan is GO and C1 is undecided (header); read only, fails closed
+  local d=$V95/gate/C1 st
+  if [ -e "$d/final.json" ]; then [ -z "$(jq_read .status "$d/final.json")" ]; return; fi   # decided, unless unreadable
+  if [ -e "$d/prelook.json" ]; then                # LOOK_AUTHORIZED: until the final; another status decided C1 (no look)
+    st=$(jq_read .status "$d/prelook.json"); [ -z "$st" ] || [ "$st" = LOOK_AUTHORIZED ]; return
+  fi
+  grep -qE '^[^ ]+ C1 plan: \{.*"status": *"GO"' "$L/chain_v95_eval_t3.log" 2>/dev/null
+}
+gpu0_open() {   # GPU 0 is open to MoE work: never in C1's window; v9.5 run 1 ended (or chain_v95b ended), or the Sunday gap
+                # with a deadline in it
   local t
+  c1_window && return 1
   { [ -e "$V95B_ST/R1_ended" ] || any_exists $V95B_END; } && return 0
   t=$(date +%s)
   [ "$t" -ge "$(date -d "$SUN_GAP_START" +%s)" ] && [ -n "$DL0" ] && [ "$DL0" -le "$(date -d "$SUN_GAP_STOP" +%s)" ] \
@@ -211,7 +226,8 @@ gpu_acquire() {   # label [need]: sets GPU to the first usable GPU of GPUS that 
       log "$lab: not started: no GPU of $GPUS has ${need}s before its deadline"; return 1
     fi
     if [ $(( $(date +%s) - last )) -ge 1800 ]; then
-      log "$lab: waiting for a usable GPU of $GPUS ($(for g in $GPUS; do printf '%s:%sMiB ' "$g" "$(used "$g")"; done))"
+      log "$lab: waiting for a usable GPU of $GPUS ($(for g in $GPUS; do printf '%s:%sMiB ' "$g" "$(used "$g")"; done))$(
+          has_gpu0 && c1_window && echo "; GPU 0 is closed: the V95 gate's C1 plan is GO and C1 is undecided")"
       last=$(date +%s)
     fi
     sleep 120

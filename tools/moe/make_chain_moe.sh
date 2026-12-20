@@ -48,8 +48,14 @@
 #   <chain>_resume.sh next to a FAILED stage's chain, once (state/resumed): the same code snapshot, model, data, guards
 #   (the MoE lock, GPUs 3-6 with only our reservation, D-1 other than this run's own checkpoint, D-2, E10(ii)) and
 #   export, launching train/sft.sh with --resume_from_checkpoint <the run's last checkpoint>. Only for a stage that
-#   launched (state/launched) and left a checkpoint; latest start K3 - 2 h [J: a later resume cannot export by K3], or
-#   an earlier LATEST_START. It keeps the first attempt's logs (logs/sft_<run>.log is copied to
+#   launched (state/launched) and left a checkpoint. Latest start (or an earlier LATEST_START): K3 - (the steps left
+#   after that checkpoint x the stage's own measured step time, the slowest of the last 200 logged intervals of its
+#   logging.jsonl, + the measured export time, the slowest 'export_run start' to 'EXPORT-VERIFIED' of
+#   logs/export_sft_t3_*q36moe*.log, + 1 h): a resume that cannot export by K3 does not launch (no measurement, no
+#   resume). Heal seed 42 (K2: running at Mon 21 12:00): its resume may launch after K2 only if its first attempt was
+#   still running at K2 and failed after it (the launch and end lines of logs/chain_moe_heal42.log, as the MoE gate
+#   reads them); otherwise it must launch before K2. X_U seed 2 as the gap-filler: also so that X_P can still be built
+#   by K1 and the heal start by K2 after its export. It keeps the first attempt's logs (logs/sft_<run>.log is copied to
 #   sft_<run>.before_resume.log before sft.sh rewrites it) and moves <chain>.FAILED to <chain>.FAILED.before_resume.
 #   RESUME=1 KIND=heal SEED=42 bash tools/moe/make_chain_moe.sh
 # MAKE_CHAIN_MOE_TEST=1 with MAKE_MOE_X_* overrides: tests/test_moe_tools.py only.
@@ -169,9 +175,134 @@ else
     [[ "$XU_OK" == *office_hours_log* ]] || die "XU_BASIS=written: XU_OK must cite the filed answers (docs/office_hours_log.md line)"
   fi
 fi
-if [ "$RESUME" = 1 ]; then
-  LATEST=$((K3 - 2 * 3600))
-  LATEST_REASON="the one resume of a failed stage (addendum 4 standing rule): K3 - 2 h, so that it can still export by K3 (Tue 2026-12-22 12:00 CET) [J]"
+if [ "$RESUME" = 1 ]; then   # the one resume of a failed stage (addendum 4 standing rule), sized by its own measurements
+  # prints: <need s> <steps left> <s/step> <intervals> <export s> <export log> <first launch> <first end> (epochs, or -)
+  RESUME_PY=$(cat <<'RESUME_PY_EOF'
+import datetime as dt, glob, json, math, os, re, sys
+from fractions import Fraction
+lj, step, logs, chain_log, tag, run = sys.argv[1:7]
+
+
+def no(msg):
+    print('refused: ' + msg)
+    sys.exit(0)
+
+
+def secs(s):   # elapsed_time as ms-swift logs it: '45s', '1m 17s', '8h 29m 48s', '5d 6h 35m 1s'
+    m = re.fullmatch(r'(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?', str(s).strip())
+    if not m or not any(m.groups()):
+        raise ValueError('elapsed_time %r' % (s,))
+    d, h, mi, se = (int(x or 0) for x in m.groups())
+    return ((d * 24 + h) * 60 + mi) * 60 + se
+
+
+if not step.isdigit():
+    no('checkpoint step %r' % step)
+pts = []
+try:
+    with open(lj) as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if not isinstance(r, dict) or 'train_runtime' in r or r.get('elapsed_time') is None:
+                continue
+            m = re.fullmatch(r'(\d+)/(\d+)', str(r.get('global_step/max_steps')))
+            if not m:
+                raise ValueError('line %d: global_step/max_steps %r' % (n, r.get('global_step/max_steps')))
+            pts.append((int(m.group(1)), int(m.group(2)), secs(r['elapsed_time'])))
+except (OSError, ValueError) as e:
+    no('%s: %s' % (lj, e))
+if len(pts) < 2:
+    no('%s: fewer than two logged steps with an elapsed_time: no measured step time' % lj)
+if len({b for _, b, _ in pts}) != 1:
+    no('%s: more than one max_steps' % lj)
+iv = []
+for (s1, _, e1), (s2, _, e2) in zip(pts, pts[1:]):
+    if s2 <= s1 or e2 < e1:
+        no('%s: steps or elapsed_time go back (step %d at %d s, then step %d at %d s)' % (lj, s1, e1, s2, e2))
+    iv.append(Fraction(e2 - e1, s2 - s1))
+last = iv[-200:]
+slow, left = max(last), pts[0][1] - int(step)
+if slow <= 0 or left < 0:
+    no('%s: slowest interval %.2f s/step, %d steps left after checkpoint-%s' % (lj, slow, left, step))
+best = None
+for p in sorted(glob.glob(os.path.join(logs, 'export_sft_t3_*q36moe*.log'))):
+    name, t0 = os.path.basename(p), None
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+', name):
+        no('export log name %r' % name)
+    try:
+        with open(p, errors='replace') as f:
+            for line in f:
+                m = re.match(r'(\S+) export_run start: ', line)
+                if m:
+                    t0 = dt.datetime.fromisoformat(m.group(1))
+                    continue
+                m = re.match(r'(\S+) EXPORT-VERIFIED: ', line)
+                if m and t0 is not None:
+                    d = (dt.datetime.fromisoformat(m.group(1)) - t0).total_seconds()
+                    if d < 0:
+                        no('%s: EXPORT-VERIFIED before its export_run start' % p)
+                    if best is None or d > best[0]:
+                        best = (d, name)
+                    t0 = None
+    except (OSError, ValueError) as e:
+        no('%s: %s' % (p, e))
+if best is None:
+    no('no measured MoE export (%s/export_sft_t3_*q36moe*.log with an export_run start line and its EXPORT-VERIFIED '
+       'line)' % logs)
+fl = fe = None
+end = re.compile(r'(\S+) (?:%s: train/sft\.sh exit -?\d+\b|CHAIN-MOE-%s-FAILED\b)' % (re.escape(tag), re.escape(tag)))
+try:
+    with open(chain_log, errors='replace') as f:
+        for line in f:
+            if fl is None:
+                m = re.match(r'(\S+) .*\blaunching (\S+) on GPUs\b', line)
+                if m and m.group(2) == run:
+                    fl = dt.datetime.fromisoformat(m.group(1))
+            else:
+                m = end.match(line)
+                if m:
+                    fe = dt.datetime.fromisoformat(m.group(1))
+                    break
+except FileNotFoundError:
+    pass
+except (OSError, ValueError) as e:
+    no('%s: %s' % (chain_log, e))
+ep = lambda t: '-' if t is None else str(int(t.timestamp()))  # noqa: E731
+print(math.ceil(left * slow + Fraction(best[0]) + 3600), left, '%.2f' % slow, len(last), math.ceil(best[0]), best[1],
+      ep(fl), ep(fe))
+RESUME_PY_EOF
+)
+  B=$(env -u VIRTUAL_ENV CUDA_VISIBLE_DEVICES= uv run --project "$PYPROJ" --no-sync --quiet python -I -c "$RESUME_PY" \
+        "$(dirname "$RESUME_FROM")/logging.jsonl" "${RESUME_FROM##*checkpoint-}" "$L" "$L/$CHAIN.log" "$TAG" "$R" 2>&1) \
+    || B="refused: the measurement failed: $B"
+  case $B in refused:*) die "RESUME=1: ${B#refused: } (no resume: the stage is not exported by K3)" ;; esac
+  [[ "$B" =~ ^[0-9]+\ [0-9]+\ [0-9.]+\ [0-9]+\ [0-9]+\ [A-Za-z0-9_.-]+\ (-|[0-9]+)\ (-|[0-9]+)$ ]] \
+    || die "RESUME=1: the measurement printed '$(printf '%s' "$B" | tr '\n' ' ' | cut -c1-400)'"
+  read -r NEED LEFT STEP_S NINT EXP_S EXP_LOG FIRST_L FIRST_E <<< "$B"
+  BUDGET="$LEFT steps left x $STEP_S s/step (the slowest of the last $NINT logged intervals of its logging.jsonl) + $EXP_S s export (the slowest measured, logs/$EXP_LOG) + 1 h = $NEED s"
+  LATEST=$((K3 - NEED))
+  LATEST_REASON="the one resume of a failed stage (addendum 4 standing rule) launches only if it can still export by K3 (Tue 2026-12-22 12:00 CET): $BUDGET"
+  if [ "$TAG" = heal42 ]; then   # K2: heal seed 42 running at Mon 21 12:00 (the MoE gate reads the same lines)
+    [ "$FIRST_L" != - ] && [ "$FIRST_E" != - ] \
+      || die "RESUME=1: $L/$CHAIN.log has no launch line of $R or no end line after it (train/sft.sh exit, CHAIN-MOE-$TAG-FAILED): stop and ask"
+    [ "$FIRST_L" -le "$K2" ] || die "RESUME=1: heal seed 42's first attempt launched after K2 ($(date -d "@$FIRST_L" -Is)): stop and ask"
+    if [ "$FIRST_E" -gt "$K2" ]; then
+      LATEST_REASON="$LATEST_REASON; heal seed 42's first attempt was running at K2 (launched $(date -d "@$FIRST_L" -Is), ended $(date -d "@$FIRST_E" -Is)), so its resume may launch after K2"
+    elif [ "$K2" -lt "$LATEST" ]; then
+      LATEST=$K2
+      LATEST_REASON="K2: heal seed 42's first attempt ended $(date -d "@$FIRST_E" -Is), by K2: it runs at Mon 2026-12-21 12:00 CET only if this resume launches before then, else X_P is dropped (addendum 4); $BUDGET"
+    fi
+  fi
+  if [ "$KIND" = xu ] && [ "${XU_BASIS:-}" = gapfill ]; then   # the gap-filler's own purpose (addendum 3) binds its resume
+    CAP=$((K1 - BUILD_H * 3600 - NEED))
+    if [ $((K2 - 3600 - NEED)) -lt "$CAP" ]; then CAP=$((K2 - 3600 - NEED)); fi
+    if [ "$CAP" -lt "$LATEST" ]; then
+      LATEST=$CAP
+      LATEST_REASON="gap-filler (addendum 3): after the resumed seed's export, X_P must still be built and pass MS1 by K1 (Mon 2026-12-21 06:00 CET; $BUILD_H h on GPUs 3-6) and the heal start by K2: $BUDGET"
+    fi
+  fi
 fi
 if [ -n "${LATEST_START:-}" ]; then
   L2=$(ep "$LATEST_START") || die "LATEST_START '$LATEST_START' is not a date"

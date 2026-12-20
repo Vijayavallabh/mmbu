@@ -89,7 +89,7 @@ Stages and their rules (addendum 2.2-2.3, 3 and 4):
 | heal 2 / 3 | `..._heal_d2` / `_d3` | the same `PRUNED_DIR` as heal 42 (one keep-set) | K3 - 10 h, Tue 22 02:00 |
 | xu 2, `XU_BASIS=gapfill` | `sft_t3_q36moe_v94_nr_d2` | `Qwen/Qwen3.6-35B-A3B` @345d467b, `TRAINABLE=moe_nonrouted` (run 1's set), LR 2e-5 | the earlier of K2 - 11 h and K1 - 14 h (X_P must still be built and pass MS1 by K1): Sun 20 16:00 |
 | xu 2 / 3, `XU_BASIS=written` | `..._nr_d2` / `_d3` | the same; Q1-Q3 answered yes in writing and filed in `docs/office_hours_log.md`; `tools/moe/RULE_STATUS.txt` at `COMMIT` says Q1=Q2=Q3=yes | K3 - 10 h |
-| `RESUME=1` (same KIND, SEED) | the failed stage's run | the stage's own code snapshot, model and recipe, `--resume_from_checkpoint <its last checkpoint>`; once | K3 - 2 h |
+| `RESUME=1` (same KIND, SEED) | the failed stage's run | the stage's own code snapshot, model and recipe, `--resume_from_checkpoint <its last checkpoint>`; once | K3 - (steps left x measured s/step + measured export + 1 h); heal 42 also K2 unless its first attempt ran at K2 (below) |
 
 - **Common to all stages:**
   - `train/sft.sh <model> 3,4,5,6 sft/v94 <run> 2 <LR> zero3 -1 --router_aux_loss_coef 0.001`;
@@ -134,8 +134,10 @@ nohup setsid bash /home/prachh/work/mmbu/scratch/coordinator/moe/chain_moe_heal4
     least 300. The plan reserve is 450 before Sun 20 14:00, 380 to Mon 00:00, 280 to Mon 12:00, 185 to Tue 00:00, 95
     to Tue 08:00, then 40. D-2's deletions of exported plan optimizer folders are the coordinator's, before the launch.
   - **E10(ii):** at least 640 GiB free (`df -BG`).
-- **When it launches:** it logs `<time> <tag>: launching <run> on GPUs 3,4,5,6`, the line the MoE gate reads for K2.
-  It deletes nothing.
+- **When it launches:** it logs `<time> <tag>: launching <run> on GPUs 3,4,5,6`, and when training ends
+  `<time> <tag>: train/sft.sh exit <rc>`, then `<tag>: trained:` or `FAIL: <tag>: ...`. The MoE gate reads these lines
+  for K2: heal 42 counts as running at Mon 21 12:00 only if an attempt (first or resume) launched by K2 had no end line
+  by K2, or ended by K2 with `trained:`. It deletes nothing.
 - **After training:**
   - The run counts as complete when its `logging.jsonl` ends at `global_step == max_steps`, the last checkpoint is at
     that step and every loss is finite. `sft.sh` may exit 1 from its `fp32_from_zero` epilogue on Qwen3.6's BF16 GDN
@@ -152,6 +154,14 @@ nohup setsid bash /home/prachh/work/mmbu/scratch/coordinator/moe/chain_moe_heal4
   resume. Same guards, lock, recipe and export as the chain; it copies `logs/sft_<run>.log` and the outer log to
   `*.before_resume.log` (sft.sh rewrites its log), moves the FAILED marker to `.FAILED.before_resume` and touches
   `state/resumed`. A code fix is not a resume: stop and ask.
+  - **Its latest start** is K3 minus: the steps left after the last checkpoint x the stage's own step time (the slowest
+    of the last 200 logged intervals of its `logging.jsonl`), plus the slowest measured MoE export (`export_run start`
+    to `EXPORT-VERIFIED` in `logs/export_sft_t3_*q36moe*.log`), plus 1 h. A resume that cannot export by K3 is not
+    generated; without these measurements there is no resume.
+  - **Heal 42:** the resume may launch after K2 only if the first attempt was still running at K2 and failed after it
+    (its launch and end lines in `logs/chain_moe_heal42.log`). Otherwise it must launch before K2.
+  - **X_U seed 2 as the gap-filler:** also early enough that X_P can be built and pass MS1 by K1, and the heal can start
+    by K2, after the resumed seed's export.
 
 ## 3. After each stage: D-1, then the next stage
 
