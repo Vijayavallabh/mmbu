@@ -722,7 +722,7 @@ def test_mlp_gate_up_scope_is_the_training_recipes_regex():
                          capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
     assert res.returncode == 0 and res.stdout, res.stderr
     assert M.TRAINABLE_SCOPES["mlp_gate_up"]["pattern"].pattern == res.stdout
-    assert set(S.TRAINABLE_CHOICES) == {"all"} | set(M.TRAINABLE_SCOPES)
+    assert set(S.TRAINABLE_CHOICES) == {"all"} | set(M.TRAINABLE_SCOPES) | set(M.MOE_SCOPES)   # MoE: test_submission_moe
 
 
 def test_trained_change_wording_with_a_teacher_and_unknown_layer_count():

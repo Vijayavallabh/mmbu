@@ -40,6 +40,20 @@ folder's yaml and licence files must be exactly what a full build with the same 
 weights (mlp_gate_up: the language model's MLP gate_proj and up_proj) README.md and MMBU_EVAL.md say so, after the
 folder's weights have been compared tensor by tensor with the --base-dir snapshot (required): the build stops unless
 every tensor that differs from the base is one the recipe trains (trained_scope).
+A mixture-of-experts folder (Track-3 MoE route, docs/overhaul_addendum_moe_2026-12-20.md) needs an MoE recipe:
+--trainable moe_nonrouted (run 1 alone) or moe_heal (run 1, expert pruning, heal; with --moe-keep and --moe-heal-start),
+plus --base-dir. Its texts (model_card.moe_card_head, _render_md_moe) state the expert geometry, the stages and their
+tensor-by-tensor checks (moe_trained_scope: the checkpoint's per-expert tensors against the base's fused ones), the
+active parameter count first, as P, with the stored total next to it (U5 amendment, approved 2026-12-20), and the MoE
+known issues (kernel, expert storage). The packaging-time inputs --moe-soup-n, --moe-select-report, --moe-kernel-json,
+--moe-template-check, --dry-run-json and --dev-examples fill the rest; whatever is missing reads a visible
+'<<FILL IN AT PACKAGING: ...>>' marker, which validate_submission --final refuses. A dense folder's texts are unchanged.
+  # X_P (pruned, healed, averaged, vocabulary-trimmed export):
+  uv run python -m package.submission --export <trimmed soup export> --out <dir> --base Qwen/Qwen3.6-35B-A3B \\
+      --base-dir <Qwen3.6-35B-A3B snapshot> --trainable moe_heal --moe-keep <keep_experts.json> \\
+      --moe-select-report <select_report.json> --moe-heal-start <pruned model> --moe-soup-n <N> \\
+      --moe-template-check <template_check report> [--moe-kernel-json <kernel.json> --dry-run-json ... \\
+      --extra-dry-run-json ... --dev-examples ...] --training-meta ... --shards ... --text-generator ... --team-name ...
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
       --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
@@ -265,16 +279,18 @@ def _differs(name: str, entry: dict, trimmed: bool) -> str:
     return f"`{name}` differs in " + ", ".join(f"`{k}`" for k in keys)
 
 
-def vocab_line(trim: dict) -> str:
+def vocab_line(trim: dict, template: str = "is byte-identical", rows: str = "embedding rows") -> str:
     """The MMBU_EVAL.md vocabulary bullet. Its exact-tokenization promise follows the safety margin train.trim_vocab
     actually used (trim_report.json `margin_ranges`, entries like "U+0020-U+007E printable ASCII"): text made only of
     characters in those ranges tokenizes as with the base tokenizer, and so does every corpus string (proof 1). A report
-    without margin information promises only the corpus."""
+    without margin information promises only the corpus. template / rows: how the bullet names what the reduction did
+    to the chat template and which rows it removed (a mixture-of-experts model's template is the base's with another
+    default, and it loses input embedding and output projection rows: _render_md_moe)."""
     names = [f"{r.split(' ', 1)[1]} ({r.split(' ', 1)[0]})" if " " in r else r for r in (trim.get("margin_ranges") or [])]
-    line = (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by removing tokens "
+    line = (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} {rows} by removing tokens "
             "the model does not use; the tokenizer (vocab, merges, added tokens), `config.json` and "
-            "`generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template is "
-            "byte-identical. All special tokens and the 256 byte-level tokens are kept, so any text still tokenizes. ")
+            "`generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template "
+            f"{template}. All special tokens and the 256 byte-level tokens are kept, so any text still tokenizes. ")
     if names:
         line += (f"Text made only of characters from these Unicode ranges tokenizes exactly as with the base tokenizer: "
                  f"{', '.join(names)}; so does every string of our training and evaluation text. ")
@@ -734,7 +750,14 @@ def dev_example_lines(doc: dict | None, yaml_cfg: dict) -> list[str]:
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
               extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
-              licence: str | None = None, trained: dict | None = None, dev_examples: dict | None = None) -> str:
+              licence: str | None = None, trained: dict | None = None, dev_examples: dict | None = None,
+              moe: dict | None = None) -> str:
+    """moe: moe_context of a mixture-of-experts model, whose notes are _render_md_moe's; None for a dense model, whose
+    notes are unchanged."""
+    if moe is not None:
+        return _render_md_moe(cfg, yaml_cfg, params, base, trim, runtime, fp32_cast, n_fp32, same, cfg_dev=cfg_dev,
+                              extra_runs=extra_runs, image_issue=image_issue, repo=repo, licence=licence,
+                              dev_examples=dev_examples, moe=moe)
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
@@ -848,6 +871,244 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------------- MMBU_EVAL.md of a mixture-of-experts model
+def moe_weights_line(moe: dict, mtp: str) -> str:
+    """MMBU_EVAL.md's Weights bullet of an MoE model: the stages (model_card.moe_changes words them in full in README.md)
+    and the tensor-by-tensor checks (moe_trained_scope), or fill markers while they cannot be stated."""
+    from package import model_card as M
+    s = moe["stage1"]
+    run1 = f"fine-tuned from the base with its routed experts frozen ({s['trainable']:,} trainable parameters)"
+    if moe["recipe"] == "moe_nonrouted":
+        soup = M._stage_soup(moe)
+        check = M.moe_check_text(moe, "routed", M.routed_check_words, "the tensor-by-tensor check of the routed "
+                                 "experts against the base checkpoint (--trainable moe_nonrouted --base-dir)")
+        return f"- Weights: {run1}; {soup}. {M._cap(check)}. {mtp}"
+    p, h = moe["prune"], moe["heal"]
+    k, e0 = moe["experts"], moe["base_experts"]
+    stages = [run1,
+              f"pruned to {k:,} of the {e0:,} routed experts per layer, chosen per layer from routing statistics on "
+              f"{p['n_cal']:,} of our training rows ({M.MOE_CRITERIA[p['criterion']]}; see `README.md`), the removed "
+              f"experts' router rows dropped, top-{moe['top_k']} routing kept, no rescaling; the kept experts are "
+              f"numbered 0..{k - 1} in the order of their ids in the base",
+              "healed: only the kept experts' gate and up projections, the routers and the shared experts' gate and "
+              f"up projections trained ({h['trainable']:,} parameters)",
+              M._stage_soup(moe)]
+    checks = [M.moe_check_text(moe, "start", M.start_check_words, "the tensor-by-tensor check of the pruned model's "
+                               "experts against the base checkpoint (--moe-heal-start, --moe-keep, --base-dir)"),
+              M.moe_check_text(moe, "heal", M.heal_check_words, "the tensor-by-tensor check of the final weights "
+                               "against the pruned model (--moe-heal-start)")]
+    return ("- Weights: " + "; ".join(f"({i}) {x}" for i, x in enumerate(stages, 1)) + ". " +
+            M._cap("; ".join(checks)) + f". {mtp}")
+
+
+def moe_params_line(params: dict, moe: dict) -> str:
+    """MMBU_EVAL.md's Parameters bullet of an MoE model: the active count first, as P, the stored total next to it."""
+    from package import model_card as M
+    counted, parts = M.moe_parts(params, moe)
+    k, e = moe["top_k"], moe["experts"]
+    return (f"- Parameters: {params['active']:,} active, the count P of the Track 3 efficiency term ({M.P_SOURCE}); "
+            f"{params['total']:,} stored in total. Active = stored total - routed x (1 - {k}/{e}): {M.moe_routing(moe)}, "
+            f"the shared expert and every other weight. Stored total ({counted}): {parts}.{M.moe_planned(moe)}")
+
+
+def moe_kernel_issue(moe: dict) -> str:
+    """The known issue on the MoE kernels: what our runs used (moe['kernel'], recorded from the dry run's vLLM log), and
+    the untested Blackwell path (vLLM 0.32.0's unquantized MoE oracle: FlashInfer TRTLLM, FlashInfer CUTLASS, Triton,
+    batched Triton, with both FlashInfer kernels moved to the back on Hopper, SM90; fused_moe/oracle/unquantized.py)."""
+    from package import model_card as M
+    kr = moe.get("kernel")
+    if kr:
+        cls = f" (`{kr['experts_class']}`)" if kr.get("experts_class") else ""
+        tested = (f"in our dry run of this folder on 1x {kr['gpu']} (vLLM {kr['vllm']}, BF16 weights, unquantized), "
+                  f"vLLM selected its {kr['backend']} fused-MoE kernel{cls} out of {', '.join(kr['candidates'])}")
+    else:
+        tested = M.fill("the MoE kernel that vLLM selected in the dry run of this folder (--moe-kernel-log: that "
+                        "run's vLLM log, with its --dry-run-json): TRITON, TritonExperts on H100 in our load check of "
+                        "the pruned model")
+    return (f"Mixture-of-experts kernel: {tested}. On Blackwell GPUs (for example B200), vLLM 0.32.0 tries FlashInfer's "
+            "TRTLLM BF16 MoE kernel first, then FlashInfer CUTLASS, then Triton. We have no Blackwell GPU, so that path "
+            f"is untested with this model, whose {moe['experts']:,} routed experts per layer are an unusual count. If "
+            "the engine fails in the MoE layers there, vLLM's engine argument `moe_backend=\"triton\"` (vLLM 0.32.0) "
+            "selects the kernel we tested; `mmbu_eval.yaml` cannot set it.")
+
+
+def moe_storage_issue(moe: dict, ran: bool) -> str | None:
+    """The known issue on the per-expert layout (None for fused experts, the Hub's own layout)."""
+    if moe["layout"] != "per_expert":
+        return None
+    dry = " (the dry run below)" if ran else ""
+    return ("Expert storage: the routed experts are stored one tensor per expert (`mlp.experts.<j>.gate_proj.weight`, "
+            f"`up_proj` and `down_proj`, j = 0..{moe['experts'] - 1}), the layout that ms-swift's save under "
+            "transformers 5.16.1 writes; the base checkpoint stores them fused (`mlp.experts.gate_up_proj`, "
+            f"`mlp.experts.down_proj`). vLLM 0.32.0 loads this layout natively{dry}; transformers 5.16.1 loaded it "
+            "too, with no missing or unexpected keys, in our load check of the pruned model before healing.")
+
+
+def _moe_template_line(same: dict | None, yaml_cfg: dict, repo: Path | None, moe: dict) -> str:
+    """The chat-template bullet of an MoE model: the relation to the base template (compare_with_base), where the
+    template lives (Qwen3.6's tokenizer_config.json embeds none), and our check that it renders our training rows as
+    training did (moe['template_check'], tools/moe/template_check.py)."""
+    from package import model_card as M
+    think = ("`enable_thinking: false` renders the generation prompt with the template's empty "
+             "`<think>\\n\\n</think>\\n\\n` block (non-thinking)" if not yaml_cfg["enable_thinking"] else
+             "`enable_thinking: true` opens a `<think>` block in the generation prompt")
+    t = (same or {}).get("chat_template.jinja")
+    if not t or t["status"] == "absent":
+        return "- Chat template: " + M.fill("the chat template against the base model's (package.submission --base-dir)")
+    embedded = False
+    try:
+        embedded = isinstance(json.loads((Path(repo) / "tokenizer_config.json").read_text()).get("chat_template"), str)
+    except (OSError, ValueError, TypeError):
+        pass
+    where = "`chat_template.jinja`" + (" (also in `tokenizer_config.json`)" if embedded else "")
+    fam = moe["family"]
+    if t["status"] == "thinking_default_only":
+        line = (f"- Chat template: {where} is the base model's {fam} template with one change, the default used when "
+                f"`enable_thinking` is not passed ({t['default']} here, {t['base_default']} in the base); with "
+                f"`enable_thinking` set to true or false it renders exactly what the base template renders. {think}. "
+                "No system prompt is injected.")
+    else:
+        word = "byte-identical to" if t["status"] == "identical" else "different from"
+        line = f"- Chat template: {where} is {word} the base model's {fam} template; {think}. No system prompt is injected."
+    tc = moe.get("template_check")
+    if tc:
+        line += (f" We rendered {tc['n']:,} of our training rows (stratified over all {tc['strata']:,} combinations of "
+                 "answer format, thinking branch and system prompt) with this template: with `enable_thinking` false "
+                 "or not passed, every prompt and every full conversation equals what our training template (ms-swift's "
+                 "`qwen3_5`) rendered, byte for byte and token for token.")
+    return line
+
+
+def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
+                   fp32_cast: bool, n_fp32: int, same: dict | None, *, cfg_dev: dict | None, extra_runs,
+                   image_issue: str | None, repo: Path | None, licence: str | None, dev_examples: dict | None,
+                   moe: dict) -> str:
+    """MMBU_EVAL.md of a mixture-of-experts model: the Guide's sections, with the expert geometry, the stages and
+    their checks, the active count first, the MoE known issues (kernel, expert storage) and fill markers for every
+    packaging-time value not given (config comparison, dry runs, dev-set examples)."""
+    from package import model_card as M
+    comp = params["by_component"]
+    tied = bool(moe.get("tied"))
+    embeddings = ("Input and output embeddings are tied (`tie_word_embeddings: true`)." if tied else
+                  "The input embedding and the output projection (`lm_head`) are separate matrices "
+                  "(`tie_word_embeddings: false`).")
+    mtp = ("The multi-token-prediction (MTP) head of the base checkpoint is not included (the harness never uses it)."
+           if not comp.get("mtp") else
+           f"The multi-token-prediction (MTP) head ({comp['mtp']:,} parameters) is included but never used.")
+    n_exp, top, n_base = moe["experts"], moe["top_k"], moe["base_experts"]
+    kept = (f", except that every layer keeps {n_exp:,} of the base's {n_base:,} routed experts "
+            f"(`text_config.num_experts`: {n_exp:,}; {n_base:,} in the base)" if M.moe_pruned(moe) else "")
+    v = moe["vision"]
+    lines = ["# MMBU_EVAL", "",
+             "Evaluation notes for the MMBU organizers (read when debugging). Settings live in `mmbu_eval.yaml`.", "",
+             "## Architecture summary and relation to the base model", "",
+             f"- Base model: `{base}` (Apache-2.0), a mixture-of-experts model. Same architecture, "
+             f"`{moe['architecture']}` (`model_type: {moe['model_type']}`){kept}; vLLM and transformers run it "
+             "natively, no custom code (`trust_remote_code: false`).",
+             f"- Language model: {moe['layers']} layers ({moe['linear']} Gated DeltaNet linear-attention, {moe['full']} "
+             f"gated full-attention), hidden size {moe['hidden']}. Every layer's MLP is a mixture of experts: a router "
+             f"scores the {n_exp:,} routed experts (width {moe['expert_width']}) and sends each token to {top} of "
+             f"them (`num_experts_per_tok: {top}`, as in the base), and {moe['shared']} shared expert (width "
+             f"{moe['shared_width']}) processes every token. Vision encoder: {v['depth']}-layer ViT (hidden "
+             f"{v['hidden']}, patch {v['patch']}, spatial merge {v['merge']}). {embeddings}",
+             moe_weights_line(moe, mtp)]
+    if trim:
+        lines.append(vocab_line(trim, template="is unchanged by this step",
+                                rows="embedding rows" if tied else "rows of the input embedding and of the output "
+                                                                    "projection")
+                     + M.moe_planned(moe))
+    lines.append(moe_params_line(params, moe))
+    if cfg_dev is None:
+        lines.append("- `config.json` and `generation_config.json`: " + M.fill(
+            "both against the base model's, every differing key listed (package.submission --base-dir on the final "
+            "folder)"))
+    else:
+        lines += config_lines(cfg_dev, Path(repo) if repo else Path("."), bool(trim))
+    if licence:
+        lines.append(licence)
+    lines += ["", "## Runner and versions tested", ""]
+    if runtime and runtime.get("versions"):
+        rv = runtime["versions"]
+        env = runtime.get("env") or {}
+        env_text = ("; environment variables set: " + ", ".join(
+            f"`{x}={y}`" + (f" ({ENV_NOTES[x]})" if x in ENV_NOTES else "") for x, y in env.items())) if env else ""
+        dev_text = ("; deviations from the yaml settings: " + "; ".join(runtime["deviations"])
+                    if runtime.get("deviations") else "")
+        mem = (runtime.get("engine_args") or {}).get("gpu_memory_utilization")
+        mem_text = f" except `gpu_memory_utilization={mem}`" if mem is not None else ""
+        lines.append(f"- Runner: vLLM {rv.get('vllm', '?')} (transformers {rv.get('transformers', '?')}, torch "
+                     f"{rv.get('torch', '?')}) on 1x {runtime.get('gpu', '?')}, fully offline (`HF_HUB_OFFLINE=1`, "
+                     "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml` and vLLM's default engine "
+                     f"arguments otherwise{mem_text}{dev_text}{env_text}.")
+    else:
+        lines.append("- Runner: " + M.fill(
+            f"the runner line of package.dry_run on this folder (`{yaml_cfg['runner']}` with the settings in "
+            "`mmbu_eval.yaml`, fully offline; --dry-run-json)"))
+    lines += [f"- {x}" for x in (runtime or {}).get("runner_notes", [])]
+    tested = [runtime, *(extra_runs or []), *([dev_examples.get("runner")] if dev_examples else [])]
+
+    def ident(name: str) -> str:
+        st = ((same or {}).get(name) or {}).get("status")
+        return {"identical": "byte-identical to the base model's",
+                "different": "different from the base model's"}.get(st) or M.fill(
+            f"`{name}` against the base model's (package.submission --base-dir)")
+
+    lines += [official_image_line(tested), "",
+              "## Custom processor and chat template", "",
+              "- Processor: stock `Qwen3VLProcessor`, no custom code; `preprocessor_config.json` is "
+              f"{ident('preprocessor_config.json')}. The original image size is not added to the prompt.",
+              _moe_template_line(same, yaml_cfg, repo, moe)]
+    others = [n for n in BASE_COMPARE_FILES if n not in ("chat_template.jinja", "preprocessor_config.json")]
+    if same and all(n in same for n in others):
+        bits = []
+        identical = [f"`{n}`" for n in others if same[n]["status"] == "identical"]
+        if identical:
+            bits.append("byte-identical to the base model's: " + ", ".join(identical))
+        bits += [_differs(n, same[n], bool(trim)) for n in others if same[n]["status"] == "different"]
+        if bits:
+            lines.append("- Other tokenizer and processor files: " + "; ".join(bits) + ".")
+    else:
+        lines.append("- Other tokenizer and processor files: " + M.fill(
+            "the tokenizer and video-processor files against the base model's (package.submission --base-dir on the "
+            "final folder)"))
+    issues = []
+    if yaml_cfg.get("runner") == "vllm":
+        issues.append(REPRO_ISSUE + ((_agreement(runtime) or "") if runtime else ""))
+    issues += list((runtime or {}).get("known_issues", []))
+    issues.append(moe_kernel_issue(moe))
+    storage = moe_storage_issue(moe, bool(runtime and runtime.get("versions")))
+    if storage:
+        issues.append(storage)
+    if moe["linear"]:
+        ok = (f" {_vllm(runtime)} with default settings ran correctly in the dry run below."
+              if runtime and runtime.get("versions") else "")
+        issues.append(GDN_PREFILL_ISSUE.format(ok=ok))
+    if image_issue:
+        issues.append(image_issue)
+    if n_fp32 and not fp32_cast:
+        issues.append(f"{n_fp32} small tensors (`linear_attn.A_log`, `linear_attn.norm.weight`) are stored in FP32; "
+                      "everything else is BF16. vLLM keeps `A_log` in FP32 and casts the norm weights to the model "
+                      "dtype.")
+    lines += ["", "## Known issues and workarounds", ""] + [f"- {x}" for x in issues]
+    lines += ["", "## Expected GPU memory and seconds per question", ""]
+    if runtime and runtime.get("resources"):
+        lines += resource_lines(runtime, list(extra_runs or []))
+    else:
+        lines.append("- " + M.fill(
+            "package.dry_run of this folder in vLLM 0.32.0 on 1x H100 at vLLM's default gpu_memory_utilization "
+            "(0.92) and at 0.90 (--dry-run-json, --extra-dry-run-json): weights in GiB, peak GPU memory, seconds per "
+            "question batched and one request at a time"))
+    lines += [f"- {x}" for x in (runtime or {}).get("resource_notes", [])]
+    lines += ["", "## Dev-set examples with exact expected outputs", ""]
+    if dev_examples:
+        lines += dev_example_lines(dev_examples, yaml_cfg)
+    else:
+        lines += [M.fill("three dev-set examples with this model's exact expected outputs (Pass 1 and Pass 2), "
+                         "generated on the final weights by eval/harness_replica/sanity/dev_examples.py only and given "
+                         "to package.submission --dev-examples; never written by hand"), ""]
+    return "\n".join(lines)
+
+
 # -------------------------------------------------------------------------------------------- licence and model card
 def base_licence_text(export: Path, base_dir: Path | None) -> tuple[bytes, str]:
     """The base model's licence text for LICENSE.base-model: the base snapshot's LICENSE with --base-dir, otherwise the
@@ -873,7 +1134,7 @@ def tokenizer_id_count(repo: Path) -> int | None:
     return len(ids)
 
 
-TRAINABLE_CHOICES = ("all", "mlp_gate_up")      # train/sft.sh TRAINABLE (train/trainable_args.sh)
+TRAINABLE_CHOICES = ("all", "mlp_gate_up", "moe_nonrouted", "moe_heal")   # train/sft.sh TRAINABLE (trainable_args.sh)
 _LAYER = re.compile(r"^model\.language_model\.layers\.([0-9]+)\.")
 
 
@@ -926,6 +1187,411 @@ def trained_scope(repo: Path, base_dir: Path | None, trainable: str = "all") -> 
             "changed": len(changed), "identical": cmp["identical"], "base_only": cmp["only_export"]}
 
 
+# ------------------------------------------------------------------- mixture-of-experts models: stages, checks, context
+# The Track-3 MoE route (docs/overhaul_addendum_moe_2026-12-20.md 2.2-2.5, approved 2026-12-20 09:35 CET). --trainable
+# names the last training stage: moe_nonrouted (run 1 alone: every weight but the routed experts trained, as X_U) or
+# moe_heal (X_P: run 1, then the expert pruning, then the heal of the kept experts' gate/up, the routers and the shared
+# experts' gate/up, and the uniform average of the heals). README.md and MMBU_EVAL.md state each stage only after
+# moe_trained_scope has checked it tensor by tensor, mapping the checkpoint's per-expert tensors to the base's fused
+# ones (expert_blocks). The other MoE inputs (keep-set, selection report, number of heals averaged, the MoE kernel of
+# the dry run, the template check) are the packaging's; what is missing reads a fill marker (model_card.fill).
+MOE_TRAINABLE = ("moe_nonrouted", "moe_heal")
+VOCAB_TENSORS = ("model.language_model.embed_tokens.weight", "lm_head.weight")
+_EXPERT = re.compile(r"^model\.language_model\.layers\.(?P<l>\d+)\.mlp\.experts\.(?P<e>\d+)\."
+                     r"(?P<proj>gate_proj|up_proj|down_proj)\.weight$")
+_FUSED = re.compile(r"^model\.language_model\.layers\.(?P<l>\d+)\.mlp\.experts\.(?P<proj>gate_up_proj|down_proj)$")
+
+
+class _Reader:
+    """Byte ranges of safetensors files, one open handle per file."""
+
+    def __init__(self):
+        self.handles: dict = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        for f in self.handles.values():
+            f.close()
+
+    def read(self, fp, start: int, end: int) -> bytes:
+        f = self.handles.get(fp)
+        if f is None:
+            f = self.handles[fp] = open(fp, "rb")
+        f.seek(start)
+        b = f.read(end - start)
+        if len(b) != end - start:
+            raise OSError(f"short read in {fp} at {start}")
+        return b
+
+
+def expert_blocks(folder: Path) -> dict:
+    """(layer, expert, projection) -> (dtype, shape, file, start, end) of every routed expert's gate, up and down
+    projection in a folder's language model, in either layout: one tensor per expert (experts.<e>.gate_proj / up_proj /
+    down_proj.weight, as ms-swift's save under transformers 5.16.1 writes them) or fused, as on the Hub
+    (experts.gate_up_proj [E, 2I, H]: rows 0..I-1 of expert e are its gate projection and rows I..2I-1 its up
+    projection, the order in which transformers' forward splits them and tools/moe/prune_experts.py joins them;
+    experts.down_proj [E, H, I]). The MTP head's experts are left out."""
+    from package.safetensors_io import DTYPE_BYTES, numel
+    out = {}
+    for name, dt, shape, fp, s, e in iter_tensors_of(folder):
+        m = _EXPERT.match(name)
+        if m:
+            out[(int(m["l"]), int(m["e"]), m["proj"])] = (dt, list(shape), fp, s, e)
+            continue
+        m = _FUSED.match(name)
+        if not m:
+            continue
+        layer, per = int(m["l"]), numel(shape[1:]) * DTYPE_BYTES[dt]
+        for x in range(int(shape[0])):
+            a = s + x * per
+            if m["proj"] == "down_proj":
+                out[(layer, x, "down_proj")] = (dt, list(shape[1:]), fp, a, a + per)
+            else:
+                half = [int(shape[1]) // 2, int(shape[2])]
+                out[(layer, x, "gate_proj")] = (dt, half, fp, a, a + per // 2)
+                out[(layer, x, "up_proj")] = (dt, half, fp, a + per // 2, a + per)
+    return out
+
+
+def iter_tensors_of(folder: Path):
+    from package.safetensors_io import iter_tensors
+    return iter_tensors(sorted(Path(folder).glob("*.safetensors")))
+
+
+def routed_vs_base(folder: Path, base_dir: Path, keep: list[list[int]] | None = None) -> dict:
+    """Every routed expert projection of `folder` against the base checkpoint's expert it comes from, by dtype, shape
+    and bytes: expert j of layer l is the base's expert keep[l][j] (a pruned model numbers its kept experts 0..K-1 in
+    the order of their base ids) or, without keep, the base's expert j. {"compared", "identical", "different":
+    {projection: count}, "experts": experts compared, "problems"}."""
+    ours, ref = expert_blocks(folder), expert_blocks(base_dir)
+    problems, diff, same, experts = [], {}, 0, set()
+    if not ours:
+        problems.append(f"{folder} holds no routed-expert tensor")
+    if keep is not None:
+        layers = {lj[0] for lj in ours}
+        if layers != set(range(len(keep))):
+            problems.append(f"the keep-set has {len(keep)} layers; {folder} has routed experts in {len(layers)}")
+        for li in sorted(layers & set(range(len(keep)))):
+            got = {j for (lx, j, _) in ours if lx == li}
+            if got != set(range(len(keep[li]))):
+                problems.append(f"layer {li}: {len(got)} experts in {folder}, {len(keep[li])} kept in the keep-set")
+    else:
+        mine = {(li, j) for (li, j, _) in ours}
+        theirs = {(li, j) for (li, j, _) in ref}
+        if mine != theirs:
+            problems.append(f"{folder} holds {len(mine)} routed experts, the base {len(theirs)} in the same layers or "
+                            "not: without a keep-set every expert of the base is compared with the expert of the same "
+                            "id (a pruned model is checked with its keep-set, --trainable moe_heal)")
+    with _Reader() as r:
+        for (li, j, proj), a in sorted(ours.items()):
+            if keep is not None and not (li < len(keep) and j < len(keep[li])):
+                continue                                                      # counted in the problems above
+            src = keep[li][j] if keep is not None else j
+            b = ref.get((li, src, proj))
+            if b is None:
+                problems.append(f"the base has no {proj} of expert {src} in layer {li}")
+                continue
+            if a[0] != b[0] or a[1] != b[1]:
+                problems.append(f"layer {li} expert {j} {proj}: {a[0]} {a[1]}, the base's expert {src}: {b[0]} {b[1]}")
+                continue
+            experts.add((li, j))
+            if r.read(*a[2:]) == r.read(*b[2:]):
+                same += 1
+            else:
+                diff[proj] = diff.get(proj, 0) + 1
+    return {"compared": same + sum(diff.values()), "identical": same, "different": diff, "experts": len(experts),
+            "problems": problems[:20]}
+
+
+def heal_vs_start(repo: Path, start: Path, remap: list[int] | None = None) -> dict:
+    """The final weights of a healed model against the pruned model its heals started from, tensor by tensor (dtype,
+    shape, bytes): a tensor that differs must be one the heal trains (model_card.MOE_SCOPES['moe_heal']). A soup of
+    heals that all started from `start` passes too, since the average of equal values is that value. The input
+    embedding and the output projection of a reduced vocabulary are compared on the rows the reduction kept (remap:
+    train/trim_vocab's vocab_remap.json `keep`, the source row of every kept row). {"tensors", "scope", "changed",
+    "identical", "rows": the row-compared tensors, "problems"}."""
+    import numpy as np
+    from package import model_card as M
+    pattern = M.MOE_SCOPES["moe_heal"]["pattern"]
+    a = {n: (dt, list(sh), fp, s, e) for n, dt, sh, fp, s, e in iter_tensors_of(repo)}
+    b = {n: (dt, list(sh), fp, s, e) for n, dt, sh, fp, s, e in iter_tensors_of(start)}
+    problems, outside = [], []
+    missing, extra = sorted(set(b) - set(a)), sorted(set(a) - set(b))
+    if missing:
+        problems.append(f"{len(missing)} tensor(s) of the pruned model are missing, e.g. {missing[:3]}")
+    if extra:
+        problems.append(f"{len(extra)} tensor(s) that the pruned model does not have, e.g. {extra[:3]}")
+    scope = changed = identical = 0
+    rows = []
+    with _Reader() as r:
+        for n in sorted(set(a) & set(b)):
+            x, y = a[n], b[n]
+            in_scope = bool(pattern.match(n))
+            scope += in_scope
+            if x[0] != y[0]:
+                problems.append(f"{n}: {x[0]}, the pruned model's {y[0]}")
+                continue
+            if x[1] == y[1]:
+                same = r.read(*x[2:]) == r.read(*y[2:])
+            elif (n in VOCAB_TENSORS and remap and x[1][1:] == y[1][1:] and x[1][0] == len(remap)
+                  and max(remap) < y[1][0] and min(remap) >= 0):
+                width = (x[4] - x[3]) // x[1][0]
+                xa = np.frombuffer(r.read(*x[2:]), np.uint8).reshape(x[1][0], width)
+                ya = np.frombuffer(r.read(*y[2:]), np.uint8).reshape(y[1][0], width)
+                same = bool(np.array_equal(xa, ya[np.asarray(remap, dtype=np.int64)]))
+                rows.append(n)
+            else:
+                problems.append(f"{n}: shape {x[1]}, the pruned model's {y[1]}")
+                continue
+            if same:
+                identical += 1
+            elif in_scope:
+                changed += 1
+            else:
+                outside.append(n)
+    if outside:
+        problems.append(f"{len(outside)} tensor(s) that the heal does not train differ from the pruned model, e.g. "
+                        f"{outside[:3]}")
+    if not changed:
+        problems.append("no tensor that the heal trains differs from the pruned model")
+    return {"tensors": len(a), "scope": scope, "changed": changed, "identical": identical, "rows": rows,
+            "problems": problems}
+
+
+def moe_trained_scope(repo: Path, base_dir: Path | None, trainable: str, keep: list[list[int]] | None = None,
+                      heal_start: Path | None = None, remap: list[int] | None = None) -> dict:
+    """The tensor-by-tensor checks behind the MoE texts; the build stops on any problem.
+    - moe_nonrouted (run 1 alone): every routed expert projection of the folder equals the base checkpoint's (the same
+      expert ids; no expert was removed).
+    - moe_heal (X_P): the pruned model the heals started from (heal_start) holds, in every layer, the base's experts
+      keep[l] byte for byte (run 1 left the routed experts frozen and the pruning copied them: 'start'), and the final
+      weights differ from it only in tensors the heal trains ('heal', heal_vs_start).
+    Returns {"recipe", "routed"} or {"recipe", "start", "heal"}, with the counts the texts state."""
+    if trainable not in MOE_TRAINABLE:
+        raise SystemExit(f"--trainable {trainable}: not a mixture-of-experts recipe ({', '.join(MOE_TRAINABLE)})")
+    if base_dir is None:
+        raise SystemExit(f"--trainable {trainable}: the texts' statements are checked against the base checkpoint: "
+                         "give --base-dir")
+    if trainable == "moe_nonrouted":
+        routed = routed_vs_base(repo, base_dir)
+        bad = list(routed["problems"])
+        if routed["different"]:
+            bad.append(f"routed expert projections differ from the base: {routed['different']}")
+        if bad:
+            raise SystemExit("--trainable moe_nonrouted: " + "; ".join(bad))
+        return {"recipe": trainable, "routed": routed}
+    if keep is None or heal_start is None:
+        raise SystemExit("--trainable moe_heal needs --moe-keep (the keep-set) and --moe-heal-start (the pruned model "
+                         "the heals started from)")
+    start = routed_vs_base(heal_start, base_dir, keep)
+    bad = [f"pruned model: {p}" for p in start["problems"]]
+    if start["different"]:
+        bad.append(f"pruned model: kept-expert projections differ from the base's experts: {start['different']}")
+    heal = heal_vs_start(repo, heal_start, remap)
+    bad += heal["problems"]
+    if bad:
+        raise SystemExit("--trainable moe_heal: " + "; ".join(bad))
+    return {"recipe": trainable, "start": start, "heal": heal}
+
+
+def check_keep(doc: dict) -> dict:
+    """tools/moe/prune_experts.py's keep_experts.json: {"k", "num_experts", "num_layers", "criterion", "n_cal",
+    "keep": [layer][K increasing expert ids]}, checked for shape."""
+    from package import model_card as M
+    if not isinstance(doc, dict):
+        raise SystemExit("--moe-keep: not a JSON object")
+    keep, k, e = doc.get("keep"), doc.get("k"), doc.get("num_experts")
+    ok = (isinstance(keep, list) and isinstance(k, int) and isinstance(e, int) and 0 < k <= e
+          and len(keep) == doc.get("num_layers")
+          and all(isinstance(row, list) and len(row) == k and row == sorted(set(row))
+                  and all(isinstance(x, int) and 0 <= x < e for x in row) for row in keep))
+    if not ok or doc.get("criterion") not in M.MOE_CRITERIA or not isinstance(doc.get("n_cal"), int):
+        raise SystemExit("--moe-keep: not a keep-set of tools/moe/prune_experts.py (k, num_experts, num_layers, "
+                         "criterion, n_cal, keep: per layer k increasing expert ids)")
+    return doc
+
+
+def select_info(doc: dict, keep: dict) -> dict:
+    """What the card states from tools/moe/prune_experts.py's select_report.json: the candidate criteria, the
+    selection rows and the guard; it must have chosen the keep-set's criterion for its k."""
+    from package import model_card as M
+    chosen = (doc.get("decision") or {}).get("chosen")
+    cands = [c for c in M.MOE_CRITERIA if c in (doc.get("results") or {})]
+    if chosen != keep["criterion"] or doc.get("k") != keep["k"] or not cands or not isinstance(doc.get("n_sel"), int):
+        raise SystemExit(f"--moe-select-report: it chose {chosen!r} for k {doc.get('k')}, the keep-set is "
+                         f"{keep['criterion']!r} for k {keep['k']} (or it lists no candidates or selection rows)")
+    return {"candidates": cands, "n_sel": doc["n_sel"], "guard": doc.get("guard")}
+
+
+def kernel_record(doc: dict) -> dict:
+    """The MoE kernel of the dry run: {"backend", "candidates": [...], "vllm", "gpu", "experts_class" (optional)}
+    (kernel_record_from_log, or written by hand from vLLM's log as --moe-kernel-json)."""
+    want = ("backend", "candidates", "vllm", "gpu")
+    if not (isinstance(doc, dict) and all(doc.get(x) for x in want) and isinstance(doc["candidates"], list)):
+        raise SystemExit(f"--moe-kernel-json: expected {{{', '.join(want)}, experts_class}} (candidates a list)")
+    return {x: doc.get(x) for x in want + ("experts_class",)}
+
+
+# vLLM 0.32.0 logs, once per engine, 'Using <backend> Unquantized MoE backend out of potential backends: [...]'
+# (fused_moe/oracle/unquantized.py) and 'Using <experts class> MoE backend' (tools/moe/prune_experts.py kernel_from_log
+# reads the same lines for MS1; tools/moe/score_moe.sh keeps each dry run's log next to its dry_run.json).
+KERNEL_LINE = re.compile(r"Using (?P<backend>[A-Za-z0-9_ ]+?) Unquantized MoE backend out of potential backends: "
+                         r"\[(?P<cands>[^\]]*)\]")
+KERNEL_CLASS = re.compile(r"Using (\w+) MoE backend\b")
+
+
+def kernel_record_from_log(text: str, runtime: dict | None) -> dict:
+    """The MoE kernel record of a dry run from its vLLM log, with the GPU and the vLLM version from the same dry run's
+    record (--dry-run-json): exactly one backend must have been chosen."""
+    found = {(b, c) for b, c in KERNEL_LINE.findall(text)}
+    if len(found) != 1:
+        raise SystemExit(f"--moe-kernel-log: {len(found)} different 'Using ... Unquantized MoE backend' lines, expected 1")
+    backend, cands = found.pop()
+    classes = [c for c in KERNEL_CLASS.findall(text) if c != "Unquantized"]
+    return kernel_record({"backend": backend, "candidates": [x.strip().strip("'\"") for x in cands.split(",")
+                                                             if x.strip()],
+                          "experts_class": classes[-1] if classes else None,
+                          "vllm": ((runtime or {}).get("versions") or {}).get("vllm"), "gpu": (runtime or {}).get("gpu")})
+
+
+def template_check_record(doc: dict, repo: Path) -> dict:
+    """tools/moe/template_check.py's report for the shipped template: the folder's chat_template.jinja must be the
+    template it checked (sha256), and with enable_thinking false and not passed every prompt, full conversation and
+    token sequence must have matched the training render."""
+    sha = hashlib.sha256((Path(repo) / "chat_template.jinja").read_bytes()).hexdigest()
+    n = doc.get("n")
+    if (doc.get("templates_sha") or {}).get("b_qwen36_shipped") != sha:
+        raise SystemExit("--moe-template-check: its shipped template is not this folder's chat_template.jinja")
+    for mode in ("false", "unset"):
+        r = (doc.get("results") or {}).get(f"b_qwen36_shipped|enable_thinking={mode}") or {}
+        if not (isinstance(n, int) and n > 0 and all(r.get(x) == n for x in ("prompt_ok", "full_ok", "token_full_ok",
+                                                                             "token_prompt_ok"))):
+            raise SystemExit(f"--moe-template-check: with enable_thinking {mode}, not every row matched the training "
+                             "render")
+    return {"n": n, "strata": len(doc.get("strata_sampled") or {})}
+
+
+def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, trainable: str, *, keep: dict | None = None,
+                select: dict | None = None, heal_start: Path | None = None, soup_n: int | None = None,
+                kernel: dict | None = None, template_check: dict | None = None, checks: dict | None = None,
+                planned: str | None = None) -> dict:
+    """What README.md and MMBU_EVAL.md state about a mixture-of-experts model (model_card.moe_card_head,
+    _render_md_moe): the expert geometry (config.json, the census c), the base's expert count and run 1's trainable
+    count (the base snapshot, MTP head excluded), the pruning (keep: check_keep; select: select_info), the heal's
+    trainable count (the tensors model_card.MOE_SCOPES['moe_heal'] matches) and the pruned model's total, the number of
+    runs averaged (soup_n), the MoE kernel of the dry run, the template check, the tensor checks (moe_trained_scope) and,
+    for a draft, `planned` (a fill marker saying that the counts are planned)."""
+    from package import model_card as M
+    from package.param_count import census
+    from package.safetensors_io import numel
+    tc = cfg.get("text_config") or cfg
+    bcfg = json.loads((Path(base_dir) / "config.json").read_text())
+    btc = bcfg.get("text_config") or bcfg
+    lt = tc.get("layer_types") or []
+    m = c["moe"]
+    layers = tc.get("num_hidden_layers")
+    shared_layers, shared_params, per_expert, heal = set(), 0, False, 0
+    for n, dt, shape, *_ in iter_tensors_of(repo):
+        if n.startswith("mtp."):
+            continue
+        if ".mlp.shared_expert." in n or ".mlp.shared_expert_gate." in n:
+            shared_params += numel(shape)
+            shared_layers.add(n.split(".mlp.", 1)[0])
+        per_expert = per_expert or bool(_EXPERT.match(n))
+        if M.MOE_SCOPES["moe_heal"]["pattern"].match(n):
+            heal += numel(shape)
+    if len(shared_layers) != m["layers"] or not tc.get("shared_expert_intermediate_size"):
+        raise SystemExit(f"{repo}: the texts describe one shared expert per MoE layer; {len(shared_layers)} of "
+                         f"{m['layers']} layers have one")
+    base_total = base_routed = 0
+    for n, dt, shape, *_ in iter_tensors_of(base_dir):
+        if n.startswith("mtp."):
+            continue
+        base_total += numel(shape)
+        if ".mlp.experts." in n:
+            base_routed += numel(shape)
+    vc = cfg.get("vision_config") or {}
+    fam = re.search(r"Qwen\d+(?:\.\d+)?", base)
+    ctx = {"recipe": trainable, "family": fam.group(0) if fam else "base",
+           "architecture": (cfg.get("architectures") or ["?"])[0], "model_type": cfg.get("model_type"),
+           "experts": m["num_experts"], "base_experts": btc.get("num_experts"), "top_k": m["top_k"],
+           "layers": layers, "linear": lt.count("linear_attention"), "full": lt.count("full_attention"),
+           "hidden": tc.get("hidden_size"), "expert_width": tc.get("moe_intermediate_size"), "shared": 1,
+           "shared_width": tc.get("shared_expert_intermediate_size"),
+           "vision": {"depth": vc.get("depth"), "hidden": vc.get("hidden_size"), "patch": vc.get("patch_size"),
+                      "merge": vc.get("spatial_merge_size")},
+           "layout": "per_expert" if per_expert else "fused", "tied": bool(c.get("tie_word_embeddings")),
+           "routed": m["routed"], "routed_active": m["routed"] - m["routed_inactive"], "router": m["router"],
+           "shared_params": shared_params,
+           "stage1": {"trainable": base_total - base_routed, "base_total": base_total},
+           "prune": None, "heal": None, "soup_n": soup_n, "checks": checks, "planned": planned, "kernel": kernel,
+           "template_check": template_check}
+    if not isinstance(ctx["base_experts"], int) or ctx["experts"] > ctx["base_experts"]:
+        raise SystemExit(f"{base_dir}: the base declares {ctx['base_experts']!r} routed experts, the model "
+                         f"{ctx['experts']}")
+    if trainable == "moe_heal":
+        if keep is None:
+            raise SystemExit("--trainable moe_heal needs --moe-keep")
+        if (keep["k"], keep["num_experts"], keep["num_layers"]) != (ctx["experts"], ctx["base_experts"], layers):
+            raise SystemExit(f"--moe-keep keeps {keep['k']} of {keep['num_experts']} experts in {keep['num_layers']} "
+                             f"layers; the model has {ctx['experts']} of the base's {ctx['base_experts']} in {layers}")
+        ctx["prune"] = {"k": keep["k"], "criterion": keep["criterion"], "n_cal": keep["n_cal"],
+                        **(select or {"candidates": None, "n_sel": None, "guard": None})}
+        ctx["heal"] = {"trainable": heal, "start_total": census(heal_start)["total"] if heal_start else None}
+    elif M.moe_pruned(ctx):
+        raise SystemExit(f"--trainable moe_nonrouted, but the model keeps {ctx['experts']} of the base's "
+                         f"{ctx['base_experts']} routed experts: a pruned model is described with --trainable moe_heal")
+    return ctx
+
+
+MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "kernel", "template_check")
+
+
+def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in: dict, src: Path) -> dict:
+    """Before anything is written: the inputs of a mixture-of-experts package (build's moe), checked and normalized
+    ({"keep": check_keep, "select": select_info, "heal_start", "soup_n", "kernel": kernel_record, "template_check":
+    template_check_record}). A dense folder takes no MoE input and no MoE recipe; an MoE folder needs one
+    (moe_nonrouted or moe_heal), the base snapshot, and for moe_heal the keep-set and the pruned model the heals
+    started from. src: the folder whose chat_template.jinja the package ships (the export, or the folder itself with
+    --text-only)."""
+    unknown = sorted(set(moe_in) - set(MOE_INPUTS))
+    if unknown:
+        raise SystemExit(f"unknown MoE inputs {unknown} (one of {', '.join(MOE_INPUTS)})")
+    given = sorted(k for k in MOE_INPUTS if moe_in.get(k) is not None)
+    if not is_moe:
+        if trainable in MOE_TRAINABLE or given:
+            raise SystemExit(f"{src} holds a dense model: --trainable {trainable} and the MoE inputs {given} describe "
+                             "a mixture-of-experts model")
+        return {}
+    if trainable not in MOE_TRAINABLE:
+        raise SystemExit("a mixture-of-experts folder needs --trainable moe_nonrouted (run 1 alone) or moe_heal (run 1, "
+                         "expert pruning, heal): README.md and MMBU_EVAL.md state which weights each stage trained, "
+                         "checked tensor by tensor against the base checkpoint (and the pruned model the heals started "
+                         "from), and count active parameters first")
+    if base_dir is None:
+        raise SystemExit(f"--trainable {trainable} needs --base-dir: the stages are checked against the base checkpoint")
+    if trainable == "moe_heal" and (moe_in.get("keep") is None or moe_in.get("heal_start") is None):
+        raise SystemExit("--trainable moe_heal needs --moe-keep (keep_experts.json) and --moe-heal-start (the pruned "
+                         "model the heals started from)")
+    if trainable == "moe_nonrouted" and any(moe_in.get(k) is not None for k in ("keep", "select", "heal_start")):
+        raise SystemExit("--moe-keep, --moe-select-report and --moe-heal-start describe a pruned model: --trainable "
+                         "moe_heal")
+    n = moe_in.get("soup_n")
+    if n is not None and not (isinstance(n, int) and not isinstance(n, bool) and n >= 1):
+        raise SystemExit(f"--moe-soup-n must be a whole number of runs >= 1, not {n!r}")
+    out = {"soup_n": n, "heal_start": Path(moe_in["heal_start"]) if moe_in.get("heal_start") is not None else None}
+    if out["heal_start"] is not None and not any(out["heal_start"].glob("*.safetensors")):
+        raise SystemExit(f"--moe-heal-start {out['heal_start']}: no safetensors there")
+    out["keep"] = check_keep(moe_in["keep"]) if moe_in.get("keep") is not None else None
+    out["select"] = select_info(moe_in["select"], out["keep"]) if moe_in.get("select") is not None else None
+    out["kernel"] = kernel_record(moe_in["kernel"]) if moe_in.get("kernel") is not None else None
+    out["template_check"] = (template_check_record(moe_in["template_check"], src)
+                             if moe_in.get("template_check") is not None else None)
+    return out
+
+
 def write_licences(out: Path, base_licence: bytes) -> None:
     """LICENSE (the CC BY-NC-SA 4.0 legal code) and LICENSE.base-model (the base model's licence text)."""
     from package import model_card as M
@@ -935,10 +1601,11 @@ def write_licences(out: Path, base_licence: bytes) -> None:
 
 def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
                      trim: dict | None, base_licence: bytes, card: dict | None,
-                     trained: dict | None = None) -> dict | None:
+                     trained: dict | None = None, moe: dict | None = None) -> dict | None:
     """README.md (model card) and, with training metadata (card["meta"]: .meta.jsonl files), TRAINING_DATA.md; without
     it a TRAINING_DATA.md left from an earlier build is removed. trained: trained_scope (None: all weights trained).
-    Returns the data disclosure (None without metadata)."""
+    moe: moe_context of a mixture-of-experts model (None: dense). Returns the data disclosure (None without
+    metadata)."""
     from package import model_card as M
     card = card or {}
     disc = None
@@ -954,7 +1621,7 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
         teacher=card.get("teacher"), generators=list(card.get("generators") or []),
         base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out),
-        trained=trained))
+        trained=trained, moe=moe))
     return disc
 
 
@@ -1006,7 +1673,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
           extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False,
-          trainable: str = "all", dev_examples: dict | None = None) -> dict:
+          trainable: str = "all", dev_examples: dict | None = None, moe: dict | None = None) -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
@@ -1022,21 +1689,19 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     after check_dev_examples, which runs before anything is written (its weights' sha256 against the folder's with
     text_only, else against the export's, which the build copies byte for byte; refused with cast_fp32 unless
     text_only, since the cast weights exist only after the build). runtime and extra_runs must have been run under
-    this package's yaml settings (check_runs, before anything is written)."""
+    this package's yaml settings (check_runs, before anything is written). moe: the inputs of a mixture-of-experts
+    package (check_moe_inputs, before anything is written): {"keep": keep_experts.json, "select": select_report.json,
+    "heal_start": the pruned model the heals started from, "soup_n": the number of runs averaged, "kernel": the dry
+    run's MoE kernel (kernel_record), "template_check": tools/moe/template_check.py's report}; an MoE folder also needs
+    trainable moe_nonrouted or moe_heal and base_dir, and its texts state each stage after moe_trained_scope."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
 
     export, out = Path(export), Path(out)
     src = out if text_only else export                     # before anything is written; a folder without weights
-    if any(src.glob("*.safetensors")) and census(src).get("moe"):          # is left to the checks below
-        raise SystemExit(
-            "package.submission has no Mixture-of-Experts text yet: README.md and MMBU_EVAL.md would state the total as "
-            "the active count and call the model dense, and trained_scope cannot state that run 1 froze the routed "
-            "experts (per-expert checkpoint names against the fused base). MoE packaging (X_U or X_P, after K4) needs "
-            "the MoE parameter line from the census (total, active, experts per layer, top-k), the trained scopes "
-            "moe_nonrouted and moe_heal with per-expert-to-fused name mapping, and their tests first "
-            "(docs/overhaul_addendum_moe_2026-12-20.md 2.5 and U5; moebuild STATUS.md)")
+    is_moe = any(src.glob("*.safetensors")) and bool(census(src).get("moe"))   # is left to the checks below
+    moe_in = check_moe_inputs(is_moe, trainable, base_dir, dict(moe or {}), src)
     if trainable not in TRAINABLE_CHOICES:
         raise SystemExit(f"trainable must be one of {', '.join(TRAINABLE_CHOICES)}, not {trainable!r}")
     if trainable != "all" and base_dir is None:      # before anything is written
@@ -1092,10 +1757,23 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     c = census(out)
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
     same = compare_with_base(out, base_dir)
-    trained = trained_scope(out, base_dir, trainable)
+    moe_ctx = checks = None
+    if is_moe:
+        remap = (json.loads((export / "vocab_remap.json").read_text()).get("keep")
+                 if (export / "vocab_remap.json").is_file() else None)
+        keep_doc = moe_in.get("keep")
+        checks = moe_trained_scope(out, base_dir, trainable, keep=(keep_doc or {}).get("keep"),
+                                   heal_start=moe_in.get("heal_start"), remap=remap)
+        moe_ctx = moe_context(out, cfg, c, base, base_dir, trainable, keep=keep_doc, select=moe_in.get("select"),
+                              heal_start=moe_in.get("heal_start"), soup_n=moe_in.get("soup_n"),
+                              kernel=moe_in.get("kernel"), template_check=moe_in.get("template_check"),
+                              checks=checks)
+        trained = None
+    else:
+        trained = trained_scope(out, base_dir, trainable)
     write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
                      tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card,
-                     trained=trained)
+                     trained=trained, moe=moe_ctx)
     base_lic = Path(base_dir) / "LICENSE" if base_dir is not None else None
     lic_same = base_lic.read_bytes() == base_licence if base_lic is not None and base_lic.is_file() else None
     if known_issues:
@@ -1107,10 +1785,14 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
         extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg), runtime), repo=out,
-        licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples))
+        licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples, moe=moe_ctx))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
     report["trained"] = trained
+    if is_moe:
+        report["moe"] = {"recipe": trainable, "soup_n": moe_in.get("soup_n"),
+                         "checks": {k: {x: y for x, y in v.items() if x != "problems"} if isinstance(v, dict) else v
+                                    for k, v in checks.items()}}
     report["dev_examples"] = None if dev_examples is None else {
         "examples": len(dev_examples["examples"]), "dev_snapshot": dev_examples["dev_snapshot"]["commit"],
         "weights_sha256": "equal to the package's"}
@@ -1158,7 +1840,26 @@ def main(argv=None) -> int:
                     help="the weights the training recipe trained (train/sft.sh TRAINABLE). mlp_gate_up: README.md and "
                          "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
                          "fine-tuned, after a tensor-by-tensor check against --base-dir (required) that no other tensor "
-                         "differs from the base")
+                         "differs from the base. A mixture-of-experts folder needs moe_nonrouted (run 1 alone: the "
+                         "routed experts checked equal to the base's) or moe_heal (run 1, expert pruning, heal: with "
+                         "--moe-keep and --moe-heal-start)")
+    ap.add_argument("--moe-keep", type=Path, default=None,
+                    help="MoE moe_heal: tools/moe/prune_experts.py's keep_experts.json (the kept experts per layer)")
+    ap.add_argument("--moe-select-report", type=Path, default=None,
+                    help="MoE moe_heal: tools/moe/prune_experts.py's select_report.json (how the criterion was chosen)")
+    ap.add_argument("--moe-heal-start", type=Path, default=None,
+                    help="MoE moe_heal: the pruned model the heals started from (the final weights are checked "
+                         "against it, its experts against --base-dir)")
+    ap.add_argument("--moe-soup-n", type=int, default=None,
+                    help="MoE: the number of runs averaged into the weights (1: one run)")
+    ap.add_argument("--moe-kernel-log", type=Path, default=None,
+                    help="MoE: the vLLM log of the --dry-run-json run (tools/moe/score_moe.sh keeps it as dry_run.log): "
+                         "the MoE kernel vLLM chose, stated in MMBU_EVAL.md's known issues")
+    ap.add_argument("--moe-kernel-json", type=Path, default=None,
+                    help="MoE: the dry run's MoE kernel as a record, {backend, candidates, vllm, gpu, experts_class} "
+                         "(instead of --moe-kernel-log)")
+    ap.add_argument("--moe-template-check", type=Path, default=None,
+                    help="MoE: tools/moe/template_check.py's report on this folder's chat template")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
@@ -1179,9 +1880,18 @@ def main(argv=None) -> int:
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
             "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
+    moe = {k: (json.loads(p.read_text()) if p is not None else None)
+           for k, p in (("keep", a.moe_keep), ("select", a.moe_select_report), ("kernel", a.moe_kernel_json),
+                        ("template_check", a.moe_template_check))}
+    moe.update(heal_start=a.moe_heal_start, soup_n=a.moe_soup_n)
+    if a.moe_kernel_log is not None:
+        if a.moe_kernel_json is not None or runtime is None:
+            ap.error("--moe-kernel-log needs the --dry-run-json of the same run, and replaces --moe-kernel-json")
+        moe["kernel"] = kernel_record_from_log(a.moe_kernel_log.read_text(errors="replace"), runtime)
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
-              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable, dev)
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable, dev,
+              {k: v for k, v in moe.items() if v is not None} or None)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

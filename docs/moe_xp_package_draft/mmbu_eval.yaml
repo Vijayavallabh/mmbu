@@ -1,0 +1,15 @@
+# DRAFT, not a package file (2026-12-20, tools/moe/xp_package_draft.py): the planned mmbu_eval.yaml of X_P, the same settings as rc5's.
+team_name: Mithrl
+track: 3
+dtype: bfloat16
+runner: vllm
+transformers_version: null
+max_model_len: 32768
+trust_remote_code: false
+model_impl: auto
+chat_template: tokenizer
+enable_thinking: false
+max_new_tokens: 4096
+mm_processor_kwargs: {}
+limit_mm_per_prompt: {image: 1}
+tensor_parallel_size: 1

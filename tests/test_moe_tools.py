@@ -1035,6 +1035,9 @@ def test_xu_seed_chains(world):
     assert "MODEL_TYPE=" not in t.split("( cd \"$CODE\" && export ")[1].split("\n")[0]   # run 1 passed none
 
 
+RULE_STATUS_TEMPLATE_COMMIT = "27852b7715e5b67a1cf02e0eddf1aa91959a7ae6"   # feat-031: RULE_STATUS.txt first committed
+
+
 @needs_chains
 def test_xu_written_basis_needs_q1_to_q3_yes_in_rule_status_at_commit(world):
     ok = "Q1-Q3 filed: docs/office_hours_log.md rows of 2026-12-22"
@@ -1042,7 +1045,10 @@ def test_xu_written_basis_needs_q1_to_q3_yes_in_rule_status_at_commit(world):
     assert r.returncode != 0 and "does not say Q1=yes" in r.stdout, r.stdout
     assert not chain_of(world, "xu2").parent.exists()                                   # nothing left behind
     repo = world["repo"]
-    rs = (REPO / "tools" / "moe" / "RULE_STATUS.txt").read_text()
+    # the template (every question unanswered): the file itself now holds the answers filed on 2026-12-20
+    rs = subprocess.run(["git", "-C", str(REPO), "show", f"{RULE_STATUS_TEMPLATE_COMMIT}:tools/moe/RULE_STATUS.txt"],
+                        check=True, capture_output=True, text=True).stdout
+    assert rs.count("=unanswered") == 3
     (repo / "tools" / "moe" / "RULE_STATUS.txt").write_text(rs.replace("Q1=unanswered", "Q1=yes")
                                                             .replace("Q2=unanswered", "Q2=yes"))
     git(repo, "add", "-A")

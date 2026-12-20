@@ -1,9 +1,10 @@
 """Tests of tools/moe/moe_gate.py, tools/moe/e5_read_proxy_t.py and tools/moe/score_moe.sh (the MoE pre-registration
 code; docs/overhaul_addendum_moe_2026-12-20.md section 4, approved 2026-12-20 09:35 CET). Synthetic inputs only: no
 model, no GPU, no MSV item, prediction or dev reply of a real run is read; the only real reads are git (the addenda at
-the approved commit) and the repo's eval/ modules (imported through tools/v95/v95_gate.py, unchanged). Every bar has a
-boundary test (exactly at the bar passes) and a mutation test (one item or one unit past the bar fails). Every time is a
-fixed fake time. MOE_GATE_UNDER_TEST=<file> runs these tests against another copy of the gate (mutation checks)."""
+the approved commit), tools/moe/RULE_STATUS.txt (as first committed and as filed now) and the repo's eval/ modules
+(imported through tools/v95/v95_gate.py, unchanged). Every bar has a boundary test (exactly at the bar passes) and a
+mutation test (one item or one unit past the bar fails). Every time is a fixed fake time. MOE_GATE_UNDER_TEST=<file>
+runs these tests against another copy of the gate (mutation checks)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -156,9 +157,27 @@ Q3_SOURCE=
 """
 
 
+RULE_STATUS_TEMPLATE_COMMIT = "27852b7715e5b67a1cf02e0eddf1aa91959a7ae6"   # feat-031: RULE_STATUS.txt first committed
+
+
+def rule_status_template() -> str:
+    """tools/moe/RULE_STATUS.txt as first committed (the template: every question unanswered). The file itself now
+    holds the written answers filed on 2026-12-20 (f18d332, 42e5598)."""
+    return subprocess.run(["git", "-C", str(REPO), "show", f"{RULE_STATUS_TEMPLATE_COMMIT}:{g.RULES_REL}"], check=True,
+                          capture_output=True, text=True).stdout
+
+
 def test_rule_status_template_parses_as_all_unanswered():
-    st = g.parse_rule_status((REPO / "tools" / "moe" / "RULE_STATUS.txt").read_text())
+    st = g.parse_rule_status(rule_status_template())
     assert {q: a["answer"] for q, a in st.items()} == {"Q1": "unanswered", "Q2": "unanswered", "Q3": "unanswered"}
+
+
+def test_rule_status_as_filed_parses_with_the_written_answers():
+    """The file as filled on 2026-12-20: Q2 = no and Q3 = yes (f18d332), Q1 = yes (42e5598). A later answer changes
+    this test deliberately."""
+    st = g.parse_rule_status((REPO / "tools" / "moe" / "RULE_STATUS.txt").read_text())
+    assert {q: a["answer"] for q, a in st.items()} == {"Q1": "yes", "Q2": "no", "Q3": "yes"}
+    assert all(a["verbatim"] and a["source"] for a in st.values())
 
 
 def test_parse_rule_status_refuses_bad_forms():

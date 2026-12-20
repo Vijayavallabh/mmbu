@@ -515,15 +515,16 @@ def test_verify_export_passes_a_faithful_export_and_catches_tampering(tmp_path):
     assert any("disagrees with the base's headers" in p for p in probs) and any("A_log" in p for p in probs)
 
 
-def test_submission_refuses_an_moe_export_until_it_has_moe_text(tmp_path):
-    """V2's finding: package.submission's texts are dense-only (the total stated as active, 'dense', full fine-tuning).
-    Until the MoE text exists, it refuses an MoE folder before anything is written; a dense one is not affected."""
+def test_submission_refuses_an_moe_export_without_its_moe_recipe(tmp_path):
+    """V2's finding: the dense texts would state the total as active, call the model dense and claim full fine-tuning.
+    An MoE folder therefore needs an MoE recipe (moe_nonrouted or moe_heal, whose texts and checks are in
+    tests/test_submission_moe.py); without one it is refused before anything is written."""
     from package.submission import build
 
     ex = _qwen36_like(tmp_path / "xp", 72, 127_961)
     out = tmp_path / "pkg"
-    with pytest.raises(SystemExit, match="no Mixture-of-Experts text yet"):
+    with pytest.raises(SystemExit, match="a mixture-of-experts folder needs --trainable moe_nonrouted"):
         build(ex, out, "Qwen/Qwen3.6-35B-A3B")
     assert not out.exists()
-    with pytest.raises(SystemExit, match="no Mixture-of-Experts text yet"):
+    with pytest.raises(SystemExit, match="a mixture-of-experts folder needs --trainable moe_nonrouted"):
         build(tmp_path / "other", ex, "Qwen/Qwen3.6-35B-A3B", text_only=True)    # the --text-only rewrite too

@@ -31,6 +31,9 @@ build. The full list goes to TRAINING_DATA.md in the same folder, which README.m
 section names the ShareAlike and copyleft training datasets (CC BY-SA, CC BY-SA images under another licence, GPL, and
 dataset-specific terms with a share-alike condition: SHAREALIKE_TERMS) with the tension they raise (_sharealike_line;
 docs/compliance.md section 5).
+A mixture-of-experts model (the Track-3 MoE route) gets its own base, changes and parameter text (moe_card_head; the
+active count first, as P, the stored total next to it; packaging-time values marked with fill() until given); its
+licence and data sections are the dense ones. A dense model's card is unchanged.
 """
 from __future__ import annotations
 
@@ -792,6 +795,254 @@ def _n(n: int, noun: str = "dataset") -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+# ------------------------------------------------------------------------------- mixture-of-experts models (Track 3)
+# The Track-3 MoE route (docs/overhaul_addendum_moe_2026-12-20.md, approved by the user on 2026-12-20 09:35 CET): base
+# Qwen/Qwen3.6-35B-A3B; run 1 trains every weight but the routed experts (train/sft.sh TRAINABLE=moe_nonrouted); the
+# pruned X_P keeps K of the base's routed experts per layer (tools/moe/prune_experts.py), is healed (TRAINABLE=moe_heal)
+# and is the uniform average of its heals (package.soup). package.submission.moe_context gathers what the texts state
+# (the expert geometry from config.json and the census, the stages, the tensor-by-tensor checks, the packaging-time
+# inputs) and the functions below word it; a dense model never reaches them, so its texts are unchanged.
+# Parameter lines state the ACTIVE count first, as P, with the stored total next to it: the brief ("where P is the
+# submitted model's active parameter count"; "participants must disclose the number of active parameters"), the
+# organizers' written answer of 2026-12-20 (docs/office_hours_log.md: P is the active count) and the user's approval of
+# the U5 amendment (2026-12-20 20:15 CET, "yes, put the active count first"). Public texts cite the brief and say that
+# the organizers confirmed it in writing; they do not quote the Discord message or name anyone.
+# A value that only the final package can give (its recount, the number of heals averaged, the tensor checks, the dry
+# runs, the dev-set examples) reads fill(...) until it is given. package.validate_submission's PLACEHOLDER pattern
+# matches the marker ('FILL IN'), so validate --final fails while one is left (tests/test_submission_moe.py).
+FILL = "<<FILL IN AT PACKAGING: {}>>"
+P_SOURCE = ('the brief: "P is the submitted model\'s active parameter count"; confirmed in writing by the organizers on '
+            "2026-12-20")
+
+
+def fill(what: str) -> str:
+    """A packaging-time value that the text cannot state yet, visibly marked."""
+    return FILL.format(what)
+
+
+# The MoE training recipes (train/sft.sh TRAINABLE, train/trainable_args.sh; a test keeps the regexes equal to the
+# script's). The trainer sees the routed experts fused (experts.gate_up_proj [E, 2I, H], experts.down_proj [E, H, I]);
+# ms-swift's save under transformers 5.16.1 stores them one tensor per expert (experts.<e>.gate_proj / up_proj /
+# down_proj.weight), so the heal's weights in a checkpoint are matched by `pattern`, which covers both layouts.
+MOE_SCOPES = {
+    "moe_nonrouted": {   # every weight but the routed experts trains (ms-swift freeze_parameters_regex, re.search)
+        "frozen_regex": r"\.mlp\.experts\.",
+        "frozen": re.compile(r"\.mlp\.experts\."),
+    },
+    "moe_heal": {        # only these train (ms-swift trainable_parameters_regex after freeze_parameters_ratio 1)
+        "train_regex": r"^model\.language_model\.layers\.[0-9]+\.mlp\.(experts\.gate_up_proj|gate\.weight|"
+                       r"shared_expert\.(gate_proj|up_proj)\.weight)$",
+        "pattern": re.compile(r"^model\.language_model\.layers\.[0-9]+\.mlp\.(experts\.gate_up_proj|"
+                              r"experts\.[0-9]+\.(gate_proj|up_proj)\.weight|gate\.weight|"
+                              r"shared_expert\.(gate_proj|up_proj)\.weight)$"),
+    },
+}
+# tools/moe/prune_experts.py CRITERIA, as the texts name them
+MOE_CRITERIA = {"reap": "REAP", "frequency": "routing frequency", "ean": "expert activation norm (EAN)",
+                "reap_modality": "modality-guarded REAP"}
+REAP_TEXT = ("REAP: the mean, over the tokens routed to an expert, of its router weight times the norm of its output; "
+             "arXiv 2510.13999")
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _cap(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def prune_criterion_text(p: dict) -> str:
+    """How the kept experts were ranked (tools/moe/prune_experts.py candidate_keeps), for the criterion of p."""
+    k, c = p["k"], p["criterion"]
+    if c == "reap_modality":
+        g = p.get("guard")
+        g = f"{g:,}" if isinstance(g, int) else fill("the guard count of select_report.json")
+        return (f"the {g} experts with the highest REAP score on answer tokens and the {g} highest on image tokens, "
+                f"filled up to {k:,} by the REAP score over all tokens ({REAP_TEXT})")
+    if c == "reap":
+        return f"the {k:,} experts with the highest REAP score ({REAP_TEXT})"
+    if c == "frequency":
+        return f"the {k:,} experts that the router chose most often"
+    if c == "ean":
+        return f"the {k:,} experts with the largest summed output norm"
+    raise ValueError(f"unknown pruning criterion {c!r} (one of {', '.join(MOE_CRITERIA)})")
+
+
+def moe_pruned(moe: dict) -> bool:
+    return moe["experts"] < moe["base_experts"]
+
+
+def moe_intro(base: str, track: int, moe: dict) -> str:
+    kept = (f", keeping {moe['experts']:,} of its {moe['base_experts']:,} routed experts per layer,"
+            if moe_pruned(moe) else "")
+    return (f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
+            f"(https://huggingface.co/{base}){kept} for the MMBU Challenge, Track {track}.")
+
+
+def moe_base_line(base: str, moe: dict) -> str:
+    same = (f"same architecture, except that every layer keeps {moe['experts']:,} of the base's "
+            f"{moe['base_experts']:,} routed experts" if moe_pruned(moe) else "same architecture")
+    return f"- Base: `{base}` (Apache-2.0), a mixture-of-experts model; {same}."
+
+
+def moe_parts(params: dict, moe: dict) -> tuple[str, str]:
+    """(how the stored total counts the embeddings, its parts with the language part split into routed experts,
+    routers, shared experts and the rest)."""
+    comp = params["by_component"]
+    lang = comp.get("language", 0)
+    rest = lang - moe["routed"] - moe["router"] - moe["shared_params"]
+    parts = [f"language {lang:,} (routed experts {moe['routed']:,}, routers {moe['router']:,}, shared experts "
+             f"{moe['shared_params']:,}, attention, Gated DeltaNet layers and norms {rest:,})",
+             f"embedding {comp.get('embedding', 0):,}"]
+    if comp.get("lm_head"):
+        parts.append(f"output projection (`lm_head`) {comp['lm_head']:,}")
+    parts.append(f"vision {comp.get('vision', 0):,}")
+    if comp.get("mtp"):
+        parts.append(f"MTP {comp['mtp']:,}")
+    tied = bool(moe.get("tied"))
+    counted = "tied embedding counted once" if tied else "untied: input embedding and output projection each counted"
+    return counted, ", ".join(parts)
+
+
+def moe_routing(moe: dict) -> str:
+    return (f"each token passes through {moe['top_k']:,} of the {moe['experts']:,} routed experts of every layer "
+            f"({moe['routed_active']:,} of the {moe['routed']:,} routed-expert parameters)")
+
+
+def moe_planned(moe: dict) -> str:
+    return f" {moe['planned']}" if moe.get("planned") else ""
+
+
+def moe_card_params(params: dict, moe: dict) -> list[str]:
+    """The card's Parameters bullets: the active count first, as P, then the stored total."""
+    counted, parts = moe_parts(params, moe)
+    return [f"- {params['active']:,} active parameters, the count P of the Track 3 efficiency term ({P_SOURCE}): "
+            f"{moe_routing(moe)}, the shared expert and every other weight.{moe_planned(moe)}",
+            f"- {params['total']:,} parameters stored in total ({counted}): {parts}."]
+
+
+def moe_check_text(moe: dict, key: str, word, what: str) -> str:
+    """The wording of a tensor-by-tensor check, word(moe['checks'][key]) (package.submission.moe_trained_scope), or a
+    fill marker naming the check while the final weights are not there to check."""
+    checks = moe.get("checks")
+    if not checks or checks.get(key) is None:
+        return fill(what)
+    return word(checks[key])
+
+
+def routed_check_words(c: dict) -> str:
+    return f"checked: all {c['identical']:,} routed-expert projections equal the base model's, byte for byte"
+
+
+def start_check_words(c: dict) -> str:
+    return (f"checked: in the pruned model, all {c['identical']:,} gate, up and down projections of its "
+            f"{c['experts']:,} kept experts equal the base model's experts they were kept from, byte for byte")
+
+
+def heal_check_words(c: dict) -> str:
+    found = (f"exactly the {c['scope']:,} healed tensors differ" if c["changed"] == c["scope"] else
+             f"{c['changed']:,} of the {c['scope']:,} healed tensors differ")
+    rows = (", the input embedding and the output projection compared on the rows that the vocabulary reduction kept"
+            if c.get("rows") else "")
+    return (f"checked tensor by tensor against the pruned model: {found}, and the other {c['identical']:,} tensors are "
+            f"byte-identical to it{rows}")
+
+
+def _stage_run1(moe: dict) -> str:
+    s = moe["stage1"]
+    text = ("supervised fine-tuning of every weight except the routed experts (attention and Gated DeltaNet layers, "
+            "norms, routers, shared experts, embeddings, output projection, vision encoder and projector: "
+            f"{s['trainable']:,} of the base's {s['base_total']:,} parameters without its multi-token-prediction "
+            "head); the routed experts stayed the base model's")
+    if moe["recipe"] == "moe_nonrouted":
+        text += " (" + moe_check_text(
+            moe, "routed", routed_check_words, "the tensor-by-tensor check of the routed experts against the base "
+            "checkpoint (package.submission --trainable moe_nonrouted --base-dir)") + ")"
+    return text
+
+
+def _stage_prune(moe: dict) -> str:
+    p = moe["prune"]
+    k, e0 = moe["experts"], moe["base_experts"]
+    cands = p.get("candidates")
+    chosen = (f"; this criterion was chosen among {len(cands)} ({_and([MOE_CRITERIA[c] for c in cands])}) by the "
+              f"lowest answer-token loss on {p['n_sel']:,} other training rows" if cands and p.get("n_sel") else
+              " " + fill("how the criterion was chosen (select_report.json: candidates and selection rows)"))
+    check = moe_check_text(
+        moe, "start", start_check_words, "the tensor-by-tensor check of the pruned model's experts against the base "
+        "checkpoint (package.submission --moe-heal-start, --moe-keep, --base-dir)")
+    return (f"expert pruning: in every layer, {k:,} of the {e0:,} routed experts were kept and the other {e0 - k:,} "
+            f"removed together with their router rows; the router still sends each token to {moe['top_k']:,} experts, "
+            "and its weights were not rescaled. The kept experts were chosen per layer from routing statistics of "
+            f"{p['n_cal']:,} rows of our own training data passed through the model of step 1: "
+            f"{prune_criterion_text(p)}{chosen}. No evaluation data was used. After this step the kept experts are "
+            f"still the base model's ({check})")
+
+
+def _stage_heal(moe: dict) -> str:
+    h = moe["heal"]
+    of = f" of the pruned model's {h['start_total']:,}" if h.get("start_total") else ""
+    check = moe_check_text(moe, "heal", heal_check_words, "the tensor-by-tensor check of the final weights against "
+                           "the pruned model (package.submission --moe-heal-start)")
+    return ("healing: supervised fine-tuning of only the kept experts' gate and up projections, the routers and the "
+            f"shared experts' gate and up projections ({h['trainable']:,}{of} parameters); every other weight stayed "
+            f"as after step 2 ({check})")
+
+
+def _stage_soup(moe: dict) -> str:
+    heal = moe["recipe"] == "moe_heal"
+    run = "healing run" if heal else "run of step 1"
+    share = "share the kept experts of step 2 and " if heal else ""
+    n = moe.get("soup_n")
+    one = f"the released weights are those of one {run}"
+    many = "the released weights are the uniform average of {} such " + ("healing runs" if heal else "runs") + \
+           f", which {share}differ only in seed and data order"
+    if n is None:
+        return fill(f"N, the number of {'healing ' if heal else ''}runs averaged: '{one}' (N = 1) or "
+                    f"'{many.format('N')}' (N of 2 or more)")
+    return one if n == 1 else many.format(f"{n:,}")
+
+
+def moe_vocabulary_change(trim: dict, tokenizer_ids: int | None, tied: bool) -> str:
+    """The vocabulary sentence of an MoE card: an untied model loses the rows of its input embedding and of its output
+    projection."""
+    if tied:
+        return vocabulary_change(trim, tokenizer_ids)
+    rows = f"{trim['source_rows']:,} to {trim['kept']:,} rows"
+    ids = (f"the vocabulary was reduced from {trim['source_tokens']:,} to {tokenizer_ids:,} token ids and "
+           if trim.get("source_tokens") and tokenizer_ids else "")
+    return (f"{ids}the input embedding and the output projection were each reduced from {rows} (tokens the model does "
+            "not use were removed and the tokenizer was rebuilt)")
+
+
+def moe_changes(moe: dict, trim: dict | None, tokenizer_ids: int | None, mtp: bool) -> list[str]:
+    """The card's numbered 'Changes': run 1, then for the pruned model the pruning and the heal, the average of the
+    runs, and the packaging (MTP head, vocabulary)."""
+    items = [_stage_run1(moe)]
+    if moe["recipe"] == "moe_heal":
+        items += [_stage_prune(moe), _stage_heal(moe)]
+    items.append(_stage_soup(moe))
+    last = [] if mtp else ["the multi-token-prediction head of the base checkpoint is not included"]
+    if trim:
+        last.append(moe_vocabulary_change(trim, tokenizer_ids, bool(moe.get("tied"))) + moe_planned(moe))
+    if last:
+        items.append("; ".join(last))
+    return [_cap(x.rstrip(".")) + "." if not x.startswith("<<") else x for x in items]
+
+
+def moe_card_head(*, base: str, track: int, team_name: str, params: dict, trim: dict | None, moe: dict,
+                  tokenizer_ids: int | None) -> list[str]:
+    """The card from its title to its Parameters section, for a mixture-of-experts model."""
+    changes = moe_changes(moe, trim, tokenizer_ids, bool(params["by_component"].get("mtp")))
+    return [f"# MMBU Challenge Track {track} model (team {team_name})", "",
+            moe_intro(base, track, moe), "",
+            "## Base model", "",
+            moe_base_line(base, moe),
+            "- Changes, in order:"] + [f"  {i}. {x}" for i, x in enumerate(changes, 1)] + [
+            "", "## Parameters", ""] + moe_card_params(params, moe) + [""]
+
+
 def _sharealike_line(disc: dict) -> str | None:
     """The card's ShareAlike line (docs/compliance.md section 5): the training datasets licensed CC BY-SA, those
     registered under another licence whose images are CC BY-SA material (SHAREALIKE_IN_PART) and those licensed
@@ -874,8 +1125,14 @@ def _splits_line(disc: dict) -> str:
 
 def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,
                 disc: dict | None, teacher: str | None, generators: list[str], base_license: str,
-                tokenizer_ids: int | None = None, trained: dict | None = None) -> str:
-    """trained: package.submission.trained_scope for a recipe that trains only some weights (None: all weights)."""
+                tokenizer_ids: int | None = None, trained: dict | None = None, moe: dict | None = None) -> str:
+    """trained: package.submission.trained_scope for a recipe that trains only some weights (None: all weights).
+    moe: package.submission.moe_context of a mixture-of-experts model, whose card from its title to its Parameters
+    section is moe_card_head (its stages, the tensor checks, the active count first); None for a dense model, whose
+    card is unchanged."""
+    if moe is not None and (trained is not None or teacher):
+        raise ValueError("a mixture-of-experts card states its own stages (moe): no dense trained scope or "
+                         "distillation teacher")
     comp = params["by_component"]
     total = params["total"]
     parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
@@ -895,15 +1152,20 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     copyright_line = base_copyright(base_license)
     front = ["---", f"license: {LICENSE_ID}", "base_model:", f"- {base}", "base_model_relation: finetune",
              "pipeline_tag: image-text-to-text", "library_name: transformers", "language:", "- en", "---", ""]
-    lines = front + [
-        f"# MMBU Challenge Track {track} model (team {team_name})", "",
-        f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
-        f"(https://huggingface.co/{base}) for the MMBU Challenge, Track {track}.", "",
-        "## Base model", "",
-        f"- Base: `{base}` (Apache-2.0), same architecture.",
-        "- Changes: " + "; ".join(changes) + ".", "",
-        "## Parameters", "",
-        f"- {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.", "",
+    if moe is not None:
+        head = moe_card_head(base=base, track=track, team_name=team_name, params=params, trim=trim, moe=moe,
+                             tokenizer_ids=tokenizer_ids)
+    else:
+        head = [
+            f"# MMBU Challenge Track {track} model (team {team_name})", "",
+            f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
+            f"(https://huggingface.co/{base}) for the MMBU Challenge, Track {track}.", "",
+            "## Base model", "",
+            f"- Base: `{base}` (Apache-2.0), same architecture.",
+            "- Changes: " + "; ".join(changes) + ".", "",
+            "## Parameters", "",
+            f"- {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.", ""]
+    lines = front + head + [
         "## Licence", "",
         "- This model is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International "
         f"licence (CC BY-NC-SA 4.0; legal code in [`LICENSE`](LICENSE), {LICENSE_URL}). **Non-commercial use only.** "
