@@ -25,7 +25,8 @@ JACCARD_MAX = 0.75
 STOP = {"the", "a", "an", "this", "of", "in", "is", "what", "which", "to", "by", "its", "for", "and", "or", "image",
         "picture", "you", "here", "shown", "most", "be", "it", "do", "does", "that", "with", "as", "on", "each", "every"}
 NEEDS = {"classification": {"{context}", "{opt}"}, "grounded": {"{context}", "{opt}", "{region}"},
-         "detection": {"{context}", "{target}"}, "metadata": {"{fields}"}}
+         "detection": {"{context}", "{target}"}, "metadata": {"{fields}"},
+         "counting": {"{context}", "{objects}"}}     # bank v1 (decision D3, docs/overhaul_plan_2026-12-19.md)
 
 
 def norm(s: str) -> str:
@@ -52,7 +53,7 @@ def check(bank: dict) -> list[str]:
     train_norm = {norm(t) for t in train}
     train_words = [words(t) for t in train]
     problems = []
-    for task in ("classification", "grounded", "detection", "metadata"):
+    for task in NEEDS:
         for s in bank.get(task, []):
             ph = set(re.findall(r"\{[a-z_]+\}", s))
             if not NEEDS[task] <= ph:

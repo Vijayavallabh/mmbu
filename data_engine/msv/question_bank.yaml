@@ -1,12 +1,24 @@
-# Held-out MSV question bank (feat-016). STATUS: v0 (draft of 2026-10-03 locked as v0 by the user on 2026-10-11;
-# edits after this point create v1 and require rebuilding MSV items).
+# Held-out MSV question bank (feat-016). STATUS: v1 (2026-12-20). The draft of 2026-10-03 was locked as v0 by the user
+# on 2026-10-11 ("edits after this point create v1 and require rebuilding MSV items"). v1 adds the counting-only section
+# `counting` at the end and changes no v0 skeleton: decision D3 of docs/overhaul_plan_2026-12-19.md, approved by the
+# user on 2026-12-19 at 23:38 CET ("approve all your recommendations and start the runs asap"). Under D3 a byte-identity
+# test replaces the v0 rule that a bank edit requires rebuilding MSV items: no existing MSV item is rebuilt, every
+# existing MSV-ID, MSV-new and proxy file must stay byte-identical when the counting slice M1 is installed (sha256 before
+# and after; data_engine.msv.build_counting), and tests/test_build_counting.py pins the v0 sections.
+# The counting skeletons are written only from the challenge brief (MMBU_challenge_update.pdf, Benchmark Information:
+# counting is part of ungrounded classification, "few counting tasks", about the image as a whole; the held-out sets are
+# open-ended VQA only, so a counting item has no options) and the MMBU paper's description of its full-context questions
+# (written from metadata; no disease names, malignancy terms or acronyms). Never written from dev items or from our
+# training templates, and never run on dev.
 # Never used for training. Checked against the training templates and the Qwen paraphrase bank by
 # `uv run python -m data_engine.msv.check_bank` (no normalized duplicates, low word-overlap).
 # Placeholders: {context} full-context sentence (registry question.context, MMBU rules); {opt} options name;
-# {region} region phrase for grounded items; {target} detection target; {fields} requested metadata fields.
+# {region} region phrase for grounded items; {target} detection target; {fields} requested metadata fields;
+# {objects} the counted objects (the registry counting task's `objects`, else the plural of the registry target of the
+# record's most frequent label, as data_engine.tasks.build.counting_objects names them).
 # Every item is rendered at 100% full context. A different model family (Gemma-4-31B-it) paraphrases these after
 # review; paraphrases are also never used for training.
-status: v0
+status: v1
 classification:
   - "{context} Which {opt} would you assign to this image?"
   - "{context} Name the {opt} that this image represents."
@@ -111,3 +123,24 @@ metadata:
   - "Infer these properties from the image: {fields}."
   - "Annotate the picture with the following details: {fields}."
   - "What {fields} does this image have?"
+counting:
+  - "{context} How many {objects} does this image contain?"
+  - "{context} State how many {objects} appear across the whole picture."
+  - "{context} Tally the {objects} in this picture and report the number."
+  - "{context} How many separate {objects} can be made out?"
+  - "{context} Report how many {objects} the image holds."
+  - "{context} Exactly how many {objects} are there?"
+  - "{context} Give the number of distinct {objects} depicted."
+  - "{context} How many {objects} are there in all?"
+  - "{context} Taking the entire image into account, how many {objects} do you find?"
+  - "{context} How many individual {objects} are captured here?"
+  - "{context} Determine how many {objects} this picture includes."
+  - "{context} Looking over the full image, how many {objects} can you make out?"
+  - "{context} Go through the image and give the total number of {objects}."
+  - "{context} What number of {objects} does the picture show?"
+  - "{context} How many {objects} would you count here?"
+  - "{context} Work out how many {objects} are in view and give that number."
+  - "{context} Considering the image as a whole, how many {objects} does it show?"
+  - "{context} Say how many {objects} you can pick out in this picture."
+  - "{context} How many {objects} appear in the image overall?"
+  - "{context} Find each of the {objects} and say how many there are."

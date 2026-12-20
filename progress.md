@@ -3218,3 +3218,32 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     mechanical conditions (expected default: G5). Dense 27B models are 27.36B at inference (unruled): dropped.
   - Compliance note: one research agent (MoE task B) used system python3 once to URL-encode search strings (uv-only
     rule); no data or rule impact.
+- 2026-12-20 06:40 CET APPROVED BUILDS DONE (workflow wf_9de70ae3-79f: 2 mappers, 3 builders, 3 independent verifiers, a
+  fix round; full ./init.sh exit 0, pytest 6,088 passed). Nothing committed, started or scored yet.
+  - V95 gate tools/v95/v95_gate.py (86 tests; 57 of 58 gate mutants and 9 of 9 job mutants caught), eval job
+    tools/v95/chain_v95_eval.sh, PINS_TEMPLATE.txt; M1 builder data_engine/msv/build_counting.py and the question bank v1
+    counting section (D3); make_chain_v95b.sh (not run).
+  - sft/v95 built and frozen (960,675 rows: 949,393 v9.4 rows kept, the 1,507 counting rows dropped, 11,282 counting
+    rows added from 55 entries; G-ROWS v4 passed).
+  - DEFECT FOUND: in 1,180 of the 11,282 new counting rows the answer counts other objects than the question names
+    (PanNuke 1,155: the adapter's count is every nucleus while the question names the tile's most frequent class;
+    nlm_malaria_thin_pf_smears 25). v9.4's ~330 PanNuke counting rows had the same fault (they are among the 1,507 rows
+    v9.5 drops).
+  - COORDINATOR DECISIONS (within the approved plan): D-a = drop those 1,180 rows (10,102 extension rows remain, inside
+    the approved 8,000-25,000 band; v9.5 becomes 959,495 rows; no new row, image or code); D-b = accept the M1 counting
+    set at 347 items (44 entries; the pre-registered caps bind; plan said about 500-700; B7 has less power).
+  - 06:35 workflow wf_1dd43f06-595: independent transcription check of the gate and job, the v9.5 rebuild per D-a with
+    an independent verification, and an M1 item check. Then: commit, pins, eval job, chain_v95b.
+- 2026-12-20 08:30 CET V95 GATE CODE INDEPENDENTLY CHECKED; v9.5 RE-FROZEN (D-a); M1 ACCEPTED (D-b).
+  - sft/v95 re-frozen without the 1,180 defective counting rows: 959,495 rows (949,393 v9.4 rows + 10,102 counting rows),
+    full.jsonl sha256 cc43f5a1..., FREEZE_MANIFEST ea9403a4...; independent verification PASS (wf_1dd43f06-595). The
+    defective freeze is kept aside as sft/v95_defect_20261220 (never train on it). v9.4's own counting rows (rc5's
+    data) had the same mismatch in 203 of 1,507 rows.
+  - M1 counting set: 347 items, all answering their question (independent check PASS); one item (livecell A172, answer 1
+    against ~250-300 visible cells: an annotation gap) kept and recorded.
+  - Gate transcription check (wf_1dd43f06-595): faithful except V's deadline (must-fix) plus two should-fixes; fixed and
+    re-checked PASS (wf_429ad76e-af8, 107 of 108 mutants caught); a last gap (a V dev look could start after CUTOFF_V
+    following a GPU wait; past_v_cutoff failed open) fixed by the coordinator and independently checked PASS (122 tests;
+    mutants caught). Remaining minors (log wording, a test gap on gpu_release, sub-second boundary) recorded, no effect
+    on any decision. Two agents ran system python3 once each without effect (uv-only rule).
+  - Final files: tools/v95/v95_gate.py 1fffc310..., tools/v95/chain_v95_eval.sh 8ad1fc18..., PINS_TEMPLATE.txt 254962a6...
