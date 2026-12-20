@@ -1298,7 +1298,8 @@ def test_every_shell_caller_of_an_msv_reader_states_its_use():
                 found[p.relative_to(REPO).as_posix()] = calls
     assert set(found) == set(NON_SELECTION_SCRIPTS) | {"eval/eval_checkpoint.sh", "eval/robustness.sh",
                                                        "eval/eval_official.sh", "eval/eval_devsize.sh",
-                                                       "tools/v95/chain_v95_eval.sh"}, sorted(found)
+                                                       "tools/v95/chain_v95_eval.sh",
+                                                       "tools/moe/probe_t2.sh", "tools/moe/score_moe.sh"}, sorted(found)
     assert len(found["package/compat_matrix.sh"]) == 3 and len(found["eval/eval_official.sh"]) == 3, found
     for rel, calls in found.items():
         text = (REPO / rel).read_text()

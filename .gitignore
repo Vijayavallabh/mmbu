@@ -17,3 +17,5 @@ outputs/
 
 # local secrets (never commit)
 .env
+# the worktree's symlink to the main checkout's training venv (".venv/" above matches directories only)
+envs/train/.venv

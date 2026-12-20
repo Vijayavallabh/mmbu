@@ -1,0 +1,165 @@
+# MoE gate pins: TEMPLATE (tools/moe/PINS_TEMPLATE.txt). The gate (tools/moe/moe_gate.py) reads tools/moe/PINS.txt, a
+# copy of this file with every TO_FILL that a call needs filled, COMMITTED on moe-route (it refuses a PINS.txt that
+# differs from moe-route's committed file). Addendum section 4: "Pins (committed with the gate code and an independent
+# transcription check before the first MoE scoring job)"; score_moe.sh e5 is the first MoE scoring job.
+#
+# How to fill (coordinator), in this order:
+#  1. After the independent transcription check of tools/moe/moe_gate.py, score_moe.sh and e5_read_proxy_t.py, commit
+#     them on moe-route; copy the job unchanged to /home/prachh/work/mmbu/scratch/coordinator/jobs/score_moe.sh.
+#  2. cd /home/prachh/v/mmbu-moe && env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= \
+#       TMPDIR=/home/prachh/work/tmp uv run --no-sync python tools/moe/moe_gate.py print-pins
+#     prints every line below computed from the files now (sha256 and git blobs only, no score). Every value already
+#     written below was computed that way on 2026-12-20 (about 10:40 CET) and must come out the same; GATE_SHA256,
+#     SCORE_JOB_SHA256 and E5_SCRIPT_SHA256 come from the committed files of step 1. The V95 values (EVAL_TREE through
+#     V94_FREEZE_MANIFEST at the end) are copied from registry-v1's committed tools/v95/PINS.txt and must stay equal.
+#  3. MOECODE_*: the MoE code the decision reads (package.soup / export / safetensors_io for the soups, package.dry_run /
+#     validate_submission / param_count and the vLLM 0.32.0 env for X7), as git blobs at moe-route's HEAD once the
+#     MoE code of tasks B1-B3 is committed: fill them from print-pins then. A later commit that changes one of them makes
+#     the decision refuse (stop and ask). They are not needed for E5, plan, pending or MS1.
+#  4. Fill TRANSCRIPTION_CHECK with the reference of the independent check (its workflow id or notes path).
+#  5. The run names (XU_SEED_RUNS, XU_SOUP, XP_HEAL_RUNS, XP_SOUP) are the names tools/moe/make_chain_moe.sh gives
+#     (heal 42 / 2 / 3, X_U seed 2 / 3) and the two soups' names; change them only before any record holds them.
+#  6. X_P (U3): XP_KEEP_SET (<sha256>  keep_experts.json of tools/moe/prune_experts.py select --decide, or none if X_P is
+#     not built), XP_PRUNED_DIR (the pruned, untrimmed folder the heals train from: PRUNED_DIR of make_chain_moe.sh) and
+#     XP_MS1_EVIDENCE (<sha256>  ms1_report.json of prune_experts.py ms1 --part report) when they exist; then run
+#     moe_gate.py ms1 (MS1 is judged by its report's time: at or before K1, Mon 21 06:00).
+#     Reading of the pinned MS1 text for the on-disk layout (recorded before MS1 runs; V2's check, moebuild/v2_check):
+#     addendum 2.3 step 3 and section 4 describe index_select on the FUSED experts.gate_up_proj [256, 1024, 2048] and
+#     experts.down_proj [256, 2048, 512] and a census of "routed tensors [72, ...]". Run 1's checkpoint, its export and
+#     every ms-swift heal save store the routed experts PER EXPERT (experts.<e>.{gate,up,down}_proj.weight; 30,720
+#     tensors, 0 fused). The prune tool slices the layout it is given: per expert, the 72 kept experts of each layer are
+#     renumbered 0..71 in increasing id order with their bytes unchanged; fused, rows are taken by index_select on dim 0.
+#     Both are the same model (V2: tiny model, both layouts, weights identical after load, logits bitwise equal to the
+#     masked unpruned model); the census reads "72 experts per layer" in either layout, routers [72, 2048], no mtp.*.
+#  7. EVERY pin that is filled is copied into every later record (MS1, K2, E5, the decision), and a filled pin never
+#     changes after a record holds it; a TO_FILL pin may still be filled later. A call refuses while a pin it needs is
+#     TO_FILL.
+#  8. Commit PINS.txt on moe-route, then: ... moe_gate.py check-pins [--for XU|XP|MS1|E5] [--loaders] (--loaders
+#     re-checks rc5's records on the real files and prints no score).
+# The organizers' written answers are not pins: tools/moe/RULE_STATUS.txt (committed on moe-route; see its header).
+#
+# Format: KEY=value, whole lines; '#' lines and blank lines are ignored; files are '<sha256>  <absolute path>', code is
+# '<git blob>  <repository path>'.
+#
+#
+# --- the addenda, the approval, the code ---
+PINS_FORMAT=moe-pins-1
+ADDENDUM_DOC=docs/overhaul_addendum_moe_2026-12-20.md
+BASES_ADDENDUM_DOC=docs/overhaul_addendum_bases_2026-12-20.md
+ADDENDUM_COMMIT=464afbb36ec71484f7341793e391f205c7c5d7e7
+APPROVAL_COMMIT=16e93b61b46addee8716e8154ec5a9e7570b1fd2
+APPROVAL=2026-12-20 09:35 CET: "approve all the decisions in the addendum" (E1-E11 of docs/overhaul_addendum_bases_2026-12-20.md section 5, which merge U1-U7; recorded in 16e93b6)
+RULES_TEXT_SHA256=cac90a02b396f26c2a20e3aa50c27b421d183160c8e19ef958b2f186d6ce2131
+GATE_SHA256=TO_FILL
+SCORE_JOB_SHA256=TO_FILL
+E5_SCRIPT_SHA256=TO_FILL
+#
+# --- the scoring code outside eval/ (git blobs, equal on registry-v1 and at HEAD); the V95 gate this gate imports ---
+CODE_TRAIN_REWARDS=300f28ee90a6231db1f0fb00329ba573fc0c51b9  train/rewards.py
+CODE_TRAIN_PREPARE_RL=32134942be91a120435869ce19aa097390e57a36  train/prepare_rl.py
+CODE_TAXONOMY=ce482089b0c21d35063d4a4b6500599a5856cee0  data_engine/registry/taxonomy.yaml
+CODE_GUARD=e5696bf872179c5a66df5bd3a6a6513e55050131  data_engine/guard.py
+CODE_TRAIN_PREPARE_DATA=3b36fcc2cc29967fff4544e01314f58a4e79220b  train/prepare_data.py
+CODE_LEDGER=ce1c4d35c49f69c5946632cf8e66a6e5f04bfef3  data_engine/registry/ledger.py
+CODE_ENV_TRAIN_SH=498c7f494527c5c43658eda3da8a0d20ba89aa95  envs/train/env.sh
+CODE_ENV_TRAIN_LOCK=584e3c85d2e1e2c79582c2e3e475c50e9c169acd  envs/train/uv.lock
+V95_GATE_BLOB=2d4009d826a51c1a18a17d4a83dbeaf43a3b6df0  tools/v95/v95_gate.py
+#
+# --- the MoE code the decision reads (git blobs at moe-route's HEAD; step 3) ---
+MOECODE_SOUP=TO_FILL
+MOECODE_EXPORT=TO_FILL
+MOECODE_SAFETENSORS_IO=TO_FILL
+MOECODE_DRY_RUN=TO_FILL
+MOECODE_VALIDATE=TO_FILL
+MOECODE_PARAM_COUNT=TO_FILL
+MOECODE_COMPAT032_LOCK=TO_FILL
+MOECODE_COMPAT032_ENV=TO_FILL
+#
+# --- the independent check ---
+TRANSCRIPTION_CHECK=TO_FILL
+#
+# --- the cutoffs (addendum section 4, CET; the gate's constants: a different value refuses) ---
+K1=2026-12-21T06:00:00+01:00
+K2=2026-12-21T12:00:00+01:00
+K3=2026-12-22T12:00:00+01:00
+K4_FLOOR=2026-12-23T18:00:00+01:00
+K4_CAP=2026-12-25T00:00:00+01:00
+UPLOAD_CUTOFF=2026-12-28T12:00:00+01:00
+GPU_RELEASE_LATEST=2026-12-23T18:00:00+01:00
+#
+# --- base, run 1 (X_U, addendum 2.2), rc5's freeze record (P_R) ---
+BASE_MODEL=Qwen/Qwen3.6-35B-A3B
+BASE_REVISION=345d467b117d1fd5eda9b879a5988de9ae5f47a7
+BASE_CONFIG=93a4693fa9d8392fbfccd4b3c9873f4bfdcb14fdede978b123d07d19675efe99  /home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.6-35B-A3B/snapshots/345d467b117d1fd5eda9b879a5988de9ae5f47a7/config.json
+RUN1=sft_t3_q36moe_v94_nr
+RUN1_CODE_COMMIT=c7671c04c04c50ddf3e65ca397623adf92029288
+RUN1_CHAIN_LOG=/home/prachh/work/mmbu/logs/chain_moe1.log
+RUN1_RECIPE=ee29a6eeec95ec0ef054463c2edbd047f65e85a1315190447bebf7eb1113fe45  /home/prachh/work/mmbu/scratch/coordinator/moe/chain_moe1/chain_moe1.sh
+RC5_FREEZE=a5d6b352f31677310e3c4bc40cf014c0491c692f46b172b2fba7582c1ae989eb  /home/prachh/work/mmbu/release/FREEZE_FINAL_20261218.json
+#
+# --- run names (tools/moe/make_chain_moe.sh) and the soups ---
+XU_SEED_RUNS=sft_t3_q36moe_v94_nr_d2 sft_t3_q36moe_v94_nr_d3
+XU_SOUP=soup_t3_q36moe_v94_xu
+XP_HEAL_RUNS=sft_t3_q36moe72_v94_heal sft_t3_q36moe72_v94_heal_d2 sft_t3_q36moe72_v94_heal_d3
+XP_SOUP=soup_t3_q36moe72_v94_xp
+#
+# --- X_P (addendum 2.3, MS1): TO_FILL until they exist (step 6); XP_KEEP_SET=none if X_P is not built ---
+XP_KEEP_SET=TO_FILL
+XP_PRUNED_DIR=TO_FILL
+XP_MS1_EVIDENCE=TO_FILL
+#
+# --- copied from registry-v1's committed tools/v95/PINS.txt (equal values; the files R's records and the judge pairs are) ---
+EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17
+OPTION_S_GATE_SHA256=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8
+V94_DATA_SHA256=1245c3289643ff86b997c00487ad2d6b1559194afbc6139433d69a709840b2cd
+PROXY_IDS1_SHA256=50425161fc3dad7a856dc0c5d0eb9b4062bf93989a4cfe88eb4d8e32ddd2d019
+PROXY_IDS2_SHA256=aa9a3df15b226de96ee1700e485d4eb6697c3705afb6bd8b0c18d14eaf122f3f
+JUDGE_SNAPSHOT=/home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e
+M1_SET=counting_m1_v1
+M1_ITEMS=27fdc72316820a147d93b6fd11aeb76738083c6554fbc7663289ab973dfd79b6  /home/prachh/work/mmbu/msv/counting_m1_v1/items_f2.jsonl
+M1_CONSTANT=e4f29e52123e0163185df7d751e9141eb7d798d1a07570f497ee9aa4d59d285f  /home/prachh/work/mmbu/msv/counting_m1_v1/constant_baseline.json
+M1_IMAGES_SHA256=7a94921fbbba2522e0183937cffdd3e0d931d2ab68fdd8308c9ecc290f59e7df
+V95_DATA_SHA256=cc43f5a1bd3ab8fa9e854ad2bfad66c8b23aa6d52b359c427c78014f5c5b80f2
+V95_FREEZE_MANIFEST=ea9403a45c96bc5e1680f06e526fc95bbbf118d92513a488943c23dd6834544f  /home/prachh/work/mmbu/sft/v95/FREEZE_MANIFEST.json
+MSVID_P1=674df77387c55c7e543f4da5f9f96bf26d960c93cf4f7cbba7c9b29fc98335ea  /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl
+MSVID_P2=f90ceac3bf78c0f3af9b24cd48cd275b1936c3f516e64ddd2776fc454e9e5040  /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl
+NEW5_P1=d6242987595c0d73cd787314bbb2d29fa6ab54e71e32dfba87054c9077290591  /home/prachh/work/mmbu/msv/new_v9_ext5/items_f2.jsonl
+NEW5_P2=bb0f33a3d2371ad1cb8046b6481b225bdf026a478fdf4b479facc4aa913a500f  /home/prachh/work/mmbu/msv/new_v9_ext5/metadata_items_f2.jsonl
+NEW6_P1=ab6f930ec35527ea69a0468f86023f6f66770368827a6e1b74263afcd71b7fb0  /home/prachh/work/mmbu/msv/new_v9_ext6/items_f2.jsonl
+NEW6_P2=9364f64a1f2e20865c26c910cfdb3cfe12cc351bf5d7786873d8d0a76c430b4a  /home/prachh/work/mmbu/msv/new_v9_ext6/metadata_items_f2.jsonl
+PROXY_P1=1c58d3ac9140d998de2da4bd3dd032927aaba44f5b053fcb76a5444261709125  /home/prachh/work/mmbu/msv/unseen_v92/items_f2.jsonl
+PROXY_P2=c1ab1f4e909af6b4397cf9b3dd7f6e2740c625d670a01af47fca553293f03d41  /home/prachh/work/mmbu/msv/unseen_v92/metadata_items_f2.jsonl
+RC5T3_MSVID_REPORT=d89fce57cb09959d8783cebbe72fe51b39536a3ca851a7a560cd396501598191  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/report.json
+RC5T3_MSVID_PENDING=69c4bc3a258f576bfe918f972ef6c26138fa717ca4a61c9ea23c00e0a8be969c  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/pending.jsonl
+RC5T3_MSVID_VERDICTS=2b7e2b360e260215d183306b9a12286ce080ca37c76b489bed97d3626b6d981b  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/verdicts.jsonl
+RC5T3_MSVID_P1_PREDS=a4e114c72d31d1b93ce4ae1369cd84187633ea21dcdc5ef4e6d55421c5e8ec9a  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_v1cu_f/preds.jsonl
+RC5T3_MSVID_P2_PREDS=ad119c6dda7131631a5282ae65141973fedd79e53ecd72e94a82067a164d5dc8  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_v1cu_meta/preds.jsonl
+RC5T3_PROXY_P1_PREDS=cc8ed1003de84f5d292343d7446b2756edc440c5da9fd2aef649399eadbef7d7  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_unseen_v92/preds.jsonl
+RC5T3_PROXY_P2_PREDS=1cfc92a409f6f3dab65916cb0c4a5e64d625779417c0d653065bf9620ad99a88  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_unseen_v92_meta/preds.jsonl
+RC5T3R1_MSVID_PENDING=350cf2781e74e83fd223a0aecf11716637304b737101676ceb91cc503d584f65  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict_1205/pending.jsonl
+RC5T3R1_MSVID_VERDICTS=10cf96b480b731d495b428d5b2b76da6d23166d6ac3d1f82ab9b4f1dda04be16  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict_1205/verdicts.jsonl
+RC5T3R2_MSVID_PENDING=1f9ae354ed056aaae44a0ab4b5b8059695772348e9df3d104745d8aaab176203  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d2/strict_1205/pending.jsonl
+RC5T3R2_MSVID_VERDICTS=fb209641d540965fedbdd010f1c3059923f5b38157ca02d8a776968857bfc622  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d2/strict_1205/verdicts.jsonl
+RC5T3R3_MSVID_PENDING=dd44a9add65f79d7861130f2706495169d9c38a8ad26cf8b7e0aad655c4f8c5b  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d3/strict_1205/pending.jsonl
+RC5T3R3_MSVID_VERDICTS=a7a52fe8511137f23c529e0d49f1d405f925a4a5e1b12058e40f71a599ce81c8  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d3/strict_1205/verdicts.jsonl
+RC5T2_MSVID_PENDING=233b069a8c1ef6af218a284ebfda2d2689ae73d52382fc5fc5e521982408848d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/pending.jsonl
+RC5T2_MSVID_VERDICTS=abfd983de17b07ae39ddf1bb2832203712b099ec8c720dcd5dd370f71457ad9d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/verdicts.jsonl
+RC5T3R1_STRICT_PENDING=21c8ca4ada34dc3dfe151a920bb630af4ed7955a019a79b3e0d8f4ed9a0c9b2d  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict/pending.jsonl
+RC5T3R1_STRICT_VERDICTS=99d37af43505931ac4e22c4a99b317bade6b9a8e751dd3dc4d457efe30587a85  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict/verdicts.jsonl
+PROXY_PAIR_1_REQ=2d39d1b2fc6ad63888f812df55380e1736e3b88dfb15d6de5f5d5e0e13e98499  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_1.jsonl
+PROXY_PAIR_1_VER=64b3716d5bca52a7da674e70586232c6e97978f700346b987d916f306b7225df  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_1.jsonl
+PROXY_PAIR_T2_REQ=e6881600b032f11eaee9604f3e51c0ad906860247e0046a6bf1f164b729949c1  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_t2.jsonl
+PROXY_PAIR_T2_VER=3b698650818957fcdceefaf47f179d2bdf9c547db4f080f4af49e2a6976400fb  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_t2.jsonl
+PROXY_PAIR_A4_REQ=72a5d2cbd823dc2154243351fe1b73f49f44394ea904f121a2f97ea4ba020eac  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_a4.jsonl
+PROXY_PAIR_A4_VER=247b5f9a384c60635d10cbbcc6ebb807abdd2e79a22f907cf72aba5b1a88a9c7  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_a4.jsonl
+PROXY_PAIR_V93S_T3_REQ=ba4d80a2c08a01c6389c46dab972aa9d83f4311169dad2f9acbb7364d3a0262c  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v93s_t3.jsonl
+PROXY_PAIR_V93S_T3_VER=00903d77b9b9350ec1db420aaa7aed03cc7d0c76a77f9273111645ad5d0f1434  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v93s_t3.jsonl
+PROXY_PAIR_V93S_T2_REQ=df5a44fa418bf5c1c3dccadbf260cc6d3c65f6fb812ef386f37d4b6b99297ad2  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v93s_t2.jsonl
+PROXY_PAIR_V93S_T2_VER=d43505f706acac78027dccf7cad296b105e10627bac57cc931f5ae97c6adb72d  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v93s_t2.jsonl
+PROXY_PAIR_V94_T3_REQ=20bc186e2bae59d744a1fe3def3c8777432dcaa24c55dc9c938b3c6c7586ae83  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v94_t3.jsonl
+PROXY_PAIR_V94_T3_VER=68623578b8e2d91b601a5394ebb4e64bbc6cb3794f5e321d120c5ccf3a635ed4  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v94_t3.jsonl
+PROXY_PAIR_V94_T2_REQ=dec5905de09a0dd2d362a638ba646fd5f303e394b947d142a8917597a72df52e  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v94_t2.jsonl
+PROXY_PAIR_V94_T2_VER=2d6b8791adf7b0d7272e0ad81dac2caa1bf1f00c873d7240fbdafc0b6f29ee85  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v94_t2.jsonl
+R_T3_DEV_AGG=f7680db4d209029bae7866f432c6ec21804f7391e6f9ddd0b1110215c07db629  /home/prachh/work/mmbu/logs/dev_scores/soup_t3_08b_v94@cf3445ebef35.json
+XCHECK=ed05f63057d4c0bc16bc5fee4ff2f8afe49effe8894b31b090bcb09139530b19  /home/prachh/work/mmbu/v9/msv_xcheck_new_v9_ext6.json
+V94_FREEZE_MANIFEST=42d7bcc56108d600c81387c3c6b47facc647995914c6b295aeeebe66710f8b24  /home/prachh/work/mmbu/sft/v94/FREEZE_MANIFEST.json

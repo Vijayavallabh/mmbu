@@ -659,3 +659,123 @@ def test_build_refuses_exclude_datasets_without_any_corpus_row(export, tmp_path)
 def test_rank_margin_cli_needs_exactly_one_budget(extra):
     with pytest.raises(SystemExit):
         T.main(["build", "--src", "a", "--out", "b", *extra])
+
+
+# ---- untied embeddings (Qwen3.5-9B, Qwen3.6-35B-A3B) and a mixture-of-experts model (2026-12-20, MoE route) --------
+E_MOE, K_MOE = 4, 2
+EXPERTS = {"model.language_model.layers.0.mlp.experts.gate_up_proj": (E_MOE, 6, HIDDEN),
+           "model.language_model.layers.0.mlp.experts.down_proj": (E_MOE, HIDDEN, 3),
+           "model.language_model.layers.0.mlp.gate.weight": (E_MOE, HIDDEN)}
+
+
+@pytest.fixture(scope="module")
+def export_untied_moe(export, tmp_path_factory) -> Path:
+    """The toy export, untied (its own lm_head, other values than the embedding) and with one MoE layer (fused routed
+    experts and router, config num_experts / num_experts_per_tok) and package.export's export_base.json."""
+    import shutil
+    d = tmp_path_factory.mktemp("untied") / "export"
+    shutil.copytree(export, d)
+    tensors = {}
+    for n, dt, sh, fp, s, e in iter_tensors([export / "model.safetensors"]):
+        with open(fp, "rb") as f:
+            f.seek(s)
+            tensors[n] = np.frombuffer(f.read(e - s), {"F32": np.float32, "F16": np.float16}[dt]).reshape(sh)
+    rng = np.random.default_rng(3)
+    emb = tensors["model.language_model.embed_tokens.weight"]
+    tensors["lm_head.weight"] = (-emb[:, ::-1] * 3 + 1).astype(np.float32)
+    for n, shape in EXPERTS.items():
+        tensors[n] = rng.random(shape).astype(np.float16)
+    _write_st(d / "model.safetensors", tensors)
+    cfg = json.loads((d / "config.json").read_text())
+    cfg["tie_word_embeddings"] = cfg["text_config"]["tie_word_embeddings"] = False
+    cfg["text_config"].update(num_experts=E_MOE, num_experts_per_tok=K_MOE)
+    (d / "config.json").write_text(json.dumps(cfg, indent=2))
+    (d / "export_base.json").write_text(json.dumps({"base": "toy", "fp32_suffix_dtypes": {
+        "linear_attn.A_log": "F32", "linear_attn.norm.weight": "F32"}}))
+    return d
+
+
+@pytest.fixture(scope="module")
+def trimmed_untied(export_untied_moe, tmp_path_factory):
+    out = tmp_path_factory.mktemp("trimmed_untied")
+    tok = json.loads((export_untied_moe / "tokenizer.json").read_text())
+    corpus_ids = {i for s in CORPUS for i in _encode(tok, s)}
+    plan = T.plan_keep(tok, T.added_tokens(export_untied_moe), T.embedding_rows(export_untied_moe), corpus_ids,
+                       T.referenced_ids(export_untied_moe).values())
+    report = T.write_trimmed(export_untied_moe, out, plan)
+    return out, plan, report
+
+
+def test_untied_trim_slices_embedding_and_lm_head_rows_and_keeps_the_experts(export_untied_moe, trimmed_untied):
+    out, plan, report = trimmed_untied
+    assert report["tied"] is False
+    assert report["sliced_tensors"] == ["lm_head.weight", "model.language_model.embed_tokens.weight"]
+    for n in ("model.language_model.embed_tokens.weight", "lm_head.weight"):
+        old, new = _read_tensor(export_untied_moe, n), _read_tensor(out, n)
+        assert new.shape == (len(plan.keep), HIDDEN) and np.array_equal(new, old[plan.keep])
+    for n in list(EXPERTS) + ["model.language_model.layers.0.linear_attn.A_log"]:
+        assert _read_tensor(out, n).tobytes() == _read_tensor(export_untied_moe, n).tobytes()
+    cfg = json.loads((out / "config.json").read_text())
+    assert cfg["tie_word_embeddings"] is False and cfg["text_config"]["tie_word_embeddings"] is False
+    assert cfg["text_config"]["vocab_size"] == len(plan.keep) and cfg["text_config"]["num_experts"] == E_MOE
+    assert (out / "export_base.json").read_bytes() == (export_untied_moe / "export_base.json").read_bytes()
+
+
+def test_untied_moe_prove_params_counts_both_matrices_and_active(export_untied_moe, trimmed_untied):
+    out, plan, _ = trimmed_untied
+    p = T.prove_params(export_untied_moe, out)
+    removed_rows = T.embedding_rows(export_untied_moe) - len(plan.keep)
+    assert p["removed"] == p["removed_active"] == 2 * removed_rows * HIDDEN and p["ok"]
+    routed = E_MOE * 6 * HIDDEN + E_MOE * HIDDEN * 3
+    for side in ("source", "trimmed"):
+        s = p[side]
+        assert s["moe"]["routed"] == routed and s["moe"]["num_experts"] == E_MOE and s["moe"]["top_k"] == K_MOE
+        assert s["active"] == s["total"] - routed * (E_MOE - K_MOE) // E_MOE
+        assert s["track3_multiplier"] == round(T.track3_multiplier(s["active"]), 5)
+        assert s["track3_multiplier_total_basis"] == round(T.track3_multiplier(s["total"]), 5)
+    assert p["multiplier_gain"] == round(T.track3_multiplier(p["trimmed"]["active"])
+                                         / T.track3_multiplier(p["source"]["active"]) - 1, 5)
+
+
+def test_dense_prove_params_is_unchanged(export, trimmed):
+    out, _, _ = trimmed
+    p = T.prove_params(export, out)
+    assert set(p["source"]) == {"total", "active", "by_component", "track3_multiplier"} and p["ok"]
+    assert p["source"]["active"] == p["source"]["total"] and "removed_active" not in p
+
+
+def test_toy_untied_model_greedy_decoding_is_identical_unless_argmax_was_removed(export_untied_moe, trimmed_untied):
+    """As the tied toy, with logits = lm_head @ hidden from a separate output matrix: the kept rows of both matrices are
+    sliced together, so kept logits stay bit-identical."""
+    out, plan, _ = trimmed_untied
+    rng = np.random.default_rng(5)
+    shape = _read_tensor(export_untied_moe, "lm_head.weight").shape
+    e_old = rng.integers(-3, 4, size=shape).astype(np.float64)
+    h_old = rng.integers(-3, 4, size=shape).astype(np.float64)
+    e_new, h_new = e_old[plan.keep], h_old[plan.keep]
+    w = rng.integers(-2, 3, size=(HIDDEN, HIDDEN)).astype(np.float64)
+    keep_set, remap = set(plan.keep), plan.remap
+    tok = json.loads((export_untied_moe / "tokenizer.json").read_text())
+    agree = 0
+    for s in CORPUS:
+        ctx_old = _encode(tok, s)
+        ctx_new = [remap[i] for i in ctx_old]
+        for _ in range(6):
+            lo = h_old @ np.round(np.tanh(w @ e_old[ctx_old].mean(0)) * 8)
+            ln = h_new @ np.round(np.tanh(w @ e_new[ctx_new].mean(0)) * 8)
+            assert np.array_equal(ln, lo[plan.keep])
+            a = int(np.argmax(lo))
+            if a not in keep_set:
+                break
+            assert plan.keep[int(np.argmax(ln))] == a
+            agree += 1
+            ctx_old, ctx_new = ctx_old + [a], ctx_new + [remap[a]]
+    assert agree > 0
+
+
+def test_trimmed_untied_moe_passes_the_track3_export_verify(trimmed_untied):
+    out, _, _ = trimmed_untied
+    rep = T._export_report(out)
+    assert rep["ok"], rep["problems"]
+    full = json.loads((out / "export_report.json").read_text())
+    assert full["track3"]["basis"] == "active" and full["census"]["moe"]["num_experts"] == E_MOE

@@ -1,4 +1,5 @@
-"""package.fp32_from_zero with frozen tensors (train/sft.sh TRAINABLE=mlp_gate_up; Env A, CPU).
+"""package.fp32_from_zero with frozen tensors (train/sft.sh TRAINABLE=mlp_gate_up; Env A, CPU), and its dtype-aware rule
+(2026-12-20): no override for tensors the base stores in BF16 (Qwen/Qwen3.6-35B-A3B).
 
 A tensor DeepSpeed lists as frozen has no optimizer state, hence no FP32 master (zero_to_fp32 would return its BF16
 module copy, which rounded the norm weights in the 2026-12-06 smoke run); its override is the base model's FP32 value,
@@ -81,3 +82,62 @@ def test_trained_tensors_keep_the_fp32_masters(tmp_path, monkeypatch):
     assert all(torch.equal(got[n], base_vals[n]) for n in frozen)
     assert all(torch.equal(got[n], masters[n]) for n in masters)
     assert meta["source"].startswith("deepspeed fp32 masters (global_step7); 2 frozen tensors from the base")
+
+
+# ---- dtype-aware (2026-12-20): a base that stores these tensors in BF16 (Qwen/Qwen3.6-35B-A3B) gets no override ------
+def _ckpt_bf16_base(tmp_path, frozen, f32_in_base=(), saved_shift=None):
+    """As _ckpt, but the base stores the tensors in BF16 except those named in f32_in_base; saved_shift moves the
+    saved value of the named tensor away from the base's (a frozen tensor that is not the base's value)."""
+    g = torch.Generator().manual_seed(1)
+    vals = {n: torch.rand(8, generator=g, dtype=torch.float32) + 0.5 for n in NAMES}
+    base = tmp_path / "base"
+    base.mkdir()
+    save_file({n: (v if n in f32_in_base else v.to(torch.bfloat16)) for n, v in vals.items()} |
+              {"lm_head.weight": torch.zeros(2, 2, dtype=torch.bfloat16)}, str(base / "model.safetensors"))
+    ck = tmp_path / "checkpoint-7"
+    (ck / "global_step7").mkdir(parents=True)
+    saved = {n: v.to(torch.bfloat16) for n, v in vals.items()}
+    if saved_shift:
+        saved[saved_shift] = saved[saved_shift] + 1
+    save_file(saved, str(ck / "model.safetensors"))
+    (ck / "latest").write_text("global_step7")
+    (ck / "args.json").write_text(json.dumps({"model": "Qwen/Qwen3.6-35B-A3B", "model_dir": str(base)}))
+    torch.save({"frozen_param_shapes": {n: torch.Size([8]) for n in frozen}},
+               str(ck / "global_step7" / "zero_pp_rank_0_mp_rank_00_model_states.pt"))
+    return ck, vals
+
+
+def test_bf16_base_trained_tensors_get_no_override_and_no_deepspeed(tmp_path, monkeypatch):
+    ck, _ = _ckpt_bf16_base(tmp_path, frozen=[])
+    monkeypatch.setitem(sys.modules, "deepspeed.utils.zero_to_fp32", None)     # never needed for a BF16 base
+    assert extract(ck) is None and not (ck / "fp32_overrides.safetensors").exists()
+
+
+def test_bf16_base_frozen_tensors_must_equal_the_base(tmp_path, monkeypatch):
+    ck, _ = _ckpt_bf16_base(tmp_path, frozen=NAMES)
+    monkeypatch.setitem(sys.modules, "deepspeed.utils.zero_to_fp32", None)
+    assert extract(ck) is None
+    (tmp_path / "b").mkdir()
+    ck2, _ = _ckpt_bf16_base(tmp_path / "b", frozen=NAMES, saved_shift=NAMES[2])
+    with pytest.raises(RuntimeError, match="is not the base's BF16 value"):
+        extract(ck2)
+
+
+def test_stale_overrides_file_is_left_untouched_when_nothing_needs_one(tmp_path, monkeypatch):
+    ck, _ = _ckpt_bf16_base(tmp_path, frozen=[])
+    stale = ck / "fp32_overrides.safetensors"
+    save_file({NAMES[0]: torch.ones(8)}, str(stale))
+    before = stale.read_bytes()
+    assert extract(ck) is None and stale.read_bytes() == before
+
+
+def test_mixed_base_dtypes_override_only_the_f32_tensors(tmp_path, monkeypatch):
+    zf = pytest.importorskip("deepspeed.utils.zero_to_fp32")
+    f32 = [NAMES[0]]                                            # layer 0 A_log is F32 in the base, the rest BF16
+    ck, vals = _ckpt_bf16_base(tmp_path, frozen=[], f32_in_base=f32)
+    masters = {NAMES[0]: vals[NAMES[0]].to(torch.bfloat16).float() + 1e-4}
+    monkeypatch.setattr(zf, "get_fp32_state_dict_from_zero_checkpoint",
+                        lambda d, tag=None, lazy_mode=False: masters)
+    got, meta = _read(extract(ck))
+    assert set(got) == set(f32) and torch.equal(got[NAMES[0]], masters[NAMES[0]])
+    assert meta["source"].endswith("3 tensors the base stores in 16 bits not overridden")

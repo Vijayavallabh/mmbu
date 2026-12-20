@@ -18,7 +18,12 @@ Checks (errors fail validation; warnings are printed for a human decision):
   ruling relayed on 2026-12-10, docs/office_hours_log.md); a processor config that states no such bound is an error;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
 - parameter counts (total/active), an untied model's lm_head, the Track 3 limit and multiplier (track 3 only), and the
-  Guide's 27B-active line above which a model is evaluated through an API (warning);
+  Guide's 27B-active line above which a model is evaluated through an API (warning). Active = total for a dense model;
+  a mixture-of-experts (MoE) model counts its routed experts at top_k / num_experts (package.param_count, from
+  config.json, with the expert counts checked against the tensors). Track 3 limits: dense total < 4.0e9; MoE active
+  <= 4e9 and total <= 12e9 (brief), an MoE over 12B total only with --moe-over-12b-answers citing the organizers'
+  written answers to Q1, Q2 and Q3 (MoE addendum U2); the multiplier uses active parameters, and the total-basis
+  multiplier is reported next to it; every Track-3 MoE gets a warning that designation needs the written answers;
 - our release rules (MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10): README.md model card with front
   matter (license, base_model, pipeline_tag, language), LICENSE = the CC BY-NC-SA 4.0 legal code when the card declares
   that licence (another licence is a warning), the base model's licence text as LICENSE.base-model; card placeholders
@@ -295,10 +300,13 @@ def _walk_ids(obj, path=""):
             yield from _walk_ids(v, path)
 
 
-def validate(repo: str | Path, final: bool = False, strict_precision: bool = False) -> dict:
+def validate(repo: str | Path, final: bool = False, strict_precision: bool = False,
+             moe_answers: str | None = None) -> dict:
+    """moe_answers: for a Track-3 mixture-of-experts model over the brief's 12B total cap (the unpruned X_U), the
+    citation of the organizers' written answers to Q1, Q2 and Q3 (package.param_count.check_answers_citation)."""
     import yaml
 
-    from package.param_count import census
+    from package.param_count import census, track3_moe_check
     from package.safetensors_io import iter_tensors, read_header
 
     repo = Path(repo)
@@ -446,25 +454,45 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
         if ph:
             warnings.append(f"PLACEHOLDER: MMBU_EVAL.md still has placeholders ({', '.join(ph)})")
 
-    # parameters
+    # parameters (active = total for a dense model; for a mixture-of-experts model package.param_count counts the
+    # routed experts at top_k / num_experts, from config.json)
     if weights:
         c = census(repo)
         track = cfg.get("track") if isinstance(cfg, dict) else None
-        info["params"] = {"total": c["total"], "active": c["total"], "by_component": c["by_component"],
+        info["params"] = {"total": c["total"], "active": c["active"], "by_component": c["by_component"],
                           "tie_word_embeddings": c["tie_word_embeddings"], "has_mtp": c["has_mtp"],
-                          "over_27b_active": c["total"] > API_ACTIVE_LIMIT}
+                          "over_27b_active": c["active"] > API_ACTIVE_LIMIT}
+        moe = c.get("moe")
+        if moe:
+            info["params"]["moe"] = {k: moe[k] for k in ("num_experts", "top_k", "routed", "routed_inactive", "router",
+                                                         "layers", "formula") if k in moe}
+            errors += [f"mixture-of-experts census: {p}" for p in moe["problems"]]
         if track == 3:
-            info["params"]["track3_multiplier"] = round((TRACK3_P_REF / c["total"]) ** 0.1, 5)
+            info["params"]["track3_multiplier"] = round((TRACK3_P_REF / c["active"]) ** 0.1, 5)
         if c["has_mtp"]:
             warnings.append("MTP weights present (counted in P, never used by the harness)")
         if c["tie_word_embeddings"] and c["has_lm_head"]:
             errors.append("tied model stores lm_head (double-counted parameters)")
         if c["tie_word_embeddings"] is False and not c["has_lm_head"]:
             errors.append("untied model (tie_word_embeddings: false) without lm_head weights")
-        if track == 3 and c["total"] >= TRACK3_LIMIT:
+        if track == 3 and moe:
+            t3 = track3_moe_check(c, moe_answers)
+            info["params"]["track3_basis"] = t3["basis"]
+            info["params"]["track3_multiplier_total_basis"] = t3["multiplier_total_basis"]
+            if t3["waiver"] is not None:
+                info["params"]["moe_over_12b_answers"] = t3["waiver"]
+            errors += t3["problems"]
+            warnings.append("mixture-of-experts Track-3 entry: designate it only with the organizers' written answers "
+                            "filed verbatim in docs/office_hours_log.md (MoE addendum U2: Q1 and Q3 for a pruned "
+                            "model within 12B total, Q1, Q2 and Q3 for one over it); the multiplier uses active "
+                            f"parameters ({info['params']['track3_multiplier']}), "
+                            f"{t3['multiplier_total_basis']} if P were the total")
+        elif track == 3 and c["total"] >= TRACK3_LIMIT:
             errors.append(f"Track 3 limit: {c['total']:,} >= {TRACK3_LIMIT:,} parameters")
-        if c["total"] > API_ACTIVE_LIMIT:
-            warnings.append(f"over 27B active parameters ({c['total']:,}): the Guide evaluates such models through an "
+        if moe_answers is not None and not (track == 3 and moe):
+            errors.append("--moe-over-12b-answers applies only to a Track-3 mixture-of-experts model")
+        if c["active"] > API_ACTIVE_LIMIT:
+            warnings.append(f"over 27B active parameters ({c['active']:,}): the Guide evaluates such models through an "
                             "API (endpoint, zero-retention confirmation and keys in the final form; HF weights still "
                             "required)")
     info["size_bytes"] = sum(p.stat().st_size for p in all_files)
@@ -481,8 +509,12 @@ def main(argv=None) -> int:
     ap.add_argument("repo", type=Path)
     ap.add_argument("--final", action="store_true", help="placeholders (team name, dev examples) become errors")
     ap.add_argument("--strict-precision", action="store_true", help="FP32 stock-pattern tensors become errors")
+    ap.add_argument("--moe-over-12b-answers", dest="moe_answers", default=None, metavar="CITATION",
+                    help="Track-3 mixture-of-experts model over the brief's 12B total cap (the unpruned X_U): cite the "
+                         "organizers' written answers to Q1, Q2 and Q3 as filed, e.g. "
+                         "'docs/office_hours_log.md:31 (Q1, Q2, Q3)' (MoE addendum U2)")
     a = ap.parse_args(argv)
-    r = validate(a.repo, final=a.final, strict_precision=a.strict_precision)
+    r = validate(a.repo, final=a.final, strict_precision=a.strict_precision, moe_answers=a.moe_answers)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

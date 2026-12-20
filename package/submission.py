@@ -1028,6 +1028,15 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     from package.validate_submission import validate
 
     export, out = Path(export), Path(out)
+    src = out if text_only else export                     # before anything is written; a folder without weights
+    if any(src.glob("*.safetensors")) and census(src).get("moe"):          # is left to the checks below
+        raise SystemExit(
+            "package.submission has no Mixture-of-Experts text yet: README.md and MMBU_EVAL.md would state the total as "
+            "the active count and call the model dense, and trained_scope cannot state that run 1 froze the routed "
+            "experts (per-expert checkpoint names against the fused base). MoE packaging (X_U or X_P, after K4) needs "
+            "the MoE parameter line from the census (total, active, experts per layer, top-k), the trained scopes "
+            "moe_nonrouted and moe_heal with per-expert-to-fused name mapping, and their tests first "
+            "(docs/overhaul_addendum_moe_2026-12-20.md 2.5 and U5; moebuild STATUS.md)")
     if trainable not in TRAINABLE_CHOICES:
         raise SystemExit(f"trainable must be one of {', '.join(TRAINABLE_CHOICES)}, not {trainable!r}")
     if trainable != "all" and base_dir is None:      # before anything is written

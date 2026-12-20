@@ -1,0 +1,37 @@
+# tools/moe/RULE_STATUS.txt: the organizers' WRITTEN answers to the MoE questions of the e-mail in
+# docs/overhaul_addendum_moe_2026-12-20.md section 5 (U1 / E1; sent 2026-12-20 as docs/organizer_email_2026-12-20_moe.md),
+# as tools/moe/moe_gate.py reads them (its READING 12). The coordinator fills it and COMMITS it on moe-route: the gate
+# reads it only as committed. The answers choose the variant at K4 and decide the designation (shipping rule of
+# 2026-12-20 09:35 CET, U2 / E1: X_U needs Q1, Q2 and Q3 answered yes in writing; X_P needs Q1 and Q3 answered yes in
+# writing; otherwise X is a standby only, and a standby replaces R only if the answers are committed by Mon Dec 28
+# 12:00). Never fill an answer from the user's relay or a paraphrase: only the organizers' own written words (an e-mail,
+# a Discord message, the published brief or FAQ), filed verbatim first in docs/office_hours_log.md in the 'Answer /
+# ruling' cell of a row dated 2026-12-20 or later whose 'Confirmed in writing?' cell starts with 'Yes' (the gate checks
+# that the words are in such a cell, committed on registry-v1 or moe-route).
+#
+# Q1  yes: they wrote that this model (Qwen/Qwen3.6-35B-A3B, 35.1B total, 3.9B active) is allowed as our Track-3 base,
+#          and that we may replace our Step-1 Track-3 base with it (both parts, (a) and (b), of the original question 1;
+#          the sent e-mail asks only (b), because the user relayed (a) on 2026-12-20 10:13, "No (relayed)" in the log:
+#          whether that relay suffices for (a) is the user's call before Q1 is filled).
+#     no:  they wrote that either is not allowed. Then no MoE is decided, and GPUs 3-6 are released at once.
+# Q2  yes: they wrote that the brief's MoE limit ("<= 12B total parameters and <= 4B active parameters") does NOT bind
+#          our submitted model's total (the unpruned X_U, 34.6B total, is allowed).
+#     no:  they wrote that the 12B total cap applies: X_U is out; X_P (11.4B total) meets it.
+# Q3  yes: they wrote that P in (Pmax/P)^0.1 is the ACTIVE parameter count, or they wrote how the final form's "Total
+#          Parameters" field feeds P in a way that gives the active count (U2).
+#     no:  they wrote that P is the TOTAL: X_U is out and X_P cannot be designated (U2: X_P needs Q3 = active), so no
+#          MoE is decided (NO_MOE) and no Track-3 dev look is spent on it.
+# unanswered: no written answer yet (the default). For yes or no, <Q>_VERBATIM holds their exact words on one line (at
+#          least 12 characters: quote enough of the reply to be unambiguous), as filed in the log, and <Q>_SOURCE the
+#          date, channel and sender (e.g. "2026-12-21 e-mail from the organizers to the point of contact"). For
+#          unanswered both stay empty.
+RULE_STATUS_FORMAT=moe-rules-1
+Q1=unanswered
+Q1_VERBATIM=
+Q1_SOURCE=
+Q2=unanswered
+Q2_VERBATIM=
+Q2_SOURCE=
+Q3=unanswered
+Q3_VERBATIM=
+Q3_SOURCE=

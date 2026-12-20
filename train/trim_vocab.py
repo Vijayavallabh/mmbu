@@ -3,7 +3,9 @@
 Track 3 scores S = (0.8T + 0.2C) * (4.66e9 / P)^0.1, where P counts all active parameters, vision included (brief of
 2026-11-06). The organizers ruled (Discord, relayed by the user) that physically removing unused vocabulary rows
 reduces the submitted P. Qwen3.5-0.8B ties its embeddings, so every removed row saves hidden_size parameters once;
-an untied model also loses the lm_head row.
+an untied model (Qwen3.5-9B, Qwen3.6-35B-A3B) also loses the lm_head row. In a mixture-of-experts model the trim leaves
+the routed experts untouched, so its active count (package.param_count) drops by exactly as much as its total
+(prove_params checks both).
 
 Kept token set K (ids of the source vocabulary):
   1. corpus: every token that any corpus string tokenizes to. The corpus is our SFT rows (sft/v6 and sft/v6r, every
@@ -94,9 +96,11 @@ MARGIN_RANGES = (
 )
 ASCII_ONLY_RANGES = MARGIN_RANGES[:2]
 
-# files copied byte-identically from the source export (when present)
+# files copied byte-identically from the source export (when present); export_base.json (package.export.BASE_DTYPES,
+# written for a base such as Qwen3.6-35B-A3B that stores linear_attn.A_log / norm.weight in BF16) tells the trimmed
+# copy's export verify which dtypes those tensors keep
 COPY_VERBATIM = ("chat_template.jinja", "preprocessor_config.json", "video_preprocessor_config.json",
-                 "processor_config.json", "special_tokens_map.json", "LICENSE")
+                 "processor_config.json", "special_tokens_map.json", "LICENSE", "export_base.json")
 EMBED_SUFFIX = "embed_tokens.weight"
 LM_HEAD = "lm_head.weight"
 
@@ -929,15 +933,30 @@ def prove_closure(old_tok_json: dict, new_tok_json: dict, rank_merges: int | Non
 
 
 def prove_params(src: Path, out: Path) -> dict:
+    """Parameter counts before and after the trim. A dense model uses every parameter (active = total; a tied embedding
+    is stored and counted once); a mixture-of-experts model counts its routed experts at top_k / num_experts
+    (package.param_count). The trim removes embedding rows (and an untied lm_head's) only, so total and active drop by
+    the same amount and the routed experts are untouched (ok). The Track-3 multiplier uses the active count; an MoE also
+    reports the total-basis multiplier."""
     from package.param_count import census
     a, b = census(src), census(out)
-    # dense model: every parameter is active (tied embedding stored and counted once)
-    return {"source": {"total": a["total"], "active": a["total"], "by_component": a["by_component"],
-                       "track3_multiplier": round(track3_multiplier(a["total"]), 5)},
-            "trimmed": {"total": b["total"], "active": b["total"], "by_component": b["by_component"],
-                        "track3_multiplier": round(track3_multiplier(b["total"]), 5)},
-            "removed": a["total"] - b["total"],
-            "multiplier_gain": round(track3_multiplier(b["total"]) / track3_multiplier(a["total"]) - 1, 5)}
+
+    def side(c: dict) -> dict:
+        d = {"total": c["total"], "active": c["active"], "by_component": c["by_component"],
+             "track3_multiplier": round(track3_multiplier(c["active"]), 5)}
+        if c.get("moe"):
+            d["moe"] = {k: c["moe"][k] for k in ("num_experts", "top_k", "routed", "routed_inactive", "problems")}
+            d["track3_multiplier_total_basis"] = round(track3_multiplier(c["total"]), 5)
+        return d
+    res = {"source": side(a), "trimmed": side(b), "removed": a["total"] - b["total"],
+           "multiplier_gain": round(track3_multiplier(b["active"]) / track3_multiplier(a["active"]) - 1, 5)}
+    same_moe = (bool(a.get("moe")) == bool(b.get("moe")) and (not a.get("moe") or (
+        all(a["moe"][k] == b["moe"][k] for k in ("num_experts", "top_k", "routed", "routed_inactive"))
+        and not a["moe"]["problems"] and not b["moe"]["problems"])))
+    if a.get("moe") or b.get("moe"):
+        res["removed_active"] = a["active"] - b["active"]
+    res["ok"] = bool(same_moe and a["total"] - b["total"] == a["active"] - b["active"])
+    return res
 
 
 def _first_msv_image(msv_root: Path) -> str | None:
@@ -1028,15 +1047,18 @@ def cmd_build(args) -> dict:
     if not args.no_verify:
         report["proofs"] = cmd_verify(args, plan_keep_ids=plan.keep, render_template=(render, template))
     (out / "trim_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    _export_report(out)
+    report["export_verify"] = _export_report(out, getattr(args, "moe_answers", None))
     return report
 
 
-def _export_report(out: Path):
+def _export_report(out: Path, moe_answers: str | None = None) -> dict:
+    """package.export.verify of the trimmed copy at Track 3 (a mixture-of-experts model over 12B total only with
+    moe_answers, the citation of the organizers' written answers to Q1, Q2 and Q3)."""
     from package.export import verify as export_verify
-    rep = export_verify(out, track=3)
+    rep = export_verify(out, track=3, moe_answers=moe_answers)
     (out / "export_report.json").write_text(json.dumps(rep, indent=2) + "\n")
     _log(f"export verify: ok={rep['ok']} problems={rep['problems']}")
+    return {"ok": rep["ok"], "problems": rep["problems"]}
 
 
 def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=None) -> dict:
@@ -1087,7 +1109,7 @@ def cmd_verify(args, plan_keep_ids: list[int] | None = None, render_template=Non
         and h["chat_template_renders"]["image_placeholder_positions_ok"] == h["chat_template_renders"]["n"]
         and (not h.get("processor") or (h["processor"]["input_ids_remapped_equal"] and h["processor"]["pixel_values_equal"]
                                         and h["processor"]["text_identical"]))
-        and proofs["closure"]["ok"])
+        and proofs["closure"]["ok"] and proofs["params"]["ok"])
     if plan_keep_ids is None:
         (out / "trim_proofs.json").write_text(json.dumps(proofs, indent=2) + "\n")
     _log(f"proofs ok={proofs['ok']}")
@@ -1262,6 +1284,10 @@ def main(argv=None) -> int:
             p.add_argument("--rank-rows", type=int, default=None,
                            help="rank margin: the largest N whose plan keeps at most this many rows")
             p.add_argument("--no-verify", action="store_true")
+            p.add_argument("--moe-over-12b-answers", dest="moe_answers", default=None, metavar="CITATION",
+                           help="mixture-of-experts model over the brief's 12B total cap (the unpruned X_U): the "
+                                "trimmed copy's Track-3 export verify passes only with a citation of the organizers' "
+                                "written answers to Q1, Q2 and Q3, e.g. 'docs/office_hours_log.md:31 (Q1, Q2, Q3)'")
     c = sub.add_parser("compare")
     c.add_argument("--a", required=True, help="source-model predictions (jsonl with id, raw)")
     c.add_argument("--b", required=True, help="trimmed-model predictions")
@@ -1297,6 +1323,7 @@ def main(argv=None) -> int:
         print(json.dumps({k: rep[k] for k in ("kept", "source_rows", "reasons", "kept_if_margin")}, indent=2))
         if "proofs" in rep:
             print(json.dumps(rep["proofs"]["params"], indent=2))
+        print(json.dumps({"export_verify": rep["export_verify"]}, indent=2))   # Track-3 limits of the trimmed copy
         return 0 if ok else 1
     if args.cmd == "verify":
         return 0 if cmd_verify(args)["ok"] else 1
