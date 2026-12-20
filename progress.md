@@ -3433,3 +3433,18 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     committed once the card workflow's fix agent stops editing the moe-route worktree. No X_P statistic exists yet.
   - The three research workflows (MoE card, new-data plan evidence, literature update B-D) paused during a usage limit
     (about 21:27 to 00:31) and resumed on their own.
+- 2026-12-21 00:41 CET X_P heal 42 scoring started: score_moe.sh runs (pinned job ec9c237e, GPUs 3-6; log
+  logs/score_moe_runs.log). The job's sets: MSV-ID (both passes), MSV-new ext5 and ext6, the proxy, M1; then the judge.
+  - The runs-mode blocker was solved without touching the job. SCORE_JOB_SHA256 is held by the MS1 and K2 records, and a
+    filled pin never changes, so the job could not be edited; the scratch-copy fix was discarded.
+  - Instead, run 1's export (X_U, ruled out by the organizers' written answer that the 12B cap applies, RULE_STATUS
+    Q2 = no) was renamed to ckpt/sft_t3_q36moe_v94_nr/export.set_aside_xu_out (rename only, reversible; reason in
+    SET_ASIDE_XU_OUT.txt). export_ok now treats run 1 as not exported, so the mode goes on to the heal instead of OOMing
+    on run 1.
+  - Gate after the rename: check-pins OK; plan NOT_YET (R undecided), XU exists false, XP exists with ingredient heal 42.
+    E5's cond_b reads run1_proxy_t.json, not the export, so the 08:30 E5 check is unaffected.
+  - moe-route 308a174: the card workflow's MoE model card and MMBU_EVAL.md generators, the X_P drafts
+    (docs/moe_xp_package_draft/) and the RULE_STATUS test updates. Verified independently; 294 tests pass. Minor findings
+    2, 3 and 6 (soup N not checked against soup_report.json; no fill marker without the template check; two loose
+    phrasings) are to be fixed before X_P packaging. Finding 4 (how much pruning detail the public card gives) is the
+    user's call.
