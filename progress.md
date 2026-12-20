@@ -3260,3 +3260,13 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     and M8 records; GPUs 2 and 7 for chain_v95a's T2D3_ended; GPU 1 for state/T2_PACKAGING_DONE (the coordinator touches
     it after the Track-2 packaging). No stage starts after Thu Dec 24 09:00.
   - chain_v95a: sft_t3_08b_v94_d4 trained and exported (07:55, export ok); _d2 ends about 09:35, then _d3.
+- 2026-12-20 09:29 CET MoE RUN 1 DONE; GPUs 3-6 RELEASED TO THE USER.
+  - sft_t3_q36moe_v94_nr trained 10,124/10,124 steps (chain_moe1: MOE1-TRAINED 09:28:35); checkpoint-10124 (158 GB on
+    disk) under ckpt/sft_t3_q36moe_v94_nr/v0-20261220-004646. Not exported or scored: that needs the Qwen3.6 export path
+    and the user's decisions E2/E11 (docs/overhaul_addendum_bases_2026-12-20.md); its loss was not read for decisions.
+  - With no answer to U3, the default the user set applied ("restart it once our job finished"): reservation pid 2050067
+    stopped 09:29; GPUs 3-6 empty. The user's harvest loop restarts qwen3-235b at its next retry (about 09:35); a
+    background check starts it with tools/gpu_model.sh start qwen3-235b if it is not up by 10:15.
+- 2026-12-20 09:06 CET M8 (information run, no dev look): the gate recorded D6 TRIGGER YES (eval_v95/gate/M8_stock_qwen35_9b/
+  m8.json): the stock Qwen3.5-9B served non-thinking leads rc5's Track-2 model on the unseen proxy by at least 1.0 T, so
+  candidate V (WiSE toward the stock 9B, alpha 0.85) will be built after the last Track-2 soup decision (plan 4.2, D6).
