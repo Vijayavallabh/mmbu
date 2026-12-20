@@ -3372,3 +3372,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   form until the deadline of the challenge"), which the user counts as written; part (b) on Ryan DCunha's Discord "Yes
   to all.". New office_hours_log row records the decision; RULE_STATUS.txt on moe-route: Q1 = yes, Q2 = no, Q3 = yes.
   X_P is now designable if it passes X1-X8 at K4 (D8 stays the user's); X_U is out.
+- 2026-12-20 20:05 CET STATUS. MoE gate rule-status: Q1 = yes, Q2 = no, Q3 = yes (moe-route 42e5598): X_U is out, X_P is
+  the Track-3 MoE candidate (designable only if it passes X1-X8 at K4; D8 stays the user's).
+  - score_moe.sh e5 failed twice at 18:36 and 18:39: run 1 (X_U, 65.4 GiB of weights) OOMs at engine start on one H100
+    under the local vLLM 0.19.1 at gpu-mem 0.92 (logs/eval_moe_sft_t3_q36moe_v94_nr_unseen_v92.log). No longer matters for
+    Track 3 (X_U out); E5 (b)'s record will be missing, and E5 is NO-GO anyway under (c) while the X_P heals train or are
+    queued, so G5 runs as approved. The Sunday GPU-0 probe slot was lost to that job; the Monday probe slots remain.
+  - chain_v95a DONE (19:40: sft_t2_9b_v94_mlp_d3 exported). chain_v95b: v9.5 R1 ended; R2 (GPU 2) and R3 (GPU 7) training
+    since 19:44; R4 waits for T2_PACKAGING_DONE. V95 eval job t2: G1 plan GO 19:51, soup and scoring under way.
+  - Heal 42 at step ~4,400 of 10,124 (2.4 s/step), ending about 23:50; then its export, D-1 and heal seed 2 (slot 2).
