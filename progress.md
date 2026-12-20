@@ -3270,3 +3270,25 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-20 09:06 CET M8 (information run, no dev look): the gate recorded D6 TRIGGER YES (eval_v95/gate/M8_stock_qwen35_9b/
   m8.json): the stock Qwen3.5-9B served non-thinking leads rc5's Track-2 model on the unseen proxy by at least 1.0 T, so
   candidate V (WiSE toward the stock 9B, alpha 0.85) will be built after the last Track-2 soup decision (plan 4.2, D6).
+- 2026-12-20 09:35 CET THE USER APPROVED THE ADDENDA: "approve all the decisions in the addendum and" plus a pasted note
+  (the MoE run trains only about 8% of the weights; pruning to about 76 experts would fit full training and the 12B cap;
+  "Decide which version gets GPUs 3-6 next once this run is scored").
+  - Approved: E1-E11 of docs/overhaul_addendum_bases_2026-12-20.md section 5, which merge U1-U7 of
+    docs/overhaul_addendum_moe_2026-12-20.md: E1/U1 (the organizer e-mail, sent by the user), E2/U4 (the MoE section's
+    section 4 and the Track-2 sections 3.3-3.4 as the pre-registration, with the listed plan amendments), E3 (no dense
+    bake-off), E4 (Track-2 stock probe), E5 (conditional Track-2 fine-tune, checked mechanically), E6 (no 27B), E7 with
+    U3 = yes (GPUs 3-6 for the MoE route until about Tue Dec 22 20:00, at the latest Wed Dec 23 18:00; released whenever
+    no MoE GPU job is due within 3 hours), E8/U5 (disclosure templates), E9, E10 (disk rules), E11 (MoE code on a
+    separate branch, feature entry).
+  - Shipping rule, stricter reading where E1 and U2 differ (E1 lists Q1/Q2, U2 also Q3): an MoE entry is designated
+    only with the organizers' answers in writing, filed verbatim: X_U needs Q1, Q2 and Q3; X_P needs Q1 and Q3. With the
+    relay alone, the C1/F1/rc5 winner ships. (Under P = total no MoE can beat rc5, so Q3 decides the value.)
+  - The pasted note's question (which MoE version gets GPUs 3-6 next) is answered by the approved pre-registration, not
+    by run 1's score: the next GPU 3-6 work is X_P (run 1 pruned to 72 of 256 experts, then healed by training the kept
+    experts' gate/up, the shared expert and the router); X_U seed 2 fills a gap only if Q1-Q3 are answered in writing.
+    Run 1 (X_U) is scored either way once the export path exists.
+  - GPUs 3-6: released at 09:29 when run 1 ended; the harvest loop restarted qwen3-235b at 09:35. Under E7 they are taken
+    again (the user's tools/gpu_model.sh stop plus our reservation) about 3 hours before the first MoE GPU job.
+- AMENDMENT (2026-12-20, under the user's approval of U2/E1): the office_hours_log row of 2026-12-20 00:05-00:20 and the
+  plan's premise note record the user's relay of the organizers' position; that relay alone does NOT allow designating
+  an MoE entry. Designation needs the organizers' written answers (above).

@@ -16,6 +16,8 @@ continue meanwhile.
 **Second premise update (user, 2026-12-20 00:05-00:20 CET):** Track 3 is judged by ACTIVE parameters (about 4B) and
 Track 2 by 27B active; "Organizers have no issues with the changes and you have my full approval for above". A Track-3
 MoE route (Qwen3.6-35B-A3B, 3.41B active after the vocabulary trim) is being added (office_hours_log 2026-12-20 row).
+**Amendment (user approval of the addenda, 2026-12-20 09:35 CET):** the relay alone does not allow designating an MoE;
+the organizers' written answers are required (docs/overhaul_addendum_moe_2026-12-20.md section 5; office_hours_log).
 
 How it was made:
 - Eight independent read-only researchers covered: the rules; our own lever history; the data mix; compute and
