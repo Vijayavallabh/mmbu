@@ -3355,3 +3355,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Still to do: score_moe.sh runs (X_U on every set) after e5; G1 decision tonight (V95 eval job, mode t2) and the
     Track-2 packaging, then touch chain_v95b/state/T2_PACKAGING_DONE (releases GPU 1 for v9.5 run 4); the G5 chain
     (two more 9B runs, seeds 4 and 5) and its V95 pins after the E5 decision; MoE packaging text before K4.
+- 2026-12-20 ~19:40 CET ORGANIZERS' WRITTEN ANSWERS ON THE TRACK-3 MoE (Discord, organizer Ryan DCunha, pasted verbatim by
+  the user; filed in docs/office_hours_log.md): "Yes to all. In efficiency term P is the active parameter count. Total
+  parameters at inference time are how many are active!" in reply to the e-mail's questions (base allowed; does the 12B
+  MoE cap apply; is P active or total).
+  - Q1(b): the 35.1B-total / 3.9B-active Qwen3.6-35B-A3B is allowed as a Track-3 base. Q2: the 12B total cap APPLIES:
+    the unpruned X_U is out; the pruned X_P (11.4B total, 3.4B active) meets it. Q3: P = active (X_P multiplier 1.0322).
+  - RULE_STATUS.txt (moe-route): Q2 = no (the cap applies), Q3 = yes, filed now. Q1 also needs part (a), the swap of our
+    declared Step-1 base: on file only as the user's relay of 10:13 ("You can edit all aspects of the form until the
+    deadline of the challenge"); the user decides whether that suffices (RULE_STATUS header).
+  - Consequences: X_U is no longer a Track-3 candidate (no X_U seeds; slot 2 after heal 42 is heal seed 2); X_P can be
+    designated if Q1 is filed yes and X passes its bars at K4. Also filed: the organizer's "Yup exactly!" allowing
+    auxiliary models during training (another participant's question); our stricter rules stay.
