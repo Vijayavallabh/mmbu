@@ -3367,3 +3367,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Consequences: X_U is no longer a Track-3 candidate (no X_U seeds; slot 2 after heal 42 is heal seed 2); X_P can be
     designated if Q1 is filed yes and X passes its bars at K4. Also filed: the organizer's "Yup exactly!" allowing
     auxiliary models during training (another participant's question); our stricter rules stay.
+- 2026-12-20 20:00 CET Q1 (MoE base) FILED AS YES by the user's decision ("yes, count it and mark Q1 as yes"): part (a)
+  (replacing the Step-1 base) rests on the organizers' words the user relayed at 10:13 ("You can edit all aspects of the
+  form until the deadline of the challenge"), which the user counts as written; part (b) on Ryan DCunha's Discord "Yes
+  to all.". New office_hours_log row records the decision; RULE_STATUS.txt on moe-route: Q1 = yes, Q2 = no, Q3 = yes.
+  X_P is now designable if it passes X1-X8 at K4 (D8 stays the user's); X_U is out.
