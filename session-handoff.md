@@ -30,7 +30,25 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-20 08:35 (read this first): pins committed, scoring and the v9.5 chain running, MoE route pending decisions
+## State on 2026-12-20 17:10 (read this first): addenda approved; MoE route building (heal 42 training); plan running
+
+- User approved every addendum decision (2026-12-20 09:35 CET; E1-E11 incl. U3). The organizer e-mail was sent by the
+  user at 10:16 (docs/organizer_email_2026-12-20_moe.md); awaiting written answers. Shipping rule: an MoE is designated
+  only with the organizers' written answers (X_U: Q1, Q2, Q3; X_P: Q1, Q3), filed verbatim in docs/office_hours_log.md
+  and tools/moe/RULE_STATUS.txt on moe-route. Relayed 10:13: "You can edit all aspects of the form until the deadline".
+- MoE route on branch moe-route (worktree /home/prachh/v/mmbu-moe; never merge into registry-v1 before the V95 decisions:
+  the V95 pins cover package/export.py, param_count.py etc.). MoE pins committed (tools/moe/PINS.txt). MS1 PASSED 16:53.
+  Heal 42 training on GPUs 3-6 since 16:57 (logs/chain_moe_heal42.log). GPUs 3-6 are held by our reservation
+  (gpus36.sh take, 14:36); the release-at watcher returns them at Wed Dec 23 18:00 at the latest; release earlier with
+  tools/moe/gpus36.sh release when no MoE GPU job is due within 3 h (E7).
+- Scheduled: probe_t2 instances (GPU 0 Sun 18:38-19:35, Mon 04:00-08:00; GPU 2 Mon 04:40-08:15), score_moe.sh e5 (GPU 0,
+  before Mon 03:55), E5 decide at Mon 08:30. Next by hand: score_moe.sh runs (X_U) after e5; G1 decision and Track-2
+  packaging tonight, then touch chain_v95b/state/T2_PACKAGING_DONE; the G5 chain (seeds 4, 5) and its V95 pins after E5;
+  the MoE packaging text (submission.py/model_card.py) before K4 (Tue Dec 22 ~20:00).
+- Plan (V95): eval job modes t3/m8/t2/g5/v running; chain_v95b: v9.5 R1 on GPU 0 ends ~18:58; R2/R3 on GPUs 2/7 after
+  chain_v95a's T2D3 (~19:45); R4 on GPU 1 after T2_PACKAGING_DONE. M8 recorded the D6 trigger: V will be built.
+
+## State on 2026-12-20 08:35: pins committed, scoring and the v9.5 chain running, MoE route pending decisions
 
 - Approved plan running (docs/overhaul_plan_2026-12-19.md): pins f886885 (tools/v95/PINS.txt; check-pins OK). Detached:
   eval job modes t3, m8, t2, g5, v (scratch/coordinator/jobs/chain_v95_eval.sh; logs/chain_v95_eval_<mode>.log) and

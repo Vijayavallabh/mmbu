@@ -3337,3 +3337,21 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Fix committed on moe-route (98e8348): one CPU thread per library in ms1.sh's smoke and in the MoE training chains.
     MS1 attempt 3 started 16:47 with unchanged criteria; it is the MS1 of record (attempts 1-2 produced no valid smoke
     outcome: an infrastructure hang, not a model failure).
+- 2026-12-20 16:53-17:05 CET X_P BUILD PASSED MS1; HEAL 42 TRAINING; PROBE, E5 SCORING AND E5 DECISION SCHEDULED.
+  - MS1 attempt 3 PASSED 16:53 (every check: census, slice equivalence, transformers 5.16.1 load, vLLM 0.32.0 load at TP 1
+    with 20/20 replies parsed and 0 truncated, Triton MoE kernel, 20/20-step smoke with finite loss). Pinned on moe-route
+    (ea5d588: XP_KEEP_SET, XP_PRUNED_DIR, XP_MS1_EVIDENCE); the MoE gate recorded MS1 PASSED (eval_moe/gate/MS1/ms1.json),
+    before K1 (Mon 06:00).
+  - D-2 (E10): deleted the optimizer folders of two exported, verified plan runs (sft_t3_08b_v94_d4 12 GB,
+    sft_t2_9b_v94_mlp_d2 48 GB; their exports and logs stay; scratch/coordinator/moe/d2_deletions.log); disk check GO
+    (margin +28.8 GB).
+  - Heal 42 (chain scratch/coordinator/moe/chain_moe_heal42/chain_moe_heal42.sh, sha256 0ddf8489, code ea5d588): run
+    sft_t3_q36moe72_v94_heal launched 16:57 on GPUs 3-6 (TRAINABLE=moe_heal, LR 1e-5, 2 epochs, v9.4, one CPU thread per
+    library); encoding ran normally (no hang). Expected end Mon about 02:00-06:00, before K2 (Mon 12:00).
+  - Scheduled, detached: Track-2 stock probe (E4) instances on GPU 0 (Sun 18:38-19:35; Mon 04:00-08:00) and GPU 2 (Mon
+    04:40-08:15); score_moe.sh e5 (run 1 on the proxy, then the single E5 (b) read) on GPU 0 before Mon 03:55; the E5
+    decision (tools/moe/e5_check.py decide) at Mon 08:30 (logs/e5_decide.log). E5 is expected NO-GO (its condition (c)
+    fails while the MoE route trains), so G5 would run.
+  - Still to do: score_moe.sh runs (X_U on every set) after e5; G1 decision tonight (V95 eval job, mode t2) and the
+    Track-2 packaging, then touch chain_v95b/state/T2_PACKAGING_DONE (releases GPU 1 for v9.5 run 4); the G5 chain
+    (two more 9B runs, seeds 4 and 5) and its V95 pins after the E5 decision; MoE packaging text before K4.
