@@ -3298,3 +3298,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   designated yet. The e-mail draft is narrowed to those questions: docs/organizer_email_2026-12-20_moe.md (the user
   sends it; by Mon Dec 21 12:00 at the latest).
 - 2026-12-20 10:16 CET the user sent the MoE e-mail (docs/organizer_email_2026-12-20_moe.md); logged in docs/office_hours_log.md; awaiting the organizers' written answers.
+- 2026-12-20 14:30-14:37 CET MoE ROUTE: CODE COMMITTED, RUN 1 CHECKPOINT DELETED (D-1), GPUs 3-6 TAKEN, CALIBRATION STARTED.
+  - Workflow wf_55fa1c2b-797 (5 builders, 3 independent verifiers, fix pass): committed on branch moe-route as 27852b7
+    (worktree /home/prachh/v/mmbu-moe; registry-v1 untouched, as the V95 pins require). Full ./init.sh on the branch: exit
+    0 (6,415 passed, 0 failed); 53 of 54 mutants caught. Template: Qwen3.6's own chat template with enable_thinking
+    flipped renders our training rows exactly as ms-swift did (200/200 rows; independent re-render 182/182).
+  - Run 1 exported and verified (ckpt/sft_t3_q36moe_v94_nr/export: 35,107,181,936 total, 3,901,560,176 active; all 31,666
+    tensors byte-identical to the checkpoint); D-1 deleted the checkpoint after a fresh byte-for-byte check (14:33;
+    /home free 654 -> 821 GB).
+  - 14:36 tools/moe/gpus36.sh take: the user's qwen3-235b stopped with its own tool; reservation pid 183643 on GPUs 3-6;
+    release-at watcher pid 184395 for Wed Dec 23 18:00 (U3's latest). The server's API process (hung on the harvest
+    client's connections, no GPU memory) was force-quit as on Dec 20 00:35.
+  - 14:37 calibration (tools/moe/calibrate.sh 3,4,5,6 on 4,096 v9.4 training rows; first GPU run of the prune tool).
+  - Pending: an independent re-check of the fix pass before the MoE pins; MoE pins; select, slice, MS1 (K1 Mon 06:00);
+    heal 42 (K2 Mon 12:00); X_U scoring; Track-2 probe; E5 at Mon 08:30.
