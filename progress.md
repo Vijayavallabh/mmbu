@@ -3323,3 +3323,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     drops X_P, as the rules say).
   - Re-check of the MoE fix pass: FAIL on one must-fix (K2 read as "launched by" instead of "running at" Mon 12:00);
     fixed and independently verified PASS (wf_3864c494-b22); committed on moe-route. MoE pins next.
+- 2026-12-20 16:00-16:47 CET MS1 SMOKE HANG DIAGNOSED AND FIXED (no MS1 result of record yet).
+  - MS1 attempt 2 (15:59) hung at the same point as attempt 1 (ms-swift's dataset encoding of the 2,048 smoke rows).
+    Its report was written at 16:24 because the coordinator's stop order killed the smoke before ms1.sh: it shows every
+    model check passing (census, slice equivalence, transformers load, vLLM 0.32.0 load at TP 1 with 20/20 greedy replies
+    parsed and 0 truncated) and swift_smoke_finite_loss false with "no logging.jsonl" (no training step ever ran). It was
+    not recorded by the MoE gate; kept in eval_moe/prune_k72/ms1_attempt2_hung_20261220/.
+  - Diagnosis (faulthandler stack dumps of the hung processes): the forked datasets.map pool worker deadlocks in the image
+    processor's rescale_and_normalize (a parallel torch op). Cause: run 1's checkpoint (and so its export and the pruned
+    model) stores experts one tensor per expert; transformers 5.16.1 stacks them on load with OpenMP threads in rank 0,
+    after which forked children deadlock on their first parallel op. Run 1 itself loaded the Hub base (fused experts) and
+    never hit it. A 1-thread smoke (OMP/MKL/OpenBLAS/NumExpr = 1, 16 encode workers) trained 20/20 steps, loss 0.116.
+  - Fix committed on moe-route (98e8348): one CPU thread per library in ms1.sh's smoke and in the MoE training chains.
+    MS1 attempt 3 started 16:47 with unchanged criteria; it is the MS1 of record (attempts 1-2 produced no valid smoke
+    outcome: an infrastructure hang, not a model failure).
