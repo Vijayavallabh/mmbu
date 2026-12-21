@@ -3599,3 +3599,22 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     /home/prachh/work/mmbu/scratch/v96_prep/plan_record/.
   - Calendar (A = 14:59): close 1 at 19:30, user stamp slot 1 about 20:00; close 2 at 22:00, stamp slot 2 about
     22:30; READY cutoff Tue 15:00; X keeps GPU 0 from K3.
+- 2026-12-21 15:15 CET (correction: the entry above was written at about 15:05) NEW-DATA INTAKE RUNNING.
+  - Prep agent, launched 15:08: the repoint commit (NA-7 items 3-4) on its own branch v96-repoint, with a full init.sh;
+    raw/ measured only; scratch/v96_prep/RUNBOOK96.md, save_aside.txt and the 21-card restore prep.
+    - moe-route takes the plan's fallback (moe_handoff_note.md), because X's post-K3 package scripts pin moe-route's
+      code trees to 92072ab.
+  - Workflow newdata-intake (run wf_05d1c129-ae5): one registrar per dataset, then batched independent audits, fixes,
+    and two closes. At most 4 agents at once, so 5 new-data agents with the prep agent.
+    - Batch a: UAAL, DERM12345, GastroHUN, Kromp x3, the GIED probe, BBBC041, Arvaniti, MILK10k.
+    - Batch b: BM-BronchoLC x2, ROP, UWF tumours, FNC v2.
+    - Each close merges into newdata-v96, adds the fetch_config blocks, runs validate, qa and the ledger listing, and
+      writes the stamp dry-run batch docs/ledger_decisions/newdata_v96_2026-12-21_<a|b>.json for the user.
+    - Close 1 also runs the image-hook check.
+  - From the ledger drafts:
+    - ASOCT-MSDC is tier C (its v1 data use agreement bars redistribution), so it is not registered and the probe is
+      GIED alone (the drafter's option (b); the user may rule otherwise).
+    - FNC v2 has an official trainval/test split, so it is an official-split entry.
+    - BBBC041's split is established after the stamp.
+  - Pending coordinator task (plan §12 item 9): a detached X packaging and private-upload chain after X's decide step,
+    to be built after close 1 when the agent load is lower.
