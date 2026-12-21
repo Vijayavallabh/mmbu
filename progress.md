@@ -3653,3 +3653,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     commits) and relaunched as newdata-intake-v3 (run wf_877dcde4-f2f) without the sweep.
   - The sweep runs only if the user explicitly asks; the coordinator recommends not running it.
   - The alternates stay.
+- 2026-12-21 15:43 CET The user confirmed "keep it off": the GMAI-lineage sweep is dropped (A3). The user also asked why the
+  benchmark is not used for evaluation; answered in chat: compliance §1 forbids selecting on it, and only dedup hashes
+  are allowed.
