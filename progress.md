@@ -3687,3 +3687,14 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
       the PROXY96 detail tool.
     - (e) pincheck_ext7.sh init must refuse a GO commit without tools/v96/PINS.txt.
     - (f) Dropping an entry after step 4 needs the live datasets list restored from the step-0 copy first.
+- 2026-12-21 19:25 CET INTAKE RELAUNCHED AS v4 (run wf_2f0da01e-404).
+  - Why: my v3 brief had a 19:00 time box for batch a. After the usage-limit pause (agents resumed 19:11), 6 of the 8
+    batch-a registrars stopped at once as 'partial': uaal, gastrohun and arvaniti had committed partial work; gied,
+    bbbc041 and milk10k had nothing.
+  - v3 was stopped at 19:20, leaving no process and no lock.
+  - v4 has:
+    - no clock time box (A2: close when ready; the coordinator watches the clock);
+    - DERM12345 (140d466) and Kromp (480da94) going straight to audit;
+    - the other 10 registrars resuming from their branches;
+    - the alternates dropped by their own condition (tiers 1-2 not audited by Mon 19:00, addendum §3.4);
+    - no GMAI sweep (A3).
