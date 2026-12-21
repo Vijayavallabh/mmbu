@@ -3548,3 +3548,34 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - sft_t3_08b_v94_d8 on GPU 2, latest start 22:30.
     - sft_t3_08b_v94_d9 on GPU 0, latest start Tue 02:00, so it ends before K3 (12:00).
     - GPU 1 stays free for the g5 eval job.
+- 2026-12-21 14:25 CET X_P PACKAGE READY FOR X7; X's POST-K3 STEPS RUN UNATTENDED ON GPU 0.
+  - moe-route 92072ab (pushed) fixes card minors 2, 3, 5, 6 and 7:
+    - 2: N of 2 or more comes only from the soup's soup_report.json, with each ingredient checked as a heal of the
+      pruned model; N = 1 works without a report.
+    - 3: a template-check fill marker.
+    - 5: the transformers load sentence only for moe_heal.
+    - 6: router-row and active-count wording.
+    - 7: the planned marker on both parameter bullets.
+    - Finding 4 (pruning detail) is unchanged: the user's call.
+    - Dense texts re-render byte-identically; MOE PINS OK.
+  - Known: 26 tests in tests/test_moe_tools.py fail on moe-route since K1 (clock: the MS1 record they write is dated
+    after K1). They also fail at 308a174, so moe-route's init.sh cannot pass until those tests get a fake clock.
+    registry-v1's init.sh passes.
+  - Package release/xp_t3_q36moe72_heal42_ascii: heal 42 alone (N = 1), 21 files, 22.9 GB.
+    - P 3,393,496,432 active, 11,446,560,112 total; x1.0322238.
+    - Trim token set identical to F1's: 127,961 rows.
+    - Identity: 9,584/9,584 non-vocabulary tensors byte-equal to heal 42's export, and all embedding and lm_head rows
+      equal through the keep list.
+    - validate passes. --final refuses only the 4 post-K3 markers: dry-run facts, MoE kernel, memory/speed, dev examples.
+    - Notes: release/xp_t3_q36moe72_heal42_ascii_work/PACKAGE_NOTES.txt.
+  - Independent check (…_work/VERIFY.txt): PASS WITH NOTES. Its notes, now part of the post-decision procedure:
+    - Before a freeze, add rc6's dev-examples rule check and a reply scan over X7's MSV-ID dry-run replies.
+    - Very large images are untested on X_P (optional, after X7).
+  - scratch/coordinator/moe/x_after_k3.sh (pid 671081; log logs/x_after_k3.log) runs score_moe.sh candidate, then
+    dryrun XP <package>, then decide.
+    - GPUS=0, DEADLINE Tue 22 22:00; each step runs only if the previous one exited 0.
+    - The candidate mode started 14:21 (pins OK) and waits for K3. R = F1, which has no M1 predictions in eval_v95, so
+      F1 is predicted on M1 first.
+    - The dev look (X8) is taken only if the gate authorizes it.
+  - If heal 2 were wanted, it would change X's ingredients (a rebuild with --moe-soup-report); the plan's default is to
+    skip it.
