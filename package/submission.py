@@ -45,13 +45,15 @@ A mixture-of-experts folder (Track-3 MoE route, docs/overhaul_addendum_moe_2026-
 plus --base-dir. Its texts (model_card.moe_card_head, _render_md_moe) state the expert geometry, the stages and their
 tensor-by-tensor checks (moe_trained_scope: the checkpoint's per-expert tensors against the base's fused ones), the
 active parameter count first, as P, with the stored total next to it (U5 amendment, approved 2026-12-20), and the MoE
-known issues (kernel, expert storage). The packaging-time inputs --moe-soup-n, --moe-select-report, --moe-kernel-json,
---moe-template-check, --dry-run-json and --dev-examples fill the rest; whatever is missing reads a visible
-'<<FILL IN AT PACKAGING: ...>>' marker, which validate_submission --final refuses. A dense folder's texts are unchanged.
-  # X_P (pruned, healed, averaged, vocabulary-trimmed export):
-  uv run python -m package.submission --export <trimmed soup export> --out <dir> --base Qwen/Qwen3.6-35B-A3B \\
+known issues (kernel, expert storage). The packaging-time inputs --moe-soup-n (1; an average of 2 or more runs only
+through the soup's --moe-soup-report, whose ingredients give N and are checked as runs of the recipe),
+--moe-select-report, --moe-kernel-json, --moe-template-check, --dry-run-json and --dev-examples fill the rest; whatever
+is missing reads a visible '<<FILL IN AT PACKAGING: ...>>' marker, which validate_submission --final refuses. A dense
+folder's texts are unchanged.
+  # X_P (pruned, healed, vocabulary-trimmed export; one heal, or a soup of heals: --moe-soup-report instead of N 1):
+  uv run python -m package.submission --export <trimmed export> --out <dir> --base Qwen/Qwen3.6-35B-A3B \\
       --base-dir <Qwen3.6-35B-A3B snapshot> --trainable moe_heal --moe-keep <keep_experts.json> \\
-      --moe-select-report <select_report.json> --moe-heal-start <pruned model> --moe-soup-n <N> \\
+      --moe-select-report <select_report.json> --moe-heal-start <pruned model> --moe-soup-n 1 \\
       --moe-template-check <template_check report> [--moe-kernel-json <kernel.json> --dry-run-json ... \\
       --extra-dry-run-json ... --dev-examples ...] --training-meta ... --shards ... --text-generator ... --team-name ...
 
@@ -888,8 +890,9 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
     stages = [run1,
               f"pruned to {k:,} of the {e0:,} routed experts per layer, chosen per layer from routing statistics on "
               f"{p['n_cal']:,} of our training rows ({M.MOE_CRITERIA[p['criterion']]}; see `README.md`), the removed "
-              f"experts' router rows dropped, top-{moe['top_k']} routing kept, no rescaling; the kept experts are "
-              f"numbered 0..{k - 1} in the order of their ids in the base",
+              "experts' router rows dropped and the kept router rows copied unchanged (no rescaling), top-"
+              f"{moe['top_k']} routing kept; the kept experts are numbered 0..{k - 1} in the order of their ids in the "
+              "base",
               "healed: only the kept experts' gate and up projections, the routers and the shared experts' gate and "
               f"up projections trained ({h['trainable']:,} parameters)",
               M._stage_soup(moe)]
@@ -907,8 +910,8 @@ def moe_params_line(params: dict, moe: dict) -> str:
     counted, parts = M.moe_parts(params, moe)
     k, e = moe["top_k"], moe["experts"]
     return (f"- Parameters: {params['active']:,} active, the count P of the Track 3 efficiency term ({M.P_SOURCE}); "
-            f"{params['total']:,} stored in total. Active = stored total - routed x (1 - {k}/{e}): {M.moe_routing(moe)}, "
-            f"the shared expert and every other weight. Stored total ({counted}): {parts}.{M.moe_planned(moe)}")
+            f"{params['total']:,} stored in total. Active = stored total - routed x (1 - {k}/{e}): "
+            f"{M.moe_active(moe)}. Stored total ({counted}): {parts}.{M.moe_planned(moe)}")
 
 
 def moe_kernel_issue(moe: dict) -> str:
@@ -933,21 +936,26 @@ def moe_kernel_issue(moe: dict) -> str:
 
 
 def moe_storage_issue(moe: dict, ran: bool) -> str | None:
-    """The known issue on the per-expert layout (None for fused experts, the Hub's own layout)."""
+    """The known issue on the per-expert layout (None for fused experts, the Hub's own layout). Only a pruned, healed
+    model (moe_heal) states the transformers load: our load check (MS1) loaded the pruned model the heals started from,
+    never run 1 alone."""
     if moe["layout"] != "per_expert":
         return None
     dry = " (the dry run below)" if ran else ""
+    hf = ("; transformers 5.16.1 loaded it too, with no missing or unexpected keys, in our load check of the pruned "
+          "model before healing" if moe["recipe"] == "moe_heal" else "")
     return ("Expert storage: the routed experts are stored one tensor per expert (`mlp.experts.<j>.gate_proj.weight`, "
             f"`up_proj` and `down_proj`, j = 0..{moe['experts'] - 1}), the layout that ms-swift's save under "
             "transformers 5.16.1 writes; the base checkpoint stores them fused (`mlp.experts.gate_up_proj`, "
-            f"`mlp.experts.down_proj`). vLLM 0.32.0 loads this layout natively{dry}; transformers 5.16.1 loaded it "
-            "too, with no missing or unexpected keys, in our load check of the pruned model before healing.")
+            f"`mlp.experts.down_proj`). vLLM 0.32.0 loads this layout natively{dry}{hf}.")
 
 
 def _moe_template_line(same: dict | None, yaml_cfg: dict, repo: Path | None, moe: dict) -> str:
     """The chat-template bullet of an MoE model: the relation to the base template (compare_with_base), where the
     template lives (Qwen3.6's tokenizer_config.json embeds none), and our check that it renders our training rows as
-    training did (moe['template_check'], tools/moe/template_check.py)."""
+    training did (moe['template_check'], tools/moe/template_check.py), or a fill marker without that check: the
+    addendum (2.5) ships the template only 'tested to render our rows byte-identically', so validate --final refuses a
+    package that does not state the test."""
     from package import model_card as M
     think = ("`enable_thinking: false` renders the generation prompt with the template's empty "
              "`<think>\\n\\n</think>\\n\\n` block (non-thinking)" if not yaml_cfg["enable_thinking"] else
@@ -976,6 +984,10 @@ def _moe_template_line(same: dict | None, yaml_cfg: dict, repo: Path | None, moe
                  "answer format, thinking branch and system prompt) with this template: with `enable_thinking` false "
                  "or not passed, every prompt and every full conversation equals what our training template (ms-swift's "
                  "`qwen3_5`) rendered, byte for byte and token for token.")
+    else:
+        line += " " + M.fill("our check that this template renders our training rows exactly as training did "
+                             "(tools/moe/template_check.py's report on this folder's chat_template.jinja: "
+                             "package.submission --moe-template-check)")
     return line
 
 
@@ -1193,8 +1205,9 @@ def trained_scope(repo: Path, base_dir: Path | None, trainable: str = "all") -> 
 # moe_heal (X_P: run 1, then the expert pruning, then the heal of the kept experts' gate/up, the routers and the shared
 # experts' gate/up, and the uniform average of the heals). README.md and MMBU_EVAL.md state each stage only after
 # moe_trained_scope has checked it tensor by tensor, mapping the checkpoint's per-expert tensors to the base's fused
-# ones (expert_blocks). The other MoE inputs (keep-set, selection report, number of heals averaged, the MoE kernel of
-# the dry run, the template check) are the packaging's; what is missing reads a fill marker (model_card.fill).
+# ones (expert_blocks). The other MoE inputs (keep-set, selection report, number of heals averaged: 1, or the count of
+# the soup's report, whose heals are checked too; the MoE kernel of the dry run, the template check) are the
+# packaging's; what is missing reads a fill marker (model_card.fill).
 MOE_TRAINABLE = ("moe_nonrouted", "moe_heal")
 VOCAB_TENSORS = ("model.language_model.embed_tokens.weight", "lm_head.weight")
 _EXPERT = re.compile(r"^model\.language_model\.layers\.(?P<l>\d+)\.mlp\.experts\.(?P<e>\d+)\."
@@ -1360,15 +1373,46 @@ def heal_vs_start(repo: Path, start: Path, remap: list[int] | None = None) -> di
             "problems": problems}
 
 
+def soup_checks(soup: dict, trainable: str, base_dir: Path, heal_start: Path | None) -> dict:
+    """The runs that a soup of N >= 2 averaged (soup_info), checked before the texts state N: the soup folder's
+    safetensors are the files package.soup wrote and every ingredient's are the files it averaged (sha256 against
+    soup_report.json, as the MoE gate's soup_check), and each ingredient is a run of the recipe, tensor by tensor: for
+    moe_heal a heal of the pruned model the heals started from (heal_vs_start: only tensors the heal trains differ from
+    it, and some do), for moe_nonrouted a run 1 (routed_vs_base: its routed experts are the base's). {"n", "report",
+    "ingredients": the counts of each check, "problems"}."""
+    problems, ings = [], []
+    if weights_sha256(soup["dir"]) != soup["soup_sha256"]:
+        problems.append(f"{soup['dir']}: its safetensors are not the files package.soup wrote (soup_report.json)")
+    for i in soup["ingredients"]:
+        d = i["export"]
+        if weights_sha256(d) != i["safetensors_sha256"]:
+            problems.append(f"ingredient {d}: its safetensors changed since the soup was made (soup_report.json)")
+            continue
+        if trainable == "moe_heal":
+            r = heal_vs_start(d, heal_start)
+            bad = r["problems"]
+            ings.append({"export": str(d), "scope": r["scope"], "changed": r["changed"], "identical": r["identical"]})
+        else:
+            r = routed_vs_base(d, base_dir)
+            bad = r["problems"] + ([f"routed expert projections differ from the base: {r['different']}"]
+                                   if r["different"] else [])
+            ings.append({"export": str(d), "compared": r["compared"], "identical": r["identical"]})
+        problems += [f"ingredient {d}: {p}" for p in bad]
+    return {"n": soup["n"], "report": str(soup["report"]), "ingredients": ings, "problems": problems}
+
+
 def moe_trained_scope(repo: Path, base_dir: Path | None, trainable: str, keep: list[list[int]] | None = None,
-                      heal_start: Path | None = None, remap: list[int] | None = None) -> dict:
+                      heal_start: Path | None = None, remap: list[int] | None = None, soup: dict | None = None) -> dict:
     """The tensor-by-tensor checks behind the MoE texts; the build stops on any problem.
     - moe_nonrouted (run 1 alone): every routed expert projection of the folder equals the base checkpoint's (the same
       expert ids; no expert was removed).
     - moe_heal (X_P): the pruned model the heals started from (heal_start) holds, in every layer, the base's experts
       keep[l] byte for byte (run 1 left the routed experts frozen and the pruning copied them: 'start'), and the final
       weights differ from it only in tensors the heal trains ('heal', heal_vs_start).
-    Returns {"recipe", "routed"} or {"recipe", "start", "heal"}, with the counts the texts state."""
+    - soup (soup_info, an average of N >= 2 runs): every ingredient is the file averaged and a run of the recipe
+      ('soup', soup_checks).
+    Returns {"recipe", "routed"} or {"recipe", "start", "heal"}, with "soup" for a soup, with the counts the texts
+    state."""
     if trainable not in MOE_TRAINABLE:
         raise SystemExit(f"--trainable {trainable}: not a mixture-of-experts recipe ({', '.join(MOE_TRAINABLE)})")
     if base_dir is None:
@@ -1379,21 +1423,24 @@ def moe_trained_scope(repo: Path, base_dir: Path | None, trainable: str, keep: l
         bad = list(routed["problems"])
         if routed["different"]:
             bad.append(f"routed expert projections differ from the base: {routed['different']}")
-        if bad:
-            raise SystemExit("--trainable moe_nonrouted: " + "; ".join(bad))
-        return {"recipe": trainable, "routed": routed}
-    if keep is None or heal_start is None:
-        raise SystemExit("--trainable moe_heal needs --moe-keep (the keep-set) and --moe-heal-start (the pruned model "
-                         "the heals started from)")
-    start = routed_vs_base(heal_start, base_dir, keep)
-    bad = [f"pruned model: {p}" for p in start["problems"]]
-    if start["different"]:
-        bad.append(f"pruned model: kept-expert projections differ from the base's experts: {start['different']}")
-    heal = heal_vs_start(repo, heal_start, remap)
-    bad += heal["problems"]
+        out = {"recipe": trainable, "routed": routed}
+    else:
+        if keep is None or heal_start is None:
+            raise SystemExit("--trainable moe_heal needs --moe-keep (the keep-set) and --moe-heal-start (the pruned "
+                             "model the heals started from)")
+        start = routed_vs_base(heal_start, base_dir, keep)
+        bad = [f"pruned model: {p}" for p in start["problems"]]
+        if start["different"]:
+            bad.append(f"pruned model: kept-expert projections differ from the base's experts: {start['different']}")
+        heal = heal_vs_start(repo, heal_start, remap)
+        bad += heal["problems"]
+        out = {"recipe": trainable, "start": start, "heal": heal}
+    if soup is not None:
+        out["soup"] = soup_checks(soup, trainable, base_dir, heal_start)
+        bad += [f"soup: {p}" for p in out["soup"]["problems"]]
     if bad:
-        raise SystemExit("--trainable moe_heal: " + "; ".join(bad))
-    return {"recipe": trainable, "start": start, "heal": heal}
+        raise SystemExit(f"--trainable {trainable}: " + "; ".join(bad))
+    return out
 
 
 def check_keep(doc: dict) -> dict:
@@ -1546,16 +1593,69 @@ def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, train
     return ctx
 
 
-MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "kernel", "template_check")
+MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "soup_report", "kernel", "template_check")
 
 
-def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in: dict, src: Path) -> dict:
+def weights_source(export: Path) -> Path | None:
+    """The folder the export's weights come from: the folder its vocabulary trim started from (trim_report.json's
+    source), or the export itself when it has no trim_report.json; None when the trim records no source."""
+    trim = Path(export) / "trim_report.json"
+    if not trim.is_file():
+        return Path(export)
+    src = json.loads(trim.read_text()).get("source")
+    return Path(src) if isinstance(src, str) and src else None
+
+
+def soup_info(path: Path, export: Path) -> dict:
+    """package.soup's soup_report.json (--moe-soup-report) of the soup this package comes from: it lies in the export
+    folder itself (an untrimmed soup) or in the folder the export's vocabulary trim started from (trim_report.json's
+    source), and records a verified uniform average of 2 or more different exports, each by absolute path with the
+    sha256 of its safetensors files. N, the number of runs averaged, is its ingredient count; check_moe_inputs checks
+    the ingredients' export records and soup_checks their files and weights."""
+    path = Path(path)
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"--moe-soup-report {path}: {e}") from None
+    ings = doc.get("ingredients") if isinstance(doc, dict) else None
+
+    def shas(x) -> bool:
+        return isinstance(x, dict) and bool(x) and all(isinstance(v, str) for v in x.values())
+
+    if not (isinstance(ings, list) and len(ings) >= 2 and doc.get("kind") == "uniform weight average"
+            and shas(doc.get("soup_safetensors_sha256"))
+            and all(isinstance(i, dict) and isinstance(i.get("export"), str) and Path(i["export"]).is_absolute()
+                    and shas(i.get("safetensors_sha256")) for i in ings)):
+        raise SystemExit(f"--moe-soup-report {path}: not a soup_report.json of package.soup (kind 'uniform weight "
+                         "average'; 2 or more ingredients, each an absolute export path with the sha256 of its "
+                         "safetensors files)")
+    if doc.get("verify_ok") is not True:
+        raise SystemExit(f"--moe-soup-report {path}: package.export.verify did not pass on the soup (verify_ok)")
+    if len({json.dumps(i["safetensors_sha256"], sort_keys=True) for i in ings}) != len(ings):
+        raise SystemExit(f"--moe-soup-report {path}: two ingredients hold the same weights (one run counted twice)")
+    soup_dir, src = path.resolve().parent, weights_source(export)
+    if src is None or src.resolve() != soup_dir:
+        raise SystemExit(f"--moe-soup-report {path}: this package's weights come from {src} (the export {export}, or "
+                         f"the folder its vocabulary trim started from: trim_report.json's source), not from the soup "
+                         f"folder {soup_dir}")
+    return {"report": path, "dir": soup_dir, "n": len(ings), "soup_sha256": dict(doc["soup_safetensors_sha256"]),
+            "ingredients": [{"export": Path(i["export"]), "safetensors_sha256": dict(i["safetensors_sha256"])}
+                            for i in ings]}
+
+
+def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in: dict, src: Path, *,
+                     export: Path) -> dict:
     """Before anything is written: the inputs of a mixture-of-experts package (build's moe), checked and normalized
-    ({"keep": check_keep, "select": select_info, "heal_start", "soup_n", "kernel": kernel_record, "template_check":
-    template_check_record}). A dense folder takes no MoE input and no MoE recipe; an MoE folder needs one
-    (moe_nonrouted or moe_heal), the base snapshot, and for moe_heal the keep-set and the pruned model the heals
-    started from. src: the folder whose chat_template.jinja the package ships (the export, or the folder itself with
-    --text-only)."""
+    ({"keep": check_keep, "select": select_info, "heal_start", "soup_n", "soup": soup_info, "kernel": kernel_record,
+    "template_check": template_check_record}). A dense folder takes no MoE input and no MoE recipe; an MoE folder needs
+    one (moe_nonrouted or moe_heal), the base snapshot, and for moe_heal the keep-set and the pruned model the heals
+    started from. N, the number of runs averaged, is 1 (soup_n; refused when the weights come from a soup folder, one
+    with a soup_report.json) or the ingredient count of the soup's report (soup_report: soup_info, whose count soup_n
+    must equal if given): 2 or more is never taken from soup_n alone, and every ingredient must be an export of a run
+    that started where the recipe's runs start (its export_base.json, which package.export writes: the pruned model for
+    moe_heal, the base for moe_nonrouted; soup_checks then checks its weights). src: the folder whose
+    chat_template.jinja the package ships (the export, or the folder itself with --text-only); export: the export the
+    package is built from (weights_source)."""
     unknown = sorted(set(moe_in) - set(MOE_INPUTS))
     if unknown:
         raise SystemExit(f"unknown MoE inputs {unknown} (one of {', '.join(MOE_INPUTS)})")
@@ -1581,9 +1681,34 @@ def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in
     n = moe_in.get("soup_n")
     if n is not None and not (isinstance(n, int) and not isinstance(n, bool) and n >= 1):
         raise SystemExit(f"--moe-soup-n must be a whole number of runs >= 1, not {n!r}")
-    out = {"soup_n": n, "heal_start": Path(moe_in["heal_start"]) if moe_in.get("heal_start") is not None else None}
+    soup = soup_info(moe_in["soup_report"], export) if moe_in.get("soup_report") is not None else None
+    if soup is not None:
+        if n is not None and n != soup["n"]:
+            raise SystemExit(f"--moe-soup-n {n}, but the soup of --moe-soup-report {soup['report']} averaged "
+                             f"{soup['n']} runs")
+        n = soup["n"]
+    elif n is not None and n >= 2:
+        raise SystemExit(f"--moe-soup-n {n}: an average of {n} runs is stated only from the soup's soup_report.json "
+                         "(--moe-soup-report), whose ingredients give N and are checked as runs of the recipe")
+    elif n == 1:
+        w = weights_source(export)
+        if w is not None and (w / "soup_report.json").is_file():
+            raise SystemExit(f"--moe-soup-n 1, but this package's weights come from the soup {w} (its "
+                             "soup_report.json): give --moe-soup-report")
+    out = {"soup_n": n, "soup": soup,
+           "heal_start": Path(moe_in["heal_start"]) if moe_in.get("heal_start") is not None else None}
     if out["heal_start"] is not None and not any(out["heal_start"].glob("*.safetensors")):
         raise SystemExit(f"--moe-heal-start {out['heal_start']}: no safetensors there")
+    if soup is not None:
+        from package.export import BASE_DTYPES, base_id
+        start = out["heal_start"] if trainable == "moe_heal" else Path(base_dir)
+        for i in soup["ingredients"]:
+            rec = i["export"] / BASE_DTYPES
+            named = json.loads(rec.read_text()).get("base") if rec.is_file() else None
+            if named != base_id(start):
+                raise SystemExit(f"--moe-soup-report: ingredient {i['export']} is not an export of a run that started "
+                                 f"from {start} (its export_base.json names {named!r}, package.export's name for that "
+                                 f"start is {base_id(start)!r})")
     out["keep"] = check_keep(moe_in["keep"]) if moe_in.get("keep") is not None else None
     out["select"] = select_info(moe_in["select"], out["keep"]) if moe_in.get("select") is not None else None
     out["kernel"] = kernel_record(moe_in["kernel"]) if moe_in.get("kernel") is not None else None
@@ -1691,9 +1816,11 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     text_only, since the cast weights exist only after the build). runtime and extra_runs must have been run under
     this package's yaml settings (check_runs, before anything is written). moe: the inputs of a mixture-of-experts
     package (check_moe_inputs, before anything is written): {"keep": keep_experts.json, "select": select_report.json,
-    "heal_start": the pruned model the heals started from, "soup_n": the number of runs averaged, "kernel": the dry
-    run's MoE kernel (kernel_record), "template_check": tools/moe/template_check.py's report}; an MoE folder also needs
-    trainable moe_nonrouted or moe_heal and base_dir, and its texts state each stage after moe_trained_scope."""
+    "heal_start": the pruned model the heals started from, "soup_n": the number of runs averaged (1, or the count of
+    soup_report), "soup_report": the path of package.soup's soup_report.json for an average of 2 or more runs
+    (soup_info), "kernel": the dry run's MoE kernel (kernel_record), "template_check": tools/moe/template_check.py's
+    report}; an MoE folder also needs trainable moe_nonrouted or moe_heal and base_dir, and its texts state each stage
+    after moe_trained_scope."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -1701,7 +1828,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     export, out = Path(export), Path(out)
     src = out if text_only else export                     # before anything is written; a folder without weights
     is_moe = any(src.glob("*.safetensors")) and bool(census(src).get("moe"))   # is left to the checks below
-    moe_in = check_moe_inputs(is_moe, trainable, base_dir, dict(moe or {}), src)
+    moe_in = check_moe_inputs(is_moe, trainable, base_dir, dict(moe or {}), src, export=export)
     if trainable not in TRAINABLE_CHOICES:
         raise SystemExit(f"trainable must be one of {', '.join(TRAINABLE_CHOICES)}, not {trainable!r}")
     if trainable != "all" and base_dir is None:      # before anything is written
@@ -1763,7 +1890,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
                  if (export / "vocab_remap.json").is_file() else None)
         keep_doc = moe_in.get("keep")
         checks = moe_trained_scope(out, base_dir, trainable, keep=(keep_doc or {}).get("keep"),
-                                   heal_start=moe_in.get("heal_start"), remap=remap)
+                                   heal_start=moe_in.get("heal_start"), remap=remap, soup=moe_in.get("soup"))
         moe_ctx = moe_context(out, cfg, c, base, base_dir, trainable, keep=keep_doc, select=moe_in.get("select"),
                               heal_start=moe_in.get("heal_start"), soup_n=moe_in.get("soup_n"),
                               kernel=moe_in.get("kernel"), template_check=moe_in.get("template_check"),
@@ -1851,7 +1978,13 @@ def main(argv=None) -> int:
                     help="MoE moe_heal: the pruned model the heals started from (the final weights are checked "
                          "against it, its experts against --base-dir)")
     ap.add_argument("--moe-soup-n", type=int, default=None,
-                    help="MoE: the number of runs averaged into the weights (1: one run)")
+                    help="MoE: the number of runs averaged into the weights: 1 (one run); 2 or more only with "
+                         "--moe-soup-report, whose ingredient count it must equal (and gives N when this is omitted)")
+    ap.add_argument("--moe-soup-report", type=Path, default=None,
+                    help="MoE, an average of 2 or more runs: package.soup's soup_report.json of the soup this package "
+                         "comes from (in the export folder, or in the folder the export's vocabulary trim started "
+                         "from: trim_report.json's source). N is its ingredient count; every ingredient is checked to "
+                         "be the files averaged and a run of the recipe (moe_heal: a heal of --moe-heal-start)")
     ap.add_argument("--moe-kernel-log", type=Path, default=None,
                     help="MoE: the vLLM log of the --dry-run-json run (tools/moe/score_moe.sh keeps it as dry_run.log): "
                          "the MoE kernel vLLM chose, stated in MMBU_EVAL.md's known issues")
@@ -1883,7 +2016,7 @@ def main(argv=None) -> int:
     moe = {k: (json.loads(p.read_text()) if p is not None else None)
            for k, p in (("keep", a.moe_keep), ("select", a.moe_select_report), ("kernel", a.moe_kernel_json),
                         ("template_check", a.moe_template_check))}
-    moe.update(heal_start=a.moe_heal_start, soup_n=a.moe_soup_n)
+    moe.update(heal_start=a.moe_heal_start, soup_n=a.moe_soup_n, soup_report=a.moe_soup_report)
     if a.moe_kernel_log is not None:
         if a.moe_kernel_json is not None or runtime is None:
             ap.error("--moe-kernel-log needs the --dry-run-json of the same run, and replaces --moe-kernel-json")

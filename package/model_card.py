@@ -905,9 +905,12 @@ def moe_parts(params: dict, moe: dict) -> tuple[str, str]:
     return counted, ", ".join(parts)
 
 
-def moe_routing(moe: dict) -> str:
-    return (f"each token passes through {moe['top_k']:,} of the {moe['experts']:,} routed experts of every layer "
-            f"({moe['routed_active']:,} of the {moe['routed']:,} routed-expert parameters)")
+def moe_active(moe: dict) -> str:
+    """What the active count counts: every stored weight but, per layer, the routed experts a token is not sent to (as
+    the brief counts it: every active component, the vision encoder and the whole embedding matrices included)."""
+    return (f"every weight except, per layer, the {_n(moe['experts'] - moe['top_k'], 'routed expert')} not chosen for "
+            "a token (vision encoder and full embeddings included, as the brief counts them), leaving "
+            f"{moe['routed_active']:,} of the {moe['routed']:,} routed-expert parameters")
 
 
 def moe_planned(moe: dict) -> str:
@@ -915,11 +918,12 @@ def moe_planned(moe: dict) -> str:
 
 
 def moe_card_params(params: dict, moe: dict) -> list[str]:
-    """The card's Parameters bullets: the active count first, as P, then the stored total."""
+    """The card's Parameters bullets: the active count first, as P, then the stored total (a draft marks both as
+    planned)."""
     counted, parts = moe_parts(params, moe)
     return [f"- {params['active']:,} active parameters, the count P of the Track 3 efficiency term ({P_SOURCE}): "
-            f"{moe_routing(moe)}, the shared expert and every other weight.{moe_planned(moe)}",
-            f"- {params['total']:,} parameters stored in total ({counted}): {parts}."]
+            f"{moe_active(moe)}.{moe_planned(moe)}",
+            f"- {params['total']:,} parameters stored in total ({counted}): {parts}.{moe_planned(moe)}"]
 
 
 def moe_check_text(moe: dict, key: str, word, what: str) -> str:
@@ -973,11 +977,11 @@ def _stage_prune(moe: dict) -> str:
         moe, "start", start_check_words, "the tensor-by-tensor check of the pruned model's experts against the base "
         "checkpoint (package.submission --moe-heal-start, --moe-keep, --base-dir)")
     return (f"expert pruning: in every layer, {k:,} of the {e0:,} routed experts were kept and the other {e0 - k:,} "
-            f"removed together with their router rows; the router still sends each token to {moe['top_k']:,} experts, "
-            "and its weights were not rescaled. The kept experts were chosen per layer from routing statistics of "
-            f"{p['n_cal']:,} rows of our own training data passed through the model of step 1: "
-            f"{prune_criterion_text(p)}{chosen}. No evaluation data was used. After this step the kept experts are "
-            f"still the base model's ({check})")
+            "removed together with their router rows; the kept router rows were copied unchanged (no rescaling), and "
+            f"the router still sends each token to {moe['top_k']:,} experts. The kept experts were chosen per layer "
+            f"from routing statistics of {p['n_cal']:,} rows of our own training data passed through the model of "
+            f"step 1: {prune_criterion_text(p)}{chosen}. No evaluation data was used. After this step the kept experts "
+            f"are still the base model's ({check})")
 
 
 def _stage_heal(moe: dict) -> str:
@@ -991,6 +995,8 @@ def _stage_heal(moe: dict) -> str:
 
 
 def _stage_soup(moe: dict) -> str:
+    """N, the number of runs averaged (package.submission: --moe-soup-n 1, or for 2 or more the ingredient count of
+    the soup's soup_report.json, each ingredient checked as a run of the recipe; check_moe_inputs, soup_checks)."""
     heal = moe["recipe"] == "moe_heal"
     run = "healing run" if heal else "run of step 1"
     share = "share the kept experts of step 2 and " if heal else ""
@@ -999,8 +1005,9 @@ def _stage_soup(moe: dict) -> str:
     many = "the released weights are the uniform average of {} such " + ("healing runs" if heal else "runs") + \
            f", which {share}differ only in seed and data order"
     if n is None:
-        return fill(f"N, the number of {'healing ' if heal else ''}runs averaged: '{one}' (N = 1) or "
-                    f"'{many.format('N')}' (N of 2 or more)")
+        return fill(f"N, the number of {'healing ' if heal else ''}runs averaged (--moe-soup-n 1; for 2 or more, the "
+                    f"soup's soup_report.json, --moe-soup-report): '{one}' (N = 1) or '{many.format('N')}' (N of 2 or "
+                    "more)")
     return one if n == 1 else many.format(f"{n:,}")
 
 

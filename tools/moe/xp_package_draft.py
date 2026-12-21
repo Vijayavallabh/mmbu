@@ -50,8 +50,9 @@ TEXT_GEN = ("part of the question wording comes from paraphrases of our question
 KEPT_ROWS = 127_961                                        # rc5's ASCII trim; addendum 2.3 step 5
 MARGIN_RANGES = ["U+0009-U+000D ASCII whitespace", "U+0020-U+007E printable ASCII"]
 UNCHANGED_BY_TRIM = ("chat_template.jinja", "preprocessor_config.json")
-PLANNED = M.fill(f"recount on the final weights: these counts are the pruned model's census with the planned "
-                 f"vocabulary reduction to {KEPT_ROWS:,} rows (as rc5's ASCII trim)")
+PLANNED = M.fill(f"these counts and the tokenization statement are planned: the pruned model's census with the planned "
+                 f"vocabulary reduction to {KEPT_ROWS:,} rows and rc5's ASCII trim ranges; the final weights' census "
+                 "and trim_report.json give them at packaging")
 HEADER = ("> **DRAFT, not a package file** (2026-12-20; rendered by `tools/moe/xp_package_draft.py` with the package "
           "code's MoE text): the planned text of the Track-3 MoE package X_P, for review. {what} `package.submission` "
           "writes the real file from the final export, and `validate_submission --final` refuses any marker left.")
