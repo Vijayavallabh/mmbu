@@ -1,0 +1,282 @@
+# Human blastocyst dataset (Kromp F, Wagner R, Balaban B, Cottin V, Cuevas-Saiz I, Schachner C, Fancsovits P, Fawzy M,
+# Fischer L, Findikli N, Kovacic B, Ljiljak D, Martinez-Rodero I, Parmegiani L, Shebl O, Min X, Ebner T, 'An annotated
+# human blastocyst dataset to benchmark deep learning architectures for in vitro fertilization', Sci Data 10:271, 2023,
+# doi:10.1038/s41597-023-02182-3; figshare 20123153): 2,344 static PNG images of day-5 human blastocysts from 837 IVF
+# patients of Kepler University Linz, each graded on the three Gardner criteria, split into a silver-standard training
+# set and a 300-image gold-standard test set. This entry: the Gardner EXPANSION grade (1-5). Its siblings
+# kromp_blastocyst_icm and kromp_blastocyst_te hold the inner-cell-mass and trophectoderm grades of the same images; all
+# three share one download group (one raw folder, one holdout) and data_engine/adapters/custom/kromp_blastocyst.py.
+# Registered 2026-12-21 (new-data wave v9.6a, tier 1, stamp batch a; docs/overhaul_addendum_newdata_2026-12-21.md section
+# 3.2 row 4; worktree nd-kromp) from public metadata only (NA-11): DataCite (the concept DOI and the three version DOIs),
+# the figshare article API (all three versions) and the paper (PMC10175281 via NCBI efetch). No archive, member, central
+# directory, README or split file was read, and nothing was downloaded; the authors' code repository (paper, Code
+# availability) was not read either.
+id: kromp_blastocyst_expansion
+name: "Human blastocyst dataset (Kromp et al. 2023) - Gardner expansion grade of day-5 blastocyst images (official
+  silver-standard training split)"
+version: "figshare article 20123153 version 3 (doi:10.6084/m9.figshare.20123153.v3, published 2023-02-21):
+  Blastocyst_Dataset.zip (file 39348899) 624,187,378 bytes md5 d19532b4b6bc4792b44738b8930d9ad2; only the training CSV
+  and the images it lists that were also training images of versions 1 and 2 are fetched. Earlier versions 1 and 2
+  (2022-06-26) share Blastocyst_dataset.zip (file 36039716) 624,341,289 bytes md5 badc7abfb74289072e204a0798f967c3, read
+  only for its central directory and its training CSV's image ids. The three Kromp entries share these files"
+mmbu_source_risk: possible_source   # open on figshare since 2022-06-26, before the 2026-06-04 MMBU cutoff (notes)
+source:
+  url: https://doi.org/10.6084/m9.figshare.20123153.v3
+  paper: https://doi.org/10.1038/s41597-023-02182-3
+  download_group: kromp_blastocyst
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/39348899
+      filename: Blastocyst_Dataset.zip
+      bytes: 624187378
+      md5: d19532b4b6bc4792b44738b8930d9ad2
+      size_gb: 0.6242
+      note: "Version 3 archive, the article's only file (2,344 PNG images, four CSV files and a python script; size and
+        md5 from the figshare article API, read 2026-12-21). After the stamp,
+        data_engine/fetch_lists/kromp_blastocyst_members.py reads its central directory and its silver-standard training
+        CSV ('Gardner train silver.csv', paper Table 1) by HTTP range requests and writes the member list; then
+        data_engine.download range-fetches only the listed members (fetch_config kromp_blastocyst.extract.range_members):
+        the training CSV and the training images that were also training images of versions 1 and 2. If figshare
+        refuses ranges, the archive is fetched whole, extracted with that member list and deleted after extraction.
+        Never extracted, opened, run or trained on: the gold-standard test file (Gardner test gold.xlsx) and its images,
+        the clinical annotations CSV, the example-prediction CSV and the evaluation script."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/36039716
+      filename: Blastocyst_dataset.zip
+      bytes: 624341289
+      md5: badc7abfb74289072e204a0798f967c3
+      size_gb: 0.6243
+      optional: true
+      note: "Versions 1 and 2 archive (2022-06-26; size and md5 from the figshare article API, read 2026-12-21), an NA-10
+        document ref: optional, so data_engine.download never fetches it. After the stamp only
+        data_engine/fetch_lists/kromp_blastocyst_members.py reads it, by HTTP range requests through the same ledger
+        gate: its central directory (names, sizes, CRC-32) and the image column of its training CSV, to keep only images
+        that are training images in versions 1-2 and 3; no image, label value or test file of it is read. If figshare
+        refuses ranges, it is fetched whole for that one file and deleted at once (--whole)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare article in DataCite
+    (rightsList of doi:10.6084/m9.figshare.20123153 and of its version DOIs .v1, .v2 and .v3); the figshare API licence
+    field is empty for all three versions; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.datacite.org/dois/10.6084/m9.figshare.20123153 and the version DOIs 10.6084/m9.figshare.20123153.v1,
+    .v2 and .v3 (read 2026-12-21 15:19 CET): rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier
+    cc-by-4.0, rightsUri https://creativecommons.org/licenses/by/4.0/legalcode) on all four; concept DOI created
+    2022-06-26T20:45:45Z; v1 and v2 'IsPreviousVersionOf' and v3 'IsIdenticalTo' the concept DOI. Descriptions of v1, v2
+    and v3: 'To allow researchers to benchmark novel machine learning-based algorithms trained to predict the Gardner
+    scores, each image is assigned to one of two splits: a training- or a test set split. The training split was annotated
+    by an experienced embryologist with long-time experience on how to apply the Gardner criteria to static morphology
+    blastocyst images. The test set split contains annotations of the three Gardner criteria based on the agreement of an
+    international consortium of experienced clinical embryologists'; v3: 'the dataset contains blastocyst images, a
+    python script to evaluate model predictions, and four CSV-files including: i. the assignment of images to a training
+    set including silver-standard annotations of all three Gardner criteria, ii.the assignment of images to the Gardner
+    criteria test set including gold-standard annotations of all three Gardner criteria, iii. the assignment of images to
+    the clinical dataset ... and iv. an example prediction by an XCeption-based trained deep learning model' (v1 and v2:
+    'three CSV-files', items i-iii). https://api.figshare.com/v2/articles/20123153 and /versions/1, /versions/2 and
+    /versions/3 (read 2026-12-21 15:19 CET): license {value: null, name: null, url: null} for all three versions (plan
+    section 3.1 E1: for a null figshare licence field the DataCite rightsList and the paper's data statement are quoted);
+    is_embargoed false, is_confidential false; files: v3 39348899 Blastocyst_Dataset.zip 624,187,378 bytes md5
+    d19532b4b6bc4792b44738b8930d9ad2; v1 and v2 36039716 Blastocyst_dataset.zip 624,341,289 bytes md5
+    badc7abfb74289072e204a0798f967c3. Paper (Sci Data 10:271, 2023, doi:10.1038/s41597-023-02182-3; PMC10175281 via NCBI
+    efetch, read 2026-12-21 15:19 CET, sha256 3c8b858e..., byte-identical to the planners' copy; the article itself is CC
+    BY 4.0): Data Records, the descriptor's data statement: 'The dataset assigned with this paper is hosted at the
+    Figshare repository' (ref 22: 'A human blastocyst dataset including clinical annotations to benchmark deep learning
+    architectures for in vitro fertilization. figshare 10.6084/m9.figshare.20123153.v3') and 'The dataset contains 2,344
+    blastocyst images, provided in Portable Network Graphics (PNG) format.'; Abstract: 'The presented dataset is intended
+    to be used to train deep learning models on static morphological images to predict Gardner's criteria and clinical
+    outcomes such as live birth.'; Participants and ethics: 'A total number of 2,344 blastocysts from 837 patients were
+    included in this dataset. ... Informed consent was given and an ethical approval was obtained from the Ethics
+    Committee of the Faculty of Medicine at the Johannes Kepler University in Linz, Austria (Nr. 1238/2021).'; Author
+    contributions: 'T. Ebner and O. Shebl prepared all samples, imaged the blastocysts and provided all images for this
+    study' (both Kepler University Linz, Department of Gynecology, Obstetrics and Gynecological Endocrinology): the images
+    are the authors' own, with no third-party source, so there is no chain-of-title doubt. Nothing restricts training
+    use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kromp F, Wagner R, Balaban B, Cottin V, Cuevas-Saiz I, Schachner C, Fancsovits P, Fawzy M, Fischer L,
+    Findikli N, Kovačič B, Ljiljak D, Martínez-Rodero I, Parmegiani L, Shebl O, Min X, Ebner T. An annotated human
+    blastocyst dataset to benchmark deep learning architectures for in vitro fertilization. Sci Data 10, 271 (2023),
+    doi:10.1038/s41597-023-02182-3; data: Kromp F et al. A human blastocyst dataset including clinical annotations to
+    benchmark deep learning architectures for in vitro fertilization. figshare (2023), doi:10.6084/m9.figshare.20123153.v3
+    (CC BY 4.0)"
+  generator: null                    # grades by one senior clinical embryologist (paper); the XCeption example prediction is never read
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 1, stamp batch a; worktree
+    nd-kromp). Stamp line (covers the three Kromp rows, which share one download): 'kromp_blastocyst_expansion +
+    kromp_blastocyst_icm + kromp_blastocyst_te - human blastocyst dataset (figshare 20123153 v3), CC BY 4.0, tier A; only
+    the official silver-standard training split (Gardner train silver.csv), and of it only the images that were also
+    training images of figshare versions 1 and 2 (NA-10): after the stamp data_engine/fetch_lists/kromp_blastocyst_members.py
+    reads, by range requests, the central directories of both archives and the training CSV of each (image ids only from
+    the earlier one), and data_engine.download then range-fetches only the listed members (if ranges are refused: each
+    archive whole, read or extracted with that list, then deleted); the gold-standard test file (Gardner test gold.xlsx)
+    and its images, the clinical CSV, the example-prediction CSV (a model output) and the evaluation script are never
+    extracted, opened, run or trained on, in either version; current training images that are not v1/v2 training images
+    go on training_exclude with the count; one entry per Gardner criterion (expansion grades 1-5; inner cell mass and
+    trophectoderm grades A-C, code 3 not defined dropped); submodality null (the paper names no contrast method); holdout
+    0.08 by image (the release has no patient id).' (1) Licence: CC BY 4.0 per DataCite for the concept DOI and all three
+    version DOIs; the figshare licence object is null (plan E1 rule). The images are the authors' own (paper, Author
+    contributions), so there is no chain-of-title doubt. Tier A. (2) Split: official, by image (paper: 'we selected a
+    subset of 300 images, forming the test set. All images not assigned to the test set build the training set'). The
+    earlier versions 1 and 2 (one file) carry the same two-split design, so NA-10's earlier-version rule applies; their
+    training list is read after the stamp, and the entry keeps its training_hold until the member list, the
+    training_exclude list and their counts exist (READY 16). (3) FLAG, holdout by image: the release has no patient id
+    (paper Table 1), and 2,344 blastocysts come from 837 patients (about 2.8 per patient), so sibling blastocysts of one
+    patient can fall on both sides of the MSV-ID holdout and its scores may be optimistic. The official test set was drawn
+    by image too (paper: 'images were randomly selected'). No near-duplicate grouping is planned; the builder may add one
+    only through a recorded decision. (4) Labels: the release codes the grades (paper Table 1: EXP silver '0 = 1, 1 = 2, 2
+    = 3, 3 = 4, 4 = 5'; ICM and TE silver '0 = A, 1 = B, 2 = C, 3 = not defined'); the adapter decodes them, drops ICM / TE
+    code 3 (no grade: 'at the early blastocyst stage (grades 1 and 2) ICM and TE are not yet clearly identifiable and
+    thus, not defined') and raises on any other value; grade 6 does not occur ('no grade 6 blastocysts were seen'). The
+    training CSV's column names are confirmed at the member review (adapter_args.member_review). (5) Submodality: the paper
+    names the microscope (Olympus IX50, 400 times magnification, Octax EyeWare) but no contrast method, so the plan's
+    'contrast method set from the paper' cannot be met: submodality null with a submodality_note (the plan's reading
+    corrected). (6) Never used: the example-prediction CSV (a model output, never a label), the evaluation script (never
+    run), the clinical annotations and the gold-standard file. (7) MMBU source: not named by the MMBU paper (no row in
+    docs/mmbu_source_coverage.csv); not denylisted (configs/denylist.yaml) and not on the drop list of
+    docs/compliance.md section 4 (E3); public since 2022-06-26, before the MMBU cutoff, and copies exist elsewhere
+    (cross-dataset line in split.notes): possible_source. (8) The plan allows 1-3 Kromp entries; you may stamp a subset;
+    the member list serves any stamped subset."
+  permission: null
+split:
+  official:
+    train: "'Gardner train silver.csv' (paper Table 1, GTS): the silver-standard training set of version 3, every image
+      graded by the Gardner-expert; by the paper's counts 2,344 - 300 = 2,044 images ('All images not assigned to the test
+      set build the training set'). Only the images that were also training images of versions 1 and 2 are fetched and
+      trained (earlier_versions)"
+    test: "'Gardner test gold.xlsx' (paper Table 1, GTG): the gold-standard test set of 300 images ('we selected a subset of
+      300 images, forming the test set'), graded by the refined consortium. Never extracted, opened or trained on; its
+      images are never requested (only the training CSV's images are on the member list), in either version"
+  earlier_versions: "figshare versions 1 and 2 (2022-06-26; one file, Blastocyst_dataset.zip, file 36039716, 624,341,289
+    bytes) carry the same two-split design (DataCite v1 / v2 descriptions: 'each image is assigned to one of two splits: a
+    training- or a test set split'; three CSV files: training, test, clinical). NA-10: only images that are training
+    images in version 3 and in versions 1-2 are trained. After the stamp data_engine/fetch_lists/kromp_blastocyst_members.py
+    compares the image ids of the two training CSVs (by name; and a current training image that is a byte copy, by CRC-32
+    and size in the central directories, of an earlier image outside the earlier training list is excluded too). Every
+    other current training image goes on fetch_lists/kromp_blastocyst_training_exclude.json, with its count, and is never
+    fetched. If the earlier training list cannot be read in one attempt, the entry is not READY"
+  use: [train]
+  group_key: image
+  notes: "Official partition by image (paper, Consortium annotation: the 300 test images were 'randomly selected', with
+    each class of each criterion at least 7 times). The release has no patient, cycle or embryo id (paper Table 1 lists
+    the columns of all three files), so the MSV-ID holdout (holdout_frac 0.08) is a hash slice by image, keyed by the
+    download group so that the three Kromp entries hold out the same images (license.needs_human (3) flags the patient
+    caveat). Cross-dataset test overlap (READY 17): (a) the same data is released elsewhere: a Kaggle upload 'Human
+    blastocyst dataset for IVF' (licence 'Unknown'; data_engine/registry/candidates.csv row annotatedhumanblastocystdataset)
+    and the Hugging Face datasets ayushi12/Blastocyst_ICM and ayushi12/Blastocyst_TE (names from the HF search API,
+    2026-12-21; not opened); none is a registry entry, a ledger row or a reference set. (b) No trained entry holds this
+    release's test images: no registry YAML names a blastocyst, the Gardner criteria, figshare 20123153 or the paper (grep
+    of all 527 YAMLs on 2026-12-21; the only embryo entry is mouse_embryo_hfu_seg, high-frequency ultrasound of mouse
+    embryos). The entry still passes the standard hash dedup against every installed reference set before first use."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the expansion column of 'Gardner train silver.csv' (paper Table 1: 'EXP silver - Expansion
+      (silver-standard) - 0 = 1, 1 = 2, 2 = 3, 3 = 4, 4 = 5'; the header string is confirmed at the member review), one
+      value per image, decoded to the Gardner expansion grade; graded by the Gardner-expert (paper: 'All 2,344 images were
+      annotated with respect to the three Gardner criteria (EXP, ICM, TE) by a senior clinical embryologist with long-time
+      experience ... further called Gardner-expert ... Combined with the Gardner-expert annotations, this set is further
+      called silver-standard training set')"
+labels:
+  - native: "1"
+    target: "expansion grade 1"
+    renderings: ["grade 1", "Gardner expansion grade 1", "1"]
+    synonyms: []
+    field: "expansion code 0 of the training CSV"
+    provenance: "PMC10175281 Table 1 ('EXP silver ... 0 = 1'); Gardner criteria: 'Early blastocysts are blastocysts with
+      beginning blastocoel formation (grade1) and blastocysts with a blastocele cavity ≤half of the size of the embryo
+      (grade 2)' (no class-specific synonym: the paper calls grades 1 and 2 both early blastocysts)"
+  - native: "2"
+    target: "expansion grade 2"
+    renderings: ["grade 2", "Gardner expansion grade 2", "2"]
+    synonyms: []
+    field: "expansion code 1 of the training CSV"
+    provenance: "PMC10175281 Table 1 ('EXP silver ... 1 = 2'); Gardner criteria: 'blastocysts with a blastocele cavity
+      ≤half of the size of the embryo (grade 2)'"
+  - native: "3"
+    target: "expansion grade 3"
+    renderings: ["grade 3", "Gardner expansion grade 3", "3"]
+    synonyms: ["full blastocyst"]
+    field: "expansion code 2 of the training CSV"
+    provenance: "PMC10175281 Table 1 ('EXP silver ... 2 = 3'); Gardner criteria: 'Full blastocysts (grade 3) are
+      characterized by a blastocoel completely filling the embryo'"
+  - native: "4"
+    target: "expansion grade 4"
+    renderings: ["grade 4", "Gardner expansion grade 4", "4"]
+    synonyms: ["expanded blastocyst"]
+    field: "expansion code 3 of the training CSV"
+    provenance: "PMC10175281 Table 1 ('EXP silver ... 3 = 4'); Gardner criteria: 'Once the blastocyst starts to increase
+      in size - a phase that is characterized by the thinning of the zona pellucida - grade 4 is reached (expanded
+      blastocyst stage)'"
+  - native: "5"
+    target: "expansion grade 5"
+    renderings: ["grade 5", "Gardner expansion grade 5", "5"]
+    synonyms: ["hatching blastocyst"]
+    field: "expansion code 4 of the training CSV"
+    provenance: "PMC10175281 Table 1 ('EXP silver ... 4 = 5'); Gardner criteria: 'Finally, the beginning of the hatching
+      process or its completion is referred to as grades 5 and 6, respectively. Of note, no grade 6 blastocysts were seen
+      in this study.'"
+question:
+  options_name: "Gardner blastocyst expansion grade"
+  context: "A static light-microscopy image of a human blastocyst cultured in vitro, taken at 400 times magnification in
+    an in vitro fertilization laboratory"
+metadata:
+  medical_domain: [obstetrics & gynecology, biology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Taxonomy gap for this source: the paper names the microscope and magnification ('an Olympus IX50
+    (Vienna, Austria) microscope at a 400 times magnification while an imaging and archival software (Octax EyeWare,
+    Vitrolife, Sweden) was used for documentation') but no contrast method, so neither 'brightfield' nor 'contrast'
+    (differential interference contrast) nor 'phase contrast' is asserted. If the release's documents (read after the
+    stamp) name the optics, the submodality is set at the member review with that provenance"
+  specimen: homo sapiens
+  body_part: blastocyst
+  stain: null                        # living embryos imaged for transfer or cryopreservation; the paper describes no stain
+  per_class_overrides: {}
+  provenance: "PMC10175281: Blastocyst imaging ('Over the 4-year study period photos of all blastocysts that were selected
+    either for transfer or cryopreservation were taken. This was done using an Olympus IX50 (Vienna, Austria) microscope
+    at a 400 times magnification'); Embryo development ('In vitro culture of embryos through day 5 (blastocyst stage) was
+    planned for all patients'); figshare / DataCite description ('static morphology images of human blastocyts on day 5
+    post insemination'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): modality
+    light microscopy; submodality null (submodality_note); specimen homo sapiens (living human embryos, not a tissue
+    section, smear or fluid); body_part 'blastocyst' (the source's own term; the most specific it supports); stain null;
+    medical_domain 'obstetrics & gynecology' (medically assisted reproduction: the images come from Kepler University
+    Linz, Department of Gynecology, Obstetrics and Gynecological Endocrinology, paper affiliations and Author
+    contributions) and 'biology' (the paper's subject term 'Embryology'; the laboratory domain of Fig. 3c that the MMBU
+    paper gives its embryo micrograph example, docs/mmbu_source_coverage.csv row '[unidentified] DIC mouse-embryo
+    segmentation set')"
+adapter: custom                      # data_engine/adapters/custom/kromp_blastocyst.py (module name = download_group)
+adapter_args:
+  status: "REGISTERED 2026-12-21 (worktree nd-kromp), not stamped, nothing downloaded. After the stamp: (1) `uv run python
+    -m data_engine.fetch_lists.kromp_blastocyst_members --list` (ledger gate, then both central directories, no member
+    data); (2) `uv run python -m data_engine.fetch_lists.kromp_blastocyst_members` (the two training CSVs, ids only from
+    the earlier one; writes kromp_blastocyst_members.json and kromp_blastocyst_training_exclude.json); (3) member review:
+    header and value set of the training CSV, then member_review, the training_exclude block and the counts in all three
+    Kromp YAMLs; (4) `uv run python -m data_engine.download kromp_blastocyst_expansion`; (5) `uv run python -m
+    data_engine.adapters.check` for the three entries; (6) hash dedup, compaction, lifting the training_hold"
+  criterion: expansion
+  member_list: kromp_blastocyst_members.json        # data_engine/fetch_lists/, built after the stamp
+  member_review: null                # set after the stamp (date, header, value counts); the adapter refuses until then
+  grade_column: null                 # null: the single header among 'EXP silver' / 'EXP' / 'Expansion' (adapter GRADE_COLUMNS)
+  label_values: {"0": "1", "1": "2", "2": "3", "3": "4", "4": "5"}   # paper Table 1 'EXP silver'; checked against the adapter's TABLE1
+  holdout_frac: 0.08
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-21"
+  reason: "Registered before the stamp. Lifted only when, after the stamp, fetch_lists/kromp_blastocyst_members.json and
+    kromp_blastocyst_training_exclude.json are built (NA-10: the versions 1-2 training list read in one attempt), the
+    training_exclude block and its count are in this YAML, the member review is recorded (adapter_args.member_review),
+    and the hash dedup against the installed reference sets has run"
+size_gb: 0.6242
+notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan row 4; docs/overhaul_addendum_newdata_2026-12-21.md).
+  What was read before the stamp (NA-11): DataCite (concept DOI and v1, v2, v3), the figshare article API (versions 1-3)
+  and the paper (PMC10175281). Commands and outputs:
+  /home/prachh/work/mmbu/scratch/v96_prep/registrars/kromp.md and kromp_src/. No byte of either archive. The planners'
+  draft (ledger_drafts_terms.json) was corrected: the versions 1-2 ref is optional (never fetched by data_engine.download,
+  read only by the member-list builder), the licence evidence covers all four DOIs, and the plan's 'contrast method set
+  from the paper' is replaced by submodality null (the paper names none). The authors' code repository
+  (github.com/software-competence-center-hagenberg/Blastocyst-Dataset; paper: 'All scripts used to create the data splits
+  and the final results are provided in a GitHub repository') is not a ref and was not read; the split itself is the
+  release's own pair of files. Value: the only human-embryo grading entry (Gardner grades, the standard clinical
+  vocabulary), light microscopy. Rows: expansion has 5 classes (per-grade counts come from the member review; the paper's
+  Fig. 2 shows them as a chart only); the planner's dry run sets the size scale (section 3.7).
+  v8-rule scale (READY item 9; /home/prachh/work/mmbu/v9/EXTENSION_PROCEDURE.txt step 2): 1.0, as the grades are a senior
+  clinical embryologist's, none is model-generated or molecular, and none is predicted by an acquisition cue or a cohort
+  assignment; the entry's dataset_scale is the smaller of 1.0 and the size scale."
