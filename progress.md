@@ -3579,3 +3579,80 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - The dev look (X8) is taken only if the gate authorizes it.
   - If heal 2 were wanted, it would change X's ingredients (a rebuild with --moe-soup-report); the plan's default is to
     skip it.
+- 2026-12-21 15:15 CET NEW-DATA WAVE APPROVED AND STARTED. The user approved the plan in the sidebar at 14:58:56 CET
+  ("Start the plan"). The sidebar gave a recommendation for every decision, so these are recorded as the user's answers:
+  - NU1-NU4 yes; NU11 approved with NU1; NU15 -0.5.
+  - NU7 no (GPUs 3-6 stay the user's from about 20:00); NU8 heal 2 skipped; NU9 no W2.
+  - NU13: Zenodo reads through a web tool or a changed user agent are not acceptable.
+  - NU16 (a): the ISIC 2016 test images stay for this window and are disclosed.
+  - NU17: the two BBBC041 fragments were deleted at 15:02.
+  - Open: NU5 (assumed Mon 20:00-23:00 and Tue 15:00-22:00), NU6 (the two stamps), NU10 (HF storage, by Wed 08:00),
+    NU14.
+  - Commit 2e3d0f38 (docs only, pushed): docs/overhaul_addendum_newdata_2026-12-21.md, which is the plan's sections 3-6
+    byte for byte plus the status and decisions, and C-1, C-2 and C-3 verbatim in docs/compliance.md §2, §4 and §5.
+    Before it, check_forbidden found 0, V95 and MOE PINS were OK and --check-anchors exited 0.
+  - Branch newdata-v96 from 2e3d0f38, worktree .claude/worktrees/newdata-v96, pushed.
+  - Pre-registration fingerprint, recorded before G5's decision (RT-S S9): sha256 of the approved rule sections 5-6 =
+    73e012fc2695cb23045aa892e4cdcbe496a62e44e67b9a101f6ae21f62344294 (41,682 bytes; plan_final.md sha256 2fcfc5e4..,
+    last changed 14:30, before the approval).
+  - The plan record, with designs, verdicts, red teams and notes, is copied to
+    /home/prachh/work/mmbu/scratch/v96_prep/plan_record/.
+  - Calendar (A = 14:59): close 1 at 19:30, user stamp slot 1 about 20:00; close 2 at 22:00, stamp slot 2 about
+    22:30; READY cutoff Tue 15:00; X keeps GPU 0 from K3.
+- 2026-12-21 15:15 CET (correction: the entry above was written at about 15:05) NEW-DATA INTAKE RUNNING.
+  - Prep agent, launched 15:08: the repoint commit (NA-7 items 3-4) on its own branch v96-repoint, with a full init.sh;
+    raw/ measured only; scratch/v96_prep/RUNBOOK96.md, save_aside.txt and the 21-card restore prep.
+    - moe-route takes the plan's fallback (moe_handoff_note.md), because X's post-K3 package scripts pin moe-route's
+      code trees to 92072ab.
+  - Workflow newdata-intake (run wf_05d1c129-ae5): one registrar per dataset, then batched independent audits, fixes,
+    and two closes. At most 4 agents at once, so 5 new-data agents with the prep agent.
+    - Batch a: UAAL, DERM12345, GastroHUN, Kromp x3, the GIED probe, BBBC041, Arvaniti, MILK10k.
+    - Batch b: BM-BronchoLC x2, ROP, UWF tumours, FNC v2.
+    - Each close merges into newdata-v96, adds the fetch_config blocks, runs validate, qa and the ledger listing, and
+      writes the stamp dry-run batch docs/ledger_decisions/newdata_v96_2026-12-21_<a|b>.json for the user.
+    - Close 1 also runs the image-hook check.
+  - From the ledger drafts:
+    - ASOCT-MSDC is tier C (its v1 data use agreement bars redistribution), so it is not registered and the probe is
+      GIED alone (the drafter's option (b); the user may rule otherwise).
+    - FNC v2 has an official trainval/test split, so it is an official-split entry.
+    - BBBC041's split is established after the stamp.
+  - Pending coordinator task (plan §12 item 9): a detached X packaging and private-upload chain after X's decide step,
+    to be built after close 1 when the agent load is lower.
+- 2026-12-21 15:30 CET The user answered:
+  - Stamps "asap as possible" (NU5): each stamp command goes out as soon as its batch is ready.
+  - NU10: mmbu-user is not made private before our uploads; the user buys HF PRO on 2027-01-01.
+  - New, approved: after PRO, upload our formatted training and evaluation datasets privately. A licence check per
+    dataset comes first, the dev set is never included, and it happens after the final model uploads (memory
+    mmbu-hf-pro-dataset-backup).
+  - HF private storage now: 36.9 GB of the free 100 GB (track3 2.92, track2 18.83, rehearsal repo 4.44, the user's
+    phagehost-bench 10.72).
+  - Started the x-package-chain workflow (run wf_88d406a3-e24): a builder, two adversarial reviewers, a fixer and a
+    re-check. It builds scratch/xp_t3/chain/x_after_decide.sh, a detached chain that, if X's gate PASSES, fills the
+    post-K3 markers, runs validate --final and rc6's checks, writes the freeze and uploads privately to track3 (MOE
+    D4(i), K5). The coordinator arms it after verification.
+  - Waiter b63ka1cwk fires when stamp batch a is committed on newdata-v96.
+- 2026-12-21 15:45 CET AGENT CAP LIFTED (user 15:33:09: "yes, lift the cap"), recorded as A1 in newdata-v96
+  tools/v96/AMENDMENTS.md (fd68f2b, pushed).
+  - A2 (user 15:19:40: "asap as possible for the stamps"): each batch closes as soon as it is registered, audited and
+    merged.
+  - Neither edits the addendum, so the rule-sections sha256 73e012fc is unchanged.
+  - The capped workflow (wf_05d1c129-ae5) was stopped at 15:34. No process or lock was left. Its 4 registrars' work
+    (uaal, derm12345, gastrohun, kromp) stays uncommitted in their nd-* worktrees, and the new registrars continue it.
+  - The new workflow newdata-intake-v2 (run wf_5c996086-54a) works as follows:
+    - All 12 registrars start at once, each followed by its own auditor and, if needed, a fixer.
+    - Once tiers 1-2 are audited, the alternates (LungHist700, SEE-AI, APCData) and the 2-hour GMAI-lineage sweep
+      start, each only if it is still before Mon 19:00 (the addendum's condition). At most 4 sweep survivors are
+      registered.
+    - Close 1 (batch a) runs as soon as tiers 1-2 are fixed. Close 2 (batch b) runs after close 1, tier 3, the
+      alternates and the survivors.
+- 2026-12-21 15:45 CET GMAI-LINEAGE SWEEP HELD (A3, newdata-v96 tools/v96/AMENDMENTS.md).
+  - A side agent's note, forwarded by the user, flagged two things:
+    - the sweep reads GMAI-MMBench's source list (a never-use benchmark) in order to pick likely hidden-test sources;
+    - the approved sidebar summary had not listed the sweep or the alternates.
+  - Per CLAUDE.md's escalation rule, the intake was stopped at 15:41 (v2 had run 4 minutes, with no sweep and no
+    commits) and relaunched as newdata-intake-v3 (run wf_877dcde4-f2f) without the sweep.
+  - The sweep runs only if the user explicitly asks; the coordinator recommends not running it.
+  - The alternates stay.
+- 2026-12-21 15:43 CET The user confirmed "keep it off": the GMAI-lineage sweep is dropped (A3). The user also asked why the
+  benchmark is not used for evaluation; answered in chat: compliance §1 forbids selecting on it, and only dedup hashes
+  are allowed.
