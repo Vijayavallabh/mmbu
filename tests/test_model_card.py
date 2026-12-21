@@ -45,7 +45,7 @@ EXCEPTION = ("User-approved exception to the tier-C 'unclear terms' rule (docs/c
              "2026-11-29): the organizers were asked (docs/permission_emails_2026-11-28.md, draft 1, sent by the "
              "user on 2026-11-28: weights released under CC BY-NC-SA 4.0 for non-commercial use).")
 REAL_V9PRE = Path("/home/prachh/work/mmbu/sft/v9pre/full.meta.jsonl")
-REAL_V9 = Path("/home/prachh/work/mmbu/sft/v9/full.meta.jsonl")
+REAL_V9 = Path("/home/prachh/work/mmbu/sft/v94/full.meta.jsonl")   # sft/v9 of the v9.4 round, frozen (NA-7 item 4)
 COMPACT = Path("/home/prachh/work/mmbu/compact")
 VERIFIER_SIX = ("ct_kidney_islam2022", "empiar_10994_condition", "empiar_10994_organelle", "empiar_10994_specimen",
                 "empiar_11831", "nuinsseg_organ")      # holdout_frac 0, trained without a holdout (verifier, 8bbba09)

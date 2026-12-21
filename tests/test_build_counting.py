@@ -111,6 +111,59 @@ def test_the_real_selection_is_the_plans_52_entries():
     assert set(use) <= set(M.v94_entries())
 
 
+def test_v94_inputs_point_at_the_saved_copies_pinned_under_the_live_paths():
+    """docs/overhaul_addendum_newdata_2026-12-21.md NA-7 item 3: the ext7 round rewrites the live v9/datasets_v9x.txt
+    and v9/drops_v9x.json, so the builder reads read-only copies saved before the round; the v9.4 freeze pinned the
+    inputs under their live paths."""
+    saved = Path("/home/prachh/work/mmbu/scratch/v96_prep/saved_v94")
+    assert M.V94_SAVED_DIR == saved
+    assert (M.V94_DATASETS, M.V94_DROPS) == (saved / "datasets_v9x.txt", saved / "drops_v9x.json")
+    assert M.V94_PIN_KEYS == {M.V94_DATASETS: Path("/home/prachh/work/mmbu/v9/datasets_v9x.txt"),
+                              M.V94_DROPS: Path("/home/prachh/work/mmbu/v9/drops_v9x.json")}
+
+
+def test_v94_inputs_look_the_pins_up_under_the_live_paths_and_never_read_the_live_files(tmp_path, monkeypatch):
+    saved, live, freeze = tmp_path / "saved_v94", tmp_path / "v9", tmp_path / "sft_v94"
+    for d in (saved, live, freeze):
+        d.mkdir()
+    ds, dr = saved / "datasets_v9x.txt", saved / "drops_v9x.json"
+    ds.write_text("h_parts\na_ok\n")
+    dr.write_text(json.dumps({"a_ok": {"dropped": []}}))
+    keys = {ds: live / "datasets_v9x.txt", dr: live / "drops_v9x.json"}
+    sha = {str(keys[p]): hashlib.sha256(p.read_bytes()).hexdigest() for p in (ds, dr)}
+
+    def manifest(pins):
+        (freeze / "FREEZE_MANIFEST.json").write_text(json.dumps(
+            {"rows": 20, "verify": {"frozen_full.jsonl_sha256": "f" * 64},
+             "data": {"rows_per_dataset": {"a_ok": 10, "h_parts": 10}, "inputs_sha256": pins}}))
+    monkeypatch.setattr(M, "V94_FREEZE_DIR", freeze)
+    monkeypatch.setattr(M, "V94_DATASETS", ds)
+    monkeypatch.setattr(M, "V94_DROPS", dr)
+    monkeypatch.setattr(M, "V94_PIN_KEYS", keys)
+    manifest(sha)
+    got = M.v94_inputs()
+    assert got["inputs_sha256"] == sha and got["rows_per_dataset"] == {"a_ok": 10, "h_parts": 10}
+    assert M.v94_entries() == ["a_ok", "h_parts"]
+    keys[ds].write_text("a round's new list\n")                 # the live files move on (ext7): nothing reads them
+    keys[dr].write_text("{}")
+    assert M.v94_inputs()["inputs_sha256"] == sha and M.v94_entries() == ["a_ok", "h_parts"]
+    manifest({str(p): sha[str(keys[p])] for p in (ds, dr)})      # pins keyed by the saved paths: not the freeze's keys
+    with pytest.raises(SystemExit, match="nothing built"):
+        M.v94_inputs()
+    manifest(sha)
+    dr.write_text("{}")                                          # a saved copy that is not the pinned file
+    with pytest.raises(SystemExit, match="nothing built"):
+        M.v94_inputs()
+
+
+@pytest.mark.skipif(not (M.V94_FREEZE_DIR / "FREEZE_MANIFEST.json").is_file(), reason="needs the frozen v9.4 record")
+def test_the_real_v94_inputs_are_read_only_copies_of_the_pinned_files():
+    pins = json.loads((M.V94_FREEZE_DIR / "FREEZE_MANIFEST.json").read_text())["data"]["inputs_sha256"]
+    assert M.v94_inputs()["inputs_sha256"] == {str(k): pins[str(k)] for k in M.V94_PIN_KEYS.values()}
+    for p in (M.V94_DATASETS, M.V94_DROPS):
+        assert not p.stat().st_mode & 0o222, p                    # saved read-only (0444)
+
+
 # --- records ----------------------------------------------------------------------------------------------------------
 def test_count_must_answer_the_question_the_item_asks():
     named = {"id": "n", "tasks": [{"type": "counting", "objects": "myomas", "singular": "myoma"}]}
