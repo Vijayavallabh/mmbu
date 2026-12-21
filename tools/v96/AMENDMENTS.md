@@ -29,3 +29,17 @@ question it answered. Written by the coordinator agent.
   OCT cell is blind.
 - FNC v2 has an official trainval/test split (v2 paper), so it is an official-split entry, and NU3 does not apply to
   it.
+
+## A3. GMAI-lineage licence sweep held for the user (coordinator, 2026-12-21 15:41 CET)
+- Why: a side agent's note, forwarded by the user at about 15:40, pointed out three things:
+  - the sweep reads the source list of the GMAI benchmark that configs/denylist.yaml names (a never-use benchmark);
+  - its rationale is that such sources are more likely to be hidden-test sources;
+  - the sidebar summary the user approved did not list it.
+  CLAUDE.md's escalation rule says that anything which could look like test-set discovery stops and goes to the user.
+- What changed: the intake workflow was stopped at 15:41 and relaunched without the sweep (newdata-intake-v3, run
+  wf_877dcde4-f2f). No sweep agent had started, and that benchmark's paper was not read. Registrars are told never to
+  read or use it.
+- Default: the sweep does not run. It runs only if the user explicitly asks for it. Dropping it only removes optional new
+  data (section 8.4 item 1).
+- Unchanged: the three alternates (LungHist700, SEE-AI, APCData). They were chosen without benchmark lineage and keep
+  their condition (tiers 1-2 audited by Mon 19:00).
