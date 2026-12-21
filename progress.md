@@ -3631,3 +3631,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     post-K3 markers, runs validate --final and rc6's checks, writes the freeze and uploads privately to track3 (MOE
     D4(i), K5). The coordinator arms it after verification.
   - Waiter b63ka1cwk fires when stamp batch a is committed on newdata-v96.
+- 2026-12-21 15:45 CET AGENT CAP LIFTED (user 15:33:09: "yes, lift the cap"), recorded as A1 in newdata-v96
+  tools/v96/AMENDMENTS.md (fd68f2b, pushed).
+  - A2 (user 15:19:40: "asap as possible for the stamps"): each batch closes as soon as it is registered, audited and
+    merged.
+  - Neither edits the addendum, so the rule-sections sha256 73e012fc is unchanged.
+  - The capped workflow (wf_05d1c129-ae5) was stopped at 15:34. No process or lock was left. Its 4 registrars' work
+    (uaal, derm12345, gastrohun, kromp) stays uncommitted in their nd-* worktrees, and the new registrars continue it.
+  - The new workflow newdata-intake-v2 (run wf_5c996086-54a) works as follows:
+    - All 12 registrars start at once, each followed by its own auditor and, if needed, a fixer.
+    - Once tiers 1-2 are audited, the alternates (LungHist700, SEE-AI, APCData) and the 2-hour GMAI-lineage sweep
+      start, each only if it is still before Mon 19:00 (the addendum's condition). At most 4 sweep survivors are
+      registered.
+    - Close 1 (batch a) runs as soon as tiers 1-2 are fixed. Close 2 (batch b) runs after close 1, tier 3, the
+      alternates and the survivors.
