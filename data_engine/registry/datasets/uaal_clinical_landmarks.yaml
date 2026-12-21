@@ -1,0 +1,307 @@
+# UAAL, Upper Airway Anatomical Landmark dataset, clinical subset (Hao R, Zhang Y, ... Lim CM, Ren H, 'Upper Airway
+# Anatomical Landmark Dataset for Automated Bronchoscopy and Intubation', Sci Data 12:1907, 2025, doi:10.1038/s41597-025-
+# 06169-0 = PMC12675523; figshare 26342779): 3,814 frames of 82 clinical flexible nasopharyngoscopy videos (one video per
+# patient, Singapore General Hospital, Olympus ENF-VH / ENF-V3), with 10,330 COCO annotations in 8 classes (boxes: nose,
+# epiglottis, glottis; masks: right / left nostril, glottic aperture, right / left vocal fold), split by video into a
+# training set (train2017/, 2,683 images, 7,035 labels) and a validation set (val2017/, 1,131 images, 3,295 labels).
+# This entry: the official training set only, one label space (the 8 structures, left / right pairs merged: addendum E7).
+# The release's phantom subset (coco_ins_phantom.zip) and visualisation archive are never fetched.
+# Registered 2026-12-21 (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 1, tier 1,
+# stamp batch a; worktree nd-uaal) from public metadata only (NA-11): DataCite (the concept DOI and the four version
+# DOIs), the figshare article API (the article and versions 1-4: files, sizes, md5s, descriptions), and the paper
+# (PMC12675523 through NCBI efetch), all read 2026-12-21 15:17 CET. No archive byte, member list, README, datasheet or
+# metadata file of the release was read, fetched or listed. Nothing of it is on disk.
+id: uaal_clinical_landmarks
+name: "UAAL Upper Airway Anatomical Landmark dataset, clinical subset (Singapore General Hospital flexible nasopharyngoscopy) - anatomical landmarks (official video-level training split)"
+version: "figshare article 26342779 version 4 (doi:10.6084/m9.figshare.26342779.v4, published 2025-09-30): coco_ins_clinical.zip
+  (file 58388698) 3,240,235,117 bytes md5 771ec73c59a1409ac83443c53753d42e; only train2017/ and the training annotation file
+  are used. Earlier versions with a clinical archive, read only for their training annotation files: v1 (2024-07-21, file
+  47823952, 3,251,991,632 bytes) and v3 (2024-10-17, file 49855845, 3,240,198,966 bytes); v2 (2024-07-27) holds only the
+  phantom archive"
+mmbu_source_risk: possible_source   # open on figshare since 2024-07-21, before the 2026-06-04 MMBU cutoff; named by neither the MMBU paper nor GMAI-MMBench (notes)
+source:
+  url: https://doi.org/10.6084/m9.figshare.26342779.v4
+  paper: https://doi.org/10.1038/s41597-025-06169-0
+  download_group: uaal
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/58388698
+      filename: coco_ins_clinical.zip
+      bytes: 3240235117
+      md5: 771ec73c59a1409ac83443c53753d42e
+      size_gb: 3.24
+      note: "UAAL version 4 clinical archive (the paper's Data Records name v4; size and md5 from the figshare article API, read
+        2026-12-21). After the stamp only train2017/ and the training annotation file are requested by HTTP range requests
+        (fetch_config uaal.extract.range_members with include_from fetch_lists/uaal_members.json, which
+        data_engine/fetch_lists/uaal_members.py builds from the central directory after the stamp); if the host refuses
+        ranges the archive is fetched whole, extracted with that include list and deleted after extraction. val2017/ and
+        the validation annotation file are never extracted or opened. coco_ins_phantom.zip and 'annotation
+        visualization.zip' are never fetched."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/47823952
+      filename: coco_ins_clinical_v1.zip
+      bytes: 3251991632
+      md5: e4483922385e58411705865a6cf4e199
+      size_gb: 3.252
+      optional: true
+      note: "Earlier version v1 (2024-07-21) clinical archive, a download ref for NA-10 only. data_engine.download never fetches
+        it (optional: true keeps the generic route off it). After the stamp data_engine/fetch_lists/uaal_members.py --earlier
+        v1 reads, through the ledger gate and by HTTP range requests, its central directory and its one training annotation
+        member, to keep only ids that are training ids in every version (NA-10; required before READY); no image and no
+        validation file of it is read. If ranges are refused it is fetched whole for that one member and deleted."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/49855845
+      filename: coco_ins_clinical_v3.zip
+      bytes: 3240198966
+      md5: 7834a2ab5f0bfd34e2b0c426eb45ee5d
+      size_gb: 3.24
+      optional: true
+      note: "Earlier version v3 (2024-10-17) clinical archive, a download ref for NA-10 only. data_engine.download never fetches
+        it (optional: true keeps the generic route off it). After the stamp data_engine/fetch_lists/uaal_members.py --earlier
+        v3 reads, through the ledger gate and by HTTP range requests, its central directory and its one training annotation
+        member, to keep only ids that are training ids in every version (NA-10; required before READY); no image and no
+        validation file of it is read. If ranges are refused it is fetched whole for that one member and deleted."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare article in DataCite
+    (rightsList of doi:10.6084/m9.figshare.26342779 and of each version DOI .v1 to .v4); the figshare API licence field is
+    empty for all four versions; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.datacite.org/dois/10.6084/m9.figshare.26342779 (read 2026-12-21 15:17 CET): rightsList [{rights
+    'Creative Commons Attribution 4.0 International', rightsUri 'https://creativecommons.org/licenses/by/4.0/legalcode',
+    rightsIdentifier 'cc-by-4.0', rightsIdentifierScheme 'SPDX'}], state findable, publisher figshare, created
+    2024-07-21T15:41:30Z, Issued 2024-07-21. The same rightsList, verbatim, on each version DOI 10.6084/m9.figshare.26342779.v1
+    (created 2024-07-21), .v2 (2024-07-27), .v3 (2024-10-17) and .v4 (2025-09-30), read the same minute; .v1-.v3 carry
+    'IsPreviousVersionOf' and .v4 'IsIdenticalTo' the concept DOI. https://api.figshare.com/v2/articles/26342779 and
+    /versions/1-4 (read 2026-12-21 15:17 CET, identical to the planning copies of the same day): license {value null, name
+    null, url null} in every version (the figshare API-side change recorded for tryp_* and caco2_vs: plan E1, critic C14),
+    status public, is_embargoed false, download_disabled false; v1 2024-07-21 coco_ins_clinical.zip (file 47823952,
+    3,251,991,632 bytes, md5 e4483922...) + coco_ins_phantom.zip (47823964); v2 2024-07-27 coco_ins_phantom.zip only; v3
+    2024-10-17 coco_ins_phantom.zip (47823964) + coco_ins_clinical.zip (49855845, 3,240,198,966 bytes, md5 7834a2ab...); v4
+    2025-09-30 coco_ins_phantom.zip (58388671), 'annotation visualization.zip' (58388674) and coco_ins_clinical.zip
+    (58388698, 3,240,235,117 bytes, md5 771ec73c...). The figshare authors of v3 and v4 are the paper's 17 authors, Singapore
+    General Hospital otorhinolaryngologists among them (v1 lists 9 of them), so the depositors are the data's makers: no
+    chain-of-title doubt. Paper (Sci Data 12:1907, 2025; PMC12675523 via NCBI efetch, read 2026-12-21 15:17 CET; the article
+    is CC BY 4.0): Data availability 'The dataset produced in this work has been deposited in the Figshare repository and is
+    publicly available at 10.6084/m9.figshare.26342779.v4'; Data Records 'The dataset is available on Figshare, an online
+    open-access repository, at 10.6084/m9.figshare.26342779.v4'; Ethics declaration 'Prior to participation, all patients
+    provided informed consent for the use and public sharing of their fully anonymized endoscopic images. The CIRB
+    explicitly granted a waiver for the public dissemination of this de-identified data.' (SingHealth CIRB 2020-3021). The
+    paper states no other data licence and no condition. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hao R, Zhang Y, Tang Z, Zhou Y, Seenivasan L, Chan CPL, Chan JYK, Xu S, Teo NWY, Tay K, Tan VYJ, Thong JF, Kiong KL, Loh S, Toh ST, Lim CM, Ren H. Upper Airway Anatomical Landmark Dataset for Automated Bronchoscopy and Intubation. Sci Data 12, 1907 (2025), doi:10.1038/s41597-025-06169-0; data: Hao R et al. UAAL Dataset: Upper Airway Anatomical Landmark Dataset for Automated Bronchoscopy and Intubation. figshare (2025), doi:10.6084/m9.figshare.26342779.v4 (CC BY 4.0)"
+  generator: null                    # landmarks drawn in CVAT by trained annotators and reviewed by eleven ENT specialists (paper, Annotation and Visualization & review); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21 for the new-data wave v9.6a, tier 1, stamp batch a;
+    worktree nd-uaal). Stamp line: 'uaal_clinical_landmarks - UAAL clinical subset (figshare 26342779 v4), CC BY 4.0, tier
+    A; only the official video-level training split (train2017/: 2,683 images, 7,035 labels) and its annotation file, by
+    HTTP range requests where the host allows (else the archive whole, an include list from the central directory, deleted
+    after extraction); val2017/ (1,131 images) and the validation annotation file never extracted or opened; the phantom
+    and visualisation archives never fetched; the training annotation files of v1 and v3 are read after the stamp and only
+    ids that are training ids in v1, v3 and v4 are trained (NA-10), the rest on training_exclude with the count recorded;
+    left/right nostril and left/right vocal fold merged; holdout 0.08 by video where the file names give the video, else
+    by near-duplicate image cluster; training_hold until the member review and the version comparison are done.' (1)
+    Licence: CC BY 4.0 per DataCite on the concept DOI and all four version DOIs; the figshare licence object is null (plan
+    E1: DataCite plus the paper's data statement, which names the figshare record and no other terms). Tier A. (2) Earlier
+    versions: the plan names only v1, but v3 (2024-10-17) is also an earlier version with its own clinical archive (v1:
+    3,825 images and 10,340 annotations; v3: 3,814 and 10,325; v4: 3,814 and 10,330, per the record descriptions), so both
+    are compared. Whether v1 and v3 carry a train/val partition is known only from their central directories, read after
+    the stamp; a version without a partition adds no exclusion. If file names changed between versions, the comparison by
+    name puts every renamed current training image on training_exclude (the cautious reading); a content-based match would
+    need your ruling. (3) MMBU source: not named by the MMBU paper or GMAI-MMBench; public since 2024-07-21:
+    possible_source. (4) Labels: the COCO category names in the annotation file are not public before the stamp. The
+    adapter accepts only the paper's eight class names and the paper's abbreviations, checks the paper's statement that
+    categories 1-3 are the right vocal fold, left vocal fold and glottic aperture, and stops on any other name; the names
+    found are recorded at the member review. (5) Cross-dataset test overlap (READY 17): no other registry entry holds UAAL
+    or Singapore General Hospital nasopharyngoscopy frames, and no re-release of the clinical subset was found in DataCite,
+    the figshare API or the Hugging Face dataset search (searches of 2026-12-21 15:22 CET; notes)."
+  permission: null
+split:
+  official:
+    train: "coco_ins_clinical.zip train2017/: 2,683 PNG images with 7,035 labels, and the training annotation JSON (paper,
+      Methods 'Split and packaging': 'The clinical dataset training set had 2,683 images with 7,035 labels'; Data Records
+      and Table 2: 'train2017 ... Source images for training', 2683 .png; 'annotation covers two JSON-formatted annotation
+      files for both the training and validation sets') - the only part used"
+    val: "coco_ins_clinical.zip val2017/: 1,131 images with 3,295 labels, and the validation annotation JSON (paper, same
+      places). Never extracted, opened or trained on: not on the member list, and the adapter stops if any of it is below
+      <raw> or <raw>/_downloads (adapter_args.never_open)"
+    test: "none: the release is split into a training and a validation set only (paper: 'The finalized annotations were
+      split into training and validation sets')"
+  use: [train]
+  group_key: video_id
+  notes: "Official partition by video (paper, 'Split and packaging': 'a video-level split was strictly enforced. This
+    ensured that all frames originating from the same video sequence were contained entirely within either the training or
+    the validation subset'; 82 videos, 'each obtained from a different patient', so video = patient). Training uses the
+    training set only, as the organizers advised (2026-10-19). Earlier versions (NA-10): v1 and v3 also hold a clinical
+    archive; after the stamp their training annotation files are read (download refs 2-3, uaal_members.py --earlier) and
+    every current training image whose file name is not a training image of v1 and of v3 goes on training_exclude, with the
+    count recorded (READY 16). A version whose central directory shows no partition adds no exclusion. MSV-ID holdout: core's
+    group hash (holdout_frac 0.08) keyed by the download group, grouped by video when the training file names carry a video
+    id (adapter_args.group: video_regex), else by near-duplicate image cluster (group: near_dup, long hashes as rsna_bone_age;
+    split.group_key then changes to near_duplicate_cluster so that the disclosure says so). The grouping is set at the member
+    review in one attempt (NA-10)."
+tasks:
+  - type: grounded_box
+    label_source: "COCO bbox of each annotation in the training annotation file: drawn boxes for the nose, epiglottis and
+      glottis, and for the mask classes the minimum enclosing rectangle of the mask (paper, Visualization & review: 'for all
+      mask annotations, we generated corresponding bounding boxes representing the minimum enclosing rectangle (MER) for
+      each mask')"
+  - type: grounded_mask
+    label_source: "COCO segmentation of the mask-annotated classes only (right / left nostril, glottic aperture, right / left
+      vocal fold; paper, Annotation): each mask row outlines one class and answers that class's one label; the merged
+      'nostril' and 'vocal fold' outlines cover the instances of both sides"
+  - type: detection
+    label_source: "COCO bboxes of every annotated structure of the frame (paper, Visualization & review: the corrections
+      included 'adding missing annotations or removing spurious ones', and 'The goal was to establish a single, consensus
+      ground truth'); 7,035 labels on 2,683 training frames (2.6 per frame), each class one structure per side, so the
+      K=10 cap should not bind (checked at the member review)"
+labels:
+  - native: "nose"
+    target: nose
+    renderings: [nose]
+    synonyms: []
+    field: "the COCO category of the nose (box class); its name in the annotation file is recorded at the member review"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation: 'the clinical dataset ... comprises 8
+      annotated classes. Bounding boxes were used to mark the nose, epiglottis, and glottis'"
+  - native: "nostril"
+    target: nostril
+    renderings: [nostril]
+    synonyms: []
+    field: "merged: the COCO categories of the right nostril and the left nostril (mask classes; abbreviations RN and LN, as
+      the paper's Data Records give them for the phantom subset's categories 2 and 3); the side is dropped (addendum E7)"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation: 'masks were utilized to annotate structures right nostril, left nostril,
+      glottic aperture, right vocal fold, and left vocal fold'; Technical Validation: 'the left and right nostrils, as well as
+      the left and right vocal folds, are the most commonly confused pairs of anatomical structures across both datasets';
+      merge rule: docs/overhaul_addendum_newdata_2026-12-21.md section 3.1 E7 ('Merge left/right pairs where side depends on
+      image orientation (UAAL ...)')"
+  - native: "epiglottis"
+    target: epiglottis
+    renderings: [epiglottis]
+    synonyms: []
+    field: "the COCO category of the epiglottis (box class)"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation: 'Bounding boxes were used to mark the nose, epiglottis, and glottis'"
+  - native: "glottis"
+    target: glottis
+    renderings: [glottis]
+    synonyms: []
+    field: "the COCO category of the glottis (box class: a box around the larynx's glottic region, larger than the glottic
+      aperture mask)"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation: 'Bounding boxes were used to mark the nose, epiglottis, and glottis'"
+  - native: "glottic aperture"
+    target: glottic aperture
+    renderings: [glottic aperture]
+    synonyms: [glottic slit]
+    field: "the COCO category of the glottic aperture (mask class; paper: Category 3, 'GA')"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation ('glottic aperture'), Data Records ('Category 3 represents the glottic
+      aperture (GA)'); the synonym 'glottic slit' is the figshare record's name for the class (record description v3/v4,
+      api.figshare.com/v2/articles/26342779: 'the nose, nostril, channel, glottis, glottic slit, glottal valve, and trachea',
+      where the paper's abstract has 'the nose, nostril, channel, glottis, glottic aperture, vocal fold, and trachea')"
+  - native: "vocal fold"
+    target: vocal fold
+    renderings: [vocal fold]
+    synonyms: [glottal valve]
+    field: "merged: the COCO categories of the right vocal fold and the left vocal fold (mask classes; paper: Category 1
+      'RVF' and Category 2 'LVF'); the side is dropped (addendum E7)"
+    provenance: "PMC12675523 (doi:10.1038/s41597-025-06169-0), Methods, Annotation ('right vocal fold, and left vocal fold'), Data Records ('Category 1
+      represents the right vocal fold (RVF), Category 2 represents the left vocal fold (LVF)'), Technical Validation (the
+      left / right confusion quoted for 'nostril'); merge rule: addendum section 3.1 E7; the synonym 'glottal valve' is the
+      figshare record's name for the class (record description, quoted for 'glottic aperture')"
+question:
+  options_name: "anatomical structure"
+  context: "A frame from a white-light flexible nasopharyngoscopy video of an adult human patient, taken along the upper
+    airway"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Flexible nasopharyngoscopy with Olympus ENF-VH / ENF-V3 video rhinolaryngoscopes (distal LED light,
+    fixed-focus lens; paper, Clinical data collection). The paper taxonomy has no nasopharyngoscopy or laryngoscopy entry;
+    white-light endoscopy is the closest, as for bagls_glottis, bagls_vf and fehling_glottis (MMBU Fig. 9 lists white-light
+    endoscopy as the submodality of the otolaryngology domain)"
+  specimen: homo sapiens
+  body_part: upper airway
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC12675523: Clinical data collection ('The clinical dataset was obtained from clinical nasopharyngoscopy
+    procedures conducted at the Singapore General Hospital'; 'males and females aged 20 to 70 years old'; 'commercial
+    clinical flexible nasopharyngoscopes ... the Olympus ENF-VH ... and the Olympus ENF-V3'; 'the intensity of distal LED
+    lights is dynamically optimized'), title ('Upper Airway Anatomical Landmark Dataset') and abstract ('encompassing the
+    entire upper respiratory tract from the nasal cavity to the trachea'); affiliation 'Department of
+    Otorhinolaryngology-Head and Neck Surgery, Singapore General Hospital'; figshare keyword 'Otorhinolaryngology'. Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): endoscopy, white-light endoscopy,
+    domain otolaryngology; specimen homo sapiens; body_part 'upper airway' from the source's own title (the paper's
+    body-part list is not exhaustive: docs/compliance.md section 3); stain null"
+adapter: custom                      # data_engine/adapters/custom/uaal.py (module name = download_group)
+adapter_args:
+  status: "NOT BUILT: registered 2026-12-21, before the stamp; no archive byte read. The paths, category names and grouping
+    below follow the paper (Data Records, Fig. 3, Table 2) and are confirmed or set at the member review after the stamp
+    (`uv run python -m data_engine.fetch_lists.uaal_members --list v4`)"
+  root: coco_ins_clinical            # the archive's folder (paper Fig. 3b / Table 2); the member review confirms it
+  annotation: annotations/instances_train2017.json   # relative to root: the training annotation JSON (COCO export naming); the member review sets the real name
+  images_dir: train2017              # relative to root (paper: 'train2017 ... Source images for training')
+  expected_images: 2683              # paper, Split and packaging (v4)
+  expected_annotations: 7035         # paper, Split and packaging (v4): 'training set had 2,683 images with 7,035 labels'
+  # COCO category name (lower case, '_' and '-' read as spaces) -> the paper's class name. Only the paper's names and its
+  # abbreviations; any other name stops the adapter until the member review records it here with its provenance.
+  categories:
+    nose: nose
+    right nostril: right nostril
+    rn: right nostril
+    left nostril: left nostril
+    ln: left nostril
+    epiglottis: epiglottis
+    glottis: glottis
+    glottic aperture: glottic aperture
+    ga: glottic aperture
+    right vocal fold: right vocal fold
+    rvf: right vocal fold
+    left vocal fold: left vocal fold
+    lvf: left vocal fold
+  paper_category_ids: {1: right vocal fold, 2: left vocal fold, 3: glottic aperture}   # Data Records: 'Category 1 represents the right vocal fold (RVF), Category 2 ... (LVF), and Category 3 ... (GA)'
+  merge: {right nostril: nostril, left nostril: nostril, right vocal fold: vocal fold, left vocal fold: vocal fold}   # addendum E7
+  mask_classes: [right nostril, left nostril, glottic aperture, right vocal fold, left vocal fold]   # paper, Annotation: the mask-annotated classes; the other three are boxes only
+  min_box_px: 1                      # a box under 1 px on a side after clipping is dropped (stats), not the whole frame
+  never_open: ["coco_ins_clinical/val2017", "coco_ins_clinical/annotations/instances_val2017.json", "val2017",
+               "coco_ins_phantom", "coco_ins_phantom.zip", "annotation visualization", "annotation visualization.zip"]
+  group: null                        # set at the member review: {by: video_regex, pattern: <regex with (?P<g>...)>} or {by: near_dup, max_dist: <calibrated>}
+  holdout_frac: 0.08
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-21"
+  reason: "Registered before the stamp. Lift (delete this block, record the counts in notes) only when all of these are
+    done: the member review of the v4 central directory (layout, the 2,683 training and 1,131 validation images counted by
+    name only, the training annotation member; fetch_lists/uaal_members.json); the training members fetched and checked;
+    the category names recorded in adapter_args.categories; the grouping set in adapter_args.group (one attempt); and the
+    NA-10 comparison with the training annotation files of v1 and v3 (READY 16), with every current training id that is not
+    a training id of both earlier versions on training_exclude and the count recorded."
+size_gb: 2.3                         # [E] about 2,683 / 3,814 of the 3.24 GB archive; the member list gives the exact bytes
+notes: "Registration of 2026-12-21 (new-data wave v9.6a, addendum section 3.2 row 1). What was read (public metadata only,
+  NA-11): DataCite for the concept DOI and the four version DOIs; the figshare article API (article, version list, versions
+  1-4); the paper PMC12675523 through NCBI efetch; DataCite, figshare and Hugging Face dataset searches for re-releases
+  (titles 'Upper Airway Anatomical Landmark' and 'UAAL': only this record's five DOIs, none found). Not read: any
+  archive, member list, README, datasheet or metadata file, the authors' code repository (github.com/HBUT-CV/ScientificData,
+  named in the paper's Code availability; it may hold class names or split lists, so it is left to the member review after
+  the stamp). Value (addendum section 3.2): the registry has no nasopharyngoscopy or upper-airway landmark entry; tier-A
+  endoscopy is thin; generic anatomical names with box and mask grounding. Cross-dataset test overlap (READY 17): the
+  clinical frames come from 82 Singapore General Hospital patients (SingHealth CIRB 2020-3021); no registry entry holds
+  frames of that source (BAGLS, BAGLS-VF and the Fehling glottis set are other centres' high-speed laryngoscopy; NasalSeg and
+  the NPC MRI entries are CT / MRI), and DataCite, figshare and Hugging Face list no other release of the clinical subset; the paper's
+  comparison table (Table 1: Laves, REALITI, BAGLS, Wang, IntuNav, Wei, Liu, Hackman) lists other datasets, none named as a
+  source of these frames. E3: no shared source or label space with the unseen_v92 proxy entries (empiar_11759, exodisc x2,
+  firat_lumbar_mri x3, garden_femoral_neck_ct, leon_ncct_stroke, osteosarcoma_tumor_assessment, rxrx1_cell_type,
+  shiraz_petct_lung, wound_collagen_shg_timepoint), with M1 (counting entries; this entry has no counting task) or with
+  ood_v3 (GIED, ASOCT-MSDC). Labels (addendum E7): left / right nostril and left / right
+  vocal fold are merged into 'nostril' and 'vocal fold' (the side depends on scope orientation, and the paper reports these
+  pairs as the most confused); 6 natives. The phantom subset (9 classes, laboratory airway model) is not used. Post-stamp
+  steps (the intake agent): (1) `uv run python -m data_engine.fetch_lists.uaal_members --list v4` (ledger gate, size check,
+  central directory only: layout and counts checked, the include list written); (2) `uv run python -m data_engine.download
+  uaal_clinical_landmarks` (range requests of the listed training members only); (3) `uaal_members --earlier v1` and
+  `--earlier v3` (one training annotation member each, or none if that version has no partition); (4) `uaal_members
+  --compare` (fetch_lists/uaal_training_exclude.json, counts); (5) member review: category names, crowd / RLE masks, file
+  names and grouping recorded in adapter_args; (6) adapters.check and a tier-A sheet (tier A: images may be viewed in
+  scratch/qa_tier_a/uaal_clinical_landmarks/), hash dedup against the reference sets, compact and verify; (7) the
+  training_hold lifted under its own text. Earlier-version facts from the record descriptions: v1 'comprises 3,825 clinical
+  bronchoscopy images with 10,340 annotations across 8 classes'; v3 '3,814 clinical bronchoscopy images with 10,325
+  annotations'; v4 '3,814 clinical images from 82 patients with 10,330 annotations (4,910 instance segmentation masks and
+  5,420 bounding boxes)'. Published as a data descriptor on 2025-12-03 (Sci Data 12:1907); the DOI was registered on
+  2024-07-21, so the data were public before the MMBU cutoff. MMBU evidence: none."
