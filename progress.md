@@ -3448,3 +3448,23 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     2, 3 and 6 (soup N not checked against soup_report.json; no fill marker without the template check; two loose
     phrasings) are to be fixed before X_P packaging. Finding 4 (how much pruning detail the public card gives) is the
     user's call.
+- 2026-12-21 09:30 CET OVERNIGHT DECISIONS (all mechanical, pre-registered; logs/chain_v95_eval_t3.log):
+  - chain_v95b DONE: v9.5 R2 exported 03:51, R4 05:06 (CHAIN-V95B-DONE).
+  - C1 NOT_ADOPTED (eval_v95/gate/C1/prelook.json): failed only B7, the purpose bar. On M1, C1 - rc5 = +0.58 points
+    (CI -4.03 to +5.48) against the required +5. B1-B5 passed (MSV-ID P1 +0.03, MSV-new -0.32, proxy +0.10; soup minus
+    runs' mean +3.52). No dev look was taken. The v9.5 counting extension did not measurably raise counting on M1.
+  - F1 ADOPTED at 06:22 (eval_v95/gate/F1/final.json). The four-run v9.4 soup soup_t3_08b_f1 passed B1-B5 (MSV-ID P1
+    -0.04, MSV-new 0.00, proxy -0.21; soup minus runs' mean +2.44, minus best +1.24), then B6 in its one dev look
+    (06:17-06:22, logs/dev_access.log V95-DEV-LOOK-END cand=F1). F1 is Track 3's package (R for the MoE gate);
+    packaging and private upload follow (D4(i)).
+  - E5 NO-GO at 08:30 (eval_moe/e5/decision.json; (a) and (b) fail): no Track-2 MoE fine-tune, "G5 runs as approved".
+    G5 is held pending the user's answer to the 2026-12-20 21:05 proposal to skip it (its latest start is Thu; GPUs 1,
+    2 and 7 are idle until a new-data freeze).
+  - probe_t2 ABORT at load (04:44, logs/probe_t2.log): the stock Qwen3.6-35B-A3B (non-thinking arm) did not load or
+    generate on one H100 at gpu-mem 0.92 (logs/probe_t2_load.log), like run 1. Information only (E4). E5 is already
+    NO-GO, so it is not retried.
+  - X_P heal 42: every set predicted and judged by 01:2x (score_moe runs; the 00:43 MSV-ID attempt OOMed at the
+    memory edge, and its retry passed). The mode polls until K3 (Tue 12:00). X is decided after R (now F1); its
+    ingredients are final at K3.
+  - Workflows: newdata-understand (critic) and literature-update-bcd (synthesis, audit) stopped on the weekly usage limit
+    and were resumed at 09:25 under the user's new login ("continue and resume failed/stopped/unattended agents").
