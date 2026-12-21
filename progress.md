@@ -3502,3 +3502,30 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     told and can still ask for it (latest start about Tue 02:00).
   - rc6 (F1's release candidate): rc6_t3_all DONE at 10:08:26 (release/rc6_t3_08b_f1_ascii); independent check running.
   - Literature update committed (a32a000, docs/research/literature_update_2026-12-21.md).
+- 2026-12-21 10:45 CET TRACK 3 = rc6 (F1), FROZEN AND UPLOADED PRIVATELY (D4(i)).
+  - Build: release/rc6_t3_08b_f1_ascii, made by scratch/rc6_t3/ (rc4/rc5's procedure, only the knobs changed, code
+    b408653 = rc5's package tree f44aa25). It has 16 files and P 729,738,304 (x1.2037100, as rc5). The ASCII trim
+    token set equals rc5's (127,961 ids). The vLLM 0.32.0 dry run passed: 0.013 / 0.285 s per question, peak 74.7 GiB,
+    1000/1000 + 600/600 parsed. Identity against the untrimmed soup is 1600/1600, and validate --final reports 0 errors.
+  - Only model.safetensors and MMBU_EVAL.md differ from rc5; README.md and TRAINING_DATA.md are byte-identical. Dev
+    examples went to the work dir only, with 65 dev_access.log lines, all from dev_score.py.
+  - Independent check (scratch/rc6_t3/VERIFY.txt): PASS WITH NOTES, none blocking.
+    - It checked all 473 tensors: the soup is the exact mean of its 4 runs, and the trim maps every row.
+    - It re-ran identity and the dry run itself.
+    - Notes: (1) a new freeze script was needed; (2) the packaging agent made one no-op call with system python3 at
+      about 09:25, a uv-only slip with no effect; (3) ./init.sh had not run since Dec 20, so it was started at 10:42;
+      (4) the card says "fine-tuned (SFT)" without the averaging, as rc5 did, so the final form should mention the
+      four-seed average.
+  - Freeze: release/FREEZE_FINAL_20261221.json (sha256 cc21bfea..., 0444, script scratch/rc6_t3/make_freeze_rc6.py).
+    It checked that every package of the 1218 freeze is unchanged, that only the 2 files above differ from rc5, that
+    the F1 gate record says ADOPTED against rc5's soup, and that the trim report names soup_t3_08b_f1. It adds the gate
+    entry t3_v95_F1.
+  - Upload: scratch/rc6_t3/hf_upload_rc6.sh, package.hub_upload to jvv7/mithrl-mmbu-track3, private, commit
+    3aa5735a5f38c81315c49d71e317c94304c5464b at 10:39:42.
+  - hf_verify_rc6.py: track3 at 3aa5735a matches rc6 (16 files: 1 LFS, 15 git); track2 at 1c2a0213 is still rc5
+    (20 files). Both repos are private, with no problems.
+  - Designation and making the repos public stay with the user.
+  - G5 pins committed at 10:37 (2d66c36): check-pins OK for G5, T2, T3 and V; both eval jobs are alive.
+  - GPU 7 filler sft_t3_08b_v94_d6 relaunched at 10:39:07, after the rc6 check freed GPU 7. The first driver had been
+    stopped (SIGKILL, before any launch) so it could not take GPU 7 between the check's vLLM steps.
+  - CLAUDE.md status line updated (Track 3 = rc6).
