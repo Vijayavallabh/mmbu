@@ -43,3 +43,4 @@ question it answered. Written by the coordinator agent.
   data (section 8.4 item 1).
 - Unchanged: the three alternates (LungHist700, SEE-AI, APCData). They were chosen without benchmark lineage and keep
   their condition (tiers 1-2 audited by Mon 19:00).
+- Confirmed by the user at 15:43:42 CET: "keep it off". The sweep is dropped from this wave.
