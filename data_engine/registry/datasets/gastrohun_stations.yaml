@@ -14,8 +14,8 @@
 # archive, member, central directory, README, metadata or split file was fetched, range-read, listed or opened, the
 # GitHub code repository was not read, and no image was viewed. The licence and source.download blocks are the ledger
 # drafter's (scratch/v96_prep/plan_record/design/ledger_drafts_terms.json, provisional terms_hash a5adef54bb5a),
-# re-checked against the live APIs on 2026-12-21 at 15:15 and 15:47 CET (byte-identical to the drafter's copies of
-# 14:35) and kept byte for byte. Saved copies: scratch/v96_prep/registrars/gastrohun_src/.
+# re-checked against the live APIs on 2026-12-21 at 15:15, 15:47 and 19:23 CET (byte-identical to the drafter's copies
+# of 14:35) and kept byte for byte. Saved copies: scratch/v96_prep/registrars/gastrohun_src/ (the 19:23 reads as *_r3).
 id: gastrohun_stations
 name: "GastroHUN (Hospital Universitario Nacional de Colombia) - stomach photo-documentation stations of a systematic screening protocol (official patient-level training split)"
 version: "figshare article 27308133 version 1 (springernature.figshare.com, doi:10.6084/m9.figshare.27308133.v1, published
@@ -61,8 +61,8 @@ license:
     licence field 'CC BY', https://creativecommons.org/licenses/by/4.0/; DataCite rightsList cc-by-4.0); attribution
     required, no other condition"
   url: https://creativecommons.org/licenses/by/4.0/
-  evidence: "https://api.figshare.com/v2/articles/27308133 (read 2026-12-21 15:15 CET by the registrar; byte-identical to
-    the drafter's copy of the same day): license {'value': 52, 'name': 'CC BY', 'url':
+  evidence: "https://api.figshare.com/v2/articles/27308133 (read 2026-12-21 15:15 CET by the registrar, re-read 15:47 and
+    19:23 CET; byte-identical to the drafter's copy of the same day): license {'value': 52, 'name': 'CC BY', 'url':
     'https://creativecommons.org/licenses/by/4.0/'}, version 1, status public, published 2025-01-18T08:02:42Z,
     is_embargoed false, download_disabled false, 17 files (Labeled Images.zip, metadata.zip, official_splits.zip, 7
     Labeled_Sequences and 7 Videoendoscopies archives; sizes and md5 as in source.download), related material
@@ -96,40 +96,51 @@ license:
     patients, 6,165 images), and of these only the images whose consensus label (column Complete: all four experts
     agree) is one of the 22 SSS stations, by HTTP range requests from Labeled Images.zip (if the host refuses ranges, the
     archive whole, extracted with that include list and deleted after extraction); from official_splits.zip only
-    image_classification.csv and from metadata.zip only gastrohun-image-metadata.json; Validation and Testing rows set
-    aside before any image is read, their labels never used; images outside the split file not used; sequences and
-    videos never fetched; NA dropped; holdout 0.08 by patient.' (1) Licence: CC BY 4.0 on the figshare record and in
-    DataCite (concept DOI and v1), published by the data owners themselves; tier A, no chain-of-title doubt. For the
-    record: the data descriptor's ethics paragraph says the patients' consent 'explicitly allowed the use of their
-    clinical and procedural data for research and educational purposes, including the development of computational
-    methods to enhance diagnostic procedures for gastrointestinal diseases' and that the ethics committee 'approved the
-    publication of the dataset under an open license'. This describes the consent behind the release, not a condition of
-    its licence (unlike GIED's record sentence 'released solely for research and educational purposes'); training a
-    research model is within it either way. (2) Versions (NA-10, READY 16): figshare lists one version, so there is no
-    earlier-version comparison. Earlier uses of part of the data by the same group (2,054 images of 96 patients: SIPAIM
-    2023, ISBI 2023, ISBI 2024; Gómez et al. 2024, Rev Colomb Gastroenterol, with its own 58/9/29 patient split) were
-    never released: no data statement in the 2024 paper, no DataCite record (searches of 2026-12-21), and the descriptor's
-    Table 1 lists GastroHUN (2025) as the group's only public collection. (3) MMBU source: named by neither the MMBU
-    paper nor GMAI-MMBench (which predates it); public since 2025-01-18: possible_source. (4) Labels (E7): the release
-    has one native label level, the 22 SSS stations plus NA (the agreement columns carry the same labels at different
-    agreement levels); the codes are named from the descriptor's protocol text as wall + region of the stomach, with the
-    view where the protocol photographs one region from both views; no left/right classes. (5) After the stamp, before
-    any image: the member review (data_engine.fetch_lists.gastrohun_members --review) checks the paper's layout and
-    records adapter_args.no_agreement_values (and any spelling that differs from Table 3) in this entry; the member list
-    is then built and only its members are fetched (fetch_config gastrohun). If Labeled Images.zip holds nested archives,
-    the list builder stops: a nested reader is reviewed before any fetch. (6) Cross-dataset test overlap (READY 17):
-    re-releases elsewhere are third-party only (Hugging Face doantrongthai/GastroHun, created 2026-07-06, and
-    tuannh1905/Gastrohun, created 2026-08-04, both after the MMBU cutoff; Mendeley 47k67b9gh7, 2026, embeddings only,
-    'does not include GastroHUN images'); no registry entry holds GastroHUN images (no entry from this hospital or these
-    re-uploads), so no trained entry holds its Validation or Testing images; the standard hash dedup against every
-    installed reference set still applies before training."
+    image_classification.csv and from metadata.zip only the image metadata file (named gastrohun-image-metadata.json in
+    the paper); Validation and Testing rows set aside before any image is read, their labels never used; images outside
+    the split file not used; sequences and videos never fetched; NA dropped; holdout 0.08 by patient.' (1) Licence: CC
+    BY 4.0 on the figshare record and in DataCite (concept DOI and v1), published by the data owners themselves; tier
+    A, no chain-of-title doubt. For the record: the data descriptor's ethics paragraph says the patients' consent
+    'explicitly allowed the use of their clinical and procedural data for research and educational purposes, including
+    the development of computational methods to enhance diagnostic procedures for gastrointestinal diseases' and that the
+    ethics committee 'approved the publication of the dataset under an open license'. This describes the consent behind
+    the release, not a condition of its licence (unlike GIED's record sentence 'released solely for research and
+    educational purposes'); training a research model is within it either way. (2) Versions (NA-10, READY 16): figshare
+    lists one version, so there is no earlier-version comparison. Earlier uses of part of the data by the same group
+    (2,054 images of 96 patients: SIPAIM 2023, ISBI 2023, ISBI 2024; Gómez et al. 2024, Rev Colomb Gastroenterol, with
+    its own 58/9/29 patient split) were never released: no data statement in the 2024 paper, no DataCite record
+    (searches of 2026-12-21 by title, by the creators Bravo, Gomez and Romero and by protocol name), and the
+    descriptor's Table 1 (an overview of upper-GI anatomical datasets) lists GastroHUN (2025) as this group's only
+    collection, marked public. (3) MMBU source: not among the MMBU paper's named sources (docs/mmbu_source_coverage.csv),
+    and GMAI-MMBench (2024) predates the release, so it cannot hold it (its source list was not read); public since
+    2025-01-18, with Kaggle copies since 2025-10, before the 2026-06-04 cutoff: possible_source. (4) Labels (E7): the
+    release has one native label level, the 22 SSS stations plus NA (the agreement columns carry the same labels at
+    different agreement levels); the codes are named from the descriptor's protocol text as wall + region of the
+    stomach, with the view where the protocol photographs one region from both views; no left/right classes. (5) After
+    the stamp, before any image: the member review (data_engine.fetch_lists.gastrohun_members --review) checks the
+    paper's layout and records adapter_args.no_agreement_values (and any spelling that differs from Table 3) in this
+    entry; the member list is then built and only its members are fetched (fetch_config gastrohun). The paper says the
+    'Labeled Images' catalog holds 'archive files for each labeled class': if Labeled Images.zip holds nested archives,
+    the list builder stops before any image request, and a nested reader is written and reviewed first; it may write
+    only the selected Train images, never an inner archive or any other member. (6) Cross-dataset test overlap (READY
+    17): re-releases elsewhere are third-party only: Kaggle saadbin/gastrohun (updated 2025-10-02, 2,824,836,277 bytes),
+    purnimahsv/gastrohun-image-classification (2025-10-05, 2,827,697,740 bytes) and saadbinaziz/metadataofgastrohun
+    (2025-10-30, 2,163,657 bytes), all with licence 'Unknown' (Kaggle dataset search, metadata only); Hugging Face
+    doantrongthai/GastroHun (created 2026-07-06) and tuannh1905/Gastrohun (created 2026-08-04), both after the MMBU
+    cutoff; Mendeley Data 47k67b9gh7 (2026, frozen embeddings; version 5: 'The package does not include GastroHUN
+    images'). The authors' other DataCite records are not copies: SynthEndoStomach (Zenodo 17178144, synthetic frames of
+    CT-derived stomach models) and Harvard Dataverse NVUCW8 (gastric biopsy whole-slide images). No registry entry holds
+    GastroHUN images (no entry from this hospital, these authors or these re-uploads), so no trained entry holds its
+    Validation or Testing images; the standard hash dedup against every installed reference set still applies before
+    training."
   permission: null
 split:
   official:
     train: "image_classification.csv (official_splits.zip) rows with set_type Train: 270 patients, 6,165 images (paper
       Tables 4-5; 70% of patients, stratified by patient on Fleiss' kappa quartiles). This entry: the Train rows whose
       column Complete holds one of the 22 station codes (Table 4 'Consensus / All': 3,722 Train images with complete
-      agreement, NA included)"
+      agreement; NA presumably included, since the paper's baseline trained on them has 23 outputs, 22 stations + NA;
+      adapter_args.expected checks the count)"
     val: "set_type Validation: 58 patients, 1,316 images (Table 5). Set aside before any image is read; their labels are
       never used and their images never fetched"
     test: "set_type Testing: 59 patients, 803 images with complete agreement (Table 5; 'the test set held constant across
@@ -364,13 +375,17 @@ adapter_args:
   holdout_frac: 0.08
 size_gb: 1.2                         # upper bound of the range fetch: the images of at most 3,722 Train rows (2.82 GB x 3,722 / 8,834 = 1.19 GB) and about 2.5 MB of documents
 notes: "Registration of 2026-12-21 (new-data wave v9.6a; addendum section 3.2 row 3; plan rows ≈ 1.9k at dataset_scale
-  0.25, the planner's dry run decides). Read before the stamp, public metadata only: the figshare article API and version
-  list, DataCite (concept DOI, .v1, and searches by title, creators and 'gastrohun'), the Hugging Face dataset search API
-  (names only), the data descriptor PMC11742658 (NCBI efetch) and the 2024 Gastro UNAL paper (journal JATS); never an
-  archive, member list, README, metadata or split file, and never the GitHub code repository. READY checks settled
-  before the stamp: (16) one public version (figshare versions API), no earlier public release (license.needs_human
-  (2)): no training_exclude; (17) answered in license.needs_human (6): third-party re-uploads only, none in the registry;
-  (18) not applicable (official split); (19) not applicable: no counting task, records carry no boxes and no count. Left
+  0.25, the planner's dry run decides). Read before the stamp, public metadata only: the figshare article API, version
+  list and search API, DataCite (concept DOI, .v1, and searches by title, creators, protocol name and 'gastrohun'), the
+  Kaggle dataset search (metadata only, team token through data_engine.fetchers), the Hugging Face dataset search API
+  (names and tags only), Europe PMC search, Crossref, the data descriptor PMC11742658 (NCBI efetch) and the 2024 Gastro
+  UNAL paper (journal JATS); never an archive, member list, README, metadata or split file, and never the GitHub code
+  repository. The member list holds the image metadata file of metadata.zip because data_engine.download stops a
+  group's remaining refs at an archive with no listed member (ExtractStop); the adapter does not read that file, and
+  nothing reads its Validation or Testing rows. READY checks settled before the stamp: (16) one public version (figshare
+  versions API), no earlier public release (license.needs_human (2)): no training_exclude; (17) answered in
+  license.needs_human (6): third-party re-uploads only, none in the registry; (18) not applicable (official split);
+  (19) not applicable: no counting task, records carry no boxes and no count. Left
   for after the stamp: the member review and the layout and count checks of the list builder (paper Tables 3-5), the
   member list, the range fetch, adapters.check and the tier-A sheet, the hash dedup against every installed reference
   set, compaction and the scale from the planner's dry run (READY 9, 11). Value (addendum section 3.2): gastroscopy
