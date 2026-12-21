@@ -3579,3 +3579,23 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - The dev look (X8) is taken only if the gate authorizes it.
   - If heal 2 were wanted, it would change X's ingredients (a rebuild with --moe-soup-report); the plan's default is to
     skip it.
+- 2026-12-21 15:15 CET NEW-DATA WAVE APPROVED AND STARTED. The user approved the plan in the sidebar at 14:58:56 CET
+  ("Start the plan"). The sidebar gave a recommendation for every decision, so these are recorded as the user's answers:
+  - NU1-NU4 yes; NU11 approved with NU1; NU15 -0.5.
+  - NU7 no (GPUs 3-6 stay the user's from about 20:00); NU8 heal 2 skipped; NU9 no W2.
+  - NU13: Zenodo reads through a web tool or a changed user agent are not acceptable.
+  - NU16 (a): the ISIC 2016 test images stay for this window and are disclosed.
+  - NU17: the two BBBC041 fragments were deleted at 15:02.
+  - Open: NU5 (assumed Mon 20:00-23:00 and Tue 15:00-22:00), NU6 (the two stamps), NU10 (HF storage, by Wed 08:00),
+    NU14.
+  - Commit 2e3d0f38 (docs only, pushed): docs/overhaul_addendum_newdata_2026-12-21.md, which is the plan's sections 3-6
+    byte for byte plus the status and decisions, and C-1, C-2 and C-3 verbatim in docs/compliance.md §2, §4 and §5.
+    Before it, check_forbidden found 0, V95 and MOE PINS were OK and --check-anchors exited 0.
+  - Branch newdata-v96 from 2e3d0f38, worktree .claude/worktrees/newdata-v96, pushed.
+  - Pre-registration fingerprint, recorded before G5's decision (RT-S S9): sha256 of the approved rule sections 5-6 =
+    73e012fc2695cb23045aa892e4cdcbe496a62e44e67b9a101f6ae21f62344294 (41,682 bytes; plan_final.md sha256 2fcfc5e4..,
+    last changed 14:30, before the approval).
+  - The plan record, with designs, verdicts, red teams and notes, is copied to
+    /home/prachh/work/mmbu/scratch/v96_prep/plan_record/.
+  - Calendar (A = 14:59): close 1 at 19:30, user stamp slot 1 about 20:00; close 2 at 22:00, stamp slot 2 about
+    22:30; READY cutoff Tue 15:00; X keeps GPU 0 from K3.
