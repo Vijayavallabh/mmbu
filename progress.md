@@ -3529,3 +3529,22 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - GPU 7 filler sft_t3_08b_v94_d6 relaunched at 10:39:07, after the rc6 check freed GPU 7. The first driver had been
     stopped (SIGKILL, before any launch) so it could not take GPU 7 between the check's vLLM steps.
   - CLAUDE.md status line updated (Track 3 = rc6).
+- 2026-12-21 14:15 CET RESUMED after a usage-limit pause (about 11:50-14:10). Nothing broke.
+  - Running: G5 _d4/_d5 at about 5,650 of 13,500 steps (ETA about 19:50); fillers _d5 (GPU 6, ETA 18:10) and _d6 (GPU 7,
+    ETA 18:40); the T2D5 hold (stopped subshell plus its watcher); the reservation; the release-at watcher; the eval jobs
+    g5 and v; score_moe runs.
+  - The newdata-design workflow (red-team fix stage) and xp-package-prep (its verify stage) resumed on their own.
+    xp-package-prep's fix agent committed 92072ab on moe-route (card minors 2, 3, 5, 6, 7; not pushed yet).
+  - ./init.sh (started 10:42) PASSED: uv sync, check_forbidden 0 findings, 6,106 passed / 119 skipped / 0 failed
+    (50 min), compileall, harness 100/100.
+  - The user forwarded a side agent's note: filler runs cannot be submitted without a rule change, and runs on GPUs 3-6
+    keep the user's server off them. Agreed, and acted on:
+    - scratch/coordinator/moe/user_vllm/release_after_g5.sh (pid 626548) runs tools/moe/gpus36.sh release once _d5 is
+      exported and the GPU 6 filler has ended (about 20:00). If T2D5 fails it keeps 3-6 for the one resume.
+    - X's post-K3 steps go to GPU 0.
+    - If the user approves N3 on 3-6 (the plan's U7), they are taken again on Tue evening.
+  - Tonight's fillers stay on our own GPUs (the user's 2026-12-21 rule). Each waits for its GPU to be empty on 3 checks:
+    - sft_t3_08b_v94_d7 on GPU 7, latest start 21:00.
+    - sft_t3_08b_v94_d8 on GPU 2, latest start 22:30.
+    - sft_t3_08b_v94_d9 on GPU 0, latest start Tue 02:00, so it ends before K3 (12:00).
+    - GPU 1 stays free for the g5 eval job.
