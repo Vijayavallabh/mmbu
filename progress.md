@@ -3618,3 +3618,16 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - BBBC041's split is established after the stamp.
   - Pending coordinator task (plan §12 item 9): a detached X packaging and private-upload chain after X's decide step,
     to be built after close 1 when the agent load is lower.
+- 2026-12-21 15:30 CET The user answered:
+  - Stamps "asap as possible" (NU5): each stamp command goes out as soon as its batch is ready.
+  - NU10: mmbu-user is not made private before our uploads; the user buys HF PRO on 2027-01-01.
+  - New, approved: after PRO, upload our formatted training and evaluation datasets privately. A licence check per
+    dataset comes first, the dev set is never included, and it happens after the final model uploads (memory
+    mmbu-hf-pro-dataset-backup).
+  - HF private storage now: 36.9 GB of the free 100 GB (track3 2.92, track2 18.83, rehearsal repo 4.44, the user's
+    phagehost-bench 10.72).
+  - Started the x-package-chain workflow (run wf_88d406a3-e24): a builder, two adversarial reviewers, a fixer and a
+    re-check. It builds scratch/xp_t3/chain/x_after_decide.sh, a detached chain that, if X's gate PASSES, fills the
+    post-K3 markers, runs validate --final and rc6's checks, writes the freeze and uploads privately to track3 (MOE
+    D4(i), K5). The coordinator arms it after verification.
+  - Waiter b63ka1cwk fires when stamp batch a is committed on newdata-v96.
