@@ -1,0 +1,361 @@
+# MILK10k (ISIC Archive collection 425, doi:10.34970/648456, CC BY-NC 4.0): the training set of the ISIC MILK10k challenge,
+# 10,480 images of 5,240 skin lesions from five centres (Vienna, Ankara, Queensland, Memorial Sloan Kettering, Skopje), one
+# clinical close-up and one dermoscopic image per lesion, 11 broad diagnostic categories (95.7% of lesions biopsied or
+# excised). Tschandl et al., J Invest Dermatol 146(2):357-364.e7 (2026), doi:10.1016/j.jid.2025.06.1594.
+# Registered 2026-12-21 (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md section 3.3 row 7, tier 2, stamp
+# batch a; worktree nd-milk10k) from public metadata only (NA-11): DataCite (doi:10.34970/648456, doi:10.34970/262082,
+# doi:10.7910/DVN/FSXRAQ and a DataCite search), the ISIC Archive API (collections 60-74, 249, 390, 399, 424 and 425 and
+# image-facet counts), the ISIC challenge data, landing and terms-of-use pages, the Harvard Dataverse native API (versions of
+# FSXRAQ, metadata only) and the paper's open metadata (Crossref, Europe PMC, Elsevier coredata; its full text answered 403).
+# No data file, archive, README or metadata file of the release was fetched, range-read, HEADed, listed or opened. Saved
+# copies and the network logs (netlog.txt, netlog_r4.txt) are in /home/prachh/work/mmbu/scratch/v96_prep/registrars/milk10k_src/.
+id: milk10k_diagnosis
+name: "MILK10k (ISIC 2025) - lesion diagnosis from paired dermoscopic and clinical close-up images (official training set)"
+version: "MILK10k training release of the ISIC challenge data page (ISIC Archive collection 425, doi:10.34970/648456, locked;
+  DataCite created 2025-07-01): MILK10k_Training_Input.zip ('314MB', 10,480 JPEG images for 5,240 lesions),
+  MILK10k_Training_GroundTruth.csv ('287KB'), MILK10k_Training_Metadata.csv ('2MB') and MILK10k_Training_Supplement.csv
+  ('549KB') at isic-archive.s3.amazonaws.com/challenges/milk10k/. Never fetched: MILK10k_Test_Input.zip and
+  MILK10k_Test_Metadata.csv (the MILK10k Benchmark, a live challenge)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://challenge.isic-archive.com/data/#milk10k
+  paper: https://doi.org/10.1016/j.jid.2025.06.1594
+  download_group: milk10k
+  download:
+    - method: http
+      ref: "https://isic-archive.s3.amazonaws.com/challenges/milk10k/MILK10k_Training_GroundTruth.csv"
+      filename: MILK10k_Training_GroundTruth.csv
+      size_gb: 0.0003
+      note: "Official training ground truth (data page: '5,240 lesion diagnoses', 287KB): one row per lesion. Its category
+        columns are expected to be the landing page's response columns (lesion, AKIEC, BCC, BEN_OTH, BKL, DF, INF, MAL_OTH,
+        MEL, NV, SCCKA, VASC); after the stamp the adapter confirms the columns and that every row has exactly one 1 (not
+        read before the stamp, NA-11)."
+    - method: http
+      ref: "https://isic-archive.s3.amazonaws.com/challenges/milk10k/MILK10k_Training_Metadata.csv"
+      filename: MILK10k_Training_Metadata.csv
+      size_gb: 0.002
+      note: "Official training metadata (data page: '10,480 metadata entries, for 5,240 lesions', 2MB): per image the lesion
+        id, the image type (dermoscopic or clinical close-up), age, sex, skin tone and anatomic site (landing page and
+        DataCite). Read only after the stamp."
+    - method: http
+      ref: "https://isic-archive.s3.amazonaws.com/challenges/milk10k/MILK10k_Training_Supplement.csv"
+      filename: MILK10k_Training_Supplement.csv
+      size_gb: 0.0005
+      note: "Official training supplemental metadata (data page: '10,480 supplemental metadata entries', 549KB; landing page:
+        'For each image in MILK10k, we also provide the most specific ISIC-DX diagnosis in the supplemental data file').
+        Read only after the stamp, by data_engine/fetch_lists/milk10k_linked_lesions.py, which looks in it and in the
+        metadata for the earlier ISIC identifiers of linked lesions. Granular ISIC-DX diagnoses and the MONET concept
+        probabilities (model outputs; DataCite places them in the metadata, the file is not named) are never labels."
+    - method: http
+      ref: "https://isic-archive.s3.amazonaws.com/challenges/milk10k/MILK10k_Training_Input.zip"
+      filename: MILK10k_Training_Input.zip
+      size_gb: 0.314
+      note: "Official training images (data page: '10,480 JPEG images, for 5,240 lesions', 314MB). Fetched whole after the
+        stamp and written only through fetch_config milk10k.extract.include_from (data_engine/fetch_lists/
+        milk10k_linked_lesions.py members): the image members of the training metadata's kept lesions, the images of
+        lesions linked to an earlier ISIC image or lesion never; then deleted. The MILK10k Benchmark test files
+        (MILK10k_Test_Input.zip, MILK10k_Test_Metadata.csv) and the authors' Dataverse copy (doi:10.7910/DVN/FSXRAQ) are
+        never fetched. Images are never viewed (tier B)."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for MILK10k, stated on the ISIC challenge data page (licence column 'CC-BY-NC') and in DataCite (doi:10.34970/648456); in the ISIC Archive all 10,480 images carry the contributor licence 'CC-BY-NC'; the data page prescribes the attribution text"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://api.datacite.org/dois/10.34970/648456 (read 2026-12-21 15:44 CET and again 19:27 CET, byte-identical):
+    rightsList [{'rights': 'Attribution-NonCommercial 4.0 International', 'rightsUri':
+    'https://creativecommons.org/licenses/by-nc/4.0/', 'rightsIdentifier': 'cc-by-nc'}]; titles 'MILK10k'; creators 'MILK
+    study team'; publisher 'ISIC Archive'; created 2025-07-01T14:19:35Z; version null; relatedIdentifiers IsDescribedBy
+    10.1016/j.jid.2025.06.1594; url https://api.isic-archive.com/doi/milk10k/; description 'MILK10k consists of 10480
+    images, each representing a paired clinical close-up and dermatoscopic image for 5240 lesions', 'Of the 5240 lesions,
+    95.7% were biopsied or excised', 'The dataset includes 11 broad diagnostic categories' and 'if a dermatoscopic image of
+    the same lesion was previously included in ISIC, its corresponding ISIC identifier'. https://api.datacite.org/dois/
+    10.34970/262082 ('MILK10k Benchmark', the test set): the same rightsList, created 2025-07-01T14:24:57Z.
+    https://challenge.isic-archive.com/data/ (MILK10k table, read 15:45 and 19:28 CET, byte-identical): licence cell
+    'CC-BY-NC' linking https://creativecommons.org/licenses/by-nc/4.0/; training files 'Download (314MB) 10,480 JPEG
+    images, for 5,240 lesions.', '(2MB) 10,480 metadata entries, for 5,240 lesions.', '(549KB) 10,480 supplemental metadata
+    entries.', '(287KB) 5,240 lesion diagnoses.'; test files '(30MB) 958 JPEG images, for 479 lesions.', '(217KB) 958
+    metadata entries, for 479 lesions.', test ground truth 'Not Available'; 'To comply with the attribution requirements of
+    the CC-BY-NC license, the \"MILK10k\" datasets must be cited as: MILK study team. MILK10k. ISIC Archive, 2025,
+    doi:10.34970/648456. MILK study team. MILK10k Benchmark. ISIC Archive, 2025, doi:10.34970/262082.' ISIC Archive API
+    https://api.isic-archive.com/api/v2/collections/425/ (read 19:27 CET): name 'MILK10k', public true, locked true, doi
+    10.34970/648456; image facets of collection 425 (read 15:44 and 19:28 CET): copyright_license 'CC-BY-NC' 10,480 of
+    10,480 (CC-0 0, CC-BY 0); image_type 'dermoscopic' 5,240 and 'clinical: close-up' 5,240; diagnosis_confirm_type
+    'histopathology' 10,032 and 'single contributor clinical assessment' 448; lesion_id on all 10,480 images, patient_id on
+    none. https://challenge.isic-archive.com/terms-of-use/ (read 15:45 CET): 'The Images are made available to Users under
+    the Contributor License chosen by the contributor of the Image in question.'; contributors warrant they are 'duly
+    authorized to transmit and license' their images under the Contributor License they select. The authors' own deposit,
+    Harvard Dataverse doi:10.7910/DVN/FSXRAQ ('MILK10k: A hierarchical multimodal imaging learning toolkit ...'; authors
+    Tschandl, Akay, Rosendahl, Rotemberg, Todorovska, Weber, Wolber, Muller, Kurtansky, Halpern, Weninger, Kittler; native
+    versions API read 15:47 CET): license {'name': 'CC BY-NC 4.0', 'uri': 'http://creativecommons.org/licenses/by-nc/4.0'}
+    in version 1.0 (released 2025-07-13) and 1.1 (2025-09-06), termsOfUse and termsOfAccess null, no file restricted. The
+    paper's data-availability statement could not be read: www.jidonline.org and www.sciencedirect.com answered 403 to the
+    server, Europe PMC holds the abstract only (PMID 40701400, not in PMC), and the Elsevier API returns coredata only
+    (openaccessUserLicense http://creativecommons.org/licenses/by/4.0/, the article's own licence, which does not cover the
+    data; Crossref the same). Chain of title: the images were contributed to the ISIC Archive by the study team, whose
+    centres the record names, under the contributor licence CC-BY-NC, and the same authors deposited the same release on
+    Dataverse under CC BY-NC 4.0; no doubt found."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "MILK study team. MILK10k. ISIC Archive, 2025, doi:10.34970/648456. MILK study team. MILK10k Benchmark. ISIC Archive, 2025, doi:10.34970/262082 (the citations the ISIC data page requires 'to comply with the attribution requirements of the CC-BY-NC license'). Full citation: Tschandl P, Akay BN, Rosendahl C, Rotemberg V, Todorovska V, Weber J, Wolber AK, Müller C, Kurtansky N, Halpern A, Weninger W, Kittler H. MILK10k: A Hierarchical Multimodal Imaging-Learning Toolkit for Diagnosing Pigmented and Nonpigmented Skin Cancer and its Simulators. J Invest Dermatol 146(2):357-364.e7 (2026), doi:10.1016/j.jid.2025.06.1594"
+  generator: null                    # labels: histopathology (95.7% of lesions) or clinical assessment; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, addendum section 3.3 row 7, tier 2,
+    stamp batch a). Stamp line: 'milk10k_diagnosis - MILK10k (ISIC, doi:10.34970/648456), CC BY-NC 4.0, tier B,
+    nc_hidden_only; only the official training files (images, ground truth, metadata, supplement) from the ISIC S3 bucket;
+    the MILK10k Benchmark test files and the Dataverse copy never fetched; every lesion whose metadata name an earlier ISIC
+    image or lesion, or whose ISIC lesion id has public images outside MILK10k, excluded with both images (never
+    extracted, never trained), with counts against the ISIC challenge test and validation collections recorded; both images
+    of each kept lesion (clinical close-up and dermoscopic), 11 diagnosis classes with the challenge's full names; images
+    never viewed (tier B: numeric QA only); within the dermoscopy cap shared with DERM12345 (addendum section 3.7); holdout
+    0.08 by lesion.' (1) Licence: CC BY-NC 4.0, tier B, as the approved isic2019, isic2018_task3 and isic2020_* rows; the
+    approver accepts that training the challenge models is non-commercial use (models CC BY-NC-SA 4.0). Four primary
+    sources agree (DataCite rightsList, the ISIC data page, the per-image ISIC licence on all 10,480 images, and the
+    authors' Dataverse deposit FSXRAQ); the paper's data-availability statement could not be read (publisher pages answered
+    403; no workaround was tried). Chain of title: no doubt. (2) Compliance text C-1 is approved (docs/compliance.md section
+    4; READY item 14). Re-checked live 2026-12-21 19:28 CET on the ISIC Archive API (image-facet counts per collection and
+    for their unions; overlap = n(A) + n(B) - n(A u B)): collection 425 (MILK10k, 10,480) shares 0 image ids with
+    collections 60-74 (the fifteen ISIC 2016-2020 challenge splits, 78,849 images; names re-checked on the API: test or
+    validation 61, 62, 64, 67, 68, 69, 71, 72, 73, training 60, 63, 65, 66, 70, 74), 0 with 424 (the Benchmark, 958), 0 with
+    249 (BCN20000), 0 with 399 (DERM12345) and 0 with 390 (Challenge 2024: Training); 424 shares 0 with 60-74, 249, 399 and
+    390. The Benchmark's facets expose no diagnosis. The standard hash dedup against every installed reference set still
+    runs. (3) Linked lesions (READY item 17, cautious default): DataCite and collection 425 say the metadata give, for a
+    lesion whose dermoscopic image was 'previously included in ISIC', 'its corresponding ISIC identifier'; the Dataverse
+    text says 'its corresponding existing ISIC lesion identifier'. Such a lesion may have been photographed for an ISIC
+    challenge test or validation split, and C-1 compares image ids only (a re-uploaded picture is not seen). So every such
+    lesion is excluded with both its images, never extracted and never trained: those that a reference column names
+    (metadata or supplement), and those whose ISIC lesion id has public images outside collection 425 (the new images may
+    have been attached to the existing ISIC lesion). data_engine/fetch_lists/milk10k_linked_lesions.py builds the list after
+    the stamp and records, on the ISIC API's facet counts, how many referenced ids and linked lesions sit in the challenge
+    test and validation collections, the training collections and the Benchmark; the adapter refuses to run without it.
+    The query forms were tested before the stamp on public HAM10000 lesions of collection 66, not on MILK10k ids. A
+    narrower exclusion (only lesions linked to test or validation collections) would need your decision; the default
+    excludes all. (4) Image types: both images of each lesion are kept, so metadata.submodality is null with a
+    submodality_note (records carry metadata_overrides {submodality} for consumers that honour them), as ebtc_tissue_type,
+    cystods_* and fetal_planes_organs_plane do. The alternative is the dermoscopic images alone (adapter_args
+    use_image_types: [dermoscopic], submodality dermoscopy and the dermoscopic context); neither the image-type choice nor
+    the scale is in the terms hash, so either can be set after the stamp without a new stamp. Both choices stay inside the
+    dermoscopy cap of section 3.7, which counts the whole entry. (5) Released elsewhere (READY item 17, first question): the
+    authors' Harvard Dataverse deposit doi:10.7910/DVN/FSXRAQ (versions 1.0 of 2025-07-13 and 1.1 of 2025-09-06: MILK10k.zip
+    328,364,194 bytes, MILK10k-Benchmark.zip 30,548,034 bytes, two bounding-box tables) is a later, parallel copy of the
+    same partition; third-party reproduction packages on Zenodo (DataCite 10.5281/zenodo.24110941, .24110942, .24124181,
+    created 2026-11-10/11, rights other-nc) say they include 'the exact MILK10k clinical RGB cache'; the Mendeley record
+    10.17632/bxy9272429 (2026-03-18, by an author) holds one 6 MB .docx of supplementary material, not an image release. No
+    registry entry uses any of them and none is fetched. Does a trained entry hold this release's test images (second
+    question)? The trained dermoscopy entries are isic2016_*, isic2017_task1_3, isic2018_*, isic2019, isic2020_*
+    (collections 60-74), bcn20000 (249, inside 65 and 72) and pad_ufes_20 (Brazil, smartphone images, not in the ISIC
+    Archive); none shares an image id with the Benchmark (424). Residual risk accepted by C-1: a picture re-uploaded under
+    a new id. (6) Versions (NA-10, READY item 16): no earlier version. DataCite has version null for both ISIC DOIs; a
+    DataCite search for 'MILK10k' (47 hits; 15:47 CET and again 19:46 CET) finds no other release of the MILK10k images by
+    its authors than the two ISIC DOIs (created 2025-07-01) and FSXRAQ (DataCite dates Submitted 2025-04-09, Available
+    2025-07-13), which carries the same two-part partition; the other hits are papers, code, models, a study registration,
+    the docx supplement and the third-party packages above, none of which defines another MILK10k split or version. (7)
+    Labels (E7): the 11 broad categories, not the
+    48 ISIC-DX diagnoses. BEN_OTH and MAL_OTH are catch-all classes kept as the plan says; registry QA lists their targets
+    as renames only because the codes carry an underscore (no merge or split). The supplement's granular diagnoses and the
+    MONET probabilities are never labels. (8) Size: the dermoscopy cap (DERM12345 + MILK10k at most 1,364 new rows) is
+    shared; the round's dry run sets the scale (plan about 0.15). BCC is about 48% of lesions; the per-class quotas cap it.
+    (9) Holdout by lesion: the release has no patient id (ISIC facets: patient_id on none of the 10,480 images), so
+    different lesions of one patient can fall on both sides of our holdout. (10) MMBU source and eligibility: the planning
+    notes found no MMBU evidence (cand_optical.md, 'MMBU evidence: none'); first public 2025-07-01, before the 2026-06-04
+    cutoff (E2); NC licence: nc_hidden_only. E3: not in configs/denylist.yaml, not among the dropped datasets of
+    docs/compliance.md section 4, no source shared with the unseen_v92 proxy entries (none is dermatology), M1 (counting) or
+    ood_v3 (GIED). No benchmark source list was read for this registration (amendment A3). (11) Not counting-capable
+    (classification only): no count unit test (E8, READY item 19)."
+  permission: null
+split:
+  official:
+    train: "MILK10k, the challenge's training set (ISIC Archive collection 425): MILK10k_Training_Input.zip (10,480 images of
+      5,240 lesions) with MILK10k_Training_GroundTruth.csv, MILK10k_Training_Metadata.csv and MILK10k_Training_Supplement.csv
+      (landing page: 'This benchmark features the MILK10k training dataset (5,240 lesions) and a blind held-out test dataset
+      (479 lesions) called the MILK10k Benchmark'); lesions linked to an earlier ISIC image or lesion are excluded"
+    test: "MILK10k Benchmark (ISIC Archive collection 424, doi:10.34970/262082; 958 images of 479 lesions; ground truth 'Not
+      Available', a live challenge): MILK10k_Test_Input.zip and MILK10k_Test_Metadata.csv, and MILK10k-Benchmark.zip of the
+      Dataverse copy - never fetched, opened or used"
+  use: [train]
+  group_key: lesion_id
+  notes: "Official partition: MILK10k is the training set and the MILK10k Benchmark its test set (collection 424's
+    description: 'MILK10k Benchmark is the accompanying test set to the MILK10k dataset'; landing page as in split.official).
+    The paper's abstract says 'a benchmark test set of 948 multimodal images'; the data page and the ISIC facets of
+    collection 424 give 958. No official validation split, and no earlier version (license.needs_human (6)). Our own
+    holdout: 8% of the training lesions (the lesion id; core group hash keyed by the download group), so both images of a
+    lesion sit on one side. There is no patient id, so different lesions of one patient can fall on both sides. Linked
+    lesions (license.needs_human (3)) are excluded before the holdout, by the adapter and, for the disclosure, by
+    training_exclude once their list exists."
+tasks:
+  - type: ungrounded_classification
+    label_source: "MILK10k_Training_GroundTruth.csv: one row per lesion with the 11 category columns AKIEC ... VASC (the
+      landing page's response columns; one-hot as the file size suggests, 287KB for 5,240 rows, confirmed after the stamp),
+      joined to the lesion's two images through the lesion id of MILK10k_Training_Metadata.csv. Every image of a lesion
+      takes the lesion's category"
+labels:
+  - native: "AKIEC"
+    target: actinic keratosis / intraepidermal carcinoma
+    renderings: [AKIEC, actinic keratosis / intraepidermal carcinoma]
+    synonyms: [akiec, actinic keratosis or intraepidermal carcinoma, actinic keratosis / Bowen's disease]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Actinic keratosis / intraepidermal carcinoma
+      (AKIEC)'; response column 'AKIEC'; ISIC-DX members 'Solar or actinic keratosis', squamous cell carcinoma in situ,
+      'Bowen's disease'); DataCite doi:10.34970/648456 description ('6. Actinic keratosis/intraepidermal carcinoma (akiec)')"
+  - native: "BCC"
+    target: basal cell carcinoma
+    renderings: [BCC, basal cell carcinoma]
+    synonyms: [bcc, basal-cell carcinoma]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Basal cell carcinoma (BCC)'; response column
+      'BCC'; ISIC-DX member 'Basal cell carcinoma'); DataCite doi:10.34970/648456 description ('1. Basal cell carcinoma
+      (bcc)')"
+  - native: "BEN_OTH"
+    target: other benign proliferations, including collision tumors
+    renderings: [BEN_OTH, "other benign proliferations, including collision tumors"]
+    synonyms: [ben_oth, other benign proliferation, other benign proliferations including collision tumors]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Other benign proliferations, including collision
+      tumors (BEN_OTH)'; response column 'BEN_OTH'; table row 'Other benign proliferations including collisions', ISIC-DX
+      members such as 'Benign - Other', 'Collision - Only benign proliferations', 'Cylindroma', 'Fibroepithelial polyp',
+      'Juvenile xanthogranuloma', 'Mastocytosis', 'Sebaceous hyperplasia', 'Trichoblastoma'); DataCite doi:10.34970/648456
+      description ('10. Other benign proliferations including collision tumors (ben_oth)')"
+  - native: "BKL"
+    target: benign keratinocytic lesion
+    renderings: [BKL, benign keratinocytic lesion]
+    synonyms: [bkl, benign keratinocytic lesions]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Benign keratinocytic lesion (BKL)'; response
+      column 'BKL'; ISIC-DX members 'Clear cell acanthoma', 'Ink-spot lentigo', 'Lichen planus like keratosis', 'Seborrheic
+      keratosis', 'Solar lentigo'); DataCite doi:10.34970/648456 description ('3. Benign keratinocytic lesion (bkl)')"
+  - native: "DF"
+    target: dermatofibroma
+    renderings: [DF, dermatofibroma]
+    synonyms: [df]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Dermatofibroma (DF)'; response column 'DF';
+      ISIC-DX member 'Dermatofibroma'); DataCite doi:10.34970/648456 description ('7. Dermatofibroma (df)')"
+  - native: "INF"
+    target: inflammatory and infectious conditions
+    renderings: [INF, inflammatory and infectious conditions]
+    synonyms: [inf, inflammatory or infectious condition, inflammatory or infectious disease]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Inflammatory and infectious conditions (INF)';
+      response column 'INF'; ISIC-DX members 'Inflammatory or infectious diseases', 'Molluscum', 'Porokeratosis',
+      'Verruca'); DataCite doi:10.34970/648456 description ('8. Inflammatory and infectious conditions (inf)')"
+  - native: "MAL_OTH"
+    target: other malignant proliferations, including collision tumors
+    renderings: [MAL_OTH, "other malignant proliferations, including collision tumors"]
+    synonyms: [mal_oth, other malignant proliferation, other malignant proliferations including collision tumors]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Other malignant proliferations, including
+      collision tumors (MAL_OTH)'; response column 'MAL_OTH'; table row 'Other malignant proliferations including
+      collisions', ISIC-DX members 'Atypical fibroxanthoma', 'Collision - At least one malignant proliferation', 'Kaposi
+      sarcoma', 'Lymphocytic proliferations - T-Cell/NK', 'Malignant peripheral nerve sheath tumor', 'Merkel cell
+      carcinoma'); DataCite doi:10.34970/648456 description ('11. Other malignant proliferations including collision tumors
+      (mal_oth)')"
+  - native: "MEL"
+    target: melanoma
+    renderings: [MEL, melanoma]
+    synonyms: [mel]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Melanoma (MEL)'; response column 'MEL'; ISIC-DX
+      members 'Melanoma Invasive', 'Melanoma in situ', 'Melanoma metastasis'); DataCite doi:10.34970/648456 description ('5.
+      Melanoma (mel)')"
+  - native: "NV"
+    target: melanocytic nevus
+    renderings: [NV, melanocytic nevus]
+    synonyms: [nv, melanocytic naevus, nevus]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Melanocytic nevus (NV)'; response column 'NV';
+      table row 'Melanocytic Nevus, any type', ISIC-DX members 'Blue nevus', 'Nevus' and its subtypes such as 'Nevus,
+      Acral', 'Nevus, Spitz'); DataCite doi:10.34970/648456 description ('2. Melanocytic nevus (nv)')"
+  - native: "SCCKA"
+    target: squamous cell carcinoma / keratoacanthoma
+    renderings: [SCCKA, squamous cell carcinoma / keratoacanthoma]
+    synonyms: [sccka, squamous cell carcinoma or keratoacanthoma]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Squamous cell carcinoma / keratoacanthoma
+      (SCCKA)'; response column 'SCCKA'; ISIC-DX members 'Keratoacanthoma', 'Squamous cell carcinoma, Invasive'); DataCite
+      doi:10.34970/648456 description ('4. Squamous cell carcinoma/keratoacanthoma (sccka)')"
+  - native: "VASC"
+    target: vascular lesions and hemorrhage
+    renderings: [VASC, vascular lesions and hemorrhage]
+    synonyms: [vasc, vascular lesion, vascular lesion or hemorrhage]
+    provenance: "https://challenge.isic-archive.com/landing/milk10k/ (Task: 'Vascular lesions and hemorrhage (VASC)'; response
+      column 'VASC'; ISIC-DX members 'Angiokeratoma', 'Arterio-venous malformation', 'Hemangioma', 'Hemangioma, Hobnail',
+      'Lymphangioma', 'Pyogenic granuloma'); DataCite doi:10.34970/648456 description ('9. Vascular lesions and hemorrhage
+      (vasc)')"
+question:
+  options_name: "diagnosis"
+  context: "A clinical close-up photograph or a dermoscopic image of a single skin lesion on human skin, taken in vivo"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: null                  # both image types in one entry (submodality_note); records carry metadata_overrides
+  submodality_note: "Two image types per lesion in one entry (metadata column image type; ISIC facets of collection 425:
+    'dermoscopic' 5,240 and 'clinical: close-up' 5,240): dermoscopy (taxonomy 'dermoscopy') and clinical close-up
+    photography (taxonomy 'clinical photography', as pad_ufes_20). No entry-wide value is true for both, so none is given
+    (templates then name the modality) and the context names both; every record carries metadata_overrides {submodality:
+    'dermoscopy' or 'clinical photography'} and context_override (adapter_args.image_types) for consumers that honour
+    record-level overrides, as ebtc_tissue_type, cystods_class and fetal_planes_organs_plane do. Alternative
+    (license.needs_human (4)): the dermoscopic images alone with submodality 'dermoscopy'"
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "ISIC MILK10k landing page https://challenge.isic-archive.com/landing/milk10k/ ('Each lesion is composed of one
+    clinical close-up image and one dermoscopic image'; 'classify the diagnosis of skin lesions'); DataCite doi:10.34970/648456
+    ('paired clinical close-up and dermatoscopic image for 5240 lesions'); ISIC Archive facets of collection 425 (image_type
+    'dermoscopic' 5,240, 'clinical: close-up' 5,240). Field values from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696), as in the ISIC entries and pad_ufes_20"
+adapter: custom                      # data_engine/adapters/custom/milk10k.py (module name = download_group)
+adapter_args:
+  status: "REGISTERED 2026-12-21 (worktree nd-milk10k); ledger row pending. Nothing of the release has been fetched or read
+    (NA-11): the column names, value spellings, row counts and zip layout below are those of the public documents and are
+    confirmed by the builder after the stamp (notes, post-stamp steps)."
+  ground_truth: _downloads/MILK10k_Training_GroundTruth.csv
+  metadata_table: _downloads/MILK10k_Training_Metadata.csv
+  supplement_table: _downloads/MILK10k_Training_Supplement.csv     # read only by data_engine/fetch_lists/milk10k_linked_lesions.py
+  encoding: utf-8-sig
+  columns:                           # role -> accepted header names in priority order (compared without case or punctuation)
+    lesion: [lesion_id, lesion]
+    image: [isic_id, image_id, image, image_name]
+    image_type: [image_type]
+  image_types:                       # metadata value -> record-level overrides; every lesion has exactly one image of each
+    dermoscopic:
+      submodality: dermoscopy
+      context: "A dermoscopic image of a single skin lesion on human skin, taken in vivo with a dermatoscope"
+    "clinical: close-up":
+      submodality: clinical photography
+      context: "A clinical close-up photograph of a single skin lesion on human skin, taken in vivo without dermoscopic
+        magnification"
+  expected_lesions: 5240             # data page '5,240 lesion diagnoses'; any other count raises until the builder records it
+  expected_images: 10480             # data page '10,480 metadata entries, for 5,240 lesions'
+  linked_lesions_file: milk10k_linked_lesions.json   # data_engine/fetch_lists/; the adapter refuses to run without it (READY item 17)
+  holdout_frac: 0.08
+  layout_evidence: "Not verified against the files (no pre-stamp read). Data page: the four training files and their entry
+    counts; landing page: response columns 'lesion, AKIEC, BCC, BEN_OTH, BKL, DF, INF, MAL_OTH, MEL, NV, SCCKA, VASC' and
+    'Each lesion is composed of one clinical close-up image and one dermoscopic image'; Dataverse FSXRAQ description:
+    metadata 'Lesion ID', 'Image type', 'ISIC archive ID / Image name', 'Information on image manipulations', 'Age (in
+    5-year intervals)', 'Sex', 'Skin tone', 'Anatomic site', 'Descriptive MONET-image features', 'Diagnosis', 'Method of
+    ground truth confirmation'; ISIC facets of collection 425: image_type values 'dermoscopic' and 'clinical: close-up',
+    lesion ids IL_nnnnnnn with 2 images each (top buckets)."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-21"
+  reason: "Registered before the ledger stamp. Lifted only after the post-stamp steps in notes: the linked-lesion list
+    (data_engine.fetch_lists.milk10k_linked_lesions build and api; READY item 17's cautious default: lesions linked to an
+    earlier ISIC image or lesion, possibly ISIC challenge test or validation material, are never extracted or trained), the
+    listed extraction, the column, label and pairing confirmation by the adapter, the adapter check, compaction and the
+    standard hash dedup against every installed reference set (compliance section 4, C-1)."
+size_gb: 0.317
+notes: "Content: 10,480 JPEG images of 5,240 lesions (one clinical close-up and one dermoscopic image each) from the
+  Medical University of Vienna, Ankara University, the University of Queensland, Memorial Sloan Kettering Cancer Center
+  and an independent researcher in Skopje (DataCite); metadata: age in 5-year steps, sex, skin tone 0-5, anatomic site;
+  95.7% of lesions histopathology-confirmed (ISIC facets: 10,032 images histopathology, 448 single contributor clinical
+  assessment); 335 images are marked 'altered' in the facet image_manipulation (10,145 'instrument only'). Estimated
+  lesions per class [E, ISIC diagnosis facets of collection 425 divided by 2, mapped through the landing page's table]:
+  BCC 2,522, NV 746, BKL 544, SCCKA 473, MEL 450, AKIEC 303, DF 52, VASC about 47, INF about 47, BEN_OTH about 44, MAL_OTH
+  about 12. In the ISIC Archive as collection 425 and on Harvard Dataverse as FSXRAQ: fetch from the ISIC S3 bucket only.
+  POST-STAMP STEPS (builder, in the newdata-v96 worktree or after merging the stamp commit; fetch_config block milk10k
+  handed over at /home/prachh/work/mmbu/scratch/v96_prep/fetch_blocks/milk10k_diagnosis.yaml): (1) `uv run python -m
+  data_engine.download milk10k_diagnosis`: the three CSVs are fetched, the zip is deferred (no member list yet); record
+  their sizes and sha256. (2) `uv run python -m data_engine.fetch_lists.milk10k_linked_lesions build --since <date>
+  --dry-run`, read the headers and the reference columns it reports, adjust adapter_args.columns / image_types /
+  expected_* only as the files require (with the reason), then run it without --dry-run (or with --column
+  <table>:<field>, or --no-column if the files have no reference column and the lesion id is the link). (3) `... api`:
+  facet counts on the ISIC Archive public API (about 270 requests plus splits); record its summary (linked by column, by
+  lesion id, excluded lesions, those touching the challenge test or validation collections, the training collections,
+  the Benchmark). (4) Download again: the zip is fetched whole and kept unextracted (empty member list: ExtractStop);
+  `... members` lists its kept members from the central directory only; download again: only the listed members are
+  written and the zip is deleted. (5) Add training_exclude {ids_file: milk10k_linked_lesions.json, pattern: the lesion id
+  (milk10k_linked_lesions.EXCLUDE_PATTERN), since, reason naming the ISIC challenge test and validation collections}.
+  (6) `uv run python -m data_engine.adapters.check milk10k_diagnosis` (numeric only; tier B: no contact sheet is viewed),
+  compaction and the hash dedup against every installed reference set, then lift the training_hold. (7) Record verified
+  counts per class, image type and split. READY (addendum section 3.8): items 14 (C-1 approved), 16 (no earlier version)
+  and 17's id-level answer are settled before the stamp (license.needs_human (2), (5), (6)); 17's lesion-level count and
+  the rest of RUNBOOK94 Appendix A follow the stamp; 18 does not apply (official split); 19 does not apply (no counting).
+  Hash dedup against the reference sets before use (docs/compliance.md section 4)."
