@@ -3656,3 +3656,34 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-21 15:43 CET The user confirmed "keep it off": the GMAI-lineage sweep is dropped (A3). The user also asked why the
   benchmark is not used for evaluation; answered in chat: compliance §1 forbids selecting on it, and only dedup hashes
   are allowed.
+- 2026-12-21 19:25 CET RESUMED AFTER A USAGE-LIMIT STOP (about 15:47-19:10; the 5-hour limit, which reset at 19:10).
+  - The intake (v3) and x-package-chain workflows resumed by themselves at 19:12. The prep agent was resumed by message
+    and finished.
+  - The stop lasted under 4 h, so NA-12 only paused the wave; nothing is dropped. The alternates now self-block
+    (tiers 1-2 were not audited by 19:00).
+  - Prep results:
+    - init.sh in v96-repoint: 6109 passed, 119 skipped, 0 failed (logs/init_v96_repoint.log).
+    - The repoint commit 429fca68 was cherry-picked onto registry-v1 as d956ce6. Before that, V95 and MOE PINS were
+      OK, --check-anchors exited 0, and test_build_counting plus test_model_card gave 206 passed. No pinned gate or
+      job imports build_counting (grep).
+    - registry-v1 was merged into newdata-v96 (dd4c1bf). Both are pushed.
+    - moe-route is untouched: the fallback scratch/v96_prep/moe_handoff_note.md lists the 6 tests that go red after
+      the round, plus the 26 clock failures.
+    - Saved v9.4 inputs are in scratch/v96_prep/saved_v94/ (0444, equal to the FREEZE_MANIFEST pins). save_aside.txt
+      checks 9/9 OK. RUNBOOK96.md is written but not independently reviewed. The bin/ helpers are cards21.sh,
+      count_check_ext7.py, mixture_scale_check.py and pincheck_ext7.sh.
+  - Raw budget: raw/ was 357G, against the downloader's 400 GB RAW_BUDGET_GB.
+    - A dry run found 33 verified groups releasable (271 GB, scratch/v96_prep/raw_release/).
+    - Released only the largest: ptb_rtdetr, 73.53 GB (`compact --release-raw ptb_rtdetr`, standing OK 2026-10-11,
+      download_log kept, RAW_RELEASED written). raw/ is now 288G.
+  - Open items from the prep report, for the round-tooling work before GO:
+    - (a) NA-2 says "byte-identical and in order", but train/prepare_data.py (pinned) reshuffles with seed 0.
+      Preferred: build v9.6a as sft/v94/full.jsonl verbatim plus the READY entries' rows appended, if training's
+      sampler and validation split are order-independent. Otherwise record a clarification that G-ROWS proves identity
+      by sample_id. Decide before GO.
+    - (b) Never run the old v94 wrappers: v94_prep/bin/run_step5_msv.sh would overwrite the pinned ext6 xcheck.
+    - (c) Copy scratch/m1_counting_v1/build/verify.json aside before step 5c.
+    - (d) To build: ready_v96.py, the planner's dry run, G-ROWS v5, freeze_v96a.py, the per-dataset evidence tool and
+      the PROXY96 detail tool.
+    - (e) pincheck_ext7.sh init must refuse a GO commit without tools/v96/PINS.txt.
+    - (f) Dropping an entry after step 4 needs the live datasets list restored from the step-0 copy first.
