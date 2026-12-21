@@ -3645,3 +3645,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
       registered.
     - Close 1 (batch a) runs as soon as tiers 1-2 are fixed. Close 2 (batch b) runs after close 1, tier 3, the
       alternates and the survivors.
+- 2026-12-21 15:45 CET GMAI-LINEAGE SWEEP HELD (A3, newdata-v96 tools/v96/AMENDMENTS.md).
+  - A side agent's note, forwarded by the user, flagged two things:
+    - the sweep reads GMAI-MMBench's source list (a never-use benchmark) in order to pick likely hidden-test sources;
+    - the approved sidebar summary had not listed the sweep or the alternates.
+  - Per CLAUDE.md's escalation rule, the intake was stopped at 15:41 (v2 had run 4 minutes, with no sweep and no
+    commits) and relaunched as newdata-intake-v3 (run wf_877dcde4-f2f) without the sweep.
+  - The sweep runs only if the user explicitly asks; the coordinator recommends not running it.
+  - The alternates stay.
