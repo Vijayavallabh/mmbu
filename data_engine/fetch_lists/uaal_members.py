@@ -7,7 +7,10 @@ docs/overhaul_addendum_newdata_2026-12-21.md).
   uv run python -m data_engine.fetch_lists.uaal_members --earlier v1    # v1: central directory + its training annotation
   uv run python -m data_engine.fetch_lists.uaal_members --earlier v3    # v3: the same
   uv run python -m data_engine.fetch_lists.uaal_members --compare       # training ids v4 vs v1, v3 -> uaal_training_exclude.json
+  ... --compare --no-split v1    # only after --earlier v1 stopped on its layout and a person judged that v1 has no split
+  uv run python -m data_engine.fetch_lists.uaal_members --docs          # only if uaal_members.json names documents
   ... --list v4 --whole / --earlier v1 --whole / --earlier v3 --whole   # only if figshare refuses HTTP range requests
+  ... --docs --whole                                                    # documents from the copy --list v4 --whole left
 
 Archives (registry source.download, sizes and md5 from the figshare article API): v4 coco_ins_clinical.zip (file 58388698,
 the entry's data), v1 coco_ins_clinical_v1.zip (47823952) and v3 coco_ins_clinical_v3.zip (49855845), the earlier versions'
@@ -15,17 +18,26 @@ clinical archives (download refs for NA-10 only, optional: data_engine.download 
 
 Layout rule (paper, Data Records, Fig. 3 and Table 2: 'annotation' with two JSON files, 'train2017' and 'val2017'), checked
 on the member NAMES of the central directory before any member byte is requested: every file member is
-<prefix>train2017/<image>, <prefix>val2017/<image> or <prefix>annotations/<name>.json, with one prefix, exactly one
-training annotation file (its name has 'train' and no 'val') and one validation annotation file; macOS metadata
-(__MACOSX/, .DS_Store, ._*) is ignored. README / licence files are counted and named
-in the output but not listed. Any other member raises, so a different layout is reviewed by a person before anything is
-fetched. For v4 the counts must be the paper's (2,683 training and 1,131 validation images).
+<prefix>train2017/<image>, <prefix>val2017/<image> or <prefix>annotations/<name>.json (the paper's text says
+'annotation', its Table 2 'annotations': both are accepted), with one prefix, exactly one training annotation file (its
+name has 'train' and no 'val') and one validation annotation file; macOS metadata (__MACOSX/, .DS_Store, ._*) is
+ignored. README / licence files are counted and named in the output but not on the include list (--docs reads them).
+Any other member raises, so a different layout is reviewed by a person before anything is fetched. For v4 the counts
+must be the paper's (2,683 training and 1,131 validation images).
 - --list v4 writes the include list of fetch_config uaal.extract (include_from): the training images and the training
   annotation file. data_engine.download then requests only those members by HTTP range requests. Validation members are
   counted by name and never listed, requested, extracted or opened.
 - --earlier v1 / v3 requests exactly one member, the version's training annotation file, by HTTP range requests
   (fetchers.remote_zip_members, CRC-checked) into raw/uaal/_earlier_versions/<v>/ (outside the adapter's paths); no image
-  and no validation member of that archive is requested.
+  and no validation member of that archive is requested. If that version's member names do not follow the layout rule
+  (for example no train / validation partition), nothing more is requested or extracted: a summary of the names
+  (image counts per folder and the names of the other members, no validation image name) is written to
+  raw/uaal/_earlier_versions/<v>_central_directory.json for a person, who records whether that version defines a split
+  (NA-10), and a whole archive fetched by --whole is deleted unopened.
+- --docs (only if uaal_members.json names documents) requests exactly the README / licence members of the v4 archive
+  that are outside the validation folder, by HTTP range requests, into raw/uaal/_docs/v4/ for the member review (a
+  licence text other than CC BY 4.0 stops the entry for a ruling). With --whole it extracts them from the copy that
+  --list v4 --whole left for data_engine.download (no request).
 - --whole is the fallback for a host that refuses ranges (the plan's 'otherwise fetch the archive whole, extract with an
   include list and delete it'). The archive is fetched whole (ledger gate, budget check, md5 against the registered
   value) into raw/uaal/_downloads/<registered file name> and its central directory is read from that local copy, by
@@ -65,9 +77,11 @@ MODULE = "data_engine.fetch_lists.uaal_members"
 _P = r"(?P<p>(?:[^/]+/)*?)"
 TRAIN_IMG = re.compile(rf"^{_P}train2017/(?P<n>[^/]+\.(?:png|jpe?g))$", re.I)
 VAL_IMG = re.compile(rf"^{_P}val2017/(?P<n>[^/]+\.(?:png|jpe?g))$", re.I)
-ANN = re.compile(rf"^{_P}annotations/(?P<n>[^/]+\.json)$", re.I)
+ANN = re.compile(rf"^{_P}annotations?/(?P<n>[^/]+\.json)$", re.I)     # paper: 'annotation' (text), 'annotations' (Table 2)
 JUNK = re.compile(r"(^|/)(__MACOSX/|\.DS_Store$|\._[^/]*$)")
-DOC = re.compile(r"(^|/)(readme|license|licence)[^/]*$", re.I)   # documents: counted and named, never listed here
+DOC = re.compile(r"(^|/)(readme|license|licence)[^/]*$", re.I)   # documents: counted and named, never on the include list
+VAL_PATH = re.compile(r"(^|/)val2017/", re.I)                     # a document inside the validation folder is never read
+IMAGE = re.compile(r"\.(?:png|jpe?g)$", re.I)
 
 
 def now() -> str:
@@ -140,6 +154,22 @@ def select_v4(names: list[str]) -> dict:
 def select_earlier(names: list[str]) -> str:
     """The one member of an earlier version that is ever requested: its training annotation file."""
     return layout(names)["train_annotation"]
+
+
+def layout_summary(names: list[str]) -> dict:
+    """What a person needs to judge an archive whose names do not follow the layout rule, without any validation image
+    name: image members counted per folder, and the names of every other (non-image, non-macOS) member."""
+    folders: dict[str, int] = {}
+    other = []
+    for n in names:
+        if n.endswith("/") or JUNK.search(n):
+            continue
+        if IMAGE.search(n):
+            parent = n.rsplit("/", 1)[0] if "/" in n else "."
+            folders[parent] = folders.get(parent, 0) + 1
+        else:
+            other.append(n)
+    return {"image_folders": dict(sorted(folders.items())), "other_members": sorted(other)}
 
 
 def registered_ref(version: str, entries: dict | None = None) -> dict:
@@ -263,8 +293,20 @@ def fetch_earlier(version: str, whole: bool = False, group_dir: Path = GROUP_DIR
     try:
         member = select_earlier(lst["names"])
     except ValueError as e:                              # e.g. no train/val partition in that version: a person decides
-        kept = f"; the whole archive {out} is kept, unopened, for that review" if whole else ""
-        raise SystemExit(f"{ENTRY} {version}: {e}{kept}") from e
+        review = group_dir / "_earlier_versions" / f"{version}_central_directory.json"   # outside <version>/ (--compare)
+        review.parent.mkdir(parents=True, exist_ok=True)
+        review.write_text(json.dumps({"dataset_id": ENTRY, "version": version, "ref": lst["url"],
+                                      "archive_bytes": lst["size"], "archive_members": len(lst["names"]),
+                                      "layout_error": str(e), **layout_summary(lst["names"]), "time": now()},
+                                     indent=1) + "\n")
+        if whole:                                        # never keep an archive that may hold validation material
+            out.unlink()
+        log({"dataset_id": ENTRY, "group": group_dir.name, "module": MODULE, "event": "earlier_version_layout_stop",
+             "version": version, "ref": lst["url"], "route": "whole" if whole else "range_members",
+             "archive_deleted": bool(whole), "review": str(review), "time": now()}, group_dir)
+        gone = "; the whole archive was deleted unopened" if whole else ""
+        raise SystemExit(f"{ENTRY} {version}: {e}. Nothing else was requested or extracted{gone}; a person reviews "
+                         f"{review} and records whether this version defines a split (NA-10) before READY") from e
     line = {"dataset_id": ENTRY, "group": group_dir.name, "module": MODULE, "event": "earlier_version_annotation",
             "version": version, "ref": lst["url"], "member": member, "member_bytes": lst["sizes"][member],
             "archive_members": len(lst["names"]), "dest": str(dest), "time": now()}
@@ -279,6 +321,45 @@ def fetch_earlier(version: str, whole: bool = False, group_dir: Path = GROUP_DIR
         line.update(route="whole", archive_md5=md5, archive_deleted=True)
     if not (dest / member).is_file():
         raise SystemExit(f"{dest / member} missing after the fetch")
+    log(line, group_dir)
+    return line
+
+
+def fetch_docs(whole: bool = False, group_dir: Path = GROUP_DIR, fetch=None, size=None) -> dict:
+    """--docs: the README / licence members of the v4 archive (layout()['docs']) that are outside the validation folder,
+    into group_dir/_docs/v4/ for the member review. Range requests of those members only, after the ledger gate; with
+    whole=True they are extracted from the copy that --list v4 --whole left in group_dir/_downloads/ (no request)."""
+    from data_engine import fetchers
+    from data_engine.guard import assert_not_quarantined
+    from data_engine.registry.ledger import assert_download_allowed
+    dest = group_dir / "_docs" / "v4"
+    assert_not_quarantined(dest)
+    path = group_dir / "_downloads" / FILENAMES["v4"]
+    if whole:
+        assert_download_allowed(ENTRY, str(registered_ref("v4")["ref"]))    # a local read is gated like a request
+        if not path.is_file():
+            raise SystemExit(f"{path} is missing: --docs --whole reads the copy that --list v4 --whole left")
+        lst = listing_local("v4", path)
+    else:
+        lst = listing("v4", fetch, size)
+    try:
+        docs = [d for d in layout(lst["names"])["docs"] if not VAL_PATH.search(d)]
+    except ValueError as e:
+        raise SystemExit(f"{ENTRY} v4: {e}") from e
+    line = {"dataset_id": ENTRY, "group": group_dir.name, "module": MODULE, "event": "documents", "version": "v4",
+            "ref": lst["url"], "documents": docs, "dest": str(dest), "time": now()}
+    if docs and not whole:
+        rec = fetchers.remote_zip_members(lst["url"], docs, dest, dest / ".fetch_state.json", None, fetch=lst["fetch"],
+                                          size=lst["size"], workers=1)
+        line.update(route="range_members", range_bytes=rec["bytes"])
+    elif docs:
+        with zipfile.ZipFile(path) as z:                 # those members only (CRC-checked by zipfile)
+            for d in docs:
+                z.extract(d, dest)
+        line.update(route="whole_local_copy")
+    missing = [d for d in docs if not (dest / d).is_file()]
+    if missing:
+        raise SystemExit(f"{missing} missing after the fetch")
     log(line, group_dir)
     return line
 
@@ -331,11 +412,20 @@ def compare(current: dict[str, dict], earlier: dict[str, dict[str, dict]]) -> di
     return {"ids": out, "counts": counts, "review": review}
 
 
-def compare_files(group_dir: Path = GROUP_DIR, members: Path = MEMBERS) -> dict:
+def compare_files(group_dir: Path = GROUP_DIR, members: Path = MEMBERS, no_split=()) -> dict:
+    """--compare. `no_split` (--no-split v1 / v3): an earlier version that a person judged, from the layout stop record
+    of --earlier (<v>_central_directory.json), to define no train / validation split; it adds no exclusion (NA-10 applies
+    only to versions with an official split), and the output names it with its stop record."""
     lst = json.loads(members.read_text())
     cur = training_index(group_dir / lst["train_annotation"])
-    earlier = {}
+    earlier, judged = {}, {}
     for v in EARLIER:
+        if v in no_split:
+            stop = group_dir / "_earlier_versions" / f"{v}_central_directory.json"
+            if not stop.is_file():
+                raise SystemExit(f"{v}: --no-split needs that version's layout stop record {stop} (from --earlier {v})")
+            judged[v] = f"_earlier_versions/{stop.name}"
+            continue
         found = sorted(p for p in (group_dir / "_earlier_versions" / v).rglob("*.json") if not p.name.startswith("."))
         if len(found) != 1:
             raise SystemExit(f"{v}: expected its one training annotation file below _earlier_versions/{v}, found {len(found)}")
@@ -346,8 +436,8 @@ def compare_files(group_dir: Path = GROUP_DIR, members: Path = MEMBERS) -> dict:
                     "as evaluation-overlap exclusions (they may be validation images of an earlier version). Image file "
                     "names; build_shards.apply_exclusions drops their records. review true: the names may not "
                     "identify frames across versions; a person decides before READY.",
-            "source": {"v4": lst["train_annotation"], **{v: f"_earlier_versions/{v}" for v in EARLIER}},
-            "time": now(), **res}
+            "source": {"v4": lst["train_annotation"], **{v: f"_earlier_versions/{v}" for v in earlier}},
+            "no_split_versions": judged, "time": now(), **res}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -356,9 +446,17 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--list", choices=["v4"], help="central directory only; writes uaal_members.json")
     g.add_argument("--earlier", choices=list(EARLIER), help="the version's training annotation member only")
     g.add_argument("--compare", action="store_true", help="writes uaal_training_exclude.json")
+    g.add_argument("--docs", action="store_true", help="the README / licence members that uaal_members.json names")
     ap.add_argument("--whole", action="store_true",
-                    help="with --list v4 or --earlier: whole-archive fallback (only if the host refuses ranges)")
+                    help="with --list v4, --earlier or --docs: whole-archive fallback (only if the host refuses ranges)")
+    ap.add_argument("--no-split", action="append", choices=list(EARLIER), default=[],
+                    help="with --compare: an earlier version a person judged, from its layout stop record, to define "
+                         "no split")
     a = ap.parse_args(argv)
+    if a.whole and a.compare:
+        ap.error("--whole goes with --list v4, --earlier or --docs")
+    if a.no_split and not a.compare:
+        ap.error("--no-split goes with --compare")
     if a.list:
         data = list_v4(whole=a.whole)
         print(json.dumps({k: v for k, v in data.items() if k != "members"}))
@@ -366,10 +464,13 @@ def main(argv: list[str] | None = None) -> int:
     if a.earlier:
         print(json.dumps(fetch_earlier(a.earlier, whole=a.whole)))
         return 0
-    data = compare_files()
+    if a.docs:
+        print(json.dumps(fetch_docs(whole=a.whole)))
+        return 0
+    data = compare_files(no_split=tuple(a.no_split))
     EXCLUDE.write_text(json.dumps(data, indent=1) + "\n")
     log({"dataset_id": ENTRY, "group": "uaal", "module": MODULE, "event": "na10_compare", "counts": data["counts"],
-         "review": data["review"], "time": data["time"]})
+         "review": data["review"], "no_split_versions": data["no_split_versions"], "time": data["time"]})
     print(json.dumps({**data["counts"], "review": data["review"]}))
     return 0
 

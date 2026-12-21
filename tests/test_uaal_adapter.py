@@ -1,6 +1,8 @@
 """UAAL clinical subset (uaal_clinical_landmarks): the registry entry and its pending ledger row, the download refs (the
 earlier versions' archives never reach the generic downloader), the member rules of fetch_lists/uaal_members.py (the v4
-include list, the one earlier-version member, the NA-10 comparison; the ledger gate before any request) and the adapter on
+include list, the one earlier-version member, the NA-10 comparison, --no-split, --docs, the layout stop of an earlier
+version; the ledger gate before any request), the whole-archive fallback for a host that refuses HTTP ranges (--whole,
+and the generic whole-file route extracting only the listed members, end to end) and the adapter on
 a tiny synthetic release laid out like the paper's (coco_ins_clinical/{annotations,train2017}): category names checked
 against the paper, left / right pairs merged (addendum E7), masks only for the mask classes, CVAT RLE masks kept, no count,
 refusals for validation material, unknown names, wrong counts and an unset grouping. No real data and no network."""
@@ -134,9 +136,11 @@ def test_fetch_config_block_when_integrated():
     assert cfg["include_from"] == "fetch_lists/uaal_members.json" and cfg["range_members"] is True
     assert not cfg.get("into_stem") and not cfg.get("manual_reviewed")
     for name in ("coco_ins_clinical/val2017/0001.png", "coco_ins_clinical/annotations/instances_val2017.json",
-                 "coco_ins_phantom/train2017/a.png", "__MACOSX/x", "a/.DS_Store"):
+                 "coco_ins_clinical/annotation/instances_val2017.json", "coco_ins_phantom/train2017/a.png", "__MACOSX/x",
+                 "a/.DS_Store"):
         assert _excluded(name, cfg["exclude"]), name
-    for name in ("coco_ins_clinical/train2017/0001.png", "coco_ins_clinical/annotations/instances_train2017.json"):
+    for name in ("coco_ins_clinical/train2017/0001.png", "coco_ins_clinical/annotations/instances_train2017.json",
+                 "coco_ins_clinical/annotation/instances_train2017.json"):
         assert not _excluded(name, cfg["exclude"]), name
 
 
@@ -259,6 +263,248 @@ def test_na10_compare(tmp_path):
         {"size": [48, 32], "classes": ["glottis"]}
     from package.model_card import EVAL_OVERLAP
     assert EVAL_OVERLAP.search(out["what"])                            # the card's evaluation-overlap wording applies
+
+
+def test_na10_compare_with_a_version_judged_to_have_no_split(tmp_path):
+    """--compare --no-split v1: only after --earlier v1 stopped on its layout (stop record present); v1 then adds no
+    exclusion and the output names it; without the stop record the comparison refuses."""
+    coco = json.dumps({"images": [{"id": i, "file_name": n, "width": 48, "height": 32} for i, n in enumerate(["a.png", "b.png"])],
+                       "annotations": [], "categories": []})
+    (tmp_path / "coco_ins_clinical/annotations").mkdir(parents=True)
+    (tmp_path / "coco_ins_clinical/annotations/instances_train2017.json").write_text(coco)
+    d = tmp_path / "_earlier_versions" / "v3" / "coco_ins_clinical/annotations"
+    d.mkdir(parents=True)
+    (d / "instances_train2017.json").write_text(coco.replace('"b.png"', '"z.png"'))
+    members = tmp_path / "m.json"
+    members.write_text(json.dumps({"train_annotation": "coco_ins_clinical/annotations/instances_train2017.json"}))
+    with pytest.raises(SystemExit, match="layout stop record"):
+        M.compare_files(tmp_path, members, no_split=("v1",))
+    (tmp_path / "_earlier_versions" / "v1_central_directory.json").write_text("{}")
+    out = M.compare_files(tmp_path, members, no_split=("v1",))
+    assert out["ids"] == ["b.png"] and out["no_split_versions"] == {"v1": "_earlier_versions/v1_central_directory.json"}
+    assert set(out["source"]) == {"v4", "v3"} and "v1_training_ids" not in out["counts"]
+    with pytest.raises(SystemExit, match="found 0"):                   # without --no-split v1 is still required
+        M.compare_files(tmp_path, members)
+    with pytest.raises(SystemExit):
+        M.main(["--list", "v4", "--no-split", "v1"])                   # --no-split only with --compare
+
+
+# ---- the whole-archive fallback (a host that refuses HTTP range requests) and --docs ------------------------------
+def _release_zip(n_train=3, n_val=2, val_ann=True, docs=()):
+    """A synthetic clinical archive laid out like the paper's (coco_ins_clinical/{annotations,train2017,val2017})."""
+    ann = json.dumps({"images": [{"id": i, "file_name": f"{i:06d}.png"} for i in range(n_train)], "annotations": [],
+                      "categories": []}).encode()
+    members = {"coco_ins_clinical/annotations/instances_train2017.json": ann}
+    if val_ann:
+        members["coco_ins_clinical/annotations/instances_val2017.json"] = b"V" * 300
+    members.update({f"coco_ins_clinical/train2017/{i:06d}.png": b"T" * 400 for i in range(n_train)})
+    members.update({f"coco_ins_clinical/val2017/{100 + i:06d}.png": b"W" * 500 for i in range(n_val)})
+    members.update({n: b"a document" for n in docs})
+    return _zip(members), members
+
+
+def _md5(b: bytes) -> str:
+    import hashlib
+    return hashlib.md5(b).hexdigest()
+
+
+def _whole_env(monkeypatch, blob, md5=None):
+    """Mocks for the --whole route: the registered ref of the synthetic archive, the ledger gate, the budget check and
+    fetch_http (which writes the synthetic archive), all recorded in call order; any range request fails the test."""
+    from data_engine import download as D, fetchers
+    import data_engine.registry.ledger as L
+    calls = []
+    monkeypatch.setattr(M, "registered_ref", lambda v, entries=None: {
+        "ref": f"https://ndownloader.figshare.com/files/{v}", "bytes": len(blob), "md5": md5 or _md5(blob),
+        "filename": M.FILENAMES[v]})
+    monkeypatch.setattr(L, "assert_download_allowed", lambda eid, url, *a, **k: calls.append(("gate", eid)))
+    monkeypatch.setattr(D, "check_budget", lambda gb, *a, **k: calls.append(("budget", gb)))
+
+    def fetch_http(url, out):
+        calls.append(("fetch_http", url))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(blob)
+    monkeypatch.setattr(D, "fetch_http", fetch_http)
+    monkeypatch.setattr(fetchers, "figshare_file_source", lambda *a, **k: pytest.fail("no range request on --whole"))
+    monkeypatch.setattr(fetchers, "remote_zip_members", lambda *a, **k: pytest.fail("no range request on --whole"))
+    return calls
+
+
+def _files(root: Path) -> list[str]:
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
+def test_list_v4_whole_keeps_the_archive_for_the_generic_extractor(tmp_path, monkeypatch):
+    blob, _ = _release_zip()
+    calls = _whole_env(monkeypatch, blob)
+    monkeypatch.setattr(M, "EXPECTED_V4", {"train_images": 3, "val_images": 2})
+    out = tmp_path / "members.json"
+    data = M.list_v4(whole=True, group_dir=tmp_path / "uaal", out_path=out)
+    assert [c[0] for c in calls] == ["gate", "budget", "fetch_http"]        # the ledger gate before any request
+    assert data["route"] == "whole_archive_kept_for_data_engine.download"
+    assert data["members"] == ["coco_ins_clinical/annotations/instances_train2017.json"] + \
+        [f"coco_ins_clinical/train2017/{i:06d}.png" for i in range(3)]
+    assert json.loads(out.read_text())["members"] == data["members"]
+    assert _files(tmp_path / "uaal") == ["_downloads/coco_ins_clinical.zip", "download_log.jsonl"]   # nothing extracted
+    assert (tmp_path / "uaal/_downloads/coco_ins_clinical.zip").read_bytes() == blob
+    line = json.loads((tmp_path / "uaal/download_log.jsonl").read_text().splitlines()[-1])
+    assert line["route"] == data["route"] and line["archive_md5"] == _md5(blob) and line["n_members"] == 4
+
+
+def test_fetch_whole_deletes_an_archive_with_another_md5(tmp_path, monkeypatch):
+    blob, _ = _release_zip()
+    _whole_env(monkeypatch, blob, md5="0" * 32)
+    with pytest.raises(SystemExit, match="differs from the registered"):
+        M.fetch_whole("v4", tmp_path)
+    assert _files(tmp_path) == []
+
+
+def test_whole_route_refuses_before_the_stamp(tmp_path, monkeypatch):
+    """The real ledger gate (pending row): no budget check, no request and nothing on disk (NA-11)."""
+    from data_engine import download as D
+    if load_ledger()[EID]["status"] == "approved":
+        pytest.skip("stamped: the gate passes")
+    monkeypatch.setattr(D, "fetch_http", lambda *a, **k: pytest.fail("no request before the stamp"))
+    monkeypatch.setattr(D, "check_budget", lambda *a, **k: pytest.fail("the gate comes first"))
+    for v in ("v4", "v1", "v3"):
+        with pytest.raises(ComplianceError, match="human must approve"):
+            M.fetch_whole(v, tmp_path)
+    with pytest.raises(ComplianceError, match="human must approve"):
+        M.fetch_docs(whole=True, group_dir=tmp_path)
+    assert not any(tmp_path.iterdir())
+
+
+def test_listing_local_reads_only_the_registered_size(tmp_path, monkeypatch):
+    blob, members = _release_zip()
+    _whole_env(monkeypatch, blob)
+    p = tmp_path / "copy.zip"
+    p.write_bytes(blob + b"\0")
+    with pytest.raises(SystemExit, match="registered"):
+        M.listing_local("v4", p)
+    p.write_bytes(blob)
+    lst = M.listing_local("v4", p)
+    assert lst["fetch"] is None and lst["size"] == len(blob) and sorted(lst["names"]) == sorted(members)
+
+
+def test_fetch_earlier_whole_extracts_one_member_and_deletes_the_archive(tmp_path, monkeypatch):
+    blob, members = _release_zip(n_train=5, n_val=4)
+    calls = _whole_env(monkeypatch, blob)
+    line = M.fetch_earlier("v1", whole=True, group_dir=tmp_path)
+    ann = "coco_ins_clinical/annotations/instances_train2017.json"
+    assert _files(tmp_path) == [f"_earlier_versions/v1/{ann}", "download_log.jsonl"]   # no image, no validation file
+    assert (tmp_path / "_earlier_versions/v1" / ann).read_bytes() == members[ann]
+    assert line["route"] == "whole" and line["archive_deleted"] is True and line["archive_md5"] == _md5(blob)
+    assert [c[0] for c in calls] == ["gate", "budget", "fetch_http"]
+
+
+@pytest.mark.parametrize("whole", [False, True])
+def test_fetch_earlier_without_a_partition_stops_for_a_person(tmp_path, monkeypatch, whole):
+    """An earlier version without the train / validation layout: nothing more is requested or extracted, a names
+    summary (folders and counts, no validation image name) is left for the review, and a whole archive is deleted."""
+    blob, _ = _release_zip(val_ann=False)
+    if whole:
+        _whole_env(monkeypatch, blob)
+        fetch = size = None
+    else:
+        from data_engine import fetchers
+        import data_engine.registry.ledger as L
+        monkeypatch.setattr(M, "registered_ref", lambda v, entries=None: {"ref": "https://ndownloader.figshare.com/files/3",
+                                                                         "bytes": len(blob), "md5": "x", "filename": "v3.zip"})
+        monkeypatch.setattr(L, "assert_download_allowed", lambda *a, **k: None)
+        monkeypatch.setattr(fetchers, "remote_zip_members", lambda *a, **k: pytest.fail("no member is requested"))
+        fetch, size = (lambda s, e: blob[s:e + 1]), len(blob)
+    with pytest.raises(SystemExit, match="exactly one training and one validation.*person reviews"):
+        M.fetch_earlier("v3", whole=whole, group_dir=tmp_path, fetch=fetch, size=size)
+    assert _files(tmp_path) == ["_earlier_versions/v3_central_directory.json", "download_log.jsonl"]
+    review = json.loads((tmp_path / "_earlier_versions/v3_central_directory.json").read_text())
+    assert review["image_folders"] == {"coco_ins_clinical/train2017": 3, "coco_ins_clinical/val2017": 2}
+    assert review["other_members"] == ["coco_ins_clinical/annotations/instances_train2017.json"]
+    assert "000100.png" not in json.dumps(review)                      # no validation image name is written
+    line = json.loads((tmp_path / "download_log.jsonl").read_text().splitlines()[-1])
+    assert line["event"] == "earlier_version_layout_stop" and line["archive_deleted"] is whole
+
+
+def test_docs_fetches_only_the_documents_outside_the_validation_folder(tmp_path, monkeypatch):
+    from data_engine import fetchers
+    import data_engine.registry.ledger as L
+    docs = ["coco_ins_clinical/README.txt", "coco_ins_clinical/val2017/readme.md"]
+    blob, members = _release_zip(docs=docs)
+    ranges = []
+
+    def fetch(start, end):
+        ranges.append((start, end))
+        return blob[start:end + 1]
+    monkeypatch.setattr(M, "registered_ref", lambda v, entries=None: {"ref": "https://ndownloader.figshare.com/files/4",
+                                                                     "bytes": len(blob), "md5": "x", "filename": "v4.zip"})
+    monkeypatch.setattr(L, "assert_download_allowed", lambda *a, **k: None)
+    monkeypatch.setattr(fetchers, "figshare_file_source", lambda *a, **k: pytest.fail("the fake fetch is used"))
+    line = M.fetch_docs(group_dir=tmp_path, fetch=fetch, size=len(blob))
+    assert line["documents"] == ["coco_ins_clinical/README.txt"] and line["route"] == "range_members"
+    assert [f for f in _files(tmp_path) if not f.endswith(".fetch_state.json")] == \
+        ["_docs/v4/coco_ins_clinical/README.txt", "download_log.jsonl"]
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        spans = fetchers.member_spans(z.infolist(), z.start_dir)
+    for n in members:
+        if n != "coco_ins_clinical/README.txt":
+            lo, hi = spans[n]
+            assert not any(a <= hi and b >= lo for a, b in ranges), n  # no byte of any other member
+    blob2, _ = _release_zip()                                           # no documents: nothing beyond the listing
+    monkeypatch.setattr(M, "registered_ref", lambda v, entries=None: {"ref": "https://ndownloader.figshare.com/files/4",
+                                                                     "bytes": len(blob2), "md5": "x", "filename": "v4.zip"})
+    monkeypatch.setattr(fetchers, "remote_zip_members", lambda *a, **k: pytest.fail("no document, no member request"))
+    assert M.fetch_docs(group_dir=tmp_path / "b", fetch=lambda s, e: blob2[s:e + 1], size=len(blob2))["documents"] == []
+
+
+def test_docs_whole_reads_the_local_copy_only(tmp_path, monkeypatch):
+    blob, members = _release_zip(docs=["coco_ins_clinical/LICENSE"])
+    _whole_env(monkeypatch, blob)
+    with pytest.raises(SystemExit, match="is missing"):
+        M.fetch_docs(whole=True, group_dir=tmp_path)
+    (tmp_path / "_downloads").mkdir()
+    (tmp_path / "_downloads/coco_ins_clinical.zip").write_bytes(blob)
+    line = M.fetch_docs(whole=True, group_dir=tmp_path)
+    assert line["route"] == "whole_local_copy" and line["documents"] == ["coco_ins_clinical/LICENSE"]
+    assert (tmp_path / "_docs/v4/coco_ins_clinical/LICENSE").read_bytes() == b"a document"
+    assert (tmp_path / "_downloads/coco_ins_clinical.zip").exists()  # still there for data_engine.download
+
+
+def test_annotation_folder_spelling_of_the_paper_text():
+    """The paper's text names the folder 'annotation', its Table 2 'annotations': both pass the layout rule."""
+    names = [n.replace("/annotations/", "/annotation/") for n in _names()]
+    assert M.layout(names)["train_annotation"] == "coco_ins_clinical/annotation/instances_train2017.json"
+
+
+def test_generic_whole_route_extracts_only_the_listed_members(tmp_path, monkeypatch):
+    """The ranges-refused fallback end to end: uaal_members --list v4 --whole leaves the archive in _downloads and writes
+    the include list; data_engine.download (fetch_config uaal.extract with range_members false, the handed-over
+    excludes) checks the md5, extracts only the listed members and deletes the archive. The approved row is simulated
+    in memory for a synthetic stand-in of the v4 archive; no request is made."""
+    from data_engine import download as D, fetchers
+    blob, members = _release_zip()
+    entries = load_entries()
+    e = copy.deepcopy(entries[EID])
+    e["source"]["download"][0].update(bytes=len(blob), md5=_md5(blob))
+    entries = {**entries, EID: e}
+    ledger = {EID: {**row_for(e), "status": "approved", "approved_by": "test", "approved_date": "2026-12-21"}}
+    _whole_env(monkeypatch, blob)
+    monkeypatch.setattr(M, "EXPECTED_V4", {"train_images": 3, "val_images": 2})
+    include = tmp_path / "uaal_members.json"
+    M.list_v4(whole=True, group_dir=tmp_path / "uaal", out_path=include)
+    exclude = ["*val2017*", "*/val/*", "*instances_val*", "*coco_ins_phantom*", "*annotation visualization*", "*vis_sample*",
+               "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+    block = {"uaal": {"extract": {"include_from": str(include), "range_members": False, "exclude": exclude}}}
+    orig = fetchers.load_config
+    monkeypatch.setattr(fetchers, "load_config", lambda *a, **k: {**orig(*a, **k), **block})
+    monkeypatch.setattr(D, "fetch_http", lambda *a, **k: pytest.fail("the archive is already there"))
+    log = D.download_dataset(EID, raw_root=tmp_path, ledger=ledger, entries=entries)
+    want = ["coco_ins_clinical/annotations/instances_train2017.json"] + \
+        [f"coco_ins_clinical/train2017/{i:06d}.png" for i in range(3)]
+    got = [f for f in _files(tmp_path / "uaal") if f.startswith("coco_ins_clinical/")]
+    assert got == want and all((tmp_path / "uaal" / f).read_bytes() == members[f] for f in want)
+    assert not (tmp_path / "uaal/_downloads/coco_ins_clinical.zip").exists()           # deleted after extraction
+    rec = log["files"][0]
+    assert rec["extracted"] and rec["archive_deleted"] and rec["members"] == len(members) and rec["written"] == 4
+    assert len(log["skipped"]) == 2 and not log["flags"] and not log["deferred"]
 
 
 # ---- the adapter on a synthetic release ----------------------------------------------------------------------------
