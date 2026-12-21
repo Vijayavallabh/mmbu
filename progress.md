@@ -3468,3 +3468,37 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     ingredients are final at K3.
   - Workflows: newdata-understand (critic) and literature-update-bcd (synthesis, audit) stopped on the weekly usage limit
     and were resumed at 09:25 under the user's new login ("continue and resume failed/stopped/unattended agents").
+- 2026-12-21 10:25 CET ALL GPUS IN USE (user, 2026-12-21: "utilize all the free gpus available all the time", the
+  answer to the 2026-12-20 proposal to skip G5 and heal seed 2; recorded as a standing rule in the assistant's memory).
+  - G5 (D7) runs started: chain scratch/coordinator/chain_v95c/chain_v95c.sh (generator make_chain_v95c.sh; sha256
+    ecb85c83..., 0400; log logs/chain_v95c.log). sft_t2_9b_v94_mlp_d4 (SEED = DATA_SEED = 4) on GPUs 0,1,2 from
+    09:57:44, and sft_t2_9b_v94_mlp_d5 (5) on GPUs 3,4,5 from 09:59:50. The recipe is chain_v95a's T2 call exactly:
+    mlp_gate_up, v9.4, 2 epochs, LR 1e-5, ZeRO-3, 3 GPUs, 13,500 steps. The independent check
+    (chain_v95c/VERIFY_recipe.txt, VERIFY_ops.txt) found the TrainArguments dumps differ from _d2's only in seed,
+    data_seed, port and paths, and found the gate's chain_ok accepts the script and log.
+  - Deviations, recorded:
+    - GPUs 0,1,2 and 3,4,5 instead of plan 4.3's 1,2,7: GPU 7 packaged F1. The GPU count of 3, which is part of the
+      recipe, is kept.
+    - 3,4,5 are lent GPUs. The run launched only while our reservation was the only process there, and the reservation
+      stays, so the user's harvest loop cannot restart their server on top of it.
+    - Fixed MASTER_PORTs (29641, 29652).
+  - Export-order hold:
+    - The pinned G5 rule (v95_gate.py:1705-1709) ABANDONs G5 unless _d4's export comes no later than _d5's. Running
+      the two concurrently would have exported _d5 first (ETAs about 19:12 vs 19:28), which the verifier flagged.
+    - At 10:19 the T2D5 stage subshell (pid 3268370; only the bash that waits for train/sft.sh and then exports) was
+      stopped with SIGSTOP. Training continues.
+    - chain_v95c/hold_t2d5.sh (log logs/chain_v95c_hold.log) sends SIGCONT 60 s after _d4's export is complete: config.json
+      exists and the export log holds "ok": true, the gate's own export_time condition.
+    - Tested first on a dummy: the finished child waits as a zombie, and after SIGCONT `wait` returns its status. No
+      recipe or statistic changes.
+  - G5 pins G5_CHAIN_SCRIPT/G5_CHAIN_LOG are filled after the rc6 packaging check ends. Its code_ok covers tools/, and
+    the pins must be committed before G5's prelook.
+  - Filler runs: extra v9.4 0.8B seeds, not candidates; no gate reads them.
+    - sft_t3_08b_v94_d5 on GPU 6 from 10:04:48, beside the reservation.
+    - sft_t3_08b_v94_d6 on GPU 7 from about 10:21.
+    - Generator scratch/coordinator/make_chain_fill.sh (chain_v95a's T3D4 call, SEED = DATA_SEED = N); logs
+      logs/fill_<run>.log.
+  - Heal seed 2 NOT started (risk to X_P under X6, no fallback; G1 = same recipe lost 6 points as a soup); the user was
+    told and can still ask for it (latest start about Tue 02:00).
+  - rc6 (F1's release candidate): rc6_t3_all DONE at 10:08:26 (release/rc6_t3_08b_f1_ascii); independent check running.
+  - Literature update committed (a32a000, docs/research/literature_update_2026-12-21.md).
