@@ -6,7 +6,8 @@
 # batch a; worktree nd-milk10k) from public metadata only (NA-11): DataCite (doi:10.34970/648456, doi:10.34970/262082,
 # doi:10.7910/DVN/FSXRAQ and a DataCite search), the ISIC Archive API (collections 60-74, 249, 390, 399, 424 and 425 and
 # image-facet counts), the ISIC challenge data, landing and terms-of-use pages, the Harvard Dataverse native API (versions of
-# FSXRAQ, metadata only) and the paper's open metadata (Crossref, Europe PMC, Elsevier coredata; its full text answered 403).
+# FSXRAQ, metadata only), the Mendeley public API (record bxy9272429, metadata only) and the paper's open metadata
+# (Crossref, Europe PMC, Elsevier coredata; its full text answered 403).
 # No data file, archive, README or metadata file of the release was fetched, range-read, HEADed, listed or opened. Saved
 # copies and the network logs (netlog.txt, netlog_r4.txt) are in /home/prachh/work/mmbu/scratch/v96_prep/registrars/milk10k_src/.
 id: milk10k_diagnosis
