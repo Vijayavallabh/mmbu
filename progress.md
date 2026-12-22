@@ -3823,3 +3823,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     is read once.
   - Both builds resumed as a second run of newdata-build (newdata-build-run2.js). The other five datasets go on in
     wf_71944630-7ba.
+- 2026-12-22 11:30 CET THE USER WANTS THE LARGEST PERMITTED MODELS FINE-TUNED, FOR BOTH TRACKS ("I always want you to
+  prefer finetuning larger models for both tracks permissible"; memory feedback-prefer-larger-models).
+  - Track 3: the MoE candidate X (3.39B active, 11.45B total) is already near the caps (4B, 12B). Its pinned steps start
+    at 12:00 on GPU 0.
+  - Track 2: we fine-tune a 9B; the line is 27B active. The dense 27B was dropped on 2026-12-20 (E6: 27.36B at inference
+    against 27.0B, 26.12B after a vocabulary trim; 21-32 h on four GPUs; an even S2 projection). It is reopened.
+  - Workflow larger-models-plan started: rules, model choice and download, economics, Track 3 at the limit; then the stock
+    27B on our own sets and a training smoke test on GPUs 1, 2 and 7; then a plan with two reviews. The user approves the
+    plan before any amendment or full run.
+  - Stopped my fillers _d12 (GPU 7) and _d13 (GPU 1), which were not candidates; _d11 ends on GPU 2 at about 12:10. No more
+    0.8B fillers.
+  - The seven dataset builds and X's jobs go on unchanged.
