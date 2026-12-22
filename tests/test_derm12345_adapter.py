@@ -36,19 +36,20 @@ V21 = [("d_0001", "P1", "Melanocytic Benign"), ("d_0002", "P1", "melanocytic_ben
        ("d_0003", "P2", "Melanocytic-Malignant"), ("d_0004", "P3", "NONMELANOCYTIC BENIGN"),
        ("d_0005", "P4", "Nonmelanocytic Indeterminate"), ("d_0006", "P5", "Nonmelanocytic Malignant"),
        ("d_0007", "P6", "Melanocytic Benign")]
+NO_SUB = {"dfsp": 0, "mpd": 0}         # expected_sub_class_rows of a synthetic table without these two subclasses
 MOVED = "d_0007"                       # a version-2.1 training id that was not a version-1.0 training id
 DOWNLOAD_IDS = {"10736044", "10548176", "10737001", "10737002"}
 NEVER = {"10736995", "10736043", "10548172", "10548175", "10548173", "10548174"}   # test files and v1.0 training zips
 
 
-def write_table(path: Path, rows, header=HEADER, split="train", extra=()):
+def write_table(path: Path, rows, header=HEADER, split="train", extra=(), sub=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(header)
         for i, p, s in list(rows):
             w.writerow([i if h == header[0] else p if h == "Patient ID" else split if h == "Split" else s
-                        if h == "Super Class" else "x" for h in header])
+                        if h == "Super Class" else (sub or {}).get(i, "x") if h == "Sub Class" else "x" for h in header])
         for row in extra:
             w.writerow(row)
 
@@ -78,7 +79,7 @@ def lists(tmp_path, monkeypatch):
 def entry(**over) -> dict:
     e = copy.deepcopy(E)
     e.pop("training_hold", None)
-    e["adapter_args"].update({"expected_table_rows": len(V21), **over})
+    e["adapter_args"].update({"expected_table_rows": len(V21), "expected_sub_class_rows": NO_SUB, **over})
     return e
 
 
@@ -181,12 +182,15 @@ def test_os_metadata_and_downloads_are_not_images(tmp_path, lists):
 
 
 # ---- the version-1.0 comparison and the member list ---------------------------------------------------------------------
+LOOSE = {"review_max_drop": 0.2}      # 1 of 7 synthetic ids is dropped; the real limit is f.REVIEW_MAX_DROP
+
+
 def tables(tmp: Path, v10=None, v10_header=None) -> tuple[Path, dict]:
     raw = tmp / "raw" / "derm12345"
     write_table(raw / "_downloads" / "derm12345_metadata_train.csv", V21)
     v10 = v10 if v10 is not None else [r for r in V21 if r[0] != MOVED] + [("d_0099", "P7", "Melanocytic Benign")]
     write_table(raw / "_downloads" / "derm12345_metadata_train_v1.0.csv", v10, header=v10_header or HEADER)
-    return raw, {**E["adapter_args"], "expected_table_rows": len(V21)}
+    return raw, {**E["adapter_args"], "expected_table_rows": len(V21), "expected_sub_class_rows": NO_SUB, **LOOSE}
 
 
 def test_ids_step_writes_the_exclusion_and_an_empty_list(tmp_path):
@@ -213,6 +217,77 @@ def test_ids_step_needs_only_id_and_split_in_the_earlier_table(tmp_path):
     data, keep = f.compare(raw / args["table"], path, args)
     assert data["ids"] == [MOVED] and data["kept_label_changed"] is None and data["v10_split_values"] == {"train": 6,
                                                                                                          "test": 1}
+
+
+def test_an_earlier_table_without_a_split_column_is_all_training(tmp_path):
+    raw, args = tables(tmp_path, v10_header=[h for h in HEADER if h != "Split"])
+    ex, mem = tmp_path / "ex.json", tmp_path / "mem.json"
+    out = f.cmd_ids(raw, args, ex, mem)
+    assert out["n_v10_train"] == 7 and out["count"] == 1 and out["v10_split_values"] == {"<no Split column>": 7}
+    assert "split" not in out["v10_columns"] and out["kept_patient_changed"] == 0
+    assert json.loads((tmp_path / f.FIRST_READ).read_text())["split_values"] is None
+    raw, args = tables(tmp_path / "b", v10_header=HEADER + ["split"])          # two Split columns are not "none"
+    with pytest.raises(AdapterError):
+        f.cmd_ids(raw, args, tmp_path / "b" / "ex.json", mem)
+
+
+def test_first_read_is_saved_before_a_check_raises_and_binds_later_runs(tmp_path):
+    raw, args = tables(tmp_path, v10_header=["Picture"] + HEADER[1:])          # no id column: the comparison raises
+    ex, mem = tmp_path / "ex.json", tmp_path / "mem.json"
+    v10 = raw / "_downloads" / "derm12345_metadata_train_v1.0.csv"
+    with pytest.raises(AdapterError):
+        f.cmd_ids(raw, args, ex, mem)
+    first = json.loads((tmp_path / f.FIRST_READ).read_text())
+    assert first["sha256"] == f.sha256(v10) and first["n_rows"] == 7 and first["header"][0] == "Picture"
+    assert first["ids"] is None and not ex.exists() and not mem.exists()
+    args = {**args, "columns": {**args["columns"], "id": ["Unique Image ID", "Picture"]}}
+    assert f.cmd_ids(raw, args, ex, mem)["count"] == 1                         # the same file, columns adjusted
+    f.cmd_ids(raw, args, ex, mem, force=True)
+    v10.write_text(v10.read_text() + "d_0007,P6,x,x,train,Melanocytic Benign,x,x,x,x,x\n")
+    for force in (True, False):
+        with pytest.raises(SystemExit):                                        # another file: refused, --force included
+            f.cmd_ids(raw, args, ex, mem, force=force)
+    ex.unlink()
+    with pytest.raises(SystemExit, match="first read"):
+        f.cmd_ids(raw, args, ex, mem)
+
+
+@pytest.mark.parametrize("problem", ["patient", "drop"])
+def test_stop_for_review_before_any_extraction(tmp_path, problem):
+    keep = [r for r in V21 if r[0] != MOVED]
+    v10 = [("d_0001", "P9", "Melanocytic Benign")] + keep[1:] if problem == "patient" else keep[:4]
+    raw, args = tables(tmp_path, v10=v10)
+    ex, mem = tmp_path / "ex.json", tmp_path / "mem.json"
+    with pytest.raises(SystemExit, match="STOP for review"):
+        f.cmd_ids(raw, args, ex, mem)
+    assert json.loads(ex.read_text())["review_reasons"] and not mem.exists()   # counts recorded, both zips stay deferred
+    with pytest.raises(SystemExit, match="STOP for review"):
+        f.cmd_members(raw, args, ex, mem)
+    assert f.REVIEW_MAX_DROP == 0.05 and "review_max_drop" not in E["adapter_args"]
+
+
+def test_dfsp_and_mpd_rows_are_neither_listed_nor_read(tmp_path, lists):
+    raw = make_raw(tmp_path)
+    sub = {"d_0006": "Dermatofibrosarcoma Protuberans", "d_0005": "MPD", MOVED: "mpd"}
+    write_table(raw / "_downloads" / "derm12345_metadata_train.csv", V21, sub=sub)
+    recs, st = run(raw, expected_sub_class_rows=None)
+    assert {Path(r["relpath"]).stem for r in recs} == {"d_0001", "d_0002", "d_0003", "d_0004"}
+    assert st["skip:sub_class:dfsp"] == 1 and st["skip:sub_class:mpd"] == 1 and st["skip:not_v1_training_id"] == 1
+    with pytest.raises(AdapterError):
+        run(raw, expected_sub_class_rows={"dfsp": 1, "mpd": 1})                # the training table has mpd 2
+    write_table(raw / "_downloads" / "derm12345_metadata_train.csv", V21)
+    with pytest.raises(AdapterError):                                          # none found: a spelling is missing
+        run(raw, expected_sub_class_rows=None)
+    write_table(raw / "_downloads" / "derm12345_metadata_train.csv", V21, sub=sub)
+    write_table(raw / "_downloads" / "derm12345_metadata_train_v1.0.csv", [r for r in V21 if r[0] != MOVED])
+    args = {**E["adapter_args"], "expected_table_rows": len(V21), "expected_sub_class_rows": {"dfsp": 1, "mpd": 2}, **LOOSE}
+    ex, mem = tmp_path / "ex.json", tmp_path / "mem.json"
+    out = f.cmd_ids(raw, args, ex, mem)
+    assert out["count"] == 1 and out["n_in_both"] == 6 and out["n_keep"] == 4
+    assert json.loads(ex.read_text())["ids"] == [MOVED]                        # the NA-10 list holds the NA-10 ids only
+    make_zip(raw / "_downloads" / "derm12345_train_part_1.zip", [f"a/{i}.jpg" for i, _, _ in V21])
+    c = f.cmd_members(raw, args, ex, mem)["archives"]["derm12345_train_part_1.zip"]
+    assert c["listed"] == 4 and c["sub_class_excluded_not_listed"] == 2 and c["v1_nontrain_not_listed"] == 1
 
 
 def make_zip(path: Path, names):
@@ -320,6 +395,7 @@ def test_post_stamp_passes_with_the_real_downloader(tmp_path, monkeypatch, lists
     led, ents = {EID: row}, {EID: e}
     raw = tmp_path / "raw" / "derm12345"
     run_dl = lambda: D.download_dataset(EID, raw_root=tmp_path / "raw", ledger=led, entries=ents)  # noqa: E731
+    e["adapter_args"].update(LOOSE, expected_sub_class_rows=NO_SUB)
     args = {**e["adapter_args"], "expected_table_rows": len(V21)}
 
     log = run_dl()                                       # pass 1: the tables; both zips deferred (no list yet)
@@ -384,12 +460,13 @@ def test_registry_entry():
     assert f.ENTRY_ID == EID and Path(f.ZIPS[0]).name in {r["filename"] for r in refs}
 
 
-def test_pending_ledger_row():
+def test_ledger_row():
     row = load_ledger()[EID]
-    assert row["status"] == "pending" and not row["approved_by"] and not row["approved_date"]
+    assert row["status"] == "approved" and row["approved_by"] and row["approved_date"] == "2026-12-22"
     assert row["terms_hash"] == terms_hash(E) and row["host"] == "dataverse.harvard.edu doi.org"
     gen = row_for(E)
-    assert {k: row[k] for k in gen if k != "notes"} == {k: str(v) for k, v in gen.items() if k != "notes"}
+    skip = {"notes", "status", "approved_by", "approved_date"}
+    assert {k: row[k] for k in gen if k not in skip} == {k: str(v) for k, v in gen.items() if k not in skip}
 
 
 def test_hold_until_the_version_1_list_is_in_place():

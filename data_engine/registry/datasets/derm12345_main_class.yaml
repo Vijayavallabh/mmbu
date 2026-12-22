@@ -271,6 +271,10 @@ adapter_args:
     patient: ["Patient ID"]
     split: ["Split"]
     label: ["Super Class"]
+    sub_class: ["Sub Class"]
+  exclude_sub_classes:               # not split by lesion in the paper (Data Records); at most 13 images; coordinator's decision 2026-12-22
+    dfsp: ["Dermatofibrosarcoma Protuberans", "Dermatofibrosarcoma Protuberans (dfsp)"]
+    mpd: ["Mammary Paget Disease", "Mammary Paget's Disease", "Mammary Paget Disease (mpd)"]
   label_values: {}                   # exact file spelling -> registry native, only if the file spells a class otherwise
   expected_table_rows: 9860          # the paper's training count; any other count raises until the builder records it
   exclude_ids_file: derm12345_v1_nontrain.json   # data_engine/fetch_lists/; the adapter refuses to run without it (NA-10)
