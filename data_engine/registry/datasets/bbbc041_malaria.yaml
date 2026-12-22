@@ -11,6 +11,9 @@
 # central directory, README, datasheet or split file was read, and nothing was downloaded. The facts of the disclosed
 # pre-stamp archive read of 2026-12-21 01:14 (plan section 12) are not used: the archive's layout is established after
 # the stamp by data_engine/fetch_lists/bbbc041_members.py. Tier B: no image is ever viewed or sent to an API.
+# Stamped 2026-12-22 10:50:52 CET; question 3a answered yes by the user at 11:07:32 CET (tools/v96/AMENDMENTS.md), so the
+# archive's own training.json (1,208 images) counts as the release paper's training part (split.disclosure, split.review).
+# license.needs_human keeps the text the stamp was given on.
 id: bbbc041_malaria
 name: "BBBC041 P. vivax (malaria) infected human blood smears (Broad Bioimage Benchmark Collection; Hung et al. 2020) -
   cell classes and parasite stages with boxes (the release paper's training part only)"
@@ -146,13 +149,14 @@ split:
     train: "the release paper's training part (Hung et al. 2020, Results: 'We used the time course images as our holdout
       set, and the others as training data'): the ex vivo samples from Brazil (Fundação de Medicina Tropical Dr. Heitor
       Vieira Dourado and FIOCRUZ, Manaus; Campinas; prepared by Stefanie Lopes) and from Southeast Asia (Shoklo Malaria
-      Research Unit, Thailand; SIgN A*STAR; prepared by Benoit Malleret) (Supplementary Table S1). Which archive members
-      these are is established after the stamp (post_stamp)"
+      Research Unit, Thailand; SIgN A*STAR; prepared by Benoit Malleret) (Supplementary Table S1). The archive does
+      not mark the sets; by the user's ruling of 2026-12-22 its own training.json (1,208 images) counts as this training
+      part (review, disclosure)"
     test: "the time-course set (Supplementary Table S1 'In vitro time course samples', Harvard School of Public Health;
       prepared by Gabriel Rangel; Results: 'ex-vivo cultured samples prepared as a time course'), the paper's holdout
       ('a holdout set from a different experiment from a different lab with a different microscope system than
-      training', Supplement). Never extracted, opened or trained on; if the archive carries its own evaluation file, that
-      file is never opened either"
+      training', Supplement). The archive carries its own evaluation file, malaria/test.json, and 120 images that
+      training.json does not list: none of them is ever fetched, extracted, opened or trained on"
   earlier_versions: "None public. The page shows 'BBBC041 · Version 1' only. The 2017 study (Hung et al., CVPRW 2017,
     PMC8691760) worked on a version of the data that was not released ('1300 fields of view'; 2020 Supplement: 'With this
     paper, we publicly release the malaria datasets'); its partition ('The Manaus and Thailand data were used for
@@ -178,6 +182,24 @@ split:
     phrase then says no official split). Otherwise no list is written and the entry is not READY. (7) The member list
     holds the read annotation file(s), the listed images and the non-evaluation documents; a listed member that matches
     fetch_config bbbc041.extract.exclude stops the build"
+  review: "Post-stamp review (2026-12-22, fetch_lists/bbbc041_review.json and bbbc041_members.json): malaria.zip is
+    2,259,224,287 bytes with 2,662 file members: 1,328 images in malaria/images (1,208 .png, 120 .jpg, UUID names),
+    malaria/training.json, malaria/test.json and 1,332 macOS metadata files; no README or other document. Case
+    'release_partition'. training.json has 1,208 rows, each resolving to one .png image of 1200 x 1600 x 3; the 120 images
+    it does not list are exactly the .jpg files. The page and the paper say 1,364 images, 36 more than the archive holds
+    (unexplained). No member path, pathname, shape or document names an image's set, so no set rule exists and the basis is
+    the user's ruling (disclosure). That the unlisted images are the time-course set is an inference, not a source
+    statement. test.json was never read"
+  disclosure:
+    inseparable_eval: "the archive does not mark the paper's time-course holdout, so its own training list was taken as the
+      paper's training part; it includes the paper's validation images; the paper's 50/50 train/validation division is
+      unpublished"
+    since: "2026-12-22"
+    ruling: "User ruling of 2026-12-22 11:07:32 CET on question 3a ('yes to both, train on BBBC041's list and continue UAAL';
+      tools/v96/AMENDMENTS.md): the archive's own training.json counts as the release paper's training part; test.json and
+      the 120 images it does not list are never fetched or opened. The paper's internal validation half ('Training and
+      validation were split 50/50 with a simple random sampling', Supplement) is not marked in the release and is disclosed
+      as for imagetaad and fetus_framework (user ruling of 2026-12-01 on unpublished paper splits)."
   use: [train]
   group_key: near_duplicate_cluster
   notes: "Official partition by set (split.official, post_stamp). MSV-ID holdout: holdout_frac 0.08 of the trained images
@@ -269,19 +291,16 @@ metadata:
     hematology, as nlm_malaria_*); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/bbbc041.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-21 (worktree nd-bbbc041), not stamped, nothing downloaded. After the stamp: (1) `uv run
-    python -m data_engine.fetch_lists.bbbc041_members --review` (ledger gate; size; central directory and documents
-    only; writes fetch_lists/bbbc041_review.json); (2) record the set rule or the basis (split.post_stamp (5)-(6)), then
-    `uv run python -m data_engine.fetch_lists.bbbc041_members [--set-rule RULE.json] [--paper-check TEXT |
-    --no-split-ruling TEXT]` (writes fetch_lists/bbbc041_members.json); (3) member review: label_values against the member
-    list's category counts, the shapes, group_token if any, then member_review here; (4) `uv run python -m
-    data_engine.download bbbc041_malaria`; (5) `uv run python -m data_engine.adapters.check bbbc041_malaria` (md5 and
-    shape checks clean, records per class); (6) numeric QA (tier B), hash dedup against the installed reference sets,
-    compaction; then lift training_hold"
-  member_list: bbbc041_members.json  # data_engine/fetch_lists/, built after the stamp
-  member_review: null                # set after the stamp (date, case, set rule or basis, category counts); the adapter refuses until then
+  status: "Stamped 2026-12-22 10:50:52 CET; member list built 2026-12-22 (basis: the user's ruling on 3a); member review
+    recorded below. Evidence of the steps after it: scratch/v96_prep/ready/bbbc041.md under the work directory"
+  member_list: bbbc041_members.json  # data_engine/fetch_lists/, built 2026-12-22 after the stamp
+  member_review: "2026-12-22, builder nd-bbbc041: case release_partition; basis the user's ruling of 2026-12-22 11:07:32 CET
+    on 3a. 1,209 members = malaria/training.json and its 1,208 images (all .png, 1200 x 1600 x 3); no evaluation-marked
+    member, no .jpg. Category strings in training.json: red blood cell 77,420, trophozoite 1,473, difficult 441, ring 353,
+    schizont 179, gametocyte 144, leukocyte 103 (80,113 boxes); all seven mapped in label_values. Pathnames are UUIDs:
+    no slide, patient or sample token, so group_token stays null"
   label_values:                      # category string -> native; null = the paper's 'difficult' marker (box dropped, field gated)
-    RBC: RBC                         # the paper's six labels and 'difficult' (Supplement); strings confirmed at the member review
+    red blood cell: RBC              # the paper's 'RBC' (Supplement); strings as in training.json (member review)
     leukocyte: leukocyte
     gametocyte: gametocyte
     ring: ring
@@ -293,15 +312,11 @@ adapter_args:
   rbc_overlap_iou: 0.5
   check_md5: true                    # each image's md5 against the annotation's image.checksum (Supplement schema)
   near_dup_max_dist: 0.10
-  group_token: null                  # optional regex with (?P<g>...) on the member path, set at the member review
+  group_token: null                  # optional regex with (?P<g>...) on the member path, none in the names (member review)
   holdout_frac: 0.08
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-21"
-  reason: "Registered before the stamp (NA-11: no archive member, document or split file read). Lifted only when, after
-    the stamp, fetch_lists/bbbc041_members.json exists under split.post_stamp (the time-course holdout excluded by a
-    recorded set rule, or a recorded basis for case (a) or (b)), adapter_args.member_review is recorded, the adapter
-    check is clean (md5 and shape), and the numeric QA (tier B) and the hash dedup against the installed reference sets
-    have run. NA-10: if the partition cannot be applied in one attempt the entry is not READY"
+# training_hold lifted 2026-12-22 (worktree nd-bbbc041). The hold, since 2026-12-21, waited for the member list under
+# split.post_stamp with a recorded basis (the user's ruling on 3a), the recorded member review, a clean adapter check, the
+# numeric QA and the hash dedup; all are done (notes, 'POST-STAMP BUILD').
 size_gb: 2.26
 notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan section 3.3 row 5). What was read before the stamp
   (NA-11): the BBBC041 record page (twice), DataCite (two queries), NCBI E-utilities (PMC and PubMed search, PubMed
@@ -315,4 +330,12 @@ notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan section 3.3 row 5)
   model-generated or molecular, and none is predicted by an acquisition cue or a cohort assignment; the entry's
   dataset_scale is the smaller of 1.0 and the size scale. E3: no shared source with the unseen_v92 proxy entries, M1 or
   ood_v3; M1 holds counting items of four NLM malaria entries (other sources), and the round cross-checks M1 against the
-  new training images."
+  new training images.
+  POST-STAMP BUILD (2026-12-22, evidence scratch/v96_prep/ready/bbbc041.md): the 1,209 listed members were range-fetched
+  and nothing else is on disk (no test.json, none of the 120 unlisted images). adapters.check: 1,208 records, all official
+  split train, no md5 or shape mismatch, no unknown category; 689 detection-eligible and 677 counting-eligible fields.
+  Dropped: 441 difficult boxes (342 fields uncertain) and 59,861 RBC boxes in fields with a non-RBC box. Holdout grouped in
+  one attempt: 1,207 near-duplicate groups, 1,105 train and 103 holdout images. Numeric QA (tier B, no image viewed): all
+  images decode at 1600 x 1200 RGB, none near-blank or grey; no box out of bounds, under 1 px or repeated; box centres are
+  darker than the field in 98-100% of boxes per class against 67-78% with rows and columns swapped. compact --verify: ok.
+  Hash dedup against the 19 required reference sets: 4 images hit, so 4 groups drop at the round's own dedup"
