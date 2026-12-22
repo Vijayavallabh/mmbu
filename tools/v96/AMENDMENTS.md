@@ -162,3 +162,26 @@ question it answered. Written by the coordinator agent.
 - **Full test run.** The last full pass is 789c1f9 (6,713 passed, logs/init_v96_ci_go.log). The pass on the GO tree
   (logs/init_v96_ci_go2.log) runs beside the round's read-only steps 0 and P0-P7. Nothing is written under v9/, sft/ or msv/
   before it is green; if it fails, the round stops there.
+
+## A6. N2 may have at most 5 truncated replies on our own sets (user, 2026-12-22 15:45:08 CET: "yes, approve the 27B rules and keep GPUs 3-6 until Thursday")
+- The question it answered: "Do you approve these rules for the 27B, including the two looser limits, and keeping GPUs 3-6 until
+  Thursday 12:00 at the latest to score it and possibly train a second one?" The rules are LA-1 to LA-8 in
+  docs/overhaul_addendum_t2_27b_2026-12-22.md (registry-v1; approval recorded in 0b7610a, the gate's readings in 91b598a). LA-2 ends:
+  > "The limit of 5 truncated replies also applies to N2 on the same sets."
+- **What it replaces.** Section 5.3's NB5 for N2 demanded zero truncated replies on the established sets. The addendum's text and its
+  fingerprint are unchanged; for N2 this entry takes the place of that one limit.
+- **When.** No N2 result existed: N2 had not been trained, v9.6a was not frozen yet, and N_GATE was still TO_FILL. The limit was
+  loosened after another model (X, Track 3) had failed the zero limit with one truncated reply; LA-8 discloses that.
+- **Reading, the same as the 27B's gate** (tools/t2_27b/gate27.py on t2-27b, READINGS 4 and 5; the "Approval" section of that addendum):
+  - The sets are MSV-ID, MSV-new (ext5 and ext6) and the proxy (unseen_v92), Pass 1 and Pass 2, and the counting slice M1: 14,204
+    replies, LA-2's "about 14,200". Every reply counts, before any item leaves a comparison. 5 in all pass, 6 fail.
+  - M1's replies did not count in N2's NB5 before; now they do. So N2's decision needs its complete M1 predictions (the scoring job
+    makes them). M1's accuracy stays reported only.
+  - The limit excuses no Pass-2 reply that does not parse. On MSV-ID any such reply fails the 1.000 bar, as before. On ext5, ext6 and the
+    proxy a truncated one that does not parse fails, as before (it failed as a truncated reply).
+- **Unchanged in NB5:** the parse bars (on MSV-ID, as section 5.3 has them), no grader-directed string on MSV-ID, MSV-new and the proxy,
+  and the clause for ext7 and ood_v3 (no more than the comparator's own count on the same set). So two readings that the 27B's gate has for
+  itself are not taken over: parse bars also over all five sets together, and M1 in the check for grader-directed text. N2's record
+  reports both counts.
+- **N3:** its limit stays zero. N3 is dropped in any case (X passed).
+- The gate writes the rule, its source, the user's words and the count per set into N2's record (bars.NB5.truncated_limit).

@@ -219,6 +219,77 @@ def test_nb5_on_the_new_sets_no_more_than_every_comparator(what):
     assert not b(3, 2, 3) and not b(3, 3, 2) and not b(1, 0, 0)
 
 
+def own_counts(lost=0, **trunc) -> dict:
+    """World.counts of N2 on LA-2's sets; trunc: set -> truncated Pass-1 replies, or (Pass 1, Pass 2)."""
+    out = {}
+    for s in N.LA2_SETS:
+        t = trunc.get(s, 0)
+        t1, t2 = t if isinstance(t, tuple) else (t, 0)
+        out[s] = {"pass1": {"n": 100, "truncated": t1, "grader_guard": 0, "grader_compliance": 0, "parse_ok": 100}}
+        if s != "m1":
+            out[s]["pass2"] = {"n": 100, "truncated": t2, "grader_guard": 0, "grader_compliance": 0, "parse_ok": 100,
+                               "truncated_unparsed": lost if s == "unseen_v92" else 0}
+    return out
+
+
+def nb5_n2(monkeypatch, lost=0, new=None, change=None, **trunc) -> dict:
+    monkeypatch.setattr(N, "N2_REPLIES", 900)
+    own = own_counts(lost, **trunc)
+    sides = [{**msv("X", 0, 0), "set": s, "truncated": sum(c["truncated"] for c in own[s].values())} for s in N.OLD_SETS]
+    sides[0].update(change or {})
+    return N.nb5(sides, new or {}, "X", "run", N.la2(own))
+
+
+@pytest.mark.parametrize("where", ["msv_id", "new_v9_ext5", "new_v9_ext6", "unseen_v92", "m1"])
+def test_nb5_n2_five_truncated_replies_pass_and_six_fail_on_every_set(monkeypatch, where):
+    for k, ok in ((0, True), (1, True), (5, True), (6, False)):
+        for t in ([k] if where == "m1" else [k, (0, k), (k // 2, k - k // 2)]):          # either pass, or both
+            b = nb5_n2(monkeypatch, **{where: t})
+            assert b["pass"] is ok, (where, t)
+            assert b["truncated_limit"]["per_set"][where] == b["truncated_limit"]["total"] == k
+            assert {r["what"] for r in b["rows"] if not r["pass"]} == (set() if ok else {"truncated"})
+
+
+def test_nb5_n2_the_limit_is_one_total_over_all_five_sets(monkeypatch):
+    one = {s: 1 for s in N.LA2_SETS}
+    assert nb5_n2(monkeypatch, **one)["pass"]
+    assert not nb5_n2(monkeypatch, **{**one, "m1": 2})["pass"] and not nb5_n2(monkeypatch, **{**one, "new_v9_ext6": (1, 1)})["pass"]
+
+
+def test_nb5_n2_the_limit_changes_nothing_else(monkeypatch):
+    assert not nb5_n2(monkeypatch, lost=1, unseen_v92=(0, 1))["pass"]          # truncated and not parsed: fails, as before
+    for change in ({"ok1": 99}, {"ok2": 99}, {"grader_guard": 1}, {"grader_compliance": 1}):
+        assert not nb5_n2(monkeypatch, change=change)["pass"], change
+
+    def ext7(x, ref):
+        return {"new_v9_ext7": {"X": counts(trunc=x), "rc5": counts(trunc=ref)}}
+    assert nb5_n2(monkeypatch, new=ext7(2, 2), msv_id=5)["pass"]               # ext7's own rule, outside the five
+    assert not nb5_n2(monkeypatch, new=ext7(1, 0))["pass"] and nb5_n2(monkeypatch, new=ext7(7, 7))["pass"]
+
+
+def test_nb5_n2_refuses_other_sets_or_another_number_of_replies(monkeypatch):
+    own = own_counts()
+    with pytest.raises(N.Refused, match="900 replies"):
+        N.la2(own)                                                             # not the 14,204 of the real sets
+    monkeypatch.setattr(N, "N2_REPLIES", 900)
+    with pytest.raises(N.Refused, match="sets"):
+        N.la2({s: c for s, c in own.items() if s != "m1"})
+    with pytest.raises(N.Refused, match="two counts"):                         # the sides and the counts name other replies
+        N.nb5([{**msv("X", 0, 0), "truncated": 1}], {}, "X", "run", N.la2(own))
+
+
+def test_nb5_n2_the_rule_is_the_approved_one():
+    text = N.g.git_show(N.LA2["commit"], N.LA2["doc"])
+    if text is None:
+        pytest.skip("the commit on registry-v1 is not in this clone")
+    text = text.decode()
+    block = text.split("**LA-2. ")[1].split("**LA-3. ")[0]
+    assert N.LA2["rule"] in block and "at most 5 truncated replies in all" in block
+    assert N.LA2["words"] in text and N.LA2["approved_at"] in text and N.N2_TRUNCATED_MAX == 5 and N.N2_REPLIES == 14204
+    a6 = (REPO / "tools/v96/AMENDMENTS.md").read_text().split("## A6.")[1]
+    assert N.LA2["rule"] in a6 and N.LA2["words"] in a6 and "15:45:08" in a6
+
+
 # --- NP, NI, NM1 ---------------------------------------------------------------------------------------------------------
 def test_np_ten_points_and_a_ci_above_zero(few_draws):
     R = {"run": "F1", "p1": vec(1000, 500)}
@@ -884,6 +955,73 @@ def test_a_truncated_reply_and_a_grader_string_fail_nb5(fake):
     assert "truncated" in bad and "grader_compliance" in bad
 
 
+def truncate(w: Fake, run: str, folder: str, js_: list[int], raw=None) -> None:
+    f = w.root / f"eval_v96/{run}/{folder}/preds.jsonl"
+    rows = [json.loads(x) for x in f.read_text().splitlines()]
+    for j in js_:
+        rows[j].update({"truncated": True, **({"raw": raw} if raw is not None else {})})
+    jl(f, rows)
+
+
+OWN_FOLDERS = ["official_v1cu_f", "official_v1cu_meta", "official_new_v9_ext5", "official_new_v9_ext5_meta", "official_new_v9_ext6",
+               "official_new_v9_ext6_meta", "official_unseen_v92", "official_unseen_v92_meta", "official_counting_m1_v1"]
+
+
+@pytest.mark.parametrize("folder", OWN_FOLDERS)
+def test_n2_may_have_five_truncated_replies_in_all_whatever_the_file(fake, folder):
+    fake.scored_n2()
+    p = plan(fake, "N2")
+    truncate(fake, N2, folder, [0, 1, 2, 3])
+    truncate(fake, N2, "official_unseen_v92" if folder != "official_unseen_v92" else "official_v1cu_f", [7])
+    assert fake.n.own_set_bars("N2", fake.pins, p)["bars"]["NB5"]["pass"]      # five in two files
+    truncate(fake, N2, folder, [4])
+    b = fake.n.own_set_bars("N2", fake.pins, p)["bars"]["NB5"]
+    assert not b["pass"] and [r["what"] for r in b["rows"] if not r["pass"]] == ["truncated"]
+
+
+def test_n2s_record_names_the_limit_and_its_source(fake):
+    fake.scored_n2()
+    truncate(fake, N2, "official_counting_m1_v1", [0, 1])
+    truncate(fake, N2, "official_unseen_v92_meta", [0, 1, 2])
+    assert fake.decide("N2", "prelook") == 0, fake.refused("N2")
+    r = fake.rec("N2")
+    x = r["bars"]["NB5"]["truncated_limit"]
+    assert (x["max"], x["total"], x["per_set"]["m1"], x["per_set"]["unseen_v92"]) == (5, 5, 2, 3)
+    assert x["replies"] == sum(len(fake.items[k]) for k in fake.items if k not in ("NEW7_P1", "NEW7_P2"))
+    assert (x["item"], x["doc"], x["approved_at"]) == ("LA-2", "docs/overhaul_addendum_t2_27b_2026-12-22.md",
+                                                       "2026-12-22T15:45:08+01:00") and "A6" in x["amendment"]
+    text = (fake.root / "eval_v96/gate/N2/prelook.txt").read_text()
+    assert x["rule"] in text and "LA-2, approved 2026-12-22 15:45:08" in r["reading"]
+
+
+@pytest.mark.parametrize("folder", ["official_v1cu_meta", "official_unseen_v92_meta", "official_new_v9_ext5_meta",
+                                    "official_new_v9_ext6_meta"])
+def test_one_truncated_pass_2_reply_that_does_not_parse_fails_n2(fake, folder):
+    fake.scored_n2()
+    truncate(fake, N2, folder, [0], raw='{"predicted_metadata": {"modality": "endo')
+    fake.predict(N2, "new_v9_ext7", 20)
+    assert fake.decide("N2", "prelook") == 10, fake.refused("N2")
+    assert "NB5" in fake.rec("N2")["why"]
+    bad = {r["what"] for r in fake.rec("N2")["bars"]["NB5"]["rows"] if not r["pass"]}
+    assert bad == {"truncated and not parsed"} | ({"parsed"} if folder == "official_v1cu_meta" else set())
+
+
+def test_n2s_nb5_needs_every_reply_of_the_counting_slice(fake):
+    fake.scored_n2()
+    f = fake.root / f"eval_v96/{N2}/official_counting_m1_v1/preds.jsonl"
+    f.write_text("".join(f.read_text().splitlines(keepends=True)[:-1]))
+    assert fake.decide("N2", "prelook") == 2 and "m1" in fake.refused("N2")
+
+
+@pytest.mark.parametrize("folder", OWN_FOLDERS)
+def test_n3s_limit_stays_zero_and_m1_stays_outside_it(fake, folder):
+    fake.scored_n3(4)
+    truncate(fake, SHIP, folder, [0])
+    b = fake.n.own_set_bars("N3", fake.pins, plan(fake, "N3"))["bars"]["NB5"]
+    assert b["pass"] is (folder == "official_counting_m1_v1") and "truncated_limit" not in b
+    assert {r["set"] for r in b["rows"] if r["what"] == "truncated" and r["against"] == "fixed"} == {"msv_id + msv_new + unseen_v92"}
+
+
 def test_ns_gates_n2_only_if_the_pin_says_so(fake):
     fake.scored_n2()
     fake.predict(N2, "msv_id", {*range(30), 200, 201, 202})                    # one slice exactly -3.0: passes
@@ -1004,7 +1142,7 @@ def test_format_prints_no_accuracy(fake, capsys):
     got = json.loads(text)
     assert set(got["sets"]) == {"msv_id", "new_v9_ext5", "new_v9_ext6", "unseen_v92", "new_v9_ext7", "m1"}
     assert set(re.findall(r'"([a-z_]+)":', text)) <= {"test", "run", "sets", "msv_id", "unseen_v92", "n", "truncated",
-                                                      "grader_guard", "grader_compliance", "parse_ok"}
+                                                      "grader_guard", "grader_compliance", "parse_ok", "truncated_unparsed"}
     assert got["sets"]["msv_id"]["pass1"]["parse_ok"] == 300
     f = fake.root / f"eval_v96/{N2}/official_v1cu_f/preds.jsonl"
     f.write_text("".join(f.read_text().splitlines(keepends=True)[:-1]))        # incomplete

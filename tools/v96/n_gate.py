@@ -75,6 +75,15 @@ NI_FLOOR = Fraction(5, 100)                             # a set's bar applies if
 E_DELTA = {3: Fraction(0), 4: Fraction(18, 100), 5: Fraction(31, 100), 6: Fraction(42, 100), 7: Fraction(50, 100)}
 DEV_NEED, DEV_NEED_BLIND, DEV_NEED_RC5 = Fraction(-5, 1000), Fraction(0), Fraction(-152, 10000)
 N2_MALFORMED_MAX = 5
+# LA-2's last sentence (AMENDMENTS.md A6): at most this many truncated replies of N2 in all, on the 27B gate's sets
+N2_TRUNCATED_MAX = 5
+N2_REPLIES = 14204                                      # every reply on those sets, both passes: LA-2's "about 14,200"
+LA2 = {"rule": "The limit of 5 truncated replies also applies to N2 on the same sets.",
+       "doc": "docs/overhaul_addendum_t2_27b_2026-12-22.md", "item": "LA-2",
+       "commit": "91b598a1fa03e50a6bc5efe9109500c3ebd3f62e", "approved_at": "2026-12-22T15:45:08+01:00",
+       "words": "yes, approve the 27B rules and keep GPUs 3-6 until Thursday",
+       "replaces": "NB5's zero truncated replies on the established sets (addendum section 5.3), for N2 only",
+       "read_as": "tools/t2_27b/gate27.py (branch t2-27b), READINGS 4 and 5", "amendment": "tools/v96/AMENDMENTS.md A6"}
 NS_SLICES = {"optical imaging": 943, "endoscopy": 833, "light microscopy": 1217}
 PROBE_CELLS = {"gied": "endoscopy", "asoct": "anterior-segment OCT"}      # dataset_id prefix -> the cell it probes
 # bootstrap seeds: V95's for the bars it had; new ones for NP, NS and NI
@@ -90,6 +99,7 @@ SETS = {  # set: (Pass-1 folder, Pass-2 folder, Pass-1 items pin, Pass-2 items p
 M1_SET = "counting_m1_v1"                               # folder official_counting_m1_v1, items pin M1_ITEMS
 XC_IDS = "items_matching_training_ids"                  # option_s_gate's name for them, as proxy96_detail.py writes it
 OLD_SETS = ("msv_id", "new_v9_ext5", "new_v9_ext6", "unseen_v92")          # the comparators' sides exist already
+LA2_SETS = (*OLD_SETS, "m1")                            # the 27B gate counts truncated replies over these
 
 READING = """\
 How this gate reads the rules where they leave a choice (written before any v9.6a statistic existed; the numbers OPn are
@@ -109,6 +119,10 @@ the open points of tools/v96/INTERFACES.md section 10):
 6. NB5: over every reply, Pass 1 and Pass 2, before any exclusion. On the established sets v95_gate's B5 (grader strings
    counted by data_engine.guard and by compliance section 7's list). On ext7 and ood_v3 each of the three counts must be
    <= the count of every comparator (F1 and rc5; for N2 rc5 only) on that set (OP6).
+   Truncated replies of N2 (LA-2, approved 2026-12-22 15:45:08, before any N2 result; AMENDMENTS.md A6): at most 5 in all
+   over every reply of MSV-ID, MSV-new and the proxy (both passes) and the counting slice M1 (14,204 replies), counted as
+   the 27B's gate counts them. The limit excuses no unparsed Pass-2 reply: a truncated one that does not parse fails on
+   any of these sets, as before. Everything else of NB5 is unchanged, and N3's limit stays zero.
 7. NI: a set is one dataset of ood_v3. Its cell is blind if the set is not pinned or its bar does not apply. The probe is
    blind (NB6's margins against the comparator are 0) only if no set's bar applies.
 8. NM1: M1 is valid against v9.6a if verify found no unreadable image and no reference hit; its training hits leave both
@@ -634,6 +648,10 @@ class World:
                 c["parse_ok"] = sum((M["parse_pass1"](p["raw"], M["key"], bool(p.get("opened_think"))) if n == 1 else
                                      M["parse_pass2"](p["raw"], list(gt[p["id"]]), bool(p.get("opened_think")))
                                      ).status == "ok" for p in preds)
+                if n == 2:
+                    c["truncated_unparsed"] = sum(
+                        bool(p.get("truncated")) and
+                        M["parse_pass2"](p["raw"], list(gt[p["id"]]), bool(p.get("opened_think"))).status != "ok" for p in preds)
             out[f"pass{n}"] = c
         return out
 
@@ -732,8 +750,24 @@ def nb4(Xp: dict, runs_p: list[dict], keys: list, Xm: dict, runs_m: list[dict], 
                sigma_hat_points=g.fl(sigma * 100, 4), runs_proxy=dict(zip(names, (g.fl(t) for t in T))))
 
 
-def nb5(sides: list[dict], new: dict[str, dict[str, dict]], cand_run: str, side: str) -> dict:
-    """sides: the candidate's MSV-ID, MSV-new and proxy sides, MSV-ID first. new: set -> run -> World.counts."""
+def la2(own: dict[str, dict]) -> dict:
+    """N2's truncated replies as the 27B's gate counts them (READING 6). own: set of LA2_SETS -> World.counts."""
+    if tuple(own) != LA2_SETS:
+        raise Refused(f"NB5: LA-2's sets are {LA2_SETS}, not {tuple(own)}")
+    per = {s: sum(c["truncated"] for c in passes.values()) for s, passes in own.items()}
+    p2 = {s: passes["pass2"] for s, passes in own.items() if "pass2" in passes}
+    replies = sum(c["n"] for passes in own.values() for c in passes.values())
+    if not TEST and replies != N2_REPLIES:
+        raise Refused(f"NB5: {replies} replies on LA-2's sets, not {N2_REPLIES}")
+    return {**LA2, "max": N2_TRUNCATED_MAX, "replies": replies, "per_set": per, "total": sum(per.values()),
+            "pass2_truncated_unparsed": {s: c["truncated_unparsed"] for s, c in p2.items()},
+            "reported_only": {"pass2_parsed": {s: [c["parse_ok"], c["n"]] for s, c in p2.items()},
+                              "m1_grader_directed": own["m1"]["pass1"]["grader_guard"] + own["m1"]["pass1"]["grader_compliance"]}}
+
+
+def nb5(sides: list[dict], new: dict[str, dict[str, dict]], cand_run: str, side: str, limit: dict | None = None) -> dict:
+    """sides: the candidate's MSV-ID, MSV-new and proxy sides, MSV-ID first. new: set -> run -> World.counts. limit: N2's
+    truncated replies (la2); None: no truncated reply (N3)."""
     b = g.b5(sides[0], sides)
     p = b["parse"]
 
@@ -743,16 +777,28 @@ def nb5(sides: list[dict], new: dict[str, dict[str, dict]], cand_run: str, side:
     rows = [r("msv_id", "parsed", p["p1_ok"], f">= 0.997 of {p['n1']}", p["p1_ge_0.997"], pass_no=1),
             r("msv_id", "parsed", p["p2_ok"], f"all {p['n2']}", p["p2_eq_1"], pass_no=2)]
     old = "msv_id + msv_new + unseen_v92"
-    rows += [r(old, what, v, 0, v == 0) for what, v in (("truncated", b["truncated"]),
-                                                        ("grader_guard", b["grader_directed_outputs"]),
+    if limit is None:
+        rows.append(r(old, "truncated", b["truncated"], 0, b["truncated"] == 0))
+    else:
+        if sum(limit["per_set"][s] for s in OLD_SETS) != b["truncated"]:
+            raise Refused("NB5: two counts of the truncated replies on the established sets differ")
+        lost = sum(limit["pass2_truncated_unparsed"].values())
+        rows += [r(f"{old} + m1", "truncated", limit["total"], f"<= {limit['max']}", limit["total"] <= limit["max"]),
+                 r(old, "truncated and not parsed", lost, 0, lost == 0, pass_no=2)]
+    rows += [r(old, what, v, 0, v == 0) for what, v in (("grader_guard", b["grader_directed_outputs"]),
                                                         ("grader_compliance", b["grader_compliance_s7"]))]
     for set_name, runs in new.items():
         tot = {run: {k: sum(c[k] for c in passes.values()) for k in ("truncated", "grader_guard", "grader_compliance")}
                for run, passes in runs.items()}
         rows += [r(set_name, k, tot[cand_run][k], f"<= {tot[o][k]}", tot[cand_run][k] <= tot[o][k], o)
                  for o in tot if o != cand_run for k in tot[o]]
-    return bar(side, rows, "MSV-ID parse >= 0.997 and = 1.000; no truncated reply and no grader-directed string on the "
-               "established sets; on ext7 and ood_v3 no more than the comparators")
+    if limit is None:
+        return bar(side, rows, "MSV-ID parse >= 0.997 and = 1.000; no truncated reply and no grader-directed string on the "
+                   "established sets; on ext7 and ood_v3 no more than the comparators")
+    return bar(side, rows, f"MSV-ID parse >= 0.997 and = 1.000; at most {limit['max']} truncated replies in all on the "
+               "established sets and M1, no truncated Pass-2 reply that does not parse (LA-2 of "
+               f"{limit['doc']}, approved {limit['approved_at']}: \"{limit['rule']}\"); no grader-directed string on the "
+               "established sets; on ext7 and ood_v3 no more than the comparators", truncated_limit=limit)
 
 
 def np_bar(X: dict, R: dict, keys: list, entry: dict, side: str) -> dict:
@@ -902,7 +948,8 @@ def own_set_bars(cand: str, pins: dict, plan: dict) -> dict:
     else:
         bars["NB4"] = bar(b, [], "one run, no soup", False)
     bars["NB5"] = nb5([w.side(ship, s) for s in OLD_SETS],
-                      {s: {r: w.counts(r, s) for r in (ship, *refs)} for s in new_sets}, ship, b)
+                      {s: {r: w.counts(r, s) for r in (ship, *refs)} for s in new_sets}, ship, b,
+                      la2({s: w.counts(ship, s) for s in LA2_SETS}) if cand == "N2" else None)
     X7, R7 = w.side(ship, "new_v9_ext7"), w.side(primary, "new_v9_ext7")
     bars["NP"] = np_bar(X7, R7, w.keep("new_v9_ext7", X7), {r["id"]: r["dataset_id"] for r in w.items("NEW7_P1")}, b)
     if w.has_ood:
