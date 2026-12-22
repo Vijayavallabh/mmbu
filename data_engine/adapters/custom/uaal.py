@@ -14,7 +14,8 @@ Checks, all raising AdapterError, before any image is opened:
 - the training annotation file is adapter_args.root/annotation and its name says 'train', never 'val';
 - categories: every COCO category name (lower case, '_' and '-' read as spaces, spaces collapsed) must be a key of
   adapter_args.categories (the paper's class names and abbreviations), the file must name each of the paper's 8 classes
-  exactly once, and adapter_args.paper_category_ids (Data Records: categories 1-3 are the right vocal fold, the left vocal
+  exactly once (a name of adapter_args.unused_categories is allowed in the file only while no annotation uses it: the
+  release's file also declares the phantom subset's 'Trachea' and 'Channel'), and adapter_args.paper_category_ids (Data Records: categories 1-3 are the right vocal fold, the left vocal
   fold and the glottic aperture) must hold;
 - counts: images and annotations equal adapter_args.expected_images / expected_annotations (the paper's v4 numbers);
   every image of the file must be on disk under root/images_dir, and no other image may be there;
@@ -52,8 +53,9 @@ def norm_name(name: str) -> str:
     return " ".join(re.sub(r"[_\-]+", " ", str(name)).lower().split())
 
 
-def category_classes(categories: list[dict], aliases: dict, paper_ids: dict | None = None) -> dict[int, str]:
-    """{COCO category id: the paper's class name}. Raises on a name that adapter_args.categories does not list, on a class
+def category_classes(categories: list[dict], aliases: dict, paper_ids: dict | None = None, unused=()) -> dict[int, str]:
+    """{COCO category id: the paper's class name}, without the categories named in `unused` (declared in the file but
+    outside the clinical classes; iter_records raises if an annotation uses one). Raises on a name that adapter_args.categories does not list, on a class
     named twice or missing, on a class outside the paper's 8, and on a disagreement with the paper's category ids."""
     table = {norm_name(k): str(v) for k, v in (aliases or {}).items()}
     bad_values = sorted(set(table.values()) - set(CLASSES))
@@ -61,8 +63,13 @@ def category_classes(categories: list[dict], aliases: dict, paper_ids: dict | No
         raise AdapterError(f"uaal: adapter_args.categories maps to classes outside the paper's 8: {bad_values}")
     out: dict[int, str] = {}
     unknown = []
+    skip = {norm_name(u) for u in unused}
+    if skip & set(table):
+        raise AdapterError(f"uaal: {sorted(skip & set(table))} are both used and unused categories")
     for c in categories:
         key = norm_name(c["name"])
+        if key in skip:
+            continue
         if key not in table:
             unknown.append(c["name"])
             continue
@@ -165,11 +172,15 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         return
     ann_path = training_annotation(ctx.raw, a)
     data = json.loads(ann_path.read_text())
-    cats = category_classes(data["categories"], a.get("categories") or {}, a.get("paper_category_ids"))
+    cats = category_classes(data["categories"], a.get("categories") or {}, a.get("paper_category_ids"),
+                            a.get("unused_categories") or ())
     images, anns = data["images"], data.get("annotations") or []
     if len(images) != int(a["expected_images"]) or len(anns) != int(a["expected_annotations"]):
         raise AdapterError(f"uaal: {len(images)} images and {len(anns)} annotations in {ann_path.name}, expected "
                            f"{a['expected_images']} and {a['expected_annotations']} (paper, v4)")
+    stray = Counter(int(an["category_id"]) for an in anns if int(an["category_id"]) not in cats)
+    if stray:
+        raise AdapterError(f"uaal: annotations of categories outside the paper's 8 clinical classes: {dict(stray)}")
     img_dir = ctx.raw / str(a["root"]) / str(a["images_dir"])
     on_disk = {p.name for p in img_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS} if img_dir.is_dir() else set()
     names = [Path(im["file_name"]).name for im in images]

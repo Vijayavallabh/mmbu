@@ -384,12 +384,14 @@ def test_registry_entry():
     assert f.ENTRY_ID == EID and Path(f.ZIPS[0]).name in {r["filename"] for r in refs}
 
 
-def test_pending_ledger_row():
+def test_ledger_row_pending_or_human_stamped():
     row = load_ledger()[EID]
-    assert row["status"] == "pending" and not row["approved_by"] and not row["approved_date"]
+    assert row["status"] in ("pending", "approved")
+    assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
     assert row["terms_hash"] == terms_hash(E) and row["host"] == "dataverse.harvard.edu doi.org"
     gen = row_for(E)
-    assert {k: row[k] for k in gen if k != "notes"} == {k: str(v) for k, v in gen.items() if k != "notes"}
+    stamp = {"notes", "status", "approved_by", "approved_date"} if row["status"] == "approved" else {"notes"}
+    assert {k: row[k] for k in gen if k not in stamp} == {k: str(v) for k, v in gen.items() if k not in stamp}
 
 
 def test_hold_until_the_version_1_list_is_in_place():

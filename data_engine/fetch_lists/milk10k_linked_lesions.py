@@ -27,7 +27,7 @@ milk10k.extract.include_from = fetch_lists/milk10k_members.json):
   1. Pass 1: the three CSVs are fetched; the zip is deferred because the member list does not exist yet.
   2. `build` reads the ground truth, the metadata and the supplement once (the adapter's strict checks), writes
      milk10k_linked_lesions.json with the column-linked lesions and 'api': null, and an empty member list.
-  3. `api` runs the facet counts (about 2 requests per 40 lesions, plus a split for each chunk with a link), adds the
+  3. `api` runs the facet counts (per lesion from the lesion_id buckets, 10 lesions per request), adds the
      lesions linked by lesion id and writes the 'api' section. The adapter refuses to run before this step.
   4. Pass 2: the zip is fetched whole; with the empty list nothing is written and the downloader keeps it (ExtractStop).
   5. `members` reads its central directory (names only, no member data) and lists the image members whose stem is a
@@ -73,6 +73,7 @@ REF = re.compile(r"(?:ISIC|IL)_\d{7}")
 LESION = re.compile(r"IL_\d{7}")
 EXCLUDE_PATTERN = r"IL_\d{7}"          # training_exclude pattern: the lesion id in a record's group
 CHUNK = 40
+BUCKETS = 10                           # the facet endpoint lists the 10 largest lesion_id buckets of a query
 DOC = re.compile(r"(?i)^(?:licen[cs]e|attribution|readme)[^/]*\.(?:txt|md|pdf|html?)$")
 
 
@@ -200,7 +201,7 @@ def cmd_build(raw: Path = RAW, args: dict | None = None, since: str | None = Non
 
 
 # ---- ISIC Archive public API (facet counts only) -----------------------------------------------------------------------
-def fetch_json(url: str, attempts: int = 3, pause: float = 0.2) -> dict:
+def fetch_json(url: str, attempts: int = 5, pause: float = 0.2) -> dict:
     for i in range(attempts):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
@@ -235,10 +236,30 @@ class Api:
         self.requests += 1
         return facet_total(self.fetch(facet_url(ids, field, collections)))
 
+    def lesion_counts(self, ids, collections=None) -> dict[str, int]:
+        """{lesion id: public images in `collections`} for the lesions that have any, from the lesion_id buckets of
+        queries of at most BUCKETS lesions. Raises when the buckets do not account for every matching image."""
+        out: dict[str, int] = {}
+        ids = sorted(set(ids))
+        for i in range(0, len(ids), BUCKETS):
+            group = ids[i:i + BUCKETS]
+            self.requests += 1
+            data = self.fetch(facet_url(group, "lesion_id", collections))
+            got = {b["key"]: int(b["doc_count"]) for b in data["lesion_id"]["buckets"]
+                   if int(b["doc_count"])}               # the endpoint pads the list with unrelated zero-count lesions
+            total = facet_total(data)
+            if not set(got) <= set(group) or sum(got.values()) != total:
+                raise SystemExit(f"lesion_id buckets of {group[0]}..{group[-1]} do not account for the {total} matching "
+                                 f"images: {got}")
+            out.update(got)
+        return out
+
     def positives(self, ids, field: str, collections=None, baseline: dict | None = None) -> dict[str, int]:
-        """{id: matching images} for the ids with more matching images than baseline[id] (0 by default), found by
-        splitting every chunk whose total exceeds the chunk's baseline (group testing)."""
+        """{id: matching images} for the ids with more matching images than baseline[id] (0 by default), from the
+        lesion_id buckets, or for image ids by splitting every chunk whose total exceeds its baseline (group testing)."""
         base = baseline or {}
+        if field == "lesion_id":
+            return {g: n for g, n in self.lesion_counts(ids, collections).items() if n > base.get(g, 0)}
         out: dict[str, int] = {}
 
         def walk(group: list[str]) -> None:

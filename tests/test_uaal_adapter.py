@@ -9,6 +9,7 @@ refusals for validation material, unknown names, wrong counts and an unset group
 import copy
 import io
 import json
+import re
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -20,14 +21,14 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
 from data_engine.adapters.custom import uaal
-from data_engine.build_shards import eligible, plan_dataset, MixConfig
+from data_engine.build_shards import _ids_in, apply_exclusions, eligible, plan_dataset, MixConfig
 from data_engine.download import _extract_cfg, _excluded, download_dataset
 from data_engine.fetch_lists import uaal_members as M
 from data_engine.guard import ComplianceError
 from data_engine.registry.ledger import DATASETS, load_entries, load_ledger, row_for, terms_hash
 from data_engine.registry.qa import check_entry
 from data_engine.registry.validate import validate_entry
-from package.model_card import split_phrase
+from package.model_card import EXCLUSION, split_phrase
 
 EID = "uaal_clinical_landmarks"
 ENTRY = yaml.safe_load((DATASETS / f"{EID}.yaml").read_text())
@@ -47,15 +48,33 @@ def test_registry_entry():
     assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "uaal"
     assert ENTRY["split"]["use"] == ["train"] and ENTRY["split"]["group_key"] == "video_id"
     assert ENTRY.get("role", "train") == "train" and ENTRY["mmbu_source_risk"] == "possible_source"
-    assert ENTRY["training_hold"]["since"] == "2026-12-21"            # until the member review and the NA-10 comparison
-    assert "training_exclude" not in ENTRY                            # written after the stamp (--compare)
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["redistribution_ok"] is lic["derivatives_ok"] is lic["commercial_ok"] is True
     assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and f"'{EID} - " in lic["needs_human"]
-    assert split_phrase(ENTRY) == "official training split; holdout by video"
+    assert split_phrase(ENTRY) == "official training split; holdout by video; " + EXCLUSION
     t = [x["type"] for x in ENTRY["tasks"]]
     assert t == ["grounded_box", "grounded_mask", "detection"] and "counting" not in t
+
+
+def test_empty_exclusion_list_is_wired_and_no_hold_is_left():
+    """NA-10: the comparison of 2026-12-22 found nothing to exclude, and the user ruled at 12:21:03 CET that same-named
+    images are the same images in v1, v3 and v4, so the 0 exclusions stand and the training_hold is gone."""
+    assert "training_hold" not in ENTRY
+    assert "2026-12-22 12:21:03 CET" in " ".join(ENTRY["notes"].split())
+    te = ENTRY["training_exclude"]
+    lst = json.loads((Path(M.HERE) / te["ids_file"]).read_text())
+    assert te["ids_file"] == "uaal_training_exclude.json" and lst["ids"] == [] and lst["counts"]["excluded"] == 0
+    assert lst["counts"]["current_training_ids"] == 2683
+    assert lst["counts"]["v1_training_ids"] == 2686 and lst["counts"]["v3_training_ids"] == 2683
+    assert lst["counts"]["not_training_in_v1"] == lst["counts"]["not_training_in_v3"] == 0
+    recs = [{"group": "n_AI013", "relpath": f"train2017/n_AI013_{i:04d}.PNG", "image_source": ""} for i in (1, 2)]
+    pat = re.compile(te["pattern"])
+    assert [_ids_in(r, pat) for r in recs] == [{"n_AI013_0001.PNG"}, {"n_AI013_0002.PNG"}]
+    stats = Counter()
+    assert apply_exclusions(ENTRY, recs, stats) == recs                # the build reads the list and drops nothing
+    assert stats["training_exclude:uaal_training_exclude.json:groups"] == stats["training_exclude:records"] == 0
+    assert "training_exclude:uaal_training_exclude.json:groups" in stats
 
 
 def test_download_refs_are_the_figshare_api_files():
@@ -186,6 +205,37 @@ def test_layout_refusals(names, match):
 
 def test_earlier_version_member_is_its_training_annotation_only():
     assert M.select_earlier(_names(n_train=5, n_val=4)) == "coco_ins_clinical/annotations/instances_train2017.json"
+
+
+V1_NAMES = [n.replace("/train2017/", "/images/train2017/").replace("/val2017/", "/images/val2017/") for n in _names()]
+LOCK_NAME = "coco_ins_clinical/annotations/.~lock.instances_val2017.json#"
+
+
+def test_earlier_version_layouts_accepted_by_the_ruling_of_2026_12_22():
+    """v1 has images/ before train2017/ and val2017/, v3 a stray lock file; both are accepted for an earlier version only."""
+    want = "coco_ins_clinical/annotations/instances_train2017.json"
+    assert M.select_earlier(V1_NAMES) == M.select_earlier(_names(extra=[LOCK_NAME])) == want
+    lay = M.layout(V1_NAMES, earlier=True)
+    assert (lay["prefix"], len(lay["train_images"]), lay["val_images"]) == ("coco_ins_clinical/", 3, 2)
+    assert M.layout(_names(extra=[LOCK_NAME]), earlier=True)["junk"] == 3
+    for names, match in ((V1_NAMES, "different folders"), (_names(extra=[LOCK_NAME]), "outside the layout")):
+        with pytest.raises(ValueError, match=match):                   # the v4 rule is unchanged
+            M.layout(names)
+
+
+@pytest.mark.parametrize("names,match", [
+    ([n.replace("/images/", "/pictures/") for n in V1_NAMES], "different folders"),            # another folder name
+    ([n.replace("/images/", "/images/images/") for n in V1_NAMES], "different folders"),       # images/ once only
+    (V1_NAMES + ["coco_ins_clinical/train2017/x.png"], "different folders"),                 # with and without images/
+    (V1_NAMES + ["coco_ins_clinical/images/test2017/x.png"], "outside the layout"),
+    (_names(extra=["coco_ins_clinical/annotations/.~lock.instances_val2017.json"]), "exactly one|outside the layout"),
+    (_names(extra=["coco_ins_clinical/annotations/~lock.a.json#"]), "outside the layout"),
+    (_names(extra=["coco_ins_clinical/notes.txt"]), "outside the layout"),
+    ([n for n in V1_NAMES if "instances_val" not in n], "exactly one training and one validation"),
+])
+def test_earlier_version_layouts_that_still_stop(names, match):
+    with pytest.raises(ValueError, match=match):
+        M.select_earlier(names)
 
 
 def _zip(members: dict[str, bytes]) -> bytes:
@@ -345,10 +395,26 @@ def test_list_v4_whole_keeps_the_archive_for_the_generic_extractor(tmp_path, mon
     assert data["members"] == ["coco_ins_clinical/annotations/instances_train2017.json"] + \
         [f"coco_ins_clinical/train2017/{i:06d}.png" for i in range(3)]
     assert json.loads(out.read_text())["members"] == data["members"]
-    assert _files(tmp_path / "uaal") == ["_downloads/coco_ins_clinical.zip", "download_log.jsonl"]   # nothing extracted
+    assert _files(tmp_path / "uaal") == ["_downloads/coco_ins_clinical.zip", "_first_reads/v4.json",
+                                         "download_log.jsonl"]          # nothing extracted
     assert (tmp_path / "uaal/_downloads/coco_ins_clinical.zip").read_bytes() == blob
     line = json.loads((tmp_path / "uaal/download_log.jsonl").read_text().splitlines()[-1])
     assert line["route"] == data["route"] and line["archive_md5"] == _md5(blob) and line["n_members"] == 4
+
+
+def test_first_read_is_saved_before_a_check_can_raise(tmp_path, monkeypatch):
+    """One attempt (NA-10): counts other than the paper's stop --list v4, but what the central directory held is already on
+    disk, without any validation image name, and a second read never overwrites the first."""
+    blob, _ = _release_zip()
+    _whole_env(monkeypatch, blob)
+    monkeypatch.setattr(M, "EXPECTED_V4", {"train_images": 99, "val_images": 2})
+    for k in (1, 2):
+        with pytest.raises(ValueError, match="paper's"):
+            M.list_v4(whole=True, group_dir=tmp_path, out_path=tmp_path / "members.json")
+    assert not (tmp_path / "members.json").exists()
+    first = json.loads((tmp_path / "_first_reads/v4.json").read_text())
+    assert first["image_folders"] == {"coco_ins_clinical/train2017": 3, "coco_ins_clinical/val2017": 2}
+    assert "000100.png" not in json.dumps(first) and (tmp_path / "_first_reads/v4.2.json").is_file()
 
 
 def test_fetch_whole_deletes_an_archive_with_another_md5(tmp_path, monkeypatch):
@@ -391,7 +457,7 @@ def test_fetch_earlier_whole_extracts_one_member_and_deletes_the_archive(tmp_pat
     calls = _whole_env(monkeypatch, blob)
     line = M.fetch_earlier("v1", whole=True, group_dir=tmp_path)
     ann = "coco_ins_clinical/annotations/instances_train2017.json"
-    assert _files(tmp_path) == [f"_earlier_versions/v1/{ann}", "download_log.jsonl"]   # no image, no validation file
+    assert _files(tmp_path) == [f"_earlier_versions/v1/{ann}", "_first_reads/v1.json", "download_log.jsonl"]   # no image, no validation file
     assert (tmp_path / "_earlier_versions/v1" / ann).read_bytes() == members[ann]
     assert line["route"] == "whole" and line["archive_deleted"] is True and line["archive_md5"] == _md5(blob)
     assert [c[0] for c in calls] == ["gate", "budget", "fetch_http"]
@@ -415,7 +481,7 @@ def test_fetch_earlier_without_a_partition_stops_for_a_person(tmp_path, monkeypa
         fetch, size = (lambda s, e: blob[s:e + 1]), len(blob)
     with pytest.raises(SystemExit, match="exactly one training and one validation.*person reviews"):
         M.fetch_earlier("v3", whole=whole, group_dir=tmp_path, fetch=fetch, size=size)
-    assert _files(tmp_path) == ["_earlier_versions/v3_central_directory.json", "download_log.jsonl"]
+    assert _files(tmp_path) == ["_earlier_versions/v3_central_directory.json", "_first_reads/v3.json", "download_log.jsonl"]
     review = json.loads((tmp_path / "_earlier_versions/v3_central_directory.json").read_text())
     assert review["image_folders"] == {"coco_ins_clinical/train2017": 3, "coco_ins_clinical/val2017": 2}
     assert review["other_members"] == ["coco_ins_clinical/annotations/instances_train2017.json"]
@@ -637,12 +703,38 @@ def test_adapter_refuses_wrong_counts_names_crowd_and_unset_group(tmp_path):
         _run(_entry(*_release(raw2, extra_ann=[crowd])), raw2, tmp_path)
     raw3 = tmp_path / "raw3"
     odd = [(1, "right vocal fold"), (2, "left vocal fold"), (3, "glottic aperture"), (4, "right nostril"),
-           (5, "left nostril"), (6, "nose"), (7, "epiglottis"), (8, "trachea")]
+           (5, "left nostril"), (6, "nose"), (7, "epiglottis"), (8, "larynx")]
     with pytest.raises(AdapterError, match="not in adapter_args.categories"):
         _run(_entry(*_release(raw3, cats=odd)), raw3, tmp_path)
     raw4 = tmp_path / "raw4"
     with pytest.raises(AdapterError, match="differs from the annotation"):
         _run(_entry(*_release(raw4, skip_files={"vid02_0001.png"})), raw4, tmp_path)
+
+
+def test_declared_but_unused_categories(tmp_path):
+    """The release's file declares 'Trachea' and 'Channel' without annotations: allowed; one annotation of them stops."""
+    cats = CATS + [(9, "Trachea"), (10, "Channel")]
+    raw = tmp_path / "raw"
+    recs, _ = _run(_entry(*_release(raw, cats=cats)), raw, tmp_path)
+    assert len(recs) == 3
+    raw2 = tmp_path / "raw2"
+    used = {"id": 99, "image_id": 3, "category_id": 9, "bbox": [1, 1, 5, 5], "segmentation": [], "iscrowd": 0}
+    with pytest.raises(AdapterError, match="outside the paper's 8"):
+        _run(_entry(*_release(raw2, cats=cats, extra_ann=[used])), raw2, tmp_path)
+
+
+def test_registry_grouping_and_member_review():
+    a = ENTRY["adapter_args"]
+    assert a["group"]["by"] == "video_regex" and a["holdout_frac"] == 0.08
+    for name, g in (("n_AI013_0110.PNG", "n_AI013"), ("pt_AI019_0057.PNG", "pt_AI019")):
+        assert uaal.group_of(name, a["group"]) == g
+    with pytest.raises(AdapterError, match="no video id"):
+        uaal.group_of("0001.png", a["group"])
+    file_cats = ["Right vocal fold", "Left vocal fold", "Glottic aperture", "Glottis", "Epiglottis", "Right nostril",
+                 "Left nostril", "Nose", "Trachea", "Channel"]          # the names in instances_train2017.json (v4), ids 1-10
+    got = uaal.category_classes([{"id": i, "name": n} for i, n in enumerate(file_cats, 1)], a["categories"],
+                                a["paper_category_ids"], a["unused_categories"])
+    assert got == {i: n.lower() for i, n in enumerate(file_cats[:8], 1)}
 
 
 def test_near_dup_grouping(tmp_path, monkeypatch):
@@ -658,4 +750,4 @@ def test_near_dup_grouping(tmp_path, monkeypatch):
     recs, stats = _run(entry, raw, tmp_path)
     g = {Path(r["relpath"]).name: r["group"] for r in recs}
     assert g["vid01_0001.png"] == g["vid01_0002.png"] != g["vid02_0001.png"] and stats["near_dup_pairs"] == 1
-    assert split_phrase(entry) == "official training split; holdout by near-duplicate image cluster"
+    assert split_phrase(entry) == "official training split; holdout by near-duplicate image cluster; " + EXCLUSION
