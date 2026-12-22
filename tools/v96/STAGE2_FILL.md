@@ -44,7 +44,7 @@ the record of how the files are made. If a file is missing or the check fails, s
 
        item() { grep "^$1=" tools/v96/PINS.txt | sed 's/.*  //'; }
        uv run --no-sync python -I -B $P/bin/proxy96_detail.py --repo $ND --manifest $W/sft/v96a/FREEZE_MANIFEST.json \
-         --out $P/round/proxy96.json --also $(item MSVID_P1) $(item MSVID_P2) $(item NEW5_P1) $(item NEW6_P1)
+         --out $P/round/proxy96.json --also $(item MSVID_P1) $(item NEW5_P1) $(item NEW6_P1)   # not MSVID_P2: AMENDMENTS.md A7
        for n in 1 2; do jq -r ".proxy96.ids$n[]" $P/round/proxy96.json > $P/round/proxy96_ids$n.txt; done
        sha256sum $P/round/proxy96_ids?.txt        # must equal the two hashes that proxy96.json holds
 

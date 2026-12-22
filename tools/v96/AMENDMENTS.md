@@ -185,3 +185,13 @@ question it answered. Written by the coordinator agent.
   reports both counts.
 - **N3:** its limit stays zero. N3 is dropped in any case (X passed).
 - The gate writes the rule, its source, the user's words and the count per set into N2's record (bars.NB5.truncated_limit).
+
+## A7. MSVID_P2 is left out of the per-item cross-check (coordinator, 2026-12-22 16:31 CET)
+- The round stopped at step 5c: proxy96_detail.py refuses msv/v1cu/metadata_items_f2.jsonl (MSVID_P2, sha256 f90ceac3..., unchanged),
+  because one item id stands twice in it: isic2018_task1_2-cb70c42b824b060a-meta, the same image and answer with another question
+  wording. The file has had this since it was built; the new data did not cause it.
+- **Decision:** the tool gets three --also files, MSVID_P1, NEW5_P1 and NEW6_P1, in step 5c and in the final step 7b. OP3,
+  STAGE2_FILL.md section 1 and RUNBOOK96 step 7b named four.
+- **Effect on results: none.** For a file without a record in XCHECK_DETAIL_V96A, n_gate.py uses XCHECK_EXT7 (V95's rule). That
+  cross-check covers MSVID_P2 and found 0 matching items in it, so no item leaves either way. No tool and no pinned file changes.
+- Taken and written into the round's notes at 16:31, before the freeze and before any N2 result; written here at 16:42.
