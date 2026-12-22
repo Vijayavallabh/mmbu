@@ -122,3 +122,31 @@ question it answered. Written by the coordinator agent.
   stamped: the probe ood_v3 is ABSENT unless that changes before the first N export is scored.
 - NA-14: the READY cutoff is therefore 2026-12-22 22:50:52 CET (first stamp + 12 h). If every stamped entry is READY or
   finally dropped before then, the GO may be given at once, because nothing else can join.
+
+## User rulings on two entries (2026-12-22 11:07:32 CET: "yes to both, train on BBBC041's list and continue UAAL")
+- The question they answered (coordinator, 2026-12-22): "Shall I train on BBBC041's own training list, and continue with UAAL after
+  fixing that check?", with the facts below and a recommendation of yes to both.
+- **BBBC041, question 3a: yes.** The archive's own training.json (1,208 of its 1,328 images) counts as the release paper's
+  training part. Nothing in the archive, the page or the papers says which images are the paper's time-course holdout.
+  The 120 images that training.json does not list (exactly the .jpg files) and test.json are never fetched or opened. The
+  basis is disclosed as this ruling.
+- **UAAL, NA-10: yes, continue.** Versions 1 and 3 both define a train/val split by their folder names. Their check stopped
+  before any training list was requested, because version 1 has an extra images/ folder and version 3 a stray lock file, so
+  the one attempt at reading the lists is not used up. The check is changed to accept those two differences, with tests, and
+  then each list is read once. If one cannot be read then, UAAL is not READY.
+- **UAAL, same frames across versions: yes** (user, 2026-12-22 12:21:03 CET: "yes to both, keep UAAL and allow one improved
+  MoE model"). Same-named images are the same images in versions 1, 3 and 4, although version 4 renamed three categories, so
+  the earlier-version comparison's result of 0 exclusions stands. Evidence shown to the user: all 2,683 names are training
+  names of both older versions with the same frame size, and 2,639 images share a box with identical coordinates.
+- **X is decided: NOT_PASSED** (2026-12-22 12:18:13 CET). N3 is not launched while the user's decision about X is open.
+- **X PASSED its dev look under the user-approved exception** (2026-12-22 12:58:34 CET; docs/overhaul_addendum_larger_2026-12-22.md
+  section 5 on registry-v1). For this wave that is the addendum's ADOPTED: **N3 is dropped**, no N3 run is launched and none of
+  its numbers is read. N2 goes on.
+
+## A4. The dataset list closes at 15:00 (user, 2026-12-22 13:06:58 CET: "yes, go ahead with the five datasets at 15:00")
+- The question it answered: "if Harvard Dataverse isn't back by 15:00, may I drop DERM12345 and Arvaniti and go ahead with the
+  five finished datasets?" Harvard Dataverse had been down worldwide since about 11:00, so nothing of either could be
+  downloaded.
+- NA-14's READY cutoff (22:50:52) is therefore replaced by 2026-12-22 15:00:00 CET for this wave. The GO lists the entries that
+  are READY then: Kromp x3, BBBC041, GastroHUN, MILK10k and UAAL. An entry that is not READY at 15:00 is dropped. This only
+  removes new data. The stage-1 pins were checked before 03:00, more than 3 h before this cutoff.

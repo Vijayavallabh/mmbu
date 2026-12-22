@@ -1,0 +1,26 @@
+{
+ "what": "Current (v4) training images of uaal_clinical_landmarks that are not training images of every earlier version with an official split (v1, v3): NA-10 of docs/overhaul_addendum_newdata_2026-12-21.md, applied as evaluation-overlap exclusions (they may be validation images of an earlier version). Image file names; build_shards.apply_exclusions drops their records. review true: the names may not identify frames across versions; a person decides before READY.",
+ "source": {
+  "v4": "coco_ins_clinical/annotations/instances_train2017.json",
+  "v1": "_earlier_versions/v1",
+  "v3": "_earlier_versions/v3"
+ },
+ "no_split_versions": {},
+ "time": "2026-12-22T11:10:33",
+ "ids": [],
+ "counts": {
+  "current_training_ids": 2683,
+  "v1_training_ids": 2686,
+  "not_training_in_v1": 0,
+  "same_name_other_size_in_v1": 0,
+  "kept_same_classes_v1": 1487,
+  "kept_other_classes_v1": 1196,
+  "v3_training_ids": 2683,
+  "not_training_in_v3": 0,
+  "same_name_other_size_in_v3": 0,
+  "kept_same_classes_v3": 1487,
+  "kept_other_classes_v3": 1196,
+  "excluded": 0
+ },
+ "review": true
+}

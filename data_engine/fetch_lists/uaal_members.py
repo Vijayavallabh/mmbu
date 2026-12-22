@@ -24,6 +24,9 @@ name has 'train' and no 'val') and one validation annotation file; macOS metadat
 ignored. README / licence files are counted and named in the output but not on the include list (--docs reads them).
 Any other member raises, so a different layout is reviewed by a person before anything is fetched. For v4 the counts
 must be the paper's (2,683 training and 1,131 validation images).
+Earlier versions only (user ruling 2026-12-22 11:07:32 CET, tools/v96/AMENDMENTS.md, after both had stopped on their names
+with no member requested): one images/ folder before train2017/ and val2017/ is accepted (v1), for every image member or for
+none, and lock files named .~lock.*# are ignored (v3). Nothing else is relaxed, and the v4 rule is unchanged.
 - --list v4 writes the include list of fetch_config uaal.extract (include_from): the training images and the training
   annotation file. data_engine.download then requests only those members by HTTP range requests. Validation members are
   counted by name and never listed, requested, extracted or opened.
@@ -52,6 +55,9 @@ must be the paper's (2,683 training and 1,131 validation images).
   counts as a different frame (excluded), and if more than 10% of the same-name, same-size images carry other annotated
   classes, 'review' is set: the names may not identify frames across versions and a person decides before READY. Every
   run appends one line to raw/uaal/download_log.jsonl.
+- First reads: every central directory read (v4, v1, v3) is summarized in raw/uaal/_first_reads/<v>.json (sizes, image
+  counts per folder, names of the non-image members; no validation image name) before any layout or count check can
+  raise, so a stop never loses what was read. An existing record is kept: a later read goes to <v>.2.json, <v>.3.json, ...
 """
 from __future__ import annotations
 
@@ -79,6 +85,7 @@ TRAIN_IMG = re.compile(rf"^{_P}train2017/(?P<n>[^/]+\.(?:png|jpe?g))$", re.I)
 VAL_IMG = re.compile(rf"^{_P}val2017/(?P<n>[^/]+\.(?:png|jpe?g))$", re.I)
 ANN = re.compile(rf"^{_P}annotations?/(?P<n>[^/]+\.json)$", re.I)     # paper: 'annotation' (text), 'annotations' (Table 2)
 JUNK = re.compile(r"(^|/)(__MACOSX/|\.DS_Store$|\._[^/]*$)")
+LOCK = re.compile(r"(^|/)\.~lock\.[^/]*#$")                       # earlier versions only (user ruling 2026-12-22)
 DOC = re.compile(r"(^|/)(readme|license|licence)[^/]*$", re.I)   # documents: counted and named, never on the include list
 VAL_PATH = re.compile(r"(^|/)val2017/", re.I)                     # a document inside the validation folder is never read
 IMAGE = re.compile(r"\.(?:png|jpe?g)$", re.I)
@@ -102,16 +109,18 @@ def is_val_name(name: str) -> bool:
     return "val" in low and "train" not in low
 
 
-def layout(names: list[str]) -> dict:
+def layout(names: list[str], earlier: bool = False) -> dict:
     """Classify the archive's member names (no member data is read). Raises ValueError on any member outside the
     layout rule (module docstring), on mixed prefixes, or on not exactly one training and one validation annotation
-    file. Returns {prefix, train_images (sorted member names), val_images (count only), train_annotation,
-    val_annotation (name only, never requested), junk}."""
+    file. earlier=True (v1, v3) also accepts <prefix>images/ before train2017/ and val2017/, for all image members or
+    none, and ignores .~lock.*# files (user ruling 2026-12-22). Returns {prefix, train_images (sorted member names),
+    val_images (count only), train_annotation, val_annotation (name only, never requested), junk}."""
     train, val, anns, other, prefixes, junk, docs = [], 0, [], [], set(), 0, []
+    img_prefixes = set()
     for n in names:
         if n.endswith("/"):
             continue
-        if JUNK.search(n):
+        if JUNK.search(n) or (earlier and LOCK.search(n)):
             junk += 1
             continue
         if DOC.search(n):
@@ -121,7 +130,7 @@ def layout(names: list[str]) -> dict:
         if not m:
             other.append(n)
             continue
-        prefixes.add(m["p"])
+        (prefixes if ANN.match(n) else img_prefixes).add(m["p"])
         if TRAIN_IMG.match(n):
             train.append(n)
         elif VAL_IMG.match(n):
@@ -131,6 +140,9 @@ def layout(names: list[str]) -> dict:
     if other:
         raise ValueError(f"{len(other)} member(s) outside the layout rule, e.g. {sorted(other)[:3]}: review the names "
                          "(nothing was requested)")
+    if earlier and len(img_prefixes) == 1 and len(prefixes) == 1 and img_prefixes == {next(iter(prefixes)) + "images/"}:
+        img_prefixes = set(prefixes)                     # v1: <prefix>images/train2017/ and <prefix>images/val2017/
+    prefixes |= img_prefixes
     if len(prefixes) != 1:
         raise ValueError(f"members under {len(prefixes)} different folders {sorted(prefixes)[:3]}; expected one")
     tr = [a for a in anns if is_train_name(a)]
@@ -153,7 +165,7 @@ def select_v4(names: list[str]) -> dict:
 
 def select_earlier(names: list[str]) -> str:
     """The one member of an earlier version that is ever requested: its training annotation file."""
-    return layout(names)["train_annotation"]
+    return layout(names, earlier=True)["train_annotation"]
 
 
 def layout_summary(names: list[str]) -> dict:
@@ -170,6 +182,20 @@ def layout_summary(names: list[str]) -> dict:
         else:
             other.append(n)
     return {"image_folders": dict(sorted(folders.items())), "other_members": sorted(other)}
+
+
+def save_first_read(lst: dict, group_dir: Path = GROUP_DIR) -> Path:
+    """Record what a central directory held before anything can raise on it (NA-10: one attempt). Never overwrites."""
+    folder = group_dir / "_first_reads"
+    folder.mkdir(parents=True, exist_ok=True)
+    path, k = folder / f"{lst['version']}.json", 1
+    while path.exists():
+        k += 1
+        path = folder / f"{lst['version']}.{k}.json"
+    path.write_text(json.dumps({"dataset_id": ENTRY, "version": lst["version"], "ref": lst["url"],
+                                "archive_bytes": lst["size"], "archive_members": len(lst["names"]),
+                                **layout_summary(lst["names"]), "time": now()}, indent=1) + "\n")
+    return path
 
 
 def registered_ref(version: str, entries: dict | None = None) -> dict:
@@ -267,6 +293,7 @@ def list_v4(whole: bool = False, group_dir: Path = GROUP_DIR, out_path: Path = M
         lst = listing_local("v4", path)
     else:
         lst = listing("v4", fetch, size)
+    save_first_read(lst, group_dir)
     data = member_list(lst)
     data["route"] = "whole_archive_kept_for_data_engine.download" if whole else "range_members"
     out_path.write_text(json.dumps(data, indent=0) + "\n")
@@ -290,6 +317,7 @@ def fetch_earlier(version: str, whole: bool = False, group_dir: Path = GROUP_DIR
         lst = listing_local(version, out)
     else:
         lst = listing(version, fetch, size)
+    save_first_read(lst, group_dir)
     try:
         member = select_earlier(lst["names"])
     except ValueError as e:                              # e.g. no train/val partition in that version: a person decides

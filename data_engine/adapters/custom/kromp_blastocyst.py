@@ -19,7 +19,8 @@ Before any record is yielded:
   - the member list must exist and name the training CSV, its image column and the kept images;
   - every file below <raw> other than download state (_downloads/, _derived/, download_log.jsonl) must be a listed
     member: a test file, a clinical or prediction file or an unlisted image on disk stops the adapter, unread;
-  - the training CSV must hold exactly the member list's train_rows rows, each image once;
+  - the training CSV must name exactly the member list's train_images images, each once, apart from the names on its
+    repeated_in_train_csv (838_02.png, two rows with different grades), which are on the exclusion list;
   - adapter_args.label_values must equal the paper's Table 1 decoding for the entry's criterion (TABLE1).
 Per row: an image not on the member list (NA-10 exclusion) or on the training_exclude ids is skipped and counted; an
 empty or NA grade is skipped and counted; ICM / TE code 3 ('not defined': no grade at expansion grades 1-2, paper) is
@@ -27,7 +28,11 @@ dropped and counted; any other value outside TABLE1 raises. Numeric codes writte
 
 Records: one per kept training image, image-level label = the decoded Gardner grade; relpath = the member path (so the
 three entries hold out the same images: core.Context.assign keys the hash by the download group); official split
-'train' for every row. Group: the image (the release has no patient id; split.notes). No boxes, masks or counts.
+'train' for every row. Group: the release has no patient id (split.notes), so the image, or, with
+adapter_args.near_dup_max_dist, its near-duplicate cluster: long-hash links (custom.longhash_groups) and a shared
+file-name number (group_from) over ALL kept images, not only those with a grade of this criterion, so that the three
+entries share one grouping. Byte-identical kept images (member list byte_copies): one is used, or none when their grades for
+the criterion differ (copy_skips). No boxes, masks or counts.
 """
 from __future__ import annotations
 
@@ -109,7 +114,7 @@ def load_member_list(args: dict) -> dict:
         raise AdapterError(f"{path.name} is not built yet: run data_engine.fetch_lists.kromp_blastocyst_members after the "
                            "ledger stamp")
     data = json.loads(path.read_text())
-    for k in ("train_csv", "image_column", "train_rows", "images", "members"):
+    for k in ("train_csv", "image_column", "train_images", "repeated_in_train_csv", "byte_copies", "images", "members"):
         if k not in data:
             raise AdapterError(f"{path.name}: missing {k!r}")
     if set(data["members"]) != {data["train_csv"], *data["images"].values()}:
@@ -146,6 +151,44 @@ def check_disk(raw: Path, members: set[str]) -> int:
     return present
 
 
+def copy_skips(byte_copies: list[list[str]], codes: dict[str, str]) -> dict[str, str]:
+    """{image name: skip reason} for the kept images whose files are byte-identical (member list byte_copies): when their
+    grade codes for this criterion differ, none is used; otherwise only the first name is."""
+    out = {}
+    for names in byte_copies:
+        names = sorted(n for n in names if n in codes)
+        if len({codes[n] for n in names}) > 1:
+            out.update({n: "skip:byte_copies_with_different_grades" for n in names})
+        else:
+            out.update({n: "skip:byte_copy" for n in names[1:]})
+    return out
+
+
+def near_dup_groups(ctx: Context, images: dict[str, str]) -> dict[str, str]:
+    """{member path: group} over every kept image: clusters of 1023-bit long DCT hashes within
+    adapter_args.near_dup_max_dist, joined with the images of one base group (adapter_args.group_from: the number before
+    '_' in the file name), named by their smallest member; {} when near_dup_max_dist is not set (group = group_from)."""
+    max_dist = ctx.args.get("near_dup_max_dist")
+    if max_dist is None:
+        return {}
+    from data_engine.adapters.custom.longhash_groups import link_pairs, long_hashes, union_groups
+    paths = {}
+    for member in images.values():
+        paths[member] = ctx.raw / member
+        if not paths[member].is_file():
+            raise AdapterError(f"{member} is on the member list but not on disk (download incomplete?)")
+    hashes = long_hashes(paths, ctx.raw / "_derived" / "longhash_cache.json", workers=1 if len(paths) < 64 else 6)
+    pairs = link_pairs(hashes, float(max_dist))
+    ctx.stats["near_dup_pairs"] += len(pairs)
+    first = {}
+    for member in sorted(paths):
+        base = ctx.group(member)
+        if base in first:
+            pairs.append((first[base], member))
+        first.setdefault(base, member)
+    return union_groups(list(paths), pairs)
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     criterion = a.get("criterion")
@@ -170,13 +213,17 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if ml["image_column"] not in header:
         raise AdapterError(f"image column {ml['image_column']!r} is not in the header {header}")
     col = grade_column(header, criterion, a.get("grade_column"))
-    if len(rows) != int(ml["train_rows"]):
-        raise AdapterError(f"{ml['train_csv']}: {len(rows)} rows, the member list says {ml['train_rows']}")
+    repeated = set(ml["repeated_in_train_csv"])
+    if repeated & set(ml["images"]):
+        raise AdapterError(f"{sorted(repeated & set(ml['images']))}: repeated in the training CSV but on the member list")
     exclude = load_exclude_ids(ctx.entry)
     images = ml["images"]
-    seen = set()
+    groups = near_dup_groups(ctx, images)
+    found, seen = [], set()                            # [(name, member, raw grade code)] of the images to use
     for row in rows:
         name = (row.get(ml["image_column"]) or "").strip()
+        if name in seen and name in repeated:
+            continue
         if not name or name in seen:
             raise AdapterError(f"{ml['train_csv']}: empty or repeated image name {name!r}")
         seen.add(name)
@@ -187,7 +234,17 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if PurePosixPath(member).name in exclude:
             ctx.stats["skip:training_exclude"] += 1
             continue
-        raw_value = _code(row.get(col) or "")
+        found.append((name, member, _code(row.get(col) or "")))
+    if len(seen) != int(ml["train_images"]):
+        raise AdapterError(f"{ml['train_csv']}: {len(seen)} images, the member list says {ml['train_images']}")
+    missing = set(images) - seen
+    if missing:
+        raise AdapterError(f"{len(missing)} listed images are not rows of the training CSV, e.g. {sorted(missing)[:3]}")
+    skip = copy_skips(ml["byte_copies"], {n: v for n, _, v in found})
+    for name, member, raw_value in found:
+        if name in skip:
+            ctx.stats[skip[name]] += 1
+            continue
         if raw_value.casefold() in MISSING:
             ctx.stats["skip:missing_grade"] += 1
             continue
@@ -201,10 +258,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if not path.is_file():
             raise AdapterError(f"{member} is on the member list but not on disk (download incomplete?)")
         ctx.stats[f"grade:{native}"] += 1
-        yield ctx.record(path, member, "train", labels=[native])
-    missing = set(images) - seen
-    if missing:
-        raise AdapterError(f"{len(missing)} listed images are not rows of the training CSV, e.g. {sorted(missing)[:3]}")
+        yield ctx.record(path, member, "train", labels=[native], group_override=groups.get(member))
 
 
 def grade_counts(records) -> dict[str, int]:
