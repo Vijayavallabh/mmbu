@@ -3801,3 +3801,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - 58 of 58 checks of WAVE CANCEL and ENTRY DROP pass on synthetic copies. Its two added guards are confirmed.
   - Still needed for GO: the user's stamps, the builders' and verifiers' evidence files, a green init.sh on the GO
     commit, and scratch/coordinator/V96_ROUND_GO.
+- 2026-12-22 10:55 CET THE USER STAMPED ALL 9 ROWS (10:50:52); THE SEVEN BUILDS ARE RUNNING.
+  - Checked: exactly nine ledger rows went from pending to approved, by Vijayavallabh, with every terms_hash unchanged;
+    16 ledger and registry tests passed. Committed on newdata-v96 (21d0f7b2, pushed).
+  - READY cutoff (NA-14) = first stamp + 12 h = Tue 22:50:52 CET. If every stamped entry is READY or dropped earlier, the
+    GO is given then.
+  - Workflow newdata-build (run wf_71944630-7ba): per dataset a builder (guarded download, member lists, cache, QA,
+    evidence in scratch/v96_prep/ready/), then an independent verifier (scratch/v96_prep/verify/), then fixes.
+  - Next: merge the verified branches, plan and ready checks, a full init.sh, GO, the ext7 round (RUNBOOK96.md), freeze,
+    stage-2 pins, N2 on GPUs 1, 2 and 7.
+  - GIED was not stamped: the probe is ABSENT unless the user stamps it before the first N export is scored.
+  - X: x_after_k3.sh (671081) and the packaging chain (3670313) are alive and wait for 12:00; GPU 0 is empty. Fillers:
+    _d10 done; _d11 (GPU 2, ends about 12:15), _d12 (GPU 7, about 14:00) and _d13 (GPU 1, about 19:05) running.
