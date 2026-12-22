@@ -4,8 +4,8 @@ Release: figshare 27308133 version 1 (the only version; Bravo D et al., 'GastroH
 Systematic Screening Protocol for the Stomach', Sci Data 12:102, 2025, doi:10.1038/s41597-025-04401-5): 8,834 still
 images of 387 patients, each labelled by four gastroenterologists with one of the 22 photo-documentation stations of
 Kenshi Yao's systematic screening protocol for the stomach (SSS) or NA, with agreement columns, and an official split by
-patient in image_classification.csv (column set_type; Train 270 patients / 6,165 images, Validation 58 / 1,316, Testing
-59 / 803; paper Tables 4-5).
+patient in image_classification.csv (column set_type; Train 270 patients / 6,165 images, Validation 58 / 1,316, Test
+59 / 1,353, of which 803 with complete agreement; paper Tables 4-5 and the file).
 
 On disk after the stamp (fetch_config gastrohun.extract: range_members, into_stem; only the members of
 fetch_lists/gastrohun_members.json, which data_engine.fetch_lists.gastrohun_members builds from the split file):
@@ -14,12 +14,12 @@ fetch_lists/gastrohun_members.json, which data_engine.fetch_lists.gastrohun_memb
   <raw>/Labeled Images/<...>/<uuid>.jpg                  only the images of Train rows that carry a station label
 Nothing of the Validation or Testing rows, the sequences or the videos is fetched.
 
-Rows (training_rows): a row's split comes from its set_type value (adapter_args.split_values, the paper's 'Train,
-Validation, or Testing'); an unknown value raises. A Validation or Testing row is set aside at once: its patient and file
+Rows (training_rows): a row's split comes from its set_type value (adapter_args.split_values: Train,
+Validation, Test); an unknown value raises. A Validation or Testing row is set aside at once: its patient and file
 name are used only for the consistency checks below (every file name once, every patient in one split), and its label
-columns are never used or counted. A Train row's consensus value (adapter_args.columns.label, default 'Complete': all
+columns are never used or counted. A Train row's consensus value (adapter_args.columns.label, 'Complete agreement': all
 four experts agree; paper Table 3 'Agreement Types') is a station code (the registry natives, G1 ... P6), a drop value
-(adapter_args.drop_values: 'NA', the 'unqualified' class: 'Images where the intended category is not clearly visible, or
+(adapter_args.drop_values: 'OTHERCLASS', the paper's NA, the 'unqualified' class: 'Images where the intended category is not clearly visible, or
 a documented lesion is present', Fig. 1), or a no-agreement value (adapter_args.no_agreement_values, the column's value
 when the four experts disagree, recorded at the member review); any other value raises.
 
