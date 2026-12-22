@@ -1,12 +1,12 @@
-# Pins of the X2 gate and its scoring job (docs/overhaul_addendum_larger_2026-12-22.md section 6). Read only as committed on
+# Pins of the X2 gate and its scoring job (docs/overhaul_addendum_larger_2026-12-22.md, bars of section 6, recipe of section 9). Read only as committed on
 # branch x2-gate. KEY=VALUE; a file pin is '<sha256>  <absolute path>'. TO_FILL blocks the stage that needs the key.
 # Once a record of eval_x2/gate/X2 holds a filled value, it never changes. Check: x2_gate.py check-pins --for now|score|decide
 
 # --- fixed before X2's training
-PINS_FORMAT=x2-pins-1
+PINS_FORMAT=x2-pins-2
 RULES_COMMIT=90e538507ae5c6b22d17b7e1b6d91e502891cb83
-RULES_TEXT_SHA256=3101163933e0a027bb0f4e7458c70bc18866ad29cf98c3315ce498e6cf61d027
-GATE_SHA256=bbdb0810fdc3f9dc1dc63348486b6f6f275de0852ba42678c97f2d7b27da40ce
+RULES_TEXT_SHA256=32f6c169c58aabaae883954e9c0d6eb40e4874107bdd6b060a02f064bf734d85
+GATE_SHA256=36916b20240f1169d7b7196b2ff27e6afcd5e5d2e512a82bf2f9f8511b57df3c
 SCORE_JOB_SHA256=1e2b3f8f10d4a14b8f63704c7581fa45cc2077c10bb503bf61be58738f7401f4
 MOE_GATE_SHA256=26ebe7eb9add85e4373bc0c42508262b8209817ce086dbe6fd6503efb5c9456a
 X_RUN=sft_t3_q36moe72_v94_heal
@@ -15,31 +15,26 @@ X_AUTH_RECORD=7c30c53132b676b54cb105fcf781b50fbdc9ee6c3de254bbedad16503abed77e  
 X_FINAL_RECORD=cd9df571964925a511eb5c6d709b34dd4c8fa3604b77750f98368ecaaaae7846  /home/prachh/work/mmbu/eval_moe/gate/X_exception/X/final.json
 EXPORT_BY=2026-12-26T00:00:00+01:00
 UPLOAD_BY=2026-12-27T12:00:00+01:00
+# the one training; its export folder holds the average, which is X2: ckpt/<run>/export
+X2_RUN=sft_t3_q36moe72_v94_heal_x2
 
 # --- before the training (the coordinator; nothing here is a pin, but scoring refuses the finished run without it)
-# 1. x2_gate.py recipe-line <chain dir>: prints 'X2-RECIPE: {json}' from x2.env and the store. Check it, add it as one line to
-#    section 6 of the addendum, commit it on registry-v1. It never changes after that.
-# 2. x2_gate.py prelaunch <chain dir> --teacher-check <score.json>: must say OK. Then start the chain.
-# 3. From the launch on, chain_x2.sh, x2.env, PINS.files and CODE_COMMIT are not edited, copied over or touched, also not
-#    between the first attempt and a resume: scoring refuses files newer than the launch. Keep v*/logging.jsonl of each attempt.
+# 1. The user's yes to section 9 of the addendum.
+# 2. x2_gate.py recipe-line prints 'X2-RECIPE: {json}'. Add it as one line to the addendum, commit it on registry-v1. It never
+#    changes after that, and no other line of the addendum starts with X2-RECIPE:.
+# 3. Write the chain's GO file with RECIPE_COMMIT = that commit (the one that holds the line) and APPROVED.
+# 4. x2_gate.py prelaunch <chain dir>: must say OK. Then start the chain. By Tue Dec 22 17:00; else after N2's training, by Wed 20:00.
+# 5. From the launch on, chain_x2.sh, x2.env, PINS.files, CODE_COMMIT and GO are not edited, copied over or touched, also not
+#    between the first attempt and a resume: scoring refuses files newer than the launch.
+# 6. To free space after DONE, delete only *.safetensors files and v*/checkpoint-* folders of the run. Keep SNAPSHOT.json,
+#    trainer_state.json, all *_verify.json and v*/logging.jsonl: the gate reads them until its final record.
+# 7. No snapshot and no checkpoint is scored or looked at. Any trace of it refuses X2.
 
 # --- before scoring (stage score)
 # who checked this gate and job independently and when. It must hold the GATE_SHA256 and the SCORE_JOB_SHA256 that were checked
 INDEPENDENT_CHECK=TO_FILL
-# the run name (sft_t3_*): its log must be logs/sft_<run>.log, its export ckpt/<run>/export made by tools/moe/export_run.sh
-X2_RUN=TO_FILL
-# full commit on registry-v1 that added the recipe to section 6, made before the first launch
+# full commit on registry-v1 that holds the recipe line, made before the launch; the same as in GO
 X2_RECIPE_COMMIT=TO_FILL
-# JSON, the recipe's "args": every argument of the run's 'run sh:' line that differs from X's, with X2's value (all its values,
-# joined by a blank; "" for a bare flag; null = absent), except output_dir and arguments without effect on the model
-# (ports, saving, logging, workers); seeds and dataset count
-X2_RECIPE_CHANGES=TO_FILL
-# total optimizer steps of the committed recipe
-X2_STEPS=TO_FILL
-# file pins: the teacher check's score.json; coverage.json and meta.json of the chain's STORE
-X2_TEACHER_CHECK=TO_FILL
-X2_TEACHER_VALUES=TO_FILL
-X2_TEACHER_META=TO_FILL
 # file pins, all in the chain's folder: chain_x2.sh, x2.env, PINS.files, CODE_COMMIT
 X2_CHAIN_SCRIPT=TO_FILL
 X2_CHAIN_ENV=TO_FILL
@@ -48,7 +43,7 @@ X2_CHAIN_COMMIT=TO_FILL
 # file pins: logs/sft_<run>.log and ckpt/<run>/export_verify.json, both finished
 X2_TRAIN_LOG=TO_FILL
 X2_EXPORT_VERIFY=TO_FILL
-# x2_gate.py digest ckpt/<run>/export
+# x2_gate.py digest ckpt/<run>/export (the average, with its soup_report.json)
 X2_EXPORT_DIGEST=TO_FILL
 
 # --- before the dry runs and the decision (stage decide)

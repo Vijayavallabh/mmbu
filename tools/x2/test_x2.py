@@ -1,7 +1,7 @@
 """Tests of x2_gate.py and score_x2.sh on fakes only: no model, no GPU, no dev file, no real prediction. The gate runs its real
 code on a fake tree (header-only weights, fake per-item vectors, fake dev aggregates, a fake recipe commit); real are git (the
-rule text, the training chain's files at CHAIN_COMMIT of x2-distil), RULE_STATUS.txt and the MoE and V95 gates' functions. The job is a copy whose roots point into the
-test's folder, with stubs for uv (every model and gate call), nvidia-smi and sleep, on a copy of the pinned score_moe.sh.
+rule text, the averaging and export code), RULE_STATUS.txt and the MoE and V95 gates'
+functions. The job is a copy whose roots point into the test's folder, with stubs for uv (every model and gate call), nvidia-smi and sleep, on a copy of the pinned score_moe.sh.
 
   cd <this checkout> && env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \\
       uv run --project /home/prachh/v/mmbu-moe --no-sync python -m pytest -q -p no:cacheprovider tools/x2/test_x2.py
@@ -26,22 +26,32 @@ spec = importlib.util.spec_from_file_location("x2_gate_under_test", HERE / "x2_g
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
 mg, v = g.mg, g.v
-RUN = "sft_t3_q36moe72_v94_heal_kd"
+RUN = g.X2_RUN                                                                 # the one training; its export is the average
 ROWS = [b'{"messages": [%d], "images": []}\n' % i for i in range(3)]
-CHAIN_COMMIT = "0f74acc2c5b28c552612ad288714a26902b2f8f4"                      # x2-distil: chain_x2.sh, the plugin and x2.env.example as built
+CHAIN_COMMIT = "c" * 40                                                        # a fake commit of the chain's code
+REAL_CHAIN = "195647e197d1d2538fabdfea127ab910883b43c7"                        # branch x2-avg: the chain itself
+MOE_COMMIT = g.MOE_CODE_COMMIT
 RECIPE_COMMIT = "e" * 40                                                       # a fake commit on registry-v1 that adds the recipe
-V0 = "v0-20261223-080000"
+V0, V1 = "v0-20261223-080000", "v1-20261223-120000"
+W0 = "model.safetensors"
 
 
-def run_sh(w, run, data, n, lr, extra=""):
+def run_sh(w, run, model, n, lr, epochs, seed, extra=""):
     """The first line of an ms-swift log, in the form and with the arguments of X's."""
     return (f"run sh: `{w}/venv/bin/python -m torch.distributed.run --nproc_per_node {n} --master_port 29668 {w}/venv/lib/swift/cli/sft.py "
-            f"--model {w}/base --model_type qwen3_5_moe --dataset {data} --freeze_vit true --learning_rate {lr} --num_train_epochs 2 "
-            f"--max_steps -1 --save_steps 1000 --seed 42 --data_seed 42 --output_dir {w}/ckpt/{run} --router_aux_loss_coef 0.001{extra}`\n")
+            f"--model {model} --model_type qwen3_5_moe --dataset {w}/full.jsonl --freeze_vit true --learning_rate {lr} "
+            f"--lr_scheduler_type cosine --warmup_ratio 0.03 --num_train_epochs {epochs} --max_steps -1 --save_steps 1000 --seed {seed} "
+            f"--data_seed {seed} --output_dir {w}/ckpt/{run} --router_aux_loss_coef 0.001{extra}`\n")
+
+
+DONE = f"\n{{'train_runtime': '1', 'global_step/max_steps': '{g.STEPS}/{g.STEPS}'}}\n"
 
 
 def git_file(rel):
-    return subprocess.run(["git", "-C", str(g.REPO), "show", f"{CHAIN_COMMIT}:{rel}"], capture_output=True, check=True).stdout
+    """The chain's files at the fake commit: the averaging and export code is real, the rest stands in."""
+    if rel not in g.MOE_CODE:
+        return f"# {rel}\n".encode()
+    return subprocess.run(["git", "-C", str(g.REPO), "show", f"{MOE_COMMIT}:{rel}"], capture_output=True, check=True).stdout
 
 
 def T(s):
@@ -125,10 +135,12 @@ class World:
         self.recipe_time = "2026-12-22T19:00:00+01:00"
 
         def show(rev, rel):
+            if rev == CHAIN_COMMIT:
+                return git_file(rel)
             if rev == g.X2_REF:
                 return self.committed.get(rel, (g.REPO / rel).read_bytes() if (g.REPO / rel).is_file() else None)
             line = {RECIPE_COMMIT: self.recipe, g.MAIN_REF: self.main_recipe or self.recipe}.get(rev)
-            return real_show(g.RULES_COMMIT, rel) + f"\n{line}\n".encode() if rel == g.RULES_DOC and line else real_show(rev, rel)
+            return real_show(g.RULES_COMMIT, rel) + f"\n## 10. X2: approved\n{line}\n".encode() if rel == g.RULES_DOC and line else real_show(rev, rel)
         mp.setattr(mg, "git_show", show)
         real_git = mg.git
         mp.setattr(mg, "git", lambda *a, **k: (0, self.recipe_time if a[0] == "log" else "") if RECIPE_COMMIT in a else real_git(*a, **k))
@@ -171,47 +183,30 @@ class World:
                "bars": {"X8": {"active": {"P_X": P, "S_X": float(mg.dec60(n["base"]) * mg.mult(P))}, "c": {"X": 4}}}}
         mp.setattr(g, "FIXED_FILES", {
             "X_GATE_RECORD": put(xg / "X/prelook.json", rec), "X_FINAL_RECORD": put(xg / "X_exception/X/final.json", fin),
-            "X_AUTH_RECORD": put(xg / "X_exception/X/prelook.json", {"exception": {"relied_on": {"export": {"m.safetensors": "0" * 64}}}})})
-        # the run
-        c = w / "ckpt" / RUN
-        self.logging(V0)
-        weights(c / "export/model.safetensors", 248_320, at=T("2026-12-24T20:00"))
-        ev = put(c / "export_verify.json", {"ok": True, "export_final": str(c / "export"), "checkpoint": str(c / V0 / "checkpoint-100")})
-        put(w / "logs" / f"export_{RUN}.log", f"2026-12-24T20:01:00+01:00 EXPORT-VERIFIED: {c}/export\n")
+            "X_AUTH_RECORD": put(xg / "X_exception/X/prelook.json", {"exception": {"relied_on": {"export": {W0: "0" * 64, "LICENSE": "3" * 64}}}})})
+        # the training, its snapshots and the average
         mp.setattr(mg, "V94_DATA_SHA256", hashlib.sha256(b"".join(ROWS)).hexdigest())
         (w / "full.jsonl").write_bytes(b"".join(ROWS))
-        (w / "ids.jsonl").write_bytes(b"".join(b'{"channel": "v94:%07d", ' % i + x[1:] for i, x in enumerate(ROWS)))
-        put(w / "logs" / f"sft_{g.X}.log", run_sh(w, g.X, w / "full.jsonl", 4, "1e-5"))
-        # the chain: the real files of x2-distil, its example settings with this tree's paths
+        put(w / "logs" / f"sft_{g.X}.log", run_sh(w, g.X, w / "base", 4, "1e-5", 2, 42))
+        self.xe = w / "ckpt" / g.X / "export"
+        self.logging(V0)
+        log = put(w / "logs" / f"sft_{RUN}.log", run_sh(w, RUN, self.xe, 3, "4.33e-6", 1, 43, " --lr_scheduler_type constant_with_warmup") + DONE)
+        for n in g.SNAPSHOTS:
+            self.snap(n)
+        self.average()
+        # the chain: real committed code, this tree's settings
         d = self.chain = w / "chain"
-        for rel, f in {"train/chain_x2.sh": d / "chain_x2.sh", **{x: d / "code" / x for x in g.CHAIN_CODE}}.items():
+        for rel, f in {g.CHAIN_REL: d / "chain_x2.sh", **{x: d / "code" / x for x in g.CHAIN_CODE}}.items():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(git_file(rel))
         put(d / "CODE_COMMIT", CHAIN_COMMIT + "\n")
-        self.t1 = w / "ckpt" / mg.RUN1 / "export.set_aside_xu_out"
-        env = git_file("train/x2.env.example").decode()
-        for k, x in dict(RUN=RUN, START_MODEL=w / "base", TEACHER=self.t1, DATA=w / "ids.jsonl", STORE=w / "store").items():
-            env, n = re.subn(rf"(?m)^{k}=\S+", f"{k}={x}", env)
-            assert n == 1
-        put(d / "x2.env", env)
-        run1 = {"model-1.safetensors": "1" * 64, "model.safetensors.index.json": "2" * 64}
-        f = put(w / "ckpt" / mg.RUN1 / "export_verify.json", {"tensors": {"sha256": {**run1, "LICENSE": "3" * 64}}})
-        mp.setattr(g, "RUN1_VERIFY_SHA256", sha(f))
-        put(d / "PINS.files", "".join(f"{h}  {x}\n" for x, h in {w / "base/m.safetensors": "4" * 64, w / "ids.jsonl": sha(w / "ids.jsonl"),
-                                                                **{self.t1 / n: h for n, h in run1.items()}}.items()))
-        for n in g.CHAIN.values():
+        put(d / "x2.env", f"# settings\nRUN={RUN}\nSTART_MODEL={self.xe}\nDATA={w}/full.jsonl\nGPUS=1,2,7   # ours\nEPOCHS=1\n"
+                          "LR=4.33e-6\nSEED=43\nDATA_SEED=43\nSAVE_STEPS=1125\nSNAP_STEPS=1125,2250,3375,4500,5625,6750\nMAX_STEPS=-1\nTOTAL_STEPS=6750\nCKPT_GB=100\n")
+        put(d / "GO", f"RECIPE_COMMIT={RECIPE_COMMIT}\nAPPROVED=the user, 2026-12-22 19:01 CET\n")
+        put(d / "PINS.files", f"{'0' * 64}  {self.xe}/{W0}\n{sha(w / 'full.jsonl')}  {w}/full.jsonl\n{'4' * 64}  {self.xe}/config.json\n")
+        for n in (*g.CHAIN.values(), "GO"):
             os.utime(d / n, (T("2026-12-22T20:00").timestamp(),) * 2)
-        self.plug = d / "code" / g.PLUGIN
-        kd = f"[stored_kd] store {w}/store: k 64, rows 3; alpha 1.0, beta 1.0, T 1.0\n"
-        done = "\n{'train_runtime': '1', 'global_step/max_steps': '100/100'}\n"
-        log = put(w / "logs" / f"sft_{RUN}.log", run_sh(w, RUN, w / "ids.jsonl", 3, "8.66e-6", f" --external_plugins {self.plug}") + kd * 3 + done)
-        cov = put(w / "store/coverage.json", {"ok": True, "partial": False, "rows": 3, "rows_with_values": 3})
-        meta = put(w / "store/meta.json", {"teacher": str(self.t1), "teacher_index_sha256": "2" * 64, "data_sha256": sha(w / "ids.jsonl"),
-                                           "source_sha256": mg.V94_DATA_SHA256, "k": 64, "temps": [1.0, 2.0], "rows": 3, "packs": 152})
-        self.args = {"--dataset": f"{w}/ids.jsonl", "--external_plugins": str(self.plug), "--learning_rate": "8.66e-6", "--nproc_per_node": "3"}
-        self.set_recipe()
-        tc = put(w / "score.json", self.teacher())
-        # the pins of the chain's files
+        self.recipe = g.recipe_line()
         chain = {k: d / n for k, n in g.CHAIN.items()}
         # the package and its dry runs
         self.pkg = w / "release/x2"
@@ -223,33 +218,47 @@ class World:
         fp = lambda f: f"{sha(f)}  {f}"  # noqa: E731
         self.pins = {**g.fixed_values(), "RULES_TEXT_SHA256": v.sha256_text(g.rules_text(g.RULES_COMMIT)),
                      "GATE_SHA256": sha(g.REPO / g.GATE_REL), "SCORE_JOB_SHA256": sha(g.REPO / g.JOB_REL),
-                     **{k: fp(f) for k, f in g.FIXED_FILES.items()}, "INDEPENDENT_CHECK": f"fake, of {sha(g.REPO / g.GATE_REL)} and {sha(g.REPO / g.JOB_REL)}", "X2_RUN": RUN,
-                     "X2_RECIPE_COMMIT": RECIPE_COMMIT, "X2_RECIPE_CHANGES": json.dumps(self.args), "X2_STEPS": "100",
-                     "X2_TEACHER_CHECK": fp(tc), "X2_TEACHER_VALUES": fp(cov), "X2_TEACHER_META": fp(meta), "X2_TRAIN_LOG": fp(log),
-                     **{k: fp(f) for k, f in chain.items()},
-                     "X2_EXPORT_VERIFY": fp(ev), "X2_EXPORT_DIGEST": g.dir_digest(c / "export")[0], "X2_PACKAGE_DIR": str(self.pkg)}
+                     **{k: fp(f) for k, f in g.FIXED_FILES.items()}, "INDEPENDENT_CHECK": f"fake, of {sha(g.REPO / g.GATE_REL)} and {sha(g.REPO / g.JOB_REL)}", "X2_RECIPE_COMMIT": RECIPE_COMMIT,
+                     "X2_TRAIN_LOG": fp(log), **{k: fp(f) for k, f in chain.items()},
+                     "X2_EXPORT_VERIFY": fp(w / "ckpt" / RUN / "export_verify.json"),
+                     "X2_EXPORT_DIGEST": g.dir_digest(w / "ckpt" / RUN / "export")[0], "X2_PACKAGE_DIR": str(self.pkg)}
         self.commit()
         put(w / "logs/dev_access.log", "2026-12-22T12:49:00\ttools/moe/score_moe.sh\tMOE-DEV-LOOK-START cand=X run=" + g.X + " x\n")
 
-    def logging(self, folder, steps=100, kd=True, end=True):
-        rows = [{"loss": 0.2, **({"kd_kl": 0.05} if kd else {}), "global_step/max_steps": f"{i}/100"} for i in range(10, steps + 1, 10)]
-        rows += [{"train_runtime": 1.0, "global_step/max_steps": "100/100"}, {"log_history": [{"loss": 1}]}] if end else []
-        put(self.w / "ckpt" / RUN / folder / "logging.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+    def logging(self, folder, start=0, stop=g.STEPS, end=True):
+        """A logging.jsonl as ms-swift writes it: every 10 steps, the rate with 8 decimals."""
+        rows = [{"loss": 0.08, "learning_rate": round(4.33e-6 * min(1, i / g.WARMUP), 8), "global_step/max_steps": f"{i}/{g.STEPS}"}
+                for i in range(start + 10, stop + 1, 10)]
+        rows += [{"train_runtime": 1.0, "global_step/max_steps": f"{g.STEPS}/{g.STEPS}"}, {"log_history": [{"loss": 1}]}] if end else []
+        return put(self.w / "ckpt" / RUN / folder / "logging.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+
+    def snap(self, n, attempt=V0, link=None, **kw):
+        c = self.w / "ckpt" / RUN
+        put(c / f"snapshots/checkpoint-{n}/SNAPSHOT.json", {"step": n, "source": f"{c}/{attempt}/checkpoint-{n}", **(link or {})})
+        put(c / f"snapshots/checkpoint-{n}/trainer_state.json", {"global_step": n, "max_steps": g.STEPS})
+        put(c / f"snapshot_exports/checkpoint-{n}_verify.json", {"ok": True, "checkpoint": f"{c}/snapshots/checkpoint-{n}",
+                                                                 "tensors": {"sha256": {W0: f"{n:064d}", "LICENSE": "3" * 64}}, **kw})
+
+    def average(self, fn=lambda r: r, ver=None, **kw):
+        """The averaged export with its report (fn edits it) and its verification (ver changes it), and their pins if there are pins."""
+        c = self.w / "ckpt" / RUN
+        d = c / "export"
+        weights(d / W0, 248_320, at=T("2026-12-24T20:00"), **kw)
+        parts = [(self.xe, "0" * 64), *((c / f"snapshot_exports/checkpoint-{n}", f"{n:064d}") for n in g.SNAPSHOTS)]
+        put(d / "soup_report.json", fn({"kind": "uniform weight average", "verify_ok": True, "soup_safetensors_sha256": {W0: sha(d / W0)},
+                                        "ingredients": [{"export": str(p), "safetensors_sha256": {W0: h}} for p, h in parts]}))
+        ev = put(c / "export_verify.json", {"ok": True, "export_final": str(d), "x": str(self.xe), "snapshots": [str(p) for p, _ in parts[1:]],
+                                            "mean": {"tensors": 90, "problems": []}, "tensors": {"sha256": g.dir_digest(d)[1]}, **(ver or {})}, T("2026-12-24T20:01"))
+        if hasattr(self, "pins"):
+            self.commit(X2_EXPORT_DIGEST=g.dir_digest(d)[0], X2_EXPORT_VERIFY=f"{sha(ev)}  {ev}")
 
     def set_recipe(self, now=False, **kw):
-        r = {"run": RUN, "start_model": f"{self.w}/base", "teacher": str(self.t1), "steps": 100, "epochs": 2, "learning_rate": 8.66e-6,
-             "seed": 42, "data_seed": 42, "args": self.args, "KD_ALPHA": 1.0, "KD_BETA": 1, "KD_TEMP": 1.0, "k": 64, **kw}
+        r = {**json.loads(g.recipe_line().removeprefix("X2-RECIPE:")), **kw}
         line = "X2-RECIPE: " + json.dumps({k: x for k, x in r.items() if x != "DROP"})
         if now:
             self.main_recipe = line
         else:
             self.recipe = line
-
-    def teacher(self, msv=3, proxy=-1, **kw):
-        """A teacher check: run 1 ahead of X by so many of 100 items on each set."""
-        sets = {n: {"rows": 100, "run1_only_correct": 10 + k, "X_only_correct": 10, "X_files": self.sides[g.X, n]["files"]}
-                for n, k in (("msv_id", msv), ("unseen_v92", proxy))}
-        return {"rule_result": "DISTIL", "lead_points": {"msv_id": float(msv), "unseen_v92": float(proxy)}, "sets": sets, **kw}
 
     def slog(self, fn):
         f = self.w / "logs" / f"sft_{RUN}.log"
@@ -462,16 +471,16 @@ def test_changed_pins_refuse(world):
     world.look()
     assert world.final() == 2 and world.rec("final") is None
     world.commit(INDEPENDENT_CHECK=world.pins["INDEPENDENT_CHECK"].removesuffix(" again"))
-    f = world.w / "score.json"
+    f = world.chain / "x2.env"
     old = f.read_text()
     f.write_text(old + " ")                                                             # a pinned file changed
-    assert world.final() == 2 and "X2_TEACHER_CHECK" in world.refused()
+    assert world.final() == 2 and "X2_CHAIN_ENV" in world.refused()
     f.write_text(old)
     assert world.final() == 0
 
 
-@pytest.mark.parametrize("key,val", [("X2_RUN", "TO_FILL"), ("X2_RUN", g.X), ("X2_EXPORT_DIGEST", "abc"), ("X2_STEPS", "0"),
-                                     ("X2_RECIPE_CHANGES", "[]"), ("GATE_SHA256", "0" * 64), ("EXPORT_BY", "2026-12-27T00:00:00+01:00"),
+@pytest.mark.parametrize("key,val", [("X2_RUN", "TO_FILL"), ("X2_RUN", g.X), ("X2_EXPORT_DIGEST", "abc"), ("X2_TRAIN_LOG", "TO_FILL"),
+                                     ("X2_RECIPE_COMMIT", "e5"), ("GATE_SHA256", "0" * 64), ("EXPORT_BY", "2026-12-27T00:00:00+01:00"),
                                      ("RULES_TEXT_SHA256", "0" * 64), ("SURPRISE", "x")])
 def test_bad_pins_refuse(world, key, val):
     world.commit(**{key: val})
@@ -490,110 +499,73 @@ def test_a_changed_rule_refuses(world, monkeypatch):
     assert world.cmd("check-pins") == 0
 
 
-DATA_FAULTS = {"changed row": lambda b: b.replace(b"[1]", b"[7]"), "row more": lambda b: b + b'{"channel": "v94:0000003", "messages": []}\n',
-               "row less": lambda b: b"".join(b.splitlines(True)[:-1]), "rows swapped": lambda b: b"".join(b.splitlines(True)[::-1]),
-               "one id missing": lambda b: b.replace(b'"channel": "v94:0000002", ', b"")}
-
-
-def break_run(w, how):
-    c, logs = w.w / "ckpt" / RUN, w.w / "logs"
-    if how == "wrong count":
-        weights(c / "export/model.safetensors", 248_320, experts=76)
-        w.commit(X2_EXPORT_DIGEST=g.dir_digest(c / "export")[0])
-    elif how == "changed weights":
-        weights(c / "export/model.safetensors", 248_320, tag="y")
-    elif how == "X's weights":
-        f = g.FIXED_FILES["X_AUTH_RECORD"]
-        put(f, {"exception": {"relied_on": {"export": {"m.safetensors": sha(c / "export/model.safetensors")}}}})
-        w.repin("X_AUTH_RECORD", f)
-    elif how == "earlier checkpoint":
-        ev = json.loads((c / "export_verify.json").read_text())
-        w.repin("X2_EXPORT_VERIFY", put(c / "export_verify.json", {**ev, "checkpoint": str(c / V0 / "checkpoint-90")}))
-    elif how == "no export line":
-        (logs / f"export_{RUN}.log").write_text("2026-12-24T20:01:00+01:00 export_run start\n")
-    elif how == "not trained to the end":
-        w.slog(lambda t: t.replace("100/100", "90/100"))
-    elif how == "undeclared change":
-        w.slog(lambda t: t.replace("--freeze_vit true", "--freeze_vit false"))
-    elif how in DATA_FAULTS:
-        f = w.w / "ids.jsonl"
-        f.write_bytes(DATA_FAULTS[how](f.read_bytes()))
-    elif how == "third attempt":
-        for d in ("v1-20261223-120000", "v2-20261223-140000"):
-            (c / d).mkdir()
-    elif how == "recipe after launch":
-        w.recipe_time = "2026-12-23T08:00:01+01:00"
-    elif how == "no teacher lead":
-        w.repin("X2_TEACHER_CHECK", put(w.w / "score.json", w.teacher(rule_result="NO_LOSS_TO_RECOVER")))
-
-
-RUN_FAULTS = {"wrong count": "wrong export", "changed weights": "wrong export", "X's weights": "these are X's weights",
-              "earlier checkpoint": "last step", "no export line": "not finished", "not trained to the end": "no complete training",
-              "undeclared change": "not in the committed recipe's args", "changed row": "X's training rows", "row more": "X's training rows", "row less": "X's training rows",
-              "rows swapped": "differ in their row ids", "one id missing": "differ in their row ids", "third attempt": "3 training attempts",
-              "recipe after launch": "after the launch", "no teacher lead": "allows no X2"}
-
-
-@pytest.mark.parametrize("how,why", RUN_FAULTS.items())
-def test_unfinished_run_wrong_export_or_other_recipe_refuses(world, how, why):
-    world.t = T("2026-12-25T23:00")                                                      # before the export cutoff
-    break_run(world, how)
-    assert world.cmd("begin") == 2 and why in world.refused(), world.refused()
-    assert world.cmd("decide", "--phase", "prelook") == 2 and world.rec("prelook") is None
-
-
-# --- the recipe, the chain, the distillation and the attempts (reading 8) ------------------------------------------------------
+# --- X2 is the committed recipe's average and nothing else (reading 8) ---------------------------------------------------------
 def begins(world, why):
     """begin refuses with this reason, and records nothing."""
     assert world.cmd("begin") == 2 and why in world.refused(), world.refused()
     assert world.rec("scoring") is None
 
 
-def test_v94_without_row_ids_is_not_the_stores_file(world):
-    (world.w / "ids.jsonl").write_bytes(b"".join(ROWS))                                    # X's rows, but the teacher's values need ids
-    assert g.v94_rows(world.w / "ids.jsonl")["rows_with_ids"] is False
-    begins(world, "PINS.files does not hold the training file")
+def test_the_recorded_run_is_the_average_with_its_parts(world):
+    assert world.prelook() == 0, world.refused()
+    r = world.rec("scoring")["run"]
+    assert (r["run"], r["steps"], r["resumed_from_step"], r["attempts"]) == (RUN, 6750, 0, [V0])
+    assert list(r["averaged"]) == [str(world.xe), *(f"{world.w}/ckpt/{RUN}/snapshot_exports/checkpoint-{n}" for n in (1125, 2250, 3375, 4500, 5625, 6750))]
+    assert world.rec("prelook")["X"] == RUN and "## 10. X2: approved\nX2-RECIPE: {" in (g.REC_DIR / "prelook.txt").read_text()
 
 
-@pytest.mark.parametrize("rev", ["90e5385", "0d8f9d7"])                                   # section 6 without a recipe; no section 6
+def test_the_recipe_is_section_9s(monkeypatch):
+    raw = mg.git_show("7511c40", g.RULES_DOC).decode()                                            # the proposal sent to the user
+    sec = " ".join(raw[raw.index("## 9. "):].split())
+    for words in ("X trained for one more epoch on sft/v94 at a constant low rate (4.33e-6, 3% warm-up, seed 43, GPUs 1, 2, 7, 6,750 steps",
+                  "X's trainable parameters, no teacher", "Six snapshots, every 1,125 steps", "plain average of X and the six snapshots (weight 1/7 each)",
+                  "No snapshot is scored or picked", "launch by Tue 17:00, else after N2's training and by Wed 20:00", "covers one run and its average with X"):
+        assert words in sec, words
+    r = g.recipe_wanted()
+    assert (r["learning_rate"], r["warmup_ratio"], r["seed"], r["data_seed"], r["steps"], r["epochs"], r["gpus"]) == (4.33e-6, 0.03, 43, 43, 6750, 1, 3)
+    assert r["snapshots"] == [1125 * i for i in range(1, 7)] and g.WARMUP == -(-6750 * 3 // 100)
+    assert (g.FIRST_START.isoformat(), g.START_BY.isoformat()) == ("2026-12-22T17:00:00+01:00", "2026-12-23T20:00:00+01:00")
+
+
+@pytest.mark.parametrize("rev", ["7511c40", "0d8f9d7"])                                   # the proposal, without the line; no section 6
 def test_a_real_commit_without_a_recipe_refuses(world, rev):
     world.commit(X2_RECIPE_COMMIT=mg.git("rev-parse", rev)[1].strip())
     begins(world, "holds no recipe")
 
 
-RECIPE_FAULTS = {
-    "no seed": (dict(seed="DROP"), "exactly the keys"), "extra key": (dict(note="x"), "exactly the keys"), "text for a number": (dict(steps="100"), "wrong type"),
-    "beta 0": (dict(KD_BETA=0), "not X2"), "other run": (dict(run=RUN + "2"), "X2_RUN"), "other steps": (dict(steps=101), "X2_STEPS"),
-    "other args": (dict(args={"--nproc_per_node": "3"}), "X2_RECIPE_CHANGES"), "other start": (dict(start_model="/x"), "START_MODEL"),
-    "other teacher": (dict(teacher="/x"), "TEACHER"), "other rate": (dict(learning_rate=1e-5), "LR"), "other epochs": (dict(epochs=1), "EPOCHS"),
-    "other seed": (dict(seed=2), "SEED"), "other data seed": (dict(data_seed=2), "DATA_SEED"), "other alpha": (dict(KD_ALPHA=0.5), "KD_ALPHA"),
-    "other beta": (dict(KD_BETA=0.5), "KD_BETA"), "other T": (dict(KD_TEMP=2), "KD_TEMP"), "other k": (dict(k=32), "not of this teacher")}
+RECIPE_FAULTS = {"no seed": dict(seed="DROP"), "extra key": dict(note="x"), "text for a number": dict(steps="6750"), "other run": dict(run=RUN + "2"),
+                 "other start": dict(start_model="/x"), "a teacher": dict(teacher="/x"), "other rate": dict(learning_rate=8.66e-6),
+                 "cosine": dict(lr_scheduler="cosine"), "two epochs": dict(epochs=2), "other seed": dict(seed=42), "other data seed": dict(data_seed=42),
+                 "five snapshots": dict(snapshots=[1125, 2250, 3375, 4500, 5625]), "last weights": dict(average="none"), "four GPUs": dict(gpus=4)}
 
 
-@pytest.mark.parametrize("kw,why", RECIPE_FAULTS.values(), ids=RECIPE_FAULTS)
-def test_a_recipe_that_the_run_did_not_follow_refuses(world, kw, why):
+@pytest.mark.parametrize("kw", RECIPE_FAULTS.values(), ids=RECIPE_FAULTS)
+def test_another_committed_recipe_refuses(world, kw):
     world.set_recipe(**kw)
-    begins(world, why)
+    begins(world, f"not the one this gate accepts: {next(iter(kw))}")
 
 
 def test_a_recipe_changed_later_or_given_twice_refuses(world):
     world.set_recipe(now=True, learning_rate=1e-5)
-    begins(world, "the recipe changed on registry-v1")
+    begins(world, "at registry-v1: the recipe is not the one")
+    world.main_recipe = "nothing"
+    begins(world, "registry-v1 holds no recipe")
     world.main_recipe = None
-    one, world.recipe = world.recipe, f"## 7. Another section\n{world.recipe}"
-    begins(world, "holds no recipe")
-    world.recipe = one
     world.recipe = f"{world.recipe}\n{world.recipe}"
     begins(world, "holds no recipe")
 
 
 CHAIN_FAULTS = {
-    "beta 0": ("x2.env", lambda t: t.replace("KD_BETA=1 ", "KD_BETA=0 "), "KD_BETA=0"), "a second value": ("x2.env", lambda t: t + "KD_BETA=0\n", "a second one"),
-    "shell code": ("x2.env", lambda t: t + "X=$(date)\n", "plain KEY=value"), "other data": ("x2.env", lambda t: re.sub("(?m)^DATA=.*", "DATA=/x", t), "--dataset"),
-    "four GPUs": ("x2.env", lambda t: t.replace("GPUS=1,2,7", "GPUS=0,1,2,7"), "--nproc_per_node"), "other store": ("x2.env", lambda t: re.sub("(?m)^STORE=.*", "STORE=/x", t), "of the chain's STORE"),
+    "a second value": ("x2.env", lambda t: t + "LR=1e-5\n", "a second one"), "shell code": ("x2.env", lambda t: t + "X=$(date)\n", "plain KEY=value"),
+    "other data": ("x2.env", lambda t: re.sub("(?m)^DATA=.*", "DATA=/x", t), "DATA=/x"), "four GPUs": ("x2.env", lambda t: t.replace("GPUS=1,2,7", "GPUS=0,1,2,7"), "GPUS="),
+    "the 27B's GPUs": ("x2.env", lambda t: t.replace("GPUS=1,2,7", "GPUS=3,4,5"), "GPUS="), "other start": ("x2.env", lambda t: re.sub("(?m)^START_MODEL=.*", "START_MODEL=/x", t), "START_MODEL"),
+    "other rate": ("x2.env", lambda t: t.replace("LR=4.33e-6", "LR=8.66e-6"), "LR=8.66e-6"), "two epochs": ("x2.env", lambda t: t.replace("EPOCHS=1", "EPOCHS=2"), "EPOCHS"),
+    "other seed": ("x2.env", lambda t: t.replace("\nSEED=43", "\nSEED=42"), "SEED"), "other data seed": ("x2.env", lambda t: t.replace("DATA_SEED=43", "DATA_SEED=42"), "DATA_SEED"),
+    "other snapshots": ("x2.env", lambda t: t.replace("SAVE_STEPS=1125", "SAVE_STEPS=1000"), "SAVE_STEPS"), "other name": ("x2.env", lambda t: t.replace(f"RUN={RUN}", "RUN=x"), "RUN=x"),
+    "a test": ("x2.env", lambda t: t + "TEST=1\n", "TEST=1"), "other list": ("x2.env", lambda t: t.replace("5625,6750", "6750"), "SNAP_STEPS"), "other length": ("x2.env", lambda t: t.replace("TOTAL_STEPS=6750", "TOTAL_STEPS=40"), "TOTAL_STEPS"),
     "edited script": ("chain_x2.sh", lambda t: t + "#\n", "is not train/chain_x2.sh of its commit"), "other commit": ("CODE_COMMIT", lambda t: "0" * 40, "of its commit"),
-    "teacher weights": ("PINS.files", lambda t: t.replace("1" * 64, "5" * 64), "run 1's weights"), "no start model": ("PINS.files", lambda t: t.replace("/base/", "/other/"), "start model"),
-    "data hash": ("PINS.files", lambda t: re.sub(r"\w{64}(  \S+ids.jsonl)", "6" * 64 + r"\1", t), "with its sha256")}
+    "other start weights": ("PINS.files", lambda t: t.replace("0" * 64, "5" * 64), "X's weights as the start model"),
+    "data hash": ("PINS.files", lambda t: re.sub(r"\w{64}(  \S+full.jsonl)", "6" * 64 + r"\1", t), "training file")}
 
 
 @pytest.mark.parametrize("name,fn,why", CHAIN_FAULTS.values(), ids=CHAIN_FAULTS)
@@ -610,145 +582,258 @@ def test_a_chain_file_written_after_the_launch_or_elsewhere_refuses(world, name)
     begins(world, "must be")
 
 
-def test_changed_plugin_refuses(world):
-    world.plug.write_text(world.plug.read_text() + "BETA = 0\n")
-    begins(world, "is not train/stored_kd_plugin.py of its commit")
+def test_the_chain_as_its_builder_committed_it_is_accepted(world):
+    """The real files of REAL_CHAIN, with its x2.env.example (this tree's paths): the gate's names and values are the chain's."""
+    show = lambda rel: subprocess.run(["git", "-C", str(g.REPO), "show", f"{REAL_CHAIN}:{rel}"], capture_output=True, check=True).stdout  # noqa: E731
+    for rel, f in {g.CHAIN_REL: world.chain / "chain_x2.sh", **{x: world.chain / "code" / x for x in g.CHAIN_CODE}}.items():
+        f.write_bytes(show(rel))
+        assert rel not in g.MOE_CODE or show(rel) == git_file(rel)
+    world.chain_file("chain_x2.sh", lambda t: t)
+    world.chain_file("CODE_COMMIT", lambda t: REAL_CHAIN + "\n")
+    env = show("train/x2.env.example").decode().replace(f"{REAL_W}/sft/v94/full.jsonl", f"{world.w}/full.jsonl").replace(REAL_W, str(world.w))
+    world.chain_file("x2.env", lambda t: env)
+    assert world.cmd("begin") == 0, world.refused()
 
 
-def test_no_distillation_at_all_refuses(world):
-    """X's command with another learning rate, declared everywhere: no plugin."""
-    world.slog(lambda t: re.sub(r" --external_plugins [^ `]+", "", t))
-    begins(world, "not in the committed recipe's args")
-    del world.args["--external_plugins"]
-    world.set_recipe()
-    world.commit(X2_RECIPE_CHANGES=json.dumps(world.args))
-    begins(world, "--external_plugins None")
+def test_changed_averaging_or_export_code_refuses(world, monkeypatch):
+    f = world.chain / "code/package/soup.py"
+    good = f.read_text()
+    f.write_text(good + "WEIGHTS = None\n")
+    begins(world, "is not package/soup.py of its commit")
+    f.write_text(good)
+    monkeypatch.setattr(g, "MOE_CODE_COMMIT", "0" * 40)                                             # committed, but not the code of X's export
+    begins(world, "that made X's export")
 
 
-LOG_FAULTS = {"beta 0": lambda t: t.replace("beta 1.0", "beta 0.0"), "one line beta 0": lambda t: t.replace("beta 1.0", "beta 0.0", 1), "no line": lambda t: t.replace("[stored_kd]", "[kd]"),
-              "other store": lambda t: t.replace("/store:", "/store2:"), "other k": lambda t: t.replace("k 64", "k 32"), "other T": lambda t: t.replace("T 1.0", "T 2.0"),
-              "fewer rows": lambda t: t.replace("rows 3;", "rows 2;"), "alpha": lambda t: t.replace("alpha 1.0", "alpha 0.0")}
-
-
-@pytest.mark.parametrize("fn", LOG_FAULTS.values(), ids=LOG_FAULTS)
-def test_a_log_without_the_committed_distillation_refuses(world, fn):
-    world.slog(fn)
-    begins(world, "does not show the committed distillation")
-
-
-def test_the_kl_must_be_in_every_logged_step(world):
-    f = world.w / "ckpt" / RUN / V0 / "logging.jsonl"
-    text = f.read_text()
-    for bad in (text.replace('"kd_kl": 0.05, ', "", 1), text.replace("0.05", "NaN", 1), text.replace("0.05", "0.0"), ""):
-        f.write_text(bad)
-        begins(world, "kd_kl")
-    f.write_text(text + '{"loss": 0.')
-    begins(world, "is not JSON")
-
-
-STORE_FAULTS = {"partial": ("coverage", dict(partial=True)), "not ok": ("coverage", dict(ok=False)), "rows missing": ("coverage", dict(rows_with_values=2)),
-                "other teacher": ("meta", dict(teacher="/x")), "other index": ("meta", dict(teacher_index_sha256="7" * 64)), "other data": ("meta", dict(data_sha256="7" * 64)),
-                "other source": ("meta", dict(source_sha256="7" * 64)), "other k": ("meta", dict(k=32)), "no T 1": ("meta", dict(temps=[2.0])), "empty": ("coverage", None)}
-
-
-@pytest.mark.parametrize("name,kw", STORE_FAULTS.values(), ids=STORE_FAULTS)
-def test_an_incomplete_or_other_store_refuses(world, name, kw):
-    f = world.w / f"store/{name}.json"
-    world.repin({"coverage": "X2_TEACHER_VALUES", "meta": "X2_TEACHER_META"}[name], put(f, {} if kw is None else {**json.loads(f.read_text()), **kw}))
-    begins(world, "store/")
-
-
-ARG_FAULTS = {"bare flag": lambda t: t.replace("--save_steps 1000", "--save_steps 1000 --some_flag"), "second plugin": lambda t: t.replace("plugin.py`", "plugin.py EVIL.py`"),
-              "seed": lambda t: t.replace("--seed 42", "--seed 7"), "launcher": lambda t: t.replace("-m torch.distributed.run", "-m other.run"), "program": lambda t: t.replace("/venv/lib", "/venv2/lib"),
-              "argument dropped": lambda t: t.replace(" --router_aux_loss_coef 0.001", ""), "value dropped": lambda t: t.replace("--freeze_vit true", "--freeze_vit")}
+ARG_FAULTS = {"bare flag": lambda t: t.replace("--save_steps 1000", "--save_steps 1000 --some_flag"), "a plugin": lambda t: t.replace("_warmup`", "_warmup --external_plugins kd.py`"),
+              "seed": lambda t: t.replace("--seed 43", "--seed 7"), "launcher": lambda t: t.replace("-m torch.distributed.run", "-m other.run"), "program": lambda t: t.replace("/venv/lib", "/venv2/lib"),
+              "argument dropped": lambda t: t.replace(" --router_aux_loss_coef 0.001", ""), "value dropped": lambda t: t.replace("--freeze_vit true", "--freeze_vit"),
+              "unfrozen": lambda t: t.replace("--freeze_vit true", "--freeze_vit false"), "from the pruned base": lambda t: re.sub(r"--model \S+", "--model /base", t),
+              "cosine": lambda t: t.replace(" --lr_scheduler_type constant_with_warmup", ""), "cosine last": lambda t: t.replace("constant_with_warmup", "constant_with_warmup --lr_scheduler_type cosine"),
+              "X's rate": lambda t: t.replace("4.33e-6", "1e-5"), "two epochs": lambda t: t.replace("--num_train_epochs 1", "--num_train_epochs 2"), "four GPUs": lambda t: t.replace("--nproc_per_node 3", "--nproc_per_node 4"),
+              "other steps": lambda t: t.replace("--max_steps -1", "--max_steps 6749"), "other folder": lambda t: t.replace(f"/ckpt/{RUN}", "/ckpt/x"), "other data": lambda t: t.replace("full.jsonl", "v96.jsonl")}
 
 
 @pytest.mark.parametrize("fn", ARG_FAULTS.values(), ids=ARG_FAULTS)
 def test_every_token_of_the_command_is_compared(world, fn):
     world.slog(fn)
-    begins(world, "not in the committed recipe's args")
+    begins(world, "command is not the recipe")
 
 
 def test_an_argument_given_twice_refuses_and_neutral_ones_may_differ(world):
-    world.slog(lambda t: t.replace("--seed 42", "--seed 42 --seed 42"))
+    world.slog(lambda t: t.replace("--seed 43", "--seed 43 --seed 43"))
     begins(world, "gives --seed twice")
-    world.slog(lambda t: t.replace("--seed 42 --seed 42", "--seed 42").replace("--save_steps 1000", "--save_steps 500").replace("29668", "1"))
+    world.slog(lambda t: t.replace("--seed 43 --seed 43", "--seed 43").replace("--save_steps 1000", "--save_steps 1125").replace("29668", "1")
+               .replace("--max_steps -1", "--max_steps 6750").replace("4.33e-6", "4.33e-06"))
     assert world.cmd("begin") == 0, world.refused()
 
 
-def second(world, crashed=True, ckpt=None, resume=None):
-    """A second attempt after V0; ckpt: the first left a complete checkpoint; resume: the second started from it."""
+def test_other_training_data_or_unfinished_training_refuses(world):
+    f = world.w / "full.jsonl"
+    good = f.read_bytes()
+    f.write_bytes(good.replace(b"[1]", b"[7]"))
+    begins(world, "not X's training file")
+    f.write_bytes(good)
+    f = world.w / "ckpt" / RUN / "snapshots/checkpoint-6750/trainer_state.json"
+    for done, planned in ((6749, 6750), (6749, 6749), (6750, 20250)):
+        put(f, {"global_step": done, "max_steps": planned})
+        begins(world, f"trained {done}/{planned} steps")
+    f.unlink()
+    begins(world, "did not finish")
+
+
+def test_a_crash_after_the_last_save_changes_nothing(world):
+    f = world.logging(V0, end=False)
+    f.write_text(f.read_text() + '{"loss": 0.')
+    world.slog(lambda t: t.split("\n{'train_runtime'")[0])
+    assert world.cmd("begin") == 0, world.refused()
+
+
+STEP_FAULTS = {"cosine in truth": (lambda t: t.replace('"learning_rate": 4.33e-06, "global_step/max_steps": "6700/', '"learning_rate": 2e-08, "global_step/max_steps": "6700/'), "at step 6700"),
+               "higher rate": (lambda t: t.replace('"learning_rate": 4.33e-06, "global_step/max_steps": "210/', '"learning_rate": 1e-05, "global_step/max_steps": "210/'), "at step 210"),
+               "loss NaN": (lambda t: t.replace('"loss": 0.08', '"loss": NaN', 1), "loss nan at step 10"), "no steps": (lambda t: "", "no logged step"),
+               "other length": (lambda t: t.replace("/6750", "/20250"), "not of 6750"), "cut in the middle": (lambda t: t.replace('{"loss"', '{"lo', 1).replace("}", "", 1), "line 1 is not JSON")}
+
+
+@pytest.mark.parametrize("fn,why", STEP_FAULTS.values(), ids=STEP_FAULTS)
+def test_every_logged_step_has_a_finite_loss_and_the_constant_rate(world, fn, why):
+    f = world.w / "ckpt" / RUN / V0 / "logging.jsonl"
+    f.write_text(fn(f.read_text()))
+    begins(world, why)
+
+
+# --- the attempts --------------------------------------------------------------------------------------------------------------
+def second(world, resume=2250, crashed=True, kept=(1125, 2250), move=True):
+    """A second attempt after V0 crashed at step 2,400; resume: the step it continued from (None: from the start)."""
     c = world.w / "ckpt" / RUN
-    world.logging(V0, steps=60, end=not crashed)
-    if ckpt:
-        for n in ("latest", "trainer_state.json", "config.json"):
-            put(c / V0 / ckpt / n, "x")
-    world.logging("v1-20261223-120000")
-    ev = json.loads((c / "export_verify.json").read_text())
-    world.repin("X2_EXPORT_VERIFY", put(c / "export_verify.json", {**ev, "checkpoint": str(c / "v1-20261223-120000/checkpoint-100")}))
-    first = (world.w / "logs" / f"sft_{RUN}.log").read_text().split("\n{'train_runtime'")[0]
-    put(world.w / "logs" / f"sft_{RUN}.before_1223120000.log", first)
+    world.logging(V0, stop=2400, end=not crashed)
+    for n in kept:
+        for x in ("latest", "trainer_state.json", "config.json"):
+            put(c / V0 / f"checkpoint-{n}" / x, "x")
+    world.logging(V1, start=resume or 0)
+    for n in g.SNAPSHOTS:
+        if move and n > (resume or 0):
+            world.snap(n, V1)
+    log = world.w / "logs" / f"sft_{RUN}.log"
+    put(world.w / "logs" / f"sft_{RUN}.before_1223120000.log", log.read_text().split("\n{'train_runtime'")[0])
     if resume:
-        world.slog(lambda t: t.replace("plugin.py`", f"plugin.py --resume_from_checkpoint {resume}`"))
+        world.slog(lambda t: t.replace("_warmup`", f"_warmup --resume_from_checkpoint {c / V0}/checkpoint-{resume}`"))
 
 
 def test_one_resume_after_a_crash_is_allowed(world):
-    f = world.w / "ckpt" / RUN / V0
-    second(world, ckpt="checkpoint-50", resume=f / "checkpoint-50")
-    with open(f / "logging.jsonl", "a") as h:
+    second(world)
+    with open(world.w / "ckpt" / RUN / V0 / "logging.jsonl", "a") as h:
         h.write('{"loss": 0.1')                                                                 # cut by the crash
     assert world.cmd("begin") == 0, world.refused()
-    assert world.rec("scoring")["run"]["last_attempt"] == "v1-20261223-120000"
+    r = world.rec("scoring")["run"]
+    assert (r["attempts"], r["resumed_from_step"]) == ([V0, V1], 2250)
+
+
+def test_after_a_resume_each_snapshot_is_of_the_attempt_that_made_it(world):
+    second(world, move=False)                                                                    # all six said to be of the first attempt
+    begins(world, "snapshot 3375: source")
 
 
 def test_a_restart_is_allowed_only_without_a_checkpoint(world):
-    second(world)
+    second(world, resume=None, kept=())
     assert world.cmd("begin") == 0, world.refused()
-    second(world, ckpt="checkpoint-50")
-    assert world.cmd("check-pins", "--for", "decide") == 2
+    second(world, resume=None)
     assert world.cmd("decide", "--phase", "prelook") == 2 and "a second training, not a resume" in world.refused()
 
 
-SECOND_FAULTS = {"both complete": (dict(crashed=False), "finished and another training followed"), "resumed from elsewhere": (dict(resume="/other/v0-1/checkpoint-50"), "not from its own first attempt")}
+@pytest.mark.parametrize("where", ["elsewhere", "third", "both complete", "three logs", "other arguments"])
+def test_a_second_training_refuses(world, where):
+    second(world, crashed=where != "both complete")
+    old = world.w / "logs" / f"sft_{RUN}.before_1223120000.log"
+    if where == "elsewhere":
+        world.slog(lambda t: re.sub(r"(?<=--resume_from_checkpoint )\S+/v0", "/other/v0", t))
+    elif where == "third":
+        (world.w / "ckpt" / RUN / "v2-20261223-140000").mkdir()
+    elif where == "three logs":
+        put(world.w / "logs" / f"sft_{RUN}.before_1223130000.log", "")
+    elif where == "other arguments":
+        old.write_text(old.read_text().replace("--seed 43", "--seed 7"))
+    begins(world, {"elsewhere": "not from its own first attempt", "third": "3 training attempts", "both complete": "finished and another training followed",
+                   "three logs": "2 earlier logs", "other arguments": "--seed 7"}[where])
 
 
-@pytest.mark.parametrize("kw,why", SECOND_FAULTS.values(), ids=SECOND_FAULTS)
-def test_a_second_training_refuses(world, kw, why):
-    second(world, **kw)
-    begins(world, why)
+def test_another_training_from_x_refuses_and_a_smoke_test_does_not(world):
+    other = run_sh(world.w, "sft_other", world.xe, 3, "4.33e-6", 1, 44)
+    f = put(world.w / "logs/sft_smoke.log", other.replace("--max_steps -1", "--max_steps 40"))
+    put(world.w / "logs/sft_unrelated.log", "text\n" + other.replace(str(world.xe), "/another/model"))
+    assert world.cmd("check-pins", "--for", "score") == 0
+    for steps in ("-1", "201"):
+        f.write_text("text\n" + other.replace("--max_steps -1", f"--max_steps {steps}"))
+        begins(world, "sft_smoke.log is another training from X's export")
 
 
-def test_other_arguments_in_the_first_attempt_or_a_third_log_refuse(world):
-    second(world)
-    f = world.w / "logs" / f"sft_{RUN}.before_1223120000.log"
-    f.write_text(f.read_text().replace("--seed 42", "--seed 7"))
-    begins(world, "not in the committed recipe's args")
-    f.write_text(f.read_text().replace("--seed 7", "--seed 42"))
-    put(world.w / "logs" / f"sft_{RUN}.before_1223130000.log", "")
-    begins(world, "2 earlier logs")
-
-
-TEACHER_FAULTS = {"both below 1.0": (dict(msv=0, proxy=-1), "below 1.0 point"), "counts disagree": (dict(lead_points={"msv_id": 5.0, "unseen_v92": -1.0}), "not that of its counts"),
-                  "no counts": (dict(sets={}), "lacks its counts"), "no leads": (dict(lead_points={}), "lacks its counts")}
-
-
-@pytest.mark.parametrize("kw,why", TEACHER_FAULTS.values(), ids=TEACHER_FAULTS)
-def test_a_teacher_check_that_contradicts_itself_refuses(world, kw, why):
-    world.repin("X2_TEACHER_CHECK", put(world.w / "score.json", world.teacher(**kw)))
-    begins(world, why)
-
-
-@pytest.mark.parametrize("msv,proxy", [(1, -5), (-5, 1)])
-def test_a_lead_of_exactly_one_point_on_either_set_is_enough(world, msv, proxy):
-    world.repin("X2_TEACHER_CHECK", put(world.w / "score.json", world.teacher(msv, proxy)))
+@pytest.mark.parametrize("at,ok,first", [("20261223-201500", True, False), ("20261223-201501", False, False), ("20261222-171500", True, True)])
+def test_launch_window(world, at, ok, first):
+    c = world.w / "ckpt" / RUN
+    (c / V0).rename(c / f"v0-{at}")
+    for n in g.SNAPSHOTS:
+        world.snap(n, f"v0-{at}")
+    if first:
+        world.recipe_time = "2026-12-22T16:30:00+01:00"
+        for n in (*g.CHAIN.values(), "GO"):
+            os.utime(world.chain / n, (T("2026-12-22T16:00").timestamp(),) * 2)
+    if not ok:
+        return begins(world, "X2 is dropped")
     assert world.cmd("begin") == 0, world.refused()
+    assert world.rec("scoring")["run"]["by_the_first_deadline"] is first
 
 
-def test_a_teacher_check_against_other_predictions_of_x_refuses(world):
-    tc = world.teacher()
-    tc["sets"]["msv_id"]["X_files"] = {"x": "0" * 64}
-    world.repin("X2_TEACHER_CHECK", put(world.w / "score.json", tc))
-    begins(world, "other predictions of X on msv_id")
+def test_a_recipe_committed_after_the_launch_or_off_the_branch_refuses(world, monkeypatch):
+    world.recipe_time = "2026-12-23T08:00:01+01:00"
+    begins(world, "after the launch")
+    real = mg.git
+    monkeypatch.setattr(mg, "git", lambda *a, **k: (1, "") if a[0] == "merge-base" else real(*a, **k))
+    begins(world, "is not on registry-v1")
+
+
+# --- the snapshots and the average ----------------------------------------------------------------------------------------------
+SNAP_FAULTS = {"not verified": (dict(ok=False), "ok False"), "another checkpoint": (dict(checkpoint="/k/checkpoint-3375"), "checkpoint /k"), "an earlier step": (dict(link=dict(step=3370)), "step 3370"), "another run's": (dict(link=dict(source="/x/checkpoint-3375")), "source /x"),
+               "no weights": (dict(tensors={"sha256": {}}), "no weights in its"), "other weights": (dict(tensors={"sha256": {W0: "9" * 64}}), "other weights than the verified ones"),
+               "a missing report": (None, "snapshot 3375's verification")}
+
+
+@pytest.mark.parametrize("kw,why", SNAP_FAULTS.values(), ids=SNAP_FAULTS)
+def test_each_snapshot_is_the_verified_export_of_its_step(world, kw, why):
+    if kw is None:
+        (world.w / "ckpt" / RUN / "snapshot_exports/checkpoint-3375_verify.json").unlink()
+    else:
+        world.snap(3375, **kw)
+    begins(world, why)
+
+
+def edit(**kw):
+    return lambda r: {**r, **kw}
+
+
+AVERAGE_FAULTS = {
+    "without X": (lambda r: edit(ingredients=r["ingredients"][1:])(r), "not from X and the six snapshots"), "without the last": (lambda r: edit(ingredients=r["ingredients"][:-1])(r), "not from X and the six"),
+    "X twice": (lambda r: edit(ingredients=[r["ingredients"][0], *r["ingredients"]])(r), "not from X and the six"), "other order": (lambda r: edit(ingredients=r["ingredients"][::-1])(r), "not from X and the six"),
+    "the last weights alone": (lambda r: edit(ingredients=r["ingredients"][-1:])(r), "not from X and the six"),
+    "other weights of X": (lambda r: edit(ingredients=[{**r["ingredients"][0], "safetensors_sha256": {W0: "8" * 64}}, *r["ingredients"][1:]])(r), "other weights than the verified ones"),
+    "not uniform": (edit(kind="weighted average"), "not the verified uniform average"), "not verified": (edit(verify_ok=False), "not the verified uniform average"),
+    "other result": (edit(soup_safetensors_sha256={W0: "7" * 64}), "not the verified uniform average")}
+
+
+@pytest.mark.parametrize("fn,why", AVERAGE_FAULTS.values(), ids=AVERAGE_FAULTS)
+def test_only_the_uniform_average_of_x_and_the_six_snapshots_is_x2(world, fn, why):
+    world.average(fn)
+    begins(world, why)
+
+
+def test_two_equal_parts_refuse(world):
+    world.snap(2250, tensors={"sha256": {W0: f"{1125:064d}"}})
+    world.average(lambda r: edit(ingredients=[{**i, "safetensors_sha256": {W0: f"{1125:064d}"}} if "checkpoint-2250" in i["export"] else i for i in r["ingredients"]])(r))
+    begins(world, "hold the same weights")
+
+
+def test_a_wrong_or_changed_or_unfinished_average_refuses(world):
+    d = world.w / "ckpt" / RUN / "export"
+    weights(d / W0, 248_320, tag="y")
+    begins(world, "its digest is")
+    world.average(experts=76)
+    begins(world, "wrong export")
+    world.average()
+    d.rename(world.w / "away")
+    begins(world, "no verified average")
+
+
+VERIFY_FAULTS = {"not ok": dict(ok=False), "mean not checked": dict(mean={}), "mean of nothing": dict(mean={"tensors": 0, "problems": []}), "not the mean": dict(mean={"tensors": 90, "problems": ["x"]}),
+                 "other snapshots": dict(snapshots=["/x"]), "other start": dict(x="/x"), "elsewhere": dict(export_final="/x"), "other files": dict(tensors={"sha256": {W0: "9" * 64}})}
+
+
+@pytest.mark.parametrize("ver", VERIFY_FAULTS.values(), ids=VERIFY_FAULTS)
+def test_the_chains_verification_must_have_recomputed_this_mean(world, ver):
+    world.average(ver=ver)
+    begins(world, "the recomputed mean")
+
+
+def test_the_go_names_the_approval_and_the_commit_before_the_launch(world):
+    f = world.chain / "GO"
+    good = f.read_text()
+    for bad, at, why in ((good.replace(RECIPE_COMMIT, "f" * 40), "2026-12-22T20:00", "does not name"), (good.split("APPROVED")[0], "2026-12-22T20:00", "does not name"),
+                         (good, "2026-12-23T08:00:01", "written after the launch")):
+        put(f, bad, T(at))
+        begins(world, why)
+    f.unlink()
+    begins(world, "does not name")
+
+
+@pytest.mark.parametrize("trace", ["predictions", "x's folder", "line", "path", "score", "log"])
+def test_a_scored_snapshot_refuses(world, trace):
+    if trace in ("predictions", "x's folder"):
+        put(world.w / ("eval_x2" if trace == "predictions" else "eval_moe") / f"{RUN}_snap1125/msv_id/preds.jsonl", "")
+    elif trace == "line":
+        access(world, "2026-12-24T09:00:00", what=f"dev_score infer run={RUN}_snap6750")
+    elif trace == "path":
+        access(world, "2026-12-24T09:00:00", what=f"/w/ckpt/{RUN}/snapshot_exports/checkpoint-6750")
+    else:
+        put(world.w / "logs" / {"score": f"dev_scores/{RUN}_snap{v.DEV_TAG}.json", "log": f"eval_dev_{RUN}-1125@cf3445ebef35.log"}[trace], "{}")
+    begins(world, "a snapshot or checkpoint of the training was scored")
 
 
 def test_the_independent_check_must_name_this_gate_and_job(world):
@@ -758,32 +843,32 @@ def test_the_independent_check_must_name_this_gate_and_job(world):
         begins(world, "the check was of other code")
 
 
-def test_the_plugins_log_line_is_what_the_gate_reads(world, monkeypatch, capsys):
-    src = git_file(g.PLUGIN).decode()
-    line = eval("(" + re.search(r"print\((f\"\[stored_kd\].*?), flush=True\)", src, re.S).group(1) + ")", {  # the real print, on fakes
-        "STORE": type("S", (), {"path": "/s", "k": 64, "n": type("N", (), {"__gt__": lambda a, b: type("M", (), {"sum": lambda s: 950900})()})()}),
-        "ALPHA": 1.0, "BETA": 0.5, "TEMP": 1.0})
-    assert g.KD_LINE.fullmatch(line).groups() == ("/s", "64", "950900", "1.0", "0.5", "1.0") and all(x in src for x in g.KD_PRINT)
-    monkeypatch.setattr(g, "KD_PRINT", ("another line",))
-    assert world.cmd("prelaunch", str(world.chain)) == 2 and "fix this before the training" in capsys.readouterr().err
-
-
-def test_recipe_line_and_prelaunch(world, capsys):
-    """What the coordinator runs before the training: the line to commit, and scoring's checks of the chain."""
-    assert world.cmd("recipe-line", str(world.chain)) == 0
-    line = capsys.readouterr().out.strip()
-    assert json.loads(line.removeprefix("X2-RECIPE:")) == json.loads(world.recipe.removeprefix("X2-RECIPE:"))
-    world.recipe = line
-    assert world.cmd("prelaunch", str(world.chain)) == 2                                             # it is trained already
-    (world.w / "ckpt" / RUN).rename(world.w / "ckpt/away"), (world.w / "logs" / f"sft_{RUN}.log").unlink()
-    assert world.cmd("prelaunch", str(world.chain), "--teacher-check", str(world.w / "score.json")) == 0
-    assert capsys.readouterr().out.strip() == "X2 prelaunch: OK"
-    (world.w / "store/coverage.json").unlink()
-    assert world.cmd("prelaunch", str(world.chain)) == 0 and capsys.readouterr().out.count("not checked") == 2
-    world.set_recipe(steps=101)
-    assert world.cmd("prelaunch", str(world.chain)) == 2 and "give 100" in capsys.readouterr().err
+def test_recipe_line_prelaunch_and_check_command(world, capsys):
+    """What the coordinator runs before the training: the line to commit, scoring's checks of the chain, the smoke test's command."""
+    assert world.cmd("recipe-line") == 0 and capsys.readouterr().out.strip() == world.recipe
+    world.t = T("2026-12-22T16:30")
+    assert world.cmd("prelaunch", str(world.chain)) == 2 and "already" in capsys.readouterr().err                          # it is trained already
+    (world.w / "ckpt" / RUN).rename(world.w / "ckpt/away")
+    log = (world.w / "logs" / f"sft_{RUN}.log").rename(world.w / "smoke.log")
+    assert world.cmd("prelaunch", str(world.chain)) == 0 and capsys.readouterr().out.strip() == "X2 prelaunch: OK"
+    go = (world.chain / "GO").rename(world.w / "GO")
+    assert world.cmd("prelaunch", str(world.chain)) == 0 and "GO is not written yet" in capsys.readouterr().out
+    put(world.chain / "GO", go.read_text().replace(RECIPE_COMMIT, mg.git("rev-parse", "7511c40")[1].strip()))              # a commit without the line
+    assert world.cmd("prelaunch", str(world.chain)) == 2 and "holds no recipe" in capsys.readouterr().err
+    put(world.chain / "GO", go.read_text())
+    world.t = T("2026-12-22T17:01")
+    assert world.cmd("prelaunch", str(world.chain)) == 0 and "only once N2's training has finished" in capsys.readouterr().out
+    world.t = T("2026-12-23T20:01")
+    assert world.cmd("prelaunch", str(world.chain)) == 2 and "X2 is dropped" in capsys.readouterr().err
+    world.t = T("2026-12-22T16:30")
     world.recipe = "nothing"
     assert world.cmd("prelaunch", str(world.chain)) == 2 and "holds no recipe" in capsys.readouterr().err
+    assert world.cmd("check-command", str(log)) == 0 and capsys.readouterr().out.strip() == "X2 command: as the recipe"
+    good = log.read_text()
+    log.write_text(good.replace("--max_steps -1", "--max_steps 40").replace(RUN, "smoke"))
+    assert world.cmd("check-command", str(log)) == 0 and "--max_steps 40, not 6750" in capsys.readouterr().out
+    log.write_text(good.replace("4.33e-6", "8.66e-6"))
+    assert world.cmd("check-command", str(log)) == 2 and "--learning_rate" in capsys.readouterr().err
 
 
 # --- other accesses, and what is checked before the look (reading 9) -----------------------------------------------------------
@@ -808,7 +893,7 @@ def test_another_access_after_the_authorization_refuses_the_look(world, trace):
 def test_every_access_of_the_run_must_be_the_looks_own(world, at, caller, ok):
     assert world.prelook() == 0
     world.look()                                                                                     # 10:00:00 to 10:01:00
-    access(world, "2026-12-26T10:03:00", g.DEV_SCORER, f"/q/runs/{RUN}_other@cf3445ebef35/meta.json")     # another run's
+    access(world, "2026-12-26T10:03:00", g.DEV_SCORER, f"/q/runs/other_{RUN}@cf3445ebef35/meta.json")     # another run's
     access(world, at, caller, f"/q/runs/{RUN}@cf3445ebef35/meta.json")
     assert world.final() == (0 if ok else 2), world.refused()
     assert ok or ("outside its one look" in world.refused() and world.rec("final") is None)
@@ -844,7 +929,7 @@ def test_a_judge_pair_of_x2_that_touches_xs_side_refuses(world):
 
 def test_weights_swapped_after_the_authorization_refuse(world):
     assert world.prelook() == 0
-    break_run(world, "changed weights")
+    weights(world.w / "ckpt" / RUN / "export" / W0, 248_320, tag="y")
     assert world.cmd("verify") == 2 and "wrong export" in world.refused()
     world.look()
     assert world.final() == 2 and world.rec("final") is None
@@ -876,7 +961,7 @@ def test_x2s_judge_pairs_come_after_exactly_xs(world):
 def test_predictions_older_than_the_export_refuse(world):
     f = next(iter(world.sides[RUN, "msv_id"]["files"]))
     os.utime(f, (T("2026-12-24T19:00").timestamp(),) * 2)
-    assert world.prelook() == 2 and "older than X2's export" in world.refused()
+    assert world.prelook() == 2 and "older than the average" in world.refused()
 
 
 def test_cutoffs(world):
@@ -893,9 +978,10 @@ def test_abandoned_without_a_look(world, how):
     if how == "late decision":
         world.t = T("2026-12-27T12:01")
     elif how == "late export":
-        put(world.w / "logs" / f"export_{RUN}.log", "2026-12-26T00:00:01+01:00 EXPORT-VERIFIED: x\n")
+        os.utime(world.w / "ckpt" / RUN / "export_verify.json", (T("2026-12-26T00:00:01").timestamp(),) * 2)
     else:
-        world.commit(**{k: "TO_FILL" for k in world.pins if k.startswith("X2_")})
+        (world.w / "ckpt" / RUN).rename(world.w / "ckpt/away")
+        world.commit(**{k: "TO_FILL" for k in world.pins if k.startswith("X2_") and k != "X2_RUN"})
     assert world.cmd("decide", "--phase", "prelook") == 10 and world.rec("prelook")["status"] == "ABANDONED"
     assert world.final() == 2
 

@@ -1,7 +1,8 @@
 """X2 gate: decides whether X2, the improved Track-3 MoE model, replaces X (tools/x2/x2_gate.py).
 
 Rules: docs/overhaul_addendum_larger_2026-12-22.md section 6 (with section 2's limits), committed at 90e5385 before any
-result of X2 existed; quoted verbatim into every record. Reference: X = sft_t3_q36moe72_v94_heal, through its stored
+result of X2 existed; quoted verbatim into every record. What X2 is: section 9's recipe (one more epoch from X, averaged with X),
+committed on registry-v1 before the launch as the line that recipe-line prints. Reference: X = sft_t3_q36moe72_v94_heal, through its stored
 own-set predictions and the judge pairs its own record lists, and its final record
 eval_moe/gate/X_exception/X/final.json. The scoring functions are those of tools/moe/moe_gate.py and tools/v95/v95_gate.py,
 imported from this checkout (sha256 checked) and never changed. CPU only: it runs no model and takes no dev look.
@@ -10,9 +11,9 @@ imported from this checkout (sha256 checked) and never changed. CPU only: it run
                           pins; score and decide also the finished run and its export (hashes 24 GB)
   print-pins              every pin that can be computed now (sha256 only, no score)
   digest DIR              the value X2_EXPORT_DIGEST needs
-  recipe-line CHAIN       before the recipe commit: the line 'X2-RECIPE: {json}' for section 6, from CHAIN/x2.env and the store
-  prelaunch CHAIN [--teacher-check F]   before the launch: CHAIN's files, data, store and (with F) the teacher check against the
-                          recipe committed on registry-v1, with the checks that scoring makes after the training
+  recipe-line             the line 'X2-RECIPE: {json}' to commit in the addendum on registry-v1 before the launch
+  prelaunch CHAIN         before the launch: the committed recipe, CHAIN's files and the data, with the checks scoring makes later
+  check-command LOG       a smoke test's command against the recipe (data, steps, epochs and output folder only shown)
   begin                   before the first prediction: records the pins of the scoring (scoring.json, once)
   pending --runs R --out F, plan   what the scoring job's shared functions ask for
   decide --phase prelook  the own-set bars and the dry runs. Exit 0: LOOK_AUTHORIZED (the one dev look); 10: decided without
@@ -43,7 +44,6 @@ import random  # noqa: E402
 import re  # noqa: E402
 import traceback  # noqa: E402
 from decimal import Decimal, InvalidOperation, localcontext  # noqa: E402
-from fractions import Fraction  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -82,17 +82,29 @@ DEV_SCORER = "eval/harness_replica/sanity/dev_score.py"            # the caller 
 # --- the rules ---------------------------------------------------------------------------------------------------------
 RULES_DOC = "docs/overhaul_addendum_larger_2026-12-22.md"
 RULES_COMMIT = "90e538507ae5c6b22d17b7e1b6d91e502891cb83"      # section 6 as committed on 2026-12-22 at 13:17:39
-RULE_BLOCKS = [("## 2. ", "## 3. "), ("- **What it is.**", "- **Recipe.**"), ("- **Bars.**", "- **GPUs.**")]
+RULE_BLOCKS = [("## 2. ", "## 3. "), ("- **Bars.**", "- **GPUs.**")]      # what X2 is: the recipe's section, quoted beside them
 BAR_MSV_ID = mg.BAR_X1                 # -1.0 point, Pass 1 and Pass 2 each (paired)
 BAR_MSV_NEW = mg.BAR_X2                # -2.0 points
 BAR_PROXY = -mg.POINT                  # -1.0 point
 BAR_COUNTING = mg.BAR_X4               # -3.0 points
 EXPORT_BY = dt.datetime(2026, 12, 26, 0, 0, tzinfo=CET)
 UPLOAD_BY = dt.datetime(2026, 12, 27, 12, 0, tzinfo=CET)
-MAX_ATTEMPTS = 2                       # 'X2 is trained once; one resume after a crash is allowed'
+X2_RUN = "sft_t3_q36moe72_v94_heal_x2"           # the one training; its export folder holds the average, which is X2
+STEPS, SNAPSHOTS = 6750, (1125, 2250, 3375, 4500, 5625, 6750)
+WARMUP = 203                           # 3% of the steps, rounded up (transformers' get_warmup_steps)
+LR_TOL = 1e-8                          # logging.jsonl rounds the rate to 8 decimals
+SMOKE_STEPS = 200                      # a training from X's export with at most so many steps is a smoke test
+FIRST_START = dt.datetime(2026, 12, 22, 17, 0, tzinfo=CET)
+START_BY = dt.datetime(2026, 12, 23, 20, 0, tzinfo=CET)
+START_GRACE = dt.timedelta(minutes=15)  # ms-swift makes the attempt's folder, which gives the launch time, after the start
+MAX_ATTEMPTS = 2                       # one training; one resume after a crash
 NEUTRAL = mg.NEUTRAL_ARGS - {"--seed", "--data_seed", "--model_type", "--output_dir"}
-TEACHER_LEAD = mg.POINT                # +1.0 T point on either set of the teacher check
-RUN1_VERIFY_SHA256 = "e3bb5b201dd617b122dff482497545588bb84a9150108ab2eb2af582e8861097"    # run 1's export_verify.json (Dec 20)
+CHAIN = {"X2_CHAIN_SCRIPT": "chain_x2.sh", "X2_CHAIN_ENV": "x2.env", "X2_CHAIN_FILES": "PINS.files",
+         "X2_CHAIN_COMMIT": "CODE_COMMIT"}
+CHAIN_REL = "train/chain_x2.sh"
+MOE_CODE = ("package/soup.py", "package/export.py", "tools/moe/verify_export.py")
+MOE_CODE_COMMIT = "92072ab25aa802c340a614e6fa4c893e68b3376a"      # moe-route when X was decided
+CHAIN_CODE = ("train/sft.sh", "train/trainable_args.sh", "train/x2_avg.py", *MOE_CODE)
 
 READING = """\
 How this gate reads section 6 where it leaves a choice (written before any result of X2 existed):
@@ -111,21 +123,28 @@ How this gate reads section 6 where it leaves a choice (written before any resul
 6. Dev: S = base x (4.66e9 / active)^0.1. (a) S_X2 >= S_X, compared exactly; (b) S without counting items >= X's - 0.0157;
    (c) malformed Pass-1 replies <= X's + max(5, 2 sqrt(4.4 X's)). X's numbers come from the dev aggregate that X's final record
    pins by sha256, and must reproduce the S, the count and the parameters of that record.
-7. ABANDONED: no export verified by Sat Dec 26 00:00, or a decision not taken by Sun Dec 27 12:00 (the upload cutoff; the upload
+7. ABANDONED: no verified average by Sat Dec 26 00:00, or a decision not taken by Sun Dec 27 12:00 (the upload cutoff; the upload
    itself must also be done by then). X stays the candidate after NOT_PASSED and after ABANDONED.
-8. The run is finished when its log shows all steps, the export log its EXPORT-VERIFIED line and export_verify.json ok. It counts as
-   X2 only with all of these:
-   - the teacher check's DISTIL, with a lead of at least 1.0 point by its own counts, against X's recorded predictions;
-   - the recipe as one line 'X2-RECIPE: {json}' in section 6, committed on registry-v1 before the first launch and unchanged since;
-   - the chain's files (chain_x2.sh, x2.env, PINS.files, CODE_COMMIT) older than the launch and equal to that recipe;
-   - a command equal to X's, every value and bare flag included, except the recipe's 'args', the output folder and arguments
-     without effect on the model (port, saving, logging, reporting, data workers, use_hf, resuming);
-   - distillation: the plugin in the command, its log line with the recipe's k, weights (KD_BETA > 0) and temperature, a KL in every
-     logged step, and a complete store made by run 1's weights from this training file;
-   - X's training rows (v9.4 byte for byte, apart from a row id in front of each row, by which the stored values are found);
-   - at most two attempts: a second one only after a first that did not finish, and from its checkpoint if it left one.
-9. The one look: no trace of a dev access of X2 before it, checked at the prelook and again just before the look. Every line of
-   logs/dev_access.log that names the run lies between the look's START and END and comes from the scoring job or dev_score.py.
+8. X2 is one thing only: the uniform average, weight 1/7 each, of X and six snapshots of one training that starts from X's export.
+   No snapshot and not the last weights can take its place. It counts as finished and as X2 only with all of these:
+   - the recipe as one line 'X2-RECIPE: {json}' with exactly the values written in this file, committed on registry-v1 before the
+     first launch and still there; no teacher and no new data;
+   - a launch by Wed Dec 23 20:00 (section 9: by Tue 17:00, else after N2's training and by Wed 20:00; whether N2 had finished is
+     for the coordinator to see, the record says which case holds), read from ms-swift's folder name, with 15 minutes' grace;
+   - the chain's files (chain_x2.sh, x2.env, PINS.files, CODE_COMMIT, GO) older than the launch and equal to that recipe, X's weights as
+     the start model, and the averaging and export code that made X's export;
+   - a command equal to X's, every value and bare flag included, except the recipe's changes (start model, 3 GPUs, constant rate
+     4.33e-6 after the warm-up, 1 epoch, seeds 43) and arguments without effect on the model (port, saving, logging, reporting,
+     data workers, use_hf, resuming); X's training file, byte for byte (v9.4);
+   - all 6,750 steps by the last checkpoint's trainer_state.json, a finite loss and, after the warm-up, the constant rate in every logged step;
+   - at most two attempts: a second one only after a first that did not finish, and from its checkpoint if it left one; no other
+     training from X's export except smoke tests of at most 200 steps;
+   - six snapshots, at steps 1,125 to 6,750 every 1,125, each exported from its own checkpoint and verified; none was scored;
+   - package.soup's report: X's export and these six, in this order, each with the sha256 its own record gives (a uniform average of
+     seven has the weight 1/7); the chain's verification, which recomputed the mean; and the average's files unchanged since.
+     X2's export time is the file time of that verification, export_verify.json.
+9. The one look: no trace of a dev access of X2 (the average) before it, and none ever of a snapshot or checkpoint, checked at the
+   prelook and again just before the look. Every line of logs/dev_access.log that names the run lies between the look's START and END and comes from the scoring job or dev_score.py.
    What needs no dev number of X2 is checked before the look: the organizers' answers, and X's own dev aggregate."""
 
 
@@ -140,12 +159,10 @@ SPECS = {
     "GATE_SHA256": ("hex64", "now"), "SCORE_JOB_SHA256": ("hex64", "now"), "MOE_GATE_SHA256": ("fixed", "now"),
     "X_RUN": ("fixed", "now"), "X_GATE_RECORD": ("file", "now"), "X_AUTH_RECORD": ("file", "now"),
     "X_FINAL_RECORD": ("file", "now"), "EXPORT_BY": ("fixed", "now"), "UPLOAD_BY": ("fixed", "now"),
-    "INDEPENDENT_CHECK": ("text", "score"), "X2_RUN": ("run", "score"), "X2_RECIPE_COMMIT": ("commit", "score"),
-    "X2_RECIPE_CHANGES": ("json", "score"), "X2_STEPS": ("int", "score"), "X2_TEACHER_CHECK": ("vfile", "score"),
-    "X2_TEACHER_VALUES": ("vfile", "score"), "X2_TEACHER_META": ("vfile", "score"), "X2_CHAIN_SCRIPT": ("vfile", "score"),
+    "X2_RUN": ("fixed", "now"),
+    "INDEPENDENT_CHECK": ("text", "score"), "X2_RECIPE_COMMIT": ("commit", "score"), "X2_CHAIN_SCRIPT": ("vfile", "score"),
     "X2_CHAIN_ENV": ("vfile", "score"), "X2_CHAIN_FILES": ("vfile", "score"), "X2_CHAIN_COMMIT": ("vfile", "score"),
-    "X2_TRAIN_LOG": ("vfile", "score"),
-    "X2_EXPORT_VERIFY": ("vfile", "score"), "X2_EXPORT_DIGEST": ("hex64", "score"), "X2_PACKAGE_DIR": ("path", "decide")}
+    "X2_TRAIN_LOG": ("vfile", "score"), "X2_EXPORT_VERIFY": ("vfile", "score"), "X2_EXPORT_DIGEST": ("hex64", "score"), "X2_PACKAGE_DIR": ("path", "decide")}
 
 
 def now() -> dt.datetime:
@@ -153,13 +170,13 @@ def now() -> dt.datetime:
 
 
 def fixed_values() -> dict[str, str]:
-    return {"PINS_FORMAT": "x2-pins-1", "RULES_COMMIT": RULES_COMMIT, "MOE_GATE_SHA256": MOE_SHA256, "X_RUN": X,
+    return {"PINS_FORMAT": "x2-pins-2", "RULES_COMMIT": RULES_COMMIT, "MOE_GATE_SHA256": MOE_SHA256, "X_RUN": X, "X2_RUN": X2_RUN,
             "EXPORT_BY": mg.iso(EXPORT_BY), "UPLOAD_BY": mg.iso(UPLOAD_BY)}
 
 
 def rules_text(rev: str) -> str:
-    """Section 2 and section 6's rule bullets at a commit, verbatim (the recipe, which section 6 says is added later, and
-    the GPU plan are left out); Refused if one is missing or not unique."""
+    """Section 2 and section 6's bars and cutoffs at a commit, verbatim (section 6's distillation, which sections 8 and 9
+    replaced, and the GPU plan are left out); Refused if one is missing or not unique."""
     raw = mg.git_show(rev, RULES_DOC)
     if raw is None:
         raise Refused(f"git show {rev}:{RULES_DOC} failed")
@@ -183,19 +200,8 @@ def value_problem(key: str, kind: str, val: str) -> str | None:
         return None if v.HEX40.fullmatch(val) else "not a full commit"
     if kind == "text":
         return None if val.strip() else "empty"
-    if kind == "int":
-        return None if re.fullmatch(r"[1-9][0-9]*", val) else "not a positive integer"
     if kind == "path":
         return None if re.fullmatch(r"/\S+", val) else "not an absolute path"
-    if kind == "run":
-        return None if re.fullmatch(r"sft_t3_[a-z0-9_]+", val) and val not in (X, mg.RUN1) else "not a new sft_t3_* run name"
-    if kind == "json":
-        try:
-            d = json.loads(val)
-        except ValueError:
-            d = None
-        good = isinstance(d, dict) and all(k.startswith("--") and (x is None or isinstance(x, str)) for k, x in d.items())
-        return None if good else 'not a JSON object {"--argument": "value" or null}'
     m = v.FILE_PIN.fullmatch(val)
     if not m:
         return "not '<sha256>  <absolute path>'"
@@ -288,73 +294,61 @@ def dir_digest(d: Path) -> tuple[str, dict[str, str]]:
     return v.sha256_text("".join(f"{h}  {n}\n" for n, h in files.items())), files
 
 
-def v94_rows(f: Path) -> dict:
-    """The training file is v9.4's, byte for byte, or v9.4's with '"channel": "v94:<line number>", ' put first in every row
-    (the row id by which the teacher's stored values are found; train/stored_kd.py make-ids): with the ids taken out again it
-    must have v9.4's sha256. Anything else is other data: Refused."""
-    whole, bare, ids = hashlib.sha256(), hashlib.sha256(), None
-    with open(f, "rb") as h:
-        for n, line in enumerate(h):
-            whole.update(line)
-            head = b'{"channel": "v94:%07d", ' % n
-            has = line.startswith(head)
-            if ids is not None and has != ids:
-                raise Refused(f"{f}: row {n} and the rows before it differ in their row ids")
-            ids = has
-            bare.update(b"{" + line[len(head):] if has else line)
-    if bare.hexdigest() != mg.V94_DATA_SHA256:
-        raise Refused(f"{f} does not hold X's training rows (v9.4)")
-    return {"file": str(f), "sha256": whole.hexdigest(), "rows_with_ids": bool(ids)}
+def weights_of(files: dict) -> dict[str, str]:
+    return {n: h for n, h in files.items() if n.endswith(".safetensors")}
 
 
-def num(x) -> Decimal:
+def x_weights(pins: dict | None = None) -> dict[str, str]:
+    """The sha256 of the weights that X's gate decided on."""
+    f = FIXED_FILES["X_AUTH_RECORD"] if pins is None else pin_file(pins, "X_AUTH_RECORD")
+    return weights_of(json.loads(f.read_text())["exception"]["relied_on"]["export"])
+
+
+def same(a, b) -> bool:
+    """Equal as text, or as numbers (4.33e-6 and 4.33e-06)."""
+    if a == b:
+        return True
     try:
-        return Decimal(str(x))
+        return a is not None and b is not None and Decimal(str(a)) == Decimal(str(b))
     except InvalidOperation:
-        raise Refused(f"{str(x)[:40]!r} is not a number") from None
+        return False
 
 
-RECIPE_KEYS = {"run": str, "start_model": str, "teacher": str, "steps": int, "epochs": None, "learning_rate": None, "seed": int,
-               "data_seed": int, "args": dict, "KD_ALPHA": None, "KD_BETA": None, "KD_TEMP": None, "k": int}     # None: a number
-# recipe key -> (x2.env's name, the command's argument)
-SAME = {"run": ("RUN", None), "start_model": ("START_MODEL", "--model"), "teacher": ("TEACHER", None),
-        "epochs": ("EPOCHS", "--num_train_epochs"), "learning_rate": ("LR", "--learning_rate"), "seed": ("SEED", "--seed"),
-        "data_seed": ("DATA_SEED", "--data_seed"),
-        "KD_ALPHA": ("KD_ALPHA", None), "KD_BETA": ("KD_BETA", None), "KD_TEMP": ("KD_TEMP", None)}
-CHAIN = {"X2_CHAIN_SCRIPT": "chain_x2.sh", "X2_CHAIN_ENV": "x2.env", "X2_CHAIN_FILES": "PINS.files",
-         "X2_CHAIN_COMMIT": "CODE_COMMIT"}
-PLUGIN = "train/stored_kd_plugin.py"
-CHAIN_CODE = (PLUGIN, "train/stored_kd.py", "train/sft.sh", "train/trainable_args.sh")
-KD_PRINT = ("[stored_kd] store {STORE.path}: k {STORE.k}, rows ", "alpha {ALPHA}, beta {BETA}, T {TEMP}", 'm["kd_kl"].update(')
-KD_LINE = re.compile(r"\[stored_kd\] store (\S+): k (\d+), rows (\d+); alpha ([0-9.eE+-]+), beta ([0-9.eE+-]+), T ([0-9.eE+-]+)")
+def recipe_wanted() -> dict:
+    """The one recipe this gate accepts, as the committed line must state it."""
+    return {"run": X2_RUN, "start_model": str(CKPT / X / "export"), "teacher": None, "steps": STEPS, "epochs": 1,
+            "learning_rate": 4.33e-6, "lr_scheduler": "constant_with_warmup", "warmup_ratio": 0.03, "seed": 43, "data_seed": 43,
+            "gpus": 3, "snapshots": list(SNAPSHOTS), "average": "uniform, of X and the six snapshots: weight 1/7 each"}
 
 
-def recipe(rev: str) -> tuple[str, dict]:
-    """(the line, its values) of the recipe in section 6 at a commit: exactly one line 'X2-RECIPE: {json}'."""
-    where, raw = f"section 6 of {RULES_DOC} at {rev[:12]}", mg.git_show(rev, RULES_DOC)
+def recipe_line() -> str:
+    return "X2-RECIPE: " + json.dumps(recipe_wanted())
+
+
+def recipe(rev: str) -> str:
+    """The section of the addendum at a commit that holds the recipe: exactly one line 'X2-RECIPE: {json}', with the values
+    of recipe_wanted()."""
+    where, raw = f"{RULES_DOC} at {rev[:12]}", mg.git_show(rev, RULES_DOC)
     lines = raw.decode().split("\n") if raw is not None else []
-    at = [i for i, x in enumerate(lines) if x.startswith("## 6. ")]
-    end = next((i for i in range(at[0] + 1, len(lines)) if lines[i].startswith("## ")), len(lines)) if len(at) == 1 else 0
-    got = [(i, x.strip(" `")) for i, x in enumerate(lines) if x.strip(" `").startswith("X2-RECIPE:")]
-    if len(got) != 1 or not at or not at[0] < got[0][0] < end:
+    got = [(i, x.strip(" `-*")) for i, x in enumerate(lines) if x.strip(" `-*").startswith("X2-RECIPE:")]
+    if len(got) != 1:
         raise Refused(f"{where} holds no recipe (exactly one line 'X2-RECIPE: {{json}}')")
-    line = got[0][1]
     try:
-        r = json.loads(line.removeprefix("X2-RECIPE:"), parse_float=Decimal)
+        r = json.loads(got[0][1].removeprefix("X2-RECIPE:"))
     except ValueError:
         r = None
-    if not isinstance(r, dict) or set(r) != set(RECIPE_KEYS):
-        raise Refused(f"{where}: the recipe is not a JSON object with exactly the keys {', '.join(RECIPE_KEYS)}")
-    bad = [k for k, t in RECIPE_KEYS.items() if type(r[k]) is not t and not (t is None and type(r[k]) in (int, Decimal))]
-    if bad or not all(k.startswith("--") and (x is None or isinstance(x, str)) for k, x in r["args"].items()):
-        raise Refused(f"{where}: the recipe's {', '.join(bad) or 'args'} has the wrong type")
-    if r["KD_BETA"] <= 0:
-        raise Refused(f"{where}: KD_BETA is {r['KD_BETA']}: without the teacher's term it is not X2")
-    return line, r
+    want = recipe_wanted()
+    if r != want:
+        bad = sorted(k for k in set(r) | set(want) if k not in r or k not in want or r[k] != want[k]) if isinstance(r, dict) else ["not JSON"]
+        raise Refused(f"{where}: the recipe is not the one this gate accepts: {', '.join(bad)}")
+    heads = [i for i, x in enumerate(lines) if x.startswith("## ")]
+    start = max((i for i in heads if i < got[0][0]), default=0)
+    return "\n".join(lines[start:min((i for i in heads if i > got[0][0]), default=len(lines))]).rstrip() + "\n"
 
 
 def command(cmd: str) -> dict[str, str]:
-    """A 'run sh:' command as {argument: all its values, joined by a blank ('' for a bare flag)}; 'program' is what runs."""
+    """A 'run sh:' command as {argument: all its values, joined by a blank ('' for a bare flag)}; 'program' is what runs.
+    --lr_scheduler_type may come twice (sft.sh's cosine, then the recipe's): the last one counts, as in argparse."""
     tok = cmd.split()
     at = [i for i, t in enumerate(tok) if t.endswith("/swift/cli/sft.py")]
     if len(at) != 1:
@@ -364,7 +358,7 @@ def command(cmd: str) -> dict[str, str]:
         key = None
         for t in part:
             if t.startswith("--"):
-                if t in out:
+                if t in out and t != "--lr_scheduler_type":
                     raise Refused(f"a 'run sh:' line gives {t} twice")
                 key, out[t] = t, []
             else:
@@ -387,10 +381,15 @@ def x_command() -> dict[str, str]:
     return c[0]
 
 
-def changes(args: dict, xargs: dict) -> dict:
-    """Every argument that differs from X's: its value, None if absent."""
-    keys = sorted((set(args) | set(xargs)) - NEUTRAL - {"--output_dir"})
-    return {k: args.get(k) for k in keys if args.get(k) != xargs.get(k)}
+def command_problems(args: dict, xargs: dict) -> dict[str, str]:
+    """{argument: what is wrong} against X's command with the recipe's changes."""
+    want = {**xargs, "--model": str(CKPT / X / "export"), "--nproc_per_node": "3", "--learning_rate": "4.33e-6",
+            "--lr_scheduler_type": "constant_with_warmup", "--num_train_epochs": "1", "--max_steps": str(STEPS),
+            "--seed": "43", "--data_seed": "43", "--output_dir": str(CKPT / X2_RUN)}
+    if same(args.get("--max_steps"), -1):                  # one epoch; the number of steps done is checked by itself
+        want["--max_steps"] = "-1"
+    return {k: f"{k} {args.get(k)}, not {want.get(k)}" for k in sorted((set(args) | set(want)) - NEUTRAL)
+            if not (k in args and k in want and same(args[k], want[k]))}
 
 
 def chain_env(f: Path) -> dict[str, str]:
@@ -406,164 +405,207 @@ def chain_env(f: Path) -> dict[str, str]:
     return out
 
 
-def chain_check(d: Path, r: dict) -> tuple[dict, dict]:
-    """(x2.env, the hashes of PINS.files): the chain in folder d is the committed code with the committed recipe."""
+def chain_check(d: Path, xw: dict) -> dict[str, str]:
+    """The hashes of PINS.files: the chain in folder d is committed code with the recipe's settings, X's weights (xw) and
+    X's training file."""
     env, code = chain_env(d / "x2.env"), (d / "CODE_COMMIT").read_text().strip()
     if not v.HEX40.fullmatch(code):
         raise Refused(f"{d}/CODE_COMMIT is not a full commit")
-    for rel, f in {"train/chain_x2.sh": d / "chain_x2.sh", **{c: d / "code" / c for c in CHAIN_CODE}}.items():
+    for rel, f in {CHAIN_REL: d / "chain_x2.sh", **{c: d / "code" / c for c in CHAIN_CODE}}.items():
         if not f.is_file() or f.read_bytes() != mg.git_show(code, rel):
             raise Refused(f"the chain's {f} is not {rel} of its commit {code[:12]}")
-    xargs = x_command()
-    planned = {k: x for k, x in {**xargs, **r["args"]}.items() if x is not None}
-    if changes(planned, xargs) != r["args"]:
-        raise Refused("the committed recipe's args name an argument that is not compared, or a value equal to X's")
-    given = {"--dataset": env.get("DATA"), "--external_plugins": str(d / "code" / PLUGIN),
-             "--nproc_per_node": str(len({g for g in env.get("GPUS", "").split(",") if g}))}
-    for k, (name, arg) in SAME.items():
-        same = (lambda a, b: a == b) if RECIPE_KEYS[k] is str else (lambda a, b: num(a) == num(b))
-        if not same(env.get(name), r[k]):
-            raise Refused(f"the chain's x2.env has {name}={env.get(name)}, the committed recipe {k} {r[k]}")
-        if arg:
-            given[arg] = env[name]
-    bad = [f"{k} {planned.get(k)} (the chain gives {x})" for k, x in given.items() if planned.get(k) != x]
+        if rel in MOE_CODE and f.read_bytes() != mg.git_show(MOE_CODE_COMMIT, rel):
+            raise Refused(f"the chain's {f} is not the {rel} that made X's export")
+    want = {"RUN": X2_RUN, "START_MODEL": str(CKPT / X / "export"), "DATA": x_command()["--dataset"], "EPOCHS": 1,
+            "LR": "4.33e-6", "SEED": 43, "DATA_SEED": 43, "SAVE_STEPS": SNAPSHOTS[0],
+            "SNAP_STEPS": ",".join(map(str, SNAPSHOTS)), "MAX_STEPS": -1, "TOTAL_STEPS": STEPS}
+    bad = [f"{k}={env.get(k)}, not {x}" for k, x in want.items() if not same(env.get(k), x)]
+    if sorted(env.get("GPUS", "").split(",")) != ["1", "2", "7"]:
+        bad.append(f"GPUS={env.get('GPUS')}, not 1,2,7")
+    if env.get("TEST", "0") != "0":
+        bad.append(f"TEST={env['TEST']}")
     if bad:
-        raise Refused(f"X's command with the committed recipe's args has {'; '.join(bad)}")
+        raise Refused(f"{d}/x2.env is not the recipe: {'; '.join(bad)}")
     pinned = {}
     for line in (d / "PINS.files").read_text().splitlines():
         m = v.FILE_PIN.fullmatch(line)
         if not m or m.group(2) in pinned:
             raise Refused(f"{d}/PINS.files: not one '<sha256>  <path>' line per file")
         pinned[m.group(2)] = m.group(1)
-    if not any(f.startswith(r["start_model"] + "/") and f.endswith(".safetensors") for f in pinned):
-        raise Refused(f"{d}/PINS.files does not hold the weights of the start model")
-    f1 = CKPT / mg.RUN1 / "export_verify.json"
-    if v.sha256_file(f1) != RUN1_VERIFY_SHA256:
-        raise Refused(f"{f1} is not run 1's verification of Dec 20")
-    run1 = {n: h for n, h in json.loads(f1.read_text())["tensors"]["sha256"].items() if n.endswith((".safetensors", ".index.json"))}
-    if {n: pinned.get(f"{r['teacher']}/{n}") for n in run1} != run1:
-        raise Refused("the chain's teacher does not have run 1's weights")
-    return env, pinned
+    if {n: pinned.get(f"{want['START_MODEL']}/{n}") for n in xw} != xw:
+        raise Refused(f"{d}/PINS.files does not hold X's weights as the start model")
+    if pinned.get(want["DATA"]) != mg.V94_DATA_SHA256:
+        raise Refused(f"{d}/PINS.files does not hold X's training file (v9.4)")
+    return pinned
 
 
-def store_check(cov: Path, meta: Path, r: dict, env: dict, pinned: dict, data: dict) -> dict:
-    """The teacher's stored values are complete, and were made by run 1 from this training file."""
-    if (cov.name, meta.name) != ("coverage.json", "meta.json") or not cov.parent == meta.parent == Path(env.get("STORE", "")):
-        raise Refused("X2_TEACHER_VALUES and X2_TEACHER_META must be coverage.json and meta.json of the chain's STORE")
-    c, m = v.load_json(cov, "the stored values' coverage"), v.load_json(meta, "the stored values' description")
-    if c.get("ok") is not True or c.get("partial") is not False or not c.get("rows") \
-            or not c["rows"] == c.get("rows_with_values") == m.get("rows"):
-        raise Refused(f"{cov} does not say that every row has the teacher's values")
-    want = {"teacher": r["teacher"], "teacher_index_sha256": pinned[f"{r['teacher']}/model.safetensors.index.json"],
-            "data_sha256": data["sha256"], "source_sha256": mg.V94_DATA_SHA256, "k": r["k"]}
-    bad = [k for k, x in want.items() if m.get(k) != x]
-    if bad or num(r["KD_TEMP"]) not in [num(t) for t in m.get("temps") or []]:
-        raise Refused(f"{meta} is not of this teacher, training file and recipe: {', '.join(bad) or 'KD_TEMP'}")
-    return m
+def v94_check(f: Path) -> dict:
+    if v.sha256_file(f) != mg.V94_DATA_SHA256:
+        raise Refused(f"{f} is not X's training file (v9.4)")
+    return {"file": str(f), "sha256": mg.V94_DATA_SHA256}
 
 
-def teacher_check(f: Path, xr: dict) -> dict:
-    """The teacher check allows X2: DISTIL, by its own counts, against the predictions of X's record."""
-    tc = v.load_json(f, "teacher check")
-    if tc.get("rule_result") != "DISTIL":
-        raise Refused(f"the teacher check says {tc.get('rule_result')!r}, not DISTIL: section 6 allows no X2")
-    lead = {}
-    for s in ("unseen_v92", "msv_id"):
-        try:
-            q = tc["sets"][s]
-            lead[s] = Fraction(q["run1_only_correct"] - q["X_only_correct"], q["rows"])
-            said, files = float(tc["lead_points"][s]), q["X_files"]
-        except (KeyError, TypeError, ValueError, ZeroDivisionError):
-            raise Refused(f"the teacher check {f} lacks its counts, lead or files for {s}") from None
-        if abs(float(100 * lead[s]) - said) > 1e-3:
-            raise Refused(f"the teacher check's lead on {s} is not that of its counts")
-        if files != xr["inputs"].get(f"{X} {s}"):
-            raise Refused(f"the teacher check used other predictions of X on {s} than X's record")
-    if max(lead.values()) < TEACHER_LEAD:
-        raise Refused("the teacher check's leads are below 1.0 point on both sets: section 6 allows no X2")
-    return tc["lead_points"]
-
-
-def logged(f: Path, crashed: bool) -> list[dict]:
-    """The rows of a logging.jsonl; a crash may have cut the last one."""
+def logged(f: Path) -> list[dict]:
+    """The rows of a logging.jsonl; a crash may have cut the last one, also after the last save."""
     rows, lines = [], f.read_text(errors="replace").splitlines() if f.is_file() else []
     for i, x in enumerate(lines, 1):
         try:
             rows.append(json.loads(x))
         except ValueError:
-            if not crashed or i != len(lines):
+            if i != len(lines):
                 raise Refused(f"{f}: line {i} is not JSON") from None
     return rows
 
 
-def attempts(run: str, cmd: dict) -> tuple[dt.datetime, Path]:
-    """(launch of the first attempt, folder of the last): one training, and at most one more after a crash. The KL is in every
-    logged step."""
-    dirs = sorted((m.group(1), d) for d in (CKPT / run).glob("v*-*") if (m := re.fullmatch(r"v\d+-(\d{8}-\d{6})", d.name)))
+def steps_problem(rows: list[dict]) -> str | None:
+    """Every logged step has a finite loss, and after the warm-up the constant rate."""
+    seen = 0
+    for x in rows:
+        if "loss" not in x:
+            continue
+        loss, lr, at = x["loss"], x.get("learning_rate"), re.fullmatch(r"(\d+)/(\d+)", str(x.get("global_step/max_steps")))
+        if not at or int(at.group(2)) != STEPS:
+            return f"a step of {x.get('global_step/max_steps')}, not of {STEPS}"
+        if not isinstance(loss, (int, float)) or not 0 <= loss < float("inf"):
+            return f"loss {loss} at step {at.group(1)}"
+        if not isinstance(lr, (int, float)) or not 0 <= lr <= 4.33e-6 + LR_TOL or (int(at.group(1)) > WARMUP and lr < 4.33e-6 - LR_TOL):
+            return f"learning rate {lr} at step {at.group(1)}, not the constant 4.33e-6 after {WARMUP} warm-up steps"
+        seen += 1
+    return None if seen else "no logged step"
+
+
+def attempts(cmd: dict) -> tuple[dt.datetime, Path, Path, int]:
+    """(launch of the first attempt, its folder, the last one's, the step resumed from): one training, and at most one more
+    attempt after a crash."""
+    run = CKPT / X2_RUN
+    dirs = sorted((m.group(1), d) for d in run.glob("v*-*") if (m := re.fullmatch(r"v\d+-(\d{8}-\d{6})", d.name)))
     if not 1 <= len(dirs) <= MAX_ATTEMPTS:
-        raise Refused(f"{run}: {len(dirs)} training attempts (ckpt/{run}/v*-*): one run and at most one resume are allowed")
+        raise Refused(f"{X2_RUN}: {len(dirs)} training attempts (ckpt/{X2_RUN}/v*-*): one run and at most one resume are allowed")
     first, last, from_ = dirs[0][1], dirs[-1][1], cmd.get("--resume_from_checkpoint")
     for d in {first, last}:
-        rows = logged(d / "logging.jsonl", crashed=d != last)
+        rows = logged(d / "logging.jsonl")
         if d != last and any("train_runtime" in x for x in rows):
-            raise Refused(f"{run}: {d.name} finished and another training followed: section 6 allows one training")
-        kl = [x.get("kd_kl") for x in rows if "loss" in x]
-        bad = [x for x in kl if not isinstance(x, (int, float)) or not 0 <= x < float("inf")]
-        if bad or (d == last and not any(kl)):
-            raise Refused(f"{run}: {d.name}/logging.jsonl does not show a teacher term (kd_kl) in every logged step: not distilled")
-    if from_ is not None and (first == last or Path(from_).parent != first):
-        raise Refused(f"{run} was resumed from {from_}, not from its own first attempt")
+            raise Refused(f"{X2_RUN}: {d.name} finished and another training followed: only one training is allowed")
+        bad = steps_problem(rows) if rows or d == last else None              # a crash before the first logged step leaves none
+        if bad:
+            raise Refused(f"{d}/logging.jsonl: {bad}")
+    if from_ is not None and (first == last or Path(from_).parent != first or not re.fullmatch(r"checkpoint-\d+", Path(from_).name)):
+        raise Refused(f"{X2_RUN} was resumed from {from_}, not from its own first attempt")
     parts = ("latest", "trainer_state.json", "config.json")              # as the chain's complete()
     whole = [k.name for k in first.glob("checkpoint-*") if all((k / n).is_file() for n in parts)]
     if first != last and from_ is None and whole:
-        raise Refused(f"{run} was started again although {first.name} left {whole[0]}: that is a second training, not a resume")
-    return dt.datetime.strptime(dirs[0][0], "%Y%m%d-%H%M%S").replace(tzinfo=CET), last
+        raise Refused(f"{X2_RUN} was started again although {first.name} left {whole[0]}: that is a second training, not a resume")
+    launched = dt.datetime.strptime(dirs[0][0], "%Y%m%d-%H%M%S").replace(tzinfo=CET)
+    return launched, first, last, int(Path(from_).name.split("-")[1]) if from_ else 0
+
+
+def other_trainings() -> None:
+    """No other training from X's export, apart from smoke tests (names of logs and their commands only)."""
+    for f in sorted(LOGS.glob("sft_*.log")):
+        if f.name.startswith(f"sft_{X2_RUN}."):
+            continue
+        with open(f, errors="replace") as h:
+            for line in h:
+                m = mg.RUN_SH.match(line.rstrip("\n").split("\r")[0])
+                if not m:
+                    continue
+                a = f"{m.group(1)} "
+                n = re.search(r" --max_steps (\d+) ", a)
+                if f" --model {CKPT / X / 'export'} " in a and not (n and 0 < int(n.group(1)) <= SMOKE_STEPS):
+                    raise Refused(f"{f.name} is another training from X's export: X2 is trained once")
+                break
+
+
+def not_scored() -> None:
+    """No snapshot and no checkpoint was scored: only the average, under the run's own name, may be."""
+    rx = re.compile(re.escape(X2_RUN) + r"(?:[A-Za-z0-9_-]|/(?!export(?![A-Za-z0-9_.-])))")          # another name, or another folder of the run
+    seen = [str(p) for r, pat in ((ROOT, "*"), (X_ROOT, "*"), (v.DEV_SCORES, "*"), (LOGS, "eval_dev_*")) if r.is_dir()
+            for p in r.glob(pat) if rx.search(p.name)]
+    if v.DEV_ACCESS_LOG.is_file():
+        with open(v.DEV_ACCESS_LOG, errors="replace") as f:
+            seen += [f"a line of {v.DEV_ACCESS_LOG}"] if any(rx.search(line) for line in f) else []
+    if seen:
+        raise Refused(f"a snapshot or checkpoint of the training was scored ({seen[:3]}): only the average may be; stop and ask")
+
+
+def snapshot(n: int, first: Path, last: Path, resumed: int) -> tuple[str, dict[str, str]]:
+    """(export folder, its weights' sha256) of the snapshot at step n: the verified export of the checkpoint that the attempt
+    whose path the training kept saved at that step."""
+    run = CKPT / X2_RUN
+    s, e = run / "snapshots" / f"checkpoint-{n}", run / "snapshot_exports" / f"checkpoint-{n}"
+    link, ev = v.load_json(s / "SNAPSHOT.json", f"snapshot {n}'s origin"), v.load_json(e.with_name(f"{e.name}_verify.json"), f"snapshot {n}'s verification")
+    source = str((first if n <= resumed else last) / f"checkpoint-{n}")
+    bad = [f"{k} {got}, not {x}" for k, got, x in (("step", link.get("step"), n), ("source", link.get("source"), source), ("ok", ev.get("ok"), True),
+                                                 ("checkpoint", ev.get("checkpoint"), str(s))) if got != x]
+    w = weights_of((ev.get("tensors") or {}).get("sha256") or {})
+    if bad or not w:
+        raise Refused(f"snapshot {n}: {'; '.join(bad) or 'no weights in its verification'}")
+    return str(e), w
+
+
+def average_check(d: Path, files: dict, parts: list[tuple[str, dict]], ev: dict) -> None:
+    """package.soup's report and the chain's own verification (ev, which recomputed the mean): exactly these seven exports, in
+    this order, with these weights, and these files as the result."""
+    r = v.load_json(d / "soup_report.json", "the average's report")
+    got = [(i.get("export"), i.get("safetensors_sha256")) for i in r.get("ingredients") or []]
+    if [x for x, _ in got] != [x for x, _ in parts]:
+        raise Refused(f"the average was made from {[x for x, _ in got]}, not from X and the six snapshots in order")
+    bad = [x for (x, h), (_, want) in zip(got, parts) if h != want]
+    if bad:
+        raise Refused(f"the average was made from other weights than the verified ones of {bad}")
+    if len({tuple(sorted(h.items())) for _, h in parts}) != len(parts):
+        raise Refused("two of the averaged exports hold the same weights")
+    if r.get("kind") != "uniform weight average" or r.get("verify_ok") is not True or r.get("soup_safetensors_sha256") != weights_of(files):
+        raise Refused(f"{d} is not the verified uniform average that its soup_report.json describes")
+    mean, names = ev.get("mean") or {}, [x for x, _ in parts]
+    if ev.get("ok") is not True or ev.get("export_final") != str(d) or [ev.get("x"), *(ev.get("snapshots") or [])] != names \
+            or mean.get("problems") != [] or not mean.get("tensors") or (ev.get("tensors") or {}).get("sha256") != files:
+        raise Refused(f"export_verify.json does not say that {d}, as it is now, is the recomputed mean of X and the six snapshots")
+
+
+def go_check(chain: Path, pins: dict, launched: dt.datetime) -> list[str]:
+    """The chain's GO file, written by the coordinator after the user's yes: it names the pinned recipe commit, before the launch."""
+    f = chain / "GO"
+    lines = f.read_text().splitlines() if f.is_file() else []
+    if f"RECIPE_COMMIT={pins['X2_RECIPE_COMMIT']}" not in lines or not any(re.match(r"APPROVED=.{10,}", x) for x in lines):
+        raise Refused(f"{f} does not name the approval and the recipe commit")
+    if v.file_time(f) > launched:
+        raise Refused(f"{f} was written after the launch at {mg.iso(launched)}")
+    return lines
 
 
 def run_check(pins: dict) -> dict:
-    """X2's training and export are finished and are the pre-registered ones."""
-    run, steps = pins["X2_RUN"], int(pins["X2_STEPS"])
+    """X2's training, its six snapshots and their average with X are finished and are the pre-registered ones."""
     chain = pin_file(pins, "X2_CHAIN_SCRIPT").parent
-    want = {"X2_TRAIN_LOG": LOGS / f"sft_{run}.log", "X2_EXPORT_VERIFY": CKPT / run / "export_verify.json",
-            **{k: chain / n for k, n in CHAIN.items()}}
-    for k, f in want.items():
+    for k, f in {"X2_TRAIN_LOG": LOGS / f"sft_{X2_RUN}.log", "X2_EXPORT_VERIFY": CKPT / X2_RUN / "export_verify.json",
+                 **{k: chain / n for k, n in CHAIN.items()}}.items():
         if pin_file(pins, k) != f:
             raise Refused(f"{k} must be {f}")
-    lead = teacher_check(pin_file(pins, "X2_TEACHER_CHECK"), x_record(pins))
-    # the recipe: committed, unchanged since, and the one the pins and the chain hold
-    line, r = recipe(pins["X2_RECIPE_COMMIT"])
-    if recipe(MAIN_REF)[0] != line:
-        raise Refused(f"the recipe changed on {MAIN_REF} since {pins['X2_RECIPE_COMMIT'][:12]}: stop and ask")
-    if (r["run"], r["steps"], r["args"]) != (run, steps, json.loads(pins["X2_RECIPE_CHANGES"])):
-        raise Refused("X2_RUN, X2_STEPS or X2_RECIPE_CHANGES is not that of the committed recipe")
-    env, pinned = chain_check(chain, r)
-    # training: complete, once, X's command with the recipe's changes
-    done = mg.training_complete(run)
-    if done != (steps, steps):
-        raise Refused(f"{run} trained {done[0]}/{done[1]} steps, the committed recipe has {steps}")
+    # the recipe: committed, still there, and the chain's
+    recipe(pins["X2_RECIPE_COMMIT"]), recipe(MAIN_REF)
+    xw = x_weights(pins)
+    chain_check(chain, xw)
+    # the training: complete, once, X's command with the recipe's changes
+    f = CKPT / X2_RUN / "snapshots" / f"checkpoint-{STEPS}" / "trainer_state.json"           # the last save's own record
+    state = v.load_json(f, f"{X2_RUN} did not finish: the state at its last step")
+    if (state.get("global_step"), state.get("max_steps")) != (STEPS, STEPS):
+        raise Refused(f"{X2_RUN} trained {state.get('global_step')}/{state.get('max_steps')} steps, the recipe has {STEPS}")
     log, xargs = pin_file(pins, "X2_TRAIN_LOG"), x_command()
-    older = sorted(LOGS.glob(f"sft_{run}.before_*.log"))               # the chain moves a crashed attempt's log there
+    older = sorted(LOGS.glob(f"sft_{X2_RUN}.before_*.log"))               # the chain moves a crashed attempt's log there
     cmds = commands(log)
     if len(cmds) != 1 or len(older) >= MAX_ATTEMPTS:
-        raise Refused(f"{run}: {len(cmds)} commands in its log and {len(older)} earlier logs: one run and at most one resume are "
+        raise Refused(f"{X2_RUN}: {len(cmds)} commands in its log and {len(older)} earlier logs: one run and at most one resume are "
                       "allowed")
     for c in [*cmds, *(c for f in older for c in commands(f))]:
-        diff = changes(c, xargs)
-        if diff != r["args"]:
-            raise Refused(f"{run}'s command differs from X's in {json.dumps(diff)}, not in the committed recipe's args")
-        if c.get("--output_dir") != str(CKPT / run):
-            raise Refused(f"{run} was trained into {c.get('--output_dir')}, not into its own folder")
-    data = v94_rows(Path(cmds[0]["--dataset"]))
-    if pinned.get(data["file"]) != data["sha256"]:
-        raise Refused(f"the chain's PINS.files does not hold the training file {data['file']} with its sha256")
-    # the teacher's part
-    meta = store_check(pin_file(pins, "X2_TEACHER_VALUES"), pin_file(pins, "X2_TEACHER_META"), r, env, pinned, data)
-    said = {m.groups() for m in KD_LINE.finditer(log.read_text(errors="replace"))}
-    good = [q for q in said if q[0] == env["STORE"] and [num(x) for x in q[1:]] ==
-            [num(x) for x in (r["k"], meta["rows"], r["KD_ALPHA"], r["KD_BETA"], r["KD_TEMP"])]]
-    if not said or len(good) != len(said):
-        raise Refused(f"{run}'s log does not show the committed distillation: '[stored_kd] store ..' lines {sorted(said)[:2]}")
-    launched, last = attempts(run, cmds[0])
+        bad = command_problems(c, xargs)
+        if bad:
+            raise Refused(f"{X2_RUN}'s command is not the recipe: {'; '.join(bad.values())}")
+    data = v94_check(Path(cmds[0]["--dataset"]))
+    launched, first, last, resumed = attempts(cmds[0])
+    if launched > START_BY + START_GRACE:
+        raise Refused(f"launched at {mg.iso(launched)}, after {mg.iso(START_BY)}: X2 is dropped")
+    other_trainings()
+    not_scored()
     # the order in time
     rc, when = mg.git("log", "-1", "--format=%cI", pins["X2_RECIPE_COMMIT"])
     if rc != 0 or mg.git("merge-base", "--is-ancestor", pins["X2_RECIPE_COMMIT"], MAIN_REF)[0] != 0:
@@ -573,15 +615,12 @@ def run_check(pins: dict) -> dict:
     for n in CHAIN.values():
         if v.file_time(chain / n) > launched:
             raise Refused(f"{chain / n} was written after the launch at {mg.iso(launched)}")
-    # the export: verified, from the last checkpoint, X's untrimmed shape, unchanged since it was pinned, not X's weights
-    d = CKPT / run / "export"
-    at = mg.export_time(run)
-    if at is None:
-        raise Refused(f"{run}: no verified export (logs/export_{run}.log EXPORT-VERIFIED): the run is not finished")
-    ev = v.load_json(pin_file(pins, "X2_EXPORT_VERIFY"), "export verification")
-    ck = str(ev.get("checkpoint"))
-    if ev.get("ok") is not True or ev.get("export_final") != str(d) or ck != str(last / f"checkpoint-{steps}"):
-        raise Refused(f"export_verify.json: ok {ev.get('ok')}, export {ev.get('export_final')}, checkpoint {ck}: not {run}'s last step")
+    go = go_check(chain, pins, launched)
+    # the average: verified, of X and the six snapshots, X's untrimmed shape, unchanged since it was pinned
+    d, ev = CKPT / X2_RUN / "export", pin_file(pins, "X2_EXPORT_VERIFY")
+    if not (d / "config.json").is_file():
+        raise Refused(f"{X2_RUN}: no verified average ({d}): the run is not finished")
+    parts = [(str(CKPT / X / "export"), xw), *(snapshot(n, first, last, resumed) for n in SNAPSHOTS)]
     c = mg.census(d)
     bad = mg.ms1_census_problems(c)
     if bad:
@@ -589,13 +628,11 @@ def run_check(pins: dict) -> dict:
     digest, files = dir_digest(d)
     if digest != pins["X2_EXPORT_DIGEST"]:
         raise Refused(f"wrong export {d}: its digest is {digest[:12]}.., pinned {pins['X2_EXPORT_DIGEST'][:12]}..")
-    w = {n: h for n, h in files.items() if n.endswith(".safetensors")}
-    xw = json.loads(pin_file(pins, "X_AUTH_RECORD").read_text())["exception"]["relied_on"]["export"]
-    if set(w.values()) <= set(xw.values()):
-        raise Refused(f"wrong export {d}: these are X's weights")
-    return {"run": run, "steps": steps, "launched_at": launched, "last_attempt": last.name, "recipe": line, "data": data,
-            "recipe_commit": pins["X2_RECIPE_COMMIT"], "chain": str(chain), "export_time": at, "export_digest": digest, "safetensors": w,
-            "census": {k: c[k] for k in ("total", "active", "num_experts", "top_k")}, "teacher_check": lead}
+    average_check(d, files, parts, v.load_json(ev, "the average's verification"))
+    return {"run": X2_RUN, "steps": STEPS, "launched_at": launched, "by_the_first_deadline": launched <= FIRST_START + START_GRACE,
+            "attempts": [first.name] if first == last else [first.name, last.name], "resumed_from_step": resumed, "recipe": recipe_line(),
+            "recipe_commit": pins["X2_RECIPE_COMMIT"], "data": data, "chain": str(chain), "go": go, "averaged": dict(parts), "export_time": v.file_time(ev),
+            "export_digest": digest, "safetensors": weights_of(files), "census": {k: c[k] for k in ("total", "active", "num_experts", "top_k")}}
 
 
 # --- the two sides -------------------------------------------------------------------------------------------------------
@@ -737,10 +774,9 @@ def still_allowed() -> None:
         raise Refused("the organizers' written answers no longer allow this model: stop and ask")
 
 
-def exported_in_time(pins: dict) -> bool:
-    run = pins.get("X2_RUN", TO_FILL)
-    at = None if run == TO_FILL else mg.export_time(run)
-    return at is not None and at <= EXPORT_BY
+def exported_in_time() -> bool:
+    f = CKPT / X2_RUN / "export_verify.json"            # its time: when the average was verified; the content is checked by run_check
+    return (CKPT / X2_RUN / "export" / "config.json").is_file() and f.is_file() and v.file_time(f) <= EXPORT_BY
 
 
 def prelook(recs: dict) -> dict:
@@ -750,9 +786,9 @@ def prelook(recs: dict) -> dict:
     pins, p = check_pins("now", recs)
     if p:
         raise Refused("pins: " + "; ".join(p[:12]))
-    if late or (t > EXPORT_BY and not exported_in_time(pins)):
+    if late or (t > EXPORT_BY and not exported_in_time()):
         return {**rec, "pins": pins, "status": "ABANDONED", "why": (
-            f"not decided by {mg.iso(UPLOAD_BY)}" if late else f"no export verified by {mg.iso(EXPORT_BY)}") + ": X2 is dropped, X stays"}
+            f"not decided by {mg.iso(UPLOAD_BY)}" if late else f"no average verified by {mg.iso(EXPORT_BY)}") + ": X2 is dropped, X stays"}
     pins, moe_pins, run = require("decide", recs)
     if "scoring" not in recs:
         raise Refused("no scoring.json: the scoring job (x2_gate.py begin) never started")
@@ -766,7 +802,7 @@ def prelook(recs: dict) -> dict:
     x_side_check(xr, S, [m1, *n1["sides"], p1], c1)
     for f in [f for s in (m2, *n2["sides"], p2) for f in s["files"]] + [c2["file"]]:
         if v.file_time(Path(f)) < run["export_time"]:
-            raise Refused(f"{f} is older than X2's export: not made with these weights")
+            raise Refused(f"{f} is older than the average: not made with these weights")
     keep = v.msv_keep(m1)
     ids1, _, rows = v.proxy_ids([v.fixed_file_pins()["V94_FREEZE_MANIFEST"]], moe_pins)
     if keep["excluded"] != xr["msv_id_ruling3"] or len(ids1) != xr["proxy_rows"]["pass1"]:
@@ -873,7 +909,7 @@ def write_once(p: Path, text: str) -> None:
         tmp.unlink()
 
 
-def render(rec: dict, rules: str) -> str:
+def render(rec: dict, rules: str, recipe_text: str) -> str:
     L = [f"X2 GATE {rec['phase']}: {rec['status']} ({rec['why']})", f"at {rec['written_at']}; X2 {rec.get('X')}; reference {X}"]
     for k, b in (rec.get("bars") or {}).items():
         cells = [f"{n} {c['diff_points']:+.2f} (95% {c['ci95_points'][0]:+.2f}..{c['ci95_points'][1]:+.2f})"
@@ -886,18 +922,21 @@ def render(rec: dict, rules: str) -> str:
             cells = [f"S {b['a']['S_X2']:.4f} against {b['a']['S_X']:.4f}", f"without counting {b['b']['diff']:+.4f}",
                      f"malformed {b['c']['X2']} (bound {b['c']['bound']})"]
         L.append(f"{k}: {'PASS' if b['passed'] else 'FAIL'} [{b['bar']}] " + "; ".join(cells))
-    return "\n".join([*L, "", f"RULES ({RULES_DOC} at {RULES_COMMIT}, verbatim)", rules, READING]) + "\n"
+    return "\n".join([*L, "", f"RULES ({RULES_DOC} at {RULES_COMMIT}, verbatim)", rules, recipe_text, READING]) + "\n"
 
 
 def record_out(rec: dict) -> int:
     rules = rules_text(RULES_COMMIT)
     rec["gate"] = {"file": str(REPO / GATE_REL), "sha256": v.sha256_file(Path(__file__).resolve()), "moe_gate_sha256": MOE_SHA256}
     rec["rules"] = {"doc": RULES_DOC, "commit": RULES_COMMIT, "sha256": v.sha256_text(rules)}
+    at = (rec.get("pins") or {}).get("X2_RECIPE_COMMIT", TO_FILL)        # filled only if there was a training
+    sec = "" if at == TO_FILL else f"RECIPE ({RULES_DOC} at {at}, verbatim)\n{recipe(at)}"
+    rec["recipe"] = {"commit": at, "text": sec}
     rec["reading"] = READING
     out = mg.to_json(rec)
     txt = REC_DIR / f"{rec['phase']}.txt"
     txt.unlink(missing_ok=True)                  # left by a crash before the .json, which is the decision
-    write_once(txt, render(out, rules))
+    write_once(txt, render(out, rules, sec))
     write_once(REC_DIR / f"{rec['phase']}.json", json.dumps(out, indent=1) + "\n")
     print(f"X2 GATE {rec['phase']}: {rec['status']}")
     for k, b in (rec.get("bars") or {}).items():
@@ -941,7 +980,7 @@ def cmd_verify(a) -> int:
 def cmd_check_pins(a) -> int:
     pins, _, run = require(a.for_, records())
     left = [k for k, x in pins.items() if x == TO_FILL]
-    print(f"X2 PINS OK for {a.for_}" + (f"; run {run['run']}, export digest {run['export_digest'][:12]}.." if run else "") +
+    print(f"X2 PINS OK for {a.for_}" + (f"; {run['run']}, export digest {run['export_digest'][:12]}.." if run else "") +
           (f"; still TO_FILL: {', '.join(left)}" if left else ""))
     return 0
 
@@ -973,48 +1012,44 @@ def cmd_status(a) -> int:
     return 0
 
 
-def recipe_steps(meta: dict, env: dict) -> int:
-    """ms-swift's step count for one pack per GPU and step; X's by the same rule: 20,251 // 4 x 2 = 10,124."""
-    return int(meta["packs"] // len(env["GPUS"].split(",")) * num(env["EPOCHS"]))
-
-
 def cmd_recipe_line(a) -> int:
-    d = a.dir.resolve()
-    env = chain_env(d / "x2.env")
-    meta = v.load_json(Path(env["STORE"]) / "meta.json", "the stored values' description")
-    r = {k: env[n] if RECIPE_KEYS[k] is str else num(env[n]) for k, (n, _) in SAME.items()}
-    args = {**x_command(), "--dataset": env["DATA"], "--nproc_per_node": str(len(env["GPUS"].split(","))),
-            "--external_plugins": str(d / "code" / PLUGIN), **{arg: env[n] for n, arg in SAME.values() if arg}}
-    r |= {"steps": recipe_steps(meta, env), "k": meta["k"], "args": changes(args, x_command())}
-    enc = lambda x: json.dumps(x) if not isinstance(x, Decimal) else str(x)  # noqa: E731
-    print("X2-RECIPE: {" + ", ".join(f'"{k}": {enc(r[k])}' for k in RECIPE_KEYS) + "}")
+    print(recipe_line())
     return 0
 
 
 def cmd_prelaunch(a) -> int:
     d = a.dir.resolve()
-    _, r = recipe(MAIN_REF)
-    env, pinned = chain_check(d, r)
-    if any(x not in (d / "code" / PLUGIN).read_text() for x in KD_PRINT):
-        raise Refused("the plugin does not write the log line and the KL that scoring reads: fix this before the training")
-    data = v94_rows(Path(env["DATA"]))
-    if pinned.get(data["file"]) != data["sha256"]:
-        raise Refused(f"{d}/PINS.files does not hold the training file {data['file']} with its sha256")
-    store, notes = Path(env["STORE"]), []
-    meta = v.load_json(store / "meta.json", "the stored values' description")
-    if r["steps"] != recipe_steps(meta, env):
-        raise Refused(f"the recipe has {r['steps']} steps, its packs, GPUs and epochs give {recipe_steps(meta, env)}")
-    if (store / "coverage.json").is_file():
-        store_check(store / "coverage.json", store / "meta.json", r, env, pinned, data)
-    else:
-        notes.append("the teacher pass is not finished: not checked")
-    if a.teacher_check:
-        teacher_check(a.teacher_check, x_record())
-    else:
-        notes.append("the teacher check was not given: not checked")
-    if (CKPT / r["run"]).exists() or list(LOGS.glob(f"sft_{r['run']}.*")):
-        raise Refused(f"{r['run']} has a checkpoint folder or a training log already")
-    print("X2 prelaunch: OK" + "".join(f"; {n}" for n in notes))
+    recipe(MAIN_REF)
+    chain_check(d, x_weights())
+    v94_check(Path(x_command()["--dataset"]))
+    other_trainings()
+    not_scored()
+    go = (d / "GO").read_text() if (d / "GO").is_file() else ""
+    at = re.search(r"(?m)^RECIPE_COMMIT=([0-9a-f]{40})$", go)
+    if go and not at:
+        raise Refused(f"{d}/GO names no recipe commit")
+    if at:
+        recipe(at.group(1))
+    if (CKPT / X2_RUN).exists() or list(LOGS.glob(f"sft_{X2_RUN}.*")):
+        raise Refused(f"{X2_RUN} has a checkpoint folder or a training log already")
+    t = now()
+    if t > START_BY:
+        raise Refused(f"it is after {mg.iso(START_BY)}: X2 is dropped")
+    print("X2 prelaunch: OK" + ("" if at else "; GO is not written yet: not checked") + ("" if t <= FIRST_START else f"; after {mg.iso(FIRST_START)}: only once N2's training has finished"))
+    return 0
+
+
+def cmd_check_command(a) -> int:
+    c = commands(a.log)
+    if not c:
+        raise Refused(f"{a.log} holds no 'run sh:' line")
+    bad = command_problems(c[0], x_command())
+    free = {k: bad.pop(k) for k in ("--dataset", "--max_steps", "--num_train_epochs", "--nproc_per_node", "--output_dir") if k in bad}
+    for x in free.values():
+        print(f"  allowed in a smoke test only: {x}")
+    if bad:
+        raise Refused("not the recipe's command: " + "; ".join(bad.values()))
+    print("X2 command: as the recipe" + (", apart from these" if free else ""))
     return 0
 
 
@@ -1033,11 +1068,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--runs", nargs="+", required=True)
     p.add_argument("--out", type=Path, required=True)
     sub.add_parser("digest").add_argument("dir", type=Path)
-    sub.add_parser("recipe-line").add_argument("dir", type=Path)
-    p = sub.add_parser("prelaunch")
-    p.add_argument("dir", type=Path)
-    p.add_argument("--teacher-check", type=Path)
-    for n in ("print-pins", "begin", "plan", "verify", "status"):
+    sub.add_parser("prelaunch").add_argument("dir", type=Path)
+    sub.add_parser("check-command").add_argument("log", type=Path)
+    for n in ("recipe-line", "print-pins", "begin", "plan", "verify", "status"):
         sub.add_parser(n)
     a = ap.parse_args(argv)
     os.umask(0o077)
@@ -1046,7 +1079,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return {"decide": cmd_decide, "check-pins": cmd_check_pins, "pending": mg.cmd_pending, "digest": cmd_digest,
                 "print-pins": cmd_print_pins, "recipe-line": cmd_recipe_line,
-                "prelaunch": cmd_prelaunch, "begin": cmd_begin, "plan": cmd_plan, "verify": cmd_verify,
+                "prelaunch": cmd_prelaunch, "check-command": cmd_check_command, "begin": cmd_begin, "plan": cmd_plan, "verify": cmd_verify,
                 "status": cmd_status}[a.cmd](a)
     except Refused as e:
         if a.cmd in ("decide", "begin", "verify"):
