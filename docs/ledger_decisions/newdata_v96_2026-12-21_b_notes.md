@@ -5,18 +5,19 @@ Nothing was stamped or downloaded: ledger decisions are the user's. The wave is
 docs/overhaul_addendum_newdata_2026-12-21.md, approved by the user on 2026-12-21 at 14:58 CET. Compliance text C-3 (splits,
 no pre-stamp archive reads) applies to every row, and C-1 (ISIC id-level check) to MILK10k.
 
-## Read before stamping: three rulings
+## Read before stamping
 
-**1. GIED: this stamp also makes two rulings.** Four of its six classes (GERD, GERD Normal, Polyp, Polyp Normal) probably
-overlap GastroEndoNet, an earlier release from the same hospital with two of the same authors (CC BY-NC-ND 4.0, public since
-2024-10-07). The overlap is not verified, and it cannot be checked: GastroEndoNet is tier C and never fetched.
-- Stamping GIED accepts option (a), the registrar's recommendation:
-  - licence: GIED's own 2026 grant governs, so it stays tier B. Three earlier cases with two licences on the same data took
-    the stricter one: otitismediakpj, mhsma_* and kits23_*;
-  - date: GIED is a probe although those images were probably public before 2026-06-04. docs/msv_ood_candidates.md excludes
-    such re-releases from the probe list, so the claim "cannot be an MMBU source" is dropped.
-- For option (b), the stricter licence, delete "gied_gi_endoscopy" from the JSON and stamp the other five. The probe is then
-  absent, endoscopy is a blind cell, and the dev margins of N3 and N2 against their comparators become 0 (NA-4).
+**1. GIED is held out of this batch (coordinator, 2026-12-22 02:27 CET).** Four of its six classes (GERD, GERD Normal,
+Polyp, Polyp Normal) probably overlap GastroEndoNet, an earlier release from the same hospital with two of the same authors
+(CC BY-NC-ND 4.0, public since 2024-10-07). The overlap is not verified, and it cannot be checked, because GastroEndoNet is
+tier C and never fetched. Stamping GIED would have made two rulings by the way:
+- licence: earlier entries whose data carried two licences took the stricter one (otitismediakpj, mhsma_*, kits23_*), which
+  here is no-derivatives, so tier C;
+- date: docs/msv_ood_candidates.md excludes re-releases of images public before 2026-06-04 from the probe list, because such
+  images could be MMBU sources.
+The default is therefore to leave it out. The probe ood_v3 is then ABSENT, endoscopy is a blind cell, and the dev margins of
+N3 and N2 against their comparators become 0 (NA-4). The registrar and the close agent recommended accepting it. The user
+can still do so with a separate stamp of gied_gi_endoscopy; line 3 below describes the row for that case.
 
 **2. BBBC041 question 3a: not answered by this stamp.** If the archive has its own train and test files, but nothing shows
 which images are time-course images (the paper's holdout), may its training file count as the paper's training part? The

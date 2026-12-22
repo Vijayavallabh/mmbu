@@ -45,7 +45,7 @@ question it answered. Written by the coordinator agent.
   their condition (tiers 1-2 audited by Mon 19:00).
 - Confirmed by the user at 15:43:42 CET: "keep it off". The sweep is dropped from this wave.
 
-## Record of 2026-12-22 02:20 CET (rules applied, not amended)
+## Record of 2026-12-22 02:06 CET (rules applied, not amended)
 - Two usage-limit stops of agent work: 2026-12-21 about 15:50-19:10 (3 h 20 min), and 20:53:44-02:00 (5 h 7 min). In the
   second stop the limit itself was lifted at 00:10, but no agent worked until 02:00.
 - NA-12: "A pause of agent work shorter than 4 hours only pauses the wave. A usage-limit stop of 4 hours or more before
@@ -57,3 +57,6 @@ question it answered. Written by the coordinator agent.
   Batch b holds UAAL, GastroHUN, the GIED probe, BBBC041, Arvaniti and MILK10k, as soon as they pass.
 - Hook check (plan section 12 item 3): from the main ledger plus the worktrees directory, mmbu_ledger_tier.py prints "A"
   for the pending row derm12345_main_class. No image was opened.
+- 02:27 CET: GIED is held out of stamp batch b (docs/ledger_decisions/newdata_v96_2026-12-21_b_notes.md, point 1): it
+  probably re-releases images that were public before 2026-06-04 under a no-derivatives licence, and this cannot be checked.
+  Unless the user stamps it separately, OOD_V3 = ABSENT and NA-4's zero dev margins apply.
