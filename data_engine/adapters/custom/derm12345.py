@@ -17,10 +17,17 @@ module checks them strictly instead of guessing:
 - the label column is the Super Class (plan section 3.2 row 2: the main classes are nevus subtypes, so the super-class
   column is used); every value must name exactly one registry native (same comparison) or be listed in
   adapter_args.label_values; anything else raises with the value counts;
+- the released file splits the paper's Super Class over two columns, super_class ('melanocytic', 'nonmelanocytic') and
+  malignancy ('benign', 'indeterminate', 'malignant'); with adapter_args.label_join the value compared is the two joined
+  ('melanocytic benign' = the paper's 'Melanocytic Benign'); no classes are merged or split;
 - rows whose Split is not a training value are skipped before any file is looked up (ctx.usable);
 - ids on adapter_args.exclude_ids_file (data_engine/fetch_lists/derm12345_v1_nontrain.json, written by
   data_engine.fetch_lists.derm12345_members ids: version-2.1 training ids that were not version-1.0 training ids, NA-10)
   are skipped before any file is looked up; the module refuses to run until that file exists;
+- rows of the subclasses in adapter_args.exclude_sub_classes (dfsp and mpd: the paper did not split these two by lesion,
+  so a training image may show a lesion of the official test split; coordinator's decision of 2026-12-22) are skipped
+  before any file is looked up; their number must equal adapter_args.expected_sub_class_rows, or, before that is
+  recorded, lie between 1 and the paper's 13 images;
 - images are found by file stem anywhere under the raw folder (both zips, whatever their folders); a stem that occurs
   twice raises, and a kept id without an image raises unless adapter_args.allow_missing names it.
 All checks run on the table and the file listing before the first record is yielded; no image file is opened here.
@@ -39,8 +46,10 @@ from typing import Iterator
 from data_engine.adapters.core import IMG_EXTS, AdapterError, Context
 
 FETCH_LISTS = Path(__file__).resolve().parents[2] / "fetch_lists"
-ROLES = ("id", "patient", "split", "label")
-DEFAULT_COLUMNS = {"id": ["Unique Image ID"], "patient": ["Patient ID"], "split": ["Split"], "label": ["Super Class"]}
+ROLES = ("id", "patient", "split", "label", "sub_class")
+DEFAULT_COLUMNS = {"id": ["Unique Image ID"], "patient": ["Patient ID"], "split": ["Split"], "label": ["Super Class"],
+                   "sub_class": ["Sub Class"], "malignancy": ["Malignancy"]}
+MAX_SUB_CLASS_ROWS = 13                  # paper Table 2, both splits: dfsp 4 + mpd 9
 SKIP_DIRS = {"_downloads", "_derived", "__MACOSX"}
 
 
@@ -101,6 +110,18 @@ def read_table(path: Path, args: dict, expected_rows: int | None = None, roles=R
     return rows, cols
 
 
+def label_roles(args: dict) -> tuple[str, ...]:
+    """The extra column role that adapter_args.label_join appends to the label value (checked), or none."""
+    join = args.get("label_join")
+    if join not in (None, "malignancy"):
+        raise AdapterError(f"derm12345: adapter_args.label_join must be 'malignancy' or absent, not {join!r}")
+    return (join,) if join else ()
+
+
+def label_value(row: dict, cols: dict, args: dict) -> str:
+    return " ".join(str(row.get(cols[r]) or "").strip() for r in ("label", *label_roles(args)))
+
+
 def label_map(entry: dict, args: dict) -> dict[str, str]:
     """comparison key -> registry native: each native under its own key, plus adapter_args.label_values (exact file
     spellings, added by the builder when the file does not spell a class as the paper does)."""
@@ -135,6 +156,26 @@ def load_exclusion(args: dict) -> set[str]:
     return {id_key(i) for i in ids}
 
 
+def sub_class_excluded(rows: list[dict], cols: dict, args: dict) -> dict[str, str]:
+    """image id -> subclass code for the rows whose Sub Class is named in adapter_args.exclude_sub_classes ({code:
+    [accepted spellings]}). `rows` are the training rows. Raises when the numbers per code are not
+    adapter_args.expected_sub_class_rows or, while that is not recorded, when none or more than the paper's 13 match."""
+    names: dict[str, str] = {}
+    for code, spellings in (args.get("exclude_sub_classes") or {}).items():
+        for s in [code, *spellings]:
+            names[norm(s)] = code
+    if not names:
+        return {}
+    out = {id_key(r[cols["id"]]): names[norm(r.get(cols["sub_class"]) or "")] for r in rows
+           if norm(r.get(cols["sub_class"]) or "") in names}
+    counts = {code: sum(c == code for c in out.values()) for code in args["exclude_sub_classes"]}
+    expected = args.get("expected_sub_class_rows")
+    if counts != expected if expected is not None else not 1 <= len(out) <= MAX_SUB_CLASS_ROWS:
+        raise AdapterError(f"derm12345: rows per excluded subclass are {counts}, expected "
+                           f"{expected or f'1 to {MAX_SUB_CLASS_ROWS} in all'} (adapter_args.exclude_sub_classes)")
+    return out
+
+
 def index_images(raw: Path) -> dict[str, str]:
     """file stem -> path relative to raw, for every image file below raw (the downloader's _downloads/ and
     _derived/ folders, __MACOSX and hidden files excluded). A stem that occurs twice raises."""
@@ -157,9 +198,10 @@ def scan(ctx: Context) -> tuple[list[tuple[dict, str, str, str]], dict[str, str]
     order, and the resolved columns; raises on any deviation listed in the module docstring. Rows of another split and
     excluded ids are skipped (counted) before any file is looked up."""
     a = ctx.args
-    rows, cols = read_table(ctx.raw / a["table"], a, a.get("expected_table_rows"))
+    rows, cols = read_table(ctx.raw / a["table"], a, a.get("expected_table_rows"), ROLES + label_roles(a))
     excluded = load_exclusion(a)
     labels = label_map(ctx.entry, a)
+    sub = sub_class_excluded([r for r in rows if ctx._alias(str(r.get(cols["split"]) or "").strip()) == "train"], cols, a)
     index = index_images(ctx.raw)
     allow_missing = {id_key(i) for i in (a.get("allow_missing") or [])}
     unknown, missing, items, seen = Counter(), [], [], set()
@@ -171,7 +213,10 @@ def scan(ctx: Context) -> tuple[list[tuple[dict, str, str, str]], dict[str, str]
         if key in excluded:
             ctx.stats["skip:not_v1_training_id"] += 1
             continue
-        value = str(row.get(cols["label"]) or "").strip()
+        if key in sub:
+            ctx.stats[f"skip:sub_class:{sub[key]}"] += 1
+            continue
+        value = label_value(row, cols, a)
         native = labels.get(norm(value))
         if native is None:
             unknown[value] += 1
