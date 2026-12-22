@@ -1,0 +1,43 @@
+# Pins of the X2 gate and its scoring job (docs/overhaul_addendum_larger_2026-12-22.md section 6). Read only as committed on
+# branch x2-gate. KEY=VALUE; a file pin is '<sha256>  <absolute path>'. TO_FILL blocks the stage that needs the key.
+# Once a record of eval_x2/gate/X2 holds a filled value, it never changes. Check: x2_gate.py check-pins --for now|score|decide
+
+# --- fixed before X2's training
+PINS_FORMAT=x2-pins-1
+RULES_COMMIT=90e538507ae5c6b22d17b7e1b6d91e502891cb83
+RULES_TEXT_SHA256=3101163933e0a027bb0f4e7458c70bc18866ad29cf98c3315ce498e6cf61d027
+GATE_SHA256=65abcd224d72e99906fc9fe72b577c4541f3898010100a9a6ac2c9dfd2f61d52
+SCORE_JOB_SHA256=fbaf9ed661fe4824f04c5501b8d60f71e41fb62a3346d551e1ebe0e5471838f7
+MOE_GATE_SHA256=26ebe7eb9add85e4373bc0c42508262b8209817ce086dbe6fd6503efb5c9456a
+X_RUN=sft_t3_q36moe72_v94_heal
+X_GATE_RECORD=fc94e084cba5b6b8f9c1638ab90990e2d27bdcfe4827b87098750148857a4e8d  /home/prachh/work/mmbu/eval_moe/gate/X/prelook.json
+X_AUTH_RECORD=7c30c53132b676b54cb105fcf781b50fbdc9ee6c3de254bbedad16503abed77e  /home/prachh/work/mmbu/eval_moe/gate/X_exception/X/prelook.json
+X_FINAL_RECORD=cd9df571964925a511eb5c6d709b34dd4c8fa3604b77750f98368ecaaaae7846  /home/prachh/work/mmbu/eval_moe/gate/X_exception/X/final.json
+EXPORT_BY=2026-12-26T00:00:00+01:00
+UPLOAD_BY=2026-12-27T12:00:00+01:00
+
+# --- before scoring (stage score)
+# who checked this gate and job independently, when, and the commit that was checked
+INDEPENDENT_CHECK=TO_FILL
+# the run name (sft_t3_*): its log must be logs/sft_<run>.log, its export ckpt/<run>/export made by tools/moe/export_run.sh
+X2_RUN=TO_FILL
+# full commit on registry-v1 that added the recipe to section 6, made before the first launch
+X2_RECIPE_COMMIT=TO_FILL
+# JSON: every argument of the run's 'run sh:' line that differs from X's, with X2's value (null = absent), except
+# output_dir and arguments without effect on the model (ports, saving, logging, workers); seeds and dataset count
+X2_RECIPE_CHANGES=TO_FILL
+# total optimizer steps of the committed recipe
+X2_STEPS=TO_FILL
+# file pins: the teacher check's score.json; the index of the stored teacher values; the script that launched the training
+X2_TEACHER_CHECK=TO_FILL
+X2_TEACHER_VALUES=TO_FILL
+X2_CHAIN_SCRIPT=TO_FILL
+# file pins: logs/sft_<run>.log and ckpt/<run>/export_verify.json, both finished
+X2_TRAIN_LOG=TO_FILL
+X2_EXPORT_VERIFY=TO_FILL
+# x2_gate.py digest ckpt/<run>/export
+X2_EXPORT_DIGEST=TO_FILL
+
+# --- before the dry runs and the decision (stage decide)
+# the built, trimmed package's folder (tools/x2/PACKAGING.md)
+X2_PACKAGE_DIR=TO_FILL
