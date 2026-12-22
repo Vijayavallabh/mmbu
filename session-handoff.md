@@ -59,8 +59,8 @@ Dec 29 (user), forms Dec 31 (user). W = /home/prachh/work/mmbu.
   relaxed limits and the stock models' dev scores), ask the user to designate. After the last upload on Dec 31: remind them to replace the HF token.
 
 **Rules that bind here:** nobody reads W/logs/dev_scores or W/logs/eval_dev_* before a gate's final record; no edits to running scripts, eval/, pinned
-files or the approval sections while a gate is open; no upload without the user's approval; organizers' answer about the 27B is still open
-(the user asked on Dec 22): a no stops the 27B at once.
+files or the approval sections while a gate is open; no upload without the user's approval; organizers' answer about the 27B: relayed by the user on
+Dec 22 at 22:43 ("ryan is fine"); file Ryan's exact words in docs/office_hours_log.md before a 27B is submitted.
 
 ## State on 2026-12-20 17:10 (older): addenda approved; MoE route building (heal 42 training); plan running
 
