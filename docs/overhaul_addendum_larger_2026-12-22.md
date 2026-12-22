@@ -115,3 +115,19 @@ track3.md, model27.md).
   compared in scratch/xp_t3/x2/options/. No X2 training starts before the user's answer and a committed recipe.
 - What it says about X: the second training stage (experts' gate/up, router, shared expert's gate/up) did more than repair the
   pruning. It improved unseen datasets over the unpruned run 1.
+- **Correction (2026-12-22 14:25 CET).** The last point above is not supported. Two of the proxy's nine datasets
+  (firat_lumbar_mri_stenosis_grade, garden_femoral_neck_ct) give 69 of X's 73 extra right answers over run 1, and on both, neither
+  model matches the labels better than chance (kappa about 0); only the default answer differs. On the other seven datasets X
+  leads by +0.32 points (95% -0.73 to +1.38). Stage 2 repaired the pruning; nothing shows that it improved unseen datasets. The
+  decision stands: run 1 does not lead X, so nothing is distilled. The proxy is a weak measure for small differences between
+  any two models (scratch/xp_t3/x2/options/evidence.md).
+
+## 9. Proposed recipe for X2 (needs the user's yes; nothing is trained before)
+- Compared: a fresh start from the pruned original model, one more epoch, one more epoch with averaging, a second heal, and no
+  X2 (three analyses and an independent judge, scratch/xp_t3/x2/options/judge.md).
+- **Recommended:** X trained for one more epoch on sft/v94 at a constant low rate (4.33e-6, 3% warm-up, seed 43, GPUs 1, 2, 7,
+  6,750 steps, X's trainable parameters, no teacher). Six snapshots, every 1,125 steps. X2 is the plain average of X and the six
+  snapshots (weight 1/7 each). No snapshot is scored or picked.
+- Judged odds: 0.42 that it replaces X, about +0.3% of S on average over all outcomes. "No X2" is almost as good, so X2 may not
+  delay N2 by more than about an hour: launch by Tue 17:00, else after N2's training and by Wed 20:00, else dropped.
+- Section 6's bars, the one dev look and the cutoffs stay. "Trained once" then covers one run and its average with X.
