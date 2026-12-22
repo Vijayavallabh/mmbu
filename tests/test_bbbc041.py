@@ -69,7 +69,7 @@ def test_registry_entry():
     counting = [t for t in e["tasks"] if t["type"] == "counting"]
     assert len(counting) == 1 and (counting[0]["objects"], counting[0]["singular"]) == ("infected cells", "infected cell")
     assert [t["type"] for t in e["tasks"]] == ["grounded_box", "detection", "counting"]
-    assert e["training_hold"]["since"] == "2026-12-21" and "NA-10" in e["training_hold"]["reason"]
+    assert "training_hold" not in e and "POST-STAMP BUILD (2026-12-22" in e["notes"]      # lifted after the checks
 
 
 def test_ledger_row_pending_or_human_stamped():

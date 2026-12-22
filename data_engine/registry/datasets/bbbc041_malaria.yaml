@@ -314,13 +314,9 @@ adapter_args:
   near_dup_max_dist: 0.10
   group_token: null                  # optional regex with (?P<g>...) on the member path, none in the names (member review)
   holdout_frac: 0.08
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-21"
-  reason: "Registered before the stamp (NA-11: no archive member, document or split file read). Lifted only when, after
-    the stamp, fetch_lists/bbbc041_members.json exists under split.post_stamp (the time-course holdout excluded by a
-    recorded set rule, or a recorded basis for case (a) or (b)), adapter_args.member_review is recorded, the adapter
-    check is clean (md5 and shape), and the numeric QA (tier B) and the hash dedup against the installed reference sets
-    have run. NA-10: if the partition cannot be applied in one attempt the entry is not READY"
+# training_hold lifted 2026-12-22 (worktree nd-bbbc041). The hold, since 2026-12-21, waited for the member list under
+# split.post_stamp with a recorded basis (the user's ruling on 3a), the recorded member review, a clean adapter check, the
+# numeric QA and the hash dedup; all are done (notes, 'POST-STAMP BUILD').
 size_gb: 2.26
 notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan section 3.3 row 5). What was read before the stamp
   (NA-11): the BBBC041 record page (twice), DataCite (two queries), NCBI E-utilities (PMC and PubMed search, PubMed
@@ -334,4 +330,12 @@ notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan section 3.3 row 5)
   model-generated or molecular, and none is predicted by an acquisition cue or a cohort assignment; the entry's
   dataset_scale is the smaller of 1.0 and the size scale. E3: no shared source with the unseen_v92 proxy entries, M1 or
   ood_v3; M1 holds counting items of four NLM malaria entries (other sources), and the round cross-checks M1 against the
-  new training images."
+  new training images.
+  POST-STAMP BUILD (2026-12-22, evidence scratch/v96_prep/ready/bbbc041.md): the 1,209 listed members were range-fetched
+  and nothing else is on disk (no test.json, none of the 120 unlisted images). adapters.check: 1,208 records, all official
+  split train, no md5 or shape mismatch, no unknown category; 689 detection-eligible and 677 counting-eligible fields.
+  Dropped: 441 difficult boxes (342 fields uncertain) and 59,861 RBC boxes in fields with a non-RBC box. Holdout grouped in
+  one attempt: 1,207 near-duplicate groups, 1,105 train and 103 holdout images. Numeric QA (tier B, no image viewed): all
+  images decode at 1600 x 1200 RGB, none near-blank or grey; no box out of bounds, under 1 px or repeated; box centres are
+  darker than the field in 98-100% of boxes per class against 67-78% with rows and columns swapped. compact --verify: ok.
+  Hash dedup against the 19 required reference sets: 4 images hit, so 4 groups drop at the round's own dedup"
