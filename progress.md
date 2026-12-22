@@ -3922,3 +3922,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Disk: the optimizer folders of G5's runs _d3, _d4, _d5 deleted under D-2 (144 GB; exports verified; d2_deletions.log).
   - 27B at step 660 of 8,100 (15:30), loss 0.143, end about Wed 06:00. Its rules are PROPOSED in
     docs/overhaul_addendum_t2_27b_2026-12-22.md (7a9911e) and wait for the user; the tools are being built (wf_3ac3caea-030).
+- 2026-12-22 15:45 CET 27B RULES APPROVED (2026-12-22 15:45:08; docs/overhaul_addendum_t2_27b_2026-12-22.md): judged by LA-2/LA-3, GPUs 3-6 until Thu Dec 24
+  12:00 at the latest, second 27B only if the first is adopted. Open: two points of LA-6, asked only if a 27B wins.

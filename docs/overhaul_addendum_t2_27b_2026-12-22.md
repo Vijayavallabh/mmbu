@@ -1,7 +1,7 @@
-# Track 2 rules for the 27B: PROPOSED (2026-12-22)
+# Track 2 rules for the 27B: APPROVED (proposed 2026-12-22 15:31, approved 2026-12-22 15:45:08 CET)
 
-**Status: PROPOSED at 15:35 CET. Nothing here is in force until the user approves it; the approval is recorded at the end of this
-file.** No score of a fine-tuned 27B exists: sft_t2_27b_v94_mlp is at step 660 of 8,100 and has not been scored on anything.
+**Status: APPROVED by the user on 2026-12-22 15:45:08 CET, with two points of LA-6 still open (see the end of this file).** Proposed
+and committed at 15:31 CET (7a9911e). No score of a fine-tuned 27B exists: sft_t2_27b_v94_mlp is at step 660 of 8,100 and has not been scored on anything.
 What was known when these rules were written: the stock Qwen3.8-27B's and stock Qwen3.5-9B's scores on our own sets
 (scratch/larger_models/zero_shot.md) and X's own-set results.
 
@@ -69,4 +69,12 @@ sections 1 and 7. No pinned or quoted text of an earlier addendum is edited.
 
 ## Approval
 
-- Open.
+- **Approved.** The user, 2026-12-22 15:45:08 CET: "yes, approve the 27B rules and keep GPUs 3-6 until Thursday". The question was: "Do you
+  approve these rules for the 27B, including the two looser limits, and keeping GPUs 3-6 until Thursday 12:00 at the latest to
+  score it and possibly train a second one?" So LA-1 to LA-8 are in force with the two loosened bars, and LA-4 and LA-7 as written.
+  No score of a fine-tuned 27B existed at that time.
+- **Still open, because the question did not mention them** (both only matter if a 27B is adopted, and are asked then):
+  - LA-6: submitting the trimmed 27B without an organizer reply. The organizers were asked on 2026-12-22.
+  - LA-6: whether the missing "xhigh" system message counts as part of the enable_thinking default in the chat template. Without a
+    yes, the stock template ships unchanged; our yaml already turns thinking off.
+- Also to be solved then: the private storage on Hugging Face (100 GB) does not hold X and a trimmed 27B together.
