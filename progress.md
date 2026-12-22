@@ -3870,3 +3870,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-22 12:28 CET EXCEPTION FOR X APPROVED (2026-12-22 12:27:26: "yes, make the exception and let it take the dev look"). Terms:
   docs/overhaul_addendum_larger_2026-12-22.md section 4, committed before any dev number of X exists. Only the one
   truncated reply is waived; X8 is unchanged; records go to eval_moe/gate/X_exception/. N3 waits for the outcome.
+- 2026-12-22 12:33 CET FIVE OF SEVEN DATASETS READY AND MERGED (newdata-v96 79fd967, pushed): Kromp x3, BBBC041, GastroHUN,
+  MILK10k and UAAL, each with an independent "Verdict: PASS". After the merge: 254 entry and registry tests passed,
+  stage-1 pins OK, check_forbidden 0 findings. The full init.sh runs detached (logs/init_v96_ci_1232.log).
+  - Still building: DERM12345 and Arvaniti (wf_71944630-7ba).
+  - For P1/P8: UAAL plans 3,020 rows against the white-light endoscopy cap of 3,028; the model card's phrase "holdout by
+    video" for UAAL should say "by the release's recording id".
+  - X's exception: the wrapper is being built and verified (wf_5c7bbdd8-9aa). 27B: the study's measuring phase and the
+    launch script (wf_712afc0f-5dd, wf_dde9de7f-8a5) are running.
