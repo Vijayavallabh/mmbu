@@ -3937,3 +3937,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     A7 (one old test file with a repeated item id is left out of the per-item listing; no item leaves either way).
   - Open text fault: the card and inventory say "holdout by patient" for Arvaniti; it was drawn by spot, row pair or grid column.
   - Next: stage-2 pins (fill_stage2.sh), their independent check, then N2 on GPUs 1, 2, 7 after X2 and the 27B scoring rehearsal.
+- 2026-12-22 18:09 CET N2 IS CLEARED: 137 pins filled and independently checked (stage2_pins.md PASS; PINS.txt e79e3c8d...; OOD_V3
+  ABSENT), N2's chain checked (chain_n2.md PASS, sha256 fb0d6bd9...; same training as rc5 except the data; about 13,676 steps, 10 h).
+  scratch/v96_prep/n2_start/bridge.sh runs: X2's GPU release, then the 27B scoring rehearsal on GPU 7, then N2 (log bridge.log).
+  Look at bridge.log at about 21:15, and at logs/sft_sft_t2_9b_v96a_mlp.log 15 minutes after the launch.
