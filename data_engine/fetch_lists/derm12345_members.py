@@ -47,7 +47,7 @@ from pathlib import Path
 import yaml
 
 from data_engine.adapters.core import IMG_EXTS, SPLIT_ALIASES, AdapterError
-from data_engine.adapters.custom.derm12345 import DEFAULT_COLUMNS, ROLES, id_key, norm, read_table, sub_class_excluded
+from data_engine.adapters.custom.derm12345 import DEFAULT_COLUMNS, ROLES, id_key, label_roles, label_value, norm, read_table, sub_class_excluded
 
 HERE = Path(__file__).resolve().parent
 ENTRY_ID = "derm12345_main_class"
@@ -76,7 +76,8 @@ def training_rows(path: Path, args: dict, expected_rows: int | None = None, earl
     """id -> row for the training rows of one table, its columns, and the split values counted (other rows are never
     used). An earlier version's table needs only the id column (patient and label are compared if present); without a
     Split column every row of that training-metadata file is a training row."""
-    roles, optional = (("id",), ("split", "patient", "label")) if earlier else (ROLES, ())
+    roles, optional = (("id",), ("split", "patient", "label", *label_roles(args))) if earlier else (
+        ROLES + label_roles(args), ())
     rows, cols = read_table(path, args, expected_rows, roles, optional)
     if "split" not in cols:
         want = {norm(n) for n in {**DEFAULT_COLUMNS, **(args.get("columns") or {})}["split"]}
@@ -129,8 +130,8 @@ def compare(new: Path, old: Path, args: dict) -> tuple[dict, list[str]]:
     sub = sub_class_excluded(list(v21.values()), c21, args)
     keep = [k for k in both if k not in sub]
     drop = sorted(set(v21) - set(v10))
-    label_changed = (sum(norm(v21[k][c21["label"]]) != norm(v10[k][c10["label"]]) for k in both)
-                     if "label" in c10 else None)
+    label_changed = (sum(norm(label_value(v21[k], c21, args)) != norm(label_value(v10[k], c10, args)) for k in both)
+                     if {"label", *label_roles(args)} <= set(c10) else None)
     patient_changed = (sum(str(v21[k][c21["patient"]]).strip() != str(v10[k][c10["patient"]]).strip() for k in both)
                        if "patient" in c10 else None)
     reasons = []

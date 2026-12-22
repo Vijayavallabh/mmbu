@@ -259,9 +259,8 @@ metadata:
     as in the ISIC entries"
 adapter: custom                      # data_engine/adapters/custom/derm12345.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-21 (worktree nd-derm12345); ledger row pending. Nothing of the release has been fetched or
-    read (NA-11): the column names, value spellings, row count and zip layout below are the paper's and are confirmed by
-    the builder after the stamp (notes, post-stamp steps)."
+  status: "BUILT 2026-12-22 (worktree nd-derm12345) after the user's stamp of 2026-12-22 10:50:52 CET: both training tables
+    fetched and read once, columns, value spellings and row count confirmed (9,860 rows, one split value 'train')."
   table: _downloads/derm12345_metadata_train.csv
   v1_table: _downloads/derm12345_metadata_train_v1.0.csv     # read only by data_engine/fetch_lists/derm12345_members.py
   sep: ","
@@ -271,20 +270,28 @@ adapter_args:
     patient: ["Patient ID"]
     split: ["Split"]
     label: ["Super Class"]
+    malignancy: ["Malignancy"]
     sub_class: ["Sub Class"]
   exclude_sub_classes:               # not split by lesion in the paper (Data Records); at most 13 images; coordinator's decision 2026-12-22
     dfsp: ["Dermatofibrosarcoma Protuberans", "Dermatofibrosarcoma Protuberans (dfsp)"]
     mpd: ["Mammary Paget Disease", "Mammary Paget's Disease", "Mammary Paget Disease (mpd)"]
+  label_join: malignancy             # the file's super_class ('melanocytic') + malignancy ('benign') = the paper's Super Class ('Melanocytic Benign')
   label_values: {}                   # exact file spelling -> registry native, only if the file spells a class otherwise
   expected_table_rows: 9860          # the paper's training count; any other count raises until the builder records it
   exclude_ids_file: derm12345_v1_nontrain.json   # data_engine/fetch_lists/; the adapter refuses to run without it (NA-10)
+  expected_sub_class_rows: {dfsp: 3, mpd: 7}   # counted in the version-2.1 training table, 2026-12-22
   allow_missing: []                  # kept training ids without an image file (none expected)
   holdout_frac: 0.08
-  layout_evidence: "Paper, Dataset metadata: 'Unique Image ID', 'Patient ID', 'Image Type', 'Copyright License', 'Split',
-    'Super Class', 'Malignancy', 'Main Class 1', 'Main Class 2', 'Sub Class', 'Label'; Data Records: 'The metadata file
-    was generated in CSV file'; Dataverse API: originalFileName derm12345_metadata_train.csv (text/csv); record
-    description: 'images are stored in three files (please merge derm12345_train_part_1 and derm12345_train_part_2 in one
-    folder)'. Not verified against the files (no pre-stamp read)."
+  layout_evidence: "Read 2026-12-22 from the files: comma-separated CSV, utf-8 with BOM, header image_id, patient_id, image_type,
+    copyright-license, split, super_class, malignancy, main_class_1, main_class_2, sub_class, label; 9,860 rows, split 'train'
+    in every row, 1,010 patients. The paper's Super Class is held in two columns, super_class and malignancy; their five
+    combinations are exactly the paper's five super classes. Both files' md5 equal the Dataverse API checksums."
+training_exclude:                    # NA-10: version-2.1 training ids that were not version-1.0 training ids (never extracted either)
+  ids_file: derm12345_v1_nontrain.json
+  pattern: '[^/\s]+(?=\.(?:jpe?g|png|bmp|tiff?)(?:\s|$))'
+  since: "2026-12-22"
+  reason: "15 of the 9,860 version-2.1 training ids are not training ids of version 1.0 (its training table, also 9,860 rows,
+    was read once, 2026-12-22): possibly version-1.0 test images. 9,845 ids are in both; none of them changed patient."
 training_hold:                       # build_shards refuses an entry with a training_hold
   since: "2026-12-21"
   reason: "Registered before the ledger stamp. Lifted only after the post-stamp steps in notes: the version-1.0 comparison
@@ -293,7 +300,14 @@ training_hold:                       # build_shards refuses an entry with a trai
     extraction and member review, the column and label confirmation, the adapter check, compaction and the standard hash
     dedup against every installed reference set (compliance section 4, C-1)."
 size_gb: 5.2
-notes: "Content: 12,345 dermoscopic JPEGs of 1,627 patients (2008-2021; three dermatology departments in Manisa and Istanbul;
+notes: "BUILT 2026-12-22 (this paragraph supersedes the post-stamp steps below). NA-10: version 1.0's training table was read
+  once (sha256 6b99ad62..., data_engine/fetch_lists/derm12345_v1_first_read.json); both versions list 9,860 training images,
+  9,845 of them in both; the 15 others are excluded; no kept id changed patient; 6 kept ids changed super class between the
+  versions (4 nonmelanocytic benign to indeterminate, 2 nonmelanocytic benign to melanocytic benign) and version 2.1's label
+  is used. Also excluded: the 3 dfsp and 7 mpd training rows, because the paper did not split these two subclasses by lesion
+  (coordinator's decision, disclosed). Neither group was extracted. 9,835 training images are kept. v8-rule scale 1.0 (expert
+  labels; no generated mask, molecular, shortcut or cohort label). Size cap: at most 1,364 new dermoscopy rows together with
+  MILK10k (addendum section 3.7); the planner splits it. ORIGINAL REGISTRATION: Content: 12,345 dermoscopic JPEGs of 1,627 patients (2008-2021; three dermatology departments in Manisa and Istanbul;
   MoleMax 3 / MoleMax HD, FotoFinder videodermatoscope and DermLite DL4 on iPhone 5/7; contact-polarized), 5 super classes,
   15 main classes and 40 subclasses (paper Table 2: Melanocytic Benign 10,043, Melanocytic Malignant 400, Nonmelanocytic
   Benign 1,077, Nonmelanocytic Indeterminate 58, Nonmelanocytic Malignant 767, over all images); the training split holds

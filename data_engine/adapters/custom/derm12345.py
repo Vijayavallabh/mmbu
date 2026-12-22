@@ -17,6 +17,9 @@ module checks them strictly instead of guessing:
 - the label column is the Super Class (plan section 3.2 row 2: the main classes are nevus subtypes, so the super-class
   column is used); every value must name exactly one registry native (same comparison) or be listed in
   adapter_args.label_values; anything else raises with the value counts;
+- the released file splits the paper's Super Class over two columns, super_class ('melanocytic', 'nonmelanocytic') and
+  malignancy ('benign', 'indeterminate', 'malignant'); with adapter_args.label_join the value compared is the two joined
+  ('melanocytic benign' = the paper's 'Melanocytic Benign'); no classes are merged or split;
 - rows whose Split is not a training value are skipped before any file is looked up (ctx.usable);
 - ids on adapter_args.exclude_ids_file (data_engine/fetch_lists/derm12345_v1_nontrain.json, written by
   data_engine.fetch_lists.derm12345_members ids: version-2.1 training ids that were not version-1.0 training ids, NA-10)
@@ -45,7 +48,7 @@ from data_engine.adapters.core import IMG_EXTS, AdapterError, Context
 FETCH_LISTS = Path(__file__).resolve().parents[2] / "fetch_lists"
 ROLES = ("id", "patient", "split", "label", "sub_class")
 DEFAULT_COLUMNS = {"id": ["Unique Image ID"], "patient": ["Patient ID"], "split": ["Split"], "label": ["Super Class"],
-                   "sub_class": ["Sub Class"]}
+                   "sub_class": ["Sub Class"], "malignancy": ["Malignancy"]}
 MAX_SUB_CLASS_ROWS = 13                  # paper Table 2, both splits: dfsp 4 + mpd 9
 SKIP_DIRS = {"_downloads", "_derived", "__MACOSX"}
 
@@ -105,6 +108,18 @@ def read_table(path: Path, args: dict, expected_rows: int | None = None, roles=R
     if dup:
         raise AdapterError(f"derm12345: {path.name} lists {len(dup)} image id(s) more than once, e.g. {dup[:5]}")
     return rows, cols
+
+
+def label_roles(args: dict) -> tuple[str, ...]:
+    """The extra column role that adapter_args.label_join appends to the label value (checked), or none."""
+    join = args.get("label_join")
+    if join not in (None, "malignancy"):
+        raise AdapterError(f"derm12345: adapter_args.label_join must be 'malignancy' or absent, not {join!r}")
+    return (join,) if join else ()
+
+
+def label_value(row: dict, cols: dict, args: dict) -> str:
+    return " ".join(str(row.get(cols[r]) or "").strip() for r in ("label", *label_roles(args)))
 
 
 def label_map(entry: dict, args: dict) -> dict[str, str]:
@@ -183,7 +198,7 @@ def scan(ctx: Context) -> tuple[list[tuple[dict, str, str, str]], dict[str, str]
     order, and the resolved columns; raises on any deviation listed in the module docstring. Rows of another split and
     excluded ids are skipped (counted) before any file is looked up."""
     a = ctx.args
-    rows, cols = read_table(ctx.raw / a["table"], a, a.get("expected_table_rows"))
+    rows, cols = read_table(ctx.raw / a["table"], a, a.get("expected_table_rows"), ROLES + label_roles(a))
     excluded = load_exclusion(a)
     labels = label_map(ctx.entry, a)
     sub = sub_class_excluded([r for r in rows if ctx._alias(str(r.get(cols["split"]) or "").strip()) == "train"], cols, a)
@@ -201,7 +216,7 @@ def scan(ctx: Context) -> tuple[list[tuple[dict, str, str, str]], dict[str, str]
         if key in sub:
             ctx.stats[f"skip:sub_class:{sub[key]}"] += 1
             continue
-        value = str(row.get(cols["label"]) or "").strip()
+        value = label_value(row, cols, a)
         native = labels.get(norm(value))
         if native is None:
             unknown[value] += 1

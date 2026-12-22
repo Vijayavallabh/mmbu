@@ -79,7 +79,7 @@ def lists(tmp_path, monkeypatch):
 def entry(**over) -> dict:
     e = copy.deepcopy(E)
     e.pop("training_hold", None)
-    e["adapter_args"].update({"expected_table_rows": len(V21), "expected_sub_class_rows": NO_SUB, **over})
+    e["adapter_args"].update({"expected_table_rows": len(V21), "expected_sub_class_rows": NO_SUB, "label_join": None, **over})
     return e
 
 
@@ -182,7 +182,7 @@ def test_os_metadata_and_downloads_are_not_images(tmp_path, lists):
 
 
 # ---- the version-1.0 comparison and the member list ---------------------------------------------------------------------
-LOOSE = {"review_max_drop": 0.2}      # 1 of 7 synthetic ids is dropped; the real limit is f.REVIEW_MAX_DROP
+LOOSE = {"review_max_drop": 0.2, "label_join": None}      # 1 of 7 synthetic ids is dropped; the real limit is f.REVIEW_MAX_DROP
 
 
 def tables(tmp: Path, v10=None, v10_header=None) -> tuple[Path, dict]:
@@ -288,6 +288,42 @@ def test_dfsp_and_mpd_rows_are_neither_listed_nor_read(tmp_path, lists):
     make_zip(raw / "_downloads" / "derm12345_train_part_1.zip", [f"a/{i}.jpg" for i, _, _ in V21])
     c = f.cmd_members(raw, args, ex, mem)["archives"]["derm12345_train_part_1.zip"]
     assert c["listed"] == 4 and c["sub_class_excluded_not_listed"] == 2 and c["v1_nontrain_not_listed"] == 1
+
+
+def test_super_class_and_malignancy_columns_join_to_the_natives(tmp_path, lists):
+    """The released file's layout: super_class 'melanocytic' + malignancy 'benign' is the paper's 'Melanocytic Benign'."""
+    raw = make_raw(tmp_path)
+    table = raw / "_downloads" / "derm12345_metadata_train.csv"
+    hdr = ["image_id", "patient_id", "image_type", "copyright-license", "split", "super_class", "malignancy",
+           "main_class_1", "main_class_2", "sub_class", "label"]
+    two = {i: m.norm(s).replace("nonmelanocytic", "nonmelanocytic ").replace("melanocyticb", "melanocytic b").replace(
+        "melanocyticm", "melanocytic m").split() for i, _, s in V21}
+
+    def write(path, bad=None):
+        with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+            w = csv.writer(fh)
+            w.writerow(hdr)
+            w.writerows([i, p, "dermoscopic", "CC-BY", "train", two[i][0], "unsure" if i == bad else two[i][1], "x", "x",
+                         "x", "x"] for i, p, _ in V21)
+
+    write(table)
+    recs, _ = run(raw, label_join="malignancy")
+    assert E["adapter_args"]["label_join"] == "malignancy"
+    assert [r["labels"][0] for r in recs] == ["Melanocytic Benign", "Melanocytic Benign", "Melanocytic Malignant",
+                                              "Nonmelanocytic Benign", "Nonmelanocytic Indeterminate",
+                                              "Nonmelanocytic Malignant"]
+    v10 = raw / "_downloads" / "derm12345_metadata_train_v1.0.csv"
+    write(v10)
+    v10.write_text(v10.read_text(encoding="utf-8-sig").replace("d_0002,P1,dermoscopic,CC-BY,train,melanocytic,benign",
+                                                             "d_0002,P1,dermoscopic,CC-BY,train,melanocytic,malignant"))
+    args = {**E["adapter_args"], "expected_table_rows": len(V21), "expected_sub_class_rows": NO_SUB}
+    assert f.compare(table, v10, args)[0]["kept_label_changed"] == 1
+    write(table, bad="d_0003")
+    with pytest.raises(AdapterError):
+        run(raw, label_join="malignancy")
+    for join in (None, "sub_class"):
+        with pytest.raises(AdapterError):
+            run(raw, label_join=join)
 
 
 def make_zip(path: Path, names):
@@ -396,7 +432,8 @@ def test_post_stamp_passes_with_the_real_downloader(tmp_path, monkeypatch, lists
     raw = tmp_path / "raw" / "derm12345"
     run_dl = lambda: D.download_dataset(EID, raw_root=tmp_path / "raw", ledger=led, entries=ents)  # noqa: E731
     e["adapter_args"].update(LOOSE, expected_sub_class_rows=NO_SUB)
-    args = {**e["adapter_args"], "expected_table_rows": len(V21)}
+    e["adapter_args"].pop("review_max_drop")
+    args = {**e["adapter_args"], **LOOSE, "expected_table_rows": len(V21)}
 
     log = run_dl()                                       # pass 1: the tables; both zips deferred (no list yet)
     assert sorted(fetched) == ["10548176", "10736044"] and len(log["deferred"]) == 2
