@@ -309,7 +309,8 @@ training_hold:                       # build_shards refuses an entry with a trai
     differ from v1 and v3, because v4 renamed three categories under the same ids (1 'Right glottal valve' to 'Right vocal
     fold', 2 'Left glottal valve' to 'Left vocal fold', 3 'Glottic slit' to 'Glottic aperture'). By category id, 114 images
     (4.2%) differ. Lift (delete this block) when a person has recorded that the file names identify the frames across the
-    versions; if not, the entry is not READY."
+    versions; if not, the entry is not READY. Evidence for the decision: against v1 and v3 alike, the boxes of the same category id have a
+    median IoU of 1.0 per image, and 94.2% of images reach 0.5 (2.3% when the names are shuffled)."
 size_gb: 2.3                         # [E] about 2,683 / 3,814 of the 3.24 GB archive; the member list gives the exact bytes
 notes: "Registration of 2026-12-21 (new-data wave v9.6a, addendum section 3.2 row 1). What was read (public metadata only,
   NA-11): DataCite for the concept DOI and the four version DOIs; the figshare article API (article, version list, versions
@@ -356,4 +357,10 @@ notes: "Registration of 2026-12-21 (new-data wave v9.6a, addendum section 3.2 ro
   3,825 clinical bronchoscopy images with 10,340 annotations across 8 classes'; v3 '3,814 clinical bronchoscopy images
   with 10,325 annotations'; v4 '3,814 clinical images from 82 patients with 10,330 annotations (4,910 instance
   segmentation masks and 5,420 bounding boxes)'. Published as a data descriptor on 2025-12-03 (Sci Data 12:1907); the DOI
-  was registered on 2024-07-21, so the data were public before the MMBU cutoff. MMBU evidence: none."
+  was registered on 2024-07-21, so the data were public before the MMBU cutoff. MMBU evidence: none. Intake of 2026-12-22 (stamp
+  10:50:52; user ruling 11:07:32 on v1 and v3, tools/v96/AMENDMENTS.md): 2,684 members fetched by range requests, equal to
+  fetch_lists/uaal_members.json, no validation member on disk; adapter and compact cache 2,683 records (2,402 train, 281
+  holdout: recording n_AI065), 7,035 labels, 0 errors, compact --verify ok; training_exclude 0 ids, 0 records dropped. No
+  long-hash pair at distance 0.18 or less joins two recordings. Tier-A sheet reviewed 2026-12-22
+  (scratch/qa/uaal_clinical_landmarks/sheet.png, 9 tiles): white-light frames, boxes and masks on the named structures; the
+  frames carry the video processor's on-screen text (blank ID and name fields, a recording date and time)."
