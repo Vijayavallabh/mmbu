@@ -107,3 +107,11 @@ track3.md, model27.md).
   learning rate 1e-5. Everything else is rc5's recipe on sft/v94.
 - Still approved: the training only. The rules for choosing between the 27B and rc5 go to the user before any result of the
   27B exists; no dev look, adoption or upload without that approval.
+
+## 8. X2's teacher check (2026-12-22 14:00 CET): no distillation
+- Run 1 against X on Pass 1, X's protocol, filters and judge (scratch/xp_t3/x2/teacher_check/teacher_check.json, sha256 4108b3243288):
+  proxy -3.78 T points (6.58 against 10.36; 95% -5.18 to -2.44), MSV-ID -0.10 (73.41 against 73.52; 95% -0.82 to +0.60).
+- By section 6's rule there is no loss to recover: **nothing is distilled, and the user decides what X2 becomes.** The options are
+  compared in scratch/xp_t3/x2/options/. No X2 training starts before the user's answer and a committed recipe.
+- What it says about X: the second training stage (experts' gate/up, router, shared expert's gate/up) did more than repair the
+  pruning. It improved unseen datasets over the unpruned run 1.

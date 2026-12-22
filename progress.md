@@ -3895,3 +3895,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   passed; five GPUs (0, 3-6). The chain waits for GPU 0, then the user's server is stopped (gpus36_loan.sh take).
 - 2026-12-22 13:35 CET X's packaging and private upload started (scratch/xp_t3/chain_exc, independent check PASS); it waits for
   GPU 2 for the dev examples. Texts to correct before anything goes public: task list and docs/final_form_draft.md later.
+- 2026-12-22 14:10 CET 27B TRAINING LAUNCHED 14:05:16 on GPUs 0, 3-6 (scratch/larger_models/chain27, attempt 1). The user's
+  server was stopped cleanly at 14:02:58 (take exit 0); the watcher returns GPUs 3-6 by Thu Dec 24 12:00 and restarts it.
+  - Stock 27B against stock 9B (own sets only): proxy +3.9 T points with thinking (486 rows, 95% +1.4 to +6.6), -6.4 without;
+    MSV-ID +0.8 without thinking.
+  - X2: the teacher check failed (run 1 is 3.78 points worse than X on the proxy): no distillation, section 8 of the larger
+    addendum. The options are being compared; the user decides.
+  - GO at 15:00 for the five new datasets; a stale DERM12345 test was fixed (789c1f9) and the full init.sh repeats on it.
