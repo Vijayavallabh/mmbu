@@ -44,3 +44,16 @@ question it answered. Written by the coordinator agent.
 - Unchanged: the three alternates (LungHist700, SEE-AI, APCData). They were chosen without benchmark lineage and keep
   their condition (tiers 1-2 audited by Mon 19:00).
 - Confirmed by the user at 15:43:42 CET: "keep it off". The sweep is dropped from this wave.
+
+## Record of 2026-12-22 02:20 CET (rules applied, not amended)
+- Two usage-limit stops of agent work: 2026-12-21 about 15:50-19:10 (3 h 20 min), and 20:53:44-02:00 (5 h 7 min). In the
+  second stop the limit itself was lifted at 00:10, but no agent worked until 02:00.
+- NA-12: "A pause of agent work shorter than 4 hours only pauses the wave. A usage-limit stop of 4 hours or more before
+  the first stamp drops tier 3, the alternates and the GMAI sweep". The coordinator reads the second stop as 4 hours or
+  more, so **tier 3 is dropped** (BM-BronchoLC, ROP, UWF, FNC v2). The user was told and can overrule this reading. The
+  registrations stay on their branches (nd-rop 5d5bf29 and nd-uwf a31d03e finished; nd-broncholc and nd-fnc unfinished).
+- The alternates had already dropped by their own condition (tiers 1-2 not audited by Mon 19:00).
+- Still two stamp batches. Batch a holds the entries that had passed audit at 02:00: DERM12345 and the three Kromp ids.
+  Batch b holds UAAL, GastroHUN, the GIED probe, BBBC041, Arvaniti and MILK10k, as soon as they pass.
+- Hook check (plan section 12 item 3): from the main ledger plus the worktrees directory, mmbu_ledger_tier.py prints "A"
+  for the pending row derm12345_main_class. No image was opened.
