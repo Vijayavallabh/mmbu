@@ -3740,3 +3740,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Running: v96-round-tools (wf_8d4f9a0c-bd3: R3-R8, runbook review, verifier) and v96-stage2-gate-and-chains (n_gate,
     the scoring job, training and packaging chains; two verifiers; nothing armed); the X chain's review.
   - Waiting for the user's stamps (9 rows). The READY cutoff is Tue 15:00, or the first stamp + 12 h if later.
+- 2026-12-22 03:00 CET ROUND TOOLS DONE AND CHECKED (wf_8d4f9a0c-bd3; scratch/v96_prep/verify/round_tools.md: PASS, no
+  must-fix).
+  - scratch/v96_prep/bin: ready_v96.py, plan_v96.py (reproduces 455 of 455 v9.4 datasets), v94_rows_gate_v5.py (live
+    sft/v9: 950,900 found, 0 new), freeze_v96a.py with its runners, per_dataset_evidence_v96.py, proxy96_detail.py,
+    drop_entry_ext7.py; hardened pincheck_ext7.sh and mixture_scale_check.py. 169 tests passed. RUNBOOK96.md was reviewed
+    by a second agent (15 corrections).
+  - v96-tools c869f8b merged into newdata-v96 (c4c5fc2); stage-1 pins OK. Sizing readings are in AMENDMENTS.md.
+  - A full init.sh on newdata-v96 c4c5fc2 runs detached in .claude/worktrees/v96-ci (logs/init_v96_ci_0300.log).
+  - For the round agent, before GO: apply the should-fix list of verify/round_tools.md to RUNBOOK96.md, and settle with
+    stage 2 who writes round/proxy96_ids*.txt and WAVE_CANCELLED.
+  - Build workflow and instructions are ready: newdata-build.js with scratch/v96_prep/build_items.json. The user has not
+    stamped yet.
