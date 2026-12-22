@@ -3909,3 +3909,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - rc6 stays the fallback: its files are in release/rc6_t3_08b_f1_ascii and at the repo's earlier commit 3aa5735a.
   - Not designated: which model is submitted is the user's decision. Text corrections before anything goes public are on the task
     list (dev-example sentence in MMBU_EVAL.md, one looping Pass-2 reply, no router auxiliary loss).
+- 2026-12-22 14:26 CET X2 APPROVED (2026-12-22 14:25:56): one more epoch from X at a constant 4.33e-6, averaged with six snapshots. Recipe:
+  docs/overhaul_addendum_larger_2026-12-22.md section 9. Chain and gate are being built and checked (wf_a921b50f-fc8); launch by 17:00.

@@ -115,14 +115,14 @@ track3.md, model27.md).
   compared in scratch/xp_t3/x2/options/. No X2 training starts before the user's answer and a committed recipe.
 - What it says about X: the second training stage (experts' gate/up, router, shared expert's gate/up) did more than repair the
   pruning. It improved unseen datasets over the unpruned run 1.
-- **Correction (2026-12-22 14:25 CET).** The last point above is not supported. Two of the proxy's nine datasets
+- **Correction (2026-12-22 14:20 CET).** The last point above is not supported. Two of the proxy's nine datasets
   (firat_lumbar_mri_stenosis_grade, garden_femoral_neck_ct) give 69 of X's 73 extra right answers over run 1, and on both, neither
   model matches the labels better than chance (kappa about 0); only the default answer differs. On the other seven datasets X
   leads by +0.32 points (95% -0.73 to +1.38). Stage 2 repaired the pruning; nothing shows that it improved unseen datasets. The
   decision stands: run 1 does not lead X, so nothing is distilled. The proxy is a weak measure for small differences between
   any two models (scratch/xp_t3/x2/options/evidence.md).
 
-## 9. Proposed recipe for X2 (needs the user's yes; nothing is trained before)
+## 9. Recipe for X2 (proposed 14:20; approved by the user 2026-12-22 14:25:56 CET; nothing was trained before)
 - Compared: a fresh start from the pruned original model, one more epoch, one more epoch with averaging, a second heal, and no
   X2 (three analyses and an independent judge, scratch/xp_t3/x2/options/judge.md).
 - **Recommended:** X trained for one more epoch on sft/v94 at a constant low rate (4.33e-6, 3% warm-up, seed 43, GPUs 1, 2, 7,
@@ -131,3 +131,19 @@ track3.md, model27.md).
 - Judged odds: 0.42 that it replaces X, about +0.3% of S on average over all outcomes. "No X2" is almost as good, so X2 may not
   delay N2 by more than about an hour: launch by Tue 17:00, else after N2's training and by Wed 20:00, else dropped.
 - Section 6's bars, the one dev look and the cutoffs stay. "Trained once" then covers one run and its average with X.
+- **Approved.** The user, 2026-12-22 14:25:56 CET: "yes, train the improved MoE model this afternoon", in answer to "Want me to train the
+  improved MoE model this way on GPUs 1, 2 and 7 this afternoon?" (one more pass at a low learning rate, averaged with six
+  snapshots and the current model).
+- **The complete recipe, fixed now:**
+  - Start point: X's export (ckpt/sft_t3_q36moe72_v94_heal/export), new optimizer state. Trained parameters: TRAINABLE=moe_heal,
+    as in X's heal. Everything else is frozen.
+  - Data: sft/v94/full.jsonl unchanged (950,900 rows, sha256 1245c328..., 20,251 packs). Loss: cross-entropy only, no teacher.
+    --router_aux_loss_coef 0.001 stays, as for X, where it had no effect.
+  - One epoch, 6,750 steps, 3 packs of 16,384 tokens per step, no accumulation. Learning rate 4.33e-6 for every trained tensor,
+    constant after a 3% linear warm-up (constant_with_warmup).
+  - AdamW, betas 0.9 / 0.95, weight decay 0, gradient clip 1.0, ZeRO-3. SEED = DATA_SEED = 43.
+  - Six snapshots, at steps 1,125, 2,250, 3,375, 4,500, 5,625 and 6,750. X2 is the uniform average (1/7 each, float64 mean,
+    written as BF16) of X's export and the six snapshot exports, then verified like X's export.
+  - No snapshot is scored or picked, the weights are not tuned, and the last snapshot is no fallback.
+  - One training, one resume after a crash. If the 6,750 steps are not completed or the average fails its verification, X2 is
+    dropped. A 40-step test with two saves must pass first; its weights are not used.
