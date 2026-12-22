@@ -187,8 +187,8 @@ split:
 tasks:
 - type: grounded_mask
   label_source: 'annotations/train/tissue/NNN.png: label map of the tissue patch with 1 = Background, 2 = Cancer Area, 255 = Unknown
-    (challenge Datasets page). One region per class present; Unknown pixels are never a region (a mask-grounded row outlines one
-    class and answers its one label, organizer reply of 2026-12-04)'
+    (challenge Datasets page). One region per class present; Unknown pixels are never a region (mask-grounded rows answer the true
+    label set)'
 - type: grounded_box
   label_source: one connected region (>= min_area px) of one class in the same label map; answer = its class
 - type: ungrounded_classification
@@ -234,7 +234,7 @@ metadata:
   - oncology
   - pathology
   - gynecology
-  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'section of human endometrial tissue' (question.context, written from the source's documentation); medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (endometrial tissue)."
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'section of human endometrial tissue' (question.context, written from the source's documentation); medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (endometrial tissue)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null

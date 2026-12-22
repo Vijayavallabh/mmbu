@@ -122,7 +122,7 @@ metadata:
   - oncology
   - pathology
   - gynecology
-  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human ovarian tissue' (question.context, written from the source's documentation); medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (ovarian tissue)."
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): specimen 'homo sapiens' -> 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human smear'): the documented preparation is 'human ovarian tissue' (question.context, written from the source's documentation); medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (ovarian tissue)."
   modality: light microscopy
   submodality: whole slide imaging
   specimen: human tissue

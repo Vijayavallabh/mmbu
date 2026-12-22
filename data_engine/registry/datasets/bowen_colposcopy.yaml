@@ -79,7 +79,7 @@ question:
   context: "A digital colposcopy photograph of the human uterine cervix viewed through a vaginal speculum at 1x to 7x magnification, before or after application of 5% acetic acid"
 metadata:
   medical_domain: [gynecology]
-  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (colposcopy for cervical cancer screening)."
+  specificity_provenance: "2026-12-04 specificity audit (organizer e-mail of 2026-12-04, docs/office_hours_log.md: metadata is judged leniently, more specific is ok but not broader): medical_domain 'obstetrics & gynecology' -> 'gynecology' (arXiv 2606.06696 v1 Fig. 8 domain ring and Fig. 2; narrower than 'obstetrics & gynecology'): the source is gynecologic, not obstetric (colposcopy for cervical cancer screening)."
   modality: endoscopy
   submodality: colposcopy
   submodality_note: null
