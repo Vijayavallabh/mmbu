@@ -350,3 +350,9 @@ def test_ledger_row_matches_the_entry():
     assert row["status"] in ("pending", "approved")                             # agents never stamp
     if row["status"] == "pending":
         assert row["approved_by"] == "" and row["approved_date"] == ""
+
+
+def test_v8_rule_scale_is_recorded_with_its_reason():
+    """READY 9: the coordinator's 0.5 (a TMA's look can predict the class: all benign training spots are in TMA 199)."""
+    notes = " ".join(yaml.safe_load((DATASETS / "arvaniti_tma_gleason.yaml").read_text())["notes"].split())
+    assert "the v8-rule scale is 0.5" in notes and "all 61 benign training spots are in TMA 199" in notes
