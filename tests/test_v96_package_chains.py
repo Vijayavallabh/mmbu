@@ -150,7 +150,7 @@ class Root:
         put(a / "full.jsonl", "{}\n")
         man = put(a / "FREEZE_MANIFEST.json", {"verify": {"frozen_full.meta.jsonl_sha256": sha(a / "full.meta.jsonl")}})
         self.round = self.w / "scratch/v96_prep/round"
-        put(self.round / "V96A_VERIFIED.json", {"verdict": "PASS", "minimum_wave_ok": True, "manifest_sha256": sha(man), "rows": 10,
+        put(self.round / "V96A_VERIFIED.json", {"verdict": "PASS", "minimum_wave_ok": True, "manifest_sha256": sha(man), "rows": sum((OLD | NEW).values()),
                                                 "new_rows": 5, "d_sha": sha(a / "full.jsonl"), "ready_ids": sorted(NEW)})
         exp = self.w / f"ckpt/{RUN[cand]}/export"
         base = self.r / "hub" / SNAP[cand]

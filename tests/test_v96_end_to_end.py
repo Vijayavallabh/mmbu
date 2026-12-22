@@ -256,7 +256,7 @@ class Wave(G.Fake):
         for key, rel in (("PINS_PY", "tools/v96/pins.py"), ("V95_GATE_LIB", "tools/v95/v95_gate.py")):
             self.pins[key] = f"{K.git(self.nd, 'rev-parse', f'HEAD:{rel}')}  {rel}"
         self.pins.update(EVAL_JOB_LOG=str(self.root / "logs/chain_v96_eval.log"), JUDGE_SNAPSHOT=str(self.root / "judge"),
-                         V96A_ROWS="10", OOD_V3="ABSENT",
+                         V96A_ROWS=str(sum((K.OLD | K.NEW).values())), OOD_V3="ABSENT",
                          **{f"PROXY96_IDS{n}_SHA256": sha(self.round / f"proxy96_ids{n}.txt") for n in "12"})
         assert "TO_FILL" not in self.pins.values()
         self.write_pins()
@@ -351,7 +351,7 @@ def test_the_common_state(w):
     """N2 trained once on the pinned data; every comparator set was predicted and judged; nothing of a candidate was."""
     calls = [x.split("|") for x in w.text("calls").splitlines()]
     assert [c[0] for c in calls] == [N2] and " 1,2,7 " in calls[0][3]
-    assert re.search(r"(?m)^\S+ v96a data ok: 10 rows, sha256 [0-9a-f]{64}$", w.text("logs/chain_n2.log"))
+    assert re.search(r"(?m)^\S+ v96a data ok: 12 rows, sha256 [0-9a-f]{64}$", w.text("logs/chain_n2.log"))
     assert {r: w.predicted(r) for r in (G.F1, G.T3, G.T2)} == {
         G.F1: {"official_new_v9_ext7", "official_new_v9_ext7_meta", "official_counting_m1_v1"},
         G.T3: {"official_new_v9_ext7", "official_new_v9_ext7_meta"},
@@ -365,11 +365,11 @@ def test_n2_adopted_packaged_and_the_upload_printed(w):
     pre, fin = w.rec("N2"), w.rec("N2", "final")
     assert (pre["status"], fin["status"]) == ("LOOK_AUTHORIZED", "ADOPTED") and w.looks() == [N2]
     assert pre["plan"]["decision_time"].startswith("2026-12-23T1")             # the chain's own export time, about 8 h after 03:00
-    assert pre["training_chain"]["D_ROWS"] == 10 and pre["probe"]["blind"] and fin["margins"]["against_comparator"] == 0
+    assert pre["training_chain"]["D_ROWS"] == 12 and pre["probe"]["blind"] and fin["margins"]["against_comparator"] == 0
     assert pre["exclusions"]["MSVID_P1"]["how"] == "ids of XCHECK_DETAIL_V96A" and len(pre["exclusions"]["MSVID_P1"]["ids"]) == 1
     assert "diff_points" not in w.text("logs/chain_v96_eval.log")
     assert w.package("n2") == 0, w.why()
-    assert shipped(w, "n2")["training_rows"] == 10
+    assert shipped(w, "n2")["training_rows"] == 12
 
 
 def test_n2_rejected_before_the_dev_look(w):
