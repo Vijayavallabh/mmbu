@@ -32,19 +32,19 @@ X2_RUN=sft_t3_q36moe72_v94_heal_x2
 
 # --- before scoring (stage score)
 # who checked this gate and job independently and when. It must hold the GATE_SHA256 and the SCORE_JOB_SHA256 that were checked
-INDEPENDENT_CHECK=TO_FILL
+INDEPENDENT_CHECK=PASS, independent check of 2026-12-22 (15:29 CET; section 9 of the addendum, 'Checked'): x2_gate.py 36916b20240f1169d7b7196b2ff27e6afcd5e5d2e512a82bf2f9f8511b57df3c, score_x2.sh 1e2b3f8f10d4a14b8f63704c7581fa45cc2077c10bb503bf61be58738f7401f4 (branch x2-gate at a5cabac), chain x2-avg f379ae388f530b1752792792ee2df1d122c43336
 # full commit on registry-v1 that holds the recipe line, made before the launch; the same as in GO
-X2_RECIPE_COMMIT=TO_FILL
+X2_RECIPE_COMMIT=e311b583de57a1868415c60f168233587831da36
 # file pins, all in the chain's folder: chain_x2.sh, x2.env, PINS.files, CODE_COMMIT
-X2_CHAIN_SCRIPT=TO_FILL
-X2_CHAIN_ENV=TO_FILL
-X2_CHAIN_FILES=TO_FILL
-X2_CHAIN_COMMIT=TO_FILL
+X2_CHAIN_SCRIPT=dd8544040255e398e2092e58785055be85b8e687bae2ed1783e6e9a5b6b49da4  /home/prachh/work/mmbu/scratch/xp_t3/x2/avg/chain/chain_x2.sh
+X2_CHAIN_ENV=04ccdea12ae8f302f8cf9f8badf72b01b87cd734b1362b095bfb3e5dfa30b391  /home/prachh/work/mmbu/scratch/xp_t3/x2/avg/chain/x2.env
+X2_CHAIN_FILES=5ba36ec5a0253e846f4c750f8b000a55483f756efadd825fa3cf09d18edf522b  /home/prachh/work/mmbu/scratch/xp_t3/x2/avg/chain/PINS.files
+X2_CHAIN_COMMIT=60c003592d058d8d139ee69bdac60b816739bf41bd5dd1063041438b3bb7910b  /home/prachh/work/mmbu/scratch/xp_t3/x2/avg/chain/CODE_COMMIT
 # file pins: logs/sft_<run>.log and ckpt/<run>/export_verify.json, both finished
-X2_TRAIN_LOG=TO_FILL
-X2_EXPORT_VERIFY=TO_FILL
+X2_TRAIN_LOG=a15ad7baba303e2f04ca16fdc0e1daebd2dad34bf973be242c4eef552e016254  /home/prachh/work/mmbu/logs/sft_sft_t3_q36moe72_v94_heal_x2.log
+X2_EXPORT_VERIFY=68015aa5a0dcbc4e294f984910001bca7a09262f7770166487f0a4d5c9636446  /home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v94_heal_x2/export_verify.json
 # x2_gate.py digest ckpt/<run>/export (the average, with its soup_report.json)
-X2_EXPORT_DIGEST=TO_FILL
+X2_EXPORT_DIGEST=0d9a3904d8cbbf6800b99a7b955721588c895b7b4383cc882dc4dd5704e7fb39
 
 # --- before the dry runs and the decision (stage decide)
 # the built, trimmed package's folder (tools/x2/PACKAGING.md)
