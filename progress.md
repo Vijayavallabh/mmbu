@@ -3780,3 +3780,18 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - A Hugging Face token value was printed into local agent transcripts (0600, git-ignored, never pushed), in this and in
     earlier sessions. The user is told and decides when to replace it; the armed X chain holds the current HF_TOKEN, so
     it must be re-armed after a change. Agent briefs now forbid printing environment variables and token files.
+- 2026-12-22 05:45 CET READY FOR THE STAMP. Nothing else blocks the build of the seven datasets.
+  - init.sh on newdata-v96 e96a16b: 6,686 passed, 0 failed (logs/init_v96_ci_0405.log). After it only v96-fix1 and a
+    wording change in AMENDMENTS.md were merged (3d8fcc3); their v96 tests pass and the stage-1 pins are OK.
+  - Rehearsal with real tools on GPU 7 (scratch/v96_prep/rehearsal/REPORT.md): no blocking defect.
+    - Proven: real predictions and judging in the comparators mode (every credit equals eval_v95's on 260 items per run);
+      the N3 launch, export and check; N2's 38 launch arguments equal rc5's except data, output folder and seeds; the
+      soup, trim and build give rc6 byte for byte except its three texts; N3's packaging steps up to validate --final.
+    - Not proven on real tools: scoring modes n2 and n3, the packaging chain's own main loop, every Hub call, and N2's
+      three-GPU training (G5's runs used the same recipe).
+  - v96-fix1 fd3fef8 merged (singular forms, one writer per round file); plan_v96.py now leaves entries under 300 rows out
+    of the minimum wave (sha256 894115113f2f). Re-check PASS.
+  - Corrected sizing ruling: the cap of 1,364 counts all rows of DERM12345 and MILK10k together (section 3.7's wording).
+  - Running: a second read of RUNBOOK96.md (wf_b283e909-921). Fillers: _d9 done; _d10 (GPU 1), _d11 (GPU 2) and _d12
+    (GPU 7, seed 12, started 05:42) running. GPU 0 stays empty for X from Tue 12:00.
+  - If the user stamps in the morning, the READY cutoff is the stamp + 12 h.
