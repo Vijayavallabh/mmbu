@@ -95,3 +95,15 @@ track3.md, model27.md).
 - **Cutoffs** (section 2): exported by Sat Dec 26 00:00, uploaded by Sun Dec 27 12:00, or dropped.
 - **GPUs.** X2 trains on GPUs 1, 2 and 7. N2 follows on the same GPUs; its latest start (Thu Dec 24 08:00) is unchanged. The
   27B has GPUs 3-6 and GPU 0. The user's server is stopped only when a checked run is ready to use its GPUs.
+
+## 7. The 27B run: start (adds to section 1)
+- The user, 2026-12-22 13:38:28 CET: "I sent the message to Ryan, don't wait for his answer". The question to the organizers
+  is whether they evaluate both our 26.12B model and the 27.36B stock base from Hugging Face, without an API, and whether naming
+  the new base in the final form is enough. If the answer is no, the run is stopped and the user's server restarted.
+- The user, 2026-12-22 13:45:49 CET: "start the 27B even if the gap is over 6 points". This replaces section 1's second
+  point: the stock 27B's strength no longer holds up the start. It is measured and reported all the same.
+- **GPUs 3-6 plus our own GPU 0.** On four GPUs the recipe leaves only about 1.3 GiB per GPU, on five about 11 GiB (smoke test,
+  scratch/larger_models/smoke.md). Global batch 5 packs and 8,100 steps for 2 epochs (rc5: 3 packs, 13,500 steps), at rc5's
+  learning rate 1e-5. Everything else is rc5's recipe on sft/v94.
+- Still approved: the training only. The rules for choosing between the 27B and rc5 go to the user before any result of the
+  27B exists; no dev look, adoption or upload without that approval.

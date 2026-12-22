@@ -3890,3 +3890,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   Rules in docs/overhaul_addendum_larger_2026-12-22.md section 6, fixed before any result: teacher check first, recipe
   committed before training, bars against X. GPUs 1, 2, 7; N2 follows there. The user closed the new-data list at 15:00
   (13:06:58): Kromp x3, BBBC041, GastroHUN, MILK10k and UAAL, 10,150 rows planned.
+- 2026-12-22 13:46 CET 27B: GO. The user sent the organizers' question and does not wait for the answer; the start no longer
+  depends on the stock 27B's strength (2026-12-22 13:45:49). Smoke test passed (scratch/larger_models/smoke.md); chain27 checks
+  passed; five GPUs (0, 3-6). The chain waits for GPU 0, then the user's server is stopped (gpus36_loan.sh take).
+- 2026-12-22 13:35 CET X's packaging and private upload started (scratch/xp_t3/chain_exc, independent check PASS); it waits for
+  GPU 2 for the dev examples. Texts to correct before anything goes public: task list and docs/final_form_draft.md later.
