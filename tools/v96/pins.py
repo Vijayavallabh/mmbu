@@ -68,8 +68,10 @@ KINDS = {
                 "UPLOAD_LATEST"},
     2: {
         "file": "N_GATE N_GATE_TESTS EVAL_JOB N2_TRAIN_CHAIN N3_TRAIN_CHAIN N2_PACKAGE_CHAIN N3_PACKAGE_CHAIN "
-                "V96A_FREEZE_MANIFEST READY_LIST MIXTURE_POST NEW7_P1 NEW7_P2 XCHECK_EXT7 M1_VALIDITY_V96A",
-        "path": "EVAL_JOB_LOG N2_TRAIN_LOG N3_TRAIN_LOG N2_PACKAGE_LOG N3_PACKAGE_LOG",
+                "V96A_FREEZE_MANIFEST V96A_VERIFIED READY_LIST MIXTURE_POST NEW7_P1 NEW7_P2 XCHECK_EXT7 "
+                "XCHECK_DETAIL_V96A M1_VALIDITY_V96A NONTHINK_TEMPLATE DEV_SNAPSHOT_EVAL",
+        "path": "EVAL_JOB_LOG N2_TRAIN_LOG N3_TRAIN_LOG N2_PACKAGE_LOG N3_PACKAGE_LOG JUDGE_SNAPSHOT",
+        "blob": "PINS_PY V95_GATE_LIB",
         "int": "V96A_ROWS",
         "hex64": "PROXY96_IDS1_SHA256 PROXY96_IDS2_SHA256",
         "file_or_absent": "OOD_V3"}}
@@ -102,8 +104,9 @@ def parse(text: str) -> tuple[dict[str, str], dict[str, int], list[str]]:
     return pins, block, probs
 
 
-def read_pins(repo: Path = REPO) -> tuple[dict[str, str], list[str]]:
-    """PINS.txt as committed at HEAD, with every key in its stage's block."""
+def read_pins(repo: Path = REPO, stage: int = 2) -> tuple[dict[str, str], list[str]]:
+    """PINS.txt as committed at HEAD, with every key of the stages 1..stage, each in its stage's block. A stage-2 key may
+    still be missing at stage 1: the coordinator adds the later stage-2 keys to PINS.txt."""
     f = repo / PINS_REL
     if not f.is_file():
         return {}, [f"{PINS_REL} is missing"]
@@ -113,7 +116,7 @@ def read_pins(repo: Path = REPO) -> tuple[dict[str, str], list[str]]:
     if rc != 0 or committed != data:
         probs.append(f"{PINS_REL} differs from the file committed at HEAD (the pins are read only as committed)")
     want = {k: s for s in KIND for k in KIND[s]}
-    probs += [f"{k} is missing" for k in want if k not in pins]
+    probs += [f"{k} is missing" for k in want if k not in pins and want[k] <= stage]
     probs += [f"{k} is not a known key" for k in pins if k not in want]
     probs += [f"{k} stands outside the STAGE {want[k]} block" for k in pins if k in want and block[k] != want[k]]
     return pins, probs
@@ -171,11 +174,12 @@ def proxy_id_digests(pins: dict[str, str], repo: Path) -> tuple[str, str]:
     return tuple(sha256("".join(i + "\n" for i in sorted(rows[k])).encode()) for k in ("ids1", "ids2"))
 
 
-def check(stage: int, repo: Path = REPO) -> tuple[dict[str, str], list[str]]:
+def check(stage: int, repo: Path = REPO, may_be_open: tuple[str, ...] = ()) -> tuple[dict[str, str], list[str]]:
     """(pins, problems) for the stages 1..stage; no problem = the pins hold. Files are hashed only if every form is
-    right."""
-    pins, probs = read_pins(repo)
-    kind = {k: v for s in range(1, stage + 1) for k, v in KIND[s].items() if k in pins}
+    right. may_be_open: keys that may still read TO_FILL (OOD_V3, for the comparators' scoring)."""
+    pins, probs = read_pins(repo, stage)
+    kind = {k: v for s in range(1, stage + 1) for k, v in KIND[s].items()
+            if k in pins and not (k in may_be_open and pins[k] == TO_FILL)}
     for k, how in kind.items():
         if pins[k].strip() == TO_FILL:
             probs.append(f"{k} is TO_FILL")
