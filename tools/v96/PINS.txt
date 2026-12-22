@@ -189,7 +189,7 @@ PROXY96_IDS2_SHA256=aa9a3df15b226de96ee1700e485d4eb6697c3705afb6bd8b0c18d14eaf12
 # --- M1's validity against v9.6a's images ----------------------------------------------------------------------------
 M1_VALIDITY_V96A=3f882a74c12e80ebd741241abfcfddb18781635511712698e01dc542d5d792c3  /home/prachh/work/mmbu/scratch/v96_prep/round/m1_verify_v96a.json
 # --- the probe: TO_FILL at the stage-2 commit; filled once, with ood_v3's file or ABSENT, with its own check ---------
-OOD_V3=TO_FILL
+OOD_V3=ABSENT
 PINS_PY=ac8304b9d05db0eb11bf3413a25f4d6f1ae70d8d  tools/v96/pins.py
 V95_GATE_LIB=2d4009d826a51c1a18a17d4a83dbeaf43a3b6df0  tools/v95/v95_gate.py
 JUDGE_SNAPSHOT=/home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e
