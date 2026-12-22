@@ -378,9 +378,11 @@ notes: "Registration of 2026-12-21 (new-data wave v9.6a; addendum section 3.2 ro
   nothing reads its Validation or Testing rows. READY checks settled before the stamp: (16) one public version (figshare
   versions API), no earlier public release (license.needs_human (2)): no training_exclude; (17) answered in
   license.needs_human (6): third-party re-uploads only, none in the registry; (18) not applicable (official split);
-  (19) not applicable: no counting task, records carry no boxes and no count. Left
-  for after the stamp: the member review and the layout and count checks of the list builder (paper Tables 3-5), the
-  member list, the range fetch, adapters.check and the tier-A sheet, the hash dedup against every installed reference
-  set, compaction and the scale from the planner's dry run (READY 9, 11). Value (addendum section 3.2): gastroscopy
+  (19) not applicable: no counting task, records carry no boxes and no count. Built
+  2026-12-22 after the stamp: range fetch of exactly the 3,643 listed members (3,641 Train images, the split file, the
+  image metadata file; 1.17 GB; no Validation or Test image on disk); 3,641 records of 269 patients (one Train patient
+  has no image with complete agreement on a station), 3,282 train and 359 holdout (29 patients); all 22 stations on both
+  sides; compact cache verified. Left for the round: the hash dedup against every installed reference set, and
+  dataset_scale 0.25 (v8 rule 1.0, size cap; planner 1,898 rows). Value (addendum section 3.2): gastroscopy
   exists only inside other endoscopy entries; this adds the anatomy of a standard stomach screening protocol, labelled
   by four experts with a consensus."
