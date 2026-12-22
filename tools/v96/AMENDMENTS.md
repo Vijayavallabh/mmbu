@@ -256,3 +256,7 @@ again. Until its line is there, the scoring job and the packaging wait.
 The new packaging chains were made by make_package_chain.sh at commit 04b3c4d (before: dee6583). They differ from the old ones in
 CODE_COMMIT and in the hash of disclosures.py. The old folders are kept under /home/prachh/work/mmbu/scratch/coordinator as
 package_n2.superseded_20261222_dee6583 and package_n3.superseded_20261222_dee6583.
+- **Three format details stay stricter for the 27B** (this replaces "One difference from the 27B's gate stays" above; found by the
+  independent check, 2026-12-22 21:02 CET). The 27B also fails, and N2 only reports: a whole (not truncated) Pass-2 reply that does not
+  parse outside MSV-ID; the Pass-1 parse rate over all five sets together; grader-directed text on the counting slice M1. N2 keeps the reading
+  of section 5.3 and A6, the 27B its reading of 2026-12-22 16:18. No result of either existed.
