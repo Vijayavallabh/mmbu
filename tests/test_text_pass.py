@@ -245,6 +245,13 @@ def test_the_overlap_sentences_of_card_and_data_list_agree():
     assert new["S1-card"] == new["S1-data"]
     assert new["S2-card"].split(").", 1)[1] == new["S2-data"].split(").", 1)[1]
     assert all(w in new["S2-card"] for w in ("ISIC 2016", "ISIC 2017", "ISIC 2018 (Tasks 1 and 2)", "ISIC 2019", "Cholec80"))
+    assert ("training sets (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained "
+            "on), possibly up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80") in new["S2-card"]
+
+
+def test_x2_is_no_kind_because_its_own_generator_writes_the_corrected_texts():
+    with pytest.raises(T.Refused, match="unknown kind"):
+        T.check_kind(None, {}, T.load_spec(), "t3-moe-x2")
 
 
 def test_c2_adds_the_known_issue_to_x_alone():
@@ -255,7 +262,7 @@ def test_c2_adds_the_known_issue_to_x_alone():
     assert "C2" in [c["id"] for c in made]
     assert re.search(r"\n- first\n- Token limit: [^\n]*14,204[^\n]*4,096-token limit[^\n]*does not parse[^\n]*\n- With vLLM 0\.19\.1", new)
     assert f"\n- {gdn}\n- last" in new
-    for kind in ("t3-moe-x2", "t3-dense-v94", "t2-9b-v94", "t2-27b-v94"):
+    for kind in ("t3-dense-v94", "t2-9b-v94", "t2-27b-v94"):
         out, made = T.correct(_texts(kind, md=md), T.load_spec(), kind)
         assert "C2" not in [c["id"] for c in made] and "Token limit" not in out["MMBU_EVAL.md"].decode()
 

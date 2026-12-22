@@ -6,11 +6,6 @@
    "base_model": "Qwen/Qwen3.6-35B-A3B",
    "run": "sft_t3_q36moe72_v94_heal"
   },
-  "t3-moe-x2": {
-   "track": 3,
-   "base_model": "Qwen/Qwen3.6-35B-A3B",
-   "run": "sft_t3_q36moe72_v94_heal_x2"
-  },
   "t3-dense-v94": {
    "track": 3,
    "base_model": "Qwen/Qwen3.5-0.8B",
@@ -42,7 +37,6 @@
    "id": "C1",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -52,8 +46,8 @@
    "file": "MMBU_EVAL.md",
    "count": 1,
    "old": "The examples are a load check only and were never used for model selection.",
-   "new": "The examples are a load check only. As items of the public dev set they also counted in the aggregate dev scores that we used to choose between finished checkpoints and to decide which datasets to add; they were not used individually.",
-   "why": "The three examples are items of the public dev set, whose aggregate scores were used for model choice. Basis: docs/final_form_draft.md, Text C item (1)."
+   "new": "The examples are a load check only. As items of the public dev set they also counted in the aggregate dev scores that we used to choose between finished checkpoints; they were not used individually.",
+   "why": "The three examples are items of the public dev set, whose aggregate scores were used for model choice. Basis: docs/final_form_draft.md, Text C item (1). Dataset choice stays in Text C only: whether these three items were in the earlier dev copy used for it was not checked (that needs dev data)."
   },
   {
    "id": "C2",
@@ -106,7 +100,6 @@
    "id": "S1-card",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -123,7 +116,6 @@
    "id": "S2-card",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -133,14 +125,13 @@
    "file": "README.md",
    "count": 1,
    "old": "(named in the split column of TRAINING_DATA.md).",
-   "new": "(named in the split column of TRAINING_DATA.md). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed probable ISIC 2016 test images, but a few may remain), and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
-   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+   "new": "(named in the split column of TRAINING_DATA.md). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part. ISIC 2016 test images: 339 ids are in the ISIC 2018 Task 1-2 training set and 353 in ISIC 2019's (same file), the exclusion list removed 292 and 305, so 47 and 48 stayed. sft/v94 trained on 25 of the 67 isic2018_task1_2 images up to ISIC_0011402 that are in neither the 2016 nor the 2017 training set; at most 20 of the 67 are not ISIC 2016 test images, so at least 5 were trained on (if all ISIC 2016 test ids are at most ISIC_0011402, as the exclusion list assumes). ISIC 2016 training set: 3 ids are ISIC 2017 validation images; 115 of its 154 images outside the ISIC 2017 training set were trained on, and which 3 they are is not known to us."
   },
   {
    "id": "S1-data",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -157,7 +148,6 @@
    "id": "S2-data",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -167,14 +157,13 @@
    "file": "TRAINING_DATA.md",
    "count": 1,
    "old": "(named in the split column of the table below).",
-   "new": "(named in the split column of the table below). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed probable ISIC 2016 test images, but a few may remain), and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
-   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+   "new": "(named in the split column of the table below). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part. ISIC 2016 test images: 339 ids are in the ISIC 2018 Task 1-2 training set and 353 in ISIC 2019's (same file), the exclusion list removed 292 and 305, so 47 and 48 stayed. sft/v94 trained on 25 of the 67 isic2018_task1_2 images up to ISIC_0011402 that are in neither the 2016 nor the 2017 training set; at most 20 of the 67 are not ISIC 2016 test images, so at least 5 were trained on (if all ISIC 2016 test ids are at most ISIC_0011402, as the exclusion list assumes). ISIC 2016 training set: 3 ids are ISIC 2017 validation images; 115 of its 154 images outside the ISIC 2017 training set were trained on, and which 3 they are is not known to us."
   },
   {
    "id": "S3-card",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -191,7 +180,6 @@
    "id": "S3-data",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -208,7 +196,6 @@
    "id": "S4",
    "kinds": [
     "t3-moe-x",
-    "t3-moe-x2",
     "t3-dense-v94",
     "t2-9b-v94",
     "t2-9b-v96a",
@@ -291,6 +278,10 @@
   {
    "id": "S4",
    "pattern": "written permissions for the tier C"
+  },
+  {
+   "id": "S2",
+   "pattern": "a few may remain"
   }
  ],
  "protected": [
