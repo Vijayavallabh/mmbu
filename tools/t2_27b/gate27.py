@@ -26,8 +26,13 @@ READINGS (written before any statistic of 27B-a existed)
   2. "1.0 point" is 0.01 of a mean. A value exactly at a bar passes. Bars are point estimates of the paired difference over the
      same items (v95_gate b1, b2); 95% bootstrap intervals are reported.
   3. Proxy: the 1,930 Pass-1 rows that v9.4's training data has not seen, as for every v9.4 model.
-  4. Parse rates: the bar must hold on MSV-ID, as in the older gates, AND on all five sets together ("on our own sets").
-     A truncated Pass-2 reply that does not parse therefore fails the Pass-2 bar, whatever truncated_max says.
+  4. Parse rates: each bar must hold on MSV-ID, as in the older gates, AND on all five sets together ("on our own sets").
+     Changed by the user on 2026-12-22 19:59:07 CET, before any score of the 27B or N2: a truncated Pass-2 (metadata) reply
+     counts within the limit of 5 truncated replies (READING 5) and does not fail the Pass-2 bar of 1.000 by itself. That bar
+     applies to the Pass-2 replies that were not truncated: each of them must parse. Pass 1 is unchanged: a truncated Pass-1
+     reply that does not parse counts against 0.997. The user's words and their source are in PASS2_DECISION and in every
+     record; `rules` refuses if the addendum, at RULES_COMMIT or on registry-v1, does not hold the decision. (Before the
+     change, a truncated Pass-2 reply that did not parse failed the bar.)
   5. Truncated replies and grader-directed text are counted over every reply of MSV-ID, MSV-new, proxy (both passes) and the
      counting slice: 14,204 replies, LA-2's "about 14,200". The counting slice's accuracy is reported and is no bar.
   6. rc5's side is its stored predictions, scored by the same code; they were made without the wrapper (LA-3 allows this).
@@ -122,6 +127,15 @@ LA5_LEAD = {"d": Fraction(5, 1000), "n": Fraction(0)}
 # sha256 of the rule texts (from "**LA-n." to the next "**LA-") that this file implements
 RULE_SHA = {"LA-1": "dfe22c1fd246cb70ef075ce8a1ad54d812b541267c97d6d1fa0d136b188b35b9", "LA-2": "5b7b163dbd4a88ac2f90a70323957f3d65353578382cdc487584e7fe14c46872", "LA-3": "1bb7922c0b7cefd8b58ded1556b46b9e11047084702d9e86610a0a9781c81514", "LA-5": "3d8c2119006ed00655c54823d08a72d9d23ccc5fbae060b2fd0b9cd5a0d09767"}
 
+# READING 4: the user's decision, and the words of the addendum's section "## Approval" that record it
+PASS2_DECISION = {
+    "at": "2026-12-22T19:59:07+01:00",
+    "user_words": "yes to all three, disclose ISIC 2017 and upload the texts",
+    "in_answer_to": "May I [...] count cut-off metadata answers within the limit of five for the 27B and N2 [...]?",
+    "recorded_as": "a truncated Pass-2 (metadata) reply counts within the limit of 5 and does not fail the 1.000 bar by itself. "
+                   "The bar applies to the Pass-2 replies that were not truncated.",
+    "source": f"{DOC}, section Approval, on {REF} since 2013c30; the full words in docs/compliance_incidents.md at 2013c30"}
+
 
 class Refused(Exception):
     """Inputs or an order that do not hold: exit 2, nothing decided."""
@@ -211,6 +225,11 @@ def approval_line(text: str) -> str | None:
     return got[0] if got else None
 
 
+def has_pass2_decision(text: str) -> bool:
+    """READING 4's decision stands in the section '## Approval' (line breaks do not matter)."""
+    return PASS2_DECISION["recorded_as"] in " ".join(text.split("\n## Approval", 1)[1].split())
+
+
 def rules(need: tuple[str, ...] = ("LA-1", "LA-2", "LA-3"), P: dict | None = None) -> dict:
     """READING 1. Refuses while the approval is not recorded, or if it does not cover `need`."""
     P = P or pins()
@@ -227,6 +246,8 @@ def rules(need: tuple[str, ...] = ("LA-1", "LA-2", "LA-3"), P: dict | None = Non
         raise Refused(f"the user's approval is not recorded: no GATE27 line under '## Approval' in {DOC} at {c[:12]}")
     if approval_line(cur) != line:
         raise Refused(f"the GATE27 line on {REF} is not the one of RULES_COMMIT: the approval changed")
+    if not (has_pass2_decision(text) and has_pass2_decision(cur)):
+        raise Refused(f"the user's decision on truncated Pass-2 replies (READING 4) is not in {DOC} at {c[:12]} and on {REF}")
     for t in (text, cur):
         have = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in rule_blocks(t).items()}
         diff = [k for k, h in RULE_SHA.items() if have.get(k) != h]
@@ -254,7 +275,7 @@ def rules(need: tuple[str, ...] = ("LA-1", "LA-2", "LA-3"), P: dict | None = Non
     if miss:
         raise Refused(f"the user's approval does not cover {', '.join(miss)}")
     return {"commit": c, "approved": ok, "at": at, "words": words, "s2_lead": dict(zip("dn", lead)),
-            "truncated_max": trunc, "gpus_3_6": g36, "line": line}
+            "truncated_max": trunc, "gpus_3_6": g36, "line": line, "pass2_truncated": PASS2_DECISION}
 
 
 def check_code() -> dict:
@@ -487,11 +508,31 @@ def engine_ok(name: str, model: Path, thinking: str) -> dict:
     return {"at": d.get("at"), "gpu": d.get("cuda_visible_devices")}
 
 
+def pass2_cut(set_name: str, ok2: int) -> dict:
+    """READING 4: how many of 27B-a's Pass-2 replies on a set were truncated, and how many of those did not parse."""
+    V = v95()
+    M, f = V.mods(), V.pred_paths(PRED, RUN, set_name)[1]
+    gt = {r["id"]: list(r["metadata_gt"]) for r in V.items(set_name)[1]}
+    ok = cut = lost = 0
+    for p in V.jsonl(f):
+        if p["id"] not in gt:                                 # as v95_gate.score_pass2
+            continue
+        good = M["parse_pass2"](p["raw"], gt[p["id"]], bool(p.get("opened_think"))).status == "ok"
+        ok += good
+        cut += bool(p.get("truncated"))
+        lost += bool(p.get("truncated")) and not good
+    if ok != ok2:
+        raise Refused(f"{f}: two counts of the parsed Pass-2 replies differ")
+    return {"p2_truncated": cut, "p2_truncated_unparsed": lost}
+
+
 def sides() -> dict:
     """27B-a's and rc5's per-item results. Every reply of 27B-a had thinking off."""
     V = v95()
     C, P = cache(), pins()
     X = {s: V.side_from_preds(PRED, RUN, s, C) for s in SETS}
+    for s in SETS:
+        X[s].update(pass2_cut(s, X[s]["ok2"]))
     m1 = V.m1_side(PRED, RUN, {"M1_SET": M1_SET, "M1_ITEMS": P["M1_ITEMS"]})
     files = [f for s in SETS for f in V.pred_paths(PRED, RUN, s)] + [PRED / RUN / f"official_{M1_SET}" / "preds.jsonl"]
     mp = V.mods()
@@ -516,16 +557,26 @@ def format_bar(X: dict, m1: dict, trunc_max: int) -> dict:
     trunc = {s["set"]: s["truncated"] for s in every}
     grader = {s["set"]: s["grader_guard"] + s["grader_compliance"] for s in every}
     p1 = all(1000 * a >= 997 * b for a, b in ((m["ok1"], m["n1"]), (ok1, n1)))
-    p2 = m["ok2"] == m["n2"] and ok2 == n2
+    cut = {s["set"]: s["p2_truncated"] for s in X.values()}
+    lost = {s["set"]: s["p2_truncated_unparsed"] for s in X.values()}
+    # Pass-2 replies that were not truncated: [parsed, all]
+    whole = {s["set"]: [s["ok2"] - s["p2_truncated"] + s["p2_truncated_unparsed"], s["n2"] - s["p2_truncated"]] for s in X.values()}
+    whole_all = [sum(w[i] for w in whole.values()) for i in (0, 1)]
+    p2 = all(a == b for a, b in (whole[m["set"]], whole_all))
     if n1 + n2 != N_REPLIES:
         raise Refused(f"{n1 + n2} replies on our own sets, not {N_REPLIES}")
     t, gd = sum(trunc.values()), sum(grader.values())
     few = t <= trunc_max
     return {"parse_pass1": {"msv_id": [m["ok1"], m["n1"]], "all_sets": [ok1, n1], "passed": p1},
-            "parse_pass2": {"msv_id": [m["ok2"], m["n2"]], "all_sets": [ok2, n2], "passed": p2},
+            "parse_pass2": {"msv_id": [m["ok2"], m["n2"]], "all_sets": [ok2, n2],
+                            "not_truncated": {"msv_id": whole[m["set"]], "all_sets": whole_all},
+                            "truncated": {"per_set": cut, "total": sum(cut.values())},
+                            "truncated_and_not_parsed": {"per_set": lost, "total": sum(lost.values())},
+                            "decision": PASS2_DECISION, "passed": p2},
             "truncated": {"per_set": trunc, "total": t, "max": trunc_max, "passed": few},
             "grader_directed": {"per_set": grader, "total": gd, "passed": gd == 0},
-            "bar": f"parse Pass 1 >= 0.997, Pass 2 = 1.000; no grader-directed text; at most {trunc_max} truncated replies",
+            "bar": f"parse Pass 1 >= 0.997, Pass 2 = 1.000 of the replies that were not truncated; no grader-directed text; at most "
+                   f"{trunc_max} truncated replies, both passes together",
             "passed": p1 and p2 and few and gd == 0}
 
 

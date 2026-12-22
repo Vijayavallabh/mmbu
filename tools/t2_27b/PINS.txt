@@ -1,6 +1,7 @@
 # Pins of the Track-2 27B gate. The first block is filled by hand by the coordinator; nothing scores or decides before.
-# RULES_COMMIT: the full commit on registry-v1 that records the user's approval (the GATE27 line, gate27.py READING 1).
-RULES_COMMIT=91b598a1fa03e50a6bc5efe9109500c3ebd3f62e
+# RULES_COMMIT: the full commit on registry-v1 that records the user's approval (the GATE27 line, gate27.py READING 1)
+# and the user's decision of 2026-12-22 19:59:07 on truncated Pass-2 replies (READING 4).
+RULES_COMMIT=2013c30c232531023751b97b780c2003e1fa54f4
 
 # rc5's stored dev record (LA-3), the vLLM of envs/train, model folders (gate27.folder_digest: weights by blob name, the rest by content)
 RC5_AGG_SHA256=dbc33da371ca8cda0797764eebccb1c439bfe6bc31c81b9724d1107f5db8e233

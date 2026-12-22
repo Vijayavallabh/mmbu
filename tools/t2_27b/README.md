@@ -9,7 +9,7 @@ user's approval is recorded. Written 2026-12-22, before any score of a fine-tune
 | `gate27.py` | the rules as code; its docstring lists the readings; records in `judge27/gate`, each written once |
 | `score27.py` | the job: own sets, judge, prelook, the one dev look, final |
 | `rehearse27.py` | the same path on training rows, one GPU, about 20 minutes |
-| `PINS.txt` | sha256 of every input; `RULES_COMMIT`: the commit with the approval (2026-12-22, filled) |
+| `PINS.txt` | sha256 of every input; `RULES_COMMIT`: the commit with the approval and the decision on truncated Pass-2 replies (2026-12-22, filled) |
 
 `judge27` is `/home/prachh/work/mmbu/scratch/larger_models/judge27`. Everything runs from `judge27/code`, an archive of one commit.
 
@@ -22,6 +22,18 @@ One line under `## Approval` in the addendum, committed on registry-v1. The valu
 
 Then put that commit's full hash into `RULES_COMMIT` in `PINS.txt`, commit on t2-27b, deploy again. If a rule's text changed on the way, the
 gate refuses: change the gate (and `RULE_SHA`) first.
+
+## Truncated Pass-2 replies (READING 4)
+
+The user decided on 2026-12-22 19:59:07 CET, before any score of the 27B or N2: "yes to all three, disclose ISIC 2017 and upload the texts", in
+answer to a question that included "count cut-off metadata answers within the limit of five for the 27B and N2". Source: the addendum's section
+`## Approval` at 2013c30 on registry-v1.
+
+- A truncated Pass-2 (metadata) reply counts within the limit of 5 truncated replies and does not fail the Pass-2 parse bar by itself.
+- Every Pass-2 reply that was not truncated must still parse, on MSV-ID alone and on all five sets together.
+- Unchanged: Pass 1 (0.997, truncated replies included), the limit of 5 over both passes and all sets, grader-directed text, every other bar.
+- `prelook.json`, under `bars.format.parse_pass2`, lists how many Pass-2 replies were truncated, how many of those did not parse, and the decision.
+- The gate refuses if the addendum at `RULES_COMMIT` or on registry-v1 does not hold the decision.
 
 ## Commands
 

@@ -131,8 +131,9 @@ def repo(monkeypatch, tmp_path):
     monkeypatch.setattr(g, "GITREPO", r)
     monkeypatch.setattr(g, "now", lambda: T0)
 
-    def approve(d, text=base):
-        return commit(text.rstrip() + ("" if d is None else f"\n- GATE27: {json.dumps(d)}") + "\n")
+    def approve(d, text=base, decision=g.PASS2_DECISION["recorded_as"].replace("1.000 bar", "1.000\n    bar")):
+        text = text.rstrip() + ("" if decision is None else f"\n- {decision}")
+        return commit(text + ("" if d is None else f"\n- GATE27: {json.dumps(d)}") + "\n")
     approve.base, approve.git, approve.commit = base, git, commit
     return approve
 
@@ -150,6 +151,16 @@ def test_refuses_without_a_recorded_approval(repo):
 def test_the_shipped_pins_are_not_armed_or_name_a_commit():
     c = g.pins()["RULES_COMMIT"]
     assert c == "TO_FILL" or len(c) == 40
+
+
+def test_refuses_without_the_decision_on_truncated_pass2_replies(repo):
+    with pytest.raises(g.Refused, match="READING 4"):
+        g.rules(P={"RULES_COMMIT": repo(GOOD, decision=None)})
+    c = repo(GOOD)
+    assert g.rules(P={"RULES_COMMIT": c})["pass2_truncated"] == g.PASS2_DECISION
+    repo(GOOD, decision=None)                                             # taken back later
+    with pytest.raises(g.Refused, match="READING 4"):
+        g.rules(P={"RULES_COMMIT": c})
 
 
 def test_approval_settings(repo):
@@ -178,7 +189,8 @@ def test_partial_yes_and_changed_texts(repo):
     repo({**GOOD, "truncated_max": 0})                                    # the approval changed later
     with pytest.raises(g.Refused, match="changed"):
         g.rules(P={"RULES_COMMIT": c})
-    two = repo.commit(repo.base + f"- GATE27: {json.dumps(GOOD)}\n- GATE27: {json.dumps(GOOD)}\n")
+    two = repo.commit(repo.base + f"- {g.PASS2_DECISION['recorded_as']}\n"
+                      + f"- GATE27: {json.dumps(GOOD)}\n- GATE27: {json.dumps(GOOD)}\n")
     with pytest.raises(g.Refused, match="2 GATE27"):
         g.rules(P={"RULES_COMMIT": two})
 
@@ -250,13 +262,14 @@ def test_serving_folder(cand, tmp_path):
 
 
 # --- LA-2 ---------------------------------------------------------------------------------------------------------------------------
-def side(name, n1, n2, ok1=None, ok2=None, trunc=0, grader=0):
+def side(name, n1, n2, ok1=None, ok2=None, trunc=0, grader=0, cut2=0, lost2=0):
+    """trunc: truncated replies of both passes; cut2: those of Pass 2; lost2: those of Pass 2 that do not parse."""
     return {"set": name, "n1": n1, "ok1": n1 if ok1 is None else ok1, "n2": n2, "ok2": n2 if ok2 is None else ok2, "truncated": trunc,
-            "grader_guard": grader, "grader_compliance": 0}
+            "p2_truncated": cut2, "p2_truncated_unparsed": lost2, "grader_guard": grader, "grader_compliance": 0}
 
 
-def fmt(trunc_max=5, m1=None, **msv):
-    X = {"msv_id": side("msv_id", 6702, 2586, **msv), "new_v9_ext5": side("new_v9_ext5", 789, 249),
+def fmt(trunc_max=5, m1=None, ext5=None, **msv):
+    X = {"msv_id": side("msv_id", 6702, 2586, **msv), "new_v9_ext5": side("new_v9_ext5", 789, 249, **(ext5 or {})),
          "new_v9_ext6": side("new_v9_ext6", 1080, 174), "unseen_v92": side("unseen_v92", 2053, 224)}
     return g.format_bar(X, m1 or side("m1", 347, 0), trunc_max)
 
@@ -269,6 +282,74 @@ def test_format_bar():
     assert fmt(ok1=6702 - 20)["passed"] and not fmt(ok1=6702 - 21)["passed"]          # 0.997 of MSV-ID alone is stricter here
     with pytest.raises(g.Refused, match="replies"):
         fmt(m1=side("m1", 346, 0))
+
+
+def cut(n, lost=None, p1=0, uncut_bad=0, n2=2586):
+    """n truncated Pass-2 replies, of which `lost` do not parse, p1 truncated Pass-1 replies, uncut_bad whole Pass-2 replies unparsed."""
+    lost = n if lost is None else lost
+    return {"trunc": n + p1, "cut2": n, "lost2": lost, "ok2": n2 - lost - uncut_bad}
+
+
+def test_truncated_pass2_replies_count_within_the_five():
+    """READING 4, the user's decision of 2026-12-22 19:59:07, on both sides."""
+    r = fmt(**cut(5))
+    assert r["passed"] and r["parse_pass2"]["passed"] and r["truncated"]["passed"]
+    r = fmt(**cut(6))
+    assert not r["passed"] and r["parse_pass2"]["passed"] and not r["truncated"]["passed"]      # the limit fails, not the parse bar
+    r = fmt(**cut(0, uncut_bad=1))
+    assert not r["passed"] and not r["parse_pass2"]["passed"] and r["truncated"]["passed"]
+    assert not fmt(**cut(4, uncut_bad=1))["passed"]                       # the cut ones excuse no other reply
+    assert not fmt(**cut(1, lost=0, uncut_bad=1))["passed"]               # a cut one that parses excuses none either
+    assert fmt(**cut(5, lost=2))["passed"] and not fmt(**cut(6, lost=0))["passed"]
+    assert not fmt(trunc_max=0, **cut(1))["passed"]
+
+
+def test_truncated_replies_of_both_passes_share_the_five():
+    assert fmt(**cut(3, p1=2))["passed"] and not fmt(**cut(3, p1=3))["passed"]
+    assert fmt(m1=side("m1", 347, 0, trunc=2), **cut(3))["passed"] and not fmt(m1=side("m1", 347, 0, trunc=3), **cut(3))["passed"]
+    assert fmt(ok1=6702 - 20, **cut(3, p1=2))["passed"]                   # Pass 1 as before: cut or not, unparsed counts
+    r = fmt(ok1=6702 - 21, **cut(3, p1=2))
+    assert not r["parse_pass1"]["passed"] and r["parse_pass2"]["passed"] and r["truncated"]["passed"] and not r["passed"]
+
+
+def test_pass2_bar_on_msv_id_alone_and_on_all_five_sets():
+    new = {"n2": 249}
+    assert fmt(ext5=cut(5, **new))["passed"] and not fmt(ext5=cut(6, **new))["passed"]
+    assert fmt(ext5=cut(2, **new), **cut(3))["passed"] and not fmt(ext5=cut(3, **new), **cut(3))["passed"]
+    r = fmt(ext5=cut(0, uncut_bad=1, **new), **cut(2))                    # MSV-ID alone holds, all five sets do not
+    w = r["parse_pass2"]["not_truncated"]
+    assert w["msv_id"] == [2584, 2584] and w["all_sets"] == [3230, 3231] and not r["parse_pass2"]["passed"] and not r["passed"]
+    r = fmt(ext5=cut(2, **new), **cut(0, uncut_bad=1))                    # MSV-ID alone does not hold
+    assert r["parse_pass2"]["not_truncated"]["msv_id"] == [2585, 2586] and not r["passed"]
+
+
+def test_the_record_lists_the_truncated_pass2_replies_and_the_decision():
+    p = json.loads(json.dumps(g.v95().to_json(fmt(ext5=cut(1, n2=249), **cut(3, lost=2, p1=1)))))["parse_pass2"]
+    assert p["truncated"]["total"] == 4 and p["truncated"]["per_set"]["msv_id"] == 3 and p["truncated"]["per_set"]["new_v9_ext5"] == 1
+    assert p["truncated_and_not_parsed"]["total"] == 3 and p["truncated_and_not_parsed"]["per_set"]["msv_id"] == 2
+    assert p["msv_id"] == [2584, 2586] and p["all_sets"] == [3230, 3233]
+    assert p["decision"]["user_words"] == "yes to all three, disclose ISIC 2017 and upload the texts"
+    assert p["decision"]["at"] == "2026-12-22T19:59:07+01:00" and g.DOC in p["decision"]["source"]
+
+
+def test_truncated_pass2_replies_are_counted_from_the_stored_replies(monkeypatch, tmp_path):
+    """From preds.jsonl through the real parser to the bar."""
+    from eval.harness_replica.official_parse import parse_pass2
+    V, gt = g.v95(), {"modality": "CT"}
+    good, bad = '{"predicted_metadata": {"modality": "CT"}}', '{"predicted_metadata": {"modality": "CT", "notes": "the the the'
+    assert parse_pass2(good, list(gt), False).status == "ok" and parse_pass2(bad, list(gt), False).status != "ok"
+    f = tmp_path / "preds.jsonl"
+    monkeypatch.setattr(V, "pred_paths", lambda *a: (None, f))
+    monkeypatch.setattr(V, "items", lambda s: ([], [{"id": str(i), "metadata_gt": gt} for i in range(10)]))
+
+    def count(rows, ok2):
+        f.write_text("".join(json.dumps({"id": str(i), "raw": raw, "truncated": t, "opened_think": False}) + "\n"
+                             for i, (raw, t) in enumerate(rows)))
+        return g.pass2_cut("msv_id", ok2)
+    assert count([(good, False)] * 7 + [(bad, True)] * 2 + [(good, True)], 8) == {"p2_truncated": 3, "p2_truncated_unparsed": 2}
+    assert count([(good, False)] * 9 + [(bad, False)], 9) == {"p2_truncated": 0, "p2_truncated_unparsed": 0}
+    with pytest.raises(g.Refused, match="two counts"):
+        count([(good, False)] * 9 + [(bad, True)], 10)
 
 
 def test_accuracy_bars_pass_exactly_at_the_bar(monkeypatch):
