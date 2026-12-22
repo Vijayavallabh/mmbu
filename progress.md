@@ -3916,3 +3916,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   independently verified by 14:42, before the 15:00 cutoff, so nothing was dropped (AMENDMENTS.md A5). Full init.sh of 789c1f9:
   6,713 passed; the pass on the GO tree runs until about 15:42 and gates the round's first write. Round workflow wf_cb73d82b-1e8.
 - 27B at step 130 of 8,100 (14:28): 6.75 s per step, peak 69,633 of 81,559 MiB per GPU, loss 1.72 to 0.19; end about Wed 07:00.
+- 2026-12-22 15:35 CET X2 TRAINING LAUNCHED on GPUs 1, 2, 7 (15:34:59; scratch/xp_t3/x2/avg/chain, code x2-avg f379ae38, recipe commit
+  e311b58, gate prelaunch OK, independent check PASS). About 4.5 h of training, then export and averaging on the CPU (about 21:00).
+  N2 waits for X2's GPUs and for the frozen v9.6a data.
+  - Disk: the optimizer folders of G5's runs _d3, _d4, _d5 deleted under D-2 (144 GB; exports verified; d2_deletions.log).
+  - 27B at step 660 of 8,100 (15:30), loss 0.143, end about Wed 06:00. Its rules are PROPOSED in
+    docs/overhaul_addendum_t2_27b_2026-12-22.md (7a9911e) and wait for the user; the tools are being built (wf_3ac3caea-030).
