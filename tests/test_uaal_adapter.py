@@ -9,6 +9,7 @@ refusals for validation material, unknown names, wrong counts and an unset group
 import copy
 import io
 import json
+import re
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -20,7 +21,7 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
 from data_engine.adapters.custom import uaal
-from data_engine.build_shards import eligible, plan_dataset, MixConfig
+from data_engine.build_shards import _ids_in, apply_exclusions, eligible, plan_dataset, MixConfig
 from data_engine.download import _extract_cfg, _excluded, download_dataset
 from data_engine.fetch_lists import uaal_members as M
 from data_engine.guard import ComplianceError
@@ -47,11 +48,6 @@ def test_registry_entry():
     assert ENTRY["adapter"] == "custom" and ENTRY["source"]["download_group"] == "uaal"
     assert ENTRY["split"]["use"] == ["train"] and ENTRY["split"]["group_key"] == "video_id"
     assert ENTRY.get("role", "train") == "train" and ENTRY["mmbu_source_risk"] == "possible_source"
-    assert ENTRY["training_hold"]["since"] == "2026-12-21"            # until the member review and the NA-10 comparison
-    te = ENTRY["training_exclude"]                                     # NA-10 comparison of 2026-12-22: no id to exclude
-    lst = json.loads((Path(M.HERE) / te["ids_file"]).read_text())
-    assert te["ids_file"] == "uaal_training_exclude.json" and lst["ids"] == [] and lst["counts"]["excluded"] == 0
-    assert lst["counts"]["current_training_ids"] == 2683 and lst["counts"]["v1_training_ids"] == 2686
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["redistribution_ok"] is lic["derivatives_ok"] is lic["commercial_ok"] is True
@@ -59,6 +55,26 @@ def test_registry_entry():
     assert split_phrase(ENTRY) == "official training split; holdout by video; " + EXCLUSION
     t = [x["type"] for x in ENTRY["tasks"]]
     assert t == ["grounded_box", "grounded_mask", "detection"] and "counting" not in t
+
+
+def test_empty_exclusion_list_is_wired_and_no_hold_is_left():
+    """NA-10: the comparison of 2026-12-22 found nothing to exclude, and the user ruled at 12:21:03 CET that same-named
+    images are the same images in v1, v3 and v4, so the 0 exclusions stand and the training_hold is gone."""
+    assert "training_hold" not in ENTRY
+    assert "2026-12-22 12:21:03 CET" in " ".join(ENTRY["notes"].split())
+    te = ENTRY["training_exclude"]
+    lst = json.loads((Path(M.HERE) / te["ids_file"]).read_text())
+    assert te["ids_file"] == "uaal_training_exclude.json" and lst["ids"] == [] and lst["counts"]["excluded"] == 0
+    assert lst["counts"]["current_training_ids"] == 2683
+    assert lst["counts"]["v1_training_ids"] == 2686 and lst["counts"]["v3_training_ids"] == 2683
+    assert lst["counts"]["not_training_in_v1"] == lst["counts"]["not_training_in_v3"] == 0
+    recs = [{"group": "n_AI013", "relpath": f"train2017/n_AI013_{i:04d}.PNG", "image_source": ""} for i in (1, 2)]
+    pat = re.compile(te["pattern"])
+    assert [_ids_in(r, pat) for r in recs] == [{"n_AI013_0001.PNG"}, {"n_AI013_0002.PNG"}]
+    stats = Counter()
+    assert apply_exclusions(ENTRY, recs, stats) == recs                # the build reads the list and drops nothing
+    assert stats["training_exclude:uaal_training_exclude.json:groups"] == stats["training_exclude:records"] == 0
+    assert "training_exclude:uaal_training_exclude.json:groups" in stats
 
 
 def test_download_refs_are_the_figshare_api_files():
