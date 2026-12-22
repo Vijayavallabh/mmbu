@@ -303,7 +303,7 @@ of all keys below are in pins.py. Order and commands: tools/v96/STAGE2_FILL.md.
 | V96A_FREEZE_MANIFEST, V96A_ROWS, READY_LIST, MIXTURE_POST, NEW7_P1/P2, XCHECK_EXT7, PROXY96_IDS1/2_SHA256, M1_VALIDITY_V96A | the round | after the freeze |
 | OOD_V3 | file or ABSENT, filled once with its own check | before the first N export is scored |
 
-Seven more stage-2 keys, in KINDS but not yet in PINS.txt (the coordinator adds them): PINS_PY and V95_GATE_LIB (blob); V96A_VERIFIED and XCHECK_DETAIL_V96A (file); and, with
+Seven more stage-2 keys (in PINS.txt as TO_FILL since e96a16b): PINS_PY and V95_GATE_LIB (blob); V96A_VERIFIED and XCHECK_DETAIL_V96A (file); and, with
 V95's values (tools/v95/PINS.txt), NONTHINK_TEMPLATE and DEV_SNAPSHOT_EVAL (file) and JUDGE_SNAPSHOT (path).
 
 ## 10. Open points (for the coordinator; the default in brackets is what the builders use until ruled)

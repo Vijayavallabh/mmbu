@@ -113,3 +113,6 @@ question it answered. Written by the coordinator agent.
 - **M1:** the gate's reading is accepted (valid when nothing is unreadable and there is no reference hit; items matching
   training leave both sides). A copy of verify.json in the round folder is what gets pinned.
 - **pkg/hub.py** in place of package.hub_upload is accepted: private repo only, never created, stale files stop the upload.
+- **Two guards added to the round by its second reader are confirmed** (2026-12-22 05:55 CET; RUNBOOK96.md sha256
+  a2386a0215da): WAVE CANCEL refuses once V96A_VERIFIED.json exists, because a training may already read sft/v96a; and
+  step 5b stops if any MSV file other than new_v9_ext7 would change. Both only stop more.
