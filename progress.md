@@ -3858,3 +3858,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   > Dec 26 00:00 and uploaded by Sun Dec 27 12:00, or dropped."
   - If X fails at its own dev look, N3 gives up its dev look to X2 (no fourth Track-3 look).
   - After a clear miss: no X2.
+- 2026-12-22 12:30 CET X (THE MoE CANDIDATE) IS NOT_PASSED (12:18:13), BECAUSE OF ONE TRUNCATED REPLY.
+  - Every quality bar passed against rc6: MSV-ID Pass 1 +3.28, Pass 2 +0.47; MSV-new +2.09; proxy +3.63 T (bar +2.0);
+    counting +7.78; dry runs fine. X5 failed: 1 truncated reply of 14,204 (a Pass-2 metadata reply on unseen_v92 that loops
+    to 4,096 tokens), and the bar is zero. No dev look was taken; the packaging chain ended SKIPPED.
+  - Record and timing: docs/overhaul_addendum_larger_2026-12-22.md section 3. The pinned gate is not re-run. Whether X may
+    still take its planned dev look is the user's decision, as an exception made after seeing the result.
+  - The user's yes at 12:21:03 to one improved MoE (X2) does not cover this kind of miss.
+  - UAAL: the user's yes at 12:21:03: same-named images are the same images across versions 1, 3 and 4; 0 exclusions stand.
+  - GPU 0 is free of X's steps. N3 is not launched before the question about X is settled.
