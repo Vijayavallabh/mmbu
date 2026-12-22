@@ -86,3 +86,8 @@ question it answered. Written by the coordinator agent.
   repeated or malformed mixture scale line and ABSENT in text keys, and is itself pinned; the judge snapshot and the
   non-thinking template are pinned; the gate re-hashes rc5's two dev aggregates and copies the stage-1 block into its
   records, so that a changed filled pin is refused.
+- **NA-2, "byte-identical and in order (G-ROWS)"** (2026-12-22 02:32 CET, before any v9.6a row exists). Section 4.1 rules
+  out a new assembler, and the pinned one (train/prepare_data.py) shuffles all rows with seed 0, so adding rows moves every
+  line. NA-2 is therefore read as its own gate checks it, as in the v9.3s and v9.4 rounds: every one of the 950,900 rows
+  of sft/v94 is present once and byte-identical, matched by sample_id, and the only other rows are the new entries'. The
+  line order is the pinned assembler's. This changes no bar and no decision: training draws rows in a random order.
