@@ -91,3 +91,9 @@ question it answered. Written by the coordinator agent.
   line. NA-2 is therefore read as its own gate checks it, as in the v9.3s and v9.4 rounds: every one of the 950,900 rows
   of sft/v94 is present once and byte-identical, matched by sample_id, and the only other rows are the new entries'. The
   line order is the pinned assembler's. This changes no bar and no decision: training draws rows in a random order.
+- **Sizing and the minimum wave** (2026-12-22 03:00 CET, before any wave entry has a cache; readings of section 3.7, NA-13
+  and NA-14, no value changed):
+  - Kromp's three entries share one scale, the largest at which their planned rows together are at most 3,000.
+  - DERM12345 and MILK10k share one scale, the largest at which their dermoscopy rows together are at most 1,364.
+  - NA-14's minimum wave counts datasets, not entries, so Kromp's three ids count once. An entry whose planned or final
+    rows are below 300 is dropped (NA-13 (a)) and does not count.
