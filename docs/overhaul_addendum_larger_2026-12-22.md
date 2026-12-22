@@ -147,3 +147,9 @@ track3.md, model27.md).
   - No snapshot is scored or picked, the weights are not tuned, and the last snapshot is no fallback.
   - One training, one resume after a crash. If the 6,750 steps are not completed or the average fails its verification, X2 is
     dropped. A 40-step test with two saves must pass first; its weights are not used.
+- **Pack count, corrected before the launch.** With data seed 43 the same rows pack into 20,250 blocks, not 20,251. The rows, the data hash
+  and the 6,750 steps are unchanged.
+- **Checked** (2026-12-22 15:29 CET, independent, PASS): chain x2-avg f379ae38 with a 40-step test on GPUs 1, 2 and 7 that was killed and resumed, and
+  gate x2-gate a5cabac9 (209 tests). The machine-readable recipe, which the gate compares with the run:
+
+X2-RECIPE: {"run": "sft_t3_q36moe72_v94_heal_x2", "start_model": "/home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v94_heal/export", "teacher": null, "steps": 6750, "epochs": 1, "learning_rate": 4.33e-06, "lr_scheduler": "constant_with_warmup", "warmup_ratio": 0.03, "seed": 43, "data_seed": 43, "gpus": 3, "snapshots": [1125, 2250, 3375, 4500, 5625, 6750], "average": "uniform, of X and the six snapshots: weight 1/7 each"}
