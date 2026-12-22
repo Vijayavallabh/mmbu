@@ -8,7 +8,8 @@ ledger, inventory and registry it reads.
 facts counts everything mechanically: rows, dataset entries, sources, the overlap clause and the metadata rows come from
 the card's own code (package/model_card.py); the new entries are the ids of v9.6a that v9.4 lacks, and must equal
 ready_ids. It writes the filled sentences for Texts A, B and C to --text, for the independent verifier and the user;
-nothing is sent anywhere.
+nothing is sent anywhere. For both candidates these include the ISIC 2016 sentence (the user's decision NU16 (a)) and the
+change of Text C item (1) from three to several runs (docs/overhaul_plan_2026-12-19.md section 9).
 apply adds what the card code cannot say: the new entries by name, with licence, split statement, rows and the count of
 training ids left out because an earlier version of the release used them for validation or test. A training_exclude
 list is of that kind if its reason names an earlier version; another reason needs the word 'overlap', 'linked' or
@@ -28,6 +29,10 @@ OTHER = re.compile(r"overlap|linked|lesion", re.I)
 WORDS = {4: "four", 5: "five", 6: "six", 7: "seven"}
 MARK = "Added in the last training-data round:"
 HEAD = "## Entries added in the last training-data round"
+# NU16 (a): ids of the ISIC 2016 official test set inside each release's official training set (addendum header). They count
+# ids in the releases, not trained images: both entries leave out the ids of ISIC16_LIST.
+ISIC16 = {"isic2019": 353, "isic2018_task1_2": 339}
+ISIC16_LIST = "isic2016_test_candidates.json"
 
 
 def excluded_ids(entry: dict, manifest: dict) -> int:
@@ -43,6 +48,18 @@ def excluded_ids(entry: dict, manifest: dict) -> int:
             return 0
         sys.exit(f"{entry['id']}: cannot tell from its reason whether training_exclude is about an earlier version")
     return len(set(json.loads((Path(LISTS) / Path(te["ids_file"]).name).read_text())["ids"]))
+
+
+def isic2016(rows: dict, reg: dict, manifests: dict) -> dict:
+    """Per entry: ISIC 2016 test ids in the release, and the ids that the exclusion list left out of our training."""
+    from package.model_card import exclusion_applied
+    out = {}
+    for d, n in ISIC16.items():
+        te = reg[d].get("training_exclude") if d in rows else None
+        if not te or Path(te["ids_file"]).name != ISIC16_LIST or not exclusion_applied(reg[d], manifests[d]):
+            sys.exit(f"{d}: not in the training data, or built without {ISIC16_LIST}: the ISIC 2016 sentence would be wrong")
+        out[d] = {"ids_in_release": n, "ids_left_out": json.loads((Path(LISTS) / ISIC16_LIST).read_text())["contained_in"][d]}
+    return out
 
 
 def soup_ingredients(export: Path) -> list[str]:
@@ -82,7 +99,8 @@ def facts(a) -> None:
     res = {"cand": a.cand, "rows": n_rows, "entries": disc["n_datasets"], "sources": disc["n_sources"], "new_rows": n_new,
            "new_sources": k, "new_entries": entries, "metadata_rows": M.task_rows([a.meta]).get("metadata", 0),
            "outside_official": len(disc["outside"]), "inseparable": len(disc["inseparable"]),
-           "overlap": ov and {"n": ov["n"], "clause": M.overlap_clause(ov)}, "soup_ingredients": soup}
+           "overlap": ov and {"n": ov["n"], "clause": M.overlap_clause(ov)}, "soup_ingredients": soup,
+           "isic2016_test": isic2016(rows, reg, manifests)}
     if k < 1:
         sys.exit("no new source: Text C's sentence would be wrong")
     a.out.write_text(json.dumps(res, indent=1) + "\n")
@@ -99,6 +117,11 @@ def facts(a) -> None:
     else:
         sents.append("supervised fine-tuning of only the language model's MLP gate and up projections (every other weight "
                      "is the base model's, unchanged)")
+    i19, i18 = (res["isic2016_test"][d] for d in ISIC16)
+    sents.append(f"The official training sets of ISIC 2019 and of ISIC 2018 Tasks 1 and 2 contain images of the official test set "
+                 f"of the ISIC 2016 challenge ({i19['ids_in_release']} and {i18['ids_in_release']} image ids; these count ids in "
+                 "the releases, not images we trained on). We left out the ids that we had identified as probable ISIC 2016 "
+                 f"test images ({i19['ids_left_out']} and {i18['ids_left_out']}); the others were not excluded.")
     c = (f"For the final models we also added {k} public datasets of image types in which aggregate dev scores and dev item "
          "counts per modality and medical domain, together with our own training mix, showed the largest coverage gaps; the "
          "dev score changes that followed two earlier additions informed how large each new dataset could be. The amounts "
@@ -106,7 +129,9 @@ def facts(a) -> None:
          "held-out items of the new datasets.")
     a.text.write_text(f"Numbers for Text {'B' if a.cand == 'n2' else 'A'} (docs/final_form_draft.md), filled in "
                       "mechanically; to be checked by an independent verifier and confirmed by the user at designation.\n\n"
-                      + "".join(f"- {s}\n" for s in sents) + "\nText C item (1), after 'to find weak areas, which we then "
+                      + "".join(f"- {s}\n" for s in sents) + "\nOpen, for the coordinator: how many of the ISIC 2016 test "
+                      "ids are still in the training data. The numbers above do not say it.\n\nText C item (1): 'averaging "
+                      "three runs' becomes 'averaging several runs' (both forms: Text C stays identical).\n\nText C item (1), after 'to find weak areas, which we then "
                       "investigated and tested on our own validation sets':\n\n> " + c + "\n")
     print(json.dumps({x: res[x] for x in ("rows", "entries", "sources", "new_rows", "new_sources")}
                      | {"new_entries": len(entries), "excluded": sum(e["excluded_earlier_version"] for e in entries)}))

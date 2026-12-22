@@ -28,7 +28,7 @@ TMP = Path("/home/prachh/work/tmp/claude-1004/v96_stage2")
 TOOLS = Path("/home/prachh/work/mmbu/scratch/rc6_t3/weights_check_v94.py")
 pytestmark = pytest.mark.skipif(not TOOLS.is_file() or not TMP.parent.parent.is_dir(), reason="the reviewed tools are not on this machine")
 NOW = "2026-12-25T10:00:00+01:00"
-OLD = {"acdc_diagnosis": 3, "bbbc048_darkfield": 2}
+OLD = {"acdc_diagnosis": 2, "bbbc048_darkfield": 1, "isic2019": 1, "isic2018_task1_2": 1}
 NEW = {"zz_new_a": 4, "zz_new_b": 1}
 NAME = {"n2": "rc7_t2_9b_v96a_mlp", "n3": "rc7_t3_08b_n3_ascii"}
 RUN = {"n2": "sft_t2_9b_v96a_mlp", "n3": "soup_t3_08b_n3"}
@@ -108,7 +108,8 @@ def new_entries(nd: Path, w: Path) -> None:
     put(nd / "data_engine/fetch_lists/zz_new_a_earlier.json", {"ids": ["a1", "a2", "a3"]})
     for d in OLD | NEW:
         put(w / f"v9/shards/{d}/manifest.json", {"dataset_id": d, "samples": 5, "adapter_stats":
-                                                {"training_exclude:zz_new_a_earlier.json:groups": 3}})
+                                                {"training_exclude:zz_new_a_earlier.json:groups": 3,
+                                                 "training_exclude:isic2016_test_candidates.json:groups": 1}})
     for d, e in entries.items():
         e |= {"id": d, "adapter_args": {}}
         put(nd / f"data_engine/registry/datasets/{d}.yaml", yaml.safe_dump(e))
@@ -166,7 +167,14 @@ class Root:
         pins = dict(x.split("=", 1) for x in self.deploy_out.stdout.splitlines())
         self.pin(**pins, V96A_FREEZE_MANIFEST=f"{sha(man)}  {man}", OOD_V3=ood)
         put(self.w / "eval_moe/gate/X/final.json", {"status": "PASSED" if cand == "n2" else "NOT_PASSED", "test": True})  # X never stops N2
-        put(self.gate / "final.json", {"status": "ADOPTED", "test": True, "bars": {"secret_accuracy": 0.987654}})
+        self.adopt(bars={"secret_accuracy": 0.987654})
+
+    def adopt(self, **more) -> None:
+        """The gate's two records: the prelook with the sha256 of the decided weights, and the final that names it."""
+        w = {"model.safetensors": sha(self.w / f"ckpt/{RUN[self.cand]}/export/model.safetensors")}
+        pre = put(self.gate / "prelook.json", {"status": "LOOK_AUTHORIZED", "test": True, "weights": {
+            "runs": {RUN["n2"]: w} if self.cand == "n2" else {}, "soups": {RUN["n3"]: {"safetensors": w}} if self.cand == "n3" else {}}})
+        put(self.gate / "final.json", {"status": "ADOPTED", "test": True, "prelook_sha256": sha(pre), **more})
 
     def paths(self, cand: str, root: Path) -> None:
         self.cand, self.r = cand, root
@@ -239,13 +247,13 @@ class Root:
     def run(self, **env):
         return self.sh("bash", str(self.chain), **env)
 
-    def reset(self, **final) -> None:
+    def reset(self, **more) -> None:
         for d in (self.state, self.pkg, self.work, self.rel / "trim/soup_t3_08b_n3_ascii", self.r / "hooks", self.r / "fail"):
             subprocess.run(["chmod", "-R", "u+w", str(d)], capture_output=True)
             shutil.rmtree(d, ignore_errors=True)
         for f in (*self.rel.glob("FREEZE_FINAL_*_n?.json"), self.r / "clock", self.r / "gpu_runs.txt", self.logf, self.gate / "prelook.json"):
             f.unlink(missing_ok=True)
-        put(self.gate / "final.json", final or {"status": "ADOPTED", "test": True})
+        self.adopt(**more)
 
     def log(self) -> str:
         return self.logf.read_text()
@@ -278,7 +286,7 @@ def done(request):
     """The whole chain, once per candidate, with a part that fails once on the way."""
     r = request.getfixturevalue(request.param)
     if not hasattr(r, "full"):
-        r.reset(status="ADOPTED", test=True, bars={"secret_accuracy": 0.987654})
+        r.reset(bars={"secret_accuracy": 0.987654})
         put(r.r / "fail/large_images", "1")
         put(r.r / "busy", "2")
         r.full = r.run()
@@ -313,7 +321,7 @@ def test_the_freeze_keeps_earlier_entries_and_the_other_track(done):
     assert prev.pop("matches") == f"FREEZE_FINAL_20261221.json packages.{t}" and prev == old["packages"][t]
     new = doc["packages"][t]
     assert new["dir"] == str(r.pkg) and new["files"] == {p.name: {"sha256": sha(p), "bytes": p.stat().st_size} for p in r.pkg.iterdir()}
-    assert "user's" in doc["basis"] and new["dataset_entries"] == 4 and new["training_rows"] == 10
+    assert "user's" in doc["basis"] and new["dataset_entries"] == 6 and new["training_rows"] == 10
     if r.cand == "n3":
         assert len(new["soup_ingredients"]) == 7 and new["params"] == old["packages"][t]["params"] + 4   # one more row
 
@@ -328,6 +336,28 @@ def test_the_na9_disclosures(done):
         assert "`zz_new_b` (CC BY 4.0; no official split; holdout by video; 1 training examples)" in t
     assert "also added 2 public datasets of image types" in form and "fine-tuning on 10 examples" in form
     assert ("uniform average of seven such fine-tuning runs" in form) == (r.cand == "n3")
+
+
+def test_the_isic_2016_sentence_and_the_text_c_change(done):
+    """NU16 (a): in Text B (N2) and Text A (N3); 353 and 339 never read as counts of trained images."""
+    form = (done.work / "form_numbers.md").read_text()
+    assert form.startswith(f"Numbers for Text {'B' if done.cand == 'n2' else 'A'} ")
+    line, = (x for x in form.splitlines() if x.startswith("- ") and "ISIC 2016" in x)
+    assert "official test set of the ISIC 2016 challenge (353 and 339 image ids; these count ids in the releases, not images we trained on)" in line
+    assert "probable ISIC 2016 test images (305 and 292); the others were not excluded" in line
+    assert "Open, for the coordinator: how many of the ISIC 2016 test ids are still in the training data" in form
+    assert "'averaging three runs' becomes 'averaging several runs'" in form
+
+
+def test_the_isic_2016_sentence_needs_the_applied_exclusion_list():
+    from tools.v96.pkg import disclosures as D
+    reg = {d: {"id": d, "training_exclude": {"ids_file": D.ISIC16_LIST}} for d in D.ISIC16}
+    man = {d: {"adapter_stats": {f"training_exclude:{D.ISIC16_LIST}:groups": 5}} for d in D.ISIC16}
+    ok = D.isic2016(dict.fromkeys(D.ISIC16, 1), reg, man)
+    assert ok == {"isic2019": {"ids_in_release": 353, "ids_left_out": 305}, "isic2018_task1_2": {"ids_in_release": 339, "ids_left_out": 292}}
+    for rows, m in (({"isic2019": 1}, man), (dict.fromkeys(D.ISIC16, 1), man | {"isic2019": {"adapter_stats": {}}})):
+        with pytest.raises(SystemExit, match="sentence would be wrong"):
+            D.isic2016(rows, reg, m)
 
 
 def test_a_finished_chain_does_nothing_more_and_a_lost_verify_marker_is_enough_to_verify_again(done):
@@ -386,6 +416,26 @@ def test_a_freeze_is_never_written_over_a_changed_candidate(done):
     again(r, "7_freeze")
     assert r.run().returncode == 1 and "the candidate changed" in r.marker("FAILED") and not mine.exists()
     (r.rel / "FREEZE_FINAL_20261224_x.json").unlink()
+
+
+def test_the_freeze_needs_the_weights_that_the_gate_decided_on(done):
+    r = done
+    mine = r.rel / f"FREEZE_FINAL_20261225_{r.cand}.json"
+    pre, fin = r.gate / "prelook.json", r.gate / "final.json"
+    old = pre.read_text(), fin.read_text()
+    good = sha(r.w / f"ckpt/{RUN[r.cand]}/export/model.safetensors")
+    mine.unlink(missing_ok=True)
+    try:
+        for name_it, needle in ((True, "not the ones that the gate decided on"), (False, "is not the prelook that")):
+            again(r, "7_freeze", "8_upload", "9_verify", "FAILED")
+            pre.write_text(old[0].replace(good, "0" * 64))
+            put(fin, json.loads(old[1]) | ({"prelook_sha256": sha(pre)} if name_it else {}))
+            assert r.run().returncode == 1 and needle in r.marker("FAILED") and not mine.exists()
+    finally:
+        pre.write_text(old[0])
+        fin.write_text(old[1])
+    again(r, "7_freeze", "FAILED")
+    assert r.run(STOP_BEFORE="8_upload").returncode == 5 and mine.exists()           # the decided weights are frozen
 
 
 def test_only_a_real_decision_skips(n2):
@@ -476,6 +526,9 @@ def test_preflight_refuses(n2):
         text = checked.read_text()
         put(checked, text.replace("PASS", "FAIL"))
         preflight(n2, "V96_PINS_CHECKED")
+        n2.reset()
+        put(checked, text + text.replace("PASS", "FAIL"))         # the last line of a sha256 counts
+        preflight(n2, "V96_PINS_CHECKED")
         put(checked, text)
         n2.reset()
         put(n2.nd / "package/extra.py", "")
@@ -512,6 +565,15 @@ def test_changed_helpers_foreign_roots_and_test_variables_are_refused(n2, tmp_pa
 def test_the_gpu_functions_are_the_shared_ones():
     shared = (REPO / "tools/v96/v96_gpu.sh").read_text()
     assert shared[shared.index("v96_x_state() {"):] in (REPO / "tools/v96/pkg/lib.sh").read_text()
+
+
+def test_waiting_sleeps_drop_the_lock_and_the_limit_is_around_python_itself(tmp_path):
+    lib = REPO / "tools/v96/pkg/lib.sh"
+    waits = [x for x in lib.read_text().splitlines() if re.search(r"(?<!command )\bsleep (\d{3}|\$w)\b", x)]
+    assert len(waits) == 4 and all(re.search(r"sleep \S+ 8>&-", x) for x in waits)
+    put(tmp_path / "uv", '#!/bin/bash\necho "$@"\n').chmod(0o755)
+    out = subprocess.run(["bash", "-c", f"source {lib}; ND={tmp_path}; PATH={tmp_path}:$PATH; net 600 hub.py head"], capture_output=True, text=True)
+    assert out.stdout.strip() == "run --no-sync timeout --foreground -k 60 600 python hub.py head", out.stderr
 
 
 def test_hub_never_creates_deletes_or_publishes():

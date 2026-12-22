@@ -59,7 +59,7 @@ Track 2 (N2, rc5 T2) is served non-thinking with NONTHINK_TEMPLATE. Prediction s
 | $W/sft/v96a/V96A_TRAIN_GO | round freeze | "frozen", NOT "verified" (OP2) |
 | $P/round/V96A_VERIFIED.json | coordinator, after the independent verifier's PASS | `{verdict:"PASS", verified_at, manifest_sha256, rows, d_sha, ready_ids:[], new_rows, minimum_wave_ok:true, report, report_sha256}` (OP2) |
 | $P/round/WAVE_CANCELLED | coordinator | one line with the reason; both candidates become ABANDONED |
-| $P/round/V96_PINS_CHECKED.txt | coordinator, after each independent stage-2 check | lines `<sha256 of PINS.txt>  PASS  <report path>` |
+| $P/round/V96_PINS_CHECKED.txt | coordinator, after each independent stage-2 check | lines `<sha256 of PINS.txt>  PASS  <report path>`; the last line of a sha256 counts (gate, scoring job, packaging), so an appended `FAIL` withdraws a check |
 | $P/round/proxy96_ids1.txt, proxy96_ids2.txt | coordinator, from proxy96.json (STAGE2_FILL.md) | sorted ids, one per line, final newline; the file sha256 = PROXY96_IDS*_SHA256 |
 | $P/round/proxy96.json | round tool proxy96_detail.py, final run with `--manifest` and `--also` | the pin XCHECK_DETAIL_V96A: per items file the cross-check's counts and `items_matching_training_ids` (OP3) |
 | $P/round/m1_verify_v96a.json | coordinator: copy of build_counting's verify.json after `verify --frozen sft/v96a` | the pin M1_VALIDITY_V96A; needs unreadable, reference_hits, training_hit_items, training_indexes with `v94_training` and `frozen_v96a` |
@@ -192,6 +192,11 @@ is EVAL_JOB and, before every stage, that eval/, the CODE_* pins and dev_snapsho
 | n2 | waits for the export and all pins; predicts, judges, writes N2_SCORED; prelook; dev look; final |
 | n3 | waits for exports; predicts and judges each run; at `plan` GO builds ship and sub with package.soup, scores them, writes N3_SCORED; prelook; dev look; final |
 
+A prediction or judge run that takes more than an hour, or still runs once CUTOFF_N2 (mode n2) or UPLOAD_LATEST has passed,
+is ended by the job (its own process group only). After an hour it is a failed attempt; after a cutoff the mode ends: N2 is
+recorded ABANDONED, the other modes exit 1. V95's longest took 14 minutes, its non-thinking 9B stages up to 7. The dev look has no limit (OP15).
+A FAIL line for PINS.txt stops the job before its next stage and before the look; it goes on after a new PASS line.
+
 Dev look: only on LOOK_AUTHORIZED, with `REPO=$MAIN DEV_SNAPSHOT_EVAL <snapshot> <gpu> <run>`, logged as
 `V96-DEV-LOOK-START cand=N2 run=<run> prelook_sha256=<sha>` and `V96-DEV-LOOK-END cand=N2 run=<run> rc=<n>
 aggregate_sha256=<sha>` (caller tools/v96/chain_v96_eval.sh). A START without an END, or an aggregate that exists
@@ -222,6 +227,13 @@ Pins N2_TRAIN_CHAIN / N3_TRAIN_CHAIN are the **generated** scripts; N2_TRAIN_LOG
   for the chain's own use `<run>.stage`, `.ended`, `.failed1`, `gpu0_open_since`, `driver.lock`. After exit 2 or 4 there is
   no `*_TRAIN_ENDED`.
 - Exit: 0 all launched stages exported, 1 a stage failed twice, 2 refused, 3 abandoned (X, wave, cutoff), 4 STOP.
+- **A hung training is not ended by the chain**, and N2's keeps GPUs 1, 2 and 7 and so keeps N3 off them. The coordinator
+  checks every hour, and 15 minutes after each launch, that `$L/sft_<run>.log` of every running stage still grows
+  (`stat -c '%y %n' $L/sft_*v96a*.log`). If it has not grown for 30 minutes, look at the log's end and nvidia-smi. Only the
+  coordinator ends a stage, and only the processes that carry its id in V96_STAGE (first word of `state/<run>.stage`);
+  the chain then resumes it once. In an agent outage nobody checks.
+- After every arming (all three kinds of chain) check that the log has a new start line. A driver killed with SIGKILL while
+  it waits frees its lock at once (within a minute if it was testing GPUs); a running scoring stage keeps its mode's lock.
 
 ## 8. Packaging: tools/v96/package_n2.sh, package_n3.sh and tools/v96/pkg/ (tests/test_v96_package_chains.py)
 
@@ -240,7 +252,7 @@ the fixed x_after_decide.sh (after its re-review), scratch/rc6_t3 (N3), scratch/
 | 4_gpu | vLLM 0.32.0 dry run (MAIN's compat-vllm032), identity against the untrimmed soup, large images | dry run (default and 0.85 memory), large images |
 | 5_dev_examples | the packaged-prompt examples (needs DEV_EXAMPLES_OK=1, OP11) | same |
 | 6_checks | validate_submission --final, 0 errors; then read-only | same |
-| 7_freeze | freeze record under $W/release/.freeze.lock | same |
+| 7_freeze | the export's weights are the ones in prelook.json's `.weights`; freeze record under $W/release/.freeze.lock | same |
 | 8_upload | tools/v96/pkg/hub.py (in place of package.hub_upload) to jvv7/mithrl-mmbu-track3 | jvv7/mithrl-mmbu-track2 |
 | 9_verify | remote file list and hashes = the freeze; repo still private | same |
 
@@ -310,9 +322,16 @@ V95's values (tools/v95/PINS.txt), NONTHINK_TEMPLATE and DEV_SNAPSHOT_EVAL (file
 - **OP8 End of N3's decision.** The rules give decision moments, not a deadline for the final. [`plan` freezes the runs at
   the moment; scoring may end later, bounded by the upload cutoff.]
 - **OP9 The 8.8 h launch rule and the 2 h wait for the comparators** are this file's choices for GPUs 0, 1, 2 and 7; the
-  addendum states 8.8 h only for GPUs 3-6. **OP10 Is a resume a "training stage start" for Thu 24 08:00?** [Yes: strict.]
+  addendum states 8.8 h only for GPUs 3-6. It can only reduce the number of N3 runs. [Kept, as built. NOT RULED: the
+  coordinator rules before make_chain_n3.sh runs, because the generated chain holds the rule and is pinned. Without it
+  only Thu 24 08:00 would limit a launch.] **OP10 Is a resume a "training stage start" for Thu 24 08:00?** [Yes: strict.]
 - **OP11 Dev examples in packaging** are a dev access outside the one look (rc6 did it). [The chain stops at step 5 without
   DEV_EXAMPLES_OK=1; the coordinator decides at arming.]
 - **OP12 Package names** rc7_* are proposals. **OP13 Fillers without locks** on GPUs 0, 1, 2 and 7 must end, or be ended
   by whoever started them, before the freeze.
 - **OP14 Main checkout.** MAIN must stay on registry-v1 with a clean eval/ = EVAL_TREE from the look's START to its END.
+- **OP15 A hung dev look** is not ended: a look is never repeated, so ending it can only free the GPU. [The job waits; the
+  coordinator ends it by hand. The look is then lost: the job exits 1, and N2 is ABANDONED once CUTOFF_N2 has passed.]
+- **OP16 ISIC 2016 test images (NU16 (a)).** form_numbers.md carries the sentence for Texts A and B, with 353 and 339 as
+  counts of ids in the releases and 305 and 292 as ids left out. [How many are still in the training data is open: the
+  coordinator settles it before the form is filled. The model card does not carry the sentence; NU16 names only the Texts.]

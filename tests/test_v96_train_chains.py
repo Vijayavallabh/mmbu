@@ -508,3 +508,16 @@ def test_n3_failed_run_is_resumed_and_the_others_go_on(world):
     runs = [x[0] for x in w.calls()]
     assert runs.count(N3[1]) == 2 and all(runs.count(r) == 1 for r in N3 if r != N3[1])
     assert all(w.state("n3", f"{r}.exported").exists() for r in N3 if r != N3[1])
+
+
+def test_a_killed_waiting_driver_leaves_no_lock_behind(world):
+    w = world()
+    assert w.make("n3").returncode == 0                                                # X is due, N2 has not trained
+    (w.root / "bin/sleep").write_text("#!/bin/bash\nexec /bin/sleep 8\n")
+    p = w.start("n3")
+    w.wait_for(lambda: "waiting for a GPU" in w.log("n3"))
+    time.sleep(0.5)
+    p.kill()                                                                           # its waiting sleep goes on
+    p.wait()
+    w.state("n3", "STOP").touch()
+    assert w.run("n3") == 4, (w.root / "outer_n3").read_text()                         # not 2: "another driver"

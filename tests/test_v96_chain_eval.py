@@ -373,6 +373,31 @@ def test_no_n_export_is_scored_while_a_stage_2_pin_is_open(w):
     assert p.wait(60) == 0 and w.predicted() == {N2: ALL}
 
 
+@pytest.mark.parametrize("when", ["during a prediction", "after the prelook"])
+def test_an_appended_fail_line_withdraws_the_check(w, when):
+    """The last line of PINS.txt's sha256 counts: nothing more is predicted, and no look is taken, until a new PASS line."""
+    w.done("COMPARATORS_DONE", "COMPARATORS_OOD_DONE")
+    w.export(N2)
+    checked = w.root / "scratch/v96_prep/round/V96_PINS_CHECKED.txt"
+    pins = sha(w.nd / "tools/v96/PINS.txt")
+    if when == "during a prediction":
+        w.fake(f"on_{N2}", f"[ -e {w.root}/fake/once ] || {{ touch {w.root}/fake/once; echo '{pins}  FAIL  /nope/2.md' >> {checked}; }}")
+    else:
+        gate = w.nd / "tools/v96/n_gate.py"
+        gate.write_text(FAKE_GATE.replace('print("SECRET 0.777")', f"""print("SECRET 0.777")
+if ph == "prelook":
+    open({str(checked)!r}, "a").write("{pins}  FAIL  /nope/2.md" + chr(10))"""))
+        git(w.nd, "commit", "-qam", "gate")
+    p = w.start("n2")
+    w.wait_log(p, "waits for the pins: the last line for PINS.txt")
+    time.sleep(0.5)
+    assert p.poll() is None and not w.looks() and not (w.root / "logs/dev_access.log").exists()
+    assert w.predicted() == {N2: ALL if when == "after the prelook" else ["v1cu_f"]}
+    with open(checked, "a") as f:
+        f.write(f"{pins}  PASS  /nope/3.md\n")
+    assert p.wait(60) == 0 and w.predicted() == {N2: ALL} and len(w.looks()) == 1
+
+
 def test_a_missing_judge_or_template_pin_holds_the_job(w):
     w.pins({k: v for k, v in w.p.items() if k != "NONTHINK_TEMPLATE"})
     p = w.start("comparators")
@@ -500,6 +525,46 @@ def test_one_resume_per_stage(w):
     assert (w.root / f"eval_v96/state/pred_{N2}_msv_id_resumed").exists() and w.judged("X") == ["n2"] and w.judged() == ["n2"]
 
 
+def hang(w, run, now, times=9):
+    """The stub's prediction of this run sets the clock and hangs, the first <times> times."""
+    n = w.root / "fake/hangs"
+    w.fake(f"on_{run}", f"""echo x >> {n}; [ "$(wc -l < {n})" -le {times} ] || exit 0
+echo {now} > {w.root}/NOW; trap '' TERM; /bin/sleep 30 & wait; wait; touch {w.root}/fake/ended""")
+
+
+def gpu_free(w, g):
+    return subprocess.run(["flock", "-n", str(w.root / f"eval_v96/locks/gpu{g}.lock"), "true"]).returncode == 0
+
+
+def test_a_hung_stage_is_ended_after_an_hour_and_counts_as_an_attempt(w):
+    w.done("COMPARATORS_DONE", "COMPARATORS_OOD_DONE")
+    w.export(N2)
+    hang(w, N2, "2026-12-24T08:00:02+01:00", times=1)                    # it started at 07:00:00
+    assert w.run("n2") == 0, w.log()
+    assert "it runs for more than 3600 s" in w.log() and w.predicted()[N2] == ["v1cu_f", *ALL] and len(w.looks()) == 1
+    assert (w.root / f"eval_v96/state/pred_{N2}_msv_id_resumed").exists() and not (w.root / "fake/ended").exists()
+
+
+def test_a_stage_that_hangs_twice_fails_and_frees_the_gpu(w):
+    w.export(N2)
+    w.fake(f"on_{N2}", f"date -Is -d \"$(cat {w.root}/NOW) + 61 minutes\" > {w.root}/N; mv {w.root}/N {w.root}/NOW; /bin/sleep 30")
+    assert w.run("n2") == 1 and w.predicted() == {N2: ["v1cu_f"] * 2} and gpu_free(w, 1)
+    assert "failed" in w.log().splitlines()[-1] and w.run("n2") == 1 and len(w.calls()) == 2
+
+
+def test_a_hung_stage_never_outlives_a_cutoff(w):
+    w.export(N2)
+    hang(w, N2, "2026-12-25T20:00:01+01:00")
+    w.now("2026-12-25T19:50:00+01:00")
+    assert w.run("n2") == 3 and "past CUTOFF_N2" in w.log() and "N2 DECIDED: ABANDONED" in w.log(), w.log()
+    assert w.predicted() == {N2: ["v1cu_f"]} and gpu_free(w, 1) and not (w.root / "fake/ended").exists()
+    (w.root / "scratch/coordinator/chain_n2/state/N2_TRAIN_ENDED").touch()
+    w.export(RUNS[0])
+    hang(w, RUNS[0], "2026-12-27T12:00:01+01:00")
+    w.now("2026-12-27T11:50:00+01:00")
+    assert w.run("n3") == 1 and "past UPLOAD_LATEST" in w.log() and len(w.predicted()[RUNS[0]]) == 1 and gpu_free(w, 1)
+
+
 def test_second_failure_is_final_over_restarts(w):
     w.export(N2)
     w.fake(f"short_{N2}")                                               # exits 0 with a row missing: incomplete
@@ -582,3 +647,16 @@ def test_one_instance_per_mode(w):
     assert w.run("comparators") == 1
     w.done("STOP")
     assert p.wait(60) == 4
+
+
+def test_a_killed_waiting_driver_leaves_no_lock_behind(w):
+    (w.root / "eval_moe/gate/X/final.json").unlink()
+    w.stub("sleep", "#!/bin/bash\nexec /bin/sleep 8\n")
+    p = w.start("comparators")
+    w.wait_log(p, "waits for one of GPUs")
+    time.sleep(0.3)
+    p.kill()                                                            # its sleep goes on
+    p.stdout.close()
+    p.wait()
+    w.done("STOP")
+    assert w.run("comparators") == 4                                    # not 1: "another instance"

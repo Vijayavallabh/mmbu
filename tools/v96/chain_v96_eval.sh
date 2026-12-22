@@ -22,10 +22,12 @@
 # Restartable: complete predictions, soups and judged prompts are reused, nothing is overwritten. A stage gets two attempts
 # in all, over every restart: state/<stage>_started is written when it launches, state/<stage>_resumed before the second
 # attempt; after that it is FAILED (state/<stage>_done: it succeeded). A dev look is never repeated.
-# Pins: before every stage PINS.txt must be the committed file, hold no TO_FILL (comparators: but OOD_V3) and stand in
-# V96_PINS_CHECKED.txt; the job HOLDS until that is true, so no N export is scored before. Changed code is refused.
+# Pins: before every stage PINS.txt must be the committed file, hold no TO_FILL (comparators: but OOD_V3) and its last
+# line in V96_PINS_CHECKED.txt must be a PASS; the job HOLDS until that is true, so no N export is scored before. Changed code is refused.
 # GPUs: comparators 0 then 1; n2 and n3 1, 2, 7, 0; the functions of tools/v96/v96_gpu.sh; 1, 2 and 7 only once N2's
 # training has ended (NA-12 puts N2 first). A process this job did not start is never touched.
+# Time limits: a prediction or judge run that takes more than an hour (STAGE_MAX), or still runs once CUTOFF_N2 (mode n2) or
+# UPLOAD_LATEST has passed, is ended: this job's own process group only. The dev look has no such limit (INTERFACES, OP15).
 # X PASSED: mode n3 stops its own running stage and has the gate record ABANDONED from X's status alone.
 # STOP ($E/state/STOP): ends the job before its next stage; a running stage is finished first.
 # Judge folders: T_<time>_<tag> while a stage runs, S_... only once its verdicts are complete, X_... if it failed.
@@ -59,6 +61,7 @@ SNAP=cf3445ebef3544cb974ee48926554502da9efa38
 LOG=$L/chain_v96_eval.log; GATE_OUT=$L/chain_v96_eval_${MODE}_gate.out
 NOREAD="do not read logs/eval_dev_<run>@cf3445ebef35.log or logs/dev_scores/<run>*: only the gate's final phase does"
 POLL=600
+STAGE_MAX=3600      # seconds a prediction or judge run may take (V95's longest took 14 minutes, its non-thinking 9B stages up to 7)
 PY=(env -u VIRTUAL_ENV CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 uv run --no-sync python)
 
 now_s() {
@@ -184,7 +187,9 @@ pins_why() {   # why the pins do not allow a stage now, or nothing (cheap; the g
     grep -q "^$k=" "$PINS" || bad="$bad $k(missing)"
   done
   [ -z "$bad" ] || { echo "not filled:$bad"; return; }
-  grep -qE "^$(sha "$PINS")  PASS  " "$P/round/V96_PINS_CHECKED.txt" 2>/dev/null || echo "PINS.txt has no PASS line in V96_PINS_CHECKED.txt"
+  # the last line of this sha256 counts, as in n_gate.py: an appended FAIL withdraws the check
+  [ "$(awk -v s="$(sha "$PINS")" '$1 == s { w = $2 } END { print w }' "$P/round/V96_PINS_CHECKED.txt" 2>/dev/null)" = PASS ] \
+    || echo "the last line for PINS.txt in V96_PINS_CHECKED.txt is missing or not PASS"
 }
 code_why() {   # why eval/ (ND, MAIN), a CODE_* pin, the V95 library or dev_snapshot_eval.sh is not as pinned, or nothing
   local r v want rels got bad=""
@@ -221,7 +226,7 @@ hold() {   # label: until the pins allow a stage (tick each time); then the code
       [ $rc = 10 ] && abandon "the gate's plan is closed while the pins are open"
     fi
     if [ $(( $(now_s) - last )) -ge 3600 ]; then log "$1 waits for the pins: $why"; last=$(now_s); fi
-    sleep $POLL
+    sleep $POLL 9>&-                # a waiting sleep never keeps the driver's lock
   done
   code_ok "$1"
 }
@@ -253,20 +258,27 @@ gpu_take() {   # label: sets GPU, with every lock of it held by this shell; pins
       GPU=$g; return 0
     done
     if [ $(( $(now_s) - last )) -ge 3600 ]; then log "$1 waits for one of GPUs $GPUS"; last=$(now_s); fi
-    sleep 300
+    sleep 300 9>&-
   done
 }
-gpu_run() {   # log cmd...: the stage in its own process group; mode n3 ends that group if X becomes PASSED
-  local out=$1 pid k; shift
+gpu_run() {   # log cmd...: the stage in its own process group, which is ended (TERM, then KILL) if X becomes PASSED (mode n3),
+  # once STAGE_LAST (CUTOFF_N2 or UPLOAD_LATEST) has passed, or after STAGE_MAX. In the first two cases tick then ends the
+  # job; a stage that took too long is a failed attempt (124)
+  local out=$1 pid k t0 why; shift
+  t0=$(now_s)
   setsid "$@" >> "$out" 2>&1 < /dev/null &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
-    if [ "$MODE" = n3 ] && [ "$(v96_x_state)" = PASSED ]; then
-      log "X PASSED: ending this job's own running stage (process group $pid)"
+    why=""
+    if [ "$MODE" = n3 ] && [ "$(v96_x_state)" = PASSED ]; then why="X PASSED"
+    elif [ "$(now_s)" -gt "$STAGE_LAST" ]; then why="past $STAGE_LAST_KEY"
+    elif [ $(($(now_s) - t0)) -gt $STAGE_MAX ]; then why="it runs for more than $STAGE_MAX s"; fi
+    if [ -n "$why" ]; then
+      log "ending this job's own running stage (process group $pid): $why"
       kill -TERM -- "-$pid" 2>/dev/null
       for k in 1 2 3 4 5 6 7 8 9 10 11 12; do kill -0 -- "-$pid" 2>/dev/null || break; sleep 5; done
       kill -KILL -- "-$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-      tick
+      tick; return 124
     fi
     sleep 15
   done
@@ -477,7 +489,7 @@ wait_comparators() {
   local last=0
   until [ -e "$ST/COMPARATORS_DONE" ] && [ -e "$ST/COMPARATORS_OOD_DONE" ]; do
     if [ $(( $(now_s) - last )) -ge 3600 ]; then log "waiting for the comparators (state/COMPARATORS_DONE, _OOD_DONE)"; last=$(now_s); fi
-    tick; sleep 300
+    tick; sleep 300 9>&-
   done
 }
 
@@ -510,7 +522,7 @@ mode_comparators() {
 mode_n2() {
   hold N2
   if [ "$(outcome)" = none ]; then
-    until plan; do tick; sleep $POLL; done
+    until plan; do tick; sleep $POLL 9>&-; done
     score n2 "$N2_RUN" $ALL_SETS $(ood)
     wait_comparators
     mark N2_SCORED
@@ -528,7 +540,7 @@ mode_n3() {
         [ -n "${scored[$r]:-}" ] || ! export_ok "$r" && continue
         score "n3_$r" "$r" $RUN_SETS; scored[$r]=1; continue 2
       done
-      tick; sleep $POLL
+      tick; sleep $POLL 9>&-
     done
     [ "$(v96_x_state)" = DECIDED ] || die 2 "the plan says GO while X is $(v96_x_state)"
     mapfile -t runs < <(jq -r '.runs[] | select(.exported_at != null) | .name' <<< "$PLAN")
@@ -567,6 +579,12 @@ F1_RUN=$(pin F1_RUN); RC5_RUN=$(pin RC5_T3_RUN); R2_RUN=$(pin RC5_T2_RUN); N2_RU
 N3_SHIP=$(pin N3_SOUP); N3_SUB=$(pin N3_SUBSOUP); X_FINAL=$(pin X_FINAL); X_PRELOOK=$(pin X_PRELOOK)
 for x in "$F1_RUN" "$RC5_RUN" "$R2_RUN" "$N2_RUN" "$N3_SHIP" "$N3_SUB" "$X_FINAL" "$X_PRELOOK"; do
   [ -n "$x" ] || refuse "a stage-1 name is missing in $PINS"
+done
+# the last second at which a running stage can still count, read once: PINS.txt may be rewritten while a stage runs
+STAGE_LAST=""; STAGE_LAST_KEY=""
+for x in UPLOAD_LATEST $([ "$MODE" = n2 ] && echo CUTOFF_N2); do
+  v=$(pin "$x"); [ -n "$v" ] && v=$(date -d "$v" +%s 2>/dev/null) || refuse "$x is not a time in $PINS"
+  if [ -z "$STAGE_LAST" ] || [ "$v" -lt "$STAGE_LAST" ]; then STAGE_LAST=$v; STAGE_LAST_KEY=$x; fi
 done
 if [ $TEST = 0 ] && grep -qs '"test": true' "$E"/state/*; then refuse "$E/state holds a TEST marker"; fi
 mkdir -p "$JD" "$GD" "$ST" "$E/locks"

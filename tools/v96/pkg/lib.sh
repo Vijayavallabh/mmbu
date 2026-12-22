@@ -98,10 +98,10 @@ pin() { sed -n "s/^$1=//p" "$PINS"; }              # the value of a PINS.txt key
 sha() { sha256sum -- "$1" 2>/dev/null | cut -c1-64; }
 cpu() { ( cd "$ND" && env -u VIRTUAL_ENV CUDA_VISIBLE_DEVICES= PYTHONPATH="$ND" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
             OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 uv run --no-sync python "$@" ); }
-net() {  # seconds args...: a Hub call with a time limit
+net() {  # seconds args...: a Hub call with a time limit; timeout's own child is python, so its KILL cannot leave an upload running
   local t=$1; shift
   ( cd "$ND" && env -u VIRTUAL_ENV -u HF_HUB_OFFLINE -u TRANSFORMERS_OFFLINE CUDA_VISIBLE_DEVICES= PYTHONPATH="$ND" \
-      timeout --foreground -k 60 "$t" uv run --no-sync python "$@" )
+      uv run --no-sync timeout --foreground -k 60 "$t" python "$@" )
 }
 
 # --- stops and failures: chain_state/ -----------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ run_step() {  # one run and one automatic resume; steps 5 and 8 (a dev access, a
     fi
     CUR=""; v96_gpus_drop; log "step $name: attempt $n failed: ${STEP_WHY:-rc $rc}"
     [ $rc != $RC_FATAL ] || fail_final "$name" "${STEP_WHY:-rc $rc}"
-    [ $n -ge $max ] || sleep 120
+    [ $n -ge $max ] || sleep 120 8>&-      # a waiting sleep never keeps the driver's lock
   done
 }
 need() { STEP_WHY=$1; shift; "$@" >> "$W_LOG" 2>&1 || return 1; STEP_WHY=""; }   # reason command...
@@ -173,7 +173,8 @@ pins_ok() {  # the pinned chain and log are this one; PINS.txt passes and was in
   local K=${CAND^^}
   [ "$(pin "${K}_PACKAGE_CHAIN")" = "$SELF_SHA  $SELF" ] || { STEP_WHY="${K}_PACKAGE_CHAIN in PINS.txt is not this chain"; return 1; }
   [ "$(pin "${K}_PACKAGE_LOG")" = "$LOG" ] || { STEP_WHY="${K}_PACKAGE_LOG in PINS.txt is not $LOG"; return 1; }
-  grep -q "^$(sha "$PINS")  PASS  " "$P/round/V96_PINS_CHECKED.txt" 2>/dev/null || { STEP_WHY="PINS.txt is not in V96_PINS_CHECKED.txt"; return 1; }
+  [ "$(awk -v s="$(sha "$PINS")" '$1 == s { w = $2 } END { print w }' "$P/round/V96_PINS_CHECKED.txt" 2>/dev/null)" = PASS ] \
+    || { STEP_WHY="the last line for PINS.txt in V96_PINS_CHECKED.txt is missing or not PASS"; return 1; }      # as in n_gate.py
   cpu tools/v96/n_gate.py check-pins --for "$K" >> "$W_LOG" 2>&1 || { STEP_WHY="n_gate.py check-pins --for $K refused"; return 1; }
 }
 data_ok() {  # v9.6a is the verified freeze
@@ -212,7 +213,7 @@ wait_decision() {
     esac
     [ "$(now)" -lt "$UL" ] || stop_exit 2 "no decision by UPLOAD_LATEST ($UPLOAD_LATEST); last word: $s"
     [ "$s" = "$last" ] && [ $(($(now) - t)) -lt 21600 ] || { log "waiting for ${CAND^^}'s decision: $s"; last=$s; t=$(now); }
-    sleep 300
+    sleep 300 8>&-
   done
 }
 
@@ -224,7 +225,7 @@ hub() {  # tries command args...: a read-only Hub call, tried again after longer
     HUB=$(net 600 "$HERE/pkg/hub.py" "$@" --repo "$REPO_ID" "${off[@]}" 2>> "$W_LOG" | tail -1)
     [ "$(jq -r 'has("exists")' <<< "$HUB" 2>/dev/null)" = true ] && return 0
     [ $k -lt "$tries" ] || return 1
-    w=$((k < 5 ? 60 * 2 ** (k - 1) : 900)); log "the Hub could not be read ($W_LOG); again in $w s"; sleep $w
+    w=$((k < 5 ? 60 * 2 ** (k - 1) : 900)); log "the Hub could not be read ($W_LOG); again in $w s"; sleep $w 8>&-
     [ "$(now)" -lt "$UL" ] || return 1
   done
 }
@@ -287,7 +288,7 @@ gpu_take() {  # one free GPU, in packaging order; its locks are held until v96_g
       if v96_gpus_take "$g"; then guard; GPU=$g; log "GPU $g: locks held, empty three times a minute apart"; return 0; fi
     done
     [ $(($(now) - t)) -lt 3600 ] || { log "waiting for a free GPU of $GPU_ORDER"; t=$(now); }
-    sleep 300
+    sleep 300 8>&-
   done
 }
 gpu_run() {  # log python-args...: vLLM 0.32.0 on $GPU, offline, at most an hour, in its own process group

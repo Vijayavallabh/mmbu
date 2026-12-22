@@ -7,8 +7,10 @@ Checks before writing; any failure stops with 'FREEZE NOT WRITTEN' and writes no
 - the newest FREEZE_FINAL_*.json (largest frozen_at) names --previous as this track's package, and every package it lists
   still matches it file by file;
 - the package is read-only, holds no symbolic link, and equals <work>/sha256_readonly.txt = <work>/sha256_checked.txt;
-- final.json's .status is ADOPTED (no other field is read; the file holds dev numbers), and it is a test record only in
-  TEST mode; every exported weight file is older than final.json.
+- final.json's .status is ADOPTED (of its other fields only .prelook_sha256 is read; the file holds dev numbers), and it is
+  a test record only in TEST mode; every exported weight file is older than final.json;
+- the export's safetensors have the sha256 that the gate decided on: .weights of the prelook.json that final.json names
+  (hashes only; no statistic is read or printed).
 The FREEZE_FINAL files are listed again just before the write; a new one since then stops it (exit 75: run again). The
 other track's entry and every older entry are carried over unchanged. Written once (O_EXCL), then 0444."""
 from __future__ import annotations
@@ -96,13 +98,20 @@ def main() -> None:
 
     final = Path(a.final)
     rec = json.loads(final.read_text())
-    status, is_test = rec.get("status"), rec.get("test") is True
+    status, is_test, pre_sha = rec.get("status"), rec.get("test") is True, rec.get("prelook_sha256")
     del rec
     if status != "ADOPTED" or is_test != test:
         stop(f"{final}: status {status!r}, test record {is_test}")
     late = [p.name for p in Path(a.export).glob("*.safetensors") if p.stat().st_mtime > final.stat().st_mtime]
     if late:
         stop(f"{a.export}: {late} are newer than the decision")
+    pre = final.with_name("prelook.json")
+    if not pre.is_file() or sha256(pre) != pre_sha:
+        stop(f"{pre} is not the prelook that {final} names")
+    w = json.loads(pre.read_text()).get("weights") or {}
+    decided = (w.get("runs") or {}).get(a.run) if a.cand == "n2" else ((w.get("soups") or {}).get(a.run) or {}).get("safetensors")
+    if not decided or decided != {p.name: sha256(p) for p in Path(a.export).glob("*.safetensors")}:
+        stop(f"{a.export}: its safetensors are not the ones that the gate decided on ({pre}, .weights)")
 
     facts = json.loads(Path(a.facts).read_text())
     params = json.loads((work / "param_count_final.json").read_text())["total"]

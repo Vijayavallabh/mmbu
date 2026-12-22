@@ -437,7 +437,7 @@ while :; do
   else
     IDLE=0; [ $HALT = 0 ] || say "nothing more is launched: $LAST"
   fi
-  sleep 300
+  sleep 300 9>&-         # the waiting sleep never keeps the driver's lock
 done
 EOF
 } > "$OUT"
