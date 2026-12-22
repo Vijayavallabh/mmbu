@@ -3848,3 +3848,13 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Not covered by this yes: adopting the 27B, any dev look, any upload. Those need the amendment.
   - Model: Qwen/Qwen3.8-27B (chosen by the study; downloading). Workflow chain27-build prepares the chain and the loan
     script in scratch/larger_models/chain27/.
+- 2026-12-22 11:55 CET PROPOSED RULE FOR A SECOND MoE (X2), FIXED BEFORE X'S RECORD EXISTS. It is NOT in force: it needs the
+  user's approval. eval_moe/gate/X/ is empty at this moment, X's candidate mode starts at 12:00, and the coordinator has
+  read no score of X. Text (scratch/larger_models/track3.md section 5, sha256 4dfe261ca3e7502c):
+  > "If X is not passed, a second MoE candidate X2 may be trained once, only if exactly one bar failed and the miss is: a
+  > proxy lead of at least +1.0 T; or a dev base at most 1.0 point short; or MSV-ID or MSV-new at most 1.0 point past its
+  > margin. X2 meets X's bars unchanged, against N3 if N3 was adopted, else F1. If X passed, X2 may be trained once and
+  > replaces X only if it scores at least X's S in one dev look and stays within X's own-set margins. X2 is exported by Sat
+  > Dec 26 00:00 and uploaded by Sun Dec 27 12:00, or dropped."
+  - If X fails at its own dev look, N3 gives up its dev look to X2 (no fourth Track-3 look).
+  - After a clear miss: no X2.
