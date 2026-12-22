@@ -3766,3 +3766,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     runs, and no change to moe-route or the pinned scripts.
   - init.sh on newdata-v96 is at 48% with no failure. Stage 2 (gate and chains): 8 of its agents are done, one running.
     No stamp yet.
+- 2026-12-22 04:08 CET STAGE 2 MERGED; REHEARSAL ON REAL TOOLS STARTED.
+  - v96-stage2 c8de8f9 (n_gate.py, chain_v96_eval.sh, training and packaging chains, STAGE2_FILL.md; 304 tests; two
+    reviews with 3 must-fix items, all fixed; re-check PASS) is merged into newdata-v96 (7fa9f0b, then e96a16b with seven
+    more TO_FILL keys and my rulings on OP1-OP16). Stage-1 pins still OK. Nothing of stage 2 is armed.
+  - init.sh on newdata-v96 c4c5fc2: 6,427 passed, 1 failed. Two new entries (bbbc041, arvaniti) used
+    metadata.specificity_provenance, which test_metadata_specificity reserves for the 138 audited cards. Renamed to
+    specimen_note (aa644b1): no terms_hash change, and the stamp dry run still accepts every row. init.sh runs again on
+    e96a16b (logs/init_v96_ci_0405.log).
+  - Running: v96-rehearsal-and-runbook (wf_edd82d86-264): real vLLM, judge, trainer and packager on GPU 7 where the tests
+    used stand-ins; the runbook is being finished. Filler _d11 on GPU 2; _d9 on GPU 0 and _d10 on GPU 1 still running;
+    _d7 and _d8 are done.
+  - A Hugging Face token value was printed into local agent transcripts (0600, git-ignored, never pushed), in this and in
+    earlier sessions. The user is told and decides when to replace it; the armed X chain holds the current HF_TOKEN, so
+    it must be re-armed after a change. Agent briefs now forbid printing environment variables and token files.
