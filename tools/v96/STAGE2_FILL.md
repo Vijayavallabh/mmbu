@@ -14,12 +14,16 @@ Nothing here has been run on the real round. The generators and the jq commands 
 
 ## 0. Before the freeze
 
+**All of this section is done (2026-12-22): step 1 in 7fa9f0b, step 2 in e96a16b, the five values of step 3 in the commit that adds this
+line. Sections 2 and 3 are done by one script: `bash $P/n2_start/fill_stage2.sh check`, then `... run` (it arms nothing).**
+
 1. Merge v96-stage2 into newdata-v96. From here on n_gate.py, pins.py, chain_v96_eval.sh, pkg/ and package_n*.sh stay as they
-   are: the pins below hold their hashes.
+   are: the pins below hold their hashes. (Changed once more on 2026-12-22, before any of these pins was filled: n_gate.py and its
+   tests, for AMENDMENTS.md A6.)
 2. Add seven keys, each `=TO_FILL`, to the stage-2 block (pins.py knows them only after step 1): `PINS_PY`, `V95_GATE_LIB`,
    `JUDGE_SNAPSHOT`, `NONTHINK_TEMPLATE`, `DEV_SNAPSHOT_EVAL`, `V96A_VERIFIED`, `XCHECK_DETAIL_V96A`. Commit.
    `uv run --no-sync python tools/v96/pins.py check-pins --stage 1` must still pass.
-3. These can be filled now or with the rest:
+3. Filled before the freeze, each compared with its source:
 
 | # | Key | Value |
 |---|---|---|
