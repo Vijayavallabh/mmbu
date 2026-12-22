@@ -3924,3 +3924,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     docs/overhaul_addendum_t2_27b_2026-12-22.md (7a9911e) and wait for the user; the tools are being built (wf_3ac3caea-030).
 - 2026-12-22 15:45 CET 27B RULES APPROVED (2026-12-22 15:45:08; docs/overhaul_addendum_t2_27b_2026-12-22.md): judged by LA-2/LA-3, GPUs 3-6 until Thu Dec 24
   12:00 at the latest, second 27B only if the first is adopted. Open: two points of LA-6, asked only if a 27B wins.
+- 2026-12-22 16:21 CET THE 27B's JUDGING IS ARMED: gate and scoring job on t2-27b 110d946 (independent check PASS; approval line GATE27 in
+  91b598a; check-pins and check-record OK: dev revision, vLLM, judge and settings equal rc5's stored record), deployed to
+  scratch/larger_models/judge27/code. The hold on GPUs 3-6 (judge27/hold, HOLD_YES) and X2's clean-up job (judge27/x2_cleanup) run.
+  Still to do: the rehearsal on one GPU between X2 and N2 (rehearse27.py), then score27.py run --phase all --gpus 3,4,5,6 --wait.
