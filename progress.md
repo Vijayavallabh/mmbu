@@ -3795,3 +3795,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Running: a second read of RUNBOOK96.md (wf_b283e909-921). Fillers: _d9 done; _d10 (GPU 1), _d11 (GPU 2) and _d12
     (GPU 7, seed 12, started 05:42) running. GPU 0 stays empty for X from Tue 12:00.
   - If the user stamps in the morning, the READY cutoff is the stamp + 12 h.
+- 2026-12-22 05:56 CET RUNBOOK SECOND READ: READY_FOR_GO (sha256 a2386a0215da, 1,372 lines).
+  - Fixed: a repeat of P1 (b) brought a dropped entry back; step 5b could close MSV files before its dry run was read;
+    repeats of P8 or P9 could overwrite saved copies; most killed steps had no resume instructions.
+  - 58 of 58 checks of WAVE CANCEL and ENTRY DROP pass on synthetic copies. Its two added guards are confirmed.
+  - Still needed for GO: the user's stamps, the builders' and verifiers' evidence files, a green init.sh on the GO
+    commit, and scratch/coordinator/V96_ROUND_GO.
