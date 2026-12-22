@@ -46,6 +46,16 @@ def rel(full, tmp_path):  # noqa: F811
             p.chmod(0o700)
 
 
+@pytest.fixture(autouse=True)
+def c1_spec(tmp_path):
+    """The machinery is tested with C1 alone: the made-up package does not hold the real packages' other sentences."""
+    spec = json.loads(T.SPEC.read_text())
+    spec["corrections"] = [c for c in spec["corrections"] if c["id"] == "C1"]
+    spec["forbidden"] = [f for f in spec["forbidden"] if f["id"] in ("C1", "C3", "C4")]
+    (tmp_path / "c1.json").write_text(json.dumps(spec))
+    return tmp_path / "c1.json"
+
+
 def _state(d):
     return {p.name: (p.stat().st_ino, p.stat().st_mode, p.stat().st_mtime_ns, p.read_bytes()) for p in sorted(d.iterdir())}
 
@@ -61,13 +71,14 @@ def _edit(rel, name, f):
 
 def _refused(rel, match, kind="t3-dense-v94", **kw):
     before = _state(rel / "pkg")
+    kw = {"spec_path": rel.parent / "c1.json", **kw}
     with pytest.raises(T.Refused, match=match):
         T.run(rel / "pkg", kind, rel / OUT, **kw)
     assert _state(rel / "pkg") == before and not (rel / OUT).exists()
 
 
 def _spec(tmp_path, change):
-    spec = json.loads(T.SPEC.read_text())
+    spec = json.loads((tmp_path / "c1.json").read_text())
     change(spec)
     p = tmp_path / "spec.json"
     p.write_text(json.dumps(spec))
@@ -75,11 +86,11 @@ def _spec(tmp_path, change):
 
 
 # --------------------------------------------------------------------------------------------------- the corrected copy
-def test_copy_changes_only_the_listed_text_and_records_everything(rel):
+def test_copy_changes_only_the_listed_text_and_records_everything(rel, c1_spec):
     src, before = rel / "pkg", _state(rel / "pkg")
     listed = sorted(p.name for p in rel.glob("FREEZE_FINAL_*"))
-    res = T.run(src, "t3-dense-v94", rel / OUT)
-    dst, rec = rel / OUT / "pkg", json.loads((rel / OUT / "TEXT_PASS_pkg.json").read_text())
+    res = T.run(src, "t3-dense-v94", rel / OUT, c1_spec)
+    dst, rec = rel / OUT / "pkg_t1", json.loads((rel / OUT / "TEXT_PASS_pkg_t1.json").read_text())
     after = _state(dst)
     assert _state(src) == before                                     # inode, mode, mtime and bytes of the original
     assert after.keys() == before.keys() and res["corrections"] == ["C1"]
@@ -96,15 +107,17 @@ def test_copy_changes_only_the_listed_text_and_records_everything(rel):
     assert [c["file"] for c in rec["changed_files"]] == ["MMBU_EVAL.md"] and rec["validation"]["ok"] is True
     assert rec["corrections"][0]["old"] == c1["old"] and "differs_from_previous" not in rec["package"]
     assert sorted(p.name for p in rel.rglob("FREEZE_FINAL_*")) == listed                   # no new file of that name
-    assert sorted(p.name for p in (rel / OUT).iterdir()) == ["TEXT_PASS_pkg.json", "pkg"]
+    assert sorted(p.name for p in (rel / OUT).iterdir()) == ["TEXT_PASS_pkg_t1.json", "pkg_t1"]
     with pytest.raises(T.Refused, match="never replaced"):
-        T.run(src, "t3-dense-v94", rel / OUT)
+        T.run(src, "t3-dense-v94", rel / OUT, c1_spec)
     assert _state(dst) == after
+    with pytest.raises(T.Refused, match="--suffix must be"):
+        T.run(src, "t3-dense-v94", rel / OUT, c1_spec, "/../x")
 
 
-def test_check_writes_nothing(rel, capsys):
+def test_check_writes_nothing(rel, c1_spec, capsys):
     names, before = sorted(p.name for p in rel.iterdir()), _state(rel / "pkg")
-    assert T.main(["--package", str(rel / "pkg"), "--kind", "t3-dense-v94", "--check"]) == 0
+    assert T.main(["--package", str(rel / "pkg"), "--kind", "t3-dense-v94", "--check", "--corrections", str(c1_spec)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["checked_only"] and out["corrections"] == ["C1"] and out["code_commit"] == HEAD
     assert sorted(p.name for p in rel.iterdir()) == names and _state(rel / "pkg") == before
@@ -204,46 +217,69 @@ def test_the_command_line_refuses_uncommitted_code(rel, monkeypatch, capsys):
 
 
 # --------------------------------------------------------------------------------------------------- C2 to C4 in the list
-def _texts(md="", card="", data=""):
-    c1 = next(c for c in T.load_spec()["corrections"] if c["id"] == "C1")["old"]
-    return {"MMBU_EVAL.md": f"{md}\n{c1}\n### Example 1: x\n".encode(), "README.md": card.encode(), "TRAINING_DATA.md": data.encode()}
+def _texts(kind, md="", card="", data=""):
+    """The three texts with every old text of the kind's corrections, except those that the given parts already hold."""
+    t = {"MMBU_EVAL.md": md, "README.md": card, "TRAINING_DATA.md": data}
+    for c in T.load_spec()["corrections"]:
+        if kind in c["kinds"] and c["old"] not in t[c["file"]]:
+            t[c["file"]] = f"{c['old']} rest\n{t[c['file']]}" if c["old"].startswith("\n") else f"{t[c['file']]}\n{c['old']} rest"
+    t["MMBU_EVAL.md"] += "\n### Example 1: x\n"
+    return {n: v.encode() for n, v in t.items()}
+
+
+@pytest.mark.parametrize("kind", sorted(T.load_spec()["kinds"]))
+def test_every_correction_of_a_kind_replaces_exactly_its_text(kind):
+    spec, t = T.load_spec(), _texts(kind)
+    out, made = T.correct(t, spec, kind)
+    want = {n: b.decode() for n, b in t.items()}
+    for c in made:
+        want[c["file"]] = want[c["file"]].replace(c["old"], c["new"])
+    assert {n: b.decode() for n, b in {**t, **out}.items()} == want
+    assert [c["id"] for c in made] == [c["id"] for c in spec["corrections"] if kind in c["kinds"]]
+    for c in made:
+        assert want[c["file"]].count(c["new"]) == 1
+
+
+def test_the_overlap_sentences_of_card_and_data_list_agree():
+    new = {c["id"]: c["new"] for c in T.load_spec()["corrections"]}
+    assert new["S1-card"] == new["S1-data"]
+    assert new["S2-card"].split(").", 1)[1] == new["S2-data"].split(").", 1)[1]
+    assert all(w in new["S2-card"] for w in ("ISIC 2016", "ISIC 2017", "ISIC 2018 (Tasks 1 and 2)", "ISIC 2019", "Cholec80"))
 
 
 def test_c2_adds_the_known_issue_to_x_alone():
     gdn = S.GDN_PREFILL_ISSUE.format(ok="")
-    t = _texts(md=f"## Known issues\n\n- first\n- {gdn}\n- last")
-    out, made = T.correct(t, T.load_spec(), "t3-moe-x")
+    md = f"## Known issues\n\n- first\n- {gdn}\n- last"
+    out, made = T.correct(_texts("t3-moe-x", md=md), T.load_spec(), "t3-moe-x")
     new = out["MMBU_EVAL.md"].decode()
-    assert [c["id"] for c in made] == ["C1", "C2"]
+    assert "C2" in [c["id"] for c in made]
     assert re.search(r"\n- first\n- Token limit: [^\n]*14,204[^\n]*4,096-token limit[^\n]*does not parse[^\n]*\n- With vLLM 0\.19\.1", new)
     assert f"\n- {gdn}\n- last" in new
     for kind in ("t3-moe-x2", "t3-dense-v94", "t2-9b-v94", "t2-27b-v94"):
-        out, made = T.correct(t, T.load_spec(), kind)
-        assert [c["id"] for c in made] == ["C1"] and "Token limit" not in out["MMBU_EVAL.md"].decode()
+        out, made = T.correct(_texts(kind, md=md), T.load_spec(), kind)
+        assert "C2" not in [c["id"] for c in made] and "Token limit" not in out["MMBU_EVAL.md"].decode()
 
 
 @pytest.mark.parametrize("kind", ["t2-9b-v96a", "t2-27b-v96a"])
 def test_c4_corrects_the_three_places_of_arvaniti_and_no_other_dataset(kind):
-    t = _texts(card=f"- Added in the last training-data round: 2 dataset entries: {NA9}; `other_set` (CC0 1.0; holdout by patient).\n",
+    t = _texts(kind, card=f"- Added in the last training-data round: 2 dataset entries: {NA9}; `other_set` (CC0 1.0; holdout by patient).\n",
                data=f"## Entries\n\n- {NA9}\n- `other_set` (CC0 1.0; holdout by patient)\n\n{ARVANITI}")
     out, made = T.correct(t, T.load_spec(), kind)
-    assert [c["id"] for c in made] == ["C1", "C4-table", "C4-list", "C4-card"]
+    assert {"C4-table", "C4-list", "C4-card"} <= {c["id"] for c in made}
     card, data = out["README.md"].decode(), out["TRAINING_DATA.md"].decode()
     phrase = "holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients)"
     assert card.count(phrase) == 1 and data.count(phrase) == 2
     assert card.count("holdout by patient") == 1 and data.count("holdout by patient") == 2          # other_set's own
-    assert card.replace(phrase, "holdout by patient").encode() == t["README.md"]
-    assert data.replace(phrase, "holdout by patient").encode() == t["TRAINING_DATA.md"]
 
 
 def test_the_wrong_data_kind_is_refused_both_ways():
     with pytest.raises(T.Refused, match="C4: TRAINING_DATA.md line 1 still matches"):
-        T.correct(_texts(data=ARVANITI), T.load_spec(), "t2-9b-v94")
+        T.correct(_texts("t2-9b-v94", data=ARVANITI), T.load_spec(), "t2-9b-v94")
     with pytest.raises(T.Refused, match="C4-table: old text found 0 times"):
-        T.correct(_texts(), T.load_spec(), "t2-9b-v96a")
+        T.correct(_texts("t2-9b-v94"), T.load_spec(), "t2-9b-v96a")
 
 
 def test_an_already_corrected_text_is_refused():
-    out, _ = T.correct(_texts(), T.load_spec(), "t3-dense-v94")
+    out, _ = T.correct(_texts("t3-dense-v94"), T.load_spec(), "t3-dense-v94")
     with pytest.raises(T.Refused, match="found 0 times"):
-        T.correct({**_texts(), **out}, T.load_spec(), "t3-dense-v94")
+        T.correct({**_texts("t3-dense-v94"), **out}, T.load_spec(), "t3-dense-v94")

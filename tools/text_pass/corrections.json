@@ -101,6 +101,169 @@
    "old": "`arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by patient;",
    "new": "`arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients);",
    "why": "The registry's group key says patient_id, but the release has no patient list: the holdout was drawn by tissue spot (TMA 111), by row pair (TMA 199) or by grid column (TMA 204). Basis: tools/v96/AMENDMENTS.md A5 and A8 and the registry entry's split notes, on newdata-v96."
+  },
+  {
+   "id": "S1-card",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "Official validation and test splits were never trained on, except evaluation material",
+   "new": "No dataset's own official validation or test split was trained on, except evaluation material",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+  },
+  {
+   "id": "S2-card",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "(named in the split column of TRAINING_DATA.md).",
+   "new": "(named in the split column of TRAINING_DATA.md). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed probable ISIC 2016 test images, but a few may remain), and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+  },
+  {
+   "id": "S1-data",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "TRAINING_DATA.md",
+   "count": 1,
+   "old": "Official validation and test splits were never trained on, except evaluation material",
+   "new": "No dataset's own official validation or test split was trained on, except evaluation material",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+  },
+  {
+   "id": "S2-data",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "TRAINING_DATA.md",
+   "count": 1,
+   "old": "(named in the split column of the table below).",
+   "new": "(named in the split column of the table below). Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we removed probable ISIC 2016 test images, but a few may remain), and Cholec80 training videos that are validation videos of other datasets derived from Cholec80.",
+   "why": "The old sentence denies any training on official evaluation splits, but it holds only for each dataset's own split. Counted on sft/v94: at least 257 trained isic2018_task1_2 images and at least 4 trained isic2019 images are official ISIC 2017 validation or test images (critic_work/isic_ov/existing_overlaps.txt and the compact caches). NU16 (a) of docs/overhaul_addendum_newdata_2026-12-21.md asks for the ISIC 2016 part; progress.md, user decision of 2026-11-27 10:39, for the Cholec80 part."
+  },
+  {
+   "id": "S3-card",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "units that overlap, or probably overlap, official validation or test material of this or another dataset were removed before training; for every dataset,",
+   "new": "units on a list of known or probable overlaps with official validation or test material of this or another dataset were removed before training (the lists do not cover every overlap; see Splits); for every dataset,",
+   "why": "It reads as if every such overlap was removed. The lists of isic2019 and isic2018_task1_2 hold probable ISIC 2016 test images only (data_engine/fetch_lists/isic2016_test_candidates.json)."
+  },
+  {
+   "id": "S3-data",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "TRAINING_DATA.md",
+   "count": 1,
+   "old": "applied': units that overlap, or probably overlap, official validation or test material of this or another dataset were removed before training.",
+   "new": "applied': units on a list of known or probable overlaps with official validation or test material of this or another dataset were removed before training. The lists do not cover every overlap (see the first paragraph).",
+   "why": "It reads as if every such overlap was removed. The lists of isic2019 and isic2018_task1_2 hold probable ISIC 2016 test images only (data_engine/fetch_lists/isic2016_test_candidates.json)."
+  },
+  {
+   "id": "S4",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "the written permissions for the tier C datasets were given",
+   "new": "the written permissions that we hold for tier C datasets were given",
+   "why": "One tier C dataset, btcv_cervix_organs, has no written permission: it is used under an approved exception, as TRAINING_DATA.md says. Basis: docs/license_ledger.csv."
+  },
+  {
+   "id": "S5-card",
+   "kinds": [
+    "t3-dense-v94"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "- Changes: the weights were fine-tuned (supervised fine-tuning);",
+   "new": "- Changes: the weights are the uniform average of four supervised fine-tuning runs that differ only in seed and data order;",
+   "why": "The released weights are the average of four runs, not one run. Basis: ckpt/soup_t3_08b_f1/export/soup_report.json; the four args.json files differ only in seed, data_seed and output paths."
+  },
+  {
+   "id": "S5-eval",
+   "kinds": [
+    "t3-dense-v94"
+   ],
+   "file": "MMBU_EVAL.md",
+   "count": 1,
+   "old": "- Weights: fine-tuned from the base. The multi-token",
+   "new": "- Weights: the uniform average of four supervised fine-tuning runs from the base that differ only in seed and data order. The multi-token",
+   "why": "The released weights are the average of four runs, not one run. Basis: ckpt/soup_t3_08b_f1/export/soup_report.json; the four args.json files differ only in seed, data_seed and output paths."
+  },
+  {
+   "id": "S6",
+   "kinds": [
+    "t3-moe-x"
+   ],
+   "file": "MMBU_EVAL.md",
+   "count": 1,
+   "old": "vLLM's default engine arguments otherwise except `gpu_memory_utilization=0.92`;",
+   "new": "vLLM's default engine arguments otherwise (`gpu_memory_utilization=0.92`, passed explicitly, is also vLLM 0.32.0's default);",
+   "why": "0.92 is no exception: it is vLLM 0.32.0's own default (vllm/config/cache.py in envs/compat-vllm032)."
+  },
+  {
+   "id": "S7",
+   "kinds": [
+    "t3-moe-x"
+   ],
+   "file": "MMBU_EVAL.md",
+   "count": 1,
+   "old": "In the dry run below (vLLM 0.32.0), batched and one-at-a-time replies were identical for 10 of 10 Pass-1 and 10 of 10 Pass-2 requests.",
+   "new": "In the dry runs below (vLLM 0.32.0), batched and one-at-a-time replies were identical for 10 of 10 Pass-1 and 10 of 10 Pass-2 requests at `gpu_memory_utilization=0.92`, and for 9 of 10 and 10 of 10 at 0.9.",
+   "why": "The file describes two dry runs and quoted only the one without a difference. Recounted from the replies of dry_run_0.92 and dry_run_0.90 in eval_moe."
   }
  ],
  "forbidden": [
@@ -116,6 +279,18 @@
   {
    "id": "C4",
    "pattern": "arvaniti_tma_gleason`[^\\n`]*holdout by patient"
+  },
+  {
+   "id": "S1",
+   "pattern": "validation and test splits were never trained on"
+  },
+  {
+   "id": "S3",
+   "pattern": "units that overlap, or probably overlap"
+  },
+  {
+   "id": "S4",
+   "pattern": "written permissions for the tier C"
   }
  ],
  "protected": [

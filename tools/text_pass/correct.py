@@ -9,11 +9,11 @@ that must stay byte-identical (the published dev-set examples). Steps; any surpr
 1. The package is the one that <release>/FREEZE_FINAL_*.json froze, file by file (sha256), is read-only and flat, and is of
    the given kind. The oldest record that names it is the one that introduced it: its code_commit built it.
 2. Every old text of the kind's corrections occurs exactly as often as stated, and no new text is there yet.
-3. (Not with --check, which writes nothing.) The copy is written to <out-root>/<package name>: weights are hard links, whose
+3. (Not with --check, which writes nothing.) The copy is written to <out-root>/<package name>_t1 (--suffix): weights are hard links, whose
    mode is never touched, corrected files are new, every other file is copied and compared with the freeze.
 4. validate_submission --final of the building commit (git archive, so no checkout matters) runs on the package and on the
    copy: 0 errors, and the same report apart from the folder and its size.
-5. <out-root>/TEXT_PASS_<package name>.json records the sha256 of every file, what changed and what it derives from. It is
+5. <out-root>/TEXT_PASS_<package name>_t1.json records the sha256 of every file, what changed and what it derives from. It is
    not named FREEZE_FINAL_*: other chains take the newest file of that name in <release> as the current candidate.
 Nothing is uploaded, and the package itself is never changed."""
 from __future__ import annotations
@@ -195,14 +195,15 @@ def tool_state() -> dict:
     return {"commit": git("rev-parse", "HEAD"), "uncommitted": bool(git("status", "--porcelain", "--", "tools/text_pass"))}
 
 
-def run(package: Path, kind: str, out_root: Path | None, spec_path: Path = SPEC) -> dict:
+def run(package: Path, kind: str, out_root: Path | None, spec_path: Path = SPEC, suffix: str = "_t1") -> dict:
     """out_root None: check only, nothing is written. Otherwise the copy, its validation and its record."""
     package = Path(os.path.abspath(package))
     release, spec = package.parent, load_spec(spec_path)
     need(package.is_dir() and not package.is_symlink(), f"{package} is not a package folder")
     if out_root is not None:
         out_root = Path(os.path.abspath(out_root))
-        dst, rec_path = out_root / package.name, out_root / f"TEXT_PASS_{package.name}.json"
+        need(re.fullmatch(r"_t\d+", suffix), f"--suffix must be _t<number>, not {suffix!r}")
+        dst, rec_path = out_root / (package.name + suffix), out_root / f"TEXT_PASS_{package.name}{suffix}.json"
         need(re.fullmatch(r"text_pass_\d{8}", out_root.name) and out_root.parent == release,
              f"--out-root must be {release}/text_pass_<yyyymmdd>")
         need(not dst.exists() and not rec_path.exists(), f"{dst} or its record exists: never replaced")
@@ -269,11 +270,12 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="check the package and every correction; write nothing")
     g.add_argument("--out-root", type=Path, help="<release>/text_pass_<yyyymmdd>")
+    ap.add_argument("--suffix", default="_t1", help="of the copy's name: _t<number>")
     a = ap.parse_args(argv)
     try:
         if a.out_root and tool_state()["uncommitted"]:
             raise Refused("tools/text_pass has uncommitted changes: commit them, so that the record names the code")
-        print(json.dumps(run(a.package, a.kind, a.out_root, a.corrections), indent=1, ensure_ascii=False))
+        print(json.dumps(run(a.package, a.kind, a.out_root, a.corrections, a.suffix), indent=1, ensure_ascii=False))
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 1
