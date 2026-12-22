@@ -34,6 +34,9 @@ def clone(tmp_path_factory):
     for rel in (P.PINS_REL, "tools/v96/pins.py"):
         (c / rel).parent.mkdir(parents=True, exist_ok=True)
         (c / rel).write_bytes((REPO / rel).read_bytes())
+    have = P.parse((c / P.PINS_REL).read_text())[0]      # stage-2 keys that the coordinator has not added yet
+    with open(c / P.PINS_REL, "a") as f:
+        f.writelines(f"{k}={P.TO_FILL}\n" for k in P.KIND[2] if k not in have)
     run_git(c, "add", "-A")
     run_git(c, "commit", "-q", "--allow-empty", "-m", "pins under test")
     return c
@@ -116,8 +119,16 @@ def test_to_fill_refuses_only_the_stage_that_needs_it(repo):
         set_pin(repo, key, P.TO_FILL, commit=False)
     run_git(repo, "commit", "-qam", "stage 2 open", "--allow-empty")
     assert P.check(2, repo)[1] == [f"{k} is TO_FILL" for k in P.KIND[2]]
+    assert P.check(2, repo, ("OOD_V3",))[1] == [f"{k} is TO_FILL" for k in P.KIND[2] if k != "OOD_V3"]
     set_pin(repo, "N2_SEED", P.TO_FILL)
     assert problems(repo) == ["N2_SEED is TO_FILL"]
+
+
+def test_a_missing_stage_2_key_refuses_stage_2_only(repo):
+    f = repo / P.PINS_REL
+    f.write_text(re.sub(r"(?m)^JUDGE_SNAPSHOT=.*\n", "", f.read_text()))
+    run_git(repo, "commit", "-qam", "a stage-2 key is missing")
+    assert problems(repo) == [] and "JUDGE_SNAPSHOT is missing" in problems(repo, 2)
 
 
 def test_absent_is_a_filled_value_for_the_probe_only(repo):
