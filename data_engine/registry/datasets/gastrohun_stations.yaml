@@ -231,24 +231,21 @@ labels:
       stations A5-P5 show the same region in retroflex view"
   - native: "A3"
     target: "anterior wall of the upper-middle gastric body (anterograde view)"
-    renderings: ["anterior wall of the upper-middle gastric body (anterograde view)",
-                 "anterior wall of the upper-middle gastric body"]
+    renderings: ["anterior wall of the upper-middle gastric body (anterograde view)"]
     synonyms: ["anterior wall of the middle-upper body, forward view", "SSS station A3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... anterior wall (photo 10-A3)'; Fig. 1 caption ('With the anterograde view ... upper
       middle body')"
   - native: "L3"
     target: "lesser curvature of the upper-middle gastric body (anterograde view)"
-    renderings: ["lesser curvature of the upper-middle gastric body (anterograde view)",
-                 "lesser curvature of the upper-middle gastric body"]
+    renderings: ["lesser curvature of the upper-middle gastric body (anterograde view)"]
     synonyms: ["lesser curvature of the middle-upper body, forward view", "SSS station L3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... lesser curvature (photo 11-L3)'; Fig. 1 caption ('With the anterograde view ... upper
       middle body'); Fig. 7 text ('the middle body (L3, P3, and G3)')"
   - native: "P3"
     target: "posterior wall of the upper-middle gastric body (anterograde view)"
-    renderings: ["posterior wall of the upper-middle gastric body (anterograde view)",
-                 "posterior wall of the upper-middle gastric body"]
+    renderings: ["posterior wall of the upper-middle gastric body (anterograde view)"]
     synonyms: ["posterior wall of the middle-upper body, forward view", "SSS station P3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... posterior wall (photo 12-P3)'; Fig. 1 caption ('With the anterograde view ... upper

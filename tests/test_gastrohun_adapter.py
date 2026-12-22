@@ -139,6 +139,22 @@ def test_labels_are_the_22_stations_with_generic_distinct_names():
         "endoscopy", "gastroscopy", "stomach", ["gastroenterology"])
 
 
+def test_no_name_of_one_station_describes_another():
+    """Audit follow-up (2026-12-22): without the view, 'anterior wall of the upper-middle gastric body' fits A3 and A5
+    (likewise L and P), so A3, L3 and P3 carry the view in every rendering; no string is shared by two stations."""
+    import re
+    labs = {lab["native"]: lab for lab in E["labels"]}
+    owner: dict[str, str] = {}
+    for code, lab in labs.items():
+        for s in {lab["target"], *lab["renderings"], *lab["synonyms"]}:
+            assert owner.setdefault(s, code) == code, s
+    for w in "ALP":
+        for code in (w + "3", w + "5"):
+            assert all(re.search(r"anterograde|retroflex|forward view|SSS station", s)
+                       for s in [*labs[code]["renderings"], *labs[code]["synonyms"]]), code
+        assert labs[w + "3"]["renderings"] == [labs[w + "3"]["target"]]
+
+
 def test_registered_adapter_args():
     a = E["adapter_args"]
     assert a["no_agreement_values"] is None                  # set at the member review, after the stamp
