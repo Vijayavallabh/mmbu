@@ -157,8 +157,8 @@ question it answered. Written by the coordinator agent.
   stay. The list is complete (7 datasets, 9 entries) and closes now (A2).
 - **Arvaniti's holdout units, accepted.** The stamped line says "holdout 0.08 by TMA spot". In TMA 199 neighbouring cores very
   probably belong to one patient, so the build groups by row pair there, by grid column in TMA 204, and by spot in TMA 111. The
-  wider groups can only separate training from holdout more strictly. Source, licence and use=train are unchanged. The user is
-  told.
+  wider groups can only separate training from holdout more strictly. Source, licence and use=train are unchanged. The user
+  confirmed it on 2026-12-22 14:55:19 CET: "keep the larger holdout groups for Arvaniti".
 - **Full test run.** The last full pass is 789c1f9 (6,713 passed, logs/init_v96_ci_go.log). The pass on the GO tree
   (logs/init_v96_ci_go2.log) runs beside the round's read-only steps 0 and P0-P7. Nothing is written under v9/, sft/ or msv/
   before it is green; if it fails, the round stops there.
