@@ -35,9 +35,9 @@ case "$*" in *memory.used*) cat "$V96_TEST_ROOT/gpu$2.mem" 2>/dev/null || echo 0
   *compute-apps*) cat "$V96_TEST_ROOT/apps" 2>/dev/null ;; esac; exit 0""",
     # the dummy training: <run>.<attempt> or <run> in behave/ says what it does; 'ok' trains hours/<gpu count> fake hours
     "sft.sh": r"""
-M=$1; G=$2; D=$3; R=$4; T=$V96_TEST_ROOT; O=$T/mmbu/ckpt/$R; n=$(ls -d $O/v* 2>/dev/null | wc -l); mkdir -p $O
+M=$1; G=$2; D=$3; R=$4; T=$V96_TEST_ROOT; O=$T/ckpt/$R; n=$(ls -d $O/v* 2>/dev/null | wc -l); mkdir -p $O
 echo "$R|$(cat $V96_TEST_NOW)|SEED=$SEED DATA_SEED=$DATA_SEED TRAINABLE=$TRAINABLE SAVE_STEPS=$SAVE_STEPS PORT=$MASTER_PORT|$*" >> $T/calls
-echo training > $T/mmbu/logs/sft_$R.log
+echo training > $T/logs/sft_$R.log
 b=$(cat $T/behave/$R.$((n+1)) 2>/dev/null || cat $T/behave/$R 2>/dev/null || echo ok); V=$O/v$n-x; mkdir -p $V
 ck() { mkdir -p $V/checkpoint-$1/global_step$1; echo "{\"global_step\": $1, \"max_steps\": 100}" > $V/checkpoint-$1/trainer_state.json; }
 case $b in
@@ -73,10 +73,10 @@ class World:
     """A fake V96_TEST_ROOT with a small repository, the frozen data, the stubs and the clock."""
 
     def __init__(self, root: Path, now: int, verified: str = "2026-12-23T02:00:00+01:00"):
-        self.root, self.W, self.repo = root, root / "mmbu", root / "repo"
+        self.root, self.W, self.repo = root, root, root / "repo"
         self.procs: list[subprocess.Popen] = []
-        for d in ("bin", "behave", "mmbu/logs", "mmbu/sft/v96a", "mmbu/scratch/v96_prep/round", "mmbu/ckpt",
-                  "mmbu/eval_moe/gate/X", "mmbu/eval_v96/state", "mmbu/eval_v96/gate/N2", "main/envs/train/.venv"):
+        for d in ("bin", "behave", "logs", "sft/v96a", "scratch/v96_prep/round", "ckpt",
+                  "eval_moe/gate/X", "eval_v96/state", "eval_v96/gate/N2", "main/envs/train/.venv"):
             (root / d).mkdir(parents=True)
         for name, body in STUBS.items():
             (root / "bin" / name).write_text("#!/bin/bash\n" + body.strip() + "\n")

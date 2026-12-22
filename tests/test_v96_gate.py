@@ -338,7 +338,7 @@ class Fake:
     """A whole fake round, its comparators and candidates; every bar passes unless a test changes a file or a score."""
 
     def __init__(self, root: Path, monkeypatch, probe=False):
-        self.root, self.mp = root, monkeypatch
+        self.root, self.mp, self.pins_file = root, monkeypatch, root / "nd/tools/v96/PINS.txt"
         monkeypatch.setenv("V96_TEST", "1")
         monkeypatch.setenv("V96_TEST_ROOT", str(root))
         self.at(THU + "12:00:00")
@@ -374,11 +374,12 @@ class Fake:
     def write_pins(self, checked=True) -> None:
         out = ["# === STAGE 1 (fake)"] + [f"{k}={self.pins[k]}" for k in self.n.P.KIND[1]]
         out += ["# === STAGE 2 (fake)"] + [f"{k}={self.pins[k]}" for k in self.n.P.KIND[2]]
-        (self.root / "PINS.txt").write_text("\n".join(out) + "\n")
+        self.pins_file.parent.mkdir(parents=True, exist_ok=True)
+        self.pins_file.write_text("\n".join(out) + "\n")
         if checked:
             self.round.mkdir(parents=True, exist_ok=True)
             with open(self.round / "V96_PINS_CHECKED.txt", "a") as f:
-                f.write(f"{N.g.sha256_file(self.root / 'PINS.txt')}  PASS  /report.md\n")
+                f.write(f"{N.g.sha256_file(self.pins_file)}  PASS  /report.md\n")
 
     def make_items(self, probe: bool) -> None:
         def p1(key, ds):
@@ -773,11 +774,10 @@ def test_x_passed_abandons_n3_from_the_status_alone(fake, monkeypatch, capsys):
 
 def test_after_x_passed_no_n3_prediction_is_read(fake):
     fake.scored_n3(4)
-    out = str(fake.root / "p.jsonl")
-    assert fake.run("format", "--run", RUNS[0]) == 0 and fake.run("pending", "--runs", RUNS[0], "--out", out) == 0
+    assert fake.run("format", "--run", RUNS[0]) == 0
     js(fake.root / "x/final.json", {"status": "PASSED"})
     for run in (RUNS[0], SHIP, SUB):
-        assert fake.run("format", "--run", run) == 2 and fake.run("pending", "--runs", run, "--out", out) == 2
+        assert fake.run("format", "--run", run) == 2
     assert fake.run("format", "--run", F1) == 0 and fake.run("format", "--run", "sft_other") == 2
 
 
@@ -899,16 +899,20 @@ def world(w: Fake):
     return w.n.World(w.pins)
 
 
+IDS = "items_matching_training_ids"
+
+
 def test_items_in_v96as_training_leave_both_sides(fake):
     key, f = "MSVID_P1", fake.file("MSVID_P1")
     fake.xc[f] = {**fake.xc[f], "items_matching_training": 2, "by_msv_dataset": {"d1": 2}}
     fake.pin("XCHECK_EXT7", js(fake.root / "v9/xc7.json", fake.xc))
     assert len(world(fake).excluded(key)) == 100                               # no ids: every item of the hit dataset
     ids = ["MSVID_P1-0100", "MSVID_P1-0101"]
-    fake.pin("XCHECK_DETAIL_V96A", js(fake.round / "detail.json", {f: ids}))
+    fake.pin("XCHECK_DETAIL_V96A", js(fake.round / "detail.json", {f: {"items": 300, IDS: ids}}))
     w = world(fake)
     assert w.excluded(key) == set(ids) and len(w.keep("msv_id", w.side(T3, "msv_id"))) == 298
-    for bad in (ids[:1], [*ids[:1], "unknown"]):                               # not the count, not an id of the file
+    # not the count, not an id of the file, a record without ids, not a record of proxy96_detail.py
+    for bad in ({IDS: ids[:1]}, {IDS: [*ids[:1], "unknown"]}, {"items": 300}, ids):
         fake.pin("XCHECK_DETAIL_V96A", js(fake.round / "detail.json", {f: bad}))
         with pytest.raises(fake.n.Refused):
             world(fake).excluded(key)
@@ -992,17 +996,9 @@ def test_judge_stages_a_later_one_wins_and_null_counts_as_wrong(fake):
     assert sum(s["p1"].values()) == 270 and s["judged_null"] == 30
 
 
-def test_pending_lists_what_no_stage_answers_and_format_prints_no_accuracy(fake, capsys):
+def test_format_prints_no_accuracy(fake, capsys):
     fake.scored_n2()
-    shutil.rmtree(fake.root / "eval_v96/judge")
-    out = fake.root / "eval_v96/judge/S_20261224T040000_n2/pending.jsonl"
-    assert fake.run("pending", "--runs", N2, T2, "--out", str(out)) == 0
-    reqs = [json.loads(x) for x in out.read_text().splitlines()]
-    assert len(reqs) == 5 and set(reqs[0]) == {"id", "prompt"}                 # one distinct wrong answer per set
-    jl(out.parent / "verdicts.jsonl", [{"id": r["id"], "verdict": 0} for r in reqs])
     capsys.readouterr()
-    assert fake.run("pending", "--runs", N2, "--out", str(fake.root / "q.jsonl")) == 0
-    assert json.loads(capsys.readouterr().out)["pending"] == 0
     assert fake.run("format", "--run", N2) == 0
     text = capsys.readouterr().out
     got = json.loads(text)
@@ -1164,7 +1160,7 @@ def test_pin_refusals(fake, change, say):
         fake.write_pins(checked=False)
     elif change == "failed_check":
         with open(fake.round / "V96_PINS_CHECKED.txt", "a") as f:
-            f.write(f"{N.g.sha256_file(fake.root / 'PINS.txt')}  FAIL  /later_report.md\n")
+            f.write(f"{N.g.sha256_file(fake.pins_file)}  FAIL  /later_report.md\n")
     elif change == "file":
         with open(fake.file("NEW7_P1"), "a") as f:
             f.write("\n")

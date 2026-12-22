@@ -11,8 +11,6 @@ patches that file, never calls its check_pins and never reads tools/v95/PINS.txt
                                                      existing sides from their stored files (prints no score)
     plan --candidate N2|N3                           exit 0 GO, 3 NOT_YET, 10 ABANDONED or RECORDED, 2 refused
     format --run R                                   parse, truncation and grader-string counts only: exit 0, 2
-    pending --runs R.. --out F                       the Pass-1 judge prompts of the new predictions that no stage under
-                                                     eval_v96/judge answers: exit 0, 2
     decide --candidate N2|N3 --phase prelook|final   exit 0 LOOK_AUTHORIZED / ADOPTED, 10 decided no, 2 refused
 Any other failure is exit 1. A refusal decides nothing. TEST mode: INTERFACES.md section 9.
 Tests: tests/test_v96_gate.py (fake data only).
@@ -61,7 +59,7 @@ E, L, CKPT = W / "eval_v96", W / "logs", W / "ckpt"
 GATE, JUDGE, ROUND = E / "gate", E / "judge", W / "scratch" / "v96_prep" / "round"
 VERIFIED, CANCELLED, PINS_CHECKED = (ROUND / n for n in ("V96A_VERIFIED.json", "WAVE_CANCELLED",
                                                          "V96_PINS_CHECKED.txt"))
-PINS_FILE = W / "PINS.txt" if TEST else REPO / P.PINS_REL
+PINS_FILE = (W / "nd" if TEST else REPO) / P.PINS_REL
 EXPORTS = GATE / "export_times.json"
 JOB_CALLER = "tools/v96/chain_v96_eval.sh"              # the caller field of the look's lines in logs/dev_access.log
 STAGE1_COMMIT = "63c709c"                               # the independently checked stage-1 pins
@@ -90,6 +88,7 @@ SETS = {  # set: (Pass-1 folder, Pass-2 folder, Pass-1 items pin, Pass-2 items p
     "new_v9_ext7": ("official_new_v9_ext7", "official_new_v9_ext7_meta", "NEW7_P1", "NEW7_P2"),
     "ood_v3": ("official_ood_v3", None, "OOD_V3", None)}
 M1_SET = "counting_m1_v1"                               # folder official_counting_m1_v1, items pin M1_ITEMS
+XC_IDS = "items_matching_training_ids"                  # option_s_gate's name for them, as proxy96_detail.py writes it
 OLD_SETS = ("msv_id", "new_v9_ext5", "new_v9_ext6", "unseen_v92")          # the comparators' sides exist already
 
 READING = """\
@@ -450,8 +449,10 @@ class World:
         detail = g.load_json(pin_file(self.pins, "XCHECK_DETAIL_V96A"), "per-item cross-check").get(f)
         xc = g.og_call("load_xcheck", pin_file(self.pins, "XCHECK_EXT7"), self.added(), None)
         rec = xc["xc"].get(f)
-        if detail is not None:
-            ids = set(detail)
+        if detail is not None:                          # proxy96_detail.py's record of a file, with the item ids
+            if not isinstance(detail, dict) or not isinstance(detail.get(XC_IDS), list):
+                raise Refused(f"{key}: the per-item cross-check has no {XC_IDS} for {f}")
+            ids = set(detail[XC_IDS])
             hits = sum(r["id"] in ids for r in rows)
             if ids - {r["id"] for r in rows}:
                 raise Refused(f"{key}: the per-item cross-check names ids that the file does not hold")
@@ -1114,7 +1115,7 @@ def cmd_plan(a) -> int:
 
 
 def readable_runs(names: list[str]) -> dict:
-    """The pins for an early format or judge-prompt call; no N3 file is opened once X has passed."""
+    """The pins for an early format call; no N3 file is opened once X has passed."""
     pins = load_pins("comparators", read_records())
     n3 = {*pins["N3_RUNS"].split(), pins["N3_SOUP"], pins["N3_SUBSOUP"]}
     known = n3 | {pins[k] for k in ("N2_RUN", "F1_RUN", "RC5_T3_RUN", "RC5_T2_RUN")}
@@ -1135,27 +1136,6 @@ def cmd_format(a) -> int:
     w = World(readable_runs([a.run]))
     print(json.dumps({**({"test": True} if TEST else {}), "run": a.run,
                       "sets": {s: w.counts(a.run, s) for s in sets_there(w, a.run)}}))
-    return 0
-
-
-def cmd_pending(a) -> int:
-    w, M = World(readable_runs(a.runs)), g.mods()
-    cache, reqs = w.cache("new"), {}
-    for run in a.runs:
-        for s in (s for s in sets_there(w, run) if s != "m1"):
-            what, rows = f"{run} {s} Pass 1", w.items(SETS[s][2])
-            it = {r["id"]: r for r in rows}
-            for p in cover(rows, w.preds(E / run / SETS[s][0] / "preds.jsonl", what), what):
-                x = M["parse_pass1"](p["raw"], M["key"], bool(p.get("opened_think")))
-                if M["needs_judge"](it[p["id"]], x):
-                    pr = M["judge_prompt"](it[p["id"]], x)
-                    if cache.get(pr) is None and not cache.judged_null(pr):
-                        reqs.setdefault(pr, p["id"])
-    if TEST and W not in a.out.resolve().parents:
-        raise Refused("test mode: --out leaves the test root")
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text("".join(json.dumps({"id": f"{i}#{n}", "prompt": p}) + "\n" for n, (p, i) in enumerate(reqs.items())))
-    print(json.dumps({"pending": len(reqs), "out": str(a.out), "pairs": len(cache.files)}))
     return 0
 
 
@@ -1183,9 +1163,6 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--candidate", required=True, choices=("N2", "N3"))
     c = sub.add_parser("format")
     c.add_argument("--run", required=True)
-    c = sub.add_parser("pending")
-    c.add_argument("--runs", nargs="+", required=True)
-    c.add_argument("--out", type=Path, required=True)
     c = sub.add_parser("decide")
     c.add_argument("--candidate", required=True, choices=("N2", "N3"))
     c.add_argument("--phase", required=True, choices=("prelook", "final"))
@@ -1194,7 +1171,7 @@ def main(argv: list[str] | None = None) -> int:
     os.chdir(REPO)                                       # option_s_gate and eval.* import from the working directory
     try:
         environment()
-        return {"check-pins": cmd_check_pins, "plan": cmd_plan, "format": cmd_format, "pending": cmd_pending,
+        return {"check-pins": cmd_check_pins, "plan": cmd_plan, "format": cmd_format,
                 "decide": cmd_decide}[a.cmd](a)
     except Refused as e:
         print(f"V96 GATE {a.cmd}: REFUSED: {e}", file=sys.stderr)

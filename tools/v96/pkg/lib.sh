@@ -76,7 +76,7 @@ v96_paths() {  # the folders of INTERFACES.md; TEST mode moves them all under V9
     ROOT=$(readlink -f "${V96_TEST_ROOT:-/nonexistent}") || refuse "V96_TEST_ROOT is not a folder"
     [[ $ROOT == /home/prachh/work/tmp/?* && -d $ROOT ]] || refuse "V96_TEST_ROOT must be a folder under /home/prachh/work/tmp/"
     date -d "${V96_TEST_NOW:-x}" +%s > /dev/null 2>&1 || refuse "TEST mode needs V96_TEST_NOW"
-    TEST=1; W=$ROOT/work; MAIN=$ROOT/main; ND=$ROOT/nd; HUB_CACHE=$ROOT/hub
+    TEST=1; W=$ROOT; MAIN=$ROOT/main; ND=$ROOT/nd; HUB_CACHE=$ROOT/hub
   else
     [ -z "$(compgen -v V96_TEST)" ] || refuse "$(compgen -v V96_TEST | tr '\n' ' ')set without V96_TEST=1"
     TEST=0; W=/home/prachh/work/mmbu; MAIN=/home/prachh/v/mmbu; ND=$MAIN/.claude/worktrees/newdata-v96

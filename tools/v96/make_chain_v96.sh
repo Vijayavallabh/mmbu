@@ -9,7 +9,8 @@
 # sha256 (pin N2_TRAIN_CHAIN) and the arm command. Exit 0; 2 = refused: no or failing marker, manifest or data mismatch,
 # uncommitted code, a recipe blob or text that differs from the pins, or an existing folder or run.
 # TEST mode (INTERFACES section 9): V96_TEST=1 V96_TEST_ROOT=<folder under /home/prachh/work/tmp/>; the stubs lie in
-# $V96_TEST_ROOT/bin, the data and outputs under $V96_TEST_ROOT/mmbu, the fake MAIN in $V96_TEST_ROOT/main.
+# $V96_TEST_ROOT/bin, the data and outputs under $V96_TEST_ROOT itself, the fake MAIN in $V96_TEST_ROOT/main. V96_TEST_NOW is
+# here the path of a clock file (epoch seconds), which the sleep stub advances.
 set -euo pipefail
 umask 077
 refuse() { echo "refused: $*" >&2; exit 2; }
@@ -22,7 +23,7 @@ export GIT_OPTIONAL_LOCKS=0
 if [ "${V96_TEST:-0}" = 1 ]; then
   ROOT=$(realpath -e "${V96_TEST_ROOT:?}") || refuse "V96_TEST_ROOT does not exist"
   case $ROOT in /home/prachh/work/tmp/?*) ;; *) refuse "V96_TEST_ROOT is not under /home/prachh/work/tmp/" ;; esac
-  W=$ROOT/mmbu; MAIN=$ROOT/main; PATH=$ROOT/bin:$PATH
+  W=$ROOT; MAIN=$ROOT/main; PATH=$ROOT/bin:$PATH
   RECIPE_BASE=${V96_TEST_RECIPE_BASE:?}
 else
   [ "${V96_TEST:-0}" = 0 ] && [ -z "$(compgen -v V96_TEST_ || true)" ] || refuse "V96_TEST_* is set without V96_TEST=1"

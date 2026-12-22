@@ -4,6 +4,8 @@ For the four agents who build, in parallel, the gate, the scoring job, the train
 The rules stay in docs/overhaul_addendum_newdata_2026-12-21.md (§4, §5, NA-3 to NA-15), tools/v96/AMENDMENTS.md and
 tools/v96/PINS.txt. If this file disagrees with them, they win: report it. "(OPn)" marks a choice the rules leave open
 (section 10). Written 2026-12-22, before any v9.6a row, model or statistic existed. Nothing here is armed.
+Updated the same day, when the four components were merged on branch v96-stage2, to what the code does. The whole path is
+tested on fake data by tests/test_v96_end_to_end.py; how to fill the stage-2 pins is in tools/v96/STAGE2_FILL.md.
 
     W=/home/prachh/work/mmbu              L=$W/logs           E=$W/eval_v96        P=$W/scratch/v96_prep
     MAIN=/home/prachh/v/mmbu              (branch registry-v1; the dev look runs here)
@@ -58,17 +60,20 @@ Track 2 (N2, rc5 T2) is served non-thinking with NONTHINK_TEMPLATE. Prediction s
 | $P/round/V96A_VERIFIED.json | coordinator, after the independent verifier's PASS | `{verdict:"PASS", verified_at, manifest_sha256, rows, d_sha, ready_ids:[], new_rows, minimum_wave_ok:true, report, report_sha256}` (OP2) |
 | $P/round/WAVE_CANCELLED | coordinator | one line with the reason; both candidates become ABANDONED |
 | $P/round/V96_PINS_CHECKED.txt | coordinator, after each independent stage-2 check | lines `<sha256 of PINS.txt>  PASS  <report path>` |
-| $P/round/proxy96_ids1.txt, proxy96_ids2.txt | round tools | sorted ids, one per line, final newline; the file sha256 = PROXY96_IDS*_SHA256 |
+| $P/round/proxy96_ids1.txt, proxy96_ids2.txt | coordinator, from proxy96.json (STAGE2_FILL.md) | sorted ids, one per line, final newline; the file sha256 = PROXY96_IDS*_SHA256 |
+| $P/round/proxy96.json | round tool proxy96_detail.py, final run with `--manifest` and `--also` | the pin XCHECK_DETAIL_V96A: per items file the cross-check's counts and `items_matching_training_ids` (OP3) |
+| $P/round/m1_verify_v96a.json | coordinator: copy of build_counting's verify.json after `verify --frozen sft/v96a` | the pin M1_VALIDITY_V96A; needs unreadable, reference_hits, training_hit_items, training_indexes with `v94_training` and `frozen_v96a` |
 | $W/ckpt/<run>/export/, $L/{sft,export}_<run>.log | training chains; soups: scoring job | an export counts if the log holds `"ok": true` and export/config.json exists |
-| $C/chain_n2/, $C/chain_n3/ | generators | `chain_n{2,3}.sh` (0400), `code/` (git archive), `CODE_COMMIT`, `state/`; logs $L/chain_n2.log, $L/chain_n3.log |
+| $C/chain_n2/, $C/chain_n3/ | generators | `chain_n{2,3}.sh` (0400), `code/` (git archive), `CODE_COMMIT`, `state/` (section 7); logs $L/chain_n2.log, $L/chain_n3.log |
 | $C/jobs/chain_v96_eval.sh | coordinator copies tools/v96/chain_v96_eval.sh | deployed scoring job |
 | $L/chain_v96_eval.log | scoring job, all modes | whole lines `<iso time> [<mode>] <text>` |
-| $E/judge/S_<yyyymmddThhmmss>_<tag>/{pending,verdicts}.jsonl | scoring job | one judge stage; never appended to; a failed one is renamed `X_...`. Tags: `cmp_t3`, `cmp_t2`, `cmp_ood`, `n2`, `n3_<run>`, `n3_soups` |
-| $E/state/ | scoring job | `COMPARATORS_DONE`, `COMPARATORS_OOD_DONE`, `N2_SCORED`, `N3_SCORED`, `<stage>_resumed`, `STOP` (coordinator) |
+| $E/judge/S_<yyyymmddThhmmss>_<tag>/{pending,verdicts}.jsonl | scoring job | one judge stage; never appended to; it is `T_...` while the judge works, and a failed one is renamed `X_...`. Tags: `cmp_t3`, `cmp_t2`, `cmp_ood`, `n2`, `n3_<run>`, `n3_soups` |
+| $E/state/ | scoring job | `COMPARATORS_DONE`, `COMPARATORS_OOD_DONE`, `N2_SCORED`, `N3_SCORED`, `<stage>_started`, `<stage>_done`, `<stage>_resumed`, `STOP` (coordinator) |
+| $L/chain_v96_eval_<mode>_{gate,pins}.out | scoring job | the gate's printed output; not in the job's log. People read it only once the decision has ended |
 | $E/gate/{N2,N3}/ | gate only (its `plan` writes $E/gate/export_times.json) | `prelook.json`, `final.json`, `prelook.txt`, `decision.txt`, `refused_<phase>_<time>_<pid>.json` |
 | $E/locks/gpu{0,1,2,7}.lock | every GPU user | section 4 |
 | $L/dev_scores/<run>@cf3445ebef35.json | dev_snapshot_eval.sh | the dev aggregate; the look's lines are in $L/dev_access.log |
-| $C/package_n2/, $C/package_n3/ | coordinator copies | `package_n{2,3}.sh`, helpers, `chain_state/`; logs $L/package_n2.log, $L/package_n3.log |
+| $C/package_n2/, $C/package_n3/ | make_package_chain.sh | `package_n{2,3}.sh`, helpers, `chain_state/`; logs $L/package_n2.log, $L/package_n3.log |
 
 ## 3. Order of events (CET; cutoffs are read from PINS.txt)
 
@@ -126,19 +131,20 @@ second attempt; if it exists, the stage is FAILED. A dev look and an upload comm
 - N3 launch rule (OP9): launch if now + 8.8 h ≤ Thu 24 12:00; or if fewer than four runs are exported or can export by
   then and now + 8.8 h ≤ Fri 25 08:00. Never after Thu 24 08:00, a resume included (OP10).
 
-## 5. Gate: tools/v96/n_gate.py (pins N_GATE, N_GATE_TESTS = tests/test_v96_n_gate.py)
+## 5. Gate: tools/v96/n_gate.py (pins N_GATE, N_GATE_TESTS = tests/test_v96_gate.py)
 
 Run from ND: `uv run --no-sync python tools/v96/n_gate.py <command>` (TMPDIR=/home/prachh/work/tmp).
 
 | Command | Effect | Exit |
 |---|---|---|
-| `check-pins --for comparators\|N2\|N3` | pins.py at stage 2; `comparators` allows OOD_V3=TO_FILL and nothing else | 0 ok, 2 refused |
+| `check-pins --for comparators\|N2\|N3 [--loaders]` | pins.py at stage 2, the PASS line of V96_PINS_CHECKED.txt, and the round's records; `comparators` allows OOD_V3=TO_FILL and nothing else; `--loaders` also recomputes the comparators' existing sides (prints no number) | 0 ok, 2 refused |
 | `plan --candidate N2\|N3` | records export times; prints the plan JSON; no statistic | 0 GO, 3 NOT_YET, 10 ABANDONED or RECORDED, 2 refused |
 | `format --run R` | parse, truncation and grader-string counts only; the one check allowed before the decision | 0, 2 |
 | `decide --candidate N2\|N3 --phase prelook` | own-set bars, writes prelook.json | 0 LOOK_AUTHORIZED, 10 decided no, 2 refused |
 | `decide --candidate N2\|N3 --phase final` | adds NB6, writes final.json | 0 ADOPTED, 10 decided no, 2 refused |
 
-Any other failure is 1. Status words: plan `GO NOT_YET ABANDONED RECORDED`; prelook `LOOK_AUTHORIZED NOT_ADOPTED
+The judge's requests are made by the scoring job's own step (the gate has no `pending` command). Any other failure is 1.
+`check-pins --for N2` covers every stage-2 pin, the N3 chains' too. Status words: plan `GO NOT_YET ABANDONED RECORDED`; prelook `LOOK_AUTHORIZED NOT_ADOPTED
 ABANDONED`; final `ADOPTED NOT_ADOPTED ABANDONED`. A prelook that is not LOOK_AUTHORIZED ends the decision without a
 final. A record is written once (O_EXCL, 0444) and never replaced.
 
@@ -162,7 +168,8 @@ Rules for its code:
   paths and pins or write to eval_v95. NB4 at N = 3-7 is n_gate's own, with a test at 6 and 7.
 - Judge pairs: a comparator's existing sides use exactly the pairs of their own record (section 1); its new sets and the
   candidates use $E/judge/S_*; a later stage wins; an unparsable verdict after the retry counts as wrong.
-- Items that match v9.6a's images leave both sides (OP3).
+- Items that match v9.6a's images leave both sides (OP3). A record of XCHECK_DETAIL_V96A without its id list, with ids
+  that the file does not hold or with another count than XCHECK_EXT7 refuses.
 - ABSENT, or no applicable NI set: NB6 margins against F1 or R2 are 0 and `probe.blind_cells` names the cells. Against
   rc5 it stays -1.52. A filled OOD_V3 must work as well.
 - ABANDONED for X PASSED, a missed freeze, a cancelled wave or a passed decision time is written with the stage-1 pins
@@ -193,6 +200,8 @@ Exit: 0 decided (or comparators done), 1 failed, 2 refused, 3 candidate ABANDONE
 
 ## 7. Training chains: tools/v96/make_chain_n2.sh, make_chain_n3.sh (tests/test_v96_train_chains.py)
 
+Both are wrappers of make_chain_v96.sh. It needs a clean ND and reads only stage-1 pins, as committed at HEAD.
+
 Pins N2_TRAIN_CHAIN / N3_TRAIN_CHAIN are the **generated** scripts; N2_TRAIN_LOG / N3_TRAIN_LOG the logs of section 2.
 
 - `bash tools/v96/make_chain_n2.sh` (run in ND after V96A_VERIFIED.json): writes the folder of section 2. Exit 0; 2
@@ -209,11 +218,14 @@ Pins N2_TRAIN_CHAIN / N3_TRAIN_CHAIN are the **generated** scripts; N2_TRAIN_LOG
   verified_at is past the candidate's freeze cutoff; WAVE_CANCELLED exists; it is past Thu 24 08:00; the data hash
   differs; less than 300 GB is free; the run's ckpt folder exists without its own state; N3: X PASSED, or the MoE
   training lock is held for GPU 0.
-- Markers in state/: `<run>.started`, `.exported`, `.failed`, `<run>_resumed`, `N2_TRAIN_ENDED`, `N3_TRAIN_ENDED`, `STOP`.
+- Markers in state/: `<run>.started`, `.exported`, `.failed`, `<run>_resumed`, `N2_TRAIN_ENDED`, `N3_TRAIN_ENDED`, `STOP`;
+  for the chain's own use `<run>.stage`, `.ended`, `.failed1`, `gpu0_open_since`, `driver.lock`. After exit 2 or 4 there is
+  no `*_TRAIN_ENDED`.
 - Exit: 0 all launched stages exported, 1 a stage failed twice, 2 refused, 3 abandoned (X, wave, cutoff), 4 STOP.
 
 ## 8. Packaging: tools/v96/package_n2.sh, package_n3.sh and tools/v96/pkg/ (tests/test_v96_package_chains.py)
 
+Deployed by `bash tools/v96/make_package_chain.sh n2|n3` (run in ND, clean commit), which prints the pin lines.
 Pins N2_PACKAGE_CHAIN / N3_PACKAGE_CHAIN and their logs. The sha256 of every helper is written inside the chain. Adapt
 the fixed x_after_decide.sh (after its re-review), scratch/rc6_t3 (N3), scratch/rc4_t2, rc4_t2_final and rc5 (N2).
 
@@ -223,13 +235,13 @@ the fixed x_after_decide.sh (after its re-review), scratch/rc6_t3 (N3), scratch/
 |---|---|---|
 | 0_wait | final.json `.status`: ADOPTED goes on; NOT_ADOPTED / ABANDONED (or a deciding prelook) = SKIPPED | same |
 | 1_preflight | code, pins, helpers, disk, private repo exists, head files listed | same |
-| 2_trim | ASCII trim on sft/v96a/full.jsonl | none |
+| 2_trim | ASCII trim on sft/v96a/full.jsonl; ood_v3 is added to rc6's `--msv-exclude` list | none |
 | 3_build | package.submission, P recount, card from full.meta.jsonl and ND's ledger and inventory | same, no trim |
 | 4_gpu | vLLM 0.32.0 dry run (MAIN's compat-vllm032), identity against the untrimmed soup, large images | dry run (default and 0.85 memory), large images |
 | 5_dev_examples | the packaged-prompt examples (needs DEV_EXAMPLES_OK=1, OP11) | same |
 | 6_checks | validate_submission --final, 0 errors; then read-only | same |
 | 7_freeze | freeze record under $W/release/.freeze.lock | same |
-| 8_upload | package.hub_upload to jvv7/mithrl-mmbu-track3 | jvv7/mithrl-mmbu-track2 |
+| 8_upload | tools/v96/pkg/hub.py (in place of package.hub_upload) to jvv7/mithrl-mmbu-track3 | jvv7/mithrl-mmbu-track2 |
 | 9_verify | remote file list and hashes = the freeze; repo still private | same |
 
 - Code runs from ND at a clean newdata-v96 commit, written as CODE_COMMIT in the deployed chain.
@@ -261,8 +273,13 @@ puts `"test": true` in every record. Refused if the root lies elsewhere or any r
 V96_TEST=1 any V96_TEST_* variable is refused, and so is a record with `"test": true`. Tests take about a minute, use fake
 data only, and cover: X PASSED mid-run, every cutoff, a second failure, ABSENT and a filled probe, 4 and 7 runs.
 
-**Pins.** Only the coordinator edits PINS.txt, stage-2 block only. The gate agent adds the KINDS entries to pins.py on top
-of v96-tools' c869f8b, which already changes that file.
+One layout for all: W = the root itself, MAIN = `main/`, ND = `nd/` (pins `nd/tools/v96/PINS.txt`; make_chain_v96.sh uses
+its own checkout), stub commands `bin/`, Hub cache `hub/`. **The clock differs:** V96_TEST_NOW is a time string for the gate,
+the scoring job (unless the file `NOW` exists in the root) and packaging, but the path of a file with epoch seconds for the
+training chains, whose sleep stub advances it. The training generator also needs V96_TEST_RECIPE_BASE.
+
+**Pins.** Only the coordinator edits PINS.txt, stage-2 block only. The KINDS entries
+of all keys below are in pins.py. Order and commands: tools/v96/STAGE2_FILL.md.
 
 | Stage-2 pin | Filled from | Known |
 |---|---|---|
@@ -272,7 +289,7 @@ of v96-tools' c869f8b, which already changes that file.
 | V96A_FREEZE_MANIFEST, V96A_ROWS, READY_LIST, MIXTURE_POST, NEW7_P1/P2, XCHECK_EXT7, PROXY96_IDS1/2_SHA256, M1_VALIDITY_V96A | the round | after the freeze |
 | OOD_V3 | file or ABSENT, filled once with its own check | before the first N export is scored |
 
-Proposed new stage-2 keys (KINDS): PINS_PY and V95_GATE_LIB (blob); V96A_VERIFIED and XCHECK_DETAIL_V96A (file); and, with
+Seven more stage-2 keys, in KINDS but not yet in PINS.txt (the coordinator adds them): PINS_PY and V95_GATE_LIB (blob); V96A_VERIFIED and XCHECK_DETAIL_V96A (file); and, with
 V95's values (tools/v95/PINS.txt), NONTHINK_TEMPLATE and DEV_SNAPSHOT_EVAL (file) and JUDGE_SNAPSHOT (path).
 
 ## 10. Open points (for the coordinator; the default in brackets is what the builders use until ruled)
@@ -282,8 +299,9 @@ V95's values (tools/v95/PINS.txt), NONTHINK_TEMPLATE and DEV_SNAPSHOT_EVAL (file
 - **OP2 Verified marker.** The freeze writes V96A_TRAIN_GO before the independent verification, but NA-14 and §4.2 need
   it verified. [V96A_VERIFIED.json and V96_PINS_CHECKED.txt, written by the coordinator.]
 - **OP3 Per-item cross-check.** The xcheck JSON gives counts per dataset, no item ids; V95's code (option_s_gate
-  xc_file_exclusion) then drops every item of a hit dataset. PROXY96 is per item. [The round tools write
-  XCHECK_DETAIL_V96A `{file: [ids]}` for msv_id, ext5, ext6, ext7; without it V95's rule applies there. M1's verify.json has ids.]
+  xc_file_exclusion) then drops every item of a hit dataset. PROXY96 is per item. [XCHECK_DETAIL_V96A is proxy96_detail.py's own output, run
+  with `--also` on the Pass-1 files of msv_id, ext5 and ext6 and the Pass-2 file of msv_id; a file it does not hold falls
+  back to V95's rule. The cross-check does not cover ext7 and ood_v3: they keep every item. M1's verify.json has ids.]
 - **OP4 OOD_V3 is one pin.** [Pass-1 file only.] **OP5 F1 on M1.** eval_moe may hold it, but is closed to us. [A new run.]
 - **OP6 rc5 on ext7 and ood_v3 for NB5.** §5.1 lists rc5 on NB5; §5.2 says "the comparator's own count". [Both F1's and rc5's
   counts must hold; for N2 they are the same run.]

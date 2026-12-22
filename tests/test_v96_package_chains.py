@@ -134,13 +134,7 @@ class Root:
 
     def __init__(self, cand: str, n_runs: int = 4, ood: str = "ABSENT"):
         TMP.mkdir(parents=True, exist_ok=True)
-        self.cand, self.r = cand, Path(tempfile.mkdtemp(prefix=f"package_{cand}_", dir=TMP))
-        self.w, self.nd = self.r / "work", self.r / "nd"
-        self.rel, self.state = self.w / "release", self.w / f"scratch/coordinator/package_{cand}/chain_state"
-        self.chain = self.state.parent / f"package_{cand}.sh"
-        self.pkg, self.work = self.rel / NAME[cand], self.rel / f"{NAME[cand]}_work"
-        self.gate = self.w / f"eval_v96/gate/{cand.upper()}"
-        self.logf = self.w / f"logs/package_{cand}.log"
+        self.paths(cand, Path(tempfile.mkdtemp(prefix=f"package_{cand}_", dir=TMP)))
         (self.w / "ckpt").mkdir(parents=True)
         subprocess.run(["git", "clone", "-q", "--shared", str(REPO), str(self.nd)], check=True, capture_output=True)
         shutil.copytree(REPO / "tools/v96", self.nd / "tools/v96", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
@@ -173,6 +167,15 @@ class Root:
         self.pin(**pins, V96A_FREEZE_MANIFEST=f"{sha(man)}  {man}", OOD_V3=ood)
         put(self.w / "eval_moe/gate/X/final.json", {"status": "PASSED" if cand == "n2" else "NOT_PASSED", "test": True})  # X never stops N2
         put(self.gate / "final.json", {"status": "ADOPTED", "test": True, "bars": {"secret_accuracy": 0.987654}})
+
+    def paths(self, cand: str, root: Path) -> None:
+        self.cand, self.r = cand, root
+        self.w, self.nd = self.r, self.r / "nd"
+        self.rel, self.state = self.w / "release", self.w / f"scratch/coordinator/package_{cand}/chain_state"
+        self.chain = self.state.parent / f"package_{cand}.sh"
+        self.pkg, self.work = self.rel / NAME[cand], self.rel / f"{NAME[cand]}_work"
+        self.gate = self.w / f"eval_v96/gate/{cand.upper()}"
+        self.logf = self.w / f"logs/package_{cand}.log"
 
     def previous(self, exp: Path, base: Path, track: int, **kw) -> None:
         """The current candidate's package, built with the real builder from the v9.4 rows, and its dev examples."""
