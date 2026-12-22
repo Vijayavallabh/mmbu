@@ -3961,3 +3961,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Being prepared (wf_* x2-score-prep): X2's package, gate pins and an unattended scoring run on GPU 0 after the 27B's training.
 - 2026-12-22 20:43 CET N2 TRAINS since 20:35:03 on GPUs 1, 2, 7 (sft_t2_9b_v96a_mlp, chain_n2; data sha256 confirmed; 13,676 steps as expected,
   2.5 s per step, end about Wed 06:30).
+- 2026-12-22 21:01 CET CUT-OFF READING CHANGED AND CHECKED in both Track 2 gates (27B: t2-27b 430b0d3f, deployed; N2: newdata-v96 9621241, pins
+  filled a second time under A9, PINS.txt cc4767c9..., independent check stage2_pins_a9.md PASS). N2 packaging runs on the real v9.6a data and
+  carries the corrected texts. THE 27B SCORING JOB IS ARMED (score27.py run --phase all --gpus 3,4,5,6 --wait; log judge27/job.out).
