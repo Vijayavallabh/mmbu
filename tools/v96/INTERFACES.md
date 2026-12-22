@@ -6,6 +6,8 @@ tools/v96/PINS.txt. If this file disagrees with them, they win: report it. "(OPn
 (section 10). Written 2026-12-22, before any v9.6a row, model or statistic existed. Nothing here is armed.
 Updated the same day, when the four components were merged on branch v96-stage2, to what the code does. The whole path is
 tested on fake data by tests/test_v96_end_to_end.py; how to fill the stage-2 pins is in tools/v96/STAGE2_FILL.md.
+Here and in STAGE2_FILL.md `$W` is the data folder. In RUNBOOK96.md `$W` is the round checkout and `$D` the data folder: never
+share a shell between them.
 
     W=/home/prachh/work/mmbu              L=$W/logs           E=$W/eval_v96        P=$W/scratch/v96_prep
     MAIN=/home/prachh/v/mmbu              (branch registry-v1; the dev look runs here)
@@ -60,9 +62,9 @@ Track 2 (N2, rc5 T2) is served non-thinking with NONTHINK_TEMPLATE. Prediction s
 | $P/round/V96A_VERIFIED.json | coordinator, after the independent verifier's PASS | `{verdict:"PASS", verified_at, manifest_sha256, rows, d_sha, ready_ids:[], new_rows, minimum_wave_ok:true, report, report_sha256}` (OP2) |
 | $P/round/WAVE_CANCELLED | coordinator | one line with the reason; both candidates become ABANDONED |
 | $P/round/V96_PINS_CHECKED.txt | coordinator, after each independent stage-2 check | lines `<sha256 of PINS.txt>  PASS  <report path>`; the last line of a sha256 counts (gate, scoring job, packaging), so an appended `FAIL` withdraws a check |
-| $P/round/proxy96_ids1.txt, proxy96_ids2.txt | coordinator, from proxy96.json (STAGE2_FILL.md) | sorted ids, one per line, final newline; the file sha256 = PROXY96_IDS*_SHA256 |
-| $P/round/proxy96.json | round tool proxy96_detail.py, final run with `--manifest` and `--also` | the pin XCHECK_DETAIL_V96A: per items file the cross-check's counts and `items_matching_training_ids` (OP3) |
-| $P/round/m1_verify_v96a.json | coordinator: copy of build_counting's verify.json after `verify --frozen sft/v96a` | the pin M1_VALIDITY_V96A; needs unreadable, reference_hits, training_hit_items, training_indexes with `v94_training` and `frozen_v96a` |
+| $P/round/proxy96_ids1.txt, proxy96_ids2.txt | round agent, from proxy96.json (RUNBOOK96 step 7b), once; read-only | sorted ids, one per line, final newline; the file sha256 = PROXY96_IDS*_SHA256 |
+| $P/round/proxy96.json | round agent (RUNBOOK96 step 7b), once; read-only: round tool proxy96_detail.py, final run with `--manifest` and `--also` | the pin XCHECK_DETAIL_V96A: per items file the cross-check's counts and `items_matching_training_ids` (OP3) |
+| $P/round/m1_verify_v96a.json | round agent (RUNBOOK96 step 7b), once; read-only: copy of build_counting's verify.json after `verify --frozen sft/v96a` | the pin M1_VALIDITY_V96A; needs unreadable, reference_hits, training_hit_items, training_indexes with `v94_training` and `frozen_v96a` |
 | $W/ckpt/<run>/export/, $L/{sft,export}_<run>.log | training chains; soups: scoring job | an export counts if the log holds `"ok": true` and export/config.json exists |
 | $C/chain_n2/, $C/chain_n3/ | generators | `chain_n{2,3}.sh` (0400), `code/` (git archive), `CODE_COMMIT`, `state/` (section 7); logs $L/chain_n2.log, $L/chain_n3.log |
 | $C/jobs/chain_v96_eval.sh | coordinator copies tools/v96/chain_v96_eval.sh | deployed scoring job |

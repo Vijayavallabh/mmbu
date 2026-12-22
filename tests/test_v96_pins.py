@@ -27,6 +27,17 @@ def run_git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *who, *args], check=True, capture_output=True, text=True).stdout
 
 
+def test_the_pinned_round_records_have_one_writer_and_the_shells_are_kept_apart():
+    """RUNBOOK96 step 7b writes them once; STAGE2_FILL.md must not send the coordinator to write them again."""
+    fill, faces = ((REPO / "tools/v96" / n).read_text() for n in ("STAGE2_FILL.md", "INTERFACES.md"))
+    for name in ("proxy96_ids1.txt, proxy96_ids2.txt", "proxy96.json", "m1_verify_v96a.json"):
+        row, = (x for x in faces.splitlines() if x.startswith(f"| $P/round/{name} |"))
+        assert row.split("|")[2].strip().startswith("round agent") and "step 7b" in row.split("|")[2] and "read-only" in row.split("|")[2]
+    sec1 = fill.split("\n## 1. ")[1].split("\n## 2. ")[0]
+    assert "Do not run their commands again" in sec1.split("\n1. ")[0] and "step 7b (3)" in sec1.split("\n1. ")[0]
+    assert "Start a new shell" in fill.split("\n    W=")[0] and "never\nshare a shell" in faces.split("\n    W=")[0]
+
+
 @pytest.fixture(scope="module")
 def clone(tmp_path_factory):
     c = tmp_path_factory.mktemp("v96pins") / "repo"

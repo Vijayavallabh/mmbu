@@ -35,6 +35,20 @@ ISIC16 = {"isic2019": 353, "isic2018_task1_2": 339}
 ISIC16_LIST = "isic2016_test_candidates.json"
 
 
+def count(n: int, one: str, many: str) -> str:
+    return f"{n:,} {one if n == 1 else many}"
+
+
+def text_c(k: int) -> str:
+    """Text C's sentence on k new public datasets (sources). With k = 1 other new entries may come from known sources, so the
+    held-out items are then those of the new data, not of the one dataset."""
+    return (f"For the final models we also added {count(k, 'public dataset', 'public datasets')} of image types in which aggregate "
+            "dev scores and dev item counts per modality and medical domain, together with our own training mix, showed the "
+            "largest coverage gaps; the dev score changes that followed two earlier additions informed how large each new "
+            "dataset could be. The amounts came from our own caps, not from dev shares, and we checked the change on our own "
+            f"validation sets, including held-out items of the new {'data' if k == 1 else 'datasets'}.")
+
+
 def excluded_ids(entry: dict, manifest: dict) -> int:
     """Training ids left out because an earlier version of the release used them for validation or test (0: none)."""
     from package.model_card import exclusion_applied
@@ -122,34 +136,30 @@ def facts(a) -> None:
                  f"of the ISIC 2016 challenge ({i19['ids_in_release']} and {i18['ids_in_release']} image ids; these count ids in "
                  "the releases, not images we trained on). We left out the ids that we had identified as probable ISIC 2016 "
                  f"test images ({i19['ids_left_out']} and {i18['ids_left_out']}); the others were not excluded.")
-    c = (f"For the final models we also added {k} public datasets of image types in which aggregate dev scores and dev item "
-         "counts per modality and medical domain, together with our own training mix, showed the largest coverage gaps; the "
-         "dev score changes that followed two earlier additions informed how large each new dataset could be. The amounts "
-         "came from our own caps, not from dev shares, and we checked the change on our own validation sets, including "
-         "held-out items of the new datasets.")
     a.text.write_text(f"Numbers for Text {'B' if a.cand == 'n2' else 'A'} (docs/final_form_draft.md), filled in "
                       "mechanically; to be checked by an independent verifier and confirmed by the user at designation.\n\n"
                       + "".join(f"- {s}\n" for s in sents) + "\nOpen, for the coordinator: how many of the ISIC 2016 test "
                       "ids are still in the training data. The numbers above do not say it.\n\nText C item (1): 'averaging "
                       "three runs' becomes 'averaging several runs' (both forms: Text C stays identical).\n\nText C item (1), after 'to find weak areas, which we then "
-                      "investigated and tested on our own validation sets':\n\n> " + c + "\n")
+                      "investigated and tested on our own validation sets':\n\n> " + text_c(k) + "\n")
     print(json.dumps({x: res[x] for x in ("rows", "entries", "sources", "new_rows", "new_sources")}
                      | {"new_entries": len(entries), "excluded": sum(e["excluded_earlier_version"] for e in entries)}))
 
 
 def phrase(e: dict) -> str:
     x = e["excluded_earlier_version"]
-    return f"{e['licence']}; {e['split']}; {e['rows']:,} training examples" + (
-        f"; {x:,} training ids left out because an earlier version of the release used them for validation or test" if x else "")
+    return f"{e['licence']}; {e['split']}; {count(e['rows'], 'training example', 'training examples')}" + (
+        f"; {count(x, 'training id', 'training ids')} left out because an earlier version of the release used "
+        f"{'it' if x == 1 else 'them'} for validation or test" if x else "")
 
 
 def apply(a) -> None:
     from package.model_card import assert_public
     f = json.loads(a.facts.read_text())
     lines = [f"`{e['id']}` ({phrase(e)})" for e in f["new_entries"]]
-    n = f"{len(lines)} dataset entries"
+    n = count(len(lines), "dataset entry", "dataset entries")
     bullet = f"- {MARK} {n}: " + "; ".join(lines) + "."
-    table = f"{HEAD}\n\n{n}, {f['new_rows']:,} training examples.\n\n" + "".join(f"- {x}\n" for x in lines) + "\n"
+    table = f"{HEAD}\n\n{n}, {count(f['new_rows'], 'training example', 'training examples')}.\n\n" + "".join(f"- {x}\n" for x in lines) + "\n"
     assert_public(bullet + table, "the new entries' disclosure")
     card, data = a.package / "README.md", a.package / "TRAINING_DATA.md"
     c, d = card.read_text(), data.read_text()
