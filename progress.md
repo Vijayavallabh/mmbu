@@ -3954,8 +3954,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     folders with the old texts: a new freeze follows once Track 2 is decided (N2's locked chain reads the newest one).
   - The ISIC/Cholec80 sentence is in Texts A and B of docs/final_form_draft.md. The rest of the form draft follows with the final candidates.
   - Being changed and checked (wf_97d13905-e1f): the reading of cut-off Pass-2 replies in both Track 2 gates, and N2's packaging code.
-- 2026-12-22 20:42 CET X2 IS TRAINED, AVERAGED AND VERIFIED (DONE 20:31:47; 6,750 steps in one attempt; average of X and six snapshots; 5,880
+- 2026-12-22 20:34 CET X2 IS TRAINED, AVERAGED AND VERIFIED (DONE 20:31:47; 6,750 steps in one attempt; average of X and six snapshots; 5,880
   trained tensors changed, 3,706 untrained ones identical to X). Its weight files of the snapshots were cleaned up (1,303 GB free).
   - The 27B scoring rehearsal PASSED (20:27; 17 min; peak 78,580 MiB).
   - N2's chain was armed by the bridge at 20:32:55 (logs/chain_n2.log).
   - Being prepared (wf_* x2-score-prep): X2's package, gate pins and an unattended scoring run on GPU 0 after the 27B's training.
+- 2026-12-22 20:43 CET N2 TRAINS since 20:35:03 on GPUs 1, 2, 7 (sft_t2_9b_v96a_mlp, chain_n2; data sha256 confirmed; 13,676 steps as expected,
+  2.5 s per step, end about Wed 06:30).
