@@ -52,6 +52,9 @@ must be the paper's (2,683 training and 1,131 validation images).
   counts as a different frame (excluded), and if more than 10% of the same-name, same-size images carry other annotated
   classes, 'review' is set: the names may not identify frames across versions and a person decides before READY. Every
   run appends one line to raw/uaal/download_log.jsonl.
+- First reads: every central directory read (v4, v1, v3) is summarized in raw/uaal/_first_reads/<v>.json (sizes, image
+  counts per folder, names of the non-image members; no validation image name) before any layout or count check can
+  raise, so a stop never loses what was read. An existing record is kept: a later read goes to <v>.2.json, <v>.3.json, ...
 """
 from __future__ import annotations
 
@@ -172,6 +175,20 @@ def layout_summary(names: list[str]) -> dict:
     return {"image_folders": dict(sorted(folders.items())), "other_members": sorted(other)}
 
 
+def save_first_read(lst: dict, group_dir: Path = GROUP_DIR) -> Path:
+    """Record what a central directory held before anything can raise on it (NA-10: one attempt). Never overwrites."""
+    folder = group_dir / "_first_reads"
+    folder.mkdir(parents=True, exist_ok=True)
+    path, k = folder / f"{lst['version']}.json", 1
+    while path.exists():
+        k += 1
+        path = folder / f"{lst['version']}.{k}.json"
+    path.write_text(json.dumps({"dataset_id": ENTRY, "version": lst["version"], "ref": lst["url"],
+                                "archive_bytes": lst["size"], "archive_members": len(lst["names"]),
+                                **layout_summary(lst["names"]), "time": now()}, indent=1) + "\n")
+    return path
+
+
 def registered_ref(version: str, entries: dict | None = None) -> dict:
     """The entry's download ref of `version` (by its registered file name)."""
     from data_engine.registry.ledger import load_entries
@@ -267,6 +284,7 @@ def list_v4(whole: bool = False, group_dir: Path = GROUP_DIR, out_path: Path = M
         lst = listing_local("v4", path)
     else:
         lst = listing("v4", fetch, size)
+    save_first_read(lst, group_dir)
     data = member_list(lst)
     data["route"] = "whole_archive_kept_for_data_engine.download" if whole else "range_members"
     out_path.write_text(json.dumps(data, indent=0) + "\n")
@@ -290,6 +308,7 @@ def fetch_earlier(version: str, whole: bool = False, group_dir: Path = GROUP_DIR
         lst = listing_local(version, out)
     else:
         lst = listing(version, fetch, size)
+    save_first_read(lst, group_dir)
     try:
         member = select_earlier(lst["names"])
     except ValueError as e:                              # e.g. no train/val partition in that version: a person decides

@@ -345,10 +345,26 @@ def test_list_v4_whole_keeps_the_archive_for_the_generic_extractor(tmp_path, mon
     assert data["members"] == ["coco_ins_clinical/annotations/instances_train2017.json"] + \
         [f"coco_ins_clinical/train2017/{i:06d}.png" for i in range(3)]
     assert json.loads(out.read_text())["members"] == data["members"]
-    assert _files(tmp_path / "uaal") == ["_downloads/coco_ins_clinical.zip", "download_log.jsonl"]   # nothing extracted
+    assert _files(tmp_path / "uaal") == ["_downloads/coco_ins_clinical.zip", "_first_reads/v4.json",
+                                         "download_log.jsonl"]          # nothing extracted
     assert (tmp_path / "uaal/_downloads/coco_ins_clinical.zip").read_bytes() == blob
     line = json.loads((tmp_path / "uaal/download_log.jsonl").read_text().splitlines()[-1])
     assert line["route"] == data["route"] and line["archive_md5"] == _md5(blob) and line["n_members"] == 4
+
+
+def test_first_read_is_saved_before_a_check_can_raise(tmp_path, monkeypatch):
+    """One attempt (NA-10): counts other than the paper's stop --list v4, but what the central directory held is already on
+    disk, without any validation image name, and a second read never overwrites the first."""
+    blob, _ = _release_zip()
+    _whole_env(monkeypatch, blob)
+    monkeypatch.setattr(M, "EXPECTED_V4", {"train_images": 99, "val_images": 2})
+    for k in (1, 2):
+        with pytest.raises(ValueError, match="paper's"):
+            M.list_v4(whole=True, group_dir=tmp_path, out_path=tmp_path / "members.json")
+    assert not (tmp_path / "members.json").exists()
+    first = json.loads((tmp_path / "_first_reads/v4.json").read_text())
+    assert first["image_folders"] == {"coco_ins_clinical/train2017": 3, "coco_ins_clinical/val2017": 2}
+    assert "000100.png" not in json.dumps(first) and (tmp_path / "_first_reads/v4.2.json").is_file()
 
 
 def test_fetch_whole_deletes_an_archive_with_another_md5(tmp_path, monkeypatch):
@@ -391,7 +407,7 @@ def test_fetch_earlier_whole_extracts_one_member_and_deletes_the_archive(tmp_pat
     calls = _whole_env(monkeypatch, blob)
     line = M.fetch_earlier("v1", whole=True, group_dir=tmp_path)
     ann = "coco_ins_clinical/annotations/instances_train2017.json"
-    assert _files(tmp_path) == [f"_earlier_versions/v1/{ann}", "download_log.jsonl"]   # no image, no validation file
+    assert _files(tmp_path) == [f"_earlier_versions/v1/{ann}", "_first_reads/v1.json", "download_log.jsonl"]   # no image, no validation file
     assert (tmp_path / "_earlier_versions/v1" / ann).read_bytes() == members[ann]
     assert line["route"] == "whole" and line["archive_deleted"] is True and line["archive_md5"] == _md5(blob)
     assert [c[0] for c in calls] == ["gate", "budget", "fetch_http"]
@@ -415,7 +431,7 @@ def test_fetch_earlier_without_a_partition_stops_for_a_person(tmp_path, monkeypa
         fetch, size = (lambda s, e: blob[s:e + 1]), len(blob)
     with pytest.raises(SystemExit, match="exactly one training and one validation.*person reviews"):
         M.fetch_earlier("v3", whole=whole, group_dir=tmp_path, fetch=fetch, size=size)
-    assert _files(tmp_path) == ["_earlier_versions/v3_central_directory.json", "download_log.jsonl"]
+    assert _files(tmp_path) == ["_earlier_versions/v3_central_directory.json", "_first_reads/v3.json", "download_log.jsonl"]
     review = json.loads((tmp_path / "_earlier_versions/v3_central_directory.json").read_text())
     assert review["image_folders"] == {"coco_ins_clinical/train2017": 3, "coco_ins_clinical/val2017": 2}
     assert review["other_members"] == ["coco_ins_clinical/annotations/instances_train2017.json"]
