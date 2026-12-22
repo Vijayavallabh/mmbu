@@ -3841,3 +3841,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - What a 27B must reach on Track 2 to tie rc5 (T 0.394, base 0.4696 on the dev copy, C kept): +2.1 points if the stock
     27B's T_base is 3 points above the stock 9B's, +3.6 to +3.8 at 5 points, +4.6 to +4.9 at 6.4 points (the paper's gap).
     Our two-point size trend (0.8B 0.284, 9B 0.394) gives about +4.6. So roughly even; the study measures the stock 27B.
+- 2026-12-22 11:32 CET THE USER APPROVED THE FULL 27B RUN: "yes, start the 27B run on GPUs 3-6 once the test passes".
+  - Terms: the short training test passes first; then the user's model server on GPUs 3-6 is stopped and the run starts
+    on sft/v94; the GPUs go back by Thu Dec 24 12:00 CET at the latest and the server is restarted; the rules for choosing
+    between the 27B and rc5 are sent to the user before any result exists; the 27B is submitted only if it wins.
+  - Not covered by this yes: adopting the 27B, any dev look, any upload. Those need the amendment.
+  - Model: Qwen/Qwen3.8-27B (chosen by the study; downloading). Workflow chain27-build prepares the chain and the loan
+    script in scratch/larger_models/chain27/.
