@@ -3815,3 +3815,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     _d10 done; _d11 (GPU 2, ends about 12:15), _d12 (GPU 7, about 14:00) and _d13 (GPU 1, about 19:05) running.
 - 2026-12-22 11:00 CET The user replaces the exposed Hugging Face token "after the last upload on 31st". It stays as it is
   until then; remind the user on Dec 31. Our own upload cutoff stays Mon Dec 28 12:00.
+- 2026-12-22 11:10 CET USER RULINGS ON BBBC041 AND UAAL (11:07:32: "yes to both, train on BBBC041's list and continue
+  UAAL"), recorded in newdata-v96 tools/v96/AMENDMENTS.md (296042b0).
+  - BBBC041, 3a: the archive's own training.json (1,208 of 1,328 images) is the training part; test.json and the 120
+    other images are never fetched.
+  - UAAL, NA-10: continue. The older versions' lists were never requested; the layout check is fixed first, then each list
+    is read once.
+  - Both builds resumed as a second run of newdata-build (newdata-build-run2.js). The other five datasets go on in
+    wf_71944630-7ba.
