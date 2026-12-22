@@ -139,3 +139,6 @@ question it answered. Written by the coordinator agent.
   the earlier-version comparison's result of 0 exclusions stands. Evidence shown to the user: all 2,683 names are training
   names of both older versions with the same frame size, and 2,639 images share a box with identical coordinates.
 - **X is decided: NOT_PASSED** (2026-12-22 12:18:13 CET). N3 is not launched while the user's decision about X is open.
+- **X PASSED its dev look under the user-approved exception** (2026-12-22 12:58:34 CET; docs/overhaul_addendum_larger_2026-12-22.md
+  section 5 on registry-v1). For this wave that is the addendum's ADOPTED: **N3 is dropped**, no N3 run is launched and none of
+  its numbers is read. N2 goes on.
