@@ -9,7 +9,7 @@ user's approval is recorded. Written 2026-12-22, before any score of a fine-tune
 | `gate27.py` | the rules as code; its docstring lists the readings; records in `judge27/gate`, each written once |
 | `score27.py` | the job: own sets, judge, prelook, the one dev look, final |
 | `rehearse27.py` | the same path on training rows, one GPU, about 20 minutes |
-| `PINS.txt` | sha256 of every input; `RULES_COMMIT=TO_FILL` until the approval |
+| `PINS.txt` | sha256 of every input; `RULES_COMMIT`: the commit with the approval (2026-12-22, filled) |
 
 `judge27` is `/home/prachh/work/mmbu/scratch/larger_models/judge27`. Everything runs from `judge27/code`, an archive of one commit.
 

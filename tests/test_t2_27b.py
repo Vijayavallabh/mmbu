@@ -503,6 +503,7 @@ def job(monkeypatch, tmp_path):
     for k, v in dict(STATE="state", LOG_DIR="logs", STOP="STOP", LOAN="loan", TRAIN_LOCK="chain/state/TRAINING.lock", CODE="").items():
         monkeypatch.setattr(s, k, tmp_path / v)
     monkeypatch.setattr(g, "CHAIN", tmp_path / "chain")
+    monkeypatch.setattr(g, "CHAIN_B", tmp_path / "chain27b")
     monkeypatch.setattr(s, "GPU_LOCKS", tmp_path / "locks")
     monkeypatch.setattr(s, "GPU0_LOCKS", [tmp_path / "other" / "gpu0.lock", tmp_path / "absent" / "gpu0.lock"])
     monkeypatch.setattr(s, "POLL", 0.05)
@@ -583,6 +584,36 @@ def test_loaned_gpus_need_every_condition(job, monkeypatch):
     for ids in ([0, 3], [1], [], [3, 3], [7]):
         with pytest.raises(g.Refused):
             s.Gpus(ids)
+
+
+def test_no_look_on_the_loaned_gpus_that_the_hold_would_cut_off(job, monkeypatch):
+    """hold36.sh lets go of GPUs 3-6 on Wed 17:00 if 27B-b was not launched: a look must end before that"""
+    job.free()
+    hold = s.take(s.TRAIN_LOCK)                                           # the hold job's
+    G, at = s.Gpus([3, 4, 5, 6]), lambda h, m=0: dt.datetime(2026, 12, 23, h, m, tzinfo=g.CET)
+    monkeypatch.setattr(s, "record_status", lambda p: {"prelook": "LOOK_AUTHORIZED"}.get(p))
+    monkeypatch.setattr(g, "DEV_ACCESS_LOG", job.tmp / "access.log")
+    monkeypatch.setattr(s, "gate", lambda *a: (_ for _ in ()).throw(RuntimeError("the look goes on")))
+    assert G.deadline() == at(17) and s.Gpus([0]).deadline() == g.CUTOFF
+    monkeypatch.setattr(g, "now", lambda: at(14, 31))
+    with pytest.raises(g.Refused, match="2.5 h left on these GPUs"):
+        s.look(G)
+    monkeypatch.setattr(g, "now", lambda: at(14, 30))
+    with pytest.raises(RuntimeError, match="goes on"):
+        s.look(G)
+    monkeypatch.setattr(g, "now", lambda: at(17))
+    assert "clock" in G.problem()
+    (g.CHAIN_B / "state").mkdir(parents=True)
+    (g.CHAIN_B / "state" / "attempt_1").touch()                           # launched: the hold stays until the loan's end
+    assert G.deadline() == s.END_LOAN and G.problem() is None
+    (g.CHAIN_B / "state" / "attempt_1").unlink()
+    H = s.Gpus([3, 4, 5, 6], hold=True)
+    H.hold_loan()
+    assert H.deadline() == at(17)                                         # --hold, but the lock is the hold job's
+    hold.close()
+    H.hold_loan()
+    assert H.deadline() == s.END_LOAN
+    H.release()
 
 
 def test_gpu0_respects_the_older_locks(job):

@@ -46,6 +46,7 @@ GPU_LOCKS = g.BIG / "locks"
 GPU0_LOCKS = [g.W / d / "locks" / "gpu0.lock" for d in ("eval_moe", "eval_v95", "eval_v96")]
 LOANED = (3, 4, 5, 6)
 END_LOAN = dt.datetime(2026, 12, 24, 11, 0, tzinfo=g.CET)       # 40 min before chain27's own kill time
+END_HOLD = dt.datetime(2026, 12, 23, 17, 0, tzinfo=g.CET)       # judge27/hold/hold36.sh lets go then if 27B-b was not launched
 POLL, EMPTY_GAP, GRACE = 10, 60, 20                              # seconds
 LOOK_HOURS = {1: 4.0, 2: 3.0, 3: 2.5, 4: 2.5}                    # the least time left for a look, by number of GPUs
 OWN = {"msv_id": ("v1cu/items_f.jsonl", "v1cu/metadata_items.jsonl", "official_v1cu_f", "official_v1cu_meta"),
@@ -123,6 +124,7 @@ class Gpus:
     ids: list[int]
     hold: bool = False
     locks: list = field(default_factory=list)
+    holds: bool = False                                          # chain27's lock is this job's own, not the hold job's
 
     def __post_init__(self):
         if not self.ids or len(set(self.ids)) != len(self.ids) or not (set(self.ids) <= set(LOANED) or self.ids == [0]):
@@ -133,7 +135,10 @@ class Gpus:
         return self.ids != [0]
 
     def deadline(self) -> dt.datetime:
-        return min(END_LOAN, g.CUTOFF) if self.loaned else g.CUTOFF
+        if not self.loaned:
+            return g.CUTOFF
+        launched = (g.CHAIN_B / "state" / "attempt_1").exists()
+        return min(END_LOAN, g.CUTOFF) if self.holds or launched else min(END_HOLD, END_LOAN, g.CUTOFF)
 
     def permitted(self, R: dict) -> None:
         if self.loaned and not R["gpus_3_6"]:
@@ -160,6 +165,7 @@ class Gpus:
             f = take(TRAIN_LOCK, ours=False)
             if f:
                 self.locks.append(f)
+                self.holds = True
                 say("holding chain27's TRAINING.lock: the watcher keeps GPUs 3-6 for us until this job ends")
 
     def acquire(self) -> None:
@@ -184,7 +190,7 @@ class Gpus:
     def release(self) -> None:
         for f in self.locks:
             f.close()
-        self.locks = []
+        self.locks, self.holds = [], False
 
 
 # --- steps ------------------------------------------------------------------------------------------------------------------------
