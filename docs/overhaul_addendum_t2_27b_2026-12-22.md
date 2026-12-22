@@ -78,3 +78,11 @@ sections 1 and 7. No pinned or quoted text of an earlier addendum is edited.
   - LA-6: whether the missing "xhigh" system message counts as part of the enable_thinking default in the chat template. Without a
     yes, the stock template ships unchanged; our yaml already turns thinking off.
 - Also to be solved then: the private storage on Hugging Face (100 GB) does not hold X and a trimmed 27B together.
+- **How the gate reads LA-2 and LA-3** (tools/t2_27b on branch t2-27b, independent check PASS; written down before any score of the 27B):
+  - The parse bars must hold on MSV-ID alone and on all five sets together. A Pass-2 reply that does not parse fails the 1.000 bar, also
+    if it was truncated.
+  - The replies on the counting slice count towards the 5 truncated ones and the check for grader-directed text. Its accuracy is
+    reported and is no bar.
+  - 27B-a is served with thinking off through the stock template plus LA-6's one line. The prompts equal those of the stock template
+    with enable_thinking false, which our yaml sets, so the scores hold for either template.
+- GATE27: {"approved": ["LA-1", "LA-2", "LA-3", "LA-5"], "at": "2026-12-22T15:45:08+01:00", "words": "yes, approve the 27B rules and keep GPUs 3-6 until Thursday", "s2_lead": [0.005, 0], "truncated_max": 5, "gpus_3_6": true}
