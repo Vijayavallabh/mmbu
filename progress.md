@@ -3941,8 +3941,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   ABSENT), N2's chain checked (chain_n2.md PASS, sha256 fb0d6bd9...; same training as rc5 except the data; about 13,676 steps, 10 h).
   scratch/v96_prep/n2_start/bridge.sh runs: X2's GPU release, then the 27B scoring rehearsal on GPU 7, then N2 (log bridge.log).
   Look at bridge.log at about 21:15, and at logs/sft_sft_t2_9b_v96a_mlp.log 15 minutes after the launch.
-- 2026-12-22 19:42 CET TEXT PASS DONE on copies (release/text_pass_20261222/*_t2, CHANGES.md; independent check PASS; weights identical;
-  tool on branch text-pass, X2's text case on x2-pkg af9a93d4). Nothing uploaded; waits for the user. Main corrections: overlap between
+- 2026-12-22 19:32 CET TEXT PASS DONE on copies (release/text_pass_20261222/*_t2, CHANGES.md; independent check PASS; weights identical;
+  tool on branch text-pass, X2's text case on x2-pkg 9073950). Nothing uploaded; waits for the user. Main corrections: overlap between
   datasets (ISIC 2016/2017, Cholec80), dev examples, rc6 as an average of four runs, X's one cut-off reply (it does not parse).
   - Open with the user: ISIC 2017 overlap (docs/compliance_incidents.md), the upload of the three text files per private repo, and
     whether a cut-off Pass-2 reply counts within LA-2's five (gate27.py reading 4 and AMENDMENTS.md A6 fail it on its own).

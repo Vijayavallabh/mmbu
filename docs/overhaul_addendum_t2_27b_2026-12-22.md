@@ -79,8 +79,11 @@ sections 1 and 7. No pinned or quoted text of an earlier addendum is edited.
     yes, the stock template ships unchanged; our yaml already turns thinking off.
 - Also to be solved then: the private storage on Hugging Face (100 GB) does not hold X and a trimmed 27B together.
 - **How the gate reads LA-2 and LA-3** (tools/t2_27b on branch t2-27b, independent check PASS; written down before any score of the 27B):
-  - The parse bars must hold on MSV-ID alone and on all five sets together. A Pass-2 reply that does not parse fails the 1.000 bar, also
-    if it was truncated.
+  - The parse bars must hold on MSV-ID alone and on all five sets together. ~~A Pass-2 reply that does not parse fails the 1.000 bar, also
+    if it was truncated.~~ **Changed by the user on 2026-12-22 19:59:07 CET, before any score of the 27B or N2:** a truncated Pass-2 (metadata)
+    reply counts within the limit of 5 and does not fail the 1.000 bar by itself. The bar applies to the Pass-2 replies that were not
+    truncated. The user's words: "yes to all three", in answer to "May I [...] count cut-off metadata answers within the limit of five
+    for the 27B and N2 [...]?". N2 is read the same way (tools/v96/AMENDMENTS.md A9).
   - The replies on the counting slice count towards the 5 truncated ones and the check for grader-directed text. Its accuracy is
     reported and is no bar.
   - 27B-a is served with thinking off through the stock template plus LA-6's one line. The prompts equal those of the stock template

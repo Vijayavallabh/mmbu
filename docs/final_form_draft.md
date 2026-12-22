@@ -75,7 +75,11 @@ Before submitting each form:
 > for example by task, organ, tissue, modality or image channel). We used the official training split wherever a source
 > defines one, with exceptions stated per entry in TRAINING_DATA.md: 4 datasets also contribute labelled images that
 > their published split does not list, and the released training data of 3 entries (from 2 datasets) includes their
-> papers' validation images, which we trained on. TRAINING_DATA.md in the model repo lists every entry with its
+> papers' validation images, which we trained on. Some official training sets also contain images that other datasets use for evaluation, and we trained on some of
+> those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets
+> (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly
+> up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are
+> validation videos of other datasets derived from Cholec80. TRAINING_DATA.md in the model repo lists every entry with its
 > licence, split, holdout and attribution. Known overlap with MMBU: by our own mapping, 450 of the 455 entries are or
 > may be MMBU source datasets, including every non-commercially licensed entry and the two sources that the MMBU paper
 > and the challenge brief name (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-entry mapping. Every
@@ -99,7 +103,11 @@ numbers. The gate picked the soup, so the averaging sentence stays.
 > example by task, organ, tissue, modality or image channel). We used the official training split wherever a source
 > defines one, with exceptions stated per entry in TRAINING_DATA.md: 4 datasets also contribute labelled images that
 > their published split does not list, and the released training data of 3 entries (from 2 datasets) includes their
-> papers' validation images, which we trained on. TRAINING_DATA.md in the model repo lists every entry with its
+> papers' validation images, which we trained on. Some official training sets also contain images that other datasets use for evaluation, and we trained on some of
+> those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets
+> (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly
+> up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are
+> validation videos of other datasets derived from Cholec80. TRAINING_DATA.md in the model repo lists every entry with its
 > licence, split, holdout and attribution. Known overlap with MMBU: by our own mapping, 450 of the 455 entries are or
 > may be MMBU source datasets, including every non-commercially licensed entry and the two sources that the MMBU paper
 > and the challenge brief name (Bone-Marrow-Cytomorphology and BBBC048); we can send the per-entry mapping. Every

@@ -450,7 +450,7 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 | `uls23_deeplesion3d_lesion` | B | 1 |
 | `uls23_pancreas_lesion` | B | 1 |
 
-## 2026-12-22 19:40 CET: ISIC 2017 validation and test images in our training data (found by the text review; user decision pending)
+## 2026-12-22 19:32 CET: ISIC 2017 validation and test images in our training data (found by the text review; accepted and disclosed)
 - **What:** the official TRAINING sets of ISIC 2018 (Tasks 1 and 2) and ISIC 2019 contain images that are official validation or test
   images of ISIC 2017. We trained on them: at least 257 images of isic2018_task1_2 and at least 4 of isic2019. By ISIC 2018's and 2019's
   own splits they are training images.
@@ -464,3 +464,6 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Texts:** the cards said that official validation and test splits "were never trained on". Corrected copies exist
   (release/text_pass_20261222, independent check PASS); the final form needs the same sentence.
 - **Found by:** an agent that read all package texts against the records. Numbers recounted by the independent verifier.
+- **User decision, 2026-12-22 19:59:07 CET:** "yes to all three, disclose ISIC 2017 and upload the texts". The overlap is accepted for the present
+  models and disclosed in the model cards and in Texts A and B, as for ISIC 2016 (NU16 (a)). No row is removed and no model is retrained
+  for it.
