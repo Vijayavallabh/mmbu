@@ -128,6 +128,16 @@ def test_absent_is_a_filled_value_for_the_probe_only(repo):
     assert len(got) == len(P.KIND[2]) - 1 and not any(p.startswith("OOD_V3") for p in got)
 
 
+@pytest.mark.parametrize("key,value,why", [
+    ("X_PASS_WORD", P.ABSENT, "X_PASS_WORD is ABSENT"), ("N2_RUN", P.ABSENT + " ", "N2_RUN is ABSENT"),
+    ("N2_SEED", P.ABSENT, "N2_SEED is ABSENT"), ("XCHECK", P.ABSENT, "XCHECK is ABSENT"),
+    ("N3_RECIPE", P.TO_FILL + " ", "N3_RECIPE is TO_FILL")])
+def test_absent_or_an_open_value_in_a_stage_1_key_refuses(repo, key, value, why):
+    set_pin(repo, key, value)
+    got = problems(repo)
+    assert len(got) == 1 and got[0].startswith(why)
+
+
 def test_an_uncommitted_edit_refuses(repo):
     set_pin(repo, "N3_MIN_RUNS", "3", commit=False)
     assert len(problems(repo)) == 1 and "differs from the file committed at HEAD" in problems(repo)[0]
@@ -186,3 +196,39 @@ def test_the_mixture_may_only_gain_scale_lines_at_the_end_of_dataset_scale():
     for bad in (pre.replace(b"old_a: 0.5", b"old_a: 0.25"), pre.replace(tail, b"extra_key: 1\n" + tail),
                 pre.replace(b"  old_a", b"  new_b: 1.0\n  old_a"), pre + b"  new_b: 1.0\n", b""):
         assert not P.mixture_is_pre_round(bad, pin)
+
+
+PRE = (b"per_class:\n  detection: 200\nseed: 0\ndataset_scale:\n  old_a: 0.25  # why\n  old_b: 0.5\n"
+       b"size_line_prob: 0.0\npad_prob: 0.1\n")
+
+
+def with_lines(*lines: bytes, pre: bytes = PRE) -> bytes:
+    return pre.replace(b"size_line_prob:", b"".join(x + b"\n" for x in lines) + b"size_line_prob:")
+
+
+@pytest.mark.parametrize("scale", [b"1.0", b"0.5", b"0.25", b"0.15", b"0.1"])
+def test_every_size_scale_of_section_3_7_is_accepted(scale):
+    assert P.mixture_is_pre_round(with_lines(b"  new_c: " + scale, b"  detection: 1.0  # not an id of dataset_scale"),
+                                  P.sha256(PRE))
+
+
+@pytest.mark.parametrize("lines", [
+    (b"  old_a: 1.0",), (b"  old_a: 0.25",), (b"  new_c: 0.5", b"  old_b: 1.0  # again"),
+    (b"  new_c: 0.5", b"  new_c: 0.5"), (b"  new_c: 1.0", b"  new_d: 0.5", b"  new_c: 0.1")])
+def test_a_scale_line_with_an_id_that_is_already_there_refuses(lines):
+    assert not P.mixture_is_pre_round(with_lines(*lines), P.sha256(PRE))
+
+
+@pytest.mark.parametrize("value", [b"1.2.3", b"0.3", b"0.0", b"2.0", b"1", b"0.50", b".5", b"1.0.0", b"true", b"",
+                                   b"0.5#x", b"0.5 0.5", b"0.05"])
+def test_a_scale_outside_the_list_refuses(value):
+    assert not P.mixture_is_pre_round(with_lines(b"  new_c: " + value), P.sha256(PRE))
+
+
+def test_the_live_mixture_takes_a_new_id_and_refuses_an_old_one():
+    sha, path = P.parse((REPO / P.PINS_REL).read_text())[0]["MIXTURE_PRE"].split("  ")
+    live = Path(path).read_bytes()
+    assert P.mixture_is_pre_round(live, sha)
+    if P.sha256(live) == sha:                # before the round; afterwards the file holds the round's lines
+        assert P.mixture_is_pre_round(with_lines(b"  zz_new_entry: 0.15  # v9.6a", pre=live), sha)
+        assert not P.mixture_is_pre_round(with_lines(b"  chexmask_chestxray8: 1.0", pre=live), sha)

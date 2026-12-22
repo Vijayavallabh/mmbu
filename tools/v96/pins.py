@@ -7,12 +7,13 @@ stage 2 after the freeze and before the first N export is scored; --stage 2 chec
 Exit 0: 'PINS OK ...'. Exit 2: 'PINS REFUSED ...' (every problem on stderr). It refuses while
   - PINS.txt differs from the file committed at HEAD of this checkout, or holds an unknown, missing or repeated key, or a
     key in the wrong stage's block;
-  - a key of a requested stage reads TO_FILL (ABSENT is a filled value, for OOD_V3 only) or has the wrong form;
+  - a key of a requested stage reads TO_FILL, reads ABSENT (a filled value for OOD_V3 only) or has the wrong form;
   - a pinned file, git blob, eval/, the addendum's rule sections, the proxy ids or M1's images differ from their pin.
 Two kinds of pins are named and never opened here: rc5's dev aggregates (only the gate reads them, at its final phase)
 and X's record paths (nobody reads X before its decision).
 v9/mixture_v9.yaml is pinned as it was before the round; the round appends '  <id>: <scale>' lines at the end of
-dataset_scale (NA-2). So the file must be the pinned bytes, or give them back when those lines are taken out.
+dataset_scale (NA-2). So the file must be the pinned bytes, or give them back when those lines are taken out; each line
+must name an id that the file does not hold yet, and a scale of 1.0, 0.5, 0.25, 0.15 or 0.1 (section 3.7).
 """
 from __future__ import annotations
 
@@ -32,7 +33,9 @@ PINS_REL = "tools/v96/PINS.txt"
 TO_FILL, ABSENT = "TO_FILL", "ABSENT"
 BLOCK = re.compile(r"# === STAGE ([12])\b.*")
 PIN_LINE = re.compile(r"([A-Z][A-Z0-9_]*)=(.*)")
-SCALE_LINE = re.compile(rb"  [a-z0-9_]+: [0-9.]+(\s*#.*)?\n")
+# an appended dataset_scale line: a new id, one of the five size scales of section 3.7 and at most a comment
+SCALE_LINE = re.compile(rb"  ([a-z0-9_]+): (?:1\.0|0\.5|0\.25|0\.15|0\.1)(?: +#.*)?\n")
+OLD_SCALE = re.compile(rb"  ([^\s#:]+):.*\n")
 FORM = {"file": r"[0-9a-f]{64}  /\S+", "blob": r"[0-9a-f]{40}  [A-Za-z0-9_./-]+", "hex64": r"[0-9a-f]{64}",
         "hex40": r"[0-9a-f]{40}", "path": r"/\S+", "int": r"[0-9]+", "text": r"\S.*", "yesno": r"yes|no",
         "file_or_absent": r"[0-9a-f]{64}  /\S+|ABSENT",
@@ -129,7 +132,8 @@ def rule_sections(doc: str) -> str:
 
 
 def mixture_is_pre_round(data: bytes, pinned: str) -> bool:
-    """The pinned bytes themselves, or the pinned bytes plus scale lines at the end of dataset_scale."""
+    """The pinned bytes themselves, or the pinned bytes plus scale lines of new ids at the end of dataset_scale (YAML
+    keeps the last of two lines with one id, so a repeated id would change an old scale)."""
     lines = data.splitlines(keepends=True)
     end = next((i for i, x in enumerate(lines) if x.startswith(b"size_line_prob:")), 0)
     start = end
@@ -137,7 +141,10 @@ def mixture_is_pre_round(data: bytes, pinned: str) -> bool:
         if start == 0 or not SCALE_LINE.fullmatch(lines[start - 1]):
             return False
         start -= 1
-    return True
+    old = lines[next((i for i, x in enumerate(lines) if x.startswith(b"dataset_scale:")), start):start]
+    ids = [m.group(1) for m in map(OLD_SCALE.fullmatch, old) if m]
+    ids += [SCALE_LINE.fullmatch(x).group(1) for x in lines[start:end]]
+    return start == end or len(set(ids)) == len(ids)
 
 
 def m1_images_digest(items: Path) -> str:
@@ -170,8 +177,10 @@ def check(stage: int, repo: Path = REPO) -> tuple[dict[str, str], list[str]]:
     pins, probs = read_pins(repo)
     kind = {k: v for s in range(1, stage + 1) for k, v in KIND[s].items() if k in pins}
     for k, how in kind.items():
-        if pins[k] == TO_FILL:
+        if pins[k].strip() == TO_FILL:
             probs.append(f"{k} is TO_FILL")
+        elif pins[k].strip() == ABSENT and how != "file_or_absent":
+            probs.append(f"{k} is ABSENT, a value that only OOD_V3 may have")
         elif not re.fullmatch(FORM[how], pins[k]):
             probs.append(f"{k}={pins[k][:60]} does not have the form '{how}'")
         elif how == "time":
