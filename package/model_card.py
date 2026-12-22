@@ -691,7 +691,8 @@ def never_trained_sentence(disc: dict, where: str) -> str:
             f"{where}).")
 
 
-def render_dataset_list(disc: dict, title: str) -> str:
+def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
+    """note: a paragraph on how the training stages used the examples (moe_data_note)."""
     tiers = [t for t in TIERS if t in disc["by_tier"]]
     splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
     n, s = disc["n_datasets"], disc.get("n_sources") or disc["n_datasets"]
@@ -703,6 +704,8 @@ def render_dataset_list(disc: dict, title: str) -> str:
     if ov:
         lines += [f"By our own mapping, {ov['n']:,} of these entries are or may be source datasets of MMBU"
                   f"{overlap_clause(ov)}; {OVERLAP_TAIL}.", ""]
+    if note:
+        lines += [note, ""]
     lines += [
              "How to read the table:",
              "- Tier: " + "; ".join(f"{t} = {TIERS[t]}" for t in tiers) + ".",
@@ -1011,6 +1014,43 @@ def _stage_soup(moe: dict) -> str:
     return one if n == 1 else many.format(f"{n:,}")
 
 
+def _stage_further(moe: dict) -> str:
+    """The further training of an average of the healed model and its snapshots (package.submission.continued_training:
+    every value from the run's own records)."""
+    c = moe["continued"]
+    seeds = f"seed {c['seed']}" + ("" if c["data_seed"] == c["seed"] else f", data-order seed {c['data_seed']}")
+    rate = re.sub(r"e([+-])0*", r"e\1", f"{c['learning_rate']:g}")
+    resumed = "".join(f"; after an interruption it was resumed from its checkpoint at step {n:,}"
+                      for n in c["resumed_from"])
+    return ("further training: the healed model of step 3 (one healing run) was trained for one more epoch on the same "
+            "training examples, supervised as before and without a distillation teacher, with the same parameters "
+            f"trained as in step 3: {c['steps']:,} steps on {_n(c['gpus'], 'GPU')} at a constant learning rate of {rate} "
+            f"after a {100 * c['warmup_ratio']:g}% warm-up ({seeds}){resumed}. A snapshot of the weights was kept every "
+            f"{c['every']:,} steps, {c['n']:,} in all")
+
+
+def _stage_average(moe: dict) -> str:
+    c = moe["continued"]
+    return (f"the released weights are the uniform average of the healed model of step 3 and all {c['n']:,} snapshots of "
+            f"step 4 (weight 1/{c['n'] + 1} each); no snapshot was scored, chosen or left out")
+
+
+def moe_final_stages(moe: dict) -> list[str]:
+    """The stages after the heal (or after run 1): the runs averaged, or for the healed model's further training
+    (moe['continued'], X2) that training and the average with its snapshots."""
+    return [_stage_further(moe), _stage_average(moe)] if moe.get("continued") else [_stage_soup(moe)]
+
+
+def moe_data_note(moe: dict) -> str | None:
+    """TRAINING_DATA.md's sentence on the further training of moe['continued'] (None for any other model)."""
+    c = moe.get("continued")
+    if not c:
+        return None
+    return ("The healed model was trained on these examples, and so was the further epoch after it, which added no data "
+            f"and used no distillation teacher. The released weights are the uniform average of the healed model and the "
+            f"{c['n']:,} snapshots of that epoch ({CARD_NAME}, changes 3 to 5).")
+
+
 def moe_vocabulary_change(trim: dict, tokenizer_ids: int | None, tied: bool) -> str:
     """The vocabulary sentence of an MoE card: an untied model loses the rows of its input embedding and of its output
     projection."""
@@ -1025,11 +1065,11 @@ def moe_vocabulary_change(trim: dict, tokenizer_ids: int | None, tied: bool) -> 
 
 def moe_changes(moe: dict, trim: dict | None, tokenizer_ids: int | None, mtp: bool) -> list[str]:
     """The card's numbered 'Changes': run 1, then for the pruned model the pruning and the heal, the average of the
-    runs, and the packaging (MTP head, vocabulary)."""
+    runs (or the further training and its average: moe_final_stages), and the packaging (MTP head, vocabulary)."""
     items = [_stage_run1(moe)]
     if moe["recipe"] == "moe_heal":
         items += [_stage_prune(moe), _stage_heal(moe)]
-    items.append(_stage_soup(moe))
+    items += moe_final_stages(moe)
     last = [] if mtp else ["the multi-token-prediction head of the base checkpoint is not included"]
     if trim:
         last.append(moe_vocabulary_change(trim, tokenizer_ids, bool(moe.get("tied"))) + moe_planned(moe))

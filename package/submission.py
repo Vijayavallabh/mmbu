@@ -720,7 +720,8 @@ def dev_example_lines(doc: dict | None, yaml_cfg: dict) -> list[str]:
     lines = [f"Three items of the public dev set (revision `{commit}`) with the exact replies of the weights in this "
              f"repository ({weights}), as a load check.", "",
              f"- Selection, by a rule fixed in code before any run: {doc['selection']['summary'].strip().rstrip('.')}. "
-             "The examples are a load check only and were never used for model selection.",
+             "The examples are a load check only. As items of the public dev set they also counted in the aggregate dev "
+             "scores that we used to choose between finished checkpoints; they were not used individually.",
              f"- Settings: those in `mmbu_eval.yaml` (at most {yaml_cfg['max_new_tokens']:,} new tokens, "
              f"`enable_thinking: {_yaml_scalar(yaml_cfg['enable_thinking'])}`, `chat_template: "
              f"{yaml_cfg['chat_template']}`) with greedy decoding (temperature 0, seed 0, one generation); "
@@ -895,7 +896,7 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
               "base",
               "healed: only the kept experts' gate and up projections, the routers and the shared experts' gate and "
               f"up projections trained ({h['trainable']:,} parameters)",
-              M._stage_soup(moe)]
+              *M.moe_final_stages(moe)]
     checks = [M.moe_check_text(moe, "start", M.start_check_words, "the tensor-by-tensor check of the pruned model's "
                                "experts against the base checkpoint (--moe-heal-start, --moe-keep, --base-dir)"),
               M.moe_check_text(moe, "heal", M.heal_check_words, "the tensor-by-tensor check of the final weights "
@@ -948,6 +949,22 @@ def moe_storage_issue(moe: dict, ran: bool) -> str | None:
             f"`up_proj` and `down_proj`, j = 0..{moe['experts'] - 1}), the layout that ms-swift's save under "
             "transformers 5.16.1 writes; the base checkpoint stores them fused (`mlp.experts.gate_up_proj`, "
             f"`mlp.experts.down_proj`). vLLM 0.32.0 loads this layout natively{dry}{hf}.")
+
+
+def moe_length_issue(moe: dict) -> str | None:
+    """The known issue on replies that reached the token limit on our own validation sets, for a model whose training
+    was continued (moe['continued']); None for any other model, whose text does not change. It is stated only from this
+    model's own gate record (length_record): nothing when the record counts no such reply, else the given note; a fill
+    marker without the record, so validate --final refuses a package that leaves the question open."""
+    from package import model_card as M
+    if not moe.get("continued"):
+        return None
+    rec = moe.get("length")
+    if rec is None:
+        return M.fill("replies of this model that reached the token limit on our own validation sets "
+                      "(--moe-gate-record: this model's own prelook.json, never final.json; the line goes away if it "
+                      "counts none, else --moe-length-note describes them)")
+    return rec["note"]
 
 
 def _moe_template_line(same: dict | None, yaml_cfg: dict, repo: Path | None, moe: dict) -> str:
@@ -1097,6 +1114,9 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
         issues.append(GDN_PREFILL_ISSUE.format(ok=ok))
     if image_issue:
         issues.append(image_issue)
+    length = moe_length_issue(moe)
+    if length:
+        issues.append(length)
     if n_fp32 and not fp32_cast:
         issues.append(f"{n_fp32} small tensors (`linear_attn.A_log`, `linear_attn.norm.weight`) are stored in FP32; "
                       "everything else is BF16. vLLM keeps `A_log` in FP32 and casts the norm weights to the model "
@@ -1523,13 +1543,15 @@ def template_check_record(doc: dict, repo: Path) -> dict:
 def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, trainable: str, *, keep: dict | None = None,
                 select: dict | None = None, heal_start: Path | None = None, soup_n: int | None = None,
                 kernel: dict | None = None, template_check: dict | None = None, checks: dict | None = None,
-                planned: str | None = None) -> dict:
+                planned: str | None = None, continued: dict | None = None, length: dict | None = None) -> dict:
     """What README.md and MMBU_EVAL.md state about a mixture-of-experts model (model_card.moe_card_head,
     _render_md_moe): the expert geometry (config.json, the census c), the base's expert count and run 1's trainable
     count (the base snapshot, MTP head excluded), the pruning (keep: check_keep; select: select_info), the heal's
     trainable count (the tensors model_card.MOE_SCOPES['moe_heal'] matches) and the pruned model's total, the number of
     runs averaged (soup_n), the MoE kernel of the dry run, the template check, the tensor checks (moe_trained_scope) and,
-    for a draft, `planned` (a fill marker saying that the counts are planned)."""
+    for a draft, `planned` (a fill marker saying that the counts are planned). continued: continued_training of an
+    average of the healed model and the snapshots of its further training (None: any other model), with length, its
+    gate record's truncated replies (length_record)."""
     from package import model_card as M
     from package.param_count import census
     from package.safetensors_io import numel
@@ -1574,7 +1596,7 @@ def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, train
            "shared_params": shared_params,
            "stage1": {"trainable": base_total - base_routed, "base_total": base_total},
            "prune": None, "heal": None, "soup_n": soup_n, "checks": checks, "planned": planned, "kernel": kernel,
-           "template_check": template_check}
+           "template_check": template_check, "continued": continued, "length": length}
     if not isinstance(ctx["base_experts"], int) or ctx["experts"] > ctx["base_experts"]:
         raise SystemExit(f"{base_dir}: the base declares {ctx['base_experts']!r} routed experts, the model "
                          f"{ctx['experts']}")
@@ -1593,7 +1615,8 @@ def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, train
     return ctx
 
 
-MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "soup_report", "kernel", "template_check")
+MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "soup_report", "kernel", "template_check", "gate_record",
+              "length_note")
 
 
 def weights_source(export: Path) -> Path | None:
@@ -1643,11 +1666,157 @@ def soup_info(path: Path, export: Path) -> dict:
                             for i in ings]}
 
 
+SNAPSHOT_NAME = re.compile(r"checkpoint-([1-9][0-9]*)")
+CONTINUED_ARGS = ("model", "dataset", "learning_rate", "lr_scheduler_type", "warmup_ratio", "seed", "data_seed",
+                  "num_train_epochs", "global_world_size", "freeze_parameters_ratio", "trainable_parameters_regex")
+
+
+def continued_training(soup: dict, heal_start: Path) -> dict | None:
+    """Which kind of average a moe_heal soup (soup_info) is, read from the ingredients of its soup_report.json and the
+    runs' own records, never from an option:
+    - None: an average of separate healing runs. Refused if a run's args.json (<run>/v*/args.json, next to
+      <run>/export) names another start than the pruned model: the texts say that the runs differ only in seed and data
+      order.
+    - the facts of a further training (X2, docs/overhaul_addendum_larger_2026-12-22.md section 9), when ingredients are
+      snapshots (<run>/snapshot_exports/checkpoint-<step>, train/x2_avg.py): one healed model first, then every
+      snapshot of one run that started from it. Checked, and refused otherwise: each export is the verified export of
+      its snapshot; one recipe for all of them; the healed model is one healing run, trained on the same data file; the
+      parameters trained are the heal's; one epoch, completed, at a constant rate after the warm-up; the snapshots are
+      all saves of the run at one interval, none left out; no distillation teacher.
+    {"n", "every", "steps", "gpus", "learning_rate", "warmup_ratio", "seed", "data_seed", "resumed_from", "data", "run",
+    "healed"}."""
+    from package import model_card as M
+    exports = [i["export"] for i in soup["ingredients"]]
+    steps = [int(m.group(1)) if (m := SNAPSHOT_NAME.fullmatch(e.name)) else None for e in exports]
+
+    def refuse(why: str):
+        raise SystemExit(f"--moe-soup-report {soup['report']}: {why}")
+
+    def load(p: Path) -> dict:
+        try:
+            doc = json.loads(p.read_text())
+        except (OSError, ValueError) as e:
+            refuse(f"the record {p} is needed to describe this average: {e}")
+        return doc if isinstance(doc, dict) else refuse(f"{p} is no JSON object")
+
+    def same_path(a, b) -> bool:
+        return isinstance(a, str) and Path(a).resolve() == Path(b).resolve()
+
+    if not any(steps):
+        for e in exports:
+            for f in sorted(e.parent.glob("v*/args.json")) if e.name == "export" else []:
+                if not same_path(load(f).get("model"), heal_start):
+                    refuse(f"ingredient {e} is no healing run of {heal_start}: {f} names another start model, and it is "
+                           "no snapshot (<run>/snapshot_exports/checkpoint-<step>) either")
+        return None
+    healed, snaps, at = exports[0], exports[1:], steps[1:]
+    parents = {s.parent for s in snaps}
+    if (steps[0] is not None or not all(at) or len(at) < 2 or len(parents) != 1
+            or snaps[0].parent.name != "snapshot_exports"):
+        refuse("an average with snapshots must be one healed model, first, and 2 or more snapshots of one run "
+               f"(<run>/snapshot_exports/checkpoint-<step>), not {[str(e) for e in exports]}")
+    run = snaps[0].parent.parent
+    problems, records, sources, resumed = [], [], set(), set()
+    state: dict = {}
+    for i, e, n in sorted(zip(soup["ingredients"][1:], snaps, at), key=lambda x: x[2]):
+        s = run / "snapshots" / e.name
+        ev, origin = load(e.with_name(e.name + "_verify.json")), load(s / "SNAPSHOT.json")
+        sha = {k: v for k, v in ((ev.get("tensors") or {}).get("sha256") or {}).items() if k.endswith(".safetensors")}
+        if ev.get("ok") is not True or not same_path(ev.get("checkpoint"), s) or sha != i["safetensors_sha256"]:
+            problems.append(f"{e} is not the verified export of {s} that was averaged")
+        args, state = load(s / "args.json"), load(s / "trainer_state.json")
+        if (origin.get("step"), state.get("global_step")) != (n, n):
+            problems.append(f"{s} holds step {state.get('global_step')} (SNAPSHOT.json: {origin.get('step')})")
+        records.append({k: args.get(k) for k in CONTINUED_ARGS})
+        sources.add(str(Path(str(origin.get("source"))).parent))
+        if args.get("resume_from_checkpoint"):
+            resumed.add(str(args["resume_from_checkpoint"]))
+        teacher = sorted(k for k, v in args.items() if v and ("teacher" in k or k == "rlhf_type"))
+        if teacher:
+            problems.append(f"{s}/args.json names a distillation teacher or another loss: {teacher}")
+    a = records[-1]
+    if any(r != a for r in records):
+        problems.append("the snapshots' args.json differ in the recipe")
+    if not same_path(a["model"], healed):
+        problems.append(f"the run started from {a['model']}, not from the healed model {healed}")
+    if (healed / "soup_report.json").exists():
+        problems.append(f"{healed} is an average itself, not one healing run")
+    own = sorted(healed.parent.glob("v*/args.json"))
+    if not own:
+        problems.append(f"no args.json of the healed model's own training under {healed.parent}/v*")
+    for f in own:
+        x = load(f)
+        if not same_path(x.get("model"), heal_start):
+            problems.append(f"{f}: the healed model's training did not start from the pruned model {heal_start}")
+        if not x.get("dataset") or x["dataset"] != a["dataset"]:
+            problems.append(f"the run trained on {a['dataset']}, the healed model on {x.get('dataset')}")
+    if a["freeze_parameters_ratio"] != 1 or a["trainable_parameters_regex"] != M.MOE_SCOPES["moe_heal"]["train_regex"]:
+        problems.append("the run did not train exactly the heal's parameters")
+    at, last = sorted(at), max(at)
+    if at != [at[0] * k for k in range(1, len(at) + 1)] or state.get("save_steps") != at[0]:
+        problems.append(f"the snapshots {at} are not every save of the run (one every {state.get('save_steps')} steps)")
+    if a["num_train_epochs"] != 1 or state.get("max_steps") != last:
+        problems.append(f"not one completed epoch: {a['num_train_epochs']} epochs, {state.get('max_steps')} steps "
+                        f"planned, last snapshot at step {last}")
+    numbers = all(isinstance(a[k], (int, float)) and not isinstance(a[k], bool)
+                  for k in ("learning_rate", "warmup_ratio", "seed", "data_seed", "global_world_size"))
+    if not numbers or a["lr_scheduler_type"] != "constant_with_warmup":
+        problems.append("no constant learning rate after a warm-up with its seeds and GPU count in args.json")
+    else:
+        logged = [h for h in state.get("log_history") or []
+                  if "learning_rate" in h and h["step"] >= last * a["warmup_ratio"] + 1]
+        if not logged or any(abs(h["learning_rate"] / a["learning_rate"] - 1) > 1e-6 for h in logged):
+            problems.append(f"the logged learning rate is not constant at {a['learning_rate']} after the warm-up")
+    back = sorted(int(m.group(1)) if (m := SNAPSHOT_NAME.fullmatch(Path(r).name)) else -1 for r in resumed)
+    if -1 in back or len(back) != len(sources) - 1:
+        problems.append(f"snapshots from {len(sources)} attempt(s), resumed from {sorted(resumed)}: not one training with "
+                        "its resumes")
+    if problems:
+        refuse("; ".join(problems))
+    return {"n": len(at), "every": at[0], "steps": last, "gpus": a["global_world_size"],
+            "learning_rate": a["learning_rate"], "warmup_ratio": a["warmup_ratio"], "seed": a["seed"],
+            "data_seed": a["data_seed"], "resumed_from": back, "data": list(a["dataset"]), "run": str(run),
+            "healed": str(healed)}
+
+
+def length_record(doc: dict, note: str | None, soup: dict) -> dict:
+    """The replies that reached the token limit on our own validation sets, from the model's own gate record
+    (tools/x2/x2_gate.py's prelook.json: bars.FORMAT.truncated over every own-set reply; run.safetensors names the
+    scored weights, which must be the average's). The record of the dev look (final.json) is refused. note: the sentence
+    that MMBU_EVAL.md states, needed exactly when the count is not 0 (the record only counts the replies)."""
+    if doc.get("phase") != "prelook":
+        raise SystemExit(f"--moe-gate-record: phase {doc.get('phase')!r}; only the gate's own-set record (prelook.json)")
+    if (doc.get("run") or {}).get("safetensors") != soup["soup_sha256"]:
+        raise SystemExit("--moe-gate-record: its scored weights (run.safetensors) are not this average's")
+    n = ((doc.get("bars") or {}).get("FORMAT") or {}).get("truncated")
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise SystemExit("--moe-gate-record: no count of truncated replies (bars.FORMAT.truncated)")
+    note = (note or "").strip() or None
+    if n and not note:
+        raise SystemExit(f"--moe-gate-record counts {n} truncated repl{'y' if n == 1 else 'ies'}: describe it with "
+                         "--moe-length-note (of how many replies, which pass, what repeated, whether it still parsed)")
+    if note and not n:
+        raise SystemExit("--moe-length-note, but --moe-gate-record counts no truncated reply")
+    return {"truncated": n, "note": note}
+
+
+def check_continued_data(continued: dict | None, meta) -> None:
+    """TRAINING_DATA.md of a further training says that it used the listed examples: the --training-meta it is made from
+    must be the metadata of the run's own data files (<name>.jsonl -> <name>.meta.jsonl)."""
+    if continued is None or not meta:
+        return
+    want = sorted(str(Path(d).with_suffix(".meta.jsonl").resolve()) for d in continued["data"])
+    if sorted(str(Path(m).resolve()) for m in meta) != want:
+        raise SystemExit(f"--training-meta {[str(m) for m in meta]} is not the metadata of the data that the further "
+                         f"training used ({want})")
+
+
 def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in: dict, src: Path, *,
                      export: Path) -> dict:
     """Before anything is written: the inputs of a mixture-of-experts package (build's moe), checked and normalized
     ({"keep": check_keep, "select": select_info, "heal_start", "soup_n", "soup": soup_info, "kernel": kernel_record,
-    "template_check": template_check_record}). A dense folder takes no MoE input and no MoE recipe; an MoE folder needs
+    "template_check": template_check_record, "continued": continued_training, "length": length_record}). A dense
+    folder takes no MoE input and no MoE recipe; an MoE folder needs
     one (moe_nonrouted or moe_heal), the base snapshot, and for moe_heal the keep-set and the pruned model the heals
     started from. N, the number of runs averaged, is 1 (soup_n; refused when the weights come from a soup folder, one
     with a soup_report.json) or the ingredient count of the soup's report (soup_report: soup_info, whose count soup_n
@@ -1709,6 +1878,13 @@ def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in
                 raise SystemExit(f"--moe-soup-report: ingredient {i['export']} is not an export of a run that started "
                                  f"from {start} (its export_base.json names {named!r}, package.export's name for that "
                                  f"start is {base_id(start)!r})")
+    out["continued"] = continued_training(soup, out["heal_start"]) if soup and trainable == "moe_heal" else None
+    out["length"] = None
+    if moe_in.get("gate_record") is not None or moe_in.get("length_note") is not None:
+        if out["continued"] is None or moe_in.get("gate_record") is None:
+            raise SystemExit("--moe-gate-record (and with it --moe-length-note) is for an average of a healed model and "
+                             "the snapshots of its further training; another package takes --known-issue")
+        out["length"] = length_record(moe_in["gate_record"], moe_in.get("length_note"), soup)
     out["keep"] = check_keep(moe_in["keep"]) if moe_in.get("keep") is not None else None
     out["select"] = select_info(moe_in["select"], out["keep"]) if moe_in.get("select") is not None else None
     out["kernel"] = kernel_record(moe_in["kernel"]) if moe_in.get("kernel") is not None else None
@@ -1739,7 +1915,8 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
                             Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"), card.get("shards"))
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
-        (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
+        (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
+                                                                  M.moe_data_note(moe) if moe else None))
     elif (out / M.DATA_LIST_NAME).exists():
         (out / M.DATA_LIST_NAME).unlink()
     (out / M.CARD_NAME).write_text(M.render_card(
@@ -1819,7 +1996,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     "heal_start": the pruned model the heals started from, "soup_n": the number of runs averaged (1, or the count of
     soup_report), "soup_report": the path of package.soup's soup_report.json for an average of 2 or more runs
     (soup_info), "kernel": the dry run's MoE kernel (kernel_record), "template_check": tools/moe/template_check.py's
-    report}; an MoE folder also needs trainable moe_nonrouted or moe_heal and base_dir, and its texts state each stage
+    report, "gate_record" and "length_note": length_record, only for an average with the snapshots of a further training
+    (continued_training decides that from the soup's report)}; an MoE folder also needs trainable moe_nonrouted or
+    moe_heal and base_dir, and its texts state each stage
     after moe_trained_scope."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
@@ -1829,6 +2008,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     src = out if text_only else export                     # before anything is written; a folder without weights
     is_moe = any(src.glob("*.safetensors")) and bool(census(src).get("moe"))   # is left to the checks below
     moe_in = check_moe_inputs(is_moe, trainable, base_dir, dict(moe or {}), src, export=export)
+    check_continued_data(moe_in.get("continued"), (card or {}).get("meta"))
     if trainable not in TRAINABLE_CHOICES:
         raise SystemExit(f"trainable must be one of {', '.join(TRAINABLE_CHOICES)}, not {trainable!r}")
     if trainable != "all" and base_dir is None:      # before anything is written
@@ -1894,7 +2074,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         moe_ctx = moe_context(out, cfg, c, base, base_dir, trainable, keep=keep_doc, select=moe_in.get("select"),
                               heal_start=moe_in.get("heal_start"), soup_n=moe_in.get("soup_n"),
                               kernel=moe_in.get("kernel"), template_check=moe_in.get("template_check"),
-                              checks=checks)
+                              checks=checks, continued=moe_in.get("continued"), length=moe_in.get("length"))
         trained = None
     else:
         trained = trained_scope(out, base_dir, trainable)
@@ -1920,6 +2100,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         report["moe"] = {"recipe": trainable, "soup_n": moe_in.get("soup_n"),
                          "checks": {k: {x: y for x, y in v.items() if x != "problems"} if isinstance(v, dict) else v
                                     for k, v in checks.items()}}
+        if moe_in.get("continued"):
+            report["moe"].update(continued=moe_in["continued"], length=moe_in["length"])
     report["dev_examples"] = None if dev_examples is None else {
         "examples": len(dev_examples["examples"]), "dev_snapshot": dev_examples["dev_snapshot"]["commit"],
         "weights_sha256": "equal to the package's"}
@@ -1993,6 +2175,13 @@ def main(argv=None) -> int:
                          "(instead of --moe-kernel-log)")
     ap.add_argument("--moe-template-check", type=Path, default=None,
                     help="MoE: tools/moe/template_check.py's report on this folder's chat template")
+    ap.add_argument("--moe-gate-record", type=Path, default=None,
+                    help="MoE, an average with the snapshots of a further training (X2): the model's own gate record "
+                         "before the dev look (eval_x2/gate/X2/prelook.json, never final.json), for the known issue on "
+                         "replies that reached the token limit")
+    ap.add_argument("--moe-length-note", default=None,
+                    help="MoE, with --moe-gate-record: the known issue's sentence, needed when the record counts such "
+                         "replies and refused when it counts none")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
@@ -2016,6 +2205,11 @@ def main(argv=None) -> int:
     moe = {k: (json.loads(p.read_text()) if p is not None else None)
            for k, p in (("keep", a.moe_keep), ("select", a.moe_select_report), ("kernel", a.moe_kernel_json),
                         ("template_check", a.moe_template_check))}
+    if a.moe_gate_record is not None:
+        if a.moe_gate_record.name != "prelook.json":     # before it is read: final.json holds dev numbers
+            ap.error("--moe-gate-record takes the gate's prelook.json only")
+        moe["gate_record"] = json.loads(a.moe_gate_record.read_text())
+    moe["length_note"] = a.moe_length_note
     moe.update(heal_start=a.moe_heal_start, soup_n=a.moe_soup_n, soup_report=a.moe_soup_report)
     if a.moe_kernel_log is not None:
         if a.moe_kernel_json is not None or runtime is None:
