@@ -1423,24 +1423,66 @@ def heal_vs_start(repo: Path, start: Path, remap: list[int] | None = None) -> di
             "problems": problems}
 
 
+def cleared_snapshot(d: Path) -> bool:
+    """A snapshot export (<run>/snapshot_exports/checkpoint-<step>) that is still there without any weight file."""
+    return (SNAPSHOT_NAME.fullmatch(d.name) is not None and d.parent.name == "snapshot_exports"
+            and (d / "config.json").is_file() and not any(d.glob("*.safetensors")))
+
+
+def snapshot_record_problems(d: Path, averaged: dict, healed: dict) -> list[str]:
+    """Why the record <d>_verify.json, which train/x2_avg.py wrote while the snapshot's weights existed, does not show that
+    the averaged files (averaged: soup_report.json's sha256) were a heal of the pruned model; nothing if it does. It
+    compared every tensor with the healed model the training started from: the tensors outside the heal's scope were
+    byte-identical to it, and healed (heal_vs_start of that model, from its files) says that they are the pruned model's.
+    Its counts must be exactly the heal's scope and the rest."""
+    f = d.with_name(d.name + "_verify.json")
+    try:
+        ev = json.loads(f.read_text())
+        sha = {k: x for k, x in ev["tensors"]["sha256"].items() if k.endswith(".safetensors")}
+        x, n = ev["against_x"], ev["tensors"]["tensors"]
+        same, changed, still = x["untrained_identical"], x["trained_changed"], x["trained_unchanged"]
+        clean = ev["ok"] is True and ev["problems"] == [] and x["problems"] == [] and ev["tensors"]["problems"] == []
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return [f"its weights are gone and {f.name} does not describe them: {e!r}"]
+    bad = []
+    if not clean:
+        bad.append(f"its weights are gone and {f.name} is not ok")
+    if not sha or sha != averaged:
+        bad.append(f"its weights are gone and {f.name} is of other files than the averaged ones (soup_report.json)")
+    if not changed or (n, same, still) != (healed["tensors"], healed["tensors"] - healed["scope"], []) \
+            or changed != healed["scope"]:
+        bad.append(f"its weights are gone and {f.name} does not count exactly the {healed['scope']} healed tensors as changed "
+                   f"and the other {healed['tensors'] - healed['scope']} as identical to the healed model")
+    return bad
+
+
 def soup_checks(soup: dict, trainable: str, base_dir: Path, heal_start: Path | None) -> dict:
     """The runs that a soup of N >= 2 averaged (soup_info), checked before the texts state N: the soup folder's
     safetensors are the files package.soup wrote and every ingredient's are the files it averaged (sha256 against
     soup_report.json, as the MoE gate's soup_check), and each ingredient is a run of the recipe, tensor by tensor: for
     moe_heal a heal of the pruned model the heals started from (heal_vs_start: only tensors the heal trains differ from
-    it, and some do), for moe_nonrouted a run 1 (routed_vs_base: its routed experts are the base's). {"n", "report",
+    it, and some do), for moe_nonrouted a run 1 (routed_vs_base: its routed experts are the base's). The snapshots of a
+    further training may have been cleared after the average: snapshot_record_problems. {"n", "report",
     "ingredients": the counts of each check, "problems"}."""
     problems, ings = [], []
+    healed = None                                     # the live check of the first ingredient, which snapshots continue
     if weights_sha256(soup["dir"]) != soup["soup_sha256"]:
         problems.append(f"{soup['dir']}: its safetensors are not the files package.soup wrote (soup_report.json)")
     for i in soup["ingredients"]:
         d = i["export"]
+        if healed and cleared_snapshot(d):
+            bad = snapshot_record_problems(d, i["safetensors_sha256"], healed)
+            ings.append({"export": str(d), "weights": "cleared after the average; checked by its verification record"})
+            problems += [f"ingredient {d}: {p}" for p in bad]
+            continue
         if weights_sha256(d) != i["safetensors_sha256"]:
             problems.append(f"ingredient {d}: its safetensors changed since the soup was made (soup_report.json)")
             continue
         if trainable == "moe_heal":
             r = heal_vs_start(d, heal_start)
             bad = r["problems"]
+            if i is soup["ingredients"][0] and not bad:
+                healed = r
             ings.append({"export": str(d), "scope": r["scope"], "changed": r["changed"], "identical": r["identical"]})
         else:
             r = routed_vs_base(d, base_dir)

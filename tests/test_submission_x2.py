@@ -208,6 +208,70 @@ def test_records_that_do_not_support_the_texts_stop_the_build(tmp_path, change, 
     assert not (tmp_path / "pkg").exists()
 
 
+# ---------------------------------------------- the snapshots' weights are cleared once the average is verified (chain's DONE)
+def _cleared(case) -> dict:
+    """The records as train/x2_avg.py writes them (against_x), then the snapshots' weight files deleted."""
+    for n in STEPS:
+        e = case["run"] / "snapshot_exports" / f"checkpoint-{n}"
+        r = S.heal_vs_start(e, case["start"])
+        f = e.with_name(e.name + "_verify.json")
+        doc = json.loads(f.read_text())
+        doc["problems"] = []
+        doc["tensors"] |= {"tensors": r["tensors"], "problems": []}
+        doc["against_x"] = {"untrained_identical": r["tensors"] - r["scope"], "trained_changed": r["scope"],
+                            "trained_unchanged": [], "problems": []}
+        f.write_text(json.dumps(doc))
+        for w in e.glob("*.safetensors"):
+            w.unlink()
+    return case
+
+
+def test_cleared_snapshots_are_checked_by_their_records_and_the_texts_stay_the_same(tmp_path):
+    case = _x2(tmp_path)
+    before, _ = _build(tmp_path, case, card=case["card"], out=tmp_path / "before")
+    out, rep = _build(tmp_path, _cleared(case), card=case["card"])
+    assert rep["ok"], rep["errors"]
+    assert _texts(out) == _texts(before)
+    ings = rep["moe"]["checks"]["soup"]["ingredients"]
+    assert len(ings) == 7 and "changed" in ings[0] and all("verification record" in i["weights"] for i in ings[1:])
+
+
+def _verify(case, change, n=4500):
+    f = case["run"] / "snapshot_exports" / f"checkpoint-{n}_verify.json"
+    doc = json.loads(f.read_text())
+    change(doc)
+    f.write_text(json.dumps(doc))
+
+
+@pytest.mark.parametrize("change, needle", [
+    (lambda c: _verify(c, lambda d: d.pop("against_x")), "does not describe them"),
+    (lambda c: _verify(c, lambda d: d.update(problems=["x"])), "is not ok"),
+    (lambda c: _verify(c, lambda d: d["against_x"].update(problems=["x"])), "is not ok"),
+    (lambda c: _verify(c, lambda d: d["against_x"].update(
+        untrained_identical=d["against_x"]["untrained_identical"] - 1)), "does not count exactly"),
+    (lambda c: _verify(c, lambda d: d["against_x"].update(
+        trained_changed=d["against_x"]["trained_changed"] - 1, trained_unchanged=["t"])), "does not count exactly"),
+    (lambda c: (c["run"] / "snapshot_exports" / "checkpoint-4500" / "model.safetensors").write_bytes(b"part"),
+     "its safetensors changed since the soup was made"),
+    (lambda c: [w.unlink() for w in (c["x"] / "export").glob("*.safetensors")], "its safetensors changed since the soup"),
+], ids=["no comparison", "problems", "comparison problems", "an untrained tensor changed", "a trained tensor unchanged",
+        "a file left", "the healed model cleared"])
+def test_cleared_snapshots_without_a_full_record_stop_the_build(tmp_path, change, needle):
+    case = _cleared(_x2(tmp_path))
+    change(case)
+    with pytest.raises(SystemExit, match=needle):
+        _build(tmp_path, case, card=case["card"])
+
+
+def test_only_snapshots_may_be_cleared(tmp_path):
+    case = _case(tmp_path)                                                       # two separate healing runs
+    d = json.loads(Path(case["report"]).read_text())["ingredients"][1]["export"]
+    for w in Path(d).glob("*.safetensors"):
+        w.unlink()
+    with pytest.raises(SystemExit, match="its safetensors changed since the soup was made"):
+        _build(tmp_path, case)
+
+
 def test_the_data_list_must_be_the_runs_data(tmp_path):
     case = _x2(tmp_path)
     other = tmp_path / "other.meta.jsonl"
