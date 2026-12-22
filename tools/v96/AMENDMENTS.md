@@ -94,7 +94,10 @@ question it answered. Written by the coordinator agent.
 - **Sizing and the minimum wave** (2026-12-22 03:00 CET, before any wave entry has a cache; readings of section 3.7, NA-13
   and NA-14, no value changed):
   - Kromp's three entries share one scale, the largest at which their planned rows together are at most 3,000.
-  - DERM12345 and MILK10k share one scale, the largest at which their dermoscopy rows together are at most 1,364.
+  - DERM12345 and MILK10k share one scale, the largest at which all planned rows of both entries together are at most
+    1,364. (Corrected on 2026-12-22 at 05:42 CET, still before any wave entry has a cache. The first wording counted only
+    their dermoscopy rows. Section 3.7 says "DERM12345 + MILK10k <= 1,364 new rows", which is what plan_v96.py and
+    per_dataset_evidence_v96.py count, and it is the stricter reading.)
   - NA-14's minimum wave counts datasets, not entries, so Kromp's three ids count once. An entry whose planned or final
     rows are below 300 is dropped (NA-13 (a)) and does not count.
 
