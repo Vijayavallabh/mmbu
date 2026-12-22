@@ -1,0 +1,63 @@
+# Pins of the Track-2 27B gate. The first block is filled by hand by the coordinator; nothing scores or decides before.
+# RULES_COMMIT: the full commit on registry-v1 that records the user's approval (the GATE27 line, gate27.py READING 1).
+RULES_COMMIT=TO_FILL
+
+# rc5's stored dev record (LA-3), the vLLM of envs/train, model folders (gate27.folder_digest: weights by blob name, the rest by content)
+RC5_AGG_SHA256=dbc33da371ca8cda0797764eebccb1c439bfe6bc31c81b9724d1107f5db8e233
+VLLM_VERSION=0.19.1
+DIR_STOCK27=577adf100312636d4c9ec788d4125503174ec00eb00f9900c97131df654e900f  /home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/37561816e66b5b9153b1b64c10968c18c1e6f4a0
+DIR_STOCK9=7e27f979d218483c28480a074701972a8afead16f63d2eedf1bc4454ae3b8b70  /home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+DIR_STOCK9_OFF=957e0d10e7658d7714c9142488567e752c06fb2b765d7a4bb8f7ebe6e264e6e3  /home/prachh/work/mmbu/eval_v95/m8_models/stock_qwen35_9b_nothink
+DIR_JUDGE=9564ba181d4dde8253ccf71fb3873b98e01042a38a8aeefcc7faadb2affb3c04  /home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e
+
+# inputs of our own sets and rc5's stored predictions and verdicts: the lines of tools/v95/PINS.txt, unchanged
+PROXY_IDS1_SHA256=50425161fc3dad7a856dc0c5d0eb9b4062bf93989a4cfe88eb4d8e32ddd2d019
+PROXY_IDS2_SHA256=aa9a3df15b226de96ee1700e485d4eb6697c3705afb6bd8b0c18d14eaf122f3f
+MSVID_P1=674df77387c55c7e543f4da5f9f96bf26d960c93cf4f7cbba7c9b29fc98335ea  /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl
+MSVID_P2=f90ceac3bf78c0f3af9b24cd48cd275b1936c3f516e64ddd2776fc454e9e5040  /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl
+NEW5_P1=d6242987595c0d73cd787314bbb2d29fa6ab54e71e32dfba87054c9077290591  /home/prachh/work/mmbu/msv/new_v9_ext5/items_f2.jsonl
+NEW5_P2=bb0f33a3d2371ad1cb8046b6481b225bdf026a478fdf4b479facc4aa913a500f  /home/prachh/work/mmbu/msv/new_v9_ext5/metadata_items_f2.jsonl
+NEW6_P1=ab6f930ec35527ea69a0468f86023f6f66770368827a6e1b74263afcd71b7fb0  /home/prachh/work/mmbu/msv/new_v9_ext6/items_f2.jsonl
+NEW6_P2=9364f64a1f2e20865c26c910cfdb3cfe12cc351bf5d7786873d8d0a76c430b4a  /home/prachh/work/mmbu/msv/new_v9_ext6/metadata_items_f2.jsonl
+PROXY_P1=1c58d3ac9140d998de2da4bd3dd032927aaba44f5b053fcb76a5444261709125  /home/prachh/work/mmbu/msv/unseen_v92/items_f2.jsonl
+PROXY_P2=c1ab1f4e909af6b4397cf9b3dd7f6e2740c625d670a01af47fca553293f03d41  /home/prachh/work/mmbu/msv/unseen_v92/metadata_items_f2.jsonl
+RC5T3_MSVID_PENDING=69c4bc3a258f576bfe918f972ef6c26138fa717ca4a61c9ea23c00e0a8be969c  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/pending.jsonl
+RC5T3_MSVID_VERDICTS=2b7e2b360e260215d183306b9a12286ce080ca37c76b489bed97d3626b6d981b  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/verdicts.jsonl
+RC5T3R1_MSVID_PENDING=350cf2781e74e83fd223a0aecf11716637304b737101676ceb91cc503d584f65  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict_1205/pending.jsonl
+RC5T3R1_MSVID_VERDICTS=10cf96b480b731d495b428d5b2b76da6d23166d6ac3d1f82ab9b4f1dda04be16  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict_1205/verdicts.jsonl
+RC5T3R2_MSVID_PENDING=1f9ae354ed056aaae44a0ab4b5b8059695772348e9df3d104745d8aaab176203  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d2/strict_1205/pending.jsonl
+RC5T3R2_MSVID_VERDICTS=fb209641d540965fedbdd010f1c3059923f5b38157ca02d8a776968857bfc622  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d2/strict_1205/verdicts.jsonl
+RC5T3R3_MSVID_PENDING=dd44a9add65f79d7861130f2706495169d9c38a8ad26cf8b7e0aad655c4f8c5b  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d3/strict_1205/pending.jsonl
+RC5T3R3_MSVID_VERDICTS=a7a52fe8511137f23c529e0d49f1d405f925a4a5e1b12058e40f71a599ce81c8  /home/prachh/work/mmbu/eval/sft_t3_08b_v94_d3/strict_1205/verdicts.jsonl
+RC5T2_MSVID_REPORT=9b9c128c1e3de7c2b54c162ca037c2dc8ae640242d65fb29739c16d9f0deea48  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/report.json
+RC5T2_MSVID_PENDING=233b069a8c1ef6af218a284ebfda2d2689ae73d52382fc5fc5e521982408848d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/pending.jsonl
+RC5T2_MSVID_VERDICTS=abfd983de17b07ae39ddf1bb2832203712b099ec8c720dcd5dd370f71457ad9d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/verdicts.jsonl
+RC5T2_MSVID_P1_PREDS=74db367471505418eab0f77431c5dd154452f4edadec5dbc5da65f1954940976  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_f/preds.jsonl
+RC5T2_MSVID_P2_PREDS=b76224b76ca60a8a2b594823f51d17453d43fb442792260e8980303cfea4d25f  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_meta/preds.jsonl
+RC5T2_PROXY_P1_PREDS=1a060fd95af64039795493e1f75a564ecccb40cf25c5e37c788d70ea0a9fa588  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92/preds.jsonl
+RC5T2_PROXY_P2_PREDS=c5f4e2a3cb0a96aa33df3d9990f03d054d9a1bf570819d2eda176d71da63bbcc  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92_meta/preds.jsonl
+RC5T3R1_STRICT_PENDING=21c8ca4ada34dc3dfe151a920bb630af4ed7955a019a79b3e0d8f4ed9a0c9b2d  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict/pending.jsonl
+RC5T3R1_STRICT_VERDICTS=99d37af43505931ac4e22c4a99b317bade6b9a8e751dd3dc4d457efe30587a85  /home/prachh/work/mmbu/eval/sft_t3_08b_v94/strict/verdicts.jsonl
+PROXY_PAIR_1_REQ=2d39d1b2fc6ad63888f812df55380e1736e3b88dfb15d6de5f5d5e0e13e98499  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_1.jsonl
+PROXY_PAIR_1_VER=64b3716d5bca52a7da674e70586232c6e97978f700346b987d916f306b7225df  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_1.jsonl
+PROXY_PAIR_T2_REQ=e6881600b032f11eaee9604f3e51c0ad906860247e0046a6bf1f164b729949c1  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_t2.jsonl
+PROXY_PAIR_T2_VER=3b698650818957fcdceefaf47f179d2bdf9c547db4f080f4af49e2a6976400fb  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_t2.jsonl
+PROXY_PAIR_A4_REQ=72a5d2cbd823dc2154243351fe1b73f49f44394ea904f121a2f97ea4ba020eac  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_a4.jsonl
+PROXY_PAIR_A4_VER=247b5f9a384c60635d10cbbcc6ebb807abdd2e79a22f907cf72aba5b1a88a9c7  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_a4.jsonl
+PROXY_PAIR_V93S_T3_REQ=ba4d80a2c08a01c6389c46dab972aa9d83f4311169dad2f9acbb7364d3a0262c  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v93s_t3.jsonl
+PROXY_PAIR_V93S_T3_VER=00903d77b9b9350ec1db420aaa7aed03cc7d0c76a77f9273111645ad5d0f1434  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v93s_t3.jsonl
+PROXY_PAIR_V93S_T2_REQ=df5a44fa418bf5c1c3dccadbf260cc6d3c65f6fb812ef386f37d4b6b99297ad2  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v93s_t2.jsonl
+PROXY_PAIR_V93S_T2_VER=d43505f706acac78027dccf7cad296b105e10627bac57cc931f5ae97c6adb72d  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v93s_t2.jsonl
+PROXY_PAIR_V94_T3_REQ=20bc186e2bae59d744a1fe3def3c8777432dcaa24c55dc9c938b3c6c7586ae83  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v94_t3.jsonl
+PROXY_PAIR_V94_T3_VER=68623578b8e2d91b601a5394ebb4e64bbc6cb3794f5e321d120c5ccf3a635ed4  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v94_t3.jsonl
+PROXY_PAIR_V94_T2_REQ=dec5905de09a0dd2d362a638ba646fd5f303e394b947d142a8917597a72df52e  /home/prachh/work/mmbu/eval/proxy_unseen_v92/pending_v94_t2.jsonl
+PROXY_PAIR_V94_T2_VER=2d6b8791adf7b0d7272e0ad81dac2caa1bf1f00c873d7240fbdafc0b6f29ee85  /home/prachh/work/mmbu/eval/proxy_unseen_v92/verdicts_v94_t2.jsonl
+XCHECK=ed05f63057d4c0bc16bc5fee4ff2f8afe49effe8894b31b090bcb09139530b19  /home/prachh/work/mmbu/v9/msv_xcheck_new_v9_ext6.json
+V94_FREEZE_MANIFEST=42d7bcc56108d600c81387c3c6b47facc647995914c6b295aeeebe66710f8b24  /home/prachh/work/mmbu/sft/v94/FREEZE_MANIFEST.json
+JUDGE_SNAPSHOT=/home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e
+M1_ITEMS=27fdc72316820a147d93b6fd11aeb76738083c6554fbc7663289ab973dfd79b6  /home/prachh/work/mmbu/msv/counting_m1_v1/items_f2.jsonl
+# rc5 on MSV-new (made for V95; not in V95's pins)
+RC5T2_EXT5_P1_PREDS=6b612860e9507dd0cbd43d3097f2d57323728d108e588b1287463a0c915077f4  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5/preds.jsonl
+RC5T2_EXT5_P2_PREDS=7ba43a38e2db898006256e291ec99d68a1fcafea6d95c7ea5572905a2f48fb47  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5_meta/preds.jsonl
+RC5T2_EXT6_P1_PREDS=d566bd6261cd8ec043bea91caf63769a4bc139351ed866bcbedf2a323438f92c  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6/preds.jsonl
+RC5T2_EXT6_P2_PREDS=68ea763e2d7335204fa95294960984d7ea516829880e3889c547d4488ce80235  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6_meta/preds.jsonl
