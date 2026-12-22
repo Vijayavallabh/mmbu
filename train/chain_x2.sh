@@ -186,7 +186,7 @@ if [ ! -e "$ST/trained" ]; then
   train_once() {   # [checkpoint]
     local p rc s m next need last f="$L/sft_$RUN.log" alert=0; last=$(date +%s)
     [ -f "$f" ] && mv "$f" "$L/sft_$RUN.before_$(date +%m%d%H%M%S).log"
-    ( exec 8>&-; cd "$CODE" && export SEED="$SEED" DATA_SEED="$DATA_SEED" TRAINABLE=moe_heal SAVE_STEPS="$SAVE_STEPS" MODEL_TYPE=qwen3_5_moe HF_DATASETS_CACHE="$S/hf_datasets" \
+    ( exec 8>&-; cd "$CODE" && export SEED="$SEED" DATA_SEED="$DATA_SEED" TRAINABLE=moe_heal SAVE_STEPS="$SAVE_STEPS" MODEL_TYPE=qwen3_5_moe \
         && exec train/sft.sh "$START_MODEL" "$GPUS" "$DATA" "$RUN" "$EPOCHS" "$LR" zero3 "$MAX_STEPS" --router_aux_loss_coef 0.001 \
           --lr_scheduler_type constant_with_warmup ${1:+--resume_from_checkpoint "$1"} ) > "$S/sft.outer.log" 2>&1 &
     p=$!; log "training pid $p${1:+, resumed from $1} ($f)"
