@@ -3698,3 +3698,22 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     - the other 10 registrars resuming from their branches;
     - the alternates dropped by their own condition (tiers 1-2 not audited by Mon 19:00, addendum §3.4);
     - no GMAI sweep (A3).
+- 2026-12-22 02:15 CET RESUMED AFTER THE SECOND USAGE-LIMIT STOP. Agents stopped at 20:53:44 on Dec 21; the limit was
+  lifted at 00:10; work resumed at 02:00. Detached jobs were not affected.
+  - G5 (five-run Track-2 soup): NOT_ADOPTED at 20:59:36, before any dev look. It failed B1 (MSV-ID Pass 1 -7.79, CI
+    -8.71..-6.86, against -1.0) and B2 (-9.58, against -2.0). V: NOT_BUILT at 21:03 (no Track-2 soup was adopted).
+    Track 2 stays rc5, and N2's comparator R2 is rc5.
+  - GPUs 3-6 went back to the user: released 19:54, qwen3-235b ready on :8011 at 20:10.
+  - Fillers (not candidates): _d5 and _d6 done; _d7 on GPU 7, _d8 on GPU 2 and _d9 on GPU 0 running; _d10 started on
+    GPU 1 at 02:03 (GPU 1 had been idle since 21:03). x_after_k3.sh still waits for K3 (Tue 12:00).
+  - NA-12 applied: agent work stopped for 5 h 7 min before the first stamp, so tier 3 is dropped (BM-BronchoLC, ROP, UWF,
+    FNC v2). The limit itself lasted 3 h 16 min of that, so the user may overrule this reading. The registrations stay
+    on their branches.
+  - STAMP BATCH a IS READY (newdata-v96 3f9f771, pushed): DERM12345 and Kromp x3, both audits PASS, the dry run accepts
+    all 4. Command: docs/ledger_decisions/newdata_v96_2026-12-21_a_notes.md. Waiter bvgklb66t fires on the stamp; the
+    build workflow script newdata-build.js is ready to launch then.
+  - Running: newdata-intake-v5 (wf_c555440e-d5b: finish, audit and close batch b, which is UAAL, GastroHUN, the GIED
+    probe, BBBC041, Arvaniti and MILK10k); x-package-chain (wf_88d406a3-e24, resumed: the build is done, driver sha256
+    e7f074f6, two reviewers running); v96-stage1-pins (wf_83abe5c8-f07: NS rate, stage-1 pins, independent check).
+  - Coordinator's answers for the X chain: arm with DEV_EXAMPLES_OK=1 (rc6's route, only after PASSED) and
+    STALE_REMOTE=delete (only rc6's model.safetensors at the head; it stays in the history at 3aa5735a).
