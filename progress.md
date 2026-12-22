@@ -3752,3 +3752,17 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     stage 2 who writes round/proxy96_ids*.txt and WAVE_CANCELLED.
   - Build workflow and instructions are ready: newdata-build.js with scratch/v96_prep/build_items.json. The user has not
     stamped yet.
+- 2026-12-22 03:36 CET X PACKAGING CHAIN ARMED (03:34:57, pid 3670313; scratch/xp_t3/chain/x_after_decide.sh, sha256
+  0958f5ca; log chain/logs/x_after_decide.log).
+  - It waits for x_after_k3.sh. Only on PASSED does it make the dev examples (rc6's route, GPU 0), re-render the texts,
+    run validate --final and the checks, write release/FREEZE_FINAL_<date>_x.json, upload privately to track3 and verify
+    the upload. Anything else ends in SKIPPED or STOPPED with nothing packaged.
+  - Two independent reviews found 3 must-fix items, two of them the same flaw. All are fixed, and the re-check is PASS
+    (chain/REVIEW_*.md). The flaws: with STALE_REMOTE=delete it would have deleted every stale file at the repo's head,
+    where now only rc6's model.safetensors can go, and only if its hash is rc6's; and Hub calls had no time limit.
+  - Armed with DEV_EXAMPLES_OK=1 and STALE_REMOTE=delete. K5 is only logged as a warning. The reply scan warns, and does
+    not stop, on truncated replies: read its log for REPLY-SCAN-WARNING before any designation.
+  - Until it ends: no filler and no v9.6 job on GPU 0 (filler _d9 ends about 04:30), no other freeze while its step 7
+    runs, and no change to moe-route or the pinned scripts.
+  - init.sh on newdata-v96 is at 48% with no failure. Stage 2 (gate and chains): 8 of its agents are done, one running.
+    No stamp yet.
