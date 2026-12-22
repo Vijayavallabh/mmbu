@@ -41,15 +41,17 @@ The rule (NA-10; registry split.earlier_versions). A current training image is k
 earlier version's training CSV and (b) no image of the earlier archive that is NOT on that CSV (an earlier test image)
 has the same CRC-32 and size (a byte copy under another name, as the zn_tb precedent of docs/compliance.md section 4
 checks from central directories), and (c) no PNG member of the current archive that is NOT on the current training CSV
-(a current test image) has the same CRC-32 and size (audit SF1; the CORN-Pro precedent). Every other current training image goes on kromp_blastocyst_training_exclude.json
+(a current test image) has the same CRC-32 and size (audit SF1; the CORN-Pro precedent), and (d) the current training
+CSV lists it once (the release's own CSV repeats 838_02.png with two expansion grades, so one of the two rows is another
+image's, and which one cannot be told: the image is dropped). Every other current training image goes on kromp_blastocyst_training_exclude.json
 (ids = the image members' file names, with the reason) and is never fetched. The member list holds the current training
 CSV and the kept images only; data_engine.download range-fetches exactly those (fetch_config range_members), so no test
 image, no test file and no other member of either archive is ever transferred.
 
 Checks that raise (layout drift; the entry is then not READY and a person reviews the --list output):
   - a size other than the registered bytes, an encrypted member, a member path with '..' or a leading '/';
-  - no training CSV or more than one; a training CSV without exactly one image column (IMAGE_COLUMNS), an empty or
-    repeated image name;
+  - no training CSV or more than one; a training CSV without exactly one image column (IMAGE_COLUMNS), an empty image
+    name, or more than MAX_REPEATED repeated ones;
   - a current training name that matches no '.png' member, or more than one (by file name, case-insensitively as a
     fallback); a matched image below a folder whose name holds 'test' or 'gold';
   - more current training names than the archive's PNG members minus the paper's 300 test images;
@@ -85,6 +87,7 @@ TRAIN_CSV_KEY = "gardnertrainsilver.csv"           # paper Table 1: GTS = 'Gardn
 NOT_TRAINING_WORDS = ("test", "gold", "clinic", "predict", "xception")
 IMAGE_COLUMNS = ("image", "imagename", "imagefile", "imageid", "filename", "file")   # paper Table 1: 'Image'
 DELIMITERS = (",", ";", "\t")
+MAX_REPEATED = 3                   # image names a training CSV may repeat (each is excluded, rule (d)); more is layout drift
 EVAL_FOLDER = re.compile(r"test|gold", re.I)
 META = re.compile(r"(^|/)(__MACOSX(/|$)|\._[^/]*$|\.DS_Store$|Thumbs\.db$)")
 EXCLUDE_PATTERN = r"[^/\s]+\.[Pp][Nn][Gg]"         # build_shards.apply_exclusions finds ids in group / relpath
@@ -92,7 +95,8 @@ EXCLUDE_PATTERN = r"[^/\s]+\.[Pp][Nn][Gg]"         # build_shards.apply_exclusio
 EXCLUDE_REASON = ("NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md): version-3 training images that are not training "
                   "images of figshare versions 1 and 2 (an earlier version's test images, or images new in version 3), or "
                   "byte copies (CRC-32, size) of an earlier image outside its training list or of a version-3 "
-                  "image outside the version-3 training list (a test image); never fetched (not on "
+                  "image outside the version-3 training list (a test image), or listed twice with different grades in the "
+                  "version-3 training CSV; never fetched (not on "
                   "kromp_blastocyst_members.json)")
 
 
@@ -199,10 +203,10 @@ def decode_table(data: bytes) -> str:
         return data.decode("cp1252")
 
 
-def read_training_ids(data: bytes) -> tuple[list[str], str, list[str]]:
-    """(header, image column, image names in file order) of a training CSV. Only the image column is read. The
-    delimiter is the one of DELIMITERS that splits the header into the most fields (at least two). Raises on no or
-    several image columns, an empty or a repeated name."""
+def read_training_ids(data: bytes) -> tuple[list[str], str, list[str], list[str]]:
+    """(header, image column, distinct image names in file order, names listed more than once) of a training CSV. Only the
+    image column is read. The delimiter is the one of DELIMITERS that splits the header into the most fields (at least
+    two). Raises on no or several image columns, an empty name or more than MAX_REPEATED repeated names."""
     text = decode_table(data)
     first = text.splitlines()[0] if text.strip() else ""
     counts = {d: len(next(csv.reader([first], delimiter=d))) for d in DELIMITERS}
@@ -215,7 +219,7 @@ def read_training_ids(data: bytes) -> tuple[list[str], str, list[str]]:
     cols = [i for i, h in enumerate(header) if re.sub(r"[\s_\-]+", "", h).casefold() in IMAGE_COLUMNS]
     if len(cols) != 1:
         raise ValueError(f"no single image column in the header {header}")
-    ids, seen = [], set()
+    ids, seen, repeated = [], set(), []
     for k, row in enumerate(rows[1:], start=2):
         if not any(c.strip() for c in row):
             continue                                           # blank line
@@ -223,10 +227,13 @@ def read_training_ids(data: bytes) -> tuple[list[str], str, list[str]]:
         if not name:
             raise ValueError(f"line {k}: empty image name")
         if name in seen:
-            raise ValueError(f"line {k}: image {name!r} listed twice")
+            repeated.append(name)
+            continue
         seen.add(name)
         ids.append(name)
-    return header, header[cols[0]], ids
+    if len(repeated) > MAX_REPEATED:
+        raise ValueError(f"{len(repeated)} repeated image names, e.g. {repeated[:3]}")
+    return header, header[cols[0]], ids, sorted(set(repeated))
 
 
 def resolve_images(ids: list[str], files: list[dict]) -> dict[str, dict]:
@@ -263,11 +270,11 @@ def image_id(name: str) -> str:
 
 
 def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str], early_files: list[dict],
-            cur_files: list[dict]) -> dict:
+            cur_files: list[dict], cur_repeated=()) -> dict:
     """NA-10 for one earlier version. Returns {keep: [current names], exclude: {name: reason}, counts}. A current
     training name is kept only if it is on the earlier training list (image_id), no earlier PNG member that is not
     on that list has the same (CRC-32, size), and no current PNG member (cur_files) that is not the member of a current
-    training name has the same (CRC-32, size). The first reason that holds is recorded."""
+    training name has the same (CRC-32, size), and it is not in cur_repeated (names the current CSV repeats). The first reason that holds is recorded."""
     early_norm = {image_id(n) for n in early_ids}
     early_pngs = [f for f in early_files if f["name"].lower().endswith(".png")]
     early_eval_bytes = {(f["crc"], f["size"]) for f in early_pngs if image_id(f["name"]) not in early_norm}
@@ -286,6 +293,8 @@ def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str
             exclude[n] = "byte copy (CRC-32 and size) of an earlier-version image outside its training list"
         elif sig in cur_eval_bytes:
             exclude[n] = "byte copy (CRC-32 and size) of a current-version image outside the current training list"
+        elif n in cur_repeated:
+            exclude[n] = "listed more than once in the current training CSV (ambiguous grades)"
         else:
             keep.append(n)
             same_bytes += sig in early_train_bytes
@@ -294,12 +303,17 @@ def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str
               "excluded_not_on_earlier_list": sum(r.startswith("not a training") for r in exclude.values()),
               "excluded_byte_copy_of_earlier_eval_image": sum("of an earlier-version image" in r for r in exclude.values()),
               "excluded_byte_copy_of_current_eval_image": sum("of a current-version image" in r for r in exclude.values()),
+              "excluded_repeated_in_current_csv": sum(r.startswith("listed more than once") for r in exclude.values()),
               "current_png_outside_training_list": len(cur_outside),
               "kept_byte_identical_to_an_earlier_training_image": same_bytes,
               "earlier_training_not_current_training": len(early_norm - {image_id(n) for n in cur_ids}),
               "earlier_png_members": len(early_pngs),
               "earlier_png_outside_training_list": sum(image_id(f["name"]) not in early_norm for f in early_pngs)}
-    return {"keep": keep, "exclude": exclude, "counts": counts}
+    same = {}
+    for n in keep:
+        same.setdefault((cur_images[n]["crc"], cur_images[n]["size"]), []).append(n)
+    copies = sorted(sorted(v) for v in same.values() if len(v) > 1)       # kept images with identical bytes
+    return {"keep": keep, "exclude": exclude, "counts": counts, "byte_copies": copies}
 
 
 def check_pattern(pattern: str, member_names) -> None:
@@ -432,17 +446,17 @@ def build(entries: dict | None = None, source=None, check_exclude: bool = True,
         files = file_members(infos)
         names = [f["name"] for f in files]
         csv_name, rule = find_training_csv(names)
-        header, image_col, ids = read_training_ids(data)
+        header, image_col, ids, repeated = read_training_ids(data)
         never = [n for n in names if n != csv_name and not n.lower().endswith(".png")]
         side[url] = {"size": size, "files": files, "csv": csv_name, "rule": rule, "header": header,
-                     "image_column": image_col, "ids": ids, "never_read": never}
+                     "image_column": image_col, "ids": ids, "repeated": repeated, "never_read": never}
     cur, early = side[CURRENT_URL], side[EARLIER_URL]
     pngs = sum(f["name"].lower().endswith(".png") for f in cur["files"])
     if len(cur["ids"]) > pngs - PAPER_TEST_IMAGES:
         raise ValueError(f"the training CSV lists {len(cur['ids'])} images, but the archive holds {pngs} PNG members, "
                          f"{PAPER_TEST_IMAGES} of them the paper's test set")
     images = resolve_images(cur["ids"], cur["files"])
-    cmp = compare(cur["ids"], images, early["ids"], early["files"], cur["files"])
+    cmp = compare(cur["ids"], images, early["ids"], early["files"], cur["files"], cur["repeated"])
     keep_members = sorted(images[n]["name"] for n in cmp["keep"])
     excl_members = sorted(images[n]["name"] for n in cmp["exclude"])
     check_pattern(EXCLUDE_PATTERN, keep_members + excl_members)
@@ -458,19 +472,20 @@ def build(entries: dict | None = None, source=None, check_exclude: bool = True,
         "group": GROUP, "built": today, "approved_entries": approved,
         "rule": "the current (v3) silver-standard training CSV and the PNG members it names that are also training images "
                 "of versions 1 and 2 (NA-10): by name, and not a byte copy (CRC-32, size) of an earlier image outside "
-                "the earlier training list or of a current image outside the current training list",
+                "the earlier training list or of a current image outside the current training list, and listed once",
         "source": CURRENT_URL, "archive_bytes": cur["size"], "archive_files": len(cur["files"]), "png_members": pngs,
         "paper_images": PAPER_IMAGES, "paper_test_images": PAPER_TEST_IMAGES,
         "train_csv": cur["csv"], "train_csv_rule": cur["rule"], "train_csv_header": cur["header"],
-        "image_column": cur["image_column"], "train_rows": len(cur["ids"]),
+        "image_column": cur["image_column"], "train_images": len(cur["ids"]), "repeated_in_train_csv": cur["repeated"],
         "never_read": cur["never_read"],
         "earlier_version": {"versions": [1, 2], "source": EARLIER_URL, "archive_bytes": early["size"],
                             "archive_files": len(early["files"]),
                             "png_members": sum(f["name"].lower().endswith(".png") for f in early["files"]),
                             "train_csv": early["csv"], "train_csv_rule": early["rule"],
-                            "image_column": early["image_column"], "train_rows": len(early["ids"]),
+                            "image_column": early["image_column"], "train_images": len(early["ids"]),
                             "train_ids_sha256": names_sha256(early["ids"]), "never_read": early["never_read"]},
         "counts": cmp["counts"],
+        "byte_copies": cmp["byte_copies"],
         "images": {n: images[n]["name"] for n in cmp["keep"]},
         "n_members": len(members), "compressed_bytes": sum(by[n]["csize"] for n in members),
         "uncompressed_bytes": sum(by[n]["size"] for n in members),

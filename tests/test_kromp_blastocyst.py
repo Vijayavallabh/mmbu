@@ -115,6 +115,7 @@ def _csv(names, sep=",", cols=("Image", "EXP", "ICM", "TE"), values=None) -> byt
 
 
 TOP = "Blastocyst_Dataset/"
+GROUP_FROM = r"re:(?P<g>\d+)_\d+\.[Pp][Nn][Gg]$"             # adapter_args.group_from: the number before '_'
 
 
 def _release(train, test, earlier_train, earlier_test, copy_from_earlier_test=None):
@@ -188,7 +189,7 @@ def fake(monkeypatch, tmp_path):
 def test_build_keeps_only_training_images_of_both_versions(fake):
     data, excl = km.build(fake["entries"], source=fake["src"], check_exclude=False)
     assert data["train_csv"] == TOP + "Gardner train silver.csv" and data["train_csv_rule"].startswith("exact")
-    assert data["image_column"] == "Image" and data["train_rows"] == 8 and data["png_members"] == 10
+    assert data["image_column"] == "Image" and data["train_images"] == 8 and data["png_members"] == 10
     kept = {f"blast_{k:03d}.png" for k in (1, 2, 3, 4, 5)}
     assert set(data["images"]) == kept
     assert data["members"] == sorted([TOP + "Gardner train silver.csv"] + [f"{TOP}Images/{n}" for n in kept])
@@ -201,7 +202,7 @@ def test_build_keeps_only_training_images_of_both_versions(fake):
         (5, 3, 2, 1)
     assert c["earlier_training_not_current_training"] == 1                # blast_101: a version-3 test image now
     assert data["earlier_version"]["train_csv"] == "Blastocyst_dataset/Gardner train silver.csv"
-    assert data["earlier_version"]["train_rows"] == 7
+    assert data["earlier_version"]["train_images"] == 7
     assert data["sha256_of_names"] == km.names_sha256(data["members"])
     never = set(data["never_read"]) | set(data["earlier_version"]["never_read"])
     assert {TOP + "Gardner test gold.xlsx", TOP + "evaluate.py", "Blastocyst_dataset/Gardner test gold.csv"} <= never
@@ -344,12 +345,25 @@ def test_find_training_csv():
 
 @pytest.mark.parametrize("sep", [",", ";", "\t"])
 def test_read_training_ids(sep):
-    header, col, ids = km.read_training_ids(b"\xef\xbb\xbf" + _csv(["b.png", "a.png"], sep=sep, cols=("Image", "EXP")))
-    assert (header, col, ids) == (["Image", "EXP"], "Image", ["b.png", "a.png"])
+    header, col, ids, rep = km.read_training_ids(b"\xef\xbb\xbf" + _csv(["b.png", "a.png"], sep=sep, cols=("Image", "EXP")))
+    assert (header, col, ids, rep) == (["Image", "EXP"], "Image", ["b.png", "a.png"], [])
 
 
-@pytest.mark.parametrize("data", [b"Name;EXP\na.png;1\n", b"Image,Image name\na,b\n", b"Image,EXP\na.png,1\na.png,2\n",
-                                  b"Image,EXP\n,1\n", b"Image\na.png\n"])
+def test_repeated_names_are_reported_and_capped():
+    assert km.read_training_ids(b"Image,EXP\na.png,1\nb.png,1\na.png,2\n")[2:] == (["a.png", "b.png"], ["a.png"])
+    with pytest.raises(ValueError, match="repeated"):
+        km.read_training_ids(b"Image,EXP\n" + b"".join(b"%d.png,1\n" % (k // 2) for k in range(8)))
+
+
+def test_repeated_name_is_excluded_and_kept_copies_are_listed():
+    f = [{"name": f"I/{n}.png", "crc": c, "size": 1, "csize": 1} for n, c in (("a", 1), ("b", 2), ("c", 2), ("d", 3))]
+    ids = ["a.png", "b.png", "c.png", "d.png"]
+    out = km.compare(ids, km.resolve_images(ids, f), ids, f, f, ["d.png"])
+    assert out["exclude"] == {"d.png": "listed more than once in the current training CSV (ambiguous grades)"}
+    assert out["counts"]["excluded_repeated_in_current_csv"] == 1 and out["byte_copies"] == [["b.png", "c.png"]]
+
+
+@pytest.mark.parametrize("data", [b"Name;EXP\na.png;1\n", b"Image,Image name\na,b\n", b"Image,EXP\n,1\n", b"Image\na.png\n"])
 def test_read_training_ids_refuses(data):
     with pytest.raises(ValueError):
         km.read_training_ids(data)
@@ -403,7 +417,8 @@ def _setup(tmp_path, monkeypatch, values=None, extra_files=(), rows=None):
         (raw / f).parent.mkdir(parents=True, exist_ok=True)
         (raw / f).write_bytes(b"x")
     images = {n: f"{TOP}Images/{n}" for n in kept}
-    ml = {"train_csv": TOP + "Gardner train silver.csv", "image_column": "Image", "train_rows": len(names),
+    ml = {"train_csv": TOP + "Gardner train silver.csv", "image_column": "Image", "train_images": len(names),
+          "repeated_in_train_csv": [], "byte_copies": [],
           "images": images, "members": sorted([TOP + "Gardner train silver.csv", *images.values()])}
     (lists / "kromp_blastocyst_members.json").write_text(json.dumps(ml))
     return raw
@@ -464,6 +479,43 @@ def test_near_duplicates_share_one_group_in_all_three_entries(tmp_path, monkeypa
         assert got["blast_004"] == f"{TOP}Images/blast_004.png"
 
 
+def test_group_joins_the_file_number_with_the_near_duplicates(tmp_path, monkeypatch):
+    raw = _setup(tmp_path, monkeypatch, rows=["1_01.png", "1_02.png", "2_01.png", "3_01.png", "9_01.png", "9_02.png"],
+                 values={n: ("2", "1", "1") for n in ("1_01.png", "1_02.png", "2_01.png", "3_01.png")})
+    import numpy as np
+    rng = np.random.default_rng(1)
+    pics = [rng.integers(0, 256, (16, 16), dtype=np.uint8) for _ in range(4)]
+    pics[2] = pics[1]                                                       # 1_02 and 2_01 look alike
+    for n, a in zip(("1_01", "1_02", "2_01", "3_01"), pics):
+        Image.fromarray(a).resize((128, 128)).save(raw / TOP / "Images" / f"{n}.png")
+    e = _entry(IDS[0], near_dup_max_dist=0.1, group_from=GROUP_FROM)
+    got = {Path(r["relpath"]).stem: Path(r["group"]).stem for r in _records(e, raw)}
+    assert got == {"1_01": "1_01", "1_02": "1_01", "2_01": "1_01", "3_01": "3_01"}
+
+
+def test_byte_copies_and_repeated_names(tmp_path, monkeypatch):
+    """1 = 2 (same grades: one is used), 3 = 4 (expansion differs, ICM does not); a repeated excluded name is passed over."""
+    raw = _setup(tmp_path, monkeypatch, values={
+        "blast_001.png": ("2", "1", "1"), "blast_002.png": ("2", "1", "1"), "blast_003.png": ("2", "0", "1"),
+        "blast_004.png": ("3", "0", "1")})
+    p = m.FETCH_LISTS / "kromp_blastocyst_members.json"
+    ml = json.loads(p.read_text())
+    ml.update(byte_copies=[["blast_001.png", "blast_002.png"], ["blast_003.png", "blast_004.png"]],
+              repeated_in_train_csv=["blast_008.png"])
+    p.write_text(json.dumps(ml))
+    csv_path = raw / TOP / "Gardner train silver.csv"
+    csv_path.write_bytes(csv_path.read_bytes() + b"blast_008.png;4;1;1\n")
+    st = Counter()
+    exp = {Path(r["relpath"]).name for r in _records(_entry(IDS[0]), raw, st)}
+    assert {"blast_001.png", "blast_005.png", "blast_006.png"} == exp
+    assert st["skip:byte_copies_with_different_grades"] == 2 and st["skip:byte_copy"] == 1
+    icm = {Path(r["relpath"]).name for r in _records(_entry(IDS[1]), raw)}
+    assert "blast_003.png" in icm and not {"blast_002.png", "blast_004.png"} & icm
+    p.write_text(json.dumps({**ml, "repeated_in_train_csv": ["blast_001.png"]}))
+    with pytest.raises(AdapterError, match="repeated"):
+        _records(_entry(IDS[0]), raw)
+
+
 def test_refuses_until_the_member_review(tmp_path, monkeypatch):
     raw = _setup(tmp_path, monkeypatch, values=VALUES)
     e = _entry("kromp_blastocyst_icm", member_review=None)
@@ -502,8 +554,8 @@ def test_label_values_must_equal_table1(tmp_path, monkeypatch):
 def test_row_count_and_listed_images_must_match(tmp_path, monkeypatch):
     raw = _setup(tmp_path, monkeypatch, values=VALUES)
     ml = json.loads((m.FETCH_LISTS / "kromp_blastocyst_members.json").read_text())
-    (m.FETCH_LISTS / "kromp_blastocyst_members.json").write_text(json.dumps({**ml, "train_rows": 9}))
-    with pytest.raises(AdapterError, match="rows"):
+    (m.FETCH_LISTS / "kromp_blastocyst_members.json").write_text(json.dumps({**ml, "train_images": 9}))
+    with pytest.raises(AdapterError, match="8 images"):
         _records(_entry("kromp_blastocyst_expansion"), raw)
 
 
@@ -553,7 +605,7 @@ def test_committed_member_list():
     assert data["members"] == sorted([data["train_csv"], *data["images"].values()])
     assert data["sha256_of_names"] == km.names_sha256(data["members"]) and data["n_members"] == len(data["members"])
     assert not [n for n in data["members"] if "gold" in n.lower() or n.lower().endswith((".xlsx", ".py"))]
-    assert data["train_rows"] <= data["png_members"] - km.PAPER_TEST_IMAGES
+    assert data["train_images"] <= data["png_members"] - km.PAPER_TEST_IMAGES
     excl = json.loads(km.EXCLUDE_OUT.read_text())
     assert excl["count"] == len(excl["ids"]) == data["counts"]["excluded"]
-    assert data["counts"]["kept"] + data["counts"]["excluded"] == data["train_rows"]
+    assert data["counts"]["kept"] + data["counts"]["excluded"] == data["train_images"]
