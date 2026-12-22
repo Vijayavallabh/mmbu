@@ -134,3 +134,8 @@ question it answered. Written by the coordinator agent.
   before any training list was requested, because version 1 has an extra images/ folder and version 3 a stray lock file, so
   the one attempt at reading the lists is not used up. The check is changed to accept those two differences, with tests, and
   then each list is read once. If one cannot be read then, UAAL is not READY.
+- **UAAL, same frames across versions: yes** (user, 2026-12-22 12:21:03 CET: "yes to both, keep UAAL and allow one improved
+  MoE model"). Same-named images are the same images in versions 1, 3 and 4, although version 4 renamed three categories, so
+  the earlier-version comparison's result of 0 exclusions stands. Evidence shown to the user: all 2,683 names are training
+  names of both older versions with the same frame size, and 2,639 images share a box with identical coordinates.
+- **X is decided: NOT_PASSED** (2026-12-22 12:18:13 CET). N3 is not launched while the user's decision about X is open.
