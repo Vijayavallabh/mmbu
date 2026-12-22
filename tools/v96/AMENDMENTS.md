@@ -116,3 +116,9 @@ question it answered. Written by the coordinator agent.
 - **Two guards added to the round by its second reader are confirmed** (2026-12-22 05:55 CET; RUNBOOK96.md sha256
   a2386a0215da): WAVE CANCEL refuses once V96A_VERIFIED.json exists, because a training may already read sft/v96a; and
   step 5b stops if any MSV file other than new_v9_ext7 would change. Both only stop more.
+
+## Record of the stamps (2026-12-22)
+- The user stamped both batches at 10:50:52 CET (9 rows, 7 datasets; commit "Stamps: batches a and b (user)"). GIED was not
+  stamped: the probe ood_v3 is ABSENT unless that changes before the first N export is scored.
+- NA-14: the READY cutoff is therefore 2026-12-22 22:50:52 CET (first stamp + 12 h). If every stamped entry is READY or
+  finally dropped before then, the GO may be given at once, because nothing else can join.
