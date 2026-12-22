@@ -122,3 +122,15 @@ question it answered. Written by the coordinator agent.
   stamped: the probe ood_v3 is ABSENT unless that changes before the first N export is scored.
 - NA-14: the READY cutoff is therefore 2026-12-22 22:50:52 CET (first stamp + 12 h). If every stamped entry is READY or
   finally dropped before then, the GO may be given at once, because nothing else can join.
+
+## User rulings on two entries (2026-12-22 11:07:32 CET: "yes to both, train on BBBC041's list and continue UAAL")
+- The question they answered (coordinator, 2026-12-22): "Shall I train on BBBC041's own training list, and continue with UAAL after
+  fixing that check?", with the facts below and a recommendation of yes to both.
+- **BBBC041, question 3a: yes.** The archive's own training.json (1,208 of its 1,328 images) counts as the release paper's
+  training part. Nothing in the archive, the page or the papers says which images are the paper's time-course holdout.
+  The 120 images that training.json does not list (exactly the .jpg files) and test.json are never fetched or opened. The
+  basis is disclosed as this ruling.
+- **UAAL, NA-10: yes, continue.** Versions 1 and 3 both define a train/val split by their folder names. Their check stopped
+  before any training list was requested, because version 1 has an extra images/ folder and version 3 a stray lock file, so
+  the one attempt at reading the lists is not used up. The check is changed to accept those two differences, with tests, and
+  then each list is read once. If one cannot be read then, UAAL is not READY.
