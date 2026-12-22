@@ -195,3 +195,11 @@ question it answered. Written by the coordinator agent.
 - **Effect on results: none.** For a file without a record in XCHECK_DETAIL_V96A, n_gate.py uses XCHECK_EXT7 (V95's rule). That
   cross-check covers MSVID_P2 and found 0 matching items in it, so no item leaves either way. No tool and no pinned file changes.
 - Taken and written into the round's notes at 16:31, before the freeze and before any N2 result; written here at 16:42.
+
+## A8. The wording of Arvaniti's holdout is corrected in the final texts, not here (coordinator, 2026-12-22 18:08 CET)
+- The model card, TRAINING_DATA.md and docs/training_data_inventory.* say "holdout by patient" for arvaniti_tma_gleason, because the
+  registry entry's split.group_key is patient_id. The release has no patient list; the holdout was drawn by spot, row pair or grid
+  column (A5). No training row says it, so no training is affected.
+- The phrase comes from trees that N2's packaging chain compares with its commit dee6583, and N2_PACKAGE_CHAIN is a filled pin. So
+  nothing changes there. The wording is corrected in the text pass that every package gets before anything goes public (new branch, new
+  freeze, weights unchanged), together with the other text corrections of 2026-12-22. No package with this data is made public before.
