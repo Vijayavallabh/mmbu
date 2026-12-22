@@ -161,7 +161,7 @@ def _spans(data: bytes, keep: set[str]) -> list[tuple[int, int, str]]:
 
 
 @pytest.fixture
-def fake(monkeypatch):
+def fake(monkeypatch, tmp_path):
     """Synthetic v3 / v1 archives behind an approving gate, with the paper's 300-image test count scaled to 2."""
     train = [f"blast_{k:03d}.png" for k in range(1, 9)]                 # current training images 1-8
     test = ["blast_101.png", "blast_102.png"]                            # current test images
@@ -171,6 +171,7 @@ def fake(monkeypatch):
     src = Source({V3: v3, V1: v1})
     monkeypatch.setattr(km, "REGISTERED_BYTES", {V3: len(v3), V1: len(v1)})
     monkeypatch.setattr(km, "PAPER_TEST_IMAGES", 2)
+    monkeypatch.setattr(km, "saved_dir", lambda: tmp_path / "member_list_read")      # never the real raw folder
     calls = []
 
     def gate(dataset_id, url, *a, **k):
@@ -265,6 +266,69 @@ def test_build_refuses_a_training_list_that_holds_test_images(fake, monkeypatch)
     monkeypatch.setattr(km, "PAPER_TEST_IMAGES", 3)                       # 10 PNGs - 3 test < 8 training rows
     with pytest.raises(ValueError, match="test set"):
         km.build(fake["entries"], source=fake["src"], check_exclude=False)
+
+
+def _swap(fake, v3: bytes, v1: bytes, monkeypatch) -> Source:
+    """Put other archives behind the fixture's gate and registered sizes."""
+    monkeypatch.setattr(km, "REGISTERED_BYTES", {V3: len(v3), V1: len(v1)})
+    for e in fake["entries"].values():
+        for r in e["source"]["download"]:
+            r["bytes"] = len(v3) if r["ref"] == V3 else len(v1)
+    return Source({V3: v3, V1: v1})
+
+
+def test_byte_copy_of_a_current_test_image_is_excluded(fake, monkeypatch):
+    """Audit SF1: blast_301 is a test image new in version 3; blast_004, a training image of both versions, holds its bytes.
+    The earlier archive cannot show it, the current central directory does."""
+    train = [f"blast_{k:03d}.png" for k in range(1, 6)]
+    v3, v1 = _release(train, ["blast_301.png", "blast_302.png"], train, ["blast_102.png"],
+                      copy_from_earlier_test={"blast_004.png": "blast_301.png"})
+    src = _swap(fake, v3, v1, monkeypatch)
+    data, excl = km.build(fake["entries"], source=src, check_exclude=False)
+    assert excl["ids"] == ["blast_004.png"]
+    assert excl["reasons"]["blast_004.png"] == ("byte copy (CRC-32 and size) of a current-version image outside the current "
+                                                "training list")
+    c = data["counts"]
+    assert (c["excluded_byte_copy_of_current_eval_image"], c["excluded_byte_copy_of_earlier_eval_image"],
+            c["excluded_not_on_earlier_list"], c["current_png_outside_training_list"], c["kept"]) == (1, 0, 0, 2, 4)
+    assert "blast_004.png" not in data["images"]
+
+
+def test_rerun_uses_the_saved_read_and_makes_no_request(fake):
+    first = km.build(fake["entries"], source=fake["src"], check_exclude=False)
+    assert sorted(p.name for p in km.saved_dir().iterdir()) == [
+        "36039716.central_directory.json", "36039716.train.csv", "39348899.central_directory.json", "39348899.train.csv"]
+    again = km.build(fake["entries"], source=lambda url: pytest.fail("a second read"), check_exclude=False)
+    assert again == first
+
+
+def test_read_is_saved_before_any_check_that_raises(fake, monkeypatch):
+    """A layout problem in the CURRENT training CSV raises only after BOTH archives were read and saved, so the fix re-runs
+    from the saved copy."""
+    monkeypatch.setattr(km, "PAPER_TEST_IMAGES", 3)
+    with pytest.raises(ValueError, match="test set"):
+        km.build(fake["entries"], source=fake["src"], check_exclude=False)
+    monkeypatch.setattr(km, "read_training_ids", lambda data: (_ for _ in ()).throw(ValueError("layout")))
+    with pytest.raises(ValueError, match="layout"):
+        km.build(fake["entries"], source=lambda url: pytest.fail("a second read"), check_exclude=False)
+
+
+def test_half_read_archive_is_not_read_again(fake):
+    km.build(fake["entries"], source=fake["src"], check_exclude=False)
+    (km.saved_dir() / "36039716.train.csv").unlink()                     # as if the one attempt broke off here
+    with pytest.raises(SystemExit, match="one attempt"):
+        km.build(fake["entries"], source=lambda url: pytest.fail("a second read"), check_exclude=False)
+
+
+def test_listing_reports_names_that_would_stop_the_build(fake, monkeypatch):
+    out = km.listing(fake["entries"], source=fake["src"])
+    assert out[V3]["train_csv"][0] == TOP + "Gardner train silver.csv"
+    assert out[V3]["png_names_failing_exclude_pattern"] == out[V3]["png_names_with_whitespace"] == 0
+    assert not km.saved_dir().exists()                                      # --list is not the one read
+    names = ["blast 1.png", "blast_2.png"]
+    v3, v1 = _release(names, ["blast_9.png"], names, ["blast_8.png"])
+    out = km.listing(fake["entries"], source=_swap(fake, v3, v1, monkeypatch))
+    assert out[V3]["png_names_failing_exclude_pattern"] == 1 and out[V3]["failing_examples"] == [TOP + "Images/blast 1.png"]
 
 
 def test_find_training_csv():
@@ -380,6 +444,24 @@ def test_three_entries_hold_out_the_same_images(tmp_path, monkeypatch):
     raw = _setup(tmp_path, monkeypatch, rows=names, values={n: ("2", "1", "1") for n in names})
     sides = [{r["relpath"]: r["split"] for r in _records(_entry(eid, holdout_frac=0.3), raw)} for eid in IDS]
     assert sides[0] == sides[1] == sides[2] and set(sides[0].values()) == {"train", "holdout"}
+
+
+def test_near_duplicates_share_one_group_in_all_three_entries(tmp_path, monkeypatch):
+    """With near_dup_max_dist the group is the cluster over all kept images, also through an image that has no ICM grade
+    (blast_002), so that the three entries hold out the same clusters."""
+    import numpy as np
+    raw = _setup(tmp_path, monkeypatch, values=VALUES)
+    rng = np.random.default_rng(0)
+    pics = {k: rng.integers(0, 256, (16, 16), dtype=np.uint8) for k in range(1, 7)}
+    pics[2] = pics[3] = pics[1]                                            # 1, 2 and 3 are copies; 4, 5, 6 are not
+    for k, a in pics.items():
+        Image.fromarray(a).resize((128, 128)).save(raw / TOP / "Images" / f"blast_{k:03d}.png")
+    first = f"{TOP}Images/blast_001.png"
+    for eid in IDS:
+        st = Counter()
+        got = {Path(r["relpath"]).stem: r["group"] for r in _records(_entry(eid, near_dup_max_dist=0.1), raw, st)}
+        assert got["blast_001"] == got["blast_003"] == first and st["near_dup_pairs"] == 3
+        assert got["blast_004"] == f"{TOP}Images/blast_004.png"
 
 
 def test_refuses_until_the_member_review(tmp_path, monkeypatch):

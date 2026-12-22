@@ -4,6 +4,8 @@
                                                                               # sizes, CRC-32; no member data), printed
   uv run python -m data_engine.fetch_lists.kromp_blastocyst_members          # writes kromp_blastocyst_members.json and
                                                                               # kromp_blastocyst_training_exclude.json
+                                                                              # (once; a re-run derives both from the
+                                                                              # saved read, with no new request)
   ... --whole   only if figshare refuses range requests: each archive is fetched whole (after the same gate, a budget
                 check and a bytes + md5 check), read in place and deleted at once (plan row 4: 'if ranges are refused ...
                 deleted'); the v3 images then come from data_engine.download without range_members (include list).
@@ -29,10 +31,17 @@ Never read, in either archive: the gold-standard test file and its images, the c
 prediction (a model output, never a label), the evaluation script (never run) and every image (the images are fetched
 later by data_engine.download, member by member, from fetch_config kromp_blastocyst.extract.include_from).
 
+One attempt (NA-10). build() saves what it read, before any check that can raise, under raw/kromp_blastocyst/_downloads/
+member_list_read/ (saved_read): <file id>.central_directory.json (every member's name, sizes, CRC-32 and flags) as soon as
+the archive is open, and <file id>.train.csv (the training CSV's bytes) as soon as that member is read. A re-run derives the
+lists from that copy with no new request. An archive whose central directory was saved but whose training CSV was not (the
+one attempt failed in between) stops the build: a person decides, it is never read again by itself.
+
 The rule (NA-10; registry split.earlier_versions). A current training image is kept only if (a) its name is on the
 earlier version's training CSV and (b) no image of the earlier archive that is NOT on that CSV (an earlier test image)
 has the same CRC-32 and size (a byte copy under another name, as the zn_tb precedent of docs/compliance.md section 4
-checks from central directories). Every other current training image goes on kromp_blastocyst_training_exclude.json
+checks from central directories), and (c) no PNG member of the current archive that is NOT on the current training CSV
+(a current test image) has the same CRC-32 and size (audit SF1; the CORN-Pro precedent). Every other current training image goes on kromp_blastocyst_training_exclude.json
 (ids = the image members' file names, with the reason) and is never fetched. The member list holds the current training
 CSV and the kept images only; data_engine.download range-fetches exactly those (fetch_config range_members), so no test
 image, no test file and no other member of either archive is ever transferred.
@@ -59,6 +68,7 @@ import re
 import sys
 import time
 import zipfile
+from collections import namedtuple
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
@@ -81,8 +91,12 @@ EXCLUDE_PATTERN = r"[^/\s]+\.[Pp][Nn][Gg]"         # build_shards.apply_exclusio
 # the registry training_exclude reason (package.model_card.split_phrase requires it to name test or validation material)
 EXCLUDE_REASON = ("NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md): version-3 training images that are not training "
                   "images of figshare versions 1 and 2 (an earlier version's test images, or images new in version 3), or "
-                  "byte copies (CRC-32, size) of an earlier image outside its training list; never fetched (not on "
+                  "byte copies (CRC-32, size) of an earlier image outside its training list or of a version-3 "
+                  "image outside the version-3 training list (a test image); never fetched (not on "
                   "kromp_blastocyst_members.json)")
+
+
+SavedInfo = namedtuple("SavedInfo", "filename file_size compress_size CRC flag_bits")       # zipfile.ZipInfo's names
 
 
 def _key(name: str) -> str:
@@ -93,6 +107,54 @@ def _key(name: str) -> str:
 
 def names_sha256(names) -> str:
     return hashlib.sha256("\n".join(sorted(str(n) for n in names)).encode()).hexdigest()
+
+
+def saved_dir() -> Path:
+    """Where build() keeps its one read (download state: the adapter's on-disk guard skips _downloads/)."""
+    from data_engine.download import RAW
+    return RAW / GROUP / "_downloads" / "member_list_read"
+
+
+def _atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+def _saved_paths(url: str, saved: Path) -> tuple[Path, Path]:
+    fid = url.rstrip("/").rsplit("/", 1)[-1]
+    return saved / f"{fid}.central_directory.json", saved / f"{fid}.train.csv"
+
+
+def saved_read(url: str, ref: dict, source, whole_dir: Path | None, saved: Path) -> tuple[int, list, bytes, bool]:
+    """(archive bytes, member infos, training CSV bytes, whether they came from the saved copy) of one archive. The
+    first call reads the archive (open_archive) and saves the raw central directory, then the training CSV's bytes, each
+    before anything is checked; later calls read the saved copy and make no request. Raises SystemExit when an earlier
+    attempt saved the central directory but not the training CSV (NA-10: one attempt)."""
+    cd_path, csv_path = _saved_paths(url, saved)
+    if cd_path.is_file():
+        cd = json.loads(cd_path.read_text())
+        if cd["url"] != url or cd["archive_bytes"] != ref["bytes"]:
+            raise SystemExit(f"{cd_path}: saved from another file ({cd['url']}, {cd['archive_bytes']} bytes)")
+        if not csv_path.is_file():
+            raise SystemExit(f"{url}: an earlier attempt read its central directory but not its training CSV; NA-10 "
+                             f"allows one attempt, so it is not read again by itself ({cd_path}): report it")
+        infos = [SavedInfo(*row) for row in cd["members"]]
+        return cd["archive_bytes"], infos, csv_path.read_bytes(), True
+    z, size, local = open_archive(url, ref, source, whole_dir)
+    try:
+        with z:
+            infos = z.infolist()
+            rows = [[i.filename, i.file_size, i.compress_size, i.CRC, i.flag_bits] for i in infos]
+            _atomic(cd_path, json.dumps({"url": url, "archive_bytes": size, "read": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
+                                         "columns": list(SavedInfo._fields), "members": rows}).encode())
+            data = z.read(find_training_csv([f["name"] for f in file_members(infos)])[0])      # one member
+            _atomic(csv_path, data)
+    finally:
+        if local is not None:
+            local.unlink(missing_ok=True)                      # a --whole copy is deleted at once
+    return size, infos, data, False
 
 
 def file_members(infos) -> list[dict]:
@@ -200,14 +262,19 @@ def image_id(name: str) -> str:
     return base[:-4] if base.endswith(".png") else base
 
 
-def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str], early_files: list[dict]) -> dict:
+def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str], early_files: list[dict],
+            cur_files: list[dict]) -> dict:
     """NA-10 for one earlier version. Returns {keep: [current names], exclude: {name: reason}, counts}. A current
-    training name is kept only if it is on the earlier training list (image_id) and no earlier PNG member that is not
-    on that list has the same (CRC-32, size)."""
+    training name is kept only if it is on the earlier training list (image_id), no earlier PNG member that is not
+    on that list has the same (CRC-32, size), and no current PNG member (cur_files) that is not the member of a current
+    training name has the same (CRC-32, size). The first reason that holds is recorded."""
     early_norm = {image_id(n) for n in early_ids}
     early_pngs = [f for f in early_files if f["name"].lower().endswith(".png")]
     early_eval_bytes = {(f["crc"], f["size"]) for f in early_pngs if image_id(f["name"]) not in early_norm}
     early_train_bytes = {(f["crc"], f["size"]) for f in early_pngs if image_id(f["name"]) in early_norm}
+    cur_train = {m["name"] for m in cur_images.values()}
+    cur_outside = [f for f in cur_files if f["name"].lower().endswith(".png") and f["name"] not in cur_train]
+    cur_eval_bytes = {(f["crc"], f["size"]) for f in cur_outside}
     keep, exclude = [], {}
     same_bytes = 0
     for n in cur_ids:
@@ -217,13 +284,17 @@ def compare(cur_ids: list[str], cur_images: dict[str, dict], early_ids: list[str
             exclude[n] = "not a training image of the earlier version (by name)"
         elif sig in early_eval_bytes:
             exclude[n] = "byte copy (CRC-32 and size) of an earlier-version image outside its training list"
+        elif sig in cur_eval_bytes:
+            exclude[n] = "byte copy (CRC-32 and size) of a current-version image outside the current training list"
         else:
             keep.append(n)
             same_bytes += sig in early_train_bytes
     counts = {"current_training": len(cur_ids), "earlier_training": len(early_ids), "kept": len(keep),
               "excluded": len(exclude),
               "excluded_not_on_earlier_list": sum(r.startswith("not a training") for r in exclude.values()),
-              "excluded_byte_copy_of_earlier_eval_image": sum(r.startswith("byte copy") for r in exclude.values()),
+              "excluded_byte_copy_of_earlier_eval_image": sum("of an earlier-version image" in r for r in exclude.values()),
+              "excluded_byte_copy_of_current_eval_image": sum("of a current-version image" in r for r in exclude.values()),
+              "current_png_outside_training_list": len(cur_outside),
               "kept_byte_identical_to_an_earlier_training_image": same_bytes,
               "earlier_training_not_current_training": len(early_norm - {image_id(n) for n in cur_ids}),
               "earlier_png_members": len(early_pngs),
@@ -312,7 +383,9 @@ def open_archive(url: str, ref: dict, source=None, whole_dir: Path | None = None
 
 
 def listing(entries: dict | None = None, source=None, whole_dir: Path | None = None) -> dict:
-    """--list: both central directories (names, sizes, CRC-32), no member data."""
+    """--list: both central directories (names, sizes, CRC-32), no member data. It also runs, on names alone, the
+    checks that would make build() raise: the training CSV's name (train_csv) and the image names on which EXCLUDE_PATTERN
+    raises, e.g. names with spaces (png_names_failing_exclude_pattern; must be 0 before the build)."""
     from data_engine.registry.ledger import load_entries
     entries = load_entries() if entries is None else entries
     refs = registered_refs(entries)
@@ -326,7 +399,15 @@ def listing(entries: dict | None = None, source=None, whole_dir: Path | None = N
         finally:
             if local is not None:
                 local.unlink(missing_ok=True)
-        out[url] = {"archive_bytes": size, "files": len(files),
+        pngs = [f["name"] for f in files if f["name"].lower().endswith(".png")]
+        bad = [n for n in pngs if set(re.findall(EXCLUDE_PATTERN, n)) != {PurePosixPath(n).name}]
+        try:
+            train_csv = list(find_training_csv([f["name"] for f in files]))
+        except ValueError as e:
+            train_csv = f"NOT RESOLVED: {e}"
+        out[url] = {"archive_bytes": size, "files": len(files), "train_csv": train_csv,
+                    "png_names_with_whitespace": sum(bool(re.search(r"\s", n)) for n in pngs),
+                    "png_names_failing_exclude_pattern": len(bad), "failing_examples": bad[:5],
                     "png": sum(f["name"].lower().endswith(".png") for f in files),
                     "non_png": [f["name"] for f in files if not f["name"].lower().endswith(".png")],
                     "png_folders": sorted({str(PurePosixPath(f["name"]).parent) for f in files
@@ -336,25 +417,22 @@ def listing(entries: dict | None = None, source=None, whole_dir: Path | None = N
 
 
 def build(entries: dict | None = None, source=None, check_exclude: bool = True,
-          whole_dir: Path | None = None) -> tuple[dict, dict]:
+          whole_dir: Path | None = None, saved: Path | None = None) -> tuple[dict, dict]:
     """(member list, training_exclude list). `source(url) -> (fetch, size)` replaces figshare_file_source in tests;
-    whole_dir: see open_archive (--whole)."""
+    whole_dir: see open_archive (--whole); saved: the folder of the one saved read (default saved_dir()). Both archives
+    are read and saved before the first check on their content."""
     from data_engine.registry.ledger import load_entries
     entries = load_entries() if entries is None else entries
     refs = registered_refs(entries)
     approved = gate(entries)                                   # before any request: an unstamped row stops here
+    saved = saved_dir() if saved is None else saved
+    got = {url: saved_read(url, refs[url], source, whole_dir, saved) for url in (CURRENT_URL, EARLIER_URL)}
     side = {}
-    for url in (CURRENT_URL, EARLIER_URL):
-        z, size, local = open_archive(url, refs[url], source, whole_dir)
-        try:
-            with z:
-                files = file_members(z.infolist())
-                names = [f["name"] for f in files]
-                csv_name, rule = find_training_csv(names)
-                header, image_col, ids = read_training_ids(z.read(csv_name))   # one member: the training CSV
-        finally:
-            if local is not None:
-                local.unlink(missing_ok=True)                  # a --whole copy is deleted at once
+    for url, (size, infos, data, _) in got.items():
+        files = file_members(infos)
+        names = [f["name"] for f in files]
+        csv_name, rule = find_training_csv(names)
+        header, image_col, ids = read_training_ids(data)
         never = [n for n in names if n != csv_name and not n.lower().endswith(".png")]
         side[url] = {"size": size, "files": files, "csv": csv_name, "rule": rule, "header": header,
                      "image_column": image_col, "ids": ids, "never_read": never}
@@ -364,7 +442,7 @@ def build(entries: dict | None = None, source=None, check_exclude: bool = True,
         raise ValueError(f"the training CSV lists {len(cur['ids'])} images, but the archive holds {pngs} PNG members, "
                          f"{PAPER_TEST_IMAGES} of them the paper's test set")
     images = resolve_images(cur["ids"], cur["files"])
-    cmp = compare(cur["ids"], images, early["ids"], early["files"])
+    cmp = compare(cur["ids"], images, early["ids"], early["files"], cur["files"])
     keep_members = sorted(images[n]["name"] for n in cmp["keep"])
     excl_members = sorted(images[n]["name"] for n in cmp["exclude"])
     check_pattern(EXCLUDE_PATTERN, keep_members + excl_members)
@@ -380,7 +458,7 @@ def build(entries: dict | None = None, source=None, check_exclude: bool = True,
         "group": GROUP, "built": today, "approved_entries": approved,
         "rule": "the current (v3) silver-standard training CSV and the PNG members it names that are also training images "
                 "of versions 1 and 2 (NA-10): by name, and not a byte copy (CRC-32, size) of an earlier image outside "
-                "the earlier training list",
+                "the earlier training list or of a current image outside the current training list",
         "source": CURRENT_URL, "archive_bytes": cur["size"], "archive_files": len(cur["files"]), "png_members": pngs,
         "paper_images": PAPER_IMAGES, "paper_test_images": PAPER_TEST_IMAGES,
         "train_csv": cur["csv"], "train_csv_rule": cur["rule"], "train_csv_header": cur["header"],

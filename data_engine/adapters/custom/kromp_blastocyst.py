@@ -27,7 +27,9 @@ dropped and counted; any other value outside TABLE1 raises. Numeric codes writte
 
 Records: one per kept training image, image-level label = the decoded Gardner grade; relpath = the member path (so the
 three entries hold out the same images: core.Context.assign keys the hash by the download group); official split
-'train' for every row. Group: the image (the release has no patient id; split.notes). No boxes, masks or counts.
+'train' for every row. Group: the release has no patient id (split.notes), so the image, or, with
+adapter_args.near_dup_max_dist, its near-duplicate cluster: long-hash links (custom.longhash_groups) over ALL kept images,
+not only those with a grade of this criterion, so that the three entries share one grouping. No boxes, masks or counts.
 """
 from __future__ import annotations
 
@@ -146,6 +148,24 @@ def check_disk(raw: Path, members: set[str]) -> int:
     return present
 
 
+def near_dup_groups(ctx: Context, images: dict[str, str]) -> dict[str, str]:
+    """{member path: group} over every kept image: clusters of 1023-bit long DCT hashes within
+    adapter_args.near_dup_max_dist, named by their smallest member; {} when the argument is not set (group = image)."""
+    max_dist = ctx.args.get("near_dup_max_dist")
+    if max_dist is None:
+        return {}
+    from data_engine.adapters.custom.longhash_groups import link_pairs, long_hashes, union_groups
+    paths = {}
+    for member in images.values():
+        paths[member] = ctx.raw / member
+        if not paths[member].is_file():
+            raise AdapterError(f"{member} is on the member list but not on disk (download incomplete?)")
+    hashes = long_hashes(paths, ctx.raw / "_derived" / "longhash_cache.json", workers=1 if len(paths) < 64 else 6)
+    pairs = link_pairs(hashes, float(max_dist))
+    ctx.stats["near_dup_pairs"] += len(pairs)
+    return union_groups(list(paths), pairs)
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     criterion = a.get("criterion")
@@ -174,6 +194,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         raise AdapterError(f"{ml['train_csv']}: {len(rows)} rows, the member list says {ml['train_rows']}")
     exclude = load_exclude_ids(ctx.entry)
     images = ml["images"]
+    groups = near_dup_groups(ctx, images)
     seen = set()
     for row in rows:
         name = (row.get(ml["image_column"]) or "").strip()
@@ -201,7 +222,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if not path.is_file():
             raise AdapterError(f"{member} is on the member list but not on disk (download incomplete?)")
         ctx.stats[f"grade:{native}"] += 1
-        yield ctx.record(path, member, "train", labels=[native])
+        yield ctx.record(path, member, "train", labels=[native], group_override=groups.get(member))
     missing = set(images) - seen
     if missing:
         raise AdapterError(f"{len(missing)} listed images are not rows of the training CSV, e.g. {sorted(missing)[:3]}")
