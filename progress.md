@@ -3886,3 +3886,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - rc6 is the fallback. N3 is dropped: nothing of it is launched or read. One X2 is allowed under section 2's limits.
   - Next: package X and upload it privately. scratch/xp_t3/chain stood down at 12:20 (SKIPPED), so a copy that reads the
     exception's record is prepared and checked first.
+- 2026-12-22 13:25 CET X2 (THE IMPROVED MoE MODEL) STARTED on the user's word (13:10:23): distillation from run 1 on sft/v94.
+  Rules in docs/overhaul_addendum_larger_2026-12-22.md section 6, fixed before any result: teacher check first, recipe
+  committed before training, bars against X. GPUs 1, 2, 7; N2 follows there. The user closed the new-data list at 15:00
+  (13:06:58): Kromp x3, BBBC041, GastroHUN, MILK10k and UAAL, 10,150 rows planned.

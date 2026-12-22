@@ -69,3 +69,29 @@ track3.md, model27.md).
   packaged and uploaded privately (MOE D4(i)). Section 2 allows one X2, which replaces X only if it scores at least X's S in
   one dev look and stays within X's own-set margins.
 - Text C must disclose the waived format rule.
+
+## 6. X2, the improved MoE model: rules fixed before any of its results
+- The user, 2026-12-22 13:10:23 CET: "start the improved MoE model on the free GPUs/clear out the server gpus if required".
+- **What it is.** X healed again with a teacher: run 1 (sft_t3_q36moe_v94_nr, our own fine-tuned Qwen3.6-35B-A3B before
+  pruning) gives soft targets on the same sft/v94 rows. No new data and no outside text enter. The teacher is named in the
+  training-data disclosure.
+- **Teacher check, once.** Run 1 is scored on Pass 1 of the proxy (1,930 unseen_v92 rows) and of MSV-ID with X's protocol,
+  filters and judge, over two GPUs. If it leads X by at least 1.0 T point on either set, X2 is distilled. If it does not, there
+  is no loss to recover: nothing is distilled, and the user decides what follows. (The other option, continuing X on v9.6a, is
+  excluded by NA-1 and NA-2.) This replaces the line of E2 that run 1's proxy T is "never" read "for a Track-3 choice": X is
+  decided, so the number can no longer touch it.
+- **Recipe.** Start point, epochs, learning rate, loss weights and seed are added below and committed before the training
+  starts. X2 is trained once; one resume after a crash is allowed.
+- **Bars.** Section 2 says that X2 replaces X "only if it scores at least X's S in one dev look and stays within X's own-set
+  margins". Read with X as the reference, before any dev look:
+  - MSV-ID Pass 1 and Pass 2 each at least X - 1.0 (paired); MSV-new Pass 1 at least X - 2.0.
+  - Proxy at least X - 1.0. X3's lead of 2.0 points made up for a smaller size factor; X2 has X's.
+  - Counting slice M1 at least X - 3.0.
+  - Format: X5's parse rates and no grader-directed string. Truncated replies: at most X's own number (1 of 14,204).
+  - X7's dry runs as for X, and the limits of 4B active and 12B total on the packed model.
+  - Then one dev look: S at least X's S; S without counting items at least X's - 0.0157; malformed Pass-1 replies at most
+    X's + 2 sqrt(4.4 x X's), minimum 5.
+- **If X2 misses anything, X stays the candidate.** X's packaging and private upload go ahead now and do not wait for X2.
+- **Cutoffs** (section 2): exported by Sat Dec 26 00:00, uploaded by Sun Dec 27 12:00, or dropped.
+- **GPUs.** X2 trains on GPUs 1, 2 and 7. N2 follows on the same GPUs; its latest start (Thu Dec 24 08:00) is unchanged. The
+  27B has GPUs 3-6 and GPU 0. The user's server is stopped only when a checked run is ready to use its GPUs.
