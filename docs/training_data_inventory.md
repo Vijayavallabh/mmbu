@@ -70,7 +70,7 @@ Do not edit by hand.
   exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
-455 datasets, 950,900 training samples; 450 datasets are known or possible MMBU sources; 38,310 groups dropped by deduplication; 385,787 official-validation records excluded from training.
+464 datasets, 962,509 training samples; 459 datasets are known or possible MMBU sources; 38,333 groups dropped by deduplication; 385,787 official-validation records excluded from training.
 
 ## Datasets
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
@@ -89,6 +89,7 @@ Do not edit by hand.
 | aptos2019 | Kaggle competition aptos2019-blindness-detection (id 14774); | Kaggle competition rules of APTOS 2019 B (B) | nc_hidden_only | official training split; no holdout | 1608 | 3486 (966) | 2519 |
 | arcade_stenosis | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 690 | 897 (897) | 0 |
 | arcade_syntax | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 7911 | 918 (918) | 0 |
+| arvaniti_tma_gleason | Harvard Dataverse doi:10.7910/DVN/OCYCMP version 1.0 (releas | CC0 1.0 (Creative Commons Zero v1.0 Univ (A) | possible_source | official training split; holdout by patient | 1035 | 1807 (1807) | 0 |
 | atlas2023_liver_tumor | ATLAS challenge training set v1.0.1 (CHANGELOG: 1.0.0 2023-0 | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient | 1380 | 672 (576) | 8 |
 | bagls_glottis | Zenodo record 3762320, version 1.1a (doi:10.5281/zenodo.3762 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by video | 690 | 10520 (10460) | 3 |
 | bagls_rt | Zenodo record 7113473, version 1.0 (doi:10.5281/zenodo.71134 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video | 690 | 3880 (3700) | 9 |
@@ -101,6 +102,7 @@ Do not edit by hand.
 | bbbc038_brightfield | BBBC038v1 | CC0 1.0 (A) | possible_source | official training split; holdout by image | 470 | 117 (117) | 0 |
 | bbbc038_fluorescence | BBBC038v1 | CC0 1.0 (A) | possible_source | official training split; holdout by image | 474 | 505 (503) | 2 |
 | bbbc039 | v1 | CC0 1.0 (A) | possible_source | official training split; holdout by image | 470 | 93 (93) | 0 |
+| bbbc041_malaria | BBBC041 version 1 (accession BBBC041, 'BBBC041 · Version 1'  | CC BY-NC-SA 3.0 Unported (images and gro (B) | nc_hidden_only | official training split (the archive does not mark the paper's time-course holdout, so its own training list was taken as the paper's training part; it includes the paper's validation images; the paper's 50/50 train/validation division is unpublished); holdout by near-duplicate image cluster | 2579 | 1105 (1101) | 4 |
 | bbbc048_brightfield | v1 (BBBC048v1.zip Last-Modified 2020-08-11; Ground_truth.lst | CC BY-NC-SA 3.0 Unported (images and gro (B) | confirmed_source | official training split; holdout by case | 1594 | 26716 (22145) | 4571 |
 | bbbc048_darkfield | v1 (BBBC048v1.zip Last-Modified 2020-08-11; Ground_truth.lst | CC BY-NC-SA 3.0 Unported (images and gro (B) | confirmed_source | official training split; holdout by case | 1573 | 26716 (21072) | 5644 |
 | bbbc048_fluorescence | v1 (BBBC048v1.zip Last-Modified 2020-08-11; Ground_truth.lst | CC BY-NC-SA 3.0 Unported (images and gro (B) | confirmed_source | official training split; holdout by case | 1601 | 26716 (22469) | 4247 |
@@ -201,6 +203,7 @@ Do not edit by hand.
 | dentex_diagnosis | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official training split; holdout by image | 2760 | 618 (618) | 0 |
 | dentex_enumeration | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official training split; holdout by image | 2157 | 959 (959) | 0 |
 | dentex_quadrant | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official training split; holdout by image | 1170 | 1586 (1586) | 0 |
+| derm12345_main_class | Harvard Dataverse doi:10.7910/DVN/DAXZ7P version 2.1 (releas | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by patient; evaluation-overlap exclusion list applied | 431 | 8824 (8771) | 6 |
 | digital_knee_xray_kl | Mendeley Data t9ndx37v5h version 1 (doi:10.17632/t9ndx37v5h. | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by image | 1208 | 608 (607) | 1 |
 | dmid_abnormality | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split; holdout by case | 1665 | 280 (280) | 0 |
 | dmid_density | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split; holdout by case | 611 | 464 (464) | 0 |
@@ -253,6 +256,7 @@ Do not edit by hand.
 | fracatlas | figshare v7 (2026-06-13), DOI 10.6084/m9.figshare.22363012.v | CC BY 4.0 (A) | possible_source | official training split + 3,305 images in no official split; holdout by image | 1380 | 3587 (3587) | 0 |
 | freiburg_specular_gradability | GitHub daboe01/SREP-18-33533B at commit 1f04db36917c5273b3aa | README.md of the repository: 'You may fr (B) | nc_hidden_only | no official split; the paper's split is unpublished; holdout by patient | 524 | 347 (344) | 3 |
 | fumpe | figshare collection 4107803 v1 (doi:10.6084/m9.figshare.c.41 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split; holdout by patient | 690 | 470 (374) | 6 |
+| gastrohun_stations | figshare article 27308133 version 1 (springernature.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by patient | 1898 | 3282 (3188) | 6 |
 | gastrovision | 2023 (OSF node 84e7f, Gastrovision/Gastrovision.zip; ML4MHD@ | CC BY 4.0 (A) | possible_source | official training split + 70 images in no official split; holdout by image | 5706 | 4469 (4191) | 278 |
 | gchtid | figshare article 25954813 v1 (doi:10.6084/m9.figshare.259548 | CC BY 4.0 (A) | possible_source | no official split; holdout by slide proxy | 2760 | 26864 (26664) | 2 |
 | glenda_endometriosis | v1.5 (ITEC page title 'GLENDA: The ITEC Gynecologic Laparosc | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | no official split; holdout by case | 2853 | 792 (792) | 0 |
@@ -300,6 +304,9 @@ Do not edit by hand.
 | kits23_segmentation | kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c1 | CC BY-NC-SA 4.0 (KiTS organizers, images (B) | nc_hidden_only | official training split; holdout by case; evaluation-overlap exclusion list applied | 2070 | 4402 (4328) | 6 |
 | kpis2024_glomeruli | KPIs 2024 data v1.1 (training and validation data re-release | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | official training split; holdout by mouse | 707 | 3605 (3605) | 0 |
 | kpis2024_mouse_model | KPIs 2024 data v1.1 (training and validation data re-release | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | official training split; holdout by mouse | 690 | 1140 (1140) | 0 |
+| kromp_blastocyst_expansion | figshare article 20123153 version 3 (doi:10.6084/m9.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by near-duplicate image cluster; evaluation-overlap exclusion list applied | 862 | 1819 (1819) | 0 |
+| kromp_blastocyst_icm | figshare article 20123153 version 3 (doi:10.6084/m9.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by near-duplicate image cluster; evaluation-overlap exclusion list applied | 397 | 1476 (1476) | 0 |
+| kromp_blastocyst_te | figshare article 20123153 version 3 (doi:10.6084/m9.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by near-duplicate image cluster; evaluation-overlap exclusion list applied | 490 | 1474 (1474) | 0 |
 | kvasir_capsule | 2021 (OSF node dv2ag, created 2020-03-13; Sci Data 8, 142 (2 | Conflicting statements; registered under (C) | nc_hidden_only | official cross-validation folds, all used for training (no held-out test split) + 76 frames in no official split; holdout by video | 6859 | 9299 (6009) | 11 |
 | kvasir_instrument | 2020 (OSF node kp6my, created 2020-08-14, files dated 2020-0 | Conflicting statements; registered under (B) | nc_hidden_only | official training split; holdout by image | 706 | 440 (429) | 11 |
 | kvasir_seg | 2020 (kvasir-seg.zip as served by datasets.simula.no; MMM 20 | Simula Kvasir-SEG Terms of use: research (B) | nc_hidden_only | no official split; holdout by image | 706 | 912 (900) | 12 |
@@ -330,6 +337,7 @@ Do not edit by hand.
 | migs_goniotomy_anatomy | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official training split; holdout by case | 894 | 261 (261) | 0 |
 | migs_goniotomy_instrument | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official training split; holdout by case | 2709 | 1541 (1541) | 0 |
 | migs_goniotomy_phase | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official training split; holdout by case | 3105 | 5191 (5191) | 0 |
+| milk10k_diagnosis | MILK10k training release of the ISIC challenge data page (IS | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official training split; holdout by lesion; evaluation-overlap exclusion list applied | 897 | 7810 (7796) | 7 |
 | minivess_vessels_mouse | EBRAINS dataset version 'MiniVess: A dataset of rodent cereb | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by subject | 230 | 552 (552) | 0 |
 | minivess_vessels_rat | EBRAINS dataset version 'MiniVess: A dataset of rodent cereb | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by subject | 204 | 59 (59) | 0 |
 | mnms_pathology | STACOM-MICCAI 2020 challenge release (open dataset; 345 stud | M&Ms Dataset Research Use Agreement (cus (C) | nc_hidden_only | official training split; holdout by patient | 1021 | 330 (330) | 0 |
@@ -511,6 +519,7 @@ Do not edit by hand.
 | totalsegmentator_ct | 3.0.0 (Zenodo 2026-09-10; concept DOI 10.5281/zenodo.6802613 | CC BY 4.0 (A) | possible_source | official training split; holdout by case | 31747 | 25352 (21392) | 231 |
 | totalsegmentator_mri | 3.0.0 (Zenodo 2026-09-10; concept DOI 10.5281/zenodo.1136700 | Conflicting statements; registered under (B) | nc_hidden_only | official training split; holdout by case | 29288 | 11871 (11679) | 16 |
 | tryp_trypanosome_phase | figshare article 22825787 version 1 (doi:10.6084/m9.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video | 21 | 1377 (3) | 50 |
+| uaal_clinical_landmarks | figshare article 26342779 version 4 (doi:10.6084/m9.figshare | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video; evaluation-overlap exclusion list applied | 3020 | 2402 (2402) | 0 |
 | ucsf_pdgm_diagnosis | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list applied | 1380 | 10244 (9068) | 49 |
 | ucsf_pdgm_mgmt | TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM- | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list applied | 172 | 8496 (7560) | 39 |
 | ucsf_pdgm_tumor_subregion | TCIA Version 5 (updated 2025/05/30) | CC BY 4.0 (A) | possible_source | no official split; holdout by patient; evaluation-overlap exclusion list applied | 2070 | 20480 (17268) | 67 |
