@@ -157,7 +157,13 @@ split:
     group hash (holdout_frac 0.08) keyed by the download group, grouped by video when the training file names carry a video
     id (adapter_args.group: video_regex), else by near-duplicate image cluster (group: near_dup, long hashes as rsna_bone_age;
     split.group_key then changes to near_duplicate_cluster so that the disclosure says so). The grouping is set at the member
-    review in one attempt (NA-10)."
+    review in one attempt (NA-10). Member review of 2026-12-22: v1 (coco_ins_clinical/images/train2017, 2,686, and val2017,
+    1,139) and v3 (train2017 2,683, val2017 1,131) both define a train/val split; every current training image is a training
+    image of both (0 excluded; training_exclude). The 2,683 file names hold 9 recording ids (n_AI002 112 images, c_AI003 271,
+    n_AI004 555, n_AI013 517, pt_AI019 57, n_AI023 321, b_AI042 275, n_AI065 281, c_AI069 294); the holdout is grouped by that
+    id. The paper counts 82 videos of 82 patients in both parts and does not explain the ids, so an id may hold
+    several videos; it is taken as the unit because it is the only recording id the release gives and keeps consecutive
+    frames together."
 tasks:
   - type: grounded_box
     label_source: "COCO bbox of each annotation in the training annotation file: drawn boxes for the nose, epiglottis and
@@ -252,9 +258,9 @@ metadata:
     body-part list is not exhaustive: docs/compliance.md section 3); stain null"
 adapter: custom                      # data_engine/adapters/custom/uaal.py (module name = download_group)
 adapter_args:
-  status: "NOT BUILT: registered 2026-12-21, before the stamp; no archive byte read. The paths, category names and grouping
-    below follow the paper (Data Records, Fig. 3, Table 2) and are confirmed or set at the member review after the stamp
-    (`uv run python -m data_engine.fetch_lists.uaal_members --list v4`)"
+  status: "Member review 2026-12-22 (after the stamp of 10:50:52): layout, counts (2,683 training images, 7,035 annotations),
+    category names and grouping read from the v4 training annotation file and recorded below. No iscrowd annotation and no
+    RLE mask; polygons for the five mask classes, none for the three box classes; no README or licence member"
   root: coco_ins_clinical            # the archive's folder (paper Fig. 3b / Table 2); the member review confirms it
   annotation: annotations/instances_train2017.json   # relative to root: the training annotation JSON (COCO export naming); the member review sets the real name
   images_dir: train2017              # relative to root (paper: 'train2017 ... Source images for training')
@@ -276,25 +282,34 @@ adapter_args:
     rvf: right vocal fold
     left vocal fold: left vocal fold
     lvf: left vocal fold
+  unused_categories: [trachea, channel]   # member review 2026-12-22: the file also declares categories 9 'Trachea' and 10 'Channel' (phantom-subset classes) with no annotation; any annotation of one stops the adapter
   paper_category_ids: {1: right vocal fold, 2: left vocal fold, 3: glottic aperture}   # Data Records: 'Category 1 represents the right vocal fold (RVF), Category 2 ... (LVF), and Category 3 ... (GA)'
   merge: {right nostril: nostril, left nostril: nostril, right vocal fold: vocal fold, left vocal fold: vocal fold}   # addendum E7
   mask_classes: [right nostril, left nostril, glottic aperture, right vocal fold, left vocal fold]   # paper, Annotation: the mask-annotated classes; the other three are boxes only
   min_box_px: 1                      # a box under 1 px on a side after clipping is dropped (stats), not the whole frame
   never_open: ["coco_ins_clinical/val2017", "coco_ins_clinical/annotations/instances_val2017.json", "val2017",
                "coco_ins_phantom", "coco_ins_phantom.zip", "annotation visualization", "annotation visualization.zip"]
-  group: null                        # set at the member review: {by: video_regex, pattern: <regex with (?P<g>...)>} or {by: near_dup, max_dist: <calibrated>}
+  # Set once at the member review (2026-12-22), before any holdout was computed: the file name before its frame number
+  # ('n_AI013_0110.PNG' -> 'n_AI013'). The 2,683 names hold 9 such recording ids, each numbered from 1 or 12 with 34 gaps
+  # in all and one frame size (split.notes).
+  group: {by: video_regex, pattern: '^(?P<g>[a-z]+_AI\d+)_\d+\.PNG$'}
   holdout_frac: 0.08
+training_exclude:                    # data_engine.build_shards.apply_exclusions; ids written by uaal_members --compare (2026-12-22)
+  ids_file: uaal_training_exclude.json
+  pattern: '[a-z]+_AI\d+_\d+\.PNG'
+  since: "2026-12-22"
+  reason: "NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md; docs/compliance.md section 4, line of 2026-12-21): current training
+    images that are not training images of the earlier versions v1 and v3, which may be validation images there. Compared
+    2026-12-22 by file name and frame size: all 2,683 are training images of v1 (2,686 training images) and of v3 (2,683),
+    so the list is empty (0 excluded)."
 training_hold:                       # build_shards refuses an entry with a training_hold
   since: "2026-12-21"
-  reason: "Registered before the stamp. Lift (delete this block, record the counts in notes) only when all of these are
-    done: the member review of the v4 central directory (layout, the 2,683 training and 1,131 validation images counted by
-    name only, the training annotation member; fetch_lists/uaal_members.json), with any README or licence member it names
-    read by uaal_members --docs (terms other than CC BY 4.0 stop the entry); the training members fetched and checked; the
-    category names recorded in adapter_args.categories; the grouping set in adapter_args.group (one attempt); the tier-A
-    sheet (white-light frames confirmed); and the NA-10 comparison with the training annotation files of v1 and v3 (READY
-    16), with every current training id that is not a training id of both earlier versions on training_exclude and the
-    count recorded (an earlier version that stopped on its layout only after a person has recorded whether it defines a
-    split: --compare --no-split)."
+  reason: "One item is left (2026-12-22): the NA-10 comparison set review true, and uaal_members leaves that to a person
+    before READY. In 1,196 of the 2,683 same-name, same-size training images (44.6%, limit 10%) the annotated class NAMES
+    differ from v1 and v3, because v4 renamed three categories under the same ids (1 'Right glottal valve' to 'Right vocal
+    fold', 2 'Left glottal valve' to 'Left vocal fold', 3 'Glottic slit' to 'Glottic aperture'). By category id, 114 images
+    (4.2%) differ. Lift (delete this block) when a person has recorded that the file names identify the frames across the
+    versions; if not, the entry is not READY."
 size_gb: 2.3                         # [E] about 2,683 / 3,814 of the 3.24 GB archive; the member list gives the exact bytes
 notes: "Registration of 2026-12-21 (new-data wave v9.6a, addendum section 3.2 row 1). What was read (public metadata only,
   NA-11): DataCite for the concept DOI and the four version DOIs; the figshare article API (article, version list, versions

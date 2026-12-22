@@ -27,7 +27,7 @@ from data_engine.guard import ComplianceError
 from data_engine.registry.ledger import DATASETS, load_entries, load_ledger, row_for, terms_hash
 from data_engine.registry.qa import check_entry
 from data_engine.registry.validate import validate_entry
-from package.model_card import split_phrase
+from package.model_card import EXCLUSION, split_phrase
 
 EID = "uaal_clinical_landmarks"
 ENTRY = yaml.safe_load((DATASETS / f"{EID}.yaml").read_text())
@@ -48,12 +48,15 @@ def test_registry_entry():
     assert ENTRY["split"]["use"] == ["train"] and ENTRY["split"]["group_key"] == "video_id"
     assert ENTRY.get("role", "train") == "train" and ENTRY["mmbu_source_risk"] == "possible_source"
     assert ENTRY["training_hold"]["since"] == "2026-12-21"            # until the member review and the NA-10 comparison
-    assert "training_exclude" not in ENTRY                            # written after the stamp (--compare)
+    te = ENTRY["training_exclude"]                                     # NA-10 comparison of 2026-12-22: no id to exclude
+    lst = json.loads((Path(M.HERE) / te["ids_file"]).read_text())
+    assert te["ids_file"] == "uaal_training_exclude.json" and lst["ids"] == [] and lst["counts"]["excluded"] == 0
+    assert lst["counts"]["current_training_ids"] == 2683 and lst["counts"]["v1_training_ids"] == 2686
     lic = ENTRY["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["redistribution_ok"] is lic["derivatives_ok"] is lic["commercial_ok"] is True
     assert lic["needs_human"].startswith("(0) LEDGER STAMP PENDING") and f"'{EID} - " in lic["needs_human"]
-    assert split_phrase(ENTRY) == "official training split; holdout by video"
+    assert split_phrase(ENTRY) == "official training split; holdout by video; " + EXCLUSION
     t = [x["type"] for x in ENTRY["tasks"]]
     assert t == ["grounded_box", "grounded_mask", "detection"] and "counting" not in t
 
@@ -684,12 +687,38 @@ def test_adapter_refuses_wrong_counts_names_crowd_and_unset_group(tmp_path):
         _run(_entry(*_release(raw2, extra_ann=[crowd])), raw2, tmp_path)
     raw3 = tmp_path / "raw3"
     odd = [(1, "right vocal fold"), (2, "left vocal fold"), (3, "glottic aperture"), (4, "right nostril"),
-           (5, "left nostril"), (6, "nose"), (7, "epiglottis"), (8, "trachea")]
+           (5, "left nostril"), (6, "nose"), (7, "epiglottis"), (8, "larynx")]
     with pytest.raises(AdapterError, match="not in adapter_args.categories"):
         _run(_entry(*_release(raw3, cats=odd)), raw3, tmp_path)
     raw4 = tmp_path / "raw4"
     with pytest.raises(AdapterError, match="differs from the annotation"):
         _run(_entry(*_release(raw4, skip_files={"vid02_0001.png"})), raw4, tmp_path)
+
+
+def test_declared_but_unused_categories(tmp_path):
+    """The release's file declares 'Trachea' and 'Channel' without annotations: allowed; one annotation of them stops."""
+    cats = CATS + [(9, "Trachea"), (10, "Channel")]
+    raw = tmp_path / "raw"
+    recs, _ = _run(_entry(*_release(raw, cats=cats)), raw, tmp_path)
+    assert len(recs) == 3
+    raw2 = tmp_path / "raw2"
+    used = {"id": 99, "image_id": 3, "category_id": 9, "bbox": [1, 1, 5, 5], "segmentation": [], "iscrowd": 0}
+    with pytest.raises(AdapterError, match="outside the paper's 8"):
+        _run(_entry(*_release(raw2, cats=cats, extra_ann=[used])), raw2, tmp_path)
+
+
+def test_registry_grouping_and_member_review():
+    a = ENTRY["adapter_args"]
+    assert a["group"]["by"] == "video_regex" and a["holdout_frac"] == 0.08
+    for name, g in (("n_AI013_0110.PNG", "n_AI013"), ("pt_AI019_0057.PNG", "pt_AI019")):
+        assert uaal.group_of(name, a["group"]) == g
+    with pytest.raises(AdapterError, match="no video id"):
+        uaal.group_of("0001.png", a["group"])
+    file_cats = ["Right vocal fold", "Left vocal fold", "Glottic aperture", "Glottis", "Epiglottis", "Right nostril",
+                 "Left nostril", "Nose", "Trachea", "Channel"]          # the names in instances_train2017.json (v4), ids 1-10
+    got = uaal.category_classes([{"id": i, "name": n} for i, n in enumerate(file_cats, 1)], a["categories"],
+                                a["paper_category_ids"], a["unused_categories"])
+    assert got == {i: n.lower() for i, n in enumerate(file_cats[:8], 1)}
 
 
 def test_near_dup_grouping(tmp_path, monkeypatch):
@@ -705,4 +734,4 @@ def test_near_dup_grouping(tmp_path, monkeypatch):
     recs, stats = _run(entry, raw, tmp_path)
     g = {Path(r["relpath"]).name: r["group"] for r in recs}
     assert g["vid01_0001.png"] == g["vid01_0002.png"] != g["vid02_0001.png"] and stats["near_dup_pairs"] == 1
-    assert split_phrase(entry) == "official training split; holdout by near-duplicate image cluster"
+    assert split_phrase(entry) == "official training split; holdout by near-duplicate image cluster; " + EXCLUSION
