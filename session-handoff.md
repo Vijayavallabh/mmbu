@@ -30,7 +30,39 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-20 17:10 (read this first): addenda approved; MoE route building (heal 42 training); plan running
+## State on 2026-12-22 21:15 (READ THIS FIRST; it replaces the candidates and commits named above)
+
+**Candidates (private, not designated):** Track 3 = X, the MoE model (jvv7/mithrl-mmbu-track3 at f4d7caf1, corrected texts); fallback rc6
+(earlier commit 3aa5735a). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f, corrected texts). Upload cutoff Mon Dec 28 12:00 CET, repos public by
+Dec 29 (user), forms Dec 31 (user). W = /home/prachh/work/mmbu.
+
+**Running tonight without an agent**
+
+| Job | GPUs | Log | Ends |
+|---|---|---|---|
+| 27B-a training (Track 2, chain27) | 0, 3-6 | W/scratch/larger_models/chain27/logs/chain27.log | Wed about 06:20 |
+| Hold on GPUs 3-6, then the 27B scoring (LA-2, LA-3) | 3-6 | W/scratch/larger_models/judge27/job.out; result gate/final.txt | Wed late morning |
+| X2 scoring (Track 3) after the 27B frees GPU 0 | 0 | W/scratch/xp_t3/x2/score/run.log; records W/eval_x2/gate/ | Wed about 07:30 |
+| N2 training (Track 2, chain_n2) | 1, 2, 7 | W/logs/chain_n2.log | Wed about 06:30 |
+| Loan watcher: GPUs 3-6 and the user's server back | - | chain27/loan/release_at.log | Thu Dec 24 12:00 at the latest |
+
+**What each result leads to**
+- **X2** (docs/overhaul_addendum_larger_2026-12-22.md sections 6 and 9): PASSED = it replaces X: dev examples, final texts (branch x2-pkg), freeze and
+  upload scripts (not written yet), private upload with the user's approval by Sun Dec 27 12:00. NOT_PASSED = X stays.
+- **27B-a** (docs/overhaul_addendum_t2_27b_2026-12-22.md): ADOPTED = ask the user the two open points of LA-6 and about Hugging Face PRO (storage), fill the
+  open values of judge27/chain27b/chain27.env and launch 27B-b on GPUs 0, 3-6 by Wed 17:00 (LA-4; its own gate is not built yet), start the
+  27B packaging (plan.md section 5). NOT_ADOPTED = write the reason into judge27/chain27b/RULED_OUT; the watcher then returns GPUs 3-6.
+- **N2**: after 27B-b is launched or ruled out, arm W/scratch/coordinator/jobs/chain_v96_eval.sh comparators, then n2 (tools/v96/INTERFACES.md
+  section 6; pins checked, AMENDMENTS A1-A9). Decision by Fri Dec 25 20:00; package chain W/scratch/coordinator/package_n2. Never arm the n3 chains.
+- **Track 2 winner** if both N2 and a 27B are adopted: LA-5 (gate27.py compare-n2).
+- **Then:** new FREEZE_FINAL for the final candidates, final form texts (docs/final_form_draft.md: Text A for the MoE model, Text C with the waived rule, the
+  relaxed limits and the stock models' dev scores), ask the user to designate. After the last upload on Dec 31: remind them to replace the HF token.
+
+**Rules that bind here:** nobody reads W/logs/dev_scores or W/logs/eval_dev_* before a gate's final record; no edits to running scripts, eval/, pinned
+files or the approval sections while a gate is open; no upload without the user's approval; organizers' answer about the 27B is still open
+(the user asked on Dec 22): a no stops the 27B at once.
+
+## State on 2026-12-20 17:10 (older): addenda approved; MoE route building (heal 42 training); plan running
 
 - User approved every addendum decision (2026-12-20 09:35 CET; E1-E11 incl. U3). The organizer e-mail was sent by the
   user at 10:16 (docs/organizer_email_2026-12-20_moe.md); awaiting written answers. Shipping rule: an MoE is designated
