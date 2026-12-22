@@ -3964,3 +3964,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-22 21:01 CET CUT-OFF READING CHANGED AND CHECKED in both Track 2 gates (27B: t2-27b 430b0d3f, deployed; N2: newdata-v96 9621241, pins
   filled a second time under A9, PINS.txt cc4767c9..., independent check stage2_pins_a9.md PASS). N2 packaging runs on the real v9.6a data and
   carries the corrected texts. THE 27B SCORING JOB IS ARMED (score27.py run --phase all --gpus 3,4,5,6 --wait; log judge27/job.out).
+- 2026-12-22 21:10 CET X2 SCORING ARMED for GPU 0 after the 27B training (scratch/xp_t3/x2/score/run_x2_scoring.sh; independent check PASS): own sets,
+  dry runs, then the one dev look by Wed 11:00 or not at all. Package release/xp2_t3_q36moe72_x2_ascii (3,393,496,432 active,
+  11,446,560,112 total). Note: the independent recomputation of the average covered 840 of 5,880 averaged tensors; the snapshots are deleted.
