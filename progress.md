@@ -3976,3 +3976,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Running: scratch/v96_prep/n2_start/power/n2_power.sh with guard.sh: pauses N2's ranks while the brake is active (4 min stop, 3 s breath),
     probes every 20 min, ends with N2. To switch it off: touch OFF in that folder. Log n2_power.log.
   - New estimate: 27B trained Wed about 07:10; N2 needs 8.3 h at full speed after that, unless the power recovers earlier.
+  - 2026-12-22 23:07, the user's ipmitool output: three of the six power supplies have no AC input (entities 10.2, 10.4, 10.5; 10.1, 10.3, 10.6 ok),
+    redundancy is off. Event log: two lost AC in the same second tonight (19:38:15-16 on the BMC clock, which matches about 21:38 CET), one has been
+    without AC since 2026-03-25. In January 2024 three lost AC together and came back a day later. So a feed, PDU or breaker is likely, not the
+    supplies. The user informs the data center. If the other feed fails, the server goes off: after a reboot every chain, watcher and the
+    hold must be restarted by hand (chain27 README "After a reboot").
