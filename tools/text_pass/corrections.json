@@ -1,0 +1,127 @@
+{
+ "schema": "mmbu-text-pass/1",
+ "kinds": {
+  "t3-moe-x": {
+   "track": 3,
+   "base_model": "Qwen/Qwen3.6-35B-A3B",
+   "run": "sft_t3_q36moe72_v94_heal"
+  },
+  "t3-moe-x2": {
+   "track": 3,
+   "base_model": "Qwen/Qwen3.6-35B-A3B",
+   "run": "sft_t3_q36moe72_v94_heal_x2"
+  },
+  "t3-dense-v94": {
+   "track": 3,
+   "base_model": "Qwen/Qwen3.5-0.8B",
+   "run": "soup_t3_08b_f1"
+  },
+  "t2-9b-v94": {
+   "track": 2,
+   "base_model": "Qwen/Qwen3.5-9B",
+   "run": "sft_t2_9b_v94_mlp"
+  },
+  "t2-9b-v96a": {
+   "track": 2,
+   "base_model": "Qwen/Qwen3.5-9B",
+   "run": "sft_t2_9b_v96a_mlp"
+  },
+  "t2-27b-v94": {
+   "track": 2,
+   "base_model": "Qwen/Qwen3.8-27B",
+   "run": "sft_t2_27b_v94_mlp"
+  },
+  "t2-27b-v96a": {
+   "track": 2,
+   "base_model": "Qwen/Qwen3.8-27B",
+   "run": null
+  }
+ },
+ "corrections": [
+  {
+   "id": "C1",
+   "kinds": [
+    "t3-moe-x",
+    "t3-moe-x2",
+    "t3-dense-v94",
+    "t2-9b-v94",
+    "t2-9b-v96a",
+    "t2-27b-v94",
+    "t2-27b-v96a"
+   ],
+   "file": "MMBU_EVAL.md",
+   "count": 1,
+   "old": "The examples are a load check only and were never used for model selection.",
+   "new": "The examples are a load check only. As items of the public dev set they also counted in the aggregate dev scores that we used to choose between finished checkpoints and to decide which datasets to add; they were not used individually.",
+   "why": "The three examples are items of the public dev set, whose aggregate scores were used for model choice. Basis: docs/final_form_draft.md, Text C item (1)."
+  },
+  {
+   "id": "C2",
+   "kinds": [
+    "t3-moe-x"
+   ],
+   "file": "MMBU_EVAL.md",
+   "count": 1,
+   "old": "\n- With vLLM 0.19.1 (FlashInfer 0.6.6) in one of our environments, the default Gated DeltaNet prefill backend ",
+   "new": "\n- Token limit: on our own validation sets, one of the model's 14,204 replies (before the vocabulary reduction) reached the 4,096-token limit. It was a Pass-2 metadata reply that kept repeating a list of stains. It was cut off before its JSON object closed, so it does not parse and would score 0 in that pass. No reply reached the limit in the dry runs below.\n- With vLLM 0.19.1 (FlashInfer 0.6.6) in one of our environments, the default Gated DeltaNet prefill backend ",
+   "why": "X's one truncated reply was not stated. Basis: docs/overhaul_addendum_larger_2026-12-22.md section 3; eval_moe/gate/X/prelook.json bars.X5; the reply itself (official_unseen_v92_meta), which our strict parser rejects as malformed JSON; the package's checks_post/reply_scan.txt (0 truncated in both dry runs)."
+  },
+  {
+   "id": "C4-table",
+   "kinds": [
+    "t2-9b-v96a",
+    "t2-27b-v96a"
+   ],
+   "file": "TRAINING_DATA.md",
+   "count": 1,
+   "old": "(`arvaniti_tma_gleason`) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | A | official training split; holdout by patient |",
+   "new": "(`arvaniti_tma_gleason`) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | A | official training split; holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients) |",
+   "why": "The registry's group key says patient_id, but the release has no patient list: the holdout was drawn by tissue spot (TMA 111), by row pair (TMA 199) or by grid column (TMA 204). Basis: tools/v96/AMENDMENTS.md A5 and A8 and the registry entry's split notes, on newdata-v96."
+  },
+  {
+   "id": "C4-list",
+   "kinds": [
+    "t2-9b-v96a",
+    "t2-27b-v96a"
+   ],
+   "file": "TRAINING_DATA.md",
+   "count": 1,
+   "old": "\n- `arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by patient;",
+   "new": "\n- `arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients);",
+   "why": "The registry's group key says patient_id, but the release has no patient list: the holdout was drawn by tissue spot (TMA 111), by row pair (TMA 199) or by grid column (TMA 204). Basis: tools/v96/AMENDMENTS.md A5 and A8 and the registry entry's split notes, on newdata-v96."
+  },
+  {
+   "id": "C4-card",
+   "kinds": [
+    "t2-9b-v96a",
+    "t2-27b-v96a"
+   ],
+   "file": "README.md",
+   "count": 1,
+   "old": "`arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by patient;",
+   "new": "`arvaniti_tma_gleason` (CC0 1.0; official training split; holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients);",
+   "why": "The registry's group key says patient_id, but the release has no patient list: the holdout was drawn by tissue spot (TMA 111), by row pair (TMA 199) or by grid column (TMA 204). Basis: tools/v96/AMENDMENTS.md A5 and A8 and the registry entry's split notes, on newdata-v96."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "C1",
+   "pattern": "never used for model selection"
+  },
+  {
+   "id": "C3",
+   "pattern": "load[ -]?balanc|aux(iliary)?[ _-]loss|router[ _-]aux",
+   "why": "--router_aux_loss_coef 0.001 had no effect in X's trainings, so no text may say or suggest a load-balancing loss. Basis: scratch/xp_t3/x2/recipe/recipe.md section 3."
+  },
+  {
+   "id": "C4",
+   "pattern": "arvaniti_tma_gleason`[^\\n`]*holdout by patient"
+  }
+ ],
+ "protected": [
+  {
+   "file": "MMBU_EVAL.md",
+   "from": "\n### Example 1: "
+  }
+ ]
+}
