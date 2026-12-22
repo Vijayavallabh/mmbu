@@ -3728,3 +3728,15 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     was text written into a YAML, fetch block or report). Zenodo and user agent: tool calls 4700; web-tool reads of zenodo.org 0; curl to zenodo.org 0; curl with a changed user agent 0.
   - BBBC041's question 3a is asked only if the archive turns out that way; 3b's default is to drop the entry.
   - Waiter bd8xr2i43 fires on any stamp.
+- 2026-12-22 02:36 CET STAGE-1 PINS MERGED; ROUND TOOLS AND STAGE 2 RUNNING.
+  - Stage-1 pins of the v9.6a wave: written on v96-stage1 (90f0eb4), independent check PASS
+    (scratch/v96_prep/verify/stage1_pins.md), merged into newdata-v96 as 63c709c. PINS.txt sha256 8ff2718f63b8, 107 keys;
+    `pins.py check-pins --stage 1` OK and 17 tests passed after the merge. No v9.6a row, model or statistic exists.
+  - Coordinator rulings in tools/v96/AMENDMENTS.md:
+    - NS gates N2. The false-veto rate is 2.99% by item resampling over the three 9B runs' 6 ordered pairs. The contrary
+      estimate, Student t with 2 df, is 5.46% and is recorded there. "Yes" is the stricter choice.
+    - X's outcomes: PASSED = ADOPTED; NOT_PASSED, DROPPED, NO_MOE and ABANDONED = decided, not adopted.
+    - NA-2's "in order" is read as G-ROWS checks it, by sample_id: section 4.1 rules out a new assembler.
+  - Running: v96-round-tools (wf_8d4f9a0c-bd3: R3-R8, runbook review, verifier) and v96-stage2-gate-and-chains (n_gate,
+    the scoring job, training and packaging chains; two verifiers; nothing armed); the X chain's review.
+  - Waiting for the user's stamps (9 rows). The READY cutoff is Tue 15:00, or the first stamp + 12 h if later.
