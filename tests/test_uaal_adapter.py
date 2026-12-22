@@ -188,6 +188,37 @@ def test_earlier_version_member_is_its_training_annotation_only():
     assert M.select_earlier(_names(n_train=5, n_val=4)) == "coco_ins_clinical/annotations/instances_train2017.json"
 
 
+V1_NAMES = [n.replace("/train2017/", "/images/train2017/").replace("/val2017/", "/images/val2017/") for n in _names()]
+LOCK_NAME = "coco_ins_clinical/annotations/.~lock.instances_val2017.json#"
+
+
+def test_earlier_version_layouts_accepted_by_the_ruling_of_2026_12_22():
+    """v1 has images/ before train2017/ and val2017/, v3 a stray lock file; both are accepted for an earlier version only."""
+    want = "coco_ins_clinical/annotations/instances_train2017.json"
+    assert M.select_earlier(V1_NAMES) == M.select_earlier(_names(extra=[LOCK_NAME])) == want
+    lay = M.layout(V1_NAMES, earlier=True)
+    assert (lay["prefix"], len(lay["train_images"]), lay["val_images"]) == ("coco_ins_clinical/", 3, 2)
+    assert M.layout(_names(extra=[LOCK_NAME]), earlier=True)["junk"] == 3
+    for names, match in ((V1_NAMES, "different folders"), (_names(extra=[LOCK_NAME]), "outside the layout")):
+        with pytest.raises(ValueError, match=match):                   # the v4 rule is unchanged
+            M.layout(names)
+
+
+@pytest.mark.parametrize("names,match", [
+    ([n.replace("/images/", "/pictures/") for n in V1_NAMES], "different folders"),            # another folder name
+    ([n.replace("/images/", "/images/images/") for n in V1_NAMES], "different folders"),       # images/ once only
+    (V1_NAMES + ["coco_ins_clinical/train2017/x.png"], "different folders"),                 # with and without images/
+    (V1_NAMES + ["coco_ins_clinical/images/test2017/x.png"], "outside the layout"),
+    (_names(extra=["coco_ins_clinical/annotations/.~lock.instances_val2017.json"]), "exactly one|outside the layout"),
+    (_names(extra=["coco_ins_clinical/annotations/~lock.a.json#"]), "outside the layout"),
+    (_names(extra=["coco_ins_clinical/notes.txt"]), "outside the layout"),
+    ([n for n in V1_NAMES if "instances_val" not in n], "exactly one training and one validation"),
+])
+def test_earlier_version_layouts_that_still_stop(names, match):
+    with pytest.raises(ValueError, match=match):
+        M.select_earlier(names)
+
+
 def _zip(members: dict[str, bytes]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
