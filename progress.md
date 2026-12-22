@@ -3902,3 +3902,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - X2: the teacher check failed (run 1 is 3.78 points worse than X on the proxy): no distillation, section 8 of the larger
     addendum. The options are being compared; the user decides.
   - GO at 15:00 for the five new datasets; a stale DERM12345 test was fixed (789c1f9) and the full init.sh repeats on it.
+- 2026-12-22 14:16 CET X IS PACKAGED AND PRIVATELY UPLOADED: jvv7/mithrl-mmbu-track3 commit 7bf144c2876d7d9db982e1537e5bdae36f643b6b
+  (private, head verified: 21 frozen files identical, no other file besides .gitattributes).
+  - Package release/xp_t3_q36moe72_heal42_ascii; freeze release/FREEZE_FINAL_20261222_x.json (sha256 f8a8074c2be7...), which
+    supersedes FREEZE_FINAL_20261221.json for Track 3 and leaves Track 2 (rc5) unchanged. It names the waived X5.
+  - rc6 stays the fallback: its files are in release/rc6_t3_08b_f1_ascii and at the repo's earlier commit 3aa5735a.
+  - Not designated: which model is submitted is the user's decision. Text corrections before anything goes public are on the task
+    list (dev-example sentence in MMBU_EVAL.md, one looping Pass-2 reply, no router auxiliary loss).
