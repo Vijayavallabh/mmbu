@@ -11,6 +11,7 @@
 # the figshare article API (all three versions) and the paper (PMC10175281 via NCBI efetch). No archive, member, central
 # directory, README or split file was read, and nothing was downloaded; the authors' code repository (paper, Code
 # availability) was not read either.
+# Built 2026-12-22 after the user's stamp of that day (10:50:52 CET): adapter_args.member_review, split.notes and notes.
 id: kromp_blastocyst_expansion
 name: "Human blastocyst dataset (Kromp et al. 2023) - Gardner expansion grade of day-5 blastocyst images (official
   silver-standard training split)"
@@ -140,33 +141,47 @@ license:
 split:
   official:
     train: "'Gardner train silver.csv' (paper Table 1, GTS): the silver-standard training set of version 3, every image
-      graded by the Gardner-expert; by the paper's counts 2,344 - 300 = 2,044 images ('All images not assigned to the test
-      set build the training set'). Only the images that were also training images of versions 1 and 2 are fetched and
-      trained (earlier_versions)"
+      graded by the Gardner-expert; by the paper's counts 2,344 - 300 = 2,044 images ('All images not assigned to the
+      test set build the training set'). Only the images that were also training images of versions 1 and 2 are fetched
+      and trained (earlier_versions). Read 2026-12-22: Gardner_train_silver.csv holds 2,044 rows for 2,043 images
+      (838_02.png has two rows with different expansion grades); 2,038 images are kept"
     test: "'Gardner test gold.xlsx' (paper Table 1, GTG): the gold-standard test set of 300 images ('we selected a subset of
       300 images, forming the test set'), graded by the refined consortium. Never extracted, opened or trained on; its
       images are never requested (only the training CSV's images are on the member list), in either version"
   earlier_versions: "figshare versions 1 and 2 (2022-06-26; one file, Blastocyst_dataset.zip, file 36039716, 624,341,289
-    bytes) carry the same two-split design (DataCite v1 / v2 descriptions: 'each image is assigned to one of two splits: a
-    training- or a test set split'; three CSV files: training, test, clinical). NA-10: only images that are training
-    images in version 3 and in versions 1-2 are trained. After the stamp data_engine/fetch_lists/kromp_blastocyst_members.py
-    compares the image ids of the two training CSVs (by name; and a current training image that is a byte copy, by CRC-32
-    and size in the central directories, of an earlier image outside the earlier training list is excluded too). Every
-    other current training image goes on fetch_lists/kromp_blastocyst_training_exclude.json, with its count, and is never
-    fetched. If the earlier training list cannot be read in one attempt, the entry is not READY"
+    bytes) carry the same two-split design (DataCite v1 / v2 descriptions: 'each image is assigned to one of two splits:
+    a training- or a test set split'; three CSV files: training, test, clinical). NA-10: only images that are training
+    images in version 3 and in versions 1-2 are trained. After the stamp
+    data_engine/fetch_lists/kromp_blastocyst_members.py compares the image ids of the two training CSVs (by name; and a
+    current training image that is a byte copy, by CRC-32 and size in the central directories, of an earlier image
+    outside the earlier training list is excluded too). Every other current training image goes on
+    fetch_lists/kromp_blastocyst_training_exclude.json, with its count, and is never fetched. If the earlier training
+    list cannot be read in one attempt, the entry is not READY. Result (read once, 2026-12-22 10:55 CET, saved under
+    raw/kromp_blastocyst/_downloads/member_list_read/): the two training CSVs are byte-identical (sha256 4c013f26...)
+    and all 2,344 images have the same names, sizes and CRC-32 in both archives, so no training image was new or an
+    earlier test image; excluded 5 of 2,043: 4 byte copies of images outside the training list (0105_07, 0175_05,
+    846_04, 858_04) and 838_02 (its two rows disagree)"
   use: [train]
-  group_key: image
+  group_key: near_duplicate_cluster    # joined with the file-name number (notes)
   notes: "Official partition by image (paper, Consortium annotation: the 300 test images were 'randomly selected', with
-    each class of each criterion at least 7 times). The release has no patient, cycle or embryo id (paper Table 1 lists
-    the columns of all three files), so the MSV-ID holdout (holdout_frac 0.08) is a hash slice by image, keyed by the
-    download group so that the three Kromp entries hold out the same images (license.needs_human (3) flags the patient
-    caveat). Cross-dataset test overlap (READY 17): (a) the same data is released elsewhere: a Kaggle upload 'Human
-    blastocyst dataset for IVF' (licence 'Unknown'; data_engine/registry/candidates.csv row annotatedhumanblastocystdataset)
-    and the Hugging Face datasets ayushi12/Blastocyst_ICM and ayushi12/Blastocyst_TE (names from the HF search API,
-    2026-12-21; not opened); none is a registry entry, a ledger row or a reference set. (b) No trained entry holds this
-    release's test images: no registry YAML names a blastocyst, the Gardner criteria, figshare 20123153 or the paper (grep
-    of all 527 YAMLs on 2026-12-21; the only embryo entry is mouse_embryo_hfu_seg, high-frequency ultrasound of mouse
-    embryos). The entry still passes the standard hash dedup against every installed reference set before first use."
+    each class of each criterion at least 7 times). MSV-ID holdout (holdout_frac 0.08), grouped once on 2026-12-22 and
+    keyed by the download group, so that the three Kromp entries hold out the same groups: near-duplicate clusters of
+    the kept images (1023-bit long hash within adapter_args.near_dup_max_dist) joined with the number before '_' in the
+    file name (adapter_args.group_from). The release documents no patient, cycle or embryo id (paper Table 1), but its
+    files are named <number>_<nn>.png with 851 numbers for the paper's 837 patients, so the number probably names a
+    patient or cycle; that is our reading, not the paper's. Of the 2,038 kept images only the byte-identical ones
+    cluster (11 clusters, the largest of 3; 13 pairs at distance 0, 12 of them across two numbers, mainly 835 and 858);
+    no other pair is within 0.30, and the nearest other image is typically at 0.40-0.46. Joined with the number they
+    give 798 groups, the largest of 18 images. This replaces the plan of a holdout by single image (license.needs_human
+    (3)) and is stricter. 201 of the numbers also name images outside the training list, as the official split is by
+    image. Cross-dataset test overlap (READY 17): (a) the same data is released elsewhere: a Kaggle upload 'Human
+    blastocyst dataset for IVF' (licence 'Unknown'; data_engine/registry/candidates.csv row
+    annotatedhumanblastocystdataset) and the Hugging Face datasets ayushi12/Blastocyst_ICM and ayushi12/Blastocyst_TE
+    (names from the HF search API, 2026-12-21; not opened); none is a registry entry, a ledger row or a reference set.
+    (b) No trained entry holds this release's test images: no registry YAML names a blastocyst, the Gardner criteria,
+    figshare 20123153 or the paper (grep of all 527 YAMLs on 2026-12-21; the only embryo entry is mouse_embryo_hfu_seg,
+    high-frequency ultrasound of mouse embryos). The entry still passes the standard hash dedup against every installed
+    reference set before first use."
 tasks:
   - type: ungrounded_classification
     label_source: "the expansion column of 'Gardner train silver.csv' (paper Table 1: 'EXP silver - Expansion
@@ -245,38 +260,52 @@ metadata:
     segmentation set')"
 adapter: custom                      # data_engine/adapters/custom/kromp_blastocyst.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-21 (worktree nd-kromp), not stamped, nothing downloaded. After the stamp: (1) `uv run python
-    -m data_engine.fetch_lists.kromp_blastocyst_members --list` (ledger gate, then both central directories, no member
-    data); (2) `uv run python -m data_engine.fetch_lists.kromp_blastocyst_members` (the two training CSVs, ids only from
-    the earlier one; writes kromp_blastocyst_members.json and kromp_blastocyst_training_exclude.json); (3) member review:
-    header and value set of the training CSV, then member_review, the training_exclude block and the counts in all three
-    Kromp YAMLs; (4) `uv run python -m data_engine.download kromp_blastocyst_expansion`; (5) `uv run python -m
-    data_engine.adapters.check` for the three entries; (6) hash dedup, compaction, lifting the training_hold"
+  status: "BUILT 2026-12-22 (worktree nd-kromp) after the user's stamp of that day; counts and checks in notes"
   criterion: expansion
   member_list: kromp_blastocyst_members.json        # data_engine/fetch_lists/, built after the stamp
-  member_review: null                # set after the stamp (date, header, value counts); the adapter refuses until then
-  grade_column: null                 # null: the single header among 'EXP silver' / 'EXP' / 'Expansion' (adapter GRADE_COLUMNS)
+  member_review: "2026-12-22: header Image;EXP_silver;ICM_silver;TE_silver; 2,044 rows, 2,043 images, 2,038 kept; every
+    value is in Table 1's coding; code 3 of ICM and TE occurs exactly on expansion grades 1 and 2. EXP_silver: 2,023
+    records (1: 197, 2: 192, 3: 426, 4: 1,067, 5: 141); not used of the 2,038: 6 images whose byte copies carry
+    different grades, 9 second copies"
+  grade_column: EXP_silver           # the header string of the training CSV (member review)
   label_values: {"0": "1", "1": "2", "2": "3", "3": "4", "4": "5"}   # paper Table 1 'EXP silver'; checked against the adapter's TABLE1
   holdout_frac: 0.08
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-21"
-  reason: "Registered before the stamp. Lifted only when, after the stamp, fetch_lists/kromp_blastocyst_members.json and
-    kromp_blastocyst_training_exclude.json are built (NA-10: the versions 1-2 training list read in one attempt), the
-    training_exclude block and its count are in this YAML, the member review is recorded (adapter_args.member_review),
-    and the hash dedup against the installed reference sets has run"
+  group_from: 're:(?P<g>\d+)_\d+\.[Pp][Nn][Gg]$'     # the number before '_' in the file name (split.notes)
+  near_dup_max_dist: 0.28            # the repository's long-hash cutoff; nothing lies between 0 and 0.39 here (split.notes)
+# training_hold of 2026-12-21 lifted 2026-12-22: lists built, NA-10 comparison read in one attempt, member review recorded,
+# hash dedup against the 19 installed reference sets run (notes)
+training_exclude:                    # data_engine.build_shards.apply_exclusions (NA-10; never fetched either)
+  ids_file: kromp_blastocyst_training_exclude.json
+  pattern: '[^/\s]+\.[Pp][Nn][Gg]'
+  since: "2026-12-22"
+  reason: "NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md): version-3 training images that are not training images
+    of figshare versions 1 and 2 (an earlier version's test images, or images new in version 3), or byte copies (CRC-32,
+    size) of an earlier image outside its training list or of a version-3 image outside the version-3 training list (a
+    test image), or listed twice with different grades in the version-3 training CSV; never fetched (not on
+    kromp_blastocyst_members.json) (5 ids)"
 size_gb: 0.6242
-notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan row 4; docs/overhaul_addendum_newdata_2026-12-21.md).
-  What was read before the stamp (NA-11): DataCite (concept DOI and v1, v2, v3), the figshare article API (versions 1-3)
-  and the paper (PMC10175281). Commands and outputs:
-  /home/prachh/work/mmbu/scratch/v96_prep/registrars/kromp.md and kromp_src/. No byte of either archive. The planners'
-  draft (ledger_drafts_terms.json) was corrected: the versions 1-2 ref is optional (never fetched by data_engine.download,
-  read only by the member-list builder), the licence evidence covers all four DOIs, and the plan's 'contrast method set
-  from the paper' is replaced by submodality null (the paper names none). The authors' code repository
-  (github.com/software-competence-center-hagenberg/Blastocyst-Dataset; paper: 'All scripts used to create the data splits
-  and the final results are provided in a GitHub repository') is not a ref and was not read; the split itself is the
-  release's own pair of files. Value: the only human-embryo grading entry (Gardner grades, the standard clinical
-  vocabulary), light microscopy. Rows: expansion has 5 classes (per-grade counts come from the member review; the paper's
-  Fig. 2 shows them as a chart only); the planner's dry run sets the size scale (section 3.7).
-  v8-rule scale (READY item 9; /home/prachh/work/mmbu/v9/EXTENSION_PROCEDURE.txt step 2): 1.0, as the grades are a senior
-  clinical embryologist's, none is model-generated or molecular, and none is predicted by an acquisition cue or a cohort
-  assignment; the entry's dataset_scale is the smaller of 1.0 and the size scale."
+notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan row 4; docs/overhaul_addendum_newdata_2026-12-21.md). What
+  was read before the stamp (NA-11): DataCite (concept DOI and v1, v2, v3), the figshare article API (versions 1-3) and
+  the paper (PMC10175281). Commands and outputs: /home/prachh/work/mmbu/scratch/v96_prep/registrars/kromp.md and
+  kromp_src/. No byte of either archive. The planners' draft (ledger_drafts_terms.json) was corrected: the versions 1-2
+  ref is optional (never fetched by data_engine.download, read only by the member-list builder), the licence evidence
+  covers all four DOIs, and the plan's 'contrast method set from the paper' is replaced by submodality null (the paper
+  names none). The authors' code repository (github.com/software-competence-center-hagenberg/Blastocyst-Dataset; paper:
+  'All scripts used to create the data splits and the final results are provided in a GitHub repository') is not a ref
+  and was not read; the split itself is the release's own pair of files. Value: the only human-embryo grading entry
+  (Gardner grades, the standard clinical vocabulary), light microscopy. Rows: expansion has 5 classes (per-grade counts
+  come from the member review; the paper's Fig. 2 shows them as a chart only); the planner's dry run sets the size scale
+  (section 3.7). v8-rule scale (READY item 9; /home/prachh/work/mmbu/v9/EXTENSION_PROCEDURE.txt step 2): 1.0, as the
+  grades are a senior clinical embryologist's, none is model-generated or molecular, and none is predicted by an
+  acquisition cue or a cohort assignment; the entry's dataset_scale is the smaller of 1.0 and the size scale. Size cap
+  (section 3.2 row 4, section 3.7): the three Kromp entries TOGETHER may plan at most 3,000 rows, so they share one
+  scale, the largest of 1.0, 0.5, 0.25, 0.15 and 0.1 at which their planned rows sum to at most 3,000
+  (tools/v96/AMENDMENTS.md, 2026-12-22 03:00 CET). Built 2026-12-22: 2,038 images fetched by range requests (only listed
+  members; no test, clinical, prediction or script member was requested). Records of the three entries: expansion 2,023
+  (1,819 train, 204 holdout), inner cell mass 1,636 (1,476 / 160), trophectoderm 1,634 (1,474 / 160); 1,821 distinct
+  training and 204 distinct holdout images, 729 and 69 groups. Byte-identical kept images (11 sets) give one record, or
+  none for a criterion on which their grades differ. adapters.check clean, compact --verify ok. Hash dedup against the
+  19 installed reference sets (build_shards' steps): 0 records dropped. Tier-A sheet viewed 2026-12-22 (one sheet of 15
+  rendered samples, 5 per entry): intact blastocyst micrographs, captions and answers right; the relief-like shading
+  suggests a contrast optic, but the release names none, so submodality stays null. The archive holds no README or
+  datasheet; its member names are the 2,344 images, the annotation and prediction tables and one script."

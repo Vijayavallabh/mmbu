@@ -37,8 +37,9 @@ def test_registry_entry(eid):
     assert validate_entry(e, eid) == [] and check_entry(e, eid) == []
     assert e["adapter"] == "custom" and e["source"]["download_group"] == "kromp_blastocyst" == km.GROUP
     assert e.get("role", "train") == "train" and e["mmbu_source_risk"] == "possible_source"
-    assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "image"
-    assert split_phrase(e) == "official training split; holdout by image"
+    assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "near_duplicate_cluster"
+    assert split_phrase(e) == ("official training split; holdout by near-duplicate image cluster; evaluation-overlap "
+                               "exclusion list applied")
     lic = e["license"]
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     assert lic["redistribution_ok"] is lic["derivatives_ok"] is lic["commercial_ok"] is True
@@ -58,7 +59,14 @@ def test_registry_entry(eid):
     assert a["criterion"] == CRIT[eid] and a["member_list"] == km.OUT.name and a["holdout_frac"] == 0.08
     assert {str(k): v for k, v in a["label_values"].items()} == m.TABLE1[CRIT[eid]]
     assert {lab["native"] for lab in e["labels"]} == {v for v in m.TABLE1[CRIT[eid]].values() if v}
-    assert e["training_hold"]["since"] == "2026-12-21" and "NA-10" in e["training_hold"]["reason"]
+    assert "training_hold" not in e and a["member_review"].startswith("2026-12-22")        # lifted after the build
+    assert a["grade_column"] == {"expansion": "EXP_silver", "icm": "ICM_silver", "te": "TE_silver"}[CRIT[eid]]
+    assert a["group_from"] == GROUP_FROM and a["near_dup_max_dist"] == 0.28
+    te = e["training_exclude"]
+    assert te["ids_file"] == km.EXCLUDE_OUT.name and te["pattern"] == km.EXCLUDE_PATTERN
+    ids = json.loads(km.EXCLUDE_OUT.read_text())["ids"]
+    assert len(ids) == 5 and f"({len(ids)} ids)" in te["reason"]
+    assert "3,000 rows" in e["notes"] and "TOGETHER" in e["notes"]                          # the combined cap (audit SF3)
 
 
 def test_the_three_entries_share_terms_and_source():
@@ -75,7 +83,7 @@ def test_ledger_row_pending_or_human_stamped(eid):
     assert row["terms_hash"] == terms_hash(ENTRIES[eid]) and row["tier"] == "A"
     assert row["status"] in ("pending", "approved")
     assert bool(row["approved_by"]) == bool(row["approved_date"]) == (row["status"] == "approved")
-    assert row["host"] == "doi.org ndownloader.figshare.com" and row["split_policy"] == "use=train; group=image"
+    assert row["host"] == "doi.org ndownloader.figshare.com" and row["split_policy"] == "use=train; group=near_duplicate_cluster"
 
 
 def test_fetch_config_block_once_integrated():
@@ -211,7 +219,8 @@ def test_build_keeps_only_training_images_of_both_versions(fake):
     block = yaml.safe_load(km.training_exclude_block(excl))["training_exclude"]
     assert block["ids_file"] == km.EXCLUDE_OUT.name and block["pattern"] == km.EXCLUDE_PATTERN
     e = {**copy.deepcopy(ENTRIES["kromp_blastocyst_te"]), "training_exclude": block}
-    assert split_phrase(e) == "official training split; holdout by image; evaluation-overlap exclusion list applied"
+    assert split_phrase(e) == (
+        "official training split; holdout by near-duplicate image cluster; evaluation-overlap exclusion list applied")
 
 
 def test_build_reads_no_byte_of_any_other_member(fake):
@@ -426,7 +435,9 @@ def _setup(tmp_path, monkeypatch, values=None, extra_files=(), rows=None):
 
 def _entry(eid, **args):
     e = copy.deepcopy(ENTRIES[eid])
-    e["adapter_args"].update({"member_review": "2026-12-22 synthetic", **args})
+    e.pop("training_exclude", None)                     # the real list; the synthetic release has its own
+    e["adapter_args"].update({"member_review": "2026-12-22 synthetic", "grade_column": None, "group_from": "image",
+                              "near_dup_max_dist": None, **args})
     return e
 
 
