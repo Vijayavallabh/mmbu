@@ -4058,3 +4058,53 @@ radimagenet_vqa:
     allow_from: "_fetch/hf/allow_ids.json"
     allow_templates: ["alignment/train-{id}-of-00059.parquet"]
     workers: 4
+# fetch_config block for registry entry derm12345_main_class (download_group derm12345), handed over by the DERM12345
+# registrar (branch nd-derm12345, 2026-12-21) for the batch-a close: append it to data_engine/fetch_config.yaml in the
+# newdata-v96 worktree unchanged (registrars never edit that file; addendum section 3.8). tests/test_derm12345_adapter.py
+# (test_fetch_config_block) checks the merged block against these rules once it is in place.
+# ---- DERM12345 (registered 2026-12-21, worktree nd-derm12345; ledger row pending, nothing fetched) --------------------
+derm12345:
+  extract:
+    # DERM12345 (registry derm12345_main_class; docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 2): Harvard
+    # Dataverse doi:10.7910/DVN/DAXZ7P version 2.1. Refs: the training metadata of version 2.1 and of version 1.0 (their
+    # original CSV uploads, Dataverse format=original), derm12345_train_part_1.zip and derm12345_train_part_2.zip, fetched
+    # whole (the access URL answers with a redirect to the record's S3 storage, which the range route refuses). The test
+    # zip and the test metadata of every version are never fetched. Only the include_from members are written: the image
+    # members whose stem is a training id of version 2.1 AND of version 1.0 (NA-10), listed by
+    # data_engine/fetch_lists/derm12345_members.py. `ids` (after pass 1, which fetches the two tables and defers both zips
+    # because no list exists yet) writes an empty list, so pass 2 fetches part 1 and keeps it unextracted (ExtractStop);
+    # `members` then lists its members from the central directory only (no member data); pass 3 writes part 1's listed
+    # members, deletes part 1, and fetches and keeps part 2 the same way; `members` again; pass 4 writes part 2's listed
+    # members and deletes part 2. Version-2.1 training ids that were not version-1.0 training ids (possibly version-1.0
+    # test images) and members that the version-2.1 training table does not list are never written. OS metadata is never
+    # written either.
+    include_from: "fetch_lists/derm12345_members.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "._*", "*/Thumbs.db", "Thumbs.db"]
+# fetch_config block for the Kromp blastocyst entries (registrar nd-kromp, 2026-12-21). Group key = download_group
+# kromp_blastocyst, shared by kromp_blastocyst_expansion, kromp_blastocyst_icm and kromp_blastocyst_te. Hand-over file:
+# the newdata-v96 close adds it to data_engine/fetch_config.yaml (registrars never edit that file). Once it is there,
+# tests/test_kromp_blastocyst.py::test_fetch_config_block_once_integrated stops skipping and checks it.
+kromp_blastocyst:
+  extract:
+    # Human blastocyst dataset (registry kromp_blastocyst_expansion / _icm / _te; Kromp et al., Sci Data 10:271, 2023):
+    # figshare 20123153 v3 Blastocyst_Dataset.zip (file 39348899, 624,187,378 bytes, md5 d19532b4...). Nothing of it was
+    # read before the stamp (NA-11), so no layout is recorded here. After the stamp
+    # data_engine/fetch_lists/kromp_blastocyst_members.py (ledger gate first) reads the central directories of v3 and of
+    # the versions 1-2 archive (file 36039716, an optional ref that data_engine.download never fetches) and the two
+    # silver-standard training CSVs (image ids only from the earlier one), and writes fetch_lists/
+    # kromp_blastocyst_members.json: the v3 training CSV ('Gardner train silver.csv', paper Table 1) and the v3 training
+    # images that were also training images of versions 1 and 2 (NA-10). Until that list exists the ref is deferred
+    # (download: include_from not built yet). range_members: only the listed members are requested, by HTTP range
+    # requests through figshare's signed storage redirect (fetchers.figshare_file_source), so the gold-standard test file
+    # (Gardner test gold.xlsx) and its 300 images, the clinical annotations, the example prediction, the evaluation script
+    # and the NA-10 exclusions are never transferred. If figshare refuses ranges: the builder runs with --whole (each
+    # archive fetched whole, read, deleted at once) and this block drops range_members, so the v3 archive is fetched
+    # whole, extracted with the same member list and deleted after extraction (keep_archives stays off). exclude repeats,
+    # as a second guard on that whole-file route, the evaluation and side files the paper and the record name, and macOS
+    # files; the builder refuses a list with a member that matches it.
+    include_from: "fetch_lists/kromp_blastocyst_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["*[Tt]est[ _][Gg]old*", "*[Gg]old[ _][Ss]tandard*", "*/[Tt]est/*", "*/[Tt]est[ _][Ss]et/*",
+              "*[Cc]linical[ _][Aa]nnotation*", "*[Pp]rediction*", "*[Xx][Cc]eption*", "*.py", "*.xlsx", "*.xls",
+              "__MACOSX", "*/._*", "._*", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
