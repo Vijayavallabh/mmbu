@@ -8,7 +8,8 @@
 # image-facet counts), the ISIC challenge data, landing and terms-of-use pages, the Harvard Dataverse native API (versions of
 # FSXRAQ, metadata only), the Mendeley public API (record bxy9272429, metadata only) and the paper's open metadata
 # (Crossref, Europe PMC, Elsevier coredata; its full text answered 403).
-# No data file, archive, README or metadata file of the release was fetched, range-read, HEADed, listed or opened. Saved
+# Before the stamp no file of the release was fetched, range-read, HEADed, listed or opened; it was built on 2026-12-22, after
+# the stamp (notes). Saved
 # copies and the network logs (netlog.txt, netlog_r4.txt) are in /home/prachh/work/mmbu/scratch/v96_prep/registrars/milk10k_src/.
 id: milk10k_diagnosis
 name: "MILK10k (ISIC 2025) - lesion diagnosis from paired dermoscopic and clinical close-up images (official training set)"
@@ -295,9 +296,8 @@ metadata:
     2606.06696), as in the ISIC entries and pad_ufes_20"
 adapter: custom                      # data_engine/adapters/custom/milk10k.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-21 (worktree nd-milk10k); ledger row pending. Nothing of the release has been fetched or read
-    (NA-11): the column names, value spellings, row counts and zip layout below are those of the public documents and are
-    confirmed by the builder after the stamp (notes, post-stamp steps)."
+  status: "BUILT 2026-12-22 after the user's stamp of 2026-12-22 (batch b): the three training tables and the zip were read;
+    columns, value spellings, row counts and pairing below hold in the files."
   ground_truth: _downloads/MILK10k_Training_GroundTruth.csv
   metadata_table: _downloads/MILK10k_Training_Metadata.csv
   supplement_table: _downloads/MILK10k_Training_Supplement.csv     # read only by data_engine/fetch_lists/milk10k_linked_lesions.py
@@ -318,20 +318,21 @@ adapter_args:
   expected_images: 10480             # data page '10,480 metadata entries, for 5,240 lesions'
   linked_lesions_file: milk10k_linked_lesions.json   # data_engine/fetch_lists/; the adapter refuses to run without it (READY item 17)
   holdout_frac: 0.08
-  layout_evidence: "Not verified against the files (no pre-stamp read). Data page: the four training files and their entry
-    counts; landing page: response columns 'lesion, AKIEC, BCC, BEN_OTH, BKL, DF, INF, MAL_OTH, MEL, NV, SCCKA, VASC' and
-    'Each lesion is composed of one clinical close-up image and one dermoscopic image'; Dataverse FSXRAQ description:
-    metadata 'Lesion ID', 'Image type', 'ISIC archive ID / Image name', 'Information on image manipulations', 'Age (in
-    5-year intervals)', 'Sex', 'Skin tone', 'Anatomic site', 'Descriptive MONET-image features', 'Diagnosis', 'Method of
-    ground truth confirmation'; ISIC facets of collection 425: image_type values 'dermoscopic' and 'clinical: close-up',
-    lesion ids IL_nnnnnnn with 2 images each (top buckets)."
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-12-21"
-  reason: "Registered before the ledger stamp. Lifted only after the post-stamp steps in notes: the linked-lesion list
-    (data_engine.fetch_lists.milk10k_linked_lesions build and api; READY item 17's cautious default: lesions linked to an
-    earlier ISIC image or lesion, possibly ISIC challenge test or validation material, are never extracted or trained), the
-    listed extraction, the column, label and pairing confirmation by the adapter, the adapter check, compaction and the
-    standard hash dedup against every installed reference set (compliance section 4, C-1)."
+  layout_evidence: "Read 2026-12-22 (sha256 in raw/milk10k/download_log.jsonl). GroundTruth: lesion_id and the 11 categories,
+    5,240 rows, exactly one 1.0 each. Metadata: lesion_id, image_type ('clinical: close-up' 5,240, 'dermoscopic' 5,240),
+    isic_id, attribution, copyright_license ('CC-BY-NC' on all 10,480 rows), image_manipulation, age_approx, sex,
+    skin_tone_class, site and seven MONET_* columns. Supplement: isic_id, diagnosis_full, diagnosis_confirm_type,
+    invasion_thickness_interval. Zip: MILK10k_Training_Input/<lesion_id>/<isic_id>.jpg, 10,480 images, every one in the
+    metadata and in its own lesion's folder, plus attribution.txt and one other file that was not extracted."
+training_exclude:                    # data_engine.build_shards.apply_exclusions; the adapter and the member list skip the same lesions
+  ids_file: milk10k_linked_lesions.json
+  pattern: "IL_\\d{7}"
+  since: "2026-12-22"
+  reason: "READY item 17, the cautious default of addendum section 3.3 row 7: the 985 of 5,240 training lesions whose ISIC
+    lesion id has public images outside MILK10k (collection 425) on the ISIC Archive API (2026-12-22), excluded with both
+    their images (1,970). 126 of them have images in an ISIC 2016-2020 challenge test or validation collection (61, 62, 64,
+    67, 68, 69, 71, 72, 73), 859 in a training collection (60, 63, 65, 66, 70, 74), 0 in the MILK10k Benchmark (424). The
+    released tables have no column naming an earlier ISIC image or lesion."
 size_gb: 0.317
 notes: "Content: 10,480 JPEG images of 5,240 lesions (one clinical close-up and one dermoscopic image each) from the
   Medical University of Vienna, Ankara University, the University of Queensland, Memorial Sloan Kettering Cancer Center
@@ -341,22 +342,16 @@ notes: "Content: 10,480 JPEG images of 5,240 lesions (one clinical close-up and 
   lesions per class [E, ISIC diagnosis facets of collection 425 divided by 2, mapped through the landing page's table]:
   BCC 2,522, NV 746, BKL 544, SCCKA 473, MEL 450, AKIEC 303, DF 52, VASC about 47, INF about 47, BEN_OTH about 44, MAL_OTH
   about 12. In the ISIC Archive as collection 425 and on Harvard Dataverse as FSXRAQ: fetch from the ISIC S3 bucket only.
-  POST-STAMP STEPS (builder, in the newdata-v96 worktree or after merging the stamp commit; fetch_config block milk10k
-  handed over at /home/prachh/work/mmbu/scratch/v96_prep/fetch_blocks/milk10k_diagnosis.yaml): (1) `uv run python -m
-  data_engine.download milk10k_diagnosis`: the three CSVs are fetched, the zip is deferred (no member list yet); record
-  their sizes and sha256. (2) `uv run python -m data_engine.fetch_lists.milk10k_linked_lesions build --since <date>
-  --dry-run`, read the headers and the reference columns it reports, adjust adapter_args.columns / image_types /
-  expected_* only as the files require (with the reason), then run it without --dry-run (or with --column
-  <table>:<field>, or --no-column if the files have no reference column and the lesion id is the link). (3) `... api`:
-  facet counts on the ISIC Archive public API (about 270 requests plus splits); record its summary (linked by column, by
-  lesion id, excluded lesions, those touching the challenge test or validation collections, the training collections,
-  the Benchmark). (4) Download again: the zip is fetched whole and kept unextracted (empty member list: ExtractStop);
-  `... members` lists its kept members from the central directory only; download again: only the listed members are
-  written and the zip is deleted. (5) Add training_exclude {ids_file: milk10k_linked_lesions.json, pattern: the lesion id
-  (milk10k_linked_lesions.EXCLUDE_PATTERN), since, reason naming the ISIC challenge test and validation collections}.
-  (6) `uv run python -m data_engine.adapters.check milk10k_diagnosis` (numeric only; tier B: no contact sheet is viewed),
-  compaction and the hash dedup against every installed reference set, then lift the training_hold. (7) Record verified
-  counts per class, image type and split. READY (addendum section 3.8): items 14 (C-1 approved), 16 (no earlier version)
-  and 17's id-level answer are settled before the stamp (license.needs_human (2), (5), (6)); 17's lesion-level count and
-  the rest of RUNBOOK94 Appendix A follow the stamp; 18 does not apply (official split); 19 does not apply (no counting).
-  Hash dedup against the reference sets before use (docs/compliance.md section 4)."
+  BUILT 2026-12-22 (worktree nd-milk10k, after the user's stamp of 2026-12-22 10:50:52 CET): (1) the three tables were
+  fetched first, then the zip (329,178,994 bytes, sha256 f4e0a8643965438be4a432b2c6bc987a7fcfa2c0bc36a9e3ece01a2f52c9cb29),
+  which held 10,480 images, all of the training metadata; only listed members were written and the zip was deleted. (2) READY
+  item 17: no column of the tables names an earlier ISIC image, so lesions are linked through their ISIC lesion id; 985
+  lesions (1,970 images) have public images outside MILK10k and are excluded (training_exclude; 126 touch the ISIC challenge
+  test or validation collections, 859 the training collections, 0 the Benchmark). (3) Kept: 4,255 lesions, 8,510 images
+  (4,255 dermoscopic, 4,255 clinical close-up); train 7,810 (3,905 of each type), our holdout 700 (350 of each), by lesion.
+  Images per class, both types: BCC 4,824, SCCKA 946, BKL 856, AKIEC 584, NV 580, MEL 396, INF 100, BEN_OTH 88, DF 60, VASC
+  58, MAL_OTH 18. The exclusion removes mostly NV and MEL lesions. (4) adapters.check clean, cache verified, numeric QA only
+  (tier B: no image viewed): all images 600 x 450 RGB JPEG, no byte-identical pair. (5) The standard hash dedup against the 19
+  installed reference sets was run before the round to lift the training_hold (14 of 7,810 training records in 7 lesions
+  dropped); the round's step 4 runs it again and decides the drops. (6) Scale: v8-rule scale 1.0; the size scale is set by
+  the round inside the dermoscopy cap shared with DERM12345 (at most 1,364 rows of both entries)."

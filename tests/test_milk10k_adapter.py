@@ -259,9 +259,13 @@ class FakeArchive:
         q = parse_qs(u.query)
         cols = {int(c) for c in q["collections"][0].split(",")} if "collections" in q else None
         clauses = [c.split(":", 1) for c in q["query"][0].split(" OR ")]
-        n = sum(1 for im in self.images
-                if (cols is None or im["collections"] & cols) and any(im.get(k) == v for k, v in clauses))
-        return {"copyright_license": {"meta": {"present_count": n, "missing_count": 0}, "buckets": []}}
+        hits = [im for im in self.images
+                if (cols is None or im["collections"] & cols) and any(im.get(k) == v for k, v in clauses)]
+        top = Counter(im["lesion_id"] for im in hits).most_common(10)       # the endpoint lists the 10 largest buckets
+        top += [(f"IL_99{k:05d}", 0) for k in range(10 - len(top))]         # and pads them with zero-count lesions
+        return {"copyright_license": {"meta": {"present_count": len(hits), "missing_count": 0}, "buckets": []},
+                "lesion_id": {"meta": {"present_count": len(hits), "missing_count": 0},
+                              "buckets": [{"key": k, "doc_count": n} for k, n in top]}}
 
 
 def archive_with_links():
@@ -370,6 +374,23 @@ def test_group_testing_finds_exactly_the_positives():
     assert f.facet_url(["IL_0000001"], "lesion_id", None).endswith("/facets/?query=lesion_id:IL_0000001")
 
 
+def test_lesion_counts_come_from_complete_buckets():
+    extra = [{"isic_id": f"ISIC_{k:07d}", "lesion_id": f"IL_07{k % 25:05d}", "collections": {61}} for k in range(60)]
+    fake = FakeArchive(extra)
+    api = f.Api(fake)
+    ids = [f"IL_07{k:05d}" for k in range(35)]                             # 25..34 have no public image
+    want = Counter(im["lesion_id"] for im in extra)
+    assert api.lesion_counts(ids) == dict(want) and api.requests == 4
+    assert api.positives(ids, "lesion_id", None, {i: 2 for i in ids}) == {k: n for k, n in want.items() if n > 2}
+
+    def cut(url):                                                            # a bucket missing from the response
+        d = fake(url)
+        d["lesion_id"]["buckets"].pop(0)
+        return d
+    with pytest.raises(SystemExit, match="do not account"):
+        f.Api(cut).lesion_counts(ids)
+
+
 def test_collections_are_the_fifteen_challenge_splits():
     assert sorted(f.TEST_OR_VALIDATION) == [61, 62, 64, 67, 68, 69, 71, 72, 73]
     assert sorted(f.TRAINING) == [60, 63, 65, 66, 70, 74] and f.BENCHMARK == {424: "MILK10k Benchmark"}
@@ -459,7 +480,7 @@ def test_post_stamp_passes_with_the_real_downloader(tmp_path, monkeypatch, lists
     assert written == sorted([f"MILK10k_Training_Input/{i}.jpg" for i, les, _ in images() if les not in (LINKED, SHARED)]
                              + ["MILK10k_Training_Input/LICENSE.txt"])
     (lists / "milk10k_linked_lesions.json").write_text(p["linked_out"].read_text())
-    e.pop("training_hold")
+    e.pop("training_hold", None)
     e["adapter_args"] = args()
     recs = list(iter_dataset(e, raw, tmp_path / "work", Counter(), source="raw"))
     assert len(recs) == 8 and {r["group"] for r in recs} == set(LESIONS) - {LINKED, SHARED}
@@ -525,6 +546,19 @@ def test_hold_until_the_linked_lesion_list_is_in_place():
     e = copy.deepcopy(E)
     e.pop("training_hold", None)
     assert split_phrase(e).startswith("official training split; holdout by lesion")
+
+
+def test_committed_lists_exclude_every_linked_lesion_with_both_images():
+    linked = json.loads((Path(f.__file__).parent / "milk10k_linked_lesions.json").read_text())
+    members = json.loads((Path(f.__file__).parent / "milk10k_members.json").read_text())
+    api, ids = linked["api"], set(linked["ids"])
+    assert linked["count"] == len(ids) == 985 and linked["n_lesions"] == api["lesions_checked"] == 5240
+    assert ids == set(linked["linked_by_column"]) | set(api["lesions_with_public_images_outside_milk10k"])
+    touching = {k: len(v) for k, v in api["linked_lesions_touching"].items()}
+    assert touching == {"test_or_validation": 126, "training": 859, "benchmark": 0}
+    per_lesion = Counter(Path(m).parent.name for m in members["members"] if m.endswith(".jpg"))
+    assert not set(per_lesion) & ids and len(per_lesion) == 5240 - 985 and set(per_lesion.values()) == {2}
+    assert members["counts"]["linked_lesion_images_not_listed"] == 2 * 985
 
 
 @pytest.mark.skipif(not _extract_cfg("milk10k"), reason="fetch_config block milk10k not merged yet (handed over at "
