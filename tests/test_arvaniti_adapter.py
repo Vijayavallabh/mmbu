@@ -215,7 +215,8 @@ def _release(tmp: Path) -> tuple[Path, Path]:
 
 
 def _ctx(raw: Path, **over) -> Context:
-    args = {**copy.deepcopy(A), "tile": {"size": 16, "max_side": 20}, "min_region_area": 16, "workers": 1, **over}
+    args = {**copy.deepcopy(A), "tile": {"size": 16, "max_side": 20}, "min_region_area": 16, "workers": 1,
+            "expected_spots": None, **over}      # the release count (Table 1) does not hold for the synthetic spots
     return Context(E, raw, raw.parent / "work", args, Counter())
 
 
@@ -259,8 +260,8 @@ def test_iter_records_end_to_end(release):
             assert im.size == (16, 16) and im.mode == "RGB"
         assert r["count"] is None and r["boxes"] == [] and r["size"] == [16, 16]
     for spot in (PATTERN, BENIGN):                                              # one group and one side per spot
-        mine = [r for r in recs if spot in r["relpath"]]
-        assert {r["group"] for r in mine} == {spot} and {r["split"] for r in mine} == {ctx.assign(spot)}
+        mine, g = [r for r in recs if spot in r["relpath"]], m.holdout_group(spot, spot[:5], A["holdout_unit"])
+        assert mine and {r["group"] for r in mine} == {g} and {r["split"] for r in mine} == {ctx.assign(g)}
     benign = [r for r in recs if BENIGN in r["relpath"]]
     assert all(r["labels"] == ["Benign"] and r["mask"] is None and r["mask_values"] is None and r["mask_labels"] == []
                for r in benign)
@@ -356,3 +357,28 @@ def test_v8_rule_scale_is_recorded_with_its_reason():
     """READY 9: the coordinator's 0.5 (a TMA's look can predict the class: all benign training spots are in TMA 199)."""
     notes = " ".join(yaml.safe_load((DATASETS / "arvaniti_tma_gleason.yaml").read_text())["notes"].split())
     assert "the v8-rule scale is 0.5" in notes and "all 61 benign training spots are in TMA 199" in notes
+
+
+def test_holdout_group_units():
+    """TMA 199 holds several cores per patient in adjacent rows (split.notes): no row pair is ever divided."""
+    u = A["holdout_unit"]
+    assert u == {"ZT111": "spot", "ZT199": "row_pair", "ZT204": "column"} and set(u) == set(A["train_tmas"])
+    g = lambda s: m.holdout_group(s, s[:5], u)                                                   # noqa: E731
+    assert g("ZT111_4_A_1_12") == "ZT111_4_A_1_12"
+    assert g("ZT199_1_A_1_1") == g("ZT199_1_A_2_14") == "ZT199_1_A_rows1-2" and g("ZT199_1_B_8_3") == "ZT199_1_B_rows7-8"
+    assert g("ZT199_1_A_2_1") != g("ZT199_1_A_3_1") and g("ZT199_1_A_1_1") != g("ZT199_1_B_1_1")
+    assert g("ZT204_6_A_1_5") == g("ZT204_6_B_8_5") == "ZT204_6_col5" != g("ZT204_6_A_1_6")
+    for bad in (("ZT199_1_A", "ZT199", u), ("ZT199_1_A_0_1", "ZT199", u), ("ZT199_1_A_1_1", "ZT199", {}),
+                ("ZT199_1_A_1_1", "ZT199", {"ZT199": "patient"})):
+        with pytest.raises(AdapterError):
+            m.holdout_group(*bad)
+
+
+def test_member_list_is_complete_and_training_only():
+    """The committed list: Table 1's 508 training spots, no validation or test name, 133 ZT76 masks left out."""
+    doc = json.loads((Path(m.__file__).parents[2] / A["members_list"]).read_text())
+    names = [n for v in doc["by_archive"].values() for n in v]
+    assert doc["complete"] and len(names) == len(set(names)) == doc["n_members"] == 1016
+    assert not [n for n in names if "ZT76" in n or "ZT80" in n] and doc["left_out_counts"] == {"val:ZT76": 133}
+    pairs = m.pair_spots(doc, A, Counter())
+    assert Counter(p["tma"] for p in pairs) == A["expected_spots"] == {"ZT111": 227, "ZT199": 176, "ZT204": 105}

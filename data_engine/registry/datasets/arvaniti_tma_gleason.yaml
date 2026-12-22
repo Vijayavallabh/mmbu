@@ -155,12 +155,17 @@ split:
     earlier-version exclusion (NA-10, READY 16). The related Zhong et al. 2017 release (Sci Data 4:170014; Harvard
     Dataverse 10.7910/DVN/4WEMEQ and four sibling records), which published the clinico-pathological
     data the paper uses (paper Methods), is not an earlier version of this release (other sections: PTEN DISH images of 71 TMA cores with H&E images of
-    serial sections, and clinical tables) and its paper defines no train, validation or test partition. Group = the TMA spot:
-    the paper counts one patient per spot (abstract 'a discovery cohort of 641 patients' and Discussion 'a remarkably small
-    training cohort of 641 TMA spots' = the 641 spots of TMAs 111, 199, 204 and 76; 'an independent test cohort of 245
-    patients' = TMA 80's 245 spots; Zhong et al. 2017, Methods, on its TMA cohort: 'One tissue core (diameter 0.6 mm and
-    thickness of 4 μm) of a representative tumour area per patient was taken from a ‘donor’ block'), so the 0.08 holdout
-    (MSV-ID) is drawn by spot and every tile of a spot stays on one side."
+    serial sections, and clinical tables) and its paper defines no train, validation or test partition. The
+    release names no patient. The paper equates patients and spots (abstract 'a discovery cohort of 641 patients' = the
+    641 spots of TMAs 111, 199, 204 and 76), but the grid layout read from the training masks after the stamp
+    (2026-12-22; spot names are <TMA>_<n>_<part>_<row>_<column>) shows several cores per patient in TMA 199: the dominant
+    class of two vertical neighbours agrees in 88 percent of the pairs inside rows 1-2, 3-4, 5-6 and 7-8 (77 pairs) and in 17 percent of
+    the pairs across them (58), and columns of benign cores stand beside columns of tumour cores. The 0.08 holdout (MSV-ID)
+    is therefore drawn by wider units (adapter_args.holdout_unit), fixed before any holdout count was seen: TMA 199 by
+    row pair of a slide part; TMA 204 by grid column over both parts (its classes agree between vertical neighbours and
+    at equal positions of the two parts, permutation p about 0.005 each, which a column trend also explains); TMA 111 by
+    spot (no such agreement). Every tile of a spot stays on one side. A patient with cores in two units or TMAs cannot be
+    ruled out; this affects MSV-ID only, not the official partition."
 tasks:
   - type: ungrounded_classification
     label_source: "per tile of a TMA spot: 'Benign' for every sufficiently tissue-filled tile of a spot that has no Gleason
@@ -235,17 +240,15 @@ metadata:
     hthb_*, sections scanned on a slide scanner use 'light microscopy' / 'whole slide imaging'."
 adapter: custom                      # data_engine/adapters/custom/arvaniti.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-12-21 before the stamp (nd-arvaniti): the adapter and the member-list builder
-    (data_engine.fetch_lists.arvaniti_members) are unit-tested on synthetic fixtures only (tests/test_arvaniti_adapter.py,
-    tests/test_arvaniti_members.py) and have never run on data. The spot naming, the mask encoding and the layout are
-    unverified until the member names are read after the stamp (license.needs_human (5)). Do not download before the
-    fetch_config block arvaniti (include_from, into_stem) is merged: without it the downloader would extract whole archives."
+  status: "Downloaded 2026-12-22 after the stamp, one archive per pass through the member list (fetch_lists/arvaniti_members.json).
+    Names, layout and encoding reviewed on the training masks: 508 paired spots (Table 1 exactly), 133 ZT76 masks left out of
+    Gleason_masks_train.tar.gz and never written; every mask is a 3,100 x 3,100 px palette image whose palette equals
+    the record's colours; value 0 (benign) occurs only in 61 spots, all of TMA 199, and never beside a pattern."
   members_list: fetch_lists/arvaniti_members.json   # built after the stamp by data_engine.fetch_lists.arvaniti_members (init,
   #   then once per download pass); it records each archive's selected members (by_archive: the mask archive's are masks,
   #   the others' spot images) and the folder it was extracted into (into: <archive stem>, fetch_config into_stem)
-  # spot id in a member's file name (re.search on the stem; groups 'spot' and 'tma'). PROVISIONAL: the archives are named
-  # <TMA>_<n>_<letter> (ZT111_4_A ...), so spot names are expected to start with that prefix; confirmed or changed by the
-  # builder from the member names after the stamp (a name that does not match is never selected or read).
+  # spot id in a member's file name (re.search on the stem; groups 'spot' and 'tma'): <TMA>_<n>_<part>_<row>_<column>,
+  # confirmed on the member names of all eight archives (2026-12-22); a name that does not match is never selected or read
   spot_regex: '(?P<spot>(?P<tma>ZT\d+)_\d+_[A-Z]_\d+_\d+)'
   train_tmas: [ZT111, ZT199, ZT204]  # paper Table 1 footnote: 'Tissue Microarrays 111, 199, 204 were used as training set'
   val_tmas: [ZT76]                   # 'TMA 76 as validation set': never extracted or read
@@ -262,12 +265,13 @@ adapter_args:
   min_region_area: 1024              # px at 0.46 um/px (about 15 x 15 um); smaller pattern components are specks, never regions
   tile_label_purity: 0.9             # one pattern must cover this share of the tile's annotated pattern pixels for a tile label
   min_annotated_frac: 0.5            # ... and the annotated pattern pixels this share of the tile's tissue pixels
-  expected_spots: null               # set by a person after the member review: the complete list's spots.paired_per_tma (paper Table 1: ZT111 227, ZT199 176, ZT204 105)
-  holdout_frac: 0.08                 # NA-10 default; holdout by TMA spot (= the paper's patient)
+  expected_spots: {ZT111: 227, ZT199: 176, ZT204: 105}   # the complete list's spots.paired_per_tma (2026-12-22) = paper Table 1
+  holdout_frac: 0.08                 # NA-10 default
+  holdout_unit: {ZT111: spot, ZT199: row_pair, ZT204: column}   # wider than a spot where the layout shows several cores per patient (split.notes)
   jpeg_quality: 95
   workers: 6                         # spot worker processes (tcga_common.MAX_WORKERS caps it; the node is shared)
 size_gb: 1.33
-notes: "REGISTERED 2026-12-21 (resumed and completed the same day), ledger row pending, nothing fetched (stamp batch b).
+notes: "REGISTERED 2026-12-21, stamped and downloaded 2026-12-22 (stamp batch b).
   Content: 5 TMAs of prostate resection specimens from the University Hospital Zurich (paper Discussion: 'Our study was
   performed on resection specimens that were used for tissue microarray construction'), each spot 3,100 x 3,100 px at
   0.23 um/px (NanoZoomer-XR), H&E; the first pathologist outlined the cancerous regions of each spot with a Gleason

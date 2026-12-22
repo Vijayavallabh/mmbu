@@ -36,8 +36,10 @@ spot-level mark, never outlined, and in a pattern spot the benign and unlabelled
 (ungrounded_classification): every tile of a benign spot -> ['Benign'] (no mask: mask and mask_values None); a tile of
 a pattern spot -> [pattern] when the region pixels cover at least min_annotated_frac of its tissue pixels and one
 pattern covers at least tile_label_purity of the region pixels, else []. A tile with neither a label nor a region is
-skipped. Group = the spot id (the paper counts one patient per spot: 641 patients = 641 TMA spots); train / holdout =
-ctx.assign(spot), so all tiles of a spot sit on one side. Not counting-capable (count None: Gleason regions are not
+skipped. Group = holdout_group(spot, adapter_args.holdout_unit), per TMA: 'spot', 'row_pair' (rows 1-2, 3-4, ... of one
+slide part) or 'column' (one grid column over all parts of the TMA); train / holdout = ctx.assign(group). The release
+names no patient, and the spots' grid layout shows several cores per patient in TMA 199 (registry split.notes), so the
+units there are wider than a spot; all tiles of a spot always sit on one side. Not counting-capable (count None: Gleason regions are not
 countable objects), so no count_answers_question test applies (E8).
 Tiles are written once to <raw>/_derived/tiles/<spot>__x<X>_y<Y>.jpg (JPEG, 4:4:4) and their label maps (tiles with a
 region only) to _derived/masks/<same>.png; a per-spot JSON (_derived/spots/<spot>.json) caches the tile fields while
@@ -68,6 +70,7 @@ LIST_ROOT = Path(__file__).resolve().parents[2]                       # data_eng
 MASK_ARCHIVE = "Gleason_masks_train.tar.gz"
 BENIGN = "Benign"
 PATTERN = re.compile(r"^Gleason_[345]$")
+GRID_SPOT = re.compile(r"^(?P<block>ZT\d+_\d+)_(?P<part>[A-Z])_(?P<row>\d+)_(?P<col>\d+)$")
 
 
 def spot_of(name: str, spot_regex: str) -> tuple[str, str] | None:
@@ -78,6 +81,23 @@ def spot_of(name: str, spot_regex: str) -> tuple[str, str] | None:
     if not m or m.groupdict().get("spot") is None or m.groupdict().get("tma") is None:
         return None
     return m.group("spot"), m.group("tma")
+
+
+def holdout_group(spot: str, tma: str, units: dict) -> str:
+    """The holdout group of a spot <TMA>_<n>_<part>_<row>_<column> under the unit its TMA has in holdout_unit."""
+    unit = units.get(tma)
+    if unit == "spot":
+        return spot
+    m = GRID_SPOT.match(spot)
+    if unit not in ("row_pair", "column") or not m:
+        raise AdapterError(f"spot {spot}: no usable holdout_unit for {tma} ({unit!r})")
+    row, col = int(m["row"]), int(m["col"])
+    if row < 1 or col < 1:
+        raise AdapterError(f"spot {spot}: grid positions count from 1")
+    if unit == "row_pair":
+        first = row - (row + 1) % 2                  # 1-2 -> 1, 3-4 -> 3, ...
+        return f"{m['block']}_{m['part']}_rows{first}-{first + 1}"
+    return f"{m['block']}_col{col}"
 
 
 def split_of(tma: str, args: dict) -> str:
@@ -338,6 +358,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     params = _params(a, values)
     if not a.get("spot_regex"):
         raise AdapterError("adapter_args.spot_regex is required")
+    units = a.get("holdout_unit") or {}
     derived = ctx.raw / "_derived"
     spots = pair_spots(load_list(ctx), a, ctx.stats)
     per_tma = Counter(s["tma"] for s in spots if s["split"] == "train")
@@ -350,7 +371,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             continue
         image, mask = ctx.raw / s["image"], ctx.raw / s["mask"]
         missing += [str(p.relative_to(ctx.raw)) for p in (image, mask) if not p.is_file()]
-        jobs.append({"spot": s["spot"], "split": s["split"], "image": str(image), "mask": str(mask),
+        jobs.append({"spot": s["spot"], "group": holdout_group(s["spot"], s["tma"], units), "split": s["split"], "image": str(image), "mask": str(mask),
                      "relpath": s["image"], "params": params, "values": {str(k): v for k, v in values.items()},
                      "colours": {str(k): list(c) for k, c in colours.items()}, "tol": float(a.get("mask_color_tol", 80)),
                      "tiles_dir": str(derived / "tiles"), "masks_dir": str(derived / "masks"),
@@ -362,6 +383,6 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         for t in tiles:
             rel = f"{job['relpath']}#x{t['x']}_y{t['y']}"
             fields = {k: v for k, v in t.items() if k not in ("x", "y", "image", "mask", "tissue_frac")}
-            rec = ctx.record(Path(t["image"]), rel, job["split"], mask=t["mask"], group_override=job["spot"], **fields)
+            rec = ctx.record(Path(t["image"]), rel, job["split"], mask=t["mask"], group_override=job["group"], **fields)
             rec["tissue_frac"] = t["tissue_frac"]
             yield rec
