@@ -162,38 +162,38 @@ UPLOAD_LATEST=2026-12-27T12:00:00+01:00
 #
 # === STAGE 2 (after the freeze, before the first N export is scored) ===
 # --- the gate and its tests, the eval job, the N2 / N3 training and packaging chains (sha256 and logs) ---------------
-N_GATE=TO_FILL
-N_GATE_TESTS=TO_FILL
-EVAL_JOB=TO_FILL
+N_GATE=19089390da5f806c3029333f865a53103694a5931520fa7024123fc70cb46353  /home/prachh/v/mmbu/.claude/worktrees/newdata-v96/tools/v96/n_gate.py
+N_GATE_TESTS=d98786d2aa369a609f4a0416a10553fcffd64d0aec4e4d0853358dd560d1c3af  /home/prachh/v/mmbu/.claude/worktrees/newdata-v96/tests/test_v96_gate.py
+EVAL_JOB=c52cc1fbea551569d640890294e8d391c09e869aa528d5cc279ce9ee2b189951  /home/prachh/work/mmbu/scratch/coordinator/jobs/chain_v96_eval.sh
 EVAL_JOB_LOG=/home/prachh/work/mmbu/logs/chain_v96_eval.log
-N2_TRAIN_CHAIN=TO_FILL
-N2_TRAIN_LOG=TO_FILL
-N3_TRAIN_CHAIN=TO_FILL
-N3_TRAIN_LOG=TO_FILL
-N2_PACKAGE_CHAIN=TO_FILL
-N2_PACKAGE_LOG=TO_FILL
-N3_PACKAGE_CHAIN=TO_FILL
-N3_PACKAGE_LOG=TO_FILL
+N2_TRAIN_CHAIN=fb0d6bd90b56ef3a70a68c6ed2816ea2c3ffae65ed8c1d2165a4ddeb29e34cc3  /home/prachh/work/mmbu/scratch/coordinator/chain_n2/chain_n2.sh
+N2_TRAIN_LOG=/home/prachh/work/mmbu/logs/chain_n2.log
+N3_TRAIN_CHAIN=07bdd869b4d8e7ab5b76c67bf58a09dcadc2da037ca0a86c76c44141c1f72871  /home/prachh/work/mmbu/scratch/coordinator/chain_n3/chain_n3.sh
+N3_TRAIN_LOG=/home/prachh/work/mmbu/logs/chain_n3.log
+N2_PACKAGE_CHAIN=54e0cedbe1222629b7ec4f710367e8ae56f4036ea4c2581dbca467506f347d31  /home/prachh/work/mmbu/scratch/coordinator/package_n2/package_n2.sh
+N2_PACKAGE_LOG=/home/prachh/work/mmbu/logs/package_n2.log
+N3_PACKAGE_CHAIN=adf9e9a96936e481608315add7bc48634a39a9fb6caf710bf3bafc78ab8ce360  /home/prachh/work/mmbu/scratch/coordinator/package_n3/package_n3.sh
+N3_PACKAGE_LOG=/home/prachh/work/mmbu/logs/package_n3.log
 # --- the data: the v9.6a freeze (manifest and rows), the READY list, the mixture after the round ---------------------
-V96A_FREEZE_MANIFEST=TO_FILL
-V96A_ROWS=TO_FILL
-READY_LIST=TO_FILL
-MIXTURE_POST=TO_FILL
+V96A_FREEZE_MANIFEST=8b88bfddf26b3e9a672c0e4fc40edb1c791da0a7a61e250f2efdbaa1661208f2  /home/prachh/work/mmbu/sft/v96a/FREEZE_MANIFEST.json
+V96A_ROWS=962509
+READY_LIST=50010d74d5bb9ba2fa33130ecc16dcb36765e684663e4424a3499224c7ca55b7  /home/prachh/work/mmbu/scratch/v96_prep/round/ready_ids.txt
+MIXTURE_POST=b60c21bb7ce09629eb9d989a5fd200160843a8624a3f9d28af4b4997b50fb6b4  /home/prachh/work/mmbu/v9/mixture_v9.yaml
 # --- new_v9_ext7 (Pass 1, Pass 2) and its cross-check ----------------------------------------------------------------
-NEW7_P1=TO_FILL
-NEW7_P2=TO_FILL
-XCHECK_EXT7=TO_FILL
+NEW7_P1=e728845ba269709daec57a26fe1b15f276f7381317cee5847943012b09f44988  /home/prachh/work/mmbu/msv/new_v9_ext7/items_f2.jsonl
+NEW7_P2=834d1274db8f1fce96421df838bb9918936b27b7d3d4e64f0e6cbc4adaa6b92a  /home/prachh/work/mmbu/msv/new_v9_ext7/metadata_items_f2.jsonl
+XCHECK_EXT7=54b4dbffc546d32f8cf8c2eb4226549c85f876c0251647fac8920c2af2d36278  /home/prachh/work/mmbu/v9/msv_xcheck_new_v9_ext7.json
 # --- PROXY96: the proxy rows unseen by v9.6a (sha256 of the sorted ids, as PROXY_IDS*) -------------------------------
-PROXY96_IDS1_SHA256=TO_FILL
-PROXY96_IDS2_SHA256=TO_FILL
+PROXY96_IDS1_SHA256=50425161fc3dad7a856dc0c5d0eb9b4062bf93989a4cfe88eb4d8e32ddd2d019
+PROXY96_IDS2_SHA256=aa9a3df15b226de96ee1700e485d4eb6697c3705afb6bd8b0c18d14eaf122f3f
 # --- M1's validity against v9.6a's images ----------------------------------------------------------------------------
-M1_VALIDITY_V96A=TO_FILL
+M1_VALIDITY_V96A=3f882a74c12e80ebd741241abfcfddb18781635511712698e01dc542d5d792c3  /home/prachh/work/mmbu/scratch/v96_prep/round/m1_verify_v96a.json
 # --- the probe: TO_FILL at the stage-2 commit; filled once, with ood_v3's file or ABSENT, with its own check ---------
 OOD_V3=TO_FILL
-PINS_PY=TO_FILL
+PINS_PY=ac8304b9d05db0eb11bf3413a25f4d6f1ae70d8d  tools/v96/pins.py
 V95_GATE_LIB=2d4009d826a51c1a18a17d4a83dbeaf43a3b6df0  tools/v95/v95_gate.py
 JUDGE_SNAPSHOT=/home/prachh/work/cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e
 NONTHINK_TEMPLATE=273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80  /home/prachh/work/mmbu/ckpt/sft_t2_9b_v94_mlp/export/chat_template.jinja
 DEV_SNAPSHOT_EVAL=32f9d4c3b99c9ff40e70da8db01edafb54291ea80efaa7eb34a0ba3ae1a6e321  /home/prachh/work/mmbu/scratch/coordinator/dev_snapshot_eval.sh
-V96A_VERIFIED=TO_FILL
-XCHECK_DETAIL_V96A=TO_FILL
+V96A_VERIFIED=a55ff190d9df8dc695722c4ecdee1faf08fb5d01d7d243f40c2fe91e44120b5c  /home/prachh/work/mmbu/scratch/v96_prep/round/V96A_VERIFIED.json
+XCHECK_DETAIL_V96A=9ed972e70e53c987cc56c9ab07109182d0929352a8f614686e80fae1e981a104  /home/prachh/work/mmbu/scratch/v96_prep/round/proxy96.json
