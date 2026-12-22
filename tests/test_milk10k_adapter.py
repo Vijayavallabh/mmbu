@@ -499,20 +499,32 @@ def test_registry_entry():
     assert {s["submodality"] for s in E["adapter_args"]["image_types"].values()} == {"dermoscopy", "clinical photography"}
 
 
-def test_pending_ledger_row():
+def test_ledger_row():
+    """Registered as pending; the stamp (tools/stamp_ledger_rows.py, by the user only) changes only the decision
+    columns, so every other column stays equal to the row the YAML generates."""
     row = load_ledger()[EID]
-    assert row["status"] == "pending" and row["approved_by"] == "" and row["approved_date"] == ""
     assert row["terms_hash"] == terms_hash(E) and row["tier"] == "B"
-    assert {k: str(v) for k, v in row_for(E).items() if k != "notes"} == {k: v for k, v in row.items() if k != "notes"}
+    if row["status"] == "pending":
+        assert row["approved_by"] == "" and row["approved_date"] == ""
+    else:
+        assert row["status"] == "approved" and row["approved_by"] and row["approved_date"]
+    decision = {"status", "approved_by", "approved_date", "notes"}
+    assert {k: str(v) for k, v in row_for(E).items() if k not in decision} == \
+        {k: v for k, v in row.items() if k not in decision}
 
 
 def test_hold_until_the_linked_lesion_list_is_in_place():
-    assert E.get("training_hold") and "linked-lesion" in E["training_hold"]["reason"]
-    if not (Path(f.__file__).parent / "milk10k_linked_lesions.json").exists():
+    """The training_hold stays until the linked-lesion list exists; once the hold is lifted, training_exclude names it."""
+    listed = (Path(f.__file__).parent / "milk10k_linked_lesions.json").exists()
+    if not listed:
+        assert E.get("training_hold") and "linked-lesion" in E["training_hold"]["reason"]
         assert "training_exclude" not in E
+    if not E.get("training_hold"):
+        assert listed and E["training_exclude"]["ids_file"] == "milk10k_linked_lesions.json"
+        assert E["training_exclude"]["pattern"] == f.EXCLUDE_PATTERN
     e = copy.deepcopy(E)
-    e.pop("training_hold")
-    assert split_phrase(e) == "official training split; holdout by lesion"
+    e.pop("training_hold", None)
+    assert split_phrase(e).startswith("official training split; holdout by lesion")
 
 
 @pytest.mark.skipif(not _extract_cfg("milk10k"), reason="fetch_config block milk10k not merged yet (handed over at "

@@ -3,7 +3,7 @@
 # clinical close-up and one dermoscopic image per lesion, 11 broad diagnostic categories (95.7% of lesions biopsied or
 # excised). Tschandl et al., J Invest Dermatol 146(2):357-364.e7 (2026), doi:10.1016/j.jid.2025.06.1594.
 # Registered 2026-12-21 (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md section 3.3 row 7, tier 2, stamp
-# batch a; worktree nd-milk10k) from public metadata only (NA-11): DataCite (doi:10.34970/648456, doi:10.34970/262082,
+# batch b; worktree nd-milk10k) from public metadata only (NA-11): DataCite (doi:10.34970/648456, doi:10.34970/262082,
 # doi:10.7910/DVN/FSXRAQ and a DataCite search), the ISIC Archive API (collections 60-74, 249, 390, 399, 424 and 425 and
 # image-facet counts), the ISIC challenge data, landing and terms-of-use pages, the Harvard Dataverse native API (versions of
 # FSXRAQ, metadata only), the Mendeley public API (record bxy9272429, metadata only) and the paper's open metadata
@@ -100,7 +100,7 @@ license:
   attribution: "MILK study team. MILK10k. ISIC Archive, 2025, doi:10.34970/648456. MILK study team. MILK10k Benchmark. ISIC Archive, 2025, doi:10.34970/262082 (the citations the ISIC data page requires 'to comply with the attribution requirements of the CC-BY-NC license'). Full citation: Tschandl P, Akay BN, Rosendahl C, Rotemberg V, Todorovska V, Weber J, Wolber AK, Müller C, Kurtansky N, Halpern A, Weninger W, Kittler H. MILK10k: A Hierarchical Multimodal Imaging-Learning Toolkit for Diagnosing Pigmented and Nonpigmented Skin Cancer and its Simulators. J Invest Dermatol 146(2):357-364.e7 (2026), doi:10.1016/j.jid.2025.06.1594"
   generator: null                    # labels: histopathology (95.7% of lesions) or clinical assessment; no generated text
   needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, addendum section 3.3 row 7, tier 2,
-    stamp batch a). Stamp line: 'milk10k_diagnosis - MILK10k (ISIC, doi:10.34970/648456), CC BY-NC 4.0, tier B,
+    stamp batch b). Stamp line: 'milk10k_diagnosis - MILK10k (ISIC, doi:10.34970/648456), CC BY-NC 4.0, tier B,
     nc_hidden_only; only the official training files (images, ground truth, metadata, supplement) from the ISIC S3 bucket;
     the MILK10k Benchmark test files and the Dataverse copy never fetched; every lesion whose metadata name an earlier ISIC
     image or lesion, or whose ISIC lesion id has public images outside MILK10k, excluded with both images (never
