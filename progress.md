@@ -3878,3 +3878,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     video" for UAAL should say "by the release's recording id".
   - X's exception: the wrapper is being built and verified (wf_5c7bbdd8-9aa). 27B: the study's measuring phase and the
     launch script (wf_712afc0f-5dd, wf_dde9de7f-8a5) are running.
+- 2026-12-22 13:00 CET X PASSED ITS DEV LOOK UNDER THE EXCEPTION (12:58:34): TRACK 3'S CANDIDATE IS NOW THE MoE MODEL.
+  - S_X 0.4698 against rc6's 0.4620 (+1.7%). Dev base 0.4551 against 0.3838 (+18.6%), with the size factor 1.0322 against
+    1.2037. Malformed replies 1 against 11. Without counting items: +0.0044.
+  - Record: eval_moe/gate/X_exception/X/final.json (sha256 cd9df5719649); docs/overhaul_addendum_larger_2026-12-22.md section 5. The
+    pinned record stays NOT_PASSED; the waived reply must be disclosed in Text C.
+  - rc6 is the fallback. N3 is dropped: nothing of it is launched or read. One X2 is allowed under section 2's limits.
+  - Next: package X and upload it privately. scratch/xp_t3/chain stood down at 12:20 (SKIPPED), so a copy that reads the
+    exception's record is prepared and checked first.

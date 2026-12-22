@@ -57,3 +57,15 @@ track3.md, model27.md).
   if X's dev base is the single miss and is at most 1.0 point short.
 - **Disclosure:** Text C's item on model choice says that one internal format rule was waived, after its result was seen, for
   one truncated reply of 14,204.
+
+## 5. Outcome of the exception (2026-12-22 12:58:34 CET): X PASSED
+- The one dev look ran on GPU 0 from 12:49 and was decided by the gate's own X8 code. Record:
+  eval_moe/gate/X_exception/X/final.json (sha256 cd9df5719649); authorization prelook.json (sha256 7c30c53132b6). The pinned gate's record
+  stays NOT_PASSED (X5).
+- X8: (a) S_X 0.4698 >= S_R 0.4620; (b) without counting items +0.0044 (bar -0.0157); (c) 1 malformed Pass-1 reply (bound 24;
+  rc6 has 11). Dev base: X 0.4551, rc6 0.3838.
+- **Consequences, as fixed in section 4:** X (Qwen3.6-35B-A3B pruned to 72 experts per layer, heal 42; 3,393,496,432 active,
+  11,446,560,112 total) is the Track-3 candidate and rc6 the fallback. N3 is dropped unread: no N3 run is launched. X is
+  packaged and uploaded privately (MOE D4(i)). Section 2 allows one X2, which replaces X only if it scores at least X's S in
+  one dev look and stays within X's own-set margins.
+- Text C must disclose the waived format rule.
