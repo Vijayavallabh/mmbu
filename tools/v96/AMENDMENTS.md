@@ -245,3 +245,14 @@ had been scored or packaged with them (the two packaging chains were never armed
 all other pins keep their values, and N2's training runs from its own copy of the code, which does not change.
 The check of the old pins (V96_PINS_CHECKED.txt, PINS.txt e79e3c8d...) does not cover the new ones: an independent check has to be made
 again. Until its line is there, the scoring job and the packaging wait.
+
+| Pin | Old value | New value |
+|---|---|---|
+| N_GATE | 19089390da5f806c3029333f865a53103694a5931520fa7024123fc70cb46353 | 10ab9b48d362dbac5a67c5b84786614158a72531a7083b3004bcd0ff2aa1cf37 |
+| N_GATE_TESTS | d98786d2aa369a609f4a0416a10553fcffd64d0aec4e4d0853358dd560d1c3af | 3d10c253c19ea8df3004b9912b87ac914779efec280dd83b830dcc951f274a52 |
+| N2_PACKAGE_CHAIN | 54e0cedbe1222629b7ec4f710367e8ae56f4036ea4c2581dbca467506f347d31 | 3a1fafcc9ed89c0c52b884bac7948ae5cb000d638841030370c0654ee501d2d9 |
+| N3_PACKAGE_CHAIN | adf9e9a96936e481608315add7bc48634a39a9fb6caf710bf3bafc78ab8ce360 | d51cbb939aff30bdf922938e068bc8127ae29ca668c7656cd9f5fcfe378540f4 |
+
+The new packaging chains were made by make_package_chain.sh at commit 04b3c4d (before: dee6583). They differ from the old ones in
+CODE_COMMIT and in the hash of disclosures.py. The old folders are kept under /home/prachh/work/mmbu/scratch/coordinator as
+package_n2.superseded_20261222_dee6583 and package_n3.superseded_20261222_dee6583.
