@@ -50,12 +50,19 @@ def test_registry_entry():
     sp = e["split"]
     assert sp["use"] == ["train"] and sp["group_key"] == "near_duplicate_cluster"
     assert "time course" in sp["official"]["train"] and "time-course set" in sp["official"]["test"]
-    assert split_phrase(e) == "official training split; holdout by near-duplicate image cluster"
+    assert "2026-12-22" in sp["official"]["train"] and "test.json" in sp["official"]["test"]
+    d = sp["disclosure"]                                      # the user's ruling on 3a, stated in the model card's phrase
+    assert "2026-12-22 11:07:32 CET" in d["ruling"] and "yes to both, train on BBBC041's list" in d["ruling"]
+    assert d["since"] == "2026-12-22" and "kind" not in d
+    phrase = split_phrase(e)
+    assert phrase == (f"official training split ({' '.join(d['inseparable_eval'].split())}); holdout by near-duplicate "
+                      "image cluster")
+    assert "its own training list was taken as the paper's training part" in phrase and "unpublished" in phrase
     md = e["metadata"]
     assert (md["modality"], md["submodality"], md["specimen"], md["body_part"], md["stain"]) == (
         "light microscopy", "brightfield", "human smear", "blood", "giemsa")
     a = e["adapter_args"]
-    assert a["member_list"] == bm.OUT.name and a["member_review"] is None and a["holdout_frac"] == 0.08
+    assert a["member_list"] == bm.OUT.name and a["member_review"].startswith("2026-12-22") and a["holdout_frac"] == 0.08
     assert {v for v in a["label_values"].values() if v} == NATIVES and a["label_values"]["difficult"] is None
     assert a["rbc_native"] in NATIVES and set(a["infected"]) == {"gametocyte", "ring", "trophozoite", "schizont"}
     assert a["near_dup_max_dist"] == 0.10 and a["check_md5"] is True
@@ -117,7 +124,7 @@ def _zip(members: dict[str, bytes]) -> bytes:
     return buf.getvalue()
 
 
-OBJS = [_obj("RBC", 0, 0, 10, 10), _obj("trophozoite", 20, 20, 30, 32)]
+OBJS = [_obj("red blood cell", 0, 0, 10, 10), _obj("trophozoite", 20, 20, 30, 32)]
 
 
 def release_partition():
@@ -253,7 +260,7 @@ def test_release_partition_reads_only_the_training_file(gate):
     assert out["images"] == {f"/images/img{k:02d}.png": f"rel/images/img{k:02d}.png" for k in (1, 2, 3, 4)}
     assert out["members"] == sorted(["rel/train_labels.json", "rel/README.txt"] +
                                     [f"rel/images/img{k:02d}.png" for k in (1, 2, 3, 4)])
-    assert out["category_counts"] == {"RBC": 4, "trophozoite": 4} and out["skip_pathnames"] == []
+    assert out["category_counts"] == {"red blood cell": 4, "trophozoite": 4} and out["skip_pathnames"] == []
     assert out["basis"]["paper_check"].startswith("ruling:") and out["basis"]["set_rule"] is None
     assert "rel/test_labels.json" in out["not_listed_files"] and out["unannotated_images"] == 2
     # the test file and the test images were never transferred
@@ -370,7 +377,15 @@ def test_committed_member_list():
                                      set(data["documents"]))
     assert not any(bm.split_mark(n) == "eval" for n in data["members"])
     basis = data["basis"]
-    assert basis["set_rule"] or basis["paper_check"] or basis["no_split_ruling"]
+    assert basis["set_rule"] is None and basis["no_split_ruling"] is None
+    assert basis["paper_check"].startswith("ruling: user, 2026-12-22 11:07:32 CET")     # question 3a, AMENDMENTS.md
+    assert data["case"] == "release_partition" and data["annotation_files"] == ["malaria/training.json"]
+    assert len(data["images"]) == data["kept_rows"] == 1208 and data["n_members"] == 1209
+    assert data["image_members"] == 1328 and data["unannotated_images"] == 120 and data["skip_pathnames"] == []
+    assert "malaria/test.json" not in data["members"] and "malaria/test.json" in data["not_listed_files"]
+    assert all(n.startswith("malaria/images/") and n.endswith(".png") for n in data["images"].values())
+    # the member review: every category string of the list is mapped, and nothing else is
+    assert set(data["category_counts"]) == set(ENTRY["adapter_args"]["label_values"])
 
 
 # ---- adapter ----------------------------------------------------------------------------------------------------------
@@ -409,12 +424,12 @@ def _recs(raw, entry, tmp_path):
 
 
 FIELDS = [
-    ("a.png", [_obj("RBC", 0, 0, 10, 10), _obj("RBC", 30, 30, 40, 40), _obj("ring", 12, 12, 20, 22),
+    ("a.png", [_obj("red blood cell", 0, 0, 10, 10), _obj("red blood cell", 30, 30, 40, 40), _obj("ring", 12, 12, 20, 22),
                _obj("trophozoite", 25, 2, 35, 12), _obj("leukocyte", 2, 40, 14, 60)]),
-    ("b.png", [_obj("RBC", 0, 0, 10, 10), _obj("difficult", 20, 20, 30, 30), _obj("schizont", 5, 30, 15, 45)]),
-    ("c.png", [_obj("RBC", 0, 0, 10, 10), _obj("RBC", 20, 20, 30, 30)]),
-    ("d.png", [_obj("RBC", 0, 0, 12, 12), _obj("gametocyte", 1, 1, 12, 12), _obj("ring", 40, 50, 60, 80)]),
-    ("e.png", [_obj("RBC", 0, 0, 10, 10), _obj("difficult", 1, 1, 11, 11), _obj("RBC", 20, 20, 30, 30)]),
+    ("b.png", [_obj("red blood cell", 0, 0, 10, 10), _obj("difficult", 20, 20, 30, 30), _obj("schizont", 5, 30, 15, 45)]),
+    ("c.png", [_obj("red blood cell", 0, 0, 10, 10), _obj("red blood cell", 20, 20, 30, 30)]),
+    ("d.png", [_obj("red blood cell", 0, 0, 12, 12), _obj("gametocyte", 1, 1, 12, 12), _obj("ring", 40, 50, 60, 80)]),
+    ("e.png", [_obj("red blood cell", 0, 0, 10, 10), _obj("difficult", 1, 1, 11, 11), _obj("red blood cell", 20, 20, 30, 30)]),
 ]
 
 
@@ -531,7 +546,7 @@ def test_row_neither_kept_nor_skipped_raises(tmp_path, monkeypatch):
 
 def test_label_values_must_map_to_natives(tmp_path, monkeypatch):
     raw, entry, _ = _release_on_disk(tmp_path, monkeypatch, FIELDS)
-    entry["adapter_args"]["label_values"]["RBC"] = "red cell"
+    entry["adapter_args"]["label_values"]["red blood cell"] = "red cell"
     with pytest.raises(AdapterError, match="label_values"):
         _recs(raw, entry, tmp_path)
 
@@ -556,7 +571,7 @@ def test_near_duplicate_images_share_a_group(tmp_path, monkeypatch):
 
 def test_context_args_come_from_the_registry():
     """The adapter reads only registry adapter_args (no hidden defaults that differ from the YAML)."""
-    a = ENTRY["adapter_args"]
-    ctx = Context(ENTRY, Path("/nonexistent"), Path("/nonexistent"), dict(a))
+    a = {**ENTRY["adapter_args"], "member_review": None}
+    ctx = Context(ENTRY, Path("/nonexistent"), Path("/nonexistent"), a)
     with pytest.raises(AdapterError, match="member_review"):
         list(m.iter_records(ctx))
