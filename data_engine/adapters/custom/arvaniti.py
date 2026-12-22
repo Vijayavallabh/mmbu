@@ -4,12 +4,14 @@ the first pathologist's Gleason-pattern masks, cut into tiles for grounded_mask 
 ungrounded_classification (one label per tile). Core tiling happens here, so no render code changes.
 
 Layout (written before the ledger stamp, so UNVERIFIED: NA-11 forbids reading archive members before it). The eight
-archives are extracted into <raw> = raw/arvaniti only through the member list adapter_args.members_list
-(data_engine/fetch_lists/arvaniti_members.json), which data_engine.fetch_lists.arvaniti_members writes after the stamp from
-the archives' member names. The list records the members selected from each archive: those of Gleason_masks_train.tar.gz
-are masks, those of the ZT*.tar.gz archives are spot images. A member's spot id and TMA come from adapter_args.spot_regex
-(re.search on the file-name stem; groups 'spot' and 'tma'), so the mask and the image of a spot pair up by spot id
-whatever their prefixes or extensions.
+archives are extracted only through the member list adapter_args.members_list (data_engine/fetch_lists/
+arvaniti_members.json), which data_engine.fetch_lists.arvaniti_members builds after the stamp, one archive at a time,
+from the archives' member names. The list records, per archive, the members selected (by_archive: those of
+Gleason_masks_train.tar.gz are masks, those of the ZT*.tar.gz archives spot images) and the folder each archive was
+extracted into (into: <archive stem>, fetch_config arvaniti.extract.into_stem), so a member is read from
+<raw>/<into>/<member name>. The adapter refuses a list that is not complete (some archive not yet listed). A member's
+spot id and TMA come from adapter_args.spot_regex (re.search on the file-name stem; groups 'spot' and 'tma'), so the
+mask and the image of a spot pair up by spot id whatever their prefixes, folders or extensions.
 
 Split (from the file name, before any file of the spot is opened): TMA in train_tmas -> 'train', val_tmas -> 'val',
 test_tmas -> 'test', anything else -> 'unknown'. Only official training spots are used (registry split.use [train]); a
@@ -17,29 +19,29 @@ spot of any other TMA is never opened (none is extracted: the member list select
 
 Per spot (worker processes): mask and image must have the same size. Mask encoding (record description: 'pixel indices
 correspond to classes as follows: 0=Benign (green), 1=Gleason_3 (blue), 2=Gleason_4 (yellow), 3=Gleason_5 (red),
-4=unlabelled (white)'): a mode L / I mask holds the index; a mode P mask holds the index and its palette colours of the
-indices present must be the documented ones (adapter_args.mask_colors: the nearest documented colour of each palette entry
-is its own); a mode RGB / RGBA mask is mapped to the index of the nearest documented colour within mask_color_tol. Any
-other mode, an index outside mask_values or a colour beyond the tolerance raises AdapterError. Pattern values are those
-mapped to a Gleason_* native; the benign value is the one mapped to 'Benign'; a value mapped to null (unlabelled) is never a
-label.
+4=unlabelled (white)'): a mode L / I mask holds the index; a mode P mask holds the index, and the palette colour of each
+index present must be nearest to that index's documented colour (adapter_args.mask_colors); a mode RGB / RGBA mask is
+mapped to the index of the nearest documented colour within mask_color_tol. Any other mode, an index outside mask_values
+or a colour beyond the tolerance raises AdapterError. Pattern values are those mapped to a Gleason_* native; the benign
+value is the one mapped to 'Benign'; a value mapped to null (unlabelled) is never a label.
 Spot class: a spot with any pattern pixel is a pattern spot; a spot without one whose mask holds the benign value is a
 benign spot (the pathologists marked spots without a cancerous region benign, paper Results); a spot with neither is
-skipped. The RGB image is reduced by `scale` (box filter) and the mask subsampled (nearest, every scale-th pixel). Tiles
-partition the spot as in bcss (per axis n = max(1, round(length / tile.size)) tiles of length // n px, at most
-tile.max_side, centred). Tissue = pixels whose mean RGB value is at most tissue_gray_max; a tile with less than
-min_tissue_frac tissue is skipped. Regions: 8-connected components of each pattern value with at least min_region_area px;
-the tile's label map keeps the region pixels only (the pattern value, 0 elsewhere; 0 is not in the record's mask_values),
-so mask_values / mask_labels list exactly the patterns with a region. 'Benign' is a spot-level mark, never outlined, and
-in a pattern spot the benign and unlabelled values are never labels. Tile label (ungrounded_classification): every tile of
-a benign spot -> ['Benign']; a tile of a pattern spot -> [pattern] when the region pixels cover at least
-min_annotated_frac of its tissue pixels and one pattern covers at least tile_label_purity of the region pixels, else [].
-A tile with neither a label nor a region is skipped. Group = the spot id (the paper counts one patient per spot);
-train / holdout = ctx.assign(spot), so all tiles of a spot sit on one side. Not counting-capable (count None: Gleason
-regions are not countable objects), so no count_answers_question test applies (E8).
-Tiles are written once to <raw>/_derived/tiles/<spot>__x<X>_y<Y>.jpg (JPEG, 4:4:4) and their label maps to
-_derived/masks/<same>.png; a per-spot JSON (_derived/spots/<spot>.json) caches the tile fields while this module's source,
-the parameters and the two source files are unchanged.
+skipped (stat skip:spot_unlabelled). The RGB image is reduced by `scale` (box filter) and the mask subsampled (nearest,
+every scale-th pixel). Tiles partition the spot as in bcss (per axis n = max(1, round(length / tile.size)) tiles of
+length // n px, at most tile.max_side, centred). Tissue = pixels whose mean RGB value is at most tissue_gray_max; a tile
+with less than min_tissue_frac tissue is skipped. Regions: 8-connected components of each pattern value with at least
+min_region_area px; the tile's label map keeps the region pixels only (the pattern value, 0 elsewhere; 0 is then not in
+the record's mask_values), so mask_values / mask_labels list exactly the patterns with a region. 'Benign' is a
+spot-level mark, never outlined, and in a pattern spot the benign and unlabelled values are never labels. Tile label
+(ungrounded_classification): every tile of a benign spot -> ['Benign'] (no mask: mask and mask_values None); a tile of
+a pattern spot -> [pattern] when the region pixels cover at least min_annotated_frac of its tissue pixels and one
+pattern covers at least tile_label_purity of the region pixels, else []. A tile with neither a label nor a region is
+skipped. Group = the spot id (the paper counts one patient per spot: 641 patients = 641 TMA spots); train / holdout =
+ctx.assign(spot), so all tiles of a spot sit on one side. Not counting-capable (count None: Gleason regions are not
+countable objects), so no count_answers_question test applies (E8).
+Tiles are written once to <raw>/_derived/tiles/<spot>__x<X>_y<Y>.jpg (JPEG, 4:4:4) and their label maps (tiles with a
+region only) to _derived/masks/<same>.png; a per-spot JSON (_derived/spots/<spot>.json) caches the tile fields while
+this module's source, the parameters and the two source files are unchanged.
 """
 from __future__ import annotations
 
@@ -62,15 +64,18 @@ from data_engine.guard import assert_not_quarantined
 EIGHT = np.ones((3, 3), dtype=bool)
 CACHE_VERSION = 1
 CODE_DIGEST = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()   # any edit of this module invalidates the spot caches
+LIST_ROOT = Path(__file__).resolve().parents[2]                       # data_engine/: members_list is relative to it
 MASK_ARCHIVE = "Gleason_masks_train.tar.gz"
 BENIGN = "Benign"
 PATTERN = re.compile(r"^Gleason_[345]$")
 
 
 def spot_of(name: str, spot_regex: str) -> tuple[str, str] | None:
-    """(spot id, TMA) from a member's file name (the stem of its last path part), or None when the name has no spot id."""
-    m = re.search(spot_regex, Path(name).name.rsplit(".", 1)[0] if "." in Path(name).name else Path(name).name)
-    if not m or "spot" not in m.groupdict() or "tma" not in m.groupdict():
+    """(spot id, TMA) from a member's file name (the stem of its last path part), or None when it has no spot id."""
+    base = name.rstrip("/").rsplit("/", 1)[-1]
+    stem = base.rsplit(".", 1)[0] if "." in base else base
+    m = re.search(spot_regex, stem)
+    if not m or m.groupdict().get("spot") is None or m.groupdict().get("tma") is None:
         return None
     return m.group("spot"), m.group("tma")
 
@@ -115,16 +120,14 @@ def decode_mask(im: Image.Image, values: dict[int, str | None], colours: dict[in
         if im.mode == "P":
             pal = im.getpalette() or []
             for v in present:
-                if v not in colours:
-                    continue
                 rgb = np.array([pal[3 * v:3 * v + 3]], dtype=np.int64)
                 if rgb.shape[1] != 3:
-                    raise AdapterError(f"{name}: palette has no colour for index {v}")
+                    raise AdapterError(f"{name}: the palette has no colour for index {v}")
                 k, _ = _nearest(table, rgb)
                 if int(idx[k[0]]) != v:
-                    raise AdapterError(f"{name}: palette colour {tuple(int(c) for c in rgb[0])} of index {v} is nearest the "
-                                       f"documented colour of index {int(idx[k[0]])}, not its own (encoding differs from "
-                                       "the record description)")
+                    raise AdapterError(f"{name}: palette colour {tuple(int(c) for c in rgb[0])} of index {v} is nearest "
+                                       f"the documented colour of index {int(idx[k[0]])}, not its own (the encoding "
+                                       "differs from the record description)")
         return lm
     if im.mode in ("RGB", "RGBA"):
         rgb = np.asarray(im.convert("RGB")).reshape(-1, 3)
@@ -133,15 +136,15 @@ def decode_mask(im: Image.Image, values: dict[int, str | None], colours: dict[in
         far = dist > tol
         if far.any():
             bad = [tuple(int(c) for c in u) for u in uniq[far][:5]]
-            raise AdapterError(f"{name}: {int(far.sum())} mask colour(s) farther than {tol} from every documented colour, "
-                               f"e.g. {bad}")
+            raise AdapterError(f"{name}: {int(far.sum())} mask colour(s) farther than {tol} from every documented "
+                               f"colour, e.g. {bad}")
         return idx[k][inv.reshape(-1)].reshape(im.size[1], im.size[0])
     raise AdapterError(f"{name}: unexpected mask mode {im.mode}")
 
 
-def tile_fields(rgb: np.ndarray, lm: np.ndarray, p: dict, benign_spot: bool) -> tuple[np.ndarray, dict] | None:
-    """(cleaned label map, record fields) of one tile, or None when the tile is skipped (too little tissue, or neither a
-    tile label nor a region). rgb: HxWx3 uint8; lm: HxW class indices."""
+def tile_fields(rgb: np.ndarray, lm: np.ndarray, p: dict, benign_spot: bool) -> tuple[np.ndarray | None, dict] | None:
+    """(cleaned label map or None when the tile has no region, record fields) of one tile, or None when the tile is
+    skipped (too little tissue, or neither a tile label nor a region). rgb: HxWx3 uint8; lm: HxW class indices."""
     h, w = lm.shape
     tissue = rgb.astype(np.int32).mean(-1) <= p["tissue_gray_max"]
     n_tissue = int(tissue.sum())
@@ -175,9 +178,10 @@ def tile_fields(rgb: np.ndarray, lm: np.ndarray, p: dict, benign_spot: bool) -> 
     present = sorted(region_px)
     if not labels and not present:
         return None
-    return clean, {"labels": labels, "mask_values": {str(v): natives[v] for v in present},
-                   "mask_labels": sorted({natives[v] for v in present}), "boxes": [], "box_labels": [], "count": None,
-                   "size": [int(w), int(h)], "tissue_frac": round(n_tissue / (w * h), 4)}
+    fields = {"labels": labels, "mask_values": {str(v): natives[v] for v in present} if present else None,
+              "mask_labels": sorted({natives[v] for v in present}), "boxes": [], "box_labels": [], "count": None,
+              "size": [int(w), int(h)], "tissue_frac": round(n_tissue / (w * h), 4)}
+    return (clean if present else None), fields
 
 
 def _params(a: dict, values: dict[int, str | None]) -> dict:
@@ -195,7 +199,7 @@ def _params(a: dict, values: dict[int, str | None]) -> dict:
          "pattern_values": patterns, "benign_value": benign[0],
          "natives": {int(v): n for v, n in values.items() if n is not None}}
     if p["scale"] < 1 or not 0 < p["min_tissue_frac"] <= 1 or not 0.5 < p["tile_label_purity"] <= 1 \
-            or not 0 < p["min_annotated_frac"] <= 1:
+            or not 0 < p["min_annotated_frac"] <= 1 or p["min_region_area"] < 1:
         raise AdapterError(f"adapter_args out of range: {p}")
     return p
 
@@ -214,7 +218,8 @@ def process_spot(job: dict) -> tuple[list[dict], dict]:
     cache = Path(job["cache"])
     if cache.exists():
         got = json.loads(cache.read_text())
-        if got.get("key") == key and all(Path(t["image"]).exists() and Path(t["mask"]).exists() for t in got["tiles"]):
+        if got.get("key") == key and all(Path(t["image"]).exists() and (t["mask"] is None or Path(t["mask"]).exists())
+                                         for t in got["tiles"]):
             stats["spot_cache_hits"] += 1
             stats.update(got.get("stats") or {})
             return got["tiles"], dict(stats)
@@ -253,46 +258,58 @@ def process_spot(job: dict) -> tuple[list[dict], dict]:
             base = f"{job['spot']}__x{x}_y{y}"
             ipath, mpath = Path(job["tiles_dir"]) / f"{base}.jpg", Path(job["masks_dir"]) / f"{base}.png"
             atomic_save(rgb.crop((x, y, x + tw, y + th)), ipath, format="JPEG", quality=p["jpeg_quality"], subsampling=0)
-            atomic_save(Image.fromarray(clean), mpath, format="PNG")
-            tiles.append({"x": x, "y": y, "image": str(ipath), "mask": str(mpath), **fields})
+            if clean is not None:
+                atomic_save(Image.fromarray(clean), mpath, format="PNG")
+            tiles.append({"x": x, "y": y, "image": str(ipath), "mask": str(mpath) if clean is not None else None,
+                          **fields})
             tstats["tiles_written"] += 1
-            n = len(fields["labels"])
-            tstats[f"tile_label:{fields['labels'][0] if n else 'none'}"] += 1
+            tstats[f"tile_label:{fields['labels'][0] if fields['labels'] else 'none'}"] += 1
+            for lab in fields["mask_labels"]:
+                tstats[f"tile_region:{lab}"] += 1
     atomic_write_text(json.dumps({"key": key, "tiles": tiles, "stats": dict(tstats)}), cache)
     return tiles, dict(stats + tstats)
 
 
-def load_members(ctx: Context) -> dict[str, list[str]]:
-    """{archive file name: [selected member names]} from adapter_args.members_list (fetch_lists JSON, 'by_archive')."""
+def load_list(ctx: Context) -> dict:
+    """The member list of adapter_args.members_list (relative to data_engine/), checked: complete, with by_archive
+    (the mask archive and at least one image archive) and the extraction folder of every listed archive."""
     rel = ctx.args.get("members_list")
     if not rel:
         raise AdapterError("adapter_args.members_list is required (the archives are extracted only through it)")
-    path = Path(__file__).resolve().parents[2] / rel
+    path = LIST_ROOT / rel
     if not path.exists():
-        raise AdapterError(f"{path} does not exist yet: run data_engine.fetch_lists.arvaniti_members after the stamp")
-    data = json.loads(path.read_text())
-    by = data.get("by_archive")
-    if not isinstance(by, dict) or MASK_ARCHIVE not in by:
-        raise AdapterError(f"{path}: 'by_archive' must list the members of {MASK_ARCHIVE} and of the image archives")
-    return by
+        raise AdapterError(f"{path} does not exist yet: build it after the stamp (data_engine.fetch_lists."
+                           "arvaniti_members)")
+    doc = json.loads(path.read_text())
+    by, into = doc.get("by_archive"), doc.get("into")
+    if not doc.get("complete"):
+        raise AdapterError(f"{path.name} is not complete: some archive is not listed yet (run the downloader and the "
+                           "builder until `arvaniti_members status` shows every archive extracted)")
+    if not isinstance(by, dict) or MASK_ARCHIVE not in by or len(by) < 2:
+        raise AdapterError(f"{path.name}: by_archive must list the members of {MASK_ARCHIVE} and of the image archives")
+    if not isinstance(into, dict) or set(by) - set(into):
+        raise AdapterError(f"{path.name}: 'into' must give the extraction folder of every listed archive")
+    return doc
 
 
-def pair_spots(by_archive: dict[str, list[str]], args: dict, stats: Counter) -> list[dict]:
-    """[{spot, tma, split, image, mask}] in spot order, from the member list alone (no file is opened). Raises when two
-    members claim one spot in one role."""
+def pair_spots(doc: dict, args: dict, stats: Counter) -> list[dict]:
+    """[{spot, tma, split, image, mask}] in spot order, image / mask paths relative to <raw>, from the member list
+    alone (no file is opened). Raises when two members claim one spot in one role or a pair names two TMAs."""
     rx = args["spot_regex"]
     masks, images = {}, {}
-    for archive, members in sorted(by_archive.items()):
+    for archive, members in sorted(doc["by_archive"].items()):
         role = masks if archive == MASK_ARCHIVE else images
+        folder = str(doc["into"][archive]).strip("/")
         for name in members:
             got = spot_of(name, rx)
             if got is None:
                 stats["skip:member_without_spot_id"] += 1
                 continue
             spot, tma = got
+            rel = name.lstrip("/") if folder in ("", ".") else f"{folder}/{name.lstrip('/')}"
             if spot in role:
-                raise AdapterError(f"two members for spot {spot}: {role[spot][0]!r} and {name!r}")
-            role[spot] = (name, tma)
+                raise AdapterError(f"two members of spot {spot}: {role[spot][0]!r} and {rel!r}")
+            role[spot] = (rel, tma)
     out = []
     for spot in sorted(set(images) | set(masks)):
         img, msk = images.get(spot), masks.get(spot)
@@ -322,21 +339,24 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if not a.get("spot_regex"):
         raise AdapterError("adapter_args.spot_regex is required")
     derived = ctx.raw / "_derived"
-    spots = pair_spots(load_members(ctx), a, ctx.stats)
+    spots = pair_spots(load_list(ctx), a, ctx.stats)
     per_tma = Counter(s["tma"] for s in spots if s["split"] == "train")
     expected = a.get("expected_spots")
     if expected is not None and dict(per_tma) != {k: int(v) for k, v in expected.items()}:
         raise AdapterError(f"training spots per TMA {dict(per_tma)} differ from adapter_args.expected_spots {expected}")
-    jobs = []
+    jobs, missing = [], []
     for s in spots:
         if not ctx.usable(s["split"]):                 # validation / test / unknown TMA: never opened
             continue
-        jobs.append({"spot": s["spot"], "split": s["split"], "image": str(ctx.raw / s["image"]),
-                     "mask": str(ctx.raw / s["mask"]), "relpath": s["image"], "params": params,
-                     "values": {str(k): v for k, v in values.items()},
+        image, mask = ctx.raw / s["image"], ctx.raw / s["mask"]
+        missing += [str(p.relative_to(ctx.raw)) for p in (image, mask) if not p.is_file()]
+        jobs.append({"spot": s["spot"], "split": s["split"], "image": str(image), "mask": str(mask),
+                     "relpath": s["image"], "params": params, "values": {str(k): v for k, v in values.items()},
                      "colours": {str(k): list(c) for k, c in colours.items()}, "tol": float(a.get("mask_color_tol", 80)),
                      "tiles_dir": str(derived / "tiles"), "masks_dir": str(derived / "masks"),
                      "cache": str(derived / "spots" / f"{s['spot']}.json")})
+    if missing:
+        raise AdapterError(f"{len(missing)} listed members are not on disk, e.g. {missing[:3]} (extraction incomplete?)")
     for job, (tiles, st) in run_pool(process_spot, jobs, workers_arg(a)):
         ctx.stats.update(st)
         for t in tiles:

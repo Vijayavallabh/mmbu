@@ -1,10 +1,13 @@
-# Arvaniti et al. 2018 (University Hospital Zurich): H&E tissue microarray (TMA) spots of radical-prostatectomy prostate
-# cancer with pathologist Gleason-pattern masks (Harvard Dataverse doi:10.7910/DVN/OCYCMP, CC0 1.0). One label space: the
+# Arvaniti et al. 2018 (University Hospital Zurich): H&E tissue microarray (TMA) spots of prostate resection specimens
+# with pathologist Gleason-pattern masks (Harvard Dataverse doi:10.7910/DVN/OCYCMP, CC0 1.0). One label space: the
 # Gleason pattern of a region (benign, Gleason pattern 3, 4 or 5).
 # Registered 2026-12-21 for the new-data wave v9.6a (docs/overhaul_addendum_newdata_2026-12-21.md section 3.3 row 6, tier 2,
-# stamp batch a; worktree nd-arvaniti) from public metadata only (NA-11): DataCite (api.datacite.org), the Dataverse native
-# API record (licence, terms, versions, file ids, sizes, md5) and the paper (PMC6089889, NCBI efetch). No data file,
-# archive member, README or split file was read; nothing is downloaded before the user's stamp.
+# stamp batch b; worktree nd-arvaniti) from public metadata only (NA-11): DataCite (api.datacite.org), the Dataverse native
+# API record (licence, terms, versions, file ids, sizes, md5), the paper and its two author corrections (PMC6089889,
+# PMC6520401, PMC8611014, NCBI efetch), the paper of the related Zhong et al. 2017 release (PMC5349242), and, for the
+# cross-dataset check (READY 17), Crossref metadata of the four papers DataCite lists as citing the record and the
+# figshare API record of GleasonXAI (27301845). No data file, archive member, README or split file was read; nothing is
+# downloaded before the user's stamp. Resumed and completed the same day (member-list builder, adapter tests).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py); agents never do.
 id: arvaniti_tma_gleason
 name: "Arvaniti et al. 2018 prostate cancer tissue microarrays (University Hospital Zurich) - Gleason pattern annotations (official training TMAs ZT111, ZT199, ZT204)"
@@ -98,29 +101,41 @@ license:
     contains the highest number of cases and was chosen as the test cohort. TMA 76 was chosen as the validation cohort
     because it contains the most balanced distribution of Gleason scores. The other three TMAs were used as training
     cohort.'; Table 1 footnote: 'Tissue Microarrays 111, 199, 204 were used as training set, TMA 76 as validation set and
-    TMA 80 as test set.' (spots: TMA 76 133, TMA 80 245, TMA 111 227, TMA 199 176, TMA 204 105)."
+    TMA 80 as test set.' (spots: TMA 76 133, TMA 80 245, TMA 111 227, TMA 199 176, TMA 204 105). The two author
+    corrections (Sci Rep 9:7668, 2019, PMC6520401; Sci Rep 11:23032, 2021, PMC8611014; read 2026-12-21 19:28 CET) change
+    one Discussion sentence and the corresponding-author note only. Re-checked 2026-12-21 19:31 CET: the DataCite record
+    and the Dataverse versions answer are byte-identical to the copies of 15:45 (one version, CC0 1.0)."
   tier: A
   redistribution_ok: true
   derivatives_ok: true
   commercial_ok: true
   attribution: "Arvaniti E, Fricker KS, Moret M, Rupp N, Hermanns T, Fankhauser C, Wey N, Wild PJ, Rüschoff JH, Claassen M. Automated Gleason grading of prostate cancer tissue microarrays via deep learning. Sci Rep 8, 12054 (2018), doi:10.1038/s41598-018-30535-1; data: Replication Data for: Automated Gleason grading of prostate cancer tissue microarrays via deep learning, Harvard Dataverse, V1 (2018), doi:10.7910/DVN/OCYCMP (CC0 1.0)"
   generator: null                    # labels = pathologist annotations (TMARKER region outlines and spot-level 'benign'); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 2, stamp batch a). Stamp line:
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 2, stamp batch b). Stamp line:
     'arvaniti_tma_gleason - Arvaniti et al. 2018 TMAs (Harvard Dataverse doi:10.7910/DVN/OCYCMP), CC0 1.0, tier A; only
     the training TMAs ZT111, ZT199 and ZT204 (paper: TMA 76 validation, TMA 80 test, the other three training) and
-    Gleason_masks_train.tar.gz; the ZT76 and ZT80 archives and both test-pathologist mask archives are never fetched; every
-    archive is extracted only through the member list fetch_lists/arvaniti_members.json (training-TMA spots only), so ZT76
-    masks, if the training mask archive holds them, are left out at extraction and never opened; mask value 4 (unlabelled)
-    ignored; core tiling inside the adapter; holdout 0.08 by TMA spot (the paper counts one patient per spot).' (1)
-    Licence: CC0 1.0 (DataCite rightsList and the Dataverse licence field), tier A; the depositors are the paper's
-    authors. (2) Split: the TMA roles are quoted from the paper's text and Table 1 (license.evidence); the plan's '[J, not
-    yet checked]' is settled. The record has one version (1.0), so NA-10's earlier-version rule has nothing to compare
-    (READY 16). (3) Size: the eight training files total 1,328,470,435 bytes (1.33 GB; the plan estimated about 1.5 GB).
-    (4) MMBU source: public since 2018-08-07 (before the MMBU cutoff), CC0, a well-known Gleason set; possible_source by the
-    usual rule. (5) After the stamp, before READY (builder): read the member names of each archive
-    (data_engine.fetch_lists.arvaniti_members), confirm the spot naming (adapter_args.spot_regex), the mask encoding
-    (palette indices or colours, adapter_args.mask_values) and the spot counts against Table 1 (227 / 176 / 105), and record
-    the number of ZT76 masks left out of Gleason_masks_train.tar.gz."
+    Gleason_masks_train.tar.gz; the ZT76 and ZT80 archives and both test-pathologist mask archives are never fetched; the
+    eight archives are fetched one at a time and each is extracted only through the member list
+    fetch_lists/arvaniti_members.json (training-TMA spots only, built from that archive's member names while it is kept
+    unextracted), so ZT76 masks, if the training mask archive holds them, are left out at extraction and never opened;
+    mask value 4 (unlabelled) ignored; core tiling inside the adapter; holdout 0.08 by TMA spot (the paper counts one
+    patient per spot).' (1) Licence: CC0 1.0 (DataCite rightsList and the Dataverse licence field), tier A; the depositors
+    are the paper's authors. (2) Split: the TMA roles are quoted from the paper's text and Table 1 (license.evidence); the
+    plan's '[J, not yet checked]' is settled. The record has one version (1.0), so NA-10's earlier-version rule has nothing
+    to compare (READY 16). (3) Size: the eight training files total 1,328,470,435 bytes (1.33 GB; the plan estimated about
+    1.5 GB). (4) MMBU source: public since 2018-08-07 (before the MMBU cutoff), CC0, a well-known Gleason set;
+    possible_source by the usual rule. (5) After the stamp, before READY (intake): `python -m
+    data_engine.fetch_lists.arvaniti_members init`, then alternate `python -m data_engine.download arvaniti_tma_gleason` and
+    `python -m data_engine.fetch_lists.arvaniti_members` until `... arvaniti_members status` shows all eight archives
+    extracted (each pass lists the one archive the downloader kept); review the member names, the spot naming
+    (adapter_args.spot_regex), the mask encoding (palette indices or colours) and the paired spots per TMA against Table 1
+    (227 / 176 / 105; then set adapter_args.expected_spots), and record the number of ZT76 masks left out of
+    Gleason_masks_train.tar.gz (the list's left_out_counts). (6) Cross-dataset test overlap (READY 17), settled before the
+    stamp: no other copy of these images was found, and no registry entry holds this release's validation or test images
+    (notes). (7) For information, not a licence matter: the paper's ethics statement reads 'For TMA 199, informed consent
+    was obtained from all subjects. For TMAs 76, 80, 111 and 204, no informed consent was obtained from patients with
+    prostate cancer, in accordance with ethical guidelines for the retrospective analysis of archival tissue samples'
+    (Cantonal Ethics Committee of Zurich approvals); the authors released the images under CC0."
   permission: null
 split:
   official:
@@ -134,11 +149,18 @@ split:
   use: [train]
   group_key: patient_id
   notes: "Official partition by whole TMA (paper Results and Table 1). Only the training TMAs' archives and the training mask
-    archive are fetched; the adapter decides the split from the TMA id in a spot's file name before opening it, and refuses
-    to read any spot of TMA 76 or TMA 80 (none is extracted). One version only (Dataverse 1.0), so no earlier-version
-    exclusion (NA-10). Group = the TMA spot: the paper counts one patient per spot (abstract 'a discovery cohort of 641
-    patients' = the 641 spots of TMAs 111, 199, 204 and 76; 'an independent test cohort of 245 patients' = TMA 80's 245
-    spots), so the 0.08 holdout (MSV-ID) is drawn by spot and every tile of a spot stays on one side."
+    archive are fetched, each extracted only through the member list (data_engine.fetch_lists.arvaniti_members: training-TMA
+    spots only); the adapter decides the split again from the TMA id in a spot's file name before opening it, and never
+    reads a spot of TMA 76 or TMA 80 (none is extracted). One version only (Dataverse 1.0, DataCite version 1.0), so no
+    earlier-version exclusion (NA-10, READY 16). The related Zhong et al. 2017 release (Sci Data 4:170014; Harvard
+    Dataverse 10.7910/DVN/4WEMEQ and four sibling records), which published the clinico-pathological
+    data the paper uses (paper Methods), is not an earlier version of this release (other sections: PTEN DISH images of 71 TMA cores with H&E images of
+    serial sections, and clinical tables) and its paper defines no train, validation or test partition. Group = the TMA spot:
+    the paper counts one patient per spot (abstract 'a discovery cohort of 641 patients' and Discussion 'a remarkably small
+    training cohort of 641 TMA spots' = the 641 spots of TMAs 111, 199, 204 and 76; 'an independent test cohort of 245
+    patients' = TMA 80's 245 spots; Zhong et al. 2017, Methods, on its TMA cohort: 'One tissue core (diameter 0.6 mm and
+    thickness of 4 μm) of a representative tumour area per patient was taken from a ‘donor’ block'), so the 0.08 holdout
+    (MSV-ID) is drawn by spot and every tile of a spot stays on one side."
 tasks:
   - type: ungrounded_classification
     label_source: "per tile of a TMA spot: 'Benign' for every sufficiently tissue-filled tile of a spot that has no Gleason
@@ -147,8 +169,9 @@ tasks:
       adapter_args.min_annotated_frac of its tissue (else no tile label)"
   - type: grounded_mask
     label_source: "the pathologist's Gleason pattern regions of Gleason_masks_train (mask values 1, 2, 3 = Gleason_3, _4, _5;
-      8-connected components of at least adapter_args.min_region_area px in the tile); 'Benign' is a spot-level mark, never
-      outlined; value 4 (unlabelled) and, in spots with a pattern region, value 0 are never regions"
+      8-connected components of at least adapter_args.min_region_area px in the tile); each mask row outlines the regions of
+      one pattern and answers that pattern's label; 'Benign' is a spot-level mark, never outlined; value 4 (unlabelled)
+      and, in spots with a pattern region, value 0 are never regions"
 labels:
   - native: "Benign"
     target: benign
@@ -187,14 +210,15 @@ labels:
       arrays as well as comedonecrosis')"
 question:
   options_name: "Gleason pattern category"
-  context: "A tile cut from a tissue microarray spot of a radical prostatectomy specimen of the human prostate, stained with
-    hematoxylin and eosin, scanned at 40x (0.23 micrometres per pixel) and resampled to about 0.46 micrometres per pixel"
+  context: "A tile cut from a tissue microarray spot of a resection specimen of the human prostate, stained with hematoxylin
+    and eosin, scanned at 40x (0.23 micrometres per pixel) and resampled to about 0.46 micrometres per pixel"
 metadata:
   medical_domain: [oncology, urology, pathology]
   specificity_provenance: "Specimen 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue,
-    human fluid, human smear'): the documented preparation is a tissue microarray spot of a radical prostatectomy specimen
+    human fluid, human smear'): the documented preparation is a tissue microarray spot of a prostate resection specimen
     (question.context, written from the paper: 'Our study was performed on resection specimens that were used for tissue
-    microarray construction'). Body part 'prostate' (the organ named by the paper)."
+    microarray construction'; the paper does not say which resection, so the context does not say radical prostatectomy).
+    Body part 'prostate' (the organ named by the paper)."
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: "a tissue microarray spot cut from a whole-slide scan of the tissue microarray (NanoZoomer-XR); the taxonomy
@@ -205,19 +229,20 @@ metadata:
   per_class_overrides: {}
   provenance: "Arvaniti et al. 2018 (doi:10.1038/s41598-018-30535-1, PMC6089889) Methods ('Tissue microarrays were digitized at
     40x resolution (0.23 microns per pixel) at the University Hospital Zurich (NanoZoomer-XR Digital slide scanner,
-    Hamamatsu)'; 'The original image resolution of individual TMA spots was 3100 x 3100 pixels'), abstract ('Hematoxylin and
+    Hamamatsu)'; 'The original image resolution of individual TMA spots was 3100 × 3100 pixels'), abstract ('Hematoxylin and
     Eosin (H&E) staining'), Discussion ('Our study was performed on resection specimens that were used for tissue microarray
     construction'); field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696). As for sicapv2, bcss and
     hthb_*, sections scanned on a slide scanner use 'light microscopy' / 'whole slide imaging'."
 adapter: custom                      # data_engine/adapters/custom/arvaniti.py (module name = download_group)
 adapter_args:
-  status: "DRAFT 2026-12-21 before the stamp (nd-arvaniti; registration PARTIAL at the 19:00 time box): the module compiles
-    and imports, but it has no unit tests yet and has never run on any data; the member-list builder
-    (data_engine.fetch_lists.arvaniti_members) and tests/test_arvaniti_adapter.py are still to be written. The spot naming,
-    the mask encoding and the layout are unverified until the member names are read after the stamp (license.needs_human
-    (5)). Do not download before the fetch_config block arvaniti (include_from) is merged."
-  members_list: fetch_lists/arvaniti_members.json   # written after the stamp by data_engine.fetch_lists.arvaniti_members; the
-  #                                                 adapter reads which member is a mask and which an image from it
+  status: "REGISTERED 2026-12-21 before the stamp (nd-arvaniti): the adapter and the member-list builder
+    (data_engine.fetch_lists.arvaniti_members) are unit-tested on synthetic fixtures only (tests/test_arvaniti_adapter.py,
+    tests/test_arvaniti_members.py) and have never run on data. The spot naming, the mask encoding and the layout are
+    unverified until the member names are read after the stamp (license.needs_human (5)). Do not download before the
+    fetch_config block arvaniti (include_from, into_stem) is merged: without it the downloader would extract whole archives."
+  members_list: fetch_lists/arvaniti_members.json   # built after the stamp by data_engine.fetch_lists.arvaniti_members (init,
+  #   then once per download pass); it records each archive's selected members (by_archive: the mask archive's are masks,
+  #   the others' spot images) and the folder it was extracted into (into: <archive stem>, fetch_config into_stem)
   # spot id in a member's file name (re.search on the stem; groups 'spot' and 'tma'). PROVISIONAL: the archives are named
   # <TMA>_<n>_<letter> (ZT111_4_A ...), so spot names are expected to start with that prefix; confirmed or changed by the
   # builder from the member names after the stamp (a name that does not match is never selected or read).
@@ -237,18 +262,40 @@ adapter_args:
   min_region_area: 1024              # px at 0.46 um/px (about 15 x 15 um); smaller pattern components are specks, never regions
   tile_label_purity: 0.9             # one pattern must cover this share of the tile's annotated pattern pixels for a tile label
   min_annotated_frac: 0.5            # ... and the annotated pattern pixels this share of the tile's tissue pixels
-  expected_spots: null               # set by the builder after the member review (paper Table 1: ZT111 227, ZT199 176, ZT204 105)
+  expected_spots: null               # set by a person after the member review: the complete list's spots.paired_per_tma (paper Table 1: ZT111 227, ZT199 176, ZT204 105)
   holdout_frac: 0.08                 # NA-10 default; holdout by TMA spot (= the paper's patient)
   jpeg_quality: 95
+  workers: 6                         # spot worker processes (tcga_common.MAX_WORKERS caps it; the node is shared)
 size_gb: 1.33
-notes: "REGISTERED 2026-12-21, ledger row pending, nothing fetched (stamp batch a). Content: 5 TMAs of radical-prostatectomy
-  prostate cancer from the University Hospital Zurich, each spot 3,100 x 3,100 px at 0.23 um/px (NanoZoomer-XR), H&E; the
-  first pathologist outlined the cancerous regions of each spot with a Gleason pattern of 3, 4 or 5 (TMARKER) and marked
-  spots without a cancerous region benign; the test TMA was also annotated by a second pathologist (paper Results and
-  Methods). Training cohort (Table 1): TMA 111 227 spots (benign 0), TMA 199 176 (benign 61), TMA 204 105 (benign 0; 69 of
-  them Gleason score 10). Every benign training spot comes from TMA 199 and most pattern-5 spots from TMA 204, so class and
-  cohort are partly confounded (staining batch); recorded for the scale decision (READY item 9; the labels are pathologist
-  annotations, so the v8 rule gives 1.0 unless the planner judges the cohort confound a shortcut). Rows [E] about 2.3k
-  (plan section 3.3). Cross-dataset (READY 17): no registry entry holds images of this release or of the Zurich TMAs (grep
-  of all registry YAMLs for Arvaniti, OCYCMP, Zurich and NanoZoomer, 2026-12-21); the release's validation and test archives
-  are never fetched. Hash-dedup against every reference set before first use (docs/compliance.md section 4)."
+notes: "REGISTERED 2026-12-21 (resumed and completed the same day), ledger row pending, nothing fetched (stamp batch b).
+  Content: 5 TMAs of prostate resection specimens from the University Hospital Zurich (paper Discussion: 'Our study was
+  performed on resection specimens that were used for tissue microarray construction'), each spot 3,100 x 3,100 px at
+  0.23 um/px (NanoZoomer-XR), H&E; the first pathologist outlined the cancerous regions of each spot with a Gleason
+  pattern of 3, 4 or 5 (TMARKER) and marked spots without a cancerous region benign; the test TMA was also annotated by a
+  second pathologist (paper Results and Methods). Training cohort (Table 1, spots per Gleason score benign / 6 / 7 / 8 / 9 /
+  10): TMA 111 227 (0 / 95 / 39 / 69 / 16 / 8), TMA 199 176 (61 / 69 / 17 / 26 / 2 / 1), TMA 204 105 (0 / 1 / 2 / 25 / 8 /
+  69). Scale (READY item 9): the v8-rule scale recorded by the registrar is 1.0: every label is a pathologist's annotation
+  of the tissue in the image, and no label is assigned by cohort. For the round's scale step: class and TMA are partly
+  associated (every benign training spot is in TMA 199, where 115 of the 176 spots are cancer; 69 of TMA 204's 105 spots
+  are Gleason score 10), so a stain-batch shortcut is possible, but no label is predicted by the TMA alone. Rows [E] about
+  2.3k (plan section 3.3). E3: no source or label space shared with the 12 unseen_v92 proxy entries, M1 or ood_v3 (GIED).
+  Cross-dataset test overlap (READY 17), settled before the stamp from public metadata: (a) Is the same data released
+  elsewhere? DataCite has no other dataset record of these images (title and creator search, and the records that name
+  OCYCMP as a related identifier, 2026-12-21). Of the four papers DataCite lists as citing the record, GleasonXAI (Nat
+  Commun 2025, doi:10.1038/s41467-025-64712-4; figshare doi:10.6084/m9.figshare.27301845, CC BY 4.0) releases new pattern
+  labels for 1,015 TMA core images of Gleason 2019, of this release and of TissueArray.com, but of images only 'the
+  TissueArray.com TMA core images' (its record; files: a label table, a label remapping, tissuearray_com_data.zip and
+  model weights); the PAR biopsy dataset (Sci Data 2026) and two J Imaging Inform Med 2026 benchmark papers only cite it.
+  Zhong et al. 2017 (Sci Data 4:170014; Harvard Dataverse 10.7910/DVN/4WEMEQ, RRKMHC, 01KX3V, KT4WSK, GG0D7G), which
+  published the clinico-pathological data the paper uses and which the paper names among the studies of TMAs 76 and 80
+  (refs 27 and 38), released PTEN DISH images of 71 TMA cores, H&E images 'from the serial sections', whole-slide DISH
+  patches and clinical tables: other sections, not these images. Because those cores may come from this release's
+  evaluation TMAs, a future entry of Zhong's data needs its own READY 17 check. (b) Does a trained entry hold this
+  release's validation or test images? No: a grep of all 528 registry YAMLs (2026-12-21) for OCYCMP, Arvaniti,
+  GleasonXAI, 27301845, Zhong's five record ids, sdata.2017.14, srep24146, the DOIs of the other studies of these TMAs that
+  the paper names (refs 39 and 40: 10.1158/1078-0432.CCR-10-0081, 10.18632/oncotarget.22888), Mortezavi, KPNA2,
+  ISHProfiler, Gleason 2019 and TissueArray finds only this entry ('Zurich', 'NanoZoomer' and 'Zhong' also match entries
+  of other data: CellCognition HeLa time-lapse, TopCoW brain angiography, slides of other cohorts scanned on NanoZoomer
+  scanners, and other authors named Zhong), and no literature-figure or medical-VQA source is trained (PLAN l.205-207).
+  The release's validation and test archives are never fetched. Hash-dedup against every reference set before first use
+  (docs/compliance.md section 4)."
