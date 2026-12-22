@@ -123,11 +123,11 @@ license:
     covers 'Samples from Manaus, Brazil' and 'Samples from Acre, Brazil' separately; the 2017 test images were annotated
     by 'Two expert annotators', and the 2020 Fig. 1d caption on the time-course images says 'The ground truth is based on
     Annotator 1, who annotated all images in the dataset including the training data'), so both papers hold out the same
-    set and train on Manaus and Thailand. If the auditor rejects
-    the inference, only images that are training images in both papers may be used, which needs each image's site after
+    set and train on Manaus and Thailand. The independent audit (2026-12-22) accepted this inference. Had it been
+    rejected, only images that are training images in both papers could be used, which would need each image's site after
     the stamp. (5) Cross-dataset test overlap (READY 17): the data are released elsewhere: the Zenodo 'BloodCellAI
     harmonized blood-cell detection dataset' (DataCite 10.5281/zenodo.23588980, .23588981, .25079559; CC BY-NC-SA 4.0;
-    created 2026-12-11) holds files 'adapted from' BBBC041v1, and the GMAI-VL-5.5M audit counted 1,293 BBBC041 images
+    created 2026-10-24, 2026-10-24 and 2026-12-11) holds files 'adapted from' BBBC041v1, and the GMAI-VL-5.5M audit counted 1,293 BBBC041 images
     (docs/gmai_vl_audit_2026-11-26.md, audit only); neither is a registry entry or trained, and no trained entry holds
     BBBC041 images (grep of all registry YAMLs on 2026-12-21: the malaria, blood-smear and blood-cell entries are other
     sources). The standard hash dedup against every installed reference set still runs before first use. (6) Labels: the

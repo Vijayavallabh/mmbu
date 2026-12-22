@@ -6,7 +6,7 @@
 # by patient. This entry: ungrounded classification of the 22 stations on the official Train rows whose four labels agree
 # (column 'Complete'); NA dropped. The labelled sequences and the videoendoscopies (about 101 GB) are never fetched.
 # Registered 2026-12-21 (new-data wave v9.6a, addendum docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 3,
-# tier 1, stamp batch a; worktree nd-gastrohun) from public metadata only (NA-11): the figshare article API, its version
+# tier 1, stamp batch b; worktree nd-gastrohun) from public metadata only (NA-11): the figshare article API, its version
 # list and its search API, DataCite (concept DOI and .v1, plus searches for other releases), the data descriptor
 # (PMC11742658, NCBI efetch copy), the group's earlier paper (Gómez et al., Rev Colomb Gastroenterol 39(2) 2024,
 # doi:10.22516/25007440.1163, through Crossref and the journal's JATS file), and searches of Kaggle (dataset metadata,
@@ -90,7 +90,7 @@ license:
     Naranjo J. GastroHUN an Endoscopy Dataset of Complete Systematic Screening Protocol for the Stomach. figshare (2025),
     doi:10.6084/m9.figshare.27308133 (CC BY 4.0)"
   generator: null                    # stations labelled by four gastroenterologists (paper, Labeled Images); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 1, stamp batch a; worktree
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 1, stamp batch b; worktree
     nd-gastrohun). Stamp line: 'gastrohun_stations - GastroHUN (figshare 27308133, version 1, the only version), CC BY
     4.0, tier A; only the official patient-level Train rows (image_classification.csv set_type Train: 270 of 387
     patients, 6,165 images), and of these only the images whose consensus label (column Complete: all four experts
