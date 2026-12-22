@@ -3835,3 +3835,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Stopped my fillers _d12 (GPU 7) and _d13 (GPU 1), which were not candidates; _d11 ends on GPU 2 at about 12:10. No more
     0.8B fillers.
   - The seven dataset builds and X's jobs go on unchanged.
+- 2026-12-22 11:30 CET THE USER LENDS GPUS 3-6 AGAIN ("my server can spare the gpus 3-6"; no end time given).
+  - Intended use: the Track-2 27B run, so that N2 and N3 keep GPUs 0, 1, 2 and 7. The user's model server on 3-6 is not
+    stopped before the short training test passes and the user has said yes to the full run.
+  - What a 27B must reach on Track 2 to tie rc5 (T 0.394, base 0.4696 on the dev copy, C kept): +2.1 points if the stock
+    27B's T_base is 3 points above the stock 9B's, +3.6 to +3.8 at 5 points, +4.6 to +4.9 at 6.4 points (the paper's gap).
+    Our two-point size trend (0.8B 0.284, 9B 0.394) gives about +4.6. So roughly even; the study measures the stock 27B.
