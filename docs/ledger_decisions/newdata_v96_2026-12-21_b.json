@@ -1,0 +1,14 @@
+{
+ "by": "Vijayavallabh",
+ "stamp": {
+  "ids": [
+   "uaal_clinical_landmarks",
+   "gastrohun_stations",
+   "gied_gi_endoscopy",
+   "bbbc041_malaria",
+   "arvaniti_tma_gleason",
+   "milk10k_diagnosis"
+  ],
+  "note": "Batch newdata_v96_2026-12-21_b (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md, approved by the user on 2026-12-21 at 14:58 CET; amendments in tools/v96/AMENDMENTS.md; split and pre-stamp rules: compliance text C-3): each row is approved as its needs_human (0) stamp line states it, with that row's licence evidence, split and label rules; per-row notes in docs/ledger_decisions/newdata_v96_2026-12-21_b_notes.md. UAAL (tier A, CC BY 4.0): only the official video-level training split of figshare version 4, and of it only images that were training images in versions 1 and 3 too (NA-10); the validation files are never extracted or opened. GastroHUN (tier A, CC BY 4.0): only the official patient-level Train rows with a complete-agreement station label. GIED (tier B, CC BY 4.0 with 'released solely for research and educational purposes'): EVALUATION ONLY (role msv_ood, probe ood_v3), never trained, now or later; this stamp takes option (a) of its needs_human (2): GIED's own 2026 licence grant governs although four of its six classes probably overlap GastroEndoNet (CC BY-NC-ND 4.0, public since 2024-10-07), and GIED is accepted as a probe although those images were probably public before 2026-06-04, so the claim that it cannot be an MMBU source is dropped; its two documents are read as text before any image is used, and a condition beyond research and educational use stops the entry. BBBC041 (tier B, CC BY-NC-SA 3.0, nc_hidden_only): only the release paper's training part (never the time-course holdout); this stamp does not answer needs_human (3a) or (3b), so the strict defaults hold until the user rules separately: without a rule that identifies the time-course images the entry is not READY. Arvaniti (tier A, CC0 1.0): only the training TMAs 111, 199 and 204; the TMA 76 and TMA 80 archives are never fetched, and any TMA 76 mask is left out at extraction. MILK10k (tier B, CC BY-NC 4.0, nc_hidden_only; compliance text C-1): only the official training files; every lesion linked to an earlier ISIC image or lesion is excluded with both its images; training the challenge models counts as non-commercial use, as for isic2019. Tier-B images are never viewed."
+ }
+}
