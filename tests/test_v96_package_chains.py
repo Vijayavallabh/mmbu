@@ -28,7 +28,7 @@ TMP = Path("/home/prachh/work/tmp/claude-1004/v96_stage2")
 TOOLS = Path("/home/prachh/work/mmbu/scratch/rc6_t3/weights_check_v94.py")
 pytestmark = pytest.mark.skipif(not TOOLS.is_file() or not TMP.parent.parent.is_dir(), reason="the reviewed tools are not on this machine")
 NOW = "2026-12-25T10:00:00+01:00"
-OLD = {"acdc_diagnosis": 2, "bbbc048_darkfield": 1, "isic2019": 1, "isic2018_task1_2": 1}
+OLD = {"acdc_diagnosis": 2, "bbbc048_darkfield": 1, "isic2019": 1, "isic2018_task1_2": 1, "isic2016_task1_3": 1, "cholec80_phase": 1}
 NEW = {"zz_new_a": 4, "zz_new_b": 1}
 NAME = {"n2": "rc7_t2_9b_v96a_mlp", "n3": "rc7_t3_08b_n3_ascii"}
 RUN = {"n2": "sft_t2_9b_v96a_mlp", "n3": "soup_t3_08b_n3"}
@@ -321,7 +321,7 @@ def test_the_freeze_keeps_earlier_entries_and_the_other_track(done):
     assert prev.pop("matches") == f"FREEZE_FINAL_20261221.json packages.{t}" and prev == old["packages"][t]
     new = doc["packages"][t]
     assert new["dir"] == str(r.pkg) and new["files"] == {p.name: {"sha256": sha(p), "bytes": p.stat().st_size} for p in r.pkg.iterdir()}
-    assert "user's" in doc["basis"] and new["dataset_entries"] == 6 and new["training_rows"] == 10
+    assert "user's" in doc["basis"] and new["dataset_entries"] == 8 and new["training_rows"] == 12
     if r.cand == "n3":
         assert len(new["soup_ingredients"]) == 7 and new["params"] == old["packages"][t]["params"] + 4   # one more row
 
@@ -334,7 +334,7 @@ def test_the_na9_disclosures(done):
                        "applied; 4 training examples; 3 training ids left out because an earlier version of the release used them for "
                        "validation or test)") == 1
         assert "`zz_new_b` (CC BY 4.0; no official split; holdout by video; 1 training example)" in t
-    assert "also added 2 public datasets of image types" in form and "fine-tuning on 10 examples" in form
+    assert "also added 2 public datasets of image types" in form and "fine-tuning on 12 examples" in form
     assert ("uniform average of seven such fine-tuning runs" in form) == (r.cand == "n3")
 
 
@@ -345,7 +345,7 @@ def test_the_disclosures_with_one_new_source_or_entry(tmp_path, k):
     assert ("also added 1 public dataset of image types" in text) == (k == 1) and ("added 2 public datasets of" in text) == (k == 2)
     assert text.endswith("held-out items of the new data." if k == 1 else "held-out items of the new datasets.")
     entries = [{"id": f"zz_{i}", "licence": "CC BY 4.0", "split": "official training split", "rows": k,
-                "excluded_earlier_version": k} for i in range(k)]
+                "excluded_earlier_version": k, "left_out": D.plain(None, {}, k)[1]} for i in range(k)]
     (tmp_path / "facts.json").write_text(json.dumps({"new_entries": entries, "new_rows": k * k}))
     (tmp_path / "README.md").write_text("# m\n\n## Training data\n\n- x\n")
     (tmp_path / "TRAINING_DATA.md").write_text("# t\n\n" + "".join(f"(`{e['id']}`)\n" for e in entries) + "\n## A\n")
@@ -359,26 +359,70 @@ def test_the_disclosures_with_one_new_source_or_entry(tmp_path, k):
     assert ("\n1 dataset entry, 1 training example.\n" if k == 1 else "\n2 dataset entries, 4 training examples.\n") in data
 
 
-def test_the_isic_2016_sentence_and_the_text_c_change(done):
-    """NU16 (a): in Text B (N2) and Text A (N3); 353 and 339 never read as counts of trained images."""
+def test_the_cross_use_sentence_and_the_text_c_change(done):
+    """NU16 (a) and the user's decision of 2026-12-22 ("disclose ISIC 2017"): the same approved sentence in the card, in
+    TRAINING_DATA.md and in Text B (N2) or Text A (N3); it takes the place of the sentence on ISIC 2016 only."""
     form = (done.work / "form_numbers.md").read_text()
     assert form.startswith(f"Numbers for Text {'B' if done.cand == 'n2' else 'A'} ")
-    line, = (x for x in form.splitlines() if x.startswith("- ") and "ISIC 2016" in x)
-    assert "official test set of the ISIC 2016 challenge (353 and 339 image ids; these count ids in the releases, not images we trained on)" in line
-    assert "probable ISIC 2016 test images (305 and 292); the others were not excluded" in line
-    assert "Open, for the coordinator: how many of the ISIC 2016 test ids are still in the training data" in form
+    line, = (x[2:] for x in form.splitlines() if x.startswith("- ") and "ISIC 2017" in x)
+    assert line.startswith("Some official training sets also contain images that other datasets use for evaluation") and "Cholec80" in line
+    for f in ("README.md", "TRAINING_DATA.md"):
+        text = (done.pkg / f).read_text()
+        assert text.count(line) == 1 and "No dataset's own official validation or test split was trained on" in text
+    assert "Open, for the coordinator" not in form and "353" not in form
     assert "'averaging three runs' becomes 'averaging several runs'" in form
+    assert "they also counted in the aggregate dev scores" in (done.pkg / "MMBU_EVAL.md").read_text()
 
 
-def test_the_isic_2016_sentence_needs_the_applied_exclusion_list():
+# ---- what each new entry's exclusion list left out (AMENDMENTS.md A9), on the registry's own entries and lists
+V96A = ("arvaniti_tma_gleason", "bbbc041_malaria", "derm12345_main_class", "gastrohun_stations", "kromp_blastocyst_expansion",
+        "kromp_blastocyst_icm", "kromp_blastocyst_te", "milk10k_diagnosis", "uaal_clinical_landmarks")
+KROMP = ("5 training images left out: 4 because they are copies of images that an earlier version of the release holds outside its "
+         "training list, 1 because the training list names it twice with different grades")
+LEFT_OUT = {
+    "derm12345_main_class": (15, "15 training ids left out because they are not training ids of version 1.0 of the release and may be "
+                                 "test images there"),
+    "kromp_blastocyst_expansion": (4, KROMP), "kromp_blastocyst_icm": (4, KROMP), "kromp_blastocyst_te": (4, KROMP),
+    "milk10k_diagnosis": (0, "985 of 5,240 training lesions left out, with both their images, because the ISIC Archive also holds "
+                             "public images of the lesion outside MILK10k (126 of them in a validation or test collection of an "
+                             "ISIC challenge of 2016 to 2020)"),
+    "uaal_clinical_landmarks": (0, "the exclusion list is empty: all 2,683 training images of the release are also training images of "
+                                   "its versions 1 and 3")}
+
+
+def real_entry(d: str) -> tuple[dict, dict]:
+    e = yaml.safe_load((REPO / f"data_engine/registry/datasets/{d}.yaml").read_text())
+    te = e.get("training_exclude")
+    return e, {"adapter_stats": {f"training_exclude:{te['ids_file']}:groups": 0} if te else {}}
+
+
+@pytest.mark.parametrize("d", V96A)
+def test_what_each_real_new_entry_left_out_is_stated_as_it_is(monkeypatch, d):
     from tools.v96.pkg import disclosures as D
-    reg = {d: {"id": d, "training_exclude": {"ids_file": D.ISIC16_LIST}} for d in D.ISIC16}
-    man = {d: {"adapter_stats": {f"training_exclude:{D.ISIC16_LIST}:groups": 5}} for d in D.ISIC16}
-    ok = D.isic2016(dict.fromkeys(D.ISIC16, 1), reg, man)
-    assert ok == {"isic2019": {"ids_in_release": 353, "ids_left_out": 305}, "isic2018_task1_2": {"ids_in_release": 339, "ids_left_out": 292}}
-    for rows, m in (({"isic2019": 1}, man), (dict.fromkeys(D.ISIC16, 1), man | {"isic2019": {"adapter_stats": {}}})):
-        with pytest.raises(SystemExit, match="sentence would be wrong"):
-            D.isic2016(rows, reg, m)
+    monkeypatch.chdir(REPO)
+    assert D.left_out(*real_entry(d)) == LEFT_OUT.get(d, (0, ""))
+
+
+@pytest.mark.parametrize("d", sorted(LEFT_OUT))
+def test_a_changed_wording_number_or_list_stops(monkeypatch, tmp_path, d):
+    from tools.v96.pkg import disclosures as D
+    monkeypatch.chdir(REPO)
+    e, m = real_entry(d)
+    te = e["training_exclude"]
+    doc = json.loads((REPO / D.LISTS / te["ids_file"]).read_text())
+    for reason in ("", "noisy labels", "overlap with a lesion of an earlier version", te["reason"] + " And more.", "X " + te["reason"]):
+        with pytest.raises(SystemExit, match="no rule knows"):
+            D.left_out(e | {"training_exclude": te | {"reason": reason}}, m)
+    with pytest.raises(SystemExit, match="did not apply"):
+        D.left_out(e, {"adapter_stats": {}})
+    monkeypatch.setattr(D, "LISTS", str(tmp_path))
+    put(tmp_path / te["ids_file"], doc | {"ids": [*doc["ids"], "one more"]})
+    with pytest.raises(SystemExit, match="do not agree"):
+        D.left_out(e, m)
+    if doc["ids"]:
+        put(tmp_path / te["ids_file"], doc | {"ids": []})
+        with pytest.raises(SystemExit, match="but the list is empty"):
+            D.left_out(e, m)
 
 
 def test_a_finished_chain_does_nothing_more_and_a_lost_verify_marker_is_enough_to_verify_again(done):

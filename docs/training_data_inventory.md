@@ -22,9 +22,15 @@ Do not edit by hand.
     split'); where a source's only official partition is a set of cross-validation folds, every fold is trained on;
     evaluation material that a release includes without marking it is trained on and named in parentheses; a paper's
     unpublished split is stated as unpublished.
-  - Official validation or test cases of one dataset that another training dataset also holds are excluded from it by
-    case id ('evaluation-overlap exclusion list applied'). A list added after this training data was built is stated
-    as not applied in the split column: its cases were not removed from this training data.
+  - Known or probable official validation or test cases of one dataset that another training dataset also holds are
+    excluded from it by case id where a list was made ('evaluation-overlap exclusion list applied'); the lists do not
+    cover every overlap. A list added after this training data was built is stated as not applied in the split column:
+    its cases were not removed from this training data.
+  - Some official training sets also contain images that other datasets use for evaluation, and we trained on some of
+    those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets
+    (we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly
+    up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are
+    validation videos of other datasets derived from Cholec80.
 
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): arcade_test, biomedica_eval, chestx_det_test, chile_ear_test, corn_pro_test, fpdb_test, gmai_test, gmai_val, idrid_test, microvqa, mmbu_dev, mmbu_dev_cf3445eb, msd01_test, nih_cxr14_test, ram_test, sars_cov2_ct_test, tang2019_test, tryp_test, ubench.
@@ -89,7 +95,7 @@ Do not edit by hand.
 | aptos2019 | Kaggle competition aptos2019-blindness-detection (id 14774); | Kaggle competition rules of APTOS 2019 B (B) | nc_hidden_only | official training split; no holdout | 1608 | 3486 (966) | 2519 |
 | arcade_stenosis | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 690 | 897 (897) | 0 |
 | arcade_syntax | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official training split; holdout by image | 7911 | 918 (918) | 0 |
-| arvaniti_tma_gleason | Harvard Dataverse doi:10.7910/DVN/OCYCMP version 1.0 (releas | CC0 1.0 (Creative Commons Zero v1.0 Univ (A) | possible_source | official training split; holdout by patient | 1035 | 1807 (1807) | 0 |
+| arvaniti_tma_gleason | Harvard Dataverse doi:10.7910/DVN/OCYCMP version 1.0 (releas | CC0 1.0 (Creative Commons Zero v1.0 Univ (A) | possible_source | official training split; holdout by tissue spot, row pair or grid column, depending on the microarray (the release names no patients) | 1035 | 1807 (1807) | 0 |
 | atlas2023_liver_tumor | ATLAS challenge training set v1.0.1 (CHANGELOG: 1.0.0 2023-0 | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official training split; holdout by patient | 1380 | 672 (576) | 8 |
 | bagls_glottis | Zenodo record 3762320, version 1.1a (doi:10.5281/zenodo.3762 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official training split; holdout by video | 690 | 10520 (10460) | 3 |
 | bagls_rt | Zenodo record 7113473, version 1.0 (doi:10.5281/zenodo.71134 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official training split; holdout by video | 690 | 3880 (3700) | 9 |

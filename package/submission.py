@@ -702,7 +702,8 @@ def dev_example_lines(doc: dict | None, yaml_cfg: dict) -> list[str]:
     lines = [f"Three items of the public dev set (revision `{commit}`) with the exact replies of the weights in this "
              f"repository ({weights}), as a load check.", "",
              f"- Selection, by a rule fixed in code before any run: {doc['selection']['summary'].strip().rstrip('.')}. "
-             "The examples are a load check only and were never used for model selection.",
+             "The examples are a load check only. As items of the public dev set they also counted in the aggregate dev "
+             "scores that we used to choose between finished checkpoints; they were not used individually.",
              f"- Settings: those in `mmbu_eval.yaml` (at most {yaml_cfg['max_new_tokens']:,} new tokens, "
              f"`enable_thinking: {_yaml_scalar(yaml_cfg['enable_thinking'])}`, `chat_template: "
              f"{yaml_cfg['chat_template']}`) with greedy decoding (temperature 0, seed 0, one generation); "

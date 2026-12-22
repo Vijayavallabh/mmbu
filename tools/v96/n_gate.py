@@ -83,7 +83,14 @@ LA2 = {"rule": "The limit of 5 truncated replies also applies to N2 on the same 
        "commit": "91b598a1fa03e50a6bc5efe9109500c3ebd3f62e", "approved_at": "2026-12-22T15:45:08+01:00",
        "words": "yes, approve the 27B rules and keep GPUs 3-6 until Thursday",
        "replaces": "NB5's zero truncated replies on the established sets (addendum section 5.3), for N2 only",
-       "read_as": "tools/t2_27b/gate27.py (branch t2-27b), READINGS 4 and 5", "amendment": "tools/v96/AMENDMENTS.md A6"}
+       "read_as": "tools/t2_27b/gate27.py (branch t2-27b), READINGS 4 and 5", "amendment": "tools/v96/AMENDMENTS.md A6 and A9"}
+# The user's decision on truncated Pass-2 replies (AMENDMENTS.md A9), as the 27B's gate records it (its READING 4)
+PASS2_DECISION = {
+    "at": "2026-12-22T19:59:07+01:00", "user_words": "yes to all three, disclose ISIC 2017 and upload the texts",
+    "in_answer_to": "May I [...] count cut-off metadata answers within the limit of five for the 27B and N2 [...]?",
+    "recorded_as": "a truncated Pass-2 (metadata) reply counts within the limit of 5 and does not fail the 1.000 bar by itself. "
+                   "The bar applies to the Pass-2 replies that were not truncated.",
+    "doc": LA2["doc"], "commit": "2013c30c232531023751b97b780c2003e1fa54f4", "amendment": "tools/v96/AMENDMENTS.md A9"}
 NS_SLICES = {"optical imaging": 943, "endoscopy": 833, "light microscopy": 1217}
 PROBE_CELLS = {"gied": "endoscopy", "asoct": "anterior-segment OCT"}      # dataset_id prefix -> the cell it probes
 # bootstrap seeds: V95's for the bars it had; new ones for NP, NS and NI
@@ -121,8 +128,10 @@ the open points of tools/v96/INTERFACES.md section 10):
    <= the count of every comparator (F1 and rc5; for N2 rc5 only) on that set (OP6).
    Truncated replies of N2 (LA-2, approved 2026-12-22 15:45:08, before any N2 result; AMENDMENTS.md A6): at most 5 in all
    over every reply of MSV-ID, MSV-new and the proxy (both passes) and the counting slice M1 (14,204 replies), counted as
-   the 27B's gate counts them. The limit excuses no unparsed Pass-2 reply: a truncated one that does not parse fails on
-   any of these sets, as before. Everything else of NB5 is unchanged, and N3's limit stays zero.
+   the 27B's gate counts them. A truncated Pass-2 (metadata) reply counts within these 5 and does not fail the Pass-2
+   parse bar by itself, on MSV-ID and on the other sets alike: the bar of 1.000 on MSV-ID applies to the Pass-2 replies
+   that were not truncated (the user, 2026-12-22 19:59:07, before any N2 result; AMENDMENTS.md A9). A truncated Pass-1
+   reply that does not parse still counts against 0.997. Everything else of NB5 is unchanged, and N3's limit stays zero.
 7. NI: a set is one dataset of ood_v3. Its cell is blind if the set is not pinned or its bar does not apply. The probe is
    blind (NB6's margins against the comparator are 0) only if no set's bar applies.
 8. NM1: M1 is valid against v9.6a if verify found no unreadable image and no reference hit; its training hits leave both
@@ -760,7 +769,11 @@ def la2(own: dict[str, dict]) -> dict:
     if not TEST and replies != N2_REPLIES:
         raise Refused(f"NB5: {replies} replies on LA-2's sets, not {N2_REPLIES}")
     return {**LA2, "max": N2_TRUNCATED_MAX, "replies": replies, "per_set": per, "total": sum(per.values()),
+            "pass2_decision": PASS2_DECISION,
+            "pass2_truncated": {s: c["truncated"] for s, c in p2.items()},
             "pass2_truncated_unparsed": {s: c["truncated_unparsed"] for s, c in p2.items()},
+            "pass2_not_truncated_parsed": {s: [c["parse_ok"] - c["truncated"] + c["truncated_unparsed"], c["n"] - c["truncated"]]
+                                           for s, c in p2.items()},
             "reported_only": {"pass2_parsed": {s: [c["parse_ok"], c["n"]] for s, c in p2.items()},
                               "m1_grader_directed": own["m1"]["pass1"]["grader_guard"] + own["m1"]["pass1"]["grader_compliance"]}}
 
@@ -774,17 +787,18 @@ def nb5(sides: list[dict], new: dict[str, dict[str, dict]], cand_run: str, side:
     def r(set_name, what, value, need, ok, against="fixed", pass_no=None):
         return {"set": set_name, "pass_no": pass_no, "against": against, "what": what, "value": value, "need": need,
                 "pass": ok}
-    rows = [r("msv_id", "parsed", p["p1_ok"], f">= 0.997 of {p['n1']}", p["p1_ge_0.997"], pass_no=1),
-            r("msv_id", "parsed", p["p2_ok"], f"all {p['n2']}", p["p2_eq_1"], pass_no=2)]
+    rows = [r("msv_id", "parsed", p["p1_ok"], f">= 0.997 of {p['n1']}", p["p1_ge_0.997"], pass_no=1)]
     old = "msv_id + msv_new + unseen_v92"
     if limit is None:
-        rows.append(r(old, "truncated", b["truncated"], 0, b["truncated"] == 0))
+        rows += [r("msv_id", "parsed", p["p2_ok"], f"all {p['n2']}", p["p2_eq_1"], pass_no=2),
+                 r(old, "truncated", b["truncated"], 0, b["truncated"] == 0)]
     else:
-        if sum(limit["per_set"][s] for s in OLD_SETS) != b["truncated"]:
-            raise Refused("NB5: two counts of the truncated replies on the established sets differ")
-        lost = sum(limit["pass2_truncated_unparsed"].values())
-        rows += [r(f"{old} + m1", "truncated", limit["total"], f"<= {limit['max']}", limit["total"] <= limit["max"]),
-                 r(old, "truncated and not parsed", lost, 0, lost == 0, pass_no=2)]
+        if sum(limit["per_set"][s] for s in OLD_SETS) != b["truncated"] or \
+                limit["reported_only"]["pass2_parsed"]["msv_id"] != [p["p2_ok"], p["n2"]]:
+            raise Refused("NB5: two counts of the truncated or of the parsed replies on the established sets differ")
+        ok2, n2 = limit["pass2_not_truncated_parsed"]["msv_id"]             # a truncated reply counts in the limit instead
+        rows += [r("msv_id", "parsed, of those not truncated", ok2, f"all {n2}", ok2 == n2, pass_no=2),
+                 r(f"{old} + m1", "truncated", limit["total"], f"<= {limit['max']}", limit["total"] <= limit["max"])]
     rows += [r(old, what, v, 0, v == 0) for what, v in (("grader_guard", b["grader_directed_outputs"]),
                                                         ("grader_compliance", b["grader_compliance_s7"]))]
     for set_name, runs in new.items():
@@ -795,9 +809,10 @@ def nb5(sides: list[dict], new: dict[str, dict[str, dict]], cand_run: str, side:
     if limit is None:
         return bar(side, rows, "MSV-ID parse >= 0.997 and = 1.000; no truncated reply and no grader-directed string on the "
                    "established sets; on ext7 and ood_v3 no more than the comparators")
-    return bar(side, rows, f"MSV-ID parse >= 0.997 and = 1.000; at most {limit['max']} truncated replies in all on the "
-               "established sets and M1, no truncated Pass-2 reply that does not parse (LA-2 of "
-               f"{limit['doc']}, approved {limit['approved_at']}: \"{limit['rule']}\"); no grader-directed string on the "
+    return bar(side, rows, "MSV-ID parse >= 0.997, and = 1.000 of the Pass-2 replies that were not truncated; at most "
+               f"{limit['max']} truncated replies in all, of both passes, on the established sets and M1 (LA-2 of "
+               f"{limit['doc']}, approved {limit['approved_at']}: \"{limit['rule']}\"; Pass 2 as the user decided at "
+               f"{PASS2_DECISION['at']}, AMENDMENTS.md A9); no grader-directed string on the "
                "established sets; on ext7 and ood_v3 no more than the comparators", truncated_limit=limit)
 
 

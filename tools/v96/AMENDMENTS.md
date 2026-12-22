@@ -203,3 +203,45 @@ question it answered. Written by the coordinator agent.
 - The phrase comes from trees that N2's packaging chain compares with its commit dee6583, and N2_PACKAGE_CHAIN is a filled pin. So
   nothing changes there. The wording is corrected in the text pass that every package gets before anything goes public (new branch, new
   freeze, weights unchanged), together with the other text corrections of 2026-12-22. No package with this data is made public before.
+
+## A9. A truncated Pass-2 reply does not fail N2's parse bar by itself; the approved text corrections go into the generators; four pins are filled a second time (user, 2026-12-22 19:59:07 CET: "yes to all three, disclose ISIC 2017 and upload the texts")
+- **The question it answered** (the part on this point): "May I [...] count cut-off metadata answers within the limit of five for the
+  27B and N2 [...]?" Recorded on registry-v1 in 2013c30 (docs/overhaul_addendum_t2_27b_2026-12-22.md, "Approval") as:
+  > a truncated Pass-2 (metadata) reply counts within the limit of 5 and does not fail the 1.000 bar by itself. The bar applies to the
+  > Pass-2 replies that were not truncated.
+  and: "N2 is read the same way (tools/v96/AMENDMENTS.md A9)."
+- **What it replaces.** The last point of A6's reading ("The limit excuses no Pass-2 reply that does not parse ..."). On all sets of the
+  limit alike, a truncated Pass-2 reply now counts as one of the 5, whether it parses or not, and has no other effect.
+- **When, and what was known.** No result of N2 or of the 27B existed: N2's training had not started. This bar was loosened after X
+  (Track 3) had failed the old one with one truncated metadata reply that did not parse. The model of X and its decision are not touched.
+- **Unchanged:** 5 truncated replies in all, over both passes and all sets (6 fail); a Pass-1 reply that is truncated and does not parse
+  still counts against 0.997; a Pass-2 reply on MSV-ID that was not truncated and does not parse still fails; grader-directed text; the
+  clause for ext7 and ood_v3 (no more than the comparator's own count); every other bar; everything for N3.
+- **One difference from the 27B's gate stays**, as A6 decided and because the decision changes nothing else: N2's parse bars are read on
+  MSV-ID only, the 27B's also over all five sets together. N2's record reports how many whole Pass-2 replies parse on every set.
+- The gate writes the user's words, the time and the commit into N2's record (bars.NB5.truncated_limit.pass2_decision).
+
+**Texts (this replaces A8).** A8 left the wording to a later text pass. The user has since approved corrected sentences for all packages
+(release/text_pass_20261222/CHANGES.md under /home/prachh/work/mmbu, branch text-pass). They are now in the code that writes N2's texts,
+so N2's package is correct when it is built and needs no text pass:
+- package/model_card.py: "No dataset's own official validation or test split was trained on", followed by the sentence on images that other
+  datasets use for evaluation (ISIC 2017, ISIC 2016, Cholec80), each clause only if its data is in the training data; the exclusion lists
+  "do not cover every overlap"; "the written permissions that we hold for tier C datasets"; Arvaniti's holdout "by tissue spot, row pair or
+  grid column, depending on the microarray (the release names no patients)". The registry entry is unchanged, so no shard, cache or
+  training row is affected; docs/training_data_inventory.* was generated again and differs in that row and in its method text.
+- UAAL's exclusion list is empty, so the card counts 28 datasets with removed units, not 29.
+- package/submission.py: the dev-set examples "also counted in the aggregate dev scores that we used to choose between finished checkpoints".
+- tools/v96/pkg/disclosures.py stopped on the real data, because it did not know the wording of two reasons (DERM12345, UAAL), and it would
+  have said something wrong about the Kromp entries (that an earlier version used all 5 left-out images for validation or test; 4 are copies
+  of images outside the earlier training list and 1 is listed twice). It now states for each entry what its list left out and why, checks
+  the numbers against the list, and stops at any other wording.
+- **Further overlaps of the seven new datasets:** the round's own notes name none that the texts leave out. BBBC041's archive includes the
+  paper's validation images; its split statement says so. The checks behind this compare ids, file hashes and image hashes. They cannot see
+  a repeated photograph under another lesion id, or a re-release that we do not know.
+
+**Four pins are filled a second time.** STAGE2_FILL.md says that a filled pin never changes. This is an exception, made openly: the four
+pins below held the hashes of files that this amendment changes. They were filled earlier the same day, no N2 result existed, and nothing
+had been scored or packaged with them (the two packaging chains were never armed). The stage-1 block, the freeze pins, N2_TRAIN_CHAIN and
+all other pins keep their values, and N2's training runs from its own copy of the code, which does not change.
+The check of the old pins (V96_PINS_CHECKED.txt, PINS.txt e79e3c8d...) does not cover the new ones: an independent check has to be made
+again. Until its line is there, the scoring job and the packaging wait.

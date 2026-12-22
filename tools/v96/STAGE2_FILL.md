@@ -19,7 +19,8 @@ line. Sections 2 and 3 are done by one script: `bash $P/n2_start/fill_stage2.sh 
 
 1. Merge v96-stage2 into newdata-v96. From here on n_gate.py, pins.py, chain_v96_eval.sh, pkg/ and package_n*.sh stay as they
    are: the pins below hold their hashes. (Changed once more on 2026-12-22, before any of these pins was filled: n_gate.py and its
-   tests, for AMENDMENTS.md A6.)
+   tests, for AMENDMENTS.md A6. And once after they were filled, before any N2 result: N_GATE, N_GATE_TESTS and the two packaging
+   chain pins were filled a second time for A9, which names the old and the new values.)
 2. Add seven keys, each `=TO_FILL`, to the stage-2 block (pins.py knows them only after step 1): `PINS_PY`, `V95_GATE_LIB`,
    `JUDGE_SNAPSHOT`, `NONTHINK_TEMPLATE`, `DEV_SNAPSHOT_EVAL`, `V96A_VERIFIED`, `XCHECK_DETAIL_V96A`. Commit.
    `uv run --no-sync python tools/v96/pins.py check-pins --stage 1` must still pass.

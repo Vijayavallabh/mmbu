@@ -476,11 +476,11 @@ def test_card_states_images_outside_the_split_and_inseparable_evaluation_materia
             "it) was trained on; for 1 dataset the source defines no official split; for 1 dataset the source's "
             "training data comes only as cross-validation folds, all of which were trained on; for 1 dataset the "
             "source's published split leaves some labelled images out, and those images were trained on as data "
-            "without an official split (counts in TRAINING_DATA.md). Official validation and test splits were never "
-            "trained on, except evaluation material that the release of 1 dataset includes without marking it (named "
+            "without an official split (counts in TRAINING_DATA.md). No dataset's own official validation or test "
+            "split was trained on, except evaluation material that the release of 1 dataset includes without marking it (named "
             "in the split column of TRAINING_DATA.md).") in card
     data = M.render_dataset_list(d, "t")
-    assert "5 training examples. Official validation and test splits were never trained on, except evaluation " \
+    assert "5 training examples. No dataset's own official validation or test split was trained on, except evaluation " \
            "material that the release of 1 dataset includes without marking it (named in the split column of the " \
            "table below)." in data
     assert f"'{CV_ALL}': the source defines only cross-validation folds and no held-out test split; every fold was " \
@@ -491,8 +491,44 @@ def test_card_states_images_outside_the_split_and_inseparable_evaluation_materia
             "and was trained on.") in data
     assert "| official training split + 70 images in no official split; holdout by image |" in data
     plain = M.render_dataset_list(M.disclosure({"ds_sa": 1}, inv, led, reg), "t")
-    assert "1 training examples. Official validation and test splits were never trained on.\n" in plain
+    assert "1 training examples. No dataset's own official validation or test split was trained on.\n" in plain
     assert "in no official split" not in plain and "parenthesis" not in plain
+
+
+CROSS = ("Some official training sets also contain images that other datasets use for evaluation, and we trained on some of "
+         "those: ")
+ISIC17 = ("official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we "
+          "removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on)")
+ISIC16 = "possibly up to three ISIC 2017 validation images in the ISIC 2016 training set"
+CHOLEC = "Cholec80 training videos that are validation videos of other datasets derived from Cholec80"
+
+
+@pytest.mark.parametrize("ids, named", [
+    (["ds_a"], None), (["isic2018_task3", "isic2020_diagnosis"], None),
+    (["isic2018_task1_2", "isic2019", "isic2016_task1_3", "cholec80_tool"], f"{ISIC17}, {ISIC16}, and {CHOLEC}"),
+    (["isic2016_task2b", "cholecseg8k"], f"{ISIC16} and {CHOLEC}"), (["cholec80_phase"], CHOLEC)])
+def test_cross_use_sentence_names_only_what_is_in_the_training_data(ids, named):
+    """The user's decision of 2026-12-22 ("disclose ISIC 2017"): the approved sentence, each clause for its own data."""
+    disc = {"datasets": [{"dataset_id": d} for d in ids]}
+    text = M.cross_use_sentence(disc)
+    assert text == (CROSS + named + "." if named else "")
+    assert M.never_trained_sentence(disc, "x") == " ".join(
+        filter(None, ["No dataset's own official validation or test split was trained on.", text]))
+
+
+@pytest.mark.parametrize("one", ["isic2018_task1_2", "isic2019"])
+def test_cross_use_sentence_stops_with_one_of_the_two_isic_2017_hosts(one):
+    with pytest.raises(SystemExit, match="have a wording for this training data approved first"):
+        M.cross_use_sentence({"datasets": [{"dataset_id": one}]})
+
+
+def test_an_empty_exclusion_list_is_not_counted_as_a_removal(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "FETCH_LISTS", tmp_path)
+    e = {"id": "a", "training_exclude": {"ids_file": "lists/l.json"}}
+    assert not M.exclusion_empty({"id": "a"}) and not M.exclusion_empty(e)         # no list; a list we cannot read
+    for ids, empty in (([], True), (["x"], False)):
+        (tmp_path / "l.json").write_text(json.dumps({"ids": ids}))
+        assert M.exclusion_empty(e) is empty
 
 
 # ------------------------------------------------- exclusion lists, as the shard build of the training data has them
@@ -562,11 +598,11 @@ def test_card_states_exclusion_lists_as_the_shard_build_applied_them(tmp_path):
     assert M.disclosure(counts, inv, led, reg, shards) == d
     card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True,
                          trim=None, disc=d, teacher=None, generators=[], base_license="")
-    assert ("Official validation and test splits were never trained on, except evaluation material that the release of "
+    assert ("No dataset's own official validation or test split was trained on, except evaluation material that the release of "
             f"1 dataset includes without marking it and, in 1 dataset, {OVERLAP}, whose exclusion list was added after "
             "this model's training data was built (named in the split column of TRAINING_DATA.md).") in card
-    assert ("- Exclusions: for 1 dataset, units that overlap, or probably overlap, official validation or test "
-            "material of this or another dataset were removed before training; for 1 dataset, the list of units that "
+    assert ("- Exclusions: for 1 dataset, units on a list of known or probable overlaps with official validation or test "
+            "material of this or another dataset were removed before training (the lists do not cover every overlap); for 1 dataset, the list of units that "
             "overlap, or probably overlap, official validation or test material was made after this model's training "
             "data was built, so it was not applied (named in TRAINING_DATA.md); for every dataset, every training "
             "image was hash-matched") in card
@@ -577,7 +613,7 @@ def test_card_states_exclusion_lists_as_the_shard_build_applied_them(tmp_path):
     assert f"| no official split; holdout by patient; {M.NOT_APPLIED} |" in data
     late = M.disclosure({"ds_cc0": 1}, inv, led, reg, man)                    # the late list alone, and two of them
     assert late["n_excluded"] == 0 and late["not_applied"] == ["ds_cc0"]
-    assert ("1 training examples. Official validation and test splits were never trained on, except, in 1 dataset, "
+    assert ("1 training examples. No dataset's own official validation or test split was trained on, except, in 1 dataset, "
             f"{OVERLAP}, whose exclusion list was added after this model's training data was built (named in the split "
             "column of the table below).") in M.render_dataset_list(late, "t")
     assert "- Exclusions: for 1 dataset, the list of units" in M.render_card(
@@ -660,7 +696,7 @@ def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
         assert f"in {M._n(u)}, {OVERLAP}, whose exclusion list" in card
     else:
         assert "after this model's training data was built" not in card and M.NOT_APPLIED not in card
-    assert "Official validation and test splits were never trained on." not in card
+    assert "No dataset's own official validation or test split was trained on." not in card
 
 
 def test_real_card_and_inventory_state_the_same_split_for_the_inventorys_shard_build():
@@ -765,7 +801,7 @@ TIER_C_LEGEND = ("no licence stated, unclear terms, or terms that do not by them
                  "it")
 TIER_C_LINE = ("- {} used with the permission or approved exception listed for each in "
                "[`TRAINING_DATA.md`](TRAINING_DATA.md).")
-TIER_C_REASON = ("the written permissions for the tier C datasets were given for a release under a non-commercial "
+TIER_C_REASON = ("the written permissions that we hold for tier C datasets were given for a release under a non-commercial "
                  "licence")
 # What the ledger's permission texts hold and the card never shows: a person, an organisation, a date, an internal
 # reference (our documents, drafts, e-mails, the user's rulings and decisions, the ledger, the confirmation).

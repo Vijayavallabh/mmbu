@@ -21,11 +21,12 @@ import argparse
 import csv
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from package.model_card import NOT_APPLIED, build_split_phrase  # noqa: E402,F401  (NOT_APPLIED re-exported)
+from package.model_card import NOT_APPLIED, build_split_phrase, cross_use_sentence  # noqa: E402,F401  (NOT_APPLIED re-exported)
 
 COLUMNS = ["dataset_id", "name", "version", "source_url", "paper", "licence", "licence_tier", "approved_by", "approved_date",
            "mmbu_source_risk", "official_splits", "split_used_for_training", "official_val_records_excluded",
@@ -102,10 +103,11 @@ Do not edit by hand.
     split'); where a source's only official partition is a set of cross-validation folds, every fold is trained on;
     evaluation material that a release includes without marking it is trained on and named in parentheses; a paper's
     unpublished split is stated as unpublished.
-  - Official validation or test cases of one dataset that another training dataset also holds are excluded from it by
-    case id ('evaluation-overlap exclusion list applied'). A list added after this training data was built is stated
-    as not applied in the split column: its cases were not removed from this training data.
-
+  - Known or probable official validation or test cases of one dataset that another training dataset also holds are
+    excluded from it by case id where a list was made ('evaluation-overlap exclusion list applied'); the lists do not
+    cover every overlap. A list added after this training data was built is stated as not applied in the split column:
+    its cases were not removed from this training data.
+{cross_use}
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): {refs}.
   - `mmbu_dev` is the public MMBU dev set as of our copy of 2026-10-03, and `mmbu_dev_cf3445eb` the same set at the
@@ -188,7 +190,6 @@ def _crop_check(shards: Path, crop_drop: Path = CROP_DROP) -> str:
     """The crop-tolerant check of docs/compliance.md section 4 (Lizard; user approval 2026-12-01) as one bullet: what
     was checked, from the check's own record (lizard_crop_drop.json: regions checked, benchmark images per set, the
     matched regions), and what this build excluded, from its lizard manifest (training_exclude counts)."""
-    import textwrap
     rec = json.loads(crop_drop.read_text()) if crop_drop.is_file() else {}
     per_set = rec.get("per_set") or {}
     images = ", ".join(f"`{s}` {v['images']:,} images" for s, v in sorted(per_set.items()))
@@ -231,7 +232,10 @@ def write(rows: list[dict], out: Path, shards: Path) -> None:
                f"{sum(int(r['dedup_groups_dropped'] or 0) for r in rows):,} groups dropped by deduplication; "
                f"{sum(int(r['official_val_records_excluded'] or 0) for r in rows if str(r['official_val_records_excluded']).isdigit()):,} "
                "official-validation records excluded from training.")
-    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs(),
+    cross = cross_use_sentence({"datasets": rows})
+    cross = textwrap.fill(f"- {cross}", width=120, initial_indent="  ", subsequent_indent="    ", break_long_words=False,
+                          break_on_hyphens=False) + "\n" if cross else ""
+    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs(), cross_use=cross,
                            crop_check=_crop_check(shards))]
     for r in rows:
         split = r["split_used_for_training"].replace("|", "\\|")

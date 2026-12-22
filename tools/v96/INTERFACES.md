@@ -35,7 +35,7 @@ share a shell between them.
 | new_v9_ext6 | official_new_v9_ext6 / .._meta | NEW6_P1 / P2 | NB2 (Pass 1), NB5 |
 | unseen_v92 | official_unseen_v92 / .._meta | PROXY_P1 / P2, cut to PROXY96 | NB3, NB4, NB5 |
 | new_v9_ext7 | official_new_v9_ext7 / .._meta | NEW7_P1 / P2 | NP, NB5 |
-| m1 | official_counting_m1_v1 / none | M1_ITEMS | NM1 (N3); N2: NB5's count of truncated replies (AMENDMENTS.md A6), otherwise reported |
+| m1 | official_counting_m1_v1 / none | M1_ITEMS | NM1 (N3); N2: NB5's count of truncated replies (AMENDMENTS.md A6, A9), otherwise reported |
 | ood_v3 | official_ood_v3 / none | OOD_V3 = $W/msv/ood_v3/items_f2.jsonl, Pass 1 only (OP4) | NI, NB5; skipped if ABSENT |
 
 **Who is predicted on what.** All new predictions go to `$E`; nothing under eval/, eval_v95/ or eval_moe/ is written.
@@ -160,7 +160,9 @@ final. A record is written once (O_EXCL, 0444) and never replaced.
 - **bars:** one object per bar id (NB1 NB2 NB3 NS NB4 NB5 NP NI NM1; NB6 in final): `{applies, pass, side: "ship"|"sub"|"run",
   rows: [{set, pass_no, against, n, value, ref, diff_points, ci95_points, need_points, pass}], why}`. `applies:false` has a
   reason and does not count against the candidate. N2's NB5 also holds `truncated_limit` (AMENDMENTS.md A6): at most 5 truncated replies
-  over msv_id, ext5, ext6, unseen_v92 and m1 (14,204 replies), with the rule, its source and the count per set. N3's limit is zero.
+  over msv_id, ext5, ext6, unseen_v92 and m1 (14,204 replies), with the rule, its source and the count per set. A truncated Pass-2 reply
+  counts there and does not fail the Pass-2 parse bar by itself (A9: pass2_decision, pass2_truncated, pass2_truncated_unparsed,
+  pass2_not_truncated_parsed). N3's limit is zero, and its bars are unchanged.
 - **final.json:** candidate, phase, track, written_at, status, why, test, R, prelook_sha256, dev (per side: base, base
   without counting, malformed, aggregate, sha256), dev_look (start, end, aggregate), dev_code, probe, margins, bars, gate,
   pins, stage1_sha256, rules, reading.
@@ -335,6 +337,6 @@ V95's values (tools/v95/PINS.txt), NONTHINK_TEMPLATE and DEV_SNAPSHOT_EVAL (file
 - **OP14 Main checkout.** MAIN must stay on registry-v1 with a clean eval/ = EVAL_TREE from the look's START to its END.
 - **OP15 A hung dev look** is not ended: a look is never repeated, so ending it can only free the GPU. [The job waits; the
   coordinator ends it by hand. The look is then lost: the job exits 1, and N2 is ABANDONED once CUTOFF_N2 has passed.]
-- **OP16 ISIC 2016 test images (NU16 (a)).** form_numbers.md carries the sentence for Texts A and B, with 353 and 339 as
-  counts of ids in the releases and 305 and 292 as ids left out. [How many are still in the training data is open: the
-  coordinator settles it before the form is filled. The model card does not carry the sentence; NU16 names only the Texts.]
+- **OP16 Images that other datasets use for evaluation (NU16 (a); AMENDMENTS.md A9).** form_numbers.md, the model card and
+  TRAINING_DATA.md carry the same approved sentence on ISIC 2016, ISIC 2017 and Cholec80. It takes the place of the earlier sentence
+  on ISIC 2016 only (353 and 339 ids in the releases, 305 and 292 left out).

@@ -219,23 +219,26 @@ def test_nb5_on_the_new_sets_no_more_than_every_comparator(what):
     assert not b(3, 2, 3) and not b(3, 3, 2) and not b(1, 0, 0)
 
 
-def own_counts(lost=0, **trunc) -> dict:
-    """World.counts of N2 on LA-2's sets; trunc: set -> truncated Pass-1 replies, or (Pass 1, Pass 2)."""
+def own_counts(lost=None, whole=None, **trunc) -> dict:
+    """World.counts of N2 on LA-2's sets; trunc: set -> truncated Pass-1 replies, or (Pass 1, Pass 2). lost: set -> how many of
+    its truncated Pass-2 replies do not parse; whole: set -> how many Pass-2 replies that were not truncated do not parse."""
     out = {}
     for s in N.LA2_SETS:
         t = trunc.get(s, 0)
         t1, t2 = t if isinstance(t, tuple) else (t, 0)
         out[s] = {"pass1": {"n": 100, "truncated": t1, "grader_guard": 0, "grader_compliance": 0, "parse_ok": 100}}
         if s != "m1":
-            out[s]["pass2"] = {"n": 100, "truncated": t2, "grader_guard": 0, "grader_compliance": 0, "parse_ok": 100,
-                               "truncated_unparsed": lost if s == "unseen_v92" else 0}
+            no = (lost or {}).get(s, 0)
+            out[s]["pass2"] = {"n": 100, "truncated": t2, "grader_guard": 0, "grader_compliance": 0,
+                               "parse_ok": 100 - no - (whole or {}).get(s, 0), "truncated_unparsed": no}
     return out
 
 
-def nb5_n2(monkeypatch, lost=0, new=None, change=None, **trunc) -> dict:
+def nb5_n2(monkeypatch, lost=None, new=None, change=None, whole=None, **trunc) -> dict:
     monkeypatch.setattr(N, "N2_REPLIES", 900)
-    own = own_counts(lost, **trunc)
-    sides = [{**msv("X", 0, 0), "set": s, "truncated": sum(c["truncated"] for c in own[s].values())} for s in N.OLD_SETS]
+    own = own_counts(lost, whole, **trunc)
+    sides = [{**msv("X", 0, 0), "set": s, "ok2": own[s]["pass2"]["parse_ok"],
+              "truncated": sum(c["truncated"] for c in own[s].values())} for s in N.OLD_SETS]
     sides[0].update(change or {})
     return N.nb5(sides, new or {}, "X", "run", N.la2(own))
 
@@ -257,14 +260,41 @@ def test_nb5_n2_the_limit_is_one_total_over_all_five_sets(monkeypatch):
 
 
 def test_nb5_n2_the_limit_changes_nothing_else(monkeypatch):
-    assert not nb5_n2(monkeypatch, lost=1, unseen_v92=(0, 1))["pass"]          # truncated and not parsed: fails, as before
-    for change in ({"ok1": 99}, {"ok2": 99}, {"grader_guard": 1}, {"grader_compliance": 1}):
+    for change in ({"ok1": 99}, {"grader_guard": 1}, {"grader_compliance": 1}):
         assert not nb5_n2(monkeypatch, change=change)["pass"], change
+    assert not nb5_n2(monkeypatch, msv_id=1, change={"ok1": 99})["pass"]       # a truncated Pass-1 reply: 0.997 as before
 
     def ext7(x, ref):
         return {"new_v9_ext7": {"X": counts(trunc=x), "rc5": counts(trunc=ref)}}
     assert nb5_n2(monkeypatch, new=ext7(2, 2), msv_id=5)["pass"]               # ext7's own rule, outside the five
     assert not nb5_n2(monkeypatch, new=ext7(1, 0))["pass"] and nb5_n2(monkeypatch, new=ext7(7, 7))["pass"]
+
+
+def test_nb5_n2_a_truncated_pass_2_reply_counts_within_the_five_only(monkeypatch):
+    """The user's decision of 2026-12-22 19:59:07 (AMENDMENTS.md A9), on both sides and on every set alike."""
+    for s in N.OLD_SETS:
+        for k, no, ok in ((1, 1, True), (5, 5, True), (5, 2, True), (6, 6, False), (6, 0, False)):
+            b = nb5_n2(monkeypatch, lost={s: no}, **{s: (0, k)})
+            assert b["pass"] is ok, (s, k, no)
+            assert {r["what"] for r in b["rows"] if not r["pass"]} == (set() if ok else {"truncated"})    # never the parse bar
+            assert (b["truncated_limit"]["pass2_truncated"][s], b["truncated_limit"]["pass2_truncated_unparsed"][s]) == (k, no)
+    assert nb5_n2(monkeypatch, lost={"msv_id": 2, "unseen_v92": 1}, msv_id=(1, 2), unseen_v92=(0, 1), m1=1)["pass"]         # 5 in all
+    assert not nb5_n2(monkeypatch, lost={"msv_id": 2, "unseen_v92": 1}, msv_id=(1, 2), unseen_v92=(0, 1), m1=2)["pass"]     # 6
+
+
+def test_nb5_n2_a_whole_pass_2_reply_that_does_not_parse_fails_msv_id(monkeypatch):
+    for cut, no in ((0, 0), (1, 0), (4, 4)):                                   # truncated ones excuse no other reply
+        b = nb5_n2(monkeypatch, lost={"msv_id": no}, whole={"msv_id": 1}, msv_id=(0, cut))
+        bad, = (r for r in b["rows"] if not r["pass"])
+        assert (bad["what"], bad["value"], bad["need"]) == ("parsed, of those not truncated", 99 - cut, f"all {100 - cut}")
+    b = nb5_n2(monkeypatch, whole={"unseen_v92": 1})                           # NB5's parse bars are MSV-ID's (A6): reported here
+    assert b["pass"] and b["truncated_limit"]["pass2_not_truncated_parsed"]["unseen_v92"] == [99, 100]
+
+
+def test_nb5_n3_keeps_the_whole_pass_2_bar():
+    X = {**msv("X", 0, 0), "truncated": 1, "ok2": 99}
+    b = N.nb5([X], {}, "X", "ship")
+    assert not b["pass"] and {r["what"] for r in b["rows"] if not r["pass"]} == {"parsed", "truncated"}
 
 
 def test_nb5_n2_refuses_other_sets_or_another_number_of_replies(monkeypatch):
@@ -274,8 +304,9 @@ def test_nb5_n2_refuses_other_sets_or_another_number_of_replies(monkeypatch):
     monkeypatch.setattr(N, "N2_REPLIES", 900)
     with pytest.raises(N.Refused, match="sets"):
         N.la2({s: c for s, c in own.items() if s != "m1"})
-    with pytest.raises(N.Refused, match="two counts"):                         # the sides and the counts name other replies
-        N.nb5([{**msv("X", 0, 0), "truncated": 1}], {}, "X", "run", N.la2(own))
+    for change in ({"truncated": 1}, {"ok2": 99}):                             # the sides and the counts name other replies
+        with pytest.raises(N.Refused, match="two counts"):
+            N.nb5([{**msv("X", 0, 0), **change}], {}, "X", "run", N.la2(own))
 
 
 def test_nb5_n2_the_rule_is_the_approved_one():
@@ -288,6 +319,17 @@ def test_nb5_n2_the_rule_is_the_approved_one():
     assert N.LA2["words"] in text and N.LA2["approved_at"] in text and N.N2_TRUNCATED_MAX == 5 and N.N2_REPLIES == 14204
     a6 = (REPO / "tools/v96/AMENDMENTS.md").read_text().split("## A6.")[1]
     assert N.LA2["rule"] in a6 and N.LA2["words"] in a6 and "15:45:08" in a6
+
+
+def test_nb5_n2_the_pass_2_decision_is_the_recorded_one():
+    d = N.PASS2_DECISION
+    a9 = " ".join((REPO / "tools/v96/AMENDMENTS.md").read_text().split("## A9.")[1].replace("\n  > ", " ").split())
+    assert d["user_words"] in a9 and "19:59:07" in a9 and d["recorded_as"] in a9
+    text = N.g.git_show(d["commit"], d["doc"])
+    if text is None:
+        pytest.skip("the commit on registry-v1 is not in this clone")
+    approval = " ".join(text.decode().split("## Approval")[1].split())
+    assert d["recorded_as"] in approval and "2026-12-22 19:59:07 CET" in approval and "N2 is read the same way" in approval
 
 
 # --- NP, NI, NM1 ---------------------------------------------------------------------------------------------------------
@@ -996,14 +1038,30 @@ def test_n2s_record_names_the_limit_and_its_source(fake):
 
 @pytest.mark.parametrize("folder", ["official_v1cu_meta", "official_unseen_v92_meta", "official_new_v9_ext5_meta",
                                     "official_new_v9_ext6_meta"])
-def test_one_truncated_pass_2_reply_that_does_not_parse_fails_n2(fake, folder):
+def test_five_truncated_pass_2_replies_that_do_not_parse_pass_n2_and_six_fail(fake, folder):
+    """From the stored replies through the real parser to the bar (AMENDMENTS.md A9)."""
     fake.scored_n2()
-    truncate(fake, N2, folder, [0], raw='{"predicted_metadata": {"modality": "endo')
-    fake.predict(N2, "new_v9_ext7", 20)
-    assert fake.decide("N2", "prelook") == 10, fake.refused("N2")
-    assert "NB5" in fake.rec("N2")["why"]
-    bad = {r["what"] for r in fake.rec("N2")["bars"]["NB5"]["rows"] if not r["pass"]}
-    assert bad == {"truncated and not parsed"} | ({"parsed"} if folder == "official_v1cu_meta" else set())
+    p, cut = plan(fake, "N2"), '{"predicted_metadata": {"modality": "endo'
+    name = next(s for s, x in fake.n.SETS.items() if x[1] == folder)
+    truncate(fake, N2, folder, [0, 1, 2, 3, 4], raw=cut)
+    b = fake.n.own_set_bars("N2", fake.pins, p)["bars"]["NB5"]
+    x = b["truncated_limit"]
+    assert b["pass"] and x["pass2_truncated"][name] == x["pass2_truncated_unparsed"][name] == x["total"] == 5
+    assert x["pass2_decision"] == fake.n.PASS2_DECISION and "A9" in x["amendment"]
+    truncate(fake, N2, folder, [5], raw=cut)
+    b = fake.n.own_set_bars("N2", fake.pins, p)["bars"]["NB5"]
+    assert not b["pass"] and [r["what"] for r in b["rows"] if not r["pass"]] == ["truncated"]
+
+
+def test_a_whole_pass_2_reply_that_does_not_parse_fails_n2(fake):
+    fake.scored_n2()
+    f = fake.root / f"eval_v96/{N2}/official_v1cu_meta/preds.jsonl"
+    rows = [json.loads(x) for x in f.read_text().splitlines()]
+    rows[0]["raw"] = '{"predicted_metadata": {"modality": "endo'
+    jl(f, rows)
+    truncate(fake, N2, "official_v1cu_meta", [1], raw=rows[0]["raw"])
+    b = fake.n.own_set_bars("N2", fake.pins, plan(fake, "N2"))["bars"]["NB5"]
+    assert not b["pass"] and [r["what"] for r in b["rows"] if not r["pass"]] == ["parsed, of those not truncated"]
 
 
 def test_n2s_nb5_needs_every_reply_of_the_counting_slice(fake):
