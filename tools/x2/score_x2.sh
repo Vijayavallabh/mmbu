@@ -129,7 +129,8 @@ x2_decide() {
     case $rc in 0|10) ;; *) log "ABORT: prelook exit $rc (refused or failed): stop and ask"; exit 1 ;; esac
   fi
   if [ "$(x2_status prelook)" = LOOK_AUTHORIZED ] && [ ! -e "$GD/X2/final.json" ]; then
-    if ! past "$(jq -r .plan.k4_latest "$GD/X2/prelook.json")"; then
+    # verify refuses any trace of a dev access, so it runs only before the look; a look that has begun is judged by dev_look
+    if ! past "$(jq -r .plan.k4_latest "$GD/X2/prelook.json")" && [ -z "$(look_lines)" ]; then
       gate verify >> "$CL" 2>&1 || { log "ABORT: the authorization does not stand: stop and ask"; exit 1; }
     fi
     dev_look || exit 1
