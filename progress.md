@@ -3947,3 +3947,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Open with the user: ISIC 2017 overlap (docs/compliance_incidents.md), the upload of the three text files per private repo, and
     whether a cut-off Pass-2 reply counts within LA-2's five (gate27.py reading 4 and AMENDMENTS.md A6 fail it on its own).
   - To fix before N2 is packaged: tools/v96/pkg/disclosures.py stops on derm12345_main_class and uaal_clinical_landmarks (pinned).
+- 2026-12-22 20:02 CET CORRECTED TEXTS UPLOADED (user, 19:59:07), private, weights unchanged, every file verified against the records:
+  - jvv7/mithrl-mmbu-track2 now at 7c56f18f04c947d0d48874e74f9708802791078b (rc5 weights; before: 1c2a0213).
+  - jvv7/mithrl-mmbu-track3 now at f4d7caf19c7bdfb4b2e7e8954d0b07ce59205d31 (X's weights; before: 7bf144c2).
+  - Contents: release/text_pass_20261222/<name>_t2 with TEXT_PASS_<name>_t2.json; script upload_texts.py. The FREEZE_FINAL files still name the
+    folders with the old texts: a new freeze follows once Track 2 is decided (N2's locked chain reads the newest one).
+  - The ISIC/Cholec80 sentence is in Texts A and B of docs/final_form_draft.md. The rest of the form draft follows with the final candidates.
+  - Being changed and checked (wf_97d13905-e1f): the reading of cut-off Pass-2 replies in both Track 2 gates, and N2's packaging code.
