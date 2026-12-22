@@ -1,0 +1,317 @@
+# DERM12345 (Harvard Dataverse doi:10.7910/DVN/DAXZ7P, CC BY 4.0): 12,345 dermoscopic images of 1,627 patients from three
+# Turkish dermatology departments (2008-2021), labelled in a three-level taxonomy (5 super classes, 15 main classes, 40
+# subclasses), with an official patient-level split (training 9,860 / test 2,485). Yilmaz et al., Sci Data 11:1302 (2024).
+# Registered 2026-12-21 (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 2, tier 1, stamp
+# batch a; worktree nd-derm12345) from public metadata only (NA-11): the Dataverse native API (dataset and versions, read
+# 2026-12-21 15:13 CET), the DataCite records of doi:10.7910/DVN/DAXZ7P and of the ISIC copy doi:10.34970/705541, the ISIC
+# Archive API (collection 399 and image-facet counts) and the paper (PMC11604664 via NCBI efetch). No data file, archive,
+# README or metadata file of the release was fetched, range-read, listed or opened; saved copies and the network log are in
+# /home/prachh/work/mmbu/scratch/v96_prep/registrars/derm12345_src/.
+# Label level: the Super Class column (5 classes). The plan's row asks for the main classes 'if the registrar finds the
+# main classes to be nevus subtypes, the super-class column is used': they are (license.needs_human (2)). The id keeps the
+# plan's name so that the coordinator's lists, the ledger draft and the stamp line stay keyed.
+id: derm12345_main_class
+name: "DERM12345 (Turkiye multisource dermoscopy) - super class, 5 classes (the plan's fallback: the main classes are nevus
+  subtypes) - official patient-level training split"
+version: "Harvard Dataverse doi:10.7910/DVN/DAXZ7P version 2.1 (released 2025-04-02; its files are those of version 2.0,
+  released 2024-11-29: same datafile ids, sizes and md5): derm12345_train_part_1.zip (datafile 10737001) 2,546,603,585 bytes
+  md5 22678b59d31da37883159ab5e42679ac, derm12345_train_part_2.zip (datafile 10737002) 2,651,572,884 bytes md5
+  83c043205737fc03f889ba3e65ea835f, the training metadata (datafile 10736044, ingested as derm12345_metadata_train.tab;
+  fetched as the original upload derm12345_metadata_train.csv, 1,017,351 bytes). Earlier version 1.0 (released 2024-09-22;
+  every file has another id, size and md5): only its training metadata (datafile 10548176, original
+  derm12345_metadata_train.csv, 1,018,758 bytes), read after the stamp to compare training ids (NA-10). Never fetched: the
+  test zip (10736995; version 1.0: 10548172), the test metadata (10736043; version 1.0: 10548175) and version 1.0's
+  training zips (10548173, 10548174)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.7910/DVN/DAXZ7P
+  paper: https://doi.org/10.1038/s41597-024-04104-3
+  download_group: derm12345
+  download:
+    - method: http
+      ref: "https://dataverse.harvard.edu/api/access/datafile/10736044?format=original"
+      filename: derm12345_metadata_train.csv
+      bytes: 1017351
+      size_gb: 0.001
+      note: "Training metadata of version 2.1 (Dataverse API: label derm12345_metadata_train.tab, description 'Metadata file of
+        the training images.', restricted false; tabularData true, originalFileName derm12345_metadata_train.csv,
+        originalFileFormat text/csv, originalFileSize 1,017,351). Fetched in its original CSV form (Dataverse access API
+        format=original), the authors' own bytes ('The metadata file was generated in CSV file', paper, Data Records),
+        not the ingested .tab whose header Dataverse writes at download time. bytes = the API's originalFileSize; md5
+        not declared: the API's checksum 89ca5ff05b591e9b77a9ce21f5dd0716 is presumably that of the original upload but
+        the API does not say so, so the builder compares it after the download and records the result. Read only after
+        the stamp (NA-11). The test metadata (datafile 10736043) is never fetched."
+    - method: http
+      ref: "https://dataverse.harvard.edu/api/access/datafile/10548176?format=original"
+      filename: derm12345_metadata_train_v1.0.csv
+      bytes: 1018758
+      size_gb: 0.001
+      note: "Training metadata of the earlier version 1.0 (released 2024-09-22; Dataverse API: label
+        derm12345_metadata_train.tab, 'Metadata file of the training images.', restricted false, originalFileName
+        derm12345_metadata_train.csv, originalFileSize 1,018,758; API checksum d3b4b9f6f51956206de42f4a7798c87b, not
+        declared, as above). Read once after the stamp, only to compare training ids (NA-10: only images that are
+        training images in version 1.0 and in version 2.1 are trained; data_engine/fetch_lists/derm12345_members.py ids).
+        Version 1.0's test metadata (10548175), test zip (10548172) and training zips (10548173, 10548174) are never
+        fetched."
+    - method: http
+      ref: "https://dataverse.harvard.edu/api/access/datafile/10737001"
+      filename: derm12345_train_part_1.zip
+      bytes: 2546603585
+      md5: 22678b59d31da37883159ab5e42679ac
+      size_gb: 2.547
+      note: "Official training images, part 1 of 2 (Dataverse API: 'The first part of training images of the dataset.',
+        restricted false; version 2.1, unchanged since 2.0). Open download without login; the access URL answers 303 with
+        a signed link to the record's own S3 storage (keh_glaucoma precedent of 2026-12-02; not re-checked here, no
+        pre-stamp request to a data file), which the downloader's curl follows. Fetched whole (the range route refuses an
+        off-host redirect) and written only through fetch_config derm12345.extract.include_from, the members whose stem is
+        a training id of version 2.1 and of version 1.0 (data_engine/fetch_lists/derm12345_members.py), then deleted. The
+        test zip derm12345_test.zip (datafile 10736995, 1,364,209,784 bytes) is never fetched."
+    - method: http
+      ref: "https://dataverse.harvard.edu/api/access/datafile/10737002"
+      filename: derm12345_train_part_2.zip
+      bytes: 2651572884
+      md5: 83c043205737fc03f889ba3e65ea835f
+      size_gb: 2.652
+      note: "Official training images, part 2 of 2 (Dataverse API: 'The second part of training images of the dataset.',
+        restricted false; version 2.1, unchanged since 2.0). Fetched and extracted as part 1 (listed members only), then
+        deleted. The test zip (datafile 10736995) is never fetched."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Harvard Dataverse record in versions
+    1.0, 2.0 and 2.1 and of its DataCite record (cc-by-4.0), with no terms of use or access beyond it and no file restricted;
+    stated in the data descriptor; every image of the ISIC Archive copy (collection 399, doi:10.34970/705541) carries
+    'CC-BY'; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://dataverse.harvard.edu/api/datasets/:persistentId/versions?persistentId=doi:10.7910/DVN/DAXZ7P (native
+    API, read 2026-12-21 15:13 CET): license {'name': 'CC BY 4.0', 'uri': 'http://creativecommons.org/licenses/by/4.0'} in
+    version 2.1 (released 2025-04-02T10:46:10Z), 2.0 (2024-11-29T14:32:13Z) and 1.0 (2024-09-22T07:52:06Z); termsOfUse
+    empty and termsOfAccess null in all three; every file restricted false (the dataset's fileAccessRequest flag concerns
+    restricted files only; none is); authors Yilmaz, Abdurrahim; Yasar, Sirin Pekcan; Gencoglan, Gulsum; Temelkuran, Burak
+    (the paper's authors). https://api.datacite.org/dois/10.7910/DVN/DAXZ7P (read 2026-12-21 15:13 CET): rightsList
+    'Creative Commons Attribution 4.0 International', rightsUri https://creativecommons.org/licenses/by/4.0/legalcode,
+    rightsIdentifier 'cc-by-4.0' (SPDX), plus 'info:eu-repo/semantics/openAccess'; version '2.1'; created 2024-06-12,
+    registered 2024-09-22; relatedIdentifiers IsSupplementTo 10.1038/s41597-024-04104-3. Paper (Yilmaz A, Yasar SP,
+    Gencoglan G, Temelkuran B, Sci Data 11, 1302 (2024); PMC11604664 via NCBI efetch, read 2026-12-21 15:20 CET), Data
+    Records: 'The dataset is uploaded to the Harvard Dataverse' [ref 38] 'and is accessible at the following link
+    10.7910/DVN/DAXZ7P. It was released under a Creative Commons Attribution (CC BY) license.'; Methods: images 'collected
+    from 2008 to 2021 in the Department of Dermatology and Venereology at Celal Bayar University (Manisa, Türkiye), Istinye
+    University (Istanbul, Türkiye) and University of Health Sciences Haydarpasa Numune Research and Training Hospital
+    (Istanbul, Türkiye)'; 'Ethical approval of images was based on ethics review board protocols 20.478.486/1023 (Manisa
+    Celal Bayar University, 24/11/2021). The informed consent was waived because of the retrospective nature of the study
+    as the dataset contains anonymized data.' https://api.datacite.org/dois/10.34970/705541 (the ISIC Archive copy, read
+    2026-12-21 15:20 CET): rights 'Attribution 4.0 International' (cc-by), created 2025-04-01; ISIC Archive API
+    https://api.isic-archive.com/api/v2/images/facets/?collections=399 (read 2026-12-21 15:20 CET): copyright_license
+    'CC-BY' 12,345 of 12,345, image_type 'dermoscopic' 12,345. The depositors are the authors and the images come from
+    their own departments: no chain-of-title doubt. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Yilmaz A, Yasar SP, Gencoglan G, Temelkuran B. DERM12345: A Large, Multisource Dermatoscopic Skin Lesion
+    Dataset with 40 Subclasses. Sci Data 11, 1302 (2024), doi:10.1038/s41597-024-04104-3; data: Harvard Dataverse, V2.1
+    (2025), doi:10.7910/DVN/DAXZ7P (CC BY 4.0)"
+  generator: null                    # labels by two expert dermatologists (consensus, follow-up, histopathology); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, addendum section 3.2 row 2, tier 1,
+    stamp batch a). Stamp line: 'derm12345_main_class - DERM12345 (Harvard Dataverse doi:10.7910/DVN/DAXZ7P v2.1), CC BY
+    4.0, tier A; only the official patient-level training split (the two training zips and the training metadata; 9,860
+    images per the paper); the test zip and the test metadata of every version are never fetched; version 1.0's training
+    metadata is fetched after the stamp and only images that are training images in version 1.0 and in version 2.1 are
+    extracted and trained (NA-10), the others go on training_exclude with their count; label = Super Class (5 classes), the
+    plan's fallback because the main classes are nevus subtypes; inside the dermoscopy cap shared with MILK10k (addendum
+    section 3.7); holdout 0.08 by patient.' (1) Licence: CC BY 4.0 on the Dataverse record (all three versions), in its
+    DataCite rightsList (cc-by-4.0) and in the paper's Data Records; the ISIC copy's DataCite record and image facets say
+    CC-BY too. The depositors are the authors and the images come from their own departments: tier A, no chain-of-title
+    doubt. (2) Label level (E7): the plan asks for the main classes unless they are nevus subtypes. They are: 6 of the 15
+    main classes (banal compound, banal dermal, banal junctional, dysplastic compound, dysplastic junctional, dysplastic
+    recurrent) are nevus subtypes and hold 9,952 of the 12,345 images (paper Table 2), and three of the other names
+    (Keratinocytic, Fibro-histiocytic, Vascular) recur under benign and malignant super classes, so such a main class alone
+    names no diagnosis ('Vascular' is hemangioma or Kaposi sarcoma). So the Super Class column is used. The id keeps the plan's name; it can
+    still be renamed (e.g. derm12345_super_class) before the stamp if you prefer. Not in the plan: mapping the 40
+    subclasses onto generic diagnoses (nevus, melanoma, seborrheic keratosis, basal cell carcinoma, ...) would merge labels
+    and needs your decision. (3) Cross-dataset test overlap (READY items 14 and 17). Compliance text C-1 is approved
+    (docs/compliance.md section 4). Re-checked 2026-12-21 15:20-15:21 CET on the ISIC Archive API (image-facet counts per
+    collection and for their unions only): collection 399 (DERM12345, all 12,345 images, test included) shares 0 image ids
+    with collections 60-74 (the fifteen ISIC 2016-2020 challenge splits, 78,849 images), 0 with MILK10k (425) and 0 with
+    the MILK10k Benchmark (424); with the 62 other public collections together it shares 1 id, which is in collection 476
+    ('Clonal Seborrheic Keratoses and Control Images for Annotation', 300 images; re-checked 15:48 CET), a collection no
+    registry entry uses. Released elsewhere: the ISIC Archive copy (collection 399, doi:10.34970/705541, created
+    2025-04-01) and a Hugging Face copy DermaVLM/derm12345 named in data_engine/registry/candidates.csv:204 (not read); no
+    registry entry uses either. The trained dermoscopy entries are the ISIC challenge entries (isic2016_*, isic2017_*,
+    isic2018_*, isic2019, isic2020_*: collections 60-74), bcn20000 (Barcelona 2010-2016, the BCN part of ISIC 2019,
+    collections 65 and 72) and pad_ufes_20 (Brazil, smartphone images, 2020): none holds a DERM12345 image by id, so no
+    trained entry holds DERM12345's test images; the standard hash dedup against every installed reference set still
+    runs (C-1). (4) Versions (NA-10, READY item 16): version 1.0 (2024-09-22) had its
+    own official split, and every file of version 2.0/2.1 has another id, size and md5. Version 1.0's training metadata is
+    a download ref read once after the stamp; version-2.1 training ids that were not version-1.0 training ids are never
+    extracted and go on training_exclude, with their count. If that table cannot be read in one attempt the entry is not
+    READY. (5) The two metadata refs fetch the original CSV uploads (Dataverse format=original) instead of the ingested
+    .tab; their sizes are the API's originalFileSize; their md5 is not declared (the API's checksum is presumably the
+    original's but the API does not say so) and is compared after the download. (6) MMBU source and eligibility: the
+    planning notes found no MMBU evidence either way (cand_optical.md, 'MMBU evidence: none'); public since 2024-09-22,
+    before the 2026-06-04 cutoff (E2), and in the ISIC Archive since 2025-04-01: possible_source. E3: not in
+    configs/denylist.yaml and not among the dropped datasets of docs/compliance.md section 4; no source shared with the
+    unseen_v92 proxy entries, M1 or ood_v3 (GIED). No benchmark source list was read for this registration (amendment
+    A3). (7) Labels are expert labels, partly histopathology-confirmed: two
+    dermatologists in consensus, 'All malignant skin lesions were biopsy proven', benign lesions by follow-up or consensus
+    (paper, Technical Validation); the ISIC facets list 1,167 images as histopathology-confirmed, the number of malignant
+    images. (8) Size: the dermoscopy cap is shared with MILK10k (at most 1,364 new rows, addendum section 3.7); the round's
+    dry run sets the scale. Five classes give fewer rows than the plan's 15-class estimate. (9) Not counting-capable
+    (classification only), so no count unit test (E8, READY item 19)."
+  permission: null
+split:
+  official:
+    train: "derm12345_metadata_train.csv of version 2.1 (Split column) with the images of derm12345_train_part_1.zip and
+      derm12345_train_part_2.zip: 9,860 images (paper, Data Records: 'The dataset was splitted into training (9860 images,
+      80%) and test (2485 images, 20%) sets based on patients to guide researchers for standardized benchmarks'); only ids
+      that are also training ids of version 1.0 are used (NA-10)"
+    test: "derm12345_test.zip (datafile 10736995, 1,364,209,784 bytes; 2,485 images) and the test metadata (10736043);
+      version 1.0's test zip (10548172) and test metadata (10548175): never fetched, opened or used"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split (paper: 'based on patients'; 'For subclasses with low sample sizes, the images were
+    manually labeled (as training, and test) based on unique lesions to prevent data leakage (excluding dfsp and mpd, as
+    there are few images of a single lesion in our dataset for these rare diseases)'). Version 1.0 had its own training and
+    test files; under NA-10 only ids that are training ids in both versions are extracted and trained, and the other
+    version-2.1 training ids go on training_exclude (data_engine/fetch_lists/derm12345_v1_nontrain.json, written after the
+    stamp, with the count). Our own holdout: 8% of the training patients (Patient ID column; core group hash keyed by the
+    download group), so a patient's images sit on one side only. 1,627 patients for 12,345 images (paper, Methods); the
+    ISIC copy's facets show patients with up to 149 images, so the holdout's image count varies around 8%."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the Super Class column of derm12345_metadata_train.csv (paper, Dataset metadata: 'Super Class: Shows the
+      first-level category of the image'), one label per image. The Main Class 1/2, Sub Class and Label columns are not used
+      (E7). Labels: two expert dermatologists in consensus; 'All malignant skin lesions were biopsy proven'; nevi with over
+      2 years of digital dermatoscopic follow-up annotated as such; 'The consensus of GG and SPY experts labeled all the
+      benign images that did not have histology or further follow-up' (paper, Technical Validation): expert labels, partly
+      histopathology-confirmed"
+labels:
+  - native: "Melanocytic Benign"
+    target: benign melanocytic lesion
+    renderings: [Melanocytic Benign, benign melanocytic lesion, melanocytic-benign lesion]
+    synonyms: [melanocytic benign, benign melanocytic]
+    field: "Super Class = 'Melanocytic Benign' (the paper's spelling; the file's spelling is confirmed after the stamp:
+      adapter_args.label_values)"
+    provenance: "Yilmaz et al., Sci Data 11:1302 (2024), doi:10.1038/s41597-024-04104-3, Table 2 (Superclass 'Melanocytic
+      Benign (10043 Images)': main classes Banal Compound, Banal Dermal, Banal Junctional, Lentigo, Dysplastic Compound,
+      Dysplastic Junctional, Dysplastic Recurrent) and section Taxonomy tree ('Skin lesions were initially grouped into the
+      two classes as melanocytic and non-melanocytic. These two classes were further categorized into malignant,
+      indeterminate, and benign groups, and five super classes were created'; 'Melanocytic-benign lesions were classified
+      into banal ..., lentigo ..., and dysplastic ...'); Harvard Dataverse record doi:10.7910/DVN/DAXZ7P description,
+      Taxonomy Tree ('-Melanocytic Benign')"
+  - native: "Melanocytic Malignant"
+    target: malignant melanocytic lesion
+    renderings: [Melanocytic Malignant, malignant melanocytic lesion, melanocytic-malignant lesion]
+    synonyms: [melanocytic malignant, malignant melanocytic, melanoma]
+    field: "Super Class = 'Melanocytic Malignant' (the paper's spelling; confirmed after the stamp)"
+    provenance: "Yilmaz et al. 2024, doi:10.1038/s41597-024-04104-3, Table 2 (Superclass 'Melanocytic Malignant (400
+      Images)', its only main class 'Melanoma (400 Images)': acral lentiginous, acral nodular, lentigo maligna, lentigo
+      maligna melanoma, melanoma) and section Taxonomy tree ('Melanocytic malignant was classified into five subclasses');
+      Dataverse record description, Taxonomy Tree ('-Melanocytic Malignant'). Every image of the class is a melanoma
+      (including lentigo maligna, melanoma in situ), hence the synonym"
+  - native: "Nonmelanocytic Benign"
+    target: benign nonmelanocytic lesion
+    renderings: [Nonmelanocytic Benign, benign nonmelanocytic lesion, benign non-melanocytic lesion]
+    synonyms: [nonmelanocytic benign, benign non-melanocytic, nonmelanocytic-benign]
+    field: "Super Class = 'Nonmelanocytic Benign' (the paper's spelling; confirmed after the stamp)"
+    provenance: "Yilmaz et al. 2024, doi:10.1038/s41597-024-04104-3, Table 2 (Superclass 'Nonmelanocytic Benign (1077
+      Images)': Keratinocytic (seborrheic keratosis, lichenoid keratosis), Fibro-histiocytic (dermatofibroma), Vascular
+      (angiokeratoma, hemangioma, lymphangioma, pyogenic granuloma, spider angioma)) and section Taxonomy tree
+      ('Nonmelanocytic-benign lesions were classified into three mainclasses'); Dataverse record description, Taxonomy Tree
+      ('-Nonmelanocytic Benign')"
+  - native: "Nonmelanocytic Indeterminate"
+    target: indeterminate nonmelanocytic lesion
+    renderings: [Nonmelanocytic Indeterminate, indeterminate nonmelanocytic lesion, nonmelanocytic-indeterminate lesion]
+    synonyms: [nonmelanocytic indeterminate, indeterminate non-melanocytic, actinic keratosis]
+    field: "Super Class = 'Nonmelanocytic Indeterminate' (the paper's spelling; confirmed after the stamp)"
+    provenance: "Yilmaz et al. 2024, doi:10.1038/s41597-024-04104-3, Table 2 (Superclass 'Nonmelanocytic Indeterminate (58
+      Images)', main class Keratinocytic, its only subclass Actinic Keratosis (ak), 58) and section Taxonomy tree ('actinic
+      keratosis (ak) was classified under nonmelanocytic-indeterminate subclasses'); Dataverse record description, Taxonomy
+      Tree ('-Nonmelanocytic Indeterminate'). Every image of the class is an actinic keratosis, hence the synonym"
+  - native: "Nonmelanocytic Malignant"
+    target: malignant nonmelanocytic lesion
+    renderings: [Nonmelanocytic Malignant, malignant nonmelanocytic lesion, malignant non-melanocytic lesion]
+    synonyms: [nonmelanocytic malignant, malignant non-melanocytic, nonmelanocytic-malignant]
+    field: "Super Class = 'Nonmelanocytic Malignant' (the paper's spelling; confirmed after the stamp)"
+    provenance: "Yilmaz et al. 2024, doi:10.1038/s41597-024-04104-3, Table 2 (Superclass 'Nonmelanocytic Malignant (767
+      Images)': Keratinocytic (basal cell carcinoma, Bowen's disease, cutaneous horn, mammary Paget disease, squamous cell
+      carcinoma), Fibro-histiocytic (dermatofibrosarcoma protuberans), Vascular (Kaposi sarcoma)) and section Taxonomy tree
+      ('Nonmelanocytic-malignant lesions were classified into three mainclasses'); Dataverse record description, Taxonomy
+      Tree ('-Nonmelanocytic Malignant')"
+question:
+  options_name: "skin lesion category"
+  context: "A dermoscopic image of a single skin lesion on human skin, taken in vivo with a digital dermatoscope or with a
+    smartphone fitted with a hand-held dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "Yilmaz et al. 2024 (doi:10.1038/s41597-024-04104-3), Methods: 'high-resolution dermatoscopic images from
+    1,627 patients' taken 'by using MoleMax 3, MoleMax HD (Derma Medical Systems, Vienna, Austria), FotoFinder®
+    videodermatoscope (FotoFinder Systems, Bad Birnbach, Germany) and 3gen DermLite DL4 hand-held dermatoscopes (DermLite
+    LLC, California, United States of America) with connection kit for iPhone 5 and 7'; 'Dermatoscopy is performed in the
+    contact-polarized mode'; the lesion is centred 'with a small margin of surrounding healthy skin'; Data Records: 'All
+    images are in Joint Photography Expert Group (JPEG) format'; ISIC Archive facets of collection 399 (2026-12-21):
+    image_type 'dermoscopic' 12,345 of 12,345. Field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696),
+    as in the ISIC entries"
+adapter: custom                      # data_engine/adapters/custom/derm12345.py (module name = download_group)
+adapter_args:
+  status: "REGISTERED 2026-12-21 (worktree nd-derm12345); ledger row pending. Nothing of the release has been fetched or
+    read (NA-11): the column names, value spellings, row count and zip layout below are the paper's and are confirmed by
+    the builder after the stamp (notes, post-stamp steps)."
+  table: _downloads/derm12345_metadata_train.csv
+  v1_table: _downloads/derm12345_metadata_train_v1.0.csv     # read only by data_engine/fetch_lists/derm12345_members.py
+  sep: ","
+  encoding: utf-8-sig
+  columns:                           # role -> accepted header names (compared without case, spaces or punctuation); exactly one must match
+    id: ["Unique Image ID", "Image ID"]
+    patient: ["Patient ID"]
+    split: ["Split"]
+    label: ["Super Class"]
+  label_values: {}                   # exact file spelling -> registry native, only if the file spells a class otherwise
+  expected_table_rows: 9860          # the paper's training count; any other count raises until the builder records it
+  exclude_ids_file: derm12345_v1_nontrain.json   # data_engine/fetch_lists/; the adapter refuses to run without it (NA-10)
+  allow_missing: []                  # kept training ids without an image file (none expected)
+  holdout_frac: 0.08
+  layout_evidence: "Paper, Dataset metadata: 'Unique Image ID', 'Patient ID', 'Image Type', 'Copyright License', 'Split',
+    'Super Class', 'Malignancy', 'Main Class 1', 'Main Class 2', 'Sub Class', 'Label'; Data Records: 'The metadata file
+    was generated in CSV file'; Dataverse API: originalFileName derm12345_metadata_train.csv (text/csv); record
+    description: 'images are stored in three files (please merge derm12345_train_part_1 and derm12345_train_part_2 in one
+    folder)'. Not verified against the files (no pre-stamp read)."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-21"
+  reason: "Registered before the ledger stamp. Lifted only after the post-stamp steps in notes: the version-1.0 comparison
+    (data_engine.fetch_lists.derm12345_members ids; NA-10: version-2.1 training ids that were not version-1.0 training ids,
+    i.e. possibly version-1.0 test images, are never extracted and go on training_exclude with their count), the listed
+    extraction and member review, the column and label confirmation, the adapter check, compaction and the standard hash
+    dedup against every installed reference set (compliance section 4, C-1)."
+size_gb: 5.2
+notes: "Content: 12,345 dermoscopic JPEGs of 1,627 patients (2008-2021; three dermatology departments in Manisa and Istanbul;
+  MoleMax 3 / MoleMax HD, FotoFinder videodermatoscope and DermLite DL4 on iPhone 5/7; contact-polarized), 5 super classes,
+  15 main classes and 40 subclasses (paper Table 2: Melanocytic Benign 10,043, Melanocytic Malignant 400, Nonmelanocytic
+  Benign 1,077, Nonmelanocytic Indeterminate 58, Nonmelanocytic Malignant 767, over all images); the training split holds
+  9,860 images. Nevi are 81% of the images; the per-class quotas cap them. Some file names may encode the subclass: file
+  names never reach prompts. In the ISIC Archive as collection 399 (doi:10.34970/705541, all 12,345 images, test
+  included): fetch from Dataverse only, never from ISIC. POST-STAMP STEPS (builder, in the newdata-v96 worktree or after
+  merging the stamp commit; fetch_config block derm12345 handed over at
+  /home/prachh/work/mmbu/scratch/v96_prep/fetch_blocks/derm12345_main_class.yaml): (1) `uv run python -m
+  data_engine.download derm12345_main_class`: the two training tables are fetched, both zips are deferred (no member list
+  yet); check both tables' sizes against bytes and their md5 against the API checksums, and record the result. (2) `uv run
+  python -m data_engine.fetch_lists.derm12345_members ids --since <date>`: reads the version-2.1 and version-1.0 training
+  tables once, confirms the columns (adjust adapter_args.columns if the header differs, then rerun with --force),
+  writes derm12345_v1_nontrain.json (ids and count) and an empty member list; record the counts (n_v21_train, n_v10_train,
+  n_keep, count, v10_train_not_v21_train, kept_label_changed, kept_patient_changed). (3) Download again: part 1 is fetched
+  whole, md5-checked and kept unextracted (empty list: ExtractStop); `derm12345_members members` lists its kept members
+  from the central directory only; download again: part 1 is extracted (listed members only) and deleted, part 2 is
+  fetched and kept; `members` again; download again: part 2 is extracted and deleted. (4) Add training_exclude {ids_file:
+  derm12345_v1_nontrain.json, pattern: the file stem (derm12345_members.EXCLUDE_PATTERN), since, reason} and set
+  adapter_args.label_values / expected_table_rows / allow_missing only as the files require, with the reason. (5)
+  `uv run python -m data_engine.adapters.check derm12345_main_class`, member and image review (tier A: a contact sheet may
+  be viewed), compaction, the hash dedup against every installed reference set, then lift the training_hold. (6) Record
+  verified counts per class and split. READY (addendum section 3.8): items 14 (C-1 approved) and 17 (cross-dataset test
+  overlap: license.needs_human (3)) are settled before the stamp; 16 (the version-1.0 list read in one attempt, the count
+  recorded) and the rest of RUNBOOK94 Appendix A follow the stamp; 18 does not apply (official split); 19 does not apply
+  (no counting). Hash dedup against the reference sets before use (docs/compliance.md section 4)."
