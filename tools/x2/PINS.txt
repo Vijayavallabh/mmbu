@@ -48,4 +48,4 @@ X2_EXPORT_DIGEST=0d9a3904d8cbbf6800b99a7b955721588c895b7b4383cc882dc4dd5704e7fb3
 
 # --- before the dry runs and the decision (stage decide)
 # the built, trimmed package's folder (tools/x2/PACKAGING.md)
-X2_PACKAGE_DIR=TO_FILL
+X2_PACKAGE_DIR=/home/prachh/work/mmbu/release/xp2_t3_q36moe72_x2_ascii
