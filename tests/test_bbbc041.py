@@ -86,7 +86,7 @@ def test_fetch_config_block_once_integrated():
                  "x/._a.png", "x/.DS_Store"):
         assert _excluded(name, cfg["exclude"]), name
         assert bm.split_mark(name) == "eval" or bm.member_kind(name) == "meta", name
-    for name in ("x/train_labels.json", "x/trainset/a.png", "x/images/8d02117d-6c71.png", "x/README.md"):
+    for name in ("x/train_labels.json", "x/trainset/a.png", "x/images/00ab12cd-34ef.png", "x/README.md"):
         assert not _excluded(name, cfg["exclude"]), name
 
 
@@ -198,7 +198,7 @@ def test_split_marks_and_kinds():
     for n in ("rel/test_labels.json", "x/Testing/a.png", "x/val.json", "x/validation/a.png", "x/hold-out.csv",
               "x/heldout.json", "x/eval.json", "x/train_val.json", "x/dev/a.png"):
         assert bm.split_mark(n) == "eval", n
-    for n in ("x/testis.png", "x/validated.json", "x/images/8d02117d-6c71-4e47.png", "x/labels.json"):
+    for n in ("x/testis.png", "x/validated.json", "x/images/00ab12cd-34ef-56ab.png", "x/labels.json"):
         assert bm.split_mark(n) is None, n
     assert bm.member_kind("a/README.txt") == "document" and bm.member_kind("a/README") == "document"
     assert bm.member_kind("a/datasheet.pdf") == "document" and bm.member_kind("a/LICENSE.txt") == "document"
