@@ -3969,3 +3969,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   11,446,560,112 total). Note: the independent recomputation of the average covered 840 of 5,880 averaged tensors; the snapshots are deleted.
 - 2026-12-22 22:44 CET ORGANIZERS ON THE 27B, relayed by the user (22:43:47): "ryan is fine". Filed in docs/office_hours_log.md as a relay; his exact
   words are asked for. The 27B run and its scoring go on unchanged.
+- 2026-12-22 22:56 CET SERVER POWER PROBLEM since about 21:40: the hardware power brake (nvidia-smi: HW Power Brake Slowdown, all 8 GPUs at once,
+  no thermal cause; CPUs slowed too) engages whenever the 27B and N2 train together. Speeds fell from 6.8 to 17 s per step (27B) and from
+  2.5 to 10 (N2). Test at 22:48: with N2 paused no braking, the 27B's GPUs at 690 W each (about 3.9 kW for all GPUs); both together need about
+  5.3 kW, which ran without braking before 21:40. Likely a failed or unfed power supply (Dell XE9680); only an administrator can see it.
+  - Running: scratch/v96_prep/n2_start/power/n2_power.sh with guard.sh: pauses N2's ranks while the brake is active (4 min stop, 3 s breath),
+    probes every 20 min, ends with N2. To switch it off: touch OFF in that folder. Log n2_power.log.
+  - New estimate: 27B trained Wed about 07:10; N2 needs 8.3 h at full speed after that, unless the power recovers earlier.
