@@ -3911,3 +3911,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     list (dev-example sentence in MMBU_EVAL.md, one looping Pass-2 reply, no router auxiliary loss).
 - 2026-12-22 14:26 CET X2 APPROVED (2026-12-22 14:25:56): one more epoch from X at a constant 4.33e-6, averaged with six snapshots. Recipe:
   docs/overhaul_addendum_larger_2026-12-22.md section 9. Chain and gate are being built and checked (wf_a921b50f-fc8); launch by 17:00.
+- 2026-12-22 14:46 CET GO FOR THE v9.6a DATA ROUND (newdata-v96 2aeb922): nine READY entries of SEVEN datasets, 11,616 planned rows.
+  Harvard Dataverse was back from about 14:20; DERM12345 (8,824 train / 1,011 holdout) and Arvaniti (1,807 / 179) were built and
+  independently verified by 14:42, before the 15:00 cutoff, so nothing was dropped (AMENDMENTS.md A5). Full init.sh of 789c1f9:
+  6,713 passed; the pass on the GO tree runs until about 15:42 and gates the round's first write. Round workflow wf_cb73d82b-1e8.
+- 27B at step 130 of 8,100 (14:28): 6.75 s per step, peak 69,633 of 81,559 MiB per GPU, loss 1.72 to 0.19; end about Wed 07:00.
