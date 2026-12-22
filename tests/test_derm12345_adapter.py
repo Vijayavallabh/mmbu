@@ -452,7 +452,7 @@ def test_post_stamp_passes_with_the_real_downloader(tmp_path, monkeypatch, lists
     assert written == [f"derm12345_train_part_1/{i}.jpg" for i in ("d_0001", "d_0002", "d_0003")] + \
         [f"derm12345_train_part_2/{i}.jpg" for i in ("d_0004", "d_0005", "d_0006")]
     assert fetched.count("10737001") == 1 and fetched.count("10737002") == 1    # each zip transferred once
-    e.pop("training_hold")
+    e.pop("training_hold", None)
     e["adapter_args"]["expected_table_rows"] = len(V21)
     recs = list(iter_dataset(e, raw, tmp_path / "work", Counter(), source="raw"))
     assert len(recs) == 6 and MOVED not in {Path(r["relpath"]).stem for r in recs}
