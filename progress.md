@@ -3717,3 +3717,14 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     e7f074f6, two reviewers running); v96-stage1-pins (wf_83abe5c8-f07: NS rate, stage-1 pins, independent check).
   - Coordinator's answers for the X chain: arm with DEV_EXAMPLES_OK=1 (rc6's route, only after PASSED) and
     STALE_REMOTE=delete (only rc6's model.safetensors at the head; it stays in the history at 3aa5735a).
+- 2026-12-22 02:30 CET BOTH STAMP BATCHES READY (newdata-v96 e423e6b, pushed; dry runs accept all 9 rows).
+  - Batch a: DERM12345 and Kromp x3. Batch b: UAAL, GastroHUN, BBBC041, Arvaniti and MILK10k. All seven datasets passed
+    an independent audit with no open must-fix.
+  - GIED is held out of batch b: four of its six classes probably re-release images that have been public since
+    2024-10-07 under CC BY-NC-ND (GastroEndoNet), which cannot be checked. That fails our date rule for probes, and our
+    precedents take the stricter licence. Unless the user stamps it separately, OOD_V3 = ABSENT and the dev margins of
+    N2 and N3 against their comparators are 0 (NA-4).
+  - Pre-stamp check of all 63 registration transcripts: no request for a data file or archive before the stamp (every hit
+    was text written into a YAML, fetch block or report). Zenodo and user agent: tool calls 4700; web-tool reads of zenodo.org 0; curl to zenodo.org 0; curl with a changed user agent 0.
+  - BBBC041's question 3a is asked only if the archive turns out that way; 3b's default is to drop the entry.
+  - Waiter bd8xr2i43 fires on any stamp.
