@@ -142,3 +142,11 @@ question it answered. Written by the coordinator agent.
 - **X PASSED its dev look under the user-approved exception** (2026-12-22 12:58:34 CET; docs/overhaul_addendum_larger_2026-12-22.md
   section 5 on registry-v1). For this wave that is the addendum's ADOPTED: **N3 is dropped**, no N3 run is launched and none of
   its numbers is read. N2 goes on.
+
+## A4. The dataset list closes at 15:00 (user, 2026-12-22 13:06:58 CET: "yes, go ahead with the five datasets at 15:00")
+- The question it answered: "if Harvard Dataverse isn't back by 15:00, may I drop DERM12345 and Arvaniti and go ahead with the
+  five finished datasets?" Harvard Dataverse had been down worldwide since about 11:00, so nothing of either could be
+  downloaded.
+- NA-14's READY cutoff (22:50:52) is therefore replaced by 2026-12-22 15:00:00 CET for this wave. The GO lists the entries that
+  are READY then: Kromp x3, BBBC041, GastroHUN, MILK10k and UAAL. An entry that is not READY at 15:00 is dropped. This only
+  removes new data. The stage-1 pins were checked before 03:00, more than 3 h before this cutoff.
