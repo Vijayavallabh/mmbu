@@ -4,6 +4,9 @@ Who: the coordinator, in ND, stage-2 block of tools/v96/PINS.txt only. Rules: ad
 A filled pin never changes. Each value goes in once, as one whole line. `sha256  /absolute/path` has two spaces.
 Nothing here has been run on the real round. The generators and the jq commands ran only on fake data (tests/test_v96_end_to_end.py).
 
+**Start a new shell for this file.** Here `$W` is the data folder /home/prachh/work/mmbu. In RUNBOOK96.md and its shell setup
+`$W` is the round checkout and the data folder is `$D`. A command of one text in a shell set up for the other uses wrong paths.
+
     W=/home/prachh/work/mmbu; L=$W/logs; P=$W/scratch/v96_prep; C=$W/scratch/coordinator; MAIN=/home/prachh/v/mmbu
     ND=$MAIN/.claude/worktrees/newdata-v96; export TMPDIR=/home/prachh/work/tmp; cd $ND
     pinf() { printf '%s=%s  %s\n' "$1" "$(sha256sum "$2" | cut -d' ' -f1)" "$2"; }            # a file pin
@@ -27,6 +30,10 @@ Nothing here has been run on the real round. The generators and the jq commands 
 | 5 | EVAL_JOB_LOG | `/home/prachh/work/mmbu/logs/chain_v96_eval.log` |
 
 ## 1. After the freeze: the records that the pins name
+
+**The round agent has done items 1 and 2 already (RUNBOOK96.md, step 7b). Do not run their commands again:** a second M1 verify
+rewrites the build's verify.json. Run only the check, step 7b (3), in a shell set up for the runbook. The commands stay here as
+the record of how the files are made. If a file is missing or the check fails, stop: do not repair it from here.
 
 1. The final proxy and cross-check detail. Without `--also` it covers only the proxy, and every item of a hit dataset would
    leave MSV-ID, ext5 and ext6. `--also` takes only files that v9/msv_xcheck_new_v9_ext7.json covers:

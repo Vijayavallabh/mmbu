@@ -333,9 +333,30 @@ def test_the_na9_disclosures(done):
         assert t.count("`zz_new_a` (CC BY 4.0; official training split; holdout by patient; evaluation-overlap exclusion list "
                        "applied; 4 training examples; 3 training ids left out because an earlier version of the release used them for "
                        "validation or test)") == 1
-        assert "`zz_new_b` (CC BY 4.0; no official split; holdout by video; 1 training examples)" in t
+        assert "`zz_new_b` (CC BY 4.0; no official split; holdout by video; 1 training example)" in t
     assert "also added 2 public datasets of image types" in form and "fine-tuning on 10 examples" in form
     assert ("uniform average of seven such fine-tuning runs" in form) == (r.cand == "n3")
+
+
+@pytest.mark.parametrize("k", [1, 2])
+def test_the_disclosures_with_one_new_source_or_entry(tmp_path, k):
+    from tools.v96.pkg import disclosures as D
+    text = D.text_c(k)
+    assert ("also added 1 public dataset of image types" in text) == (k == 1) and ("added 2 public datasets of" in text) == (k == 2)
+    assert text.endswith("held-out items of the new data." if k == 1 else "held-out items of the new datasets.")
+    entries = [{"id": f"zz_{i}", "licence": "CC BY 4.0", "split": "official training split", "rows": k,
+                "excluded_earlier_version": k} for i in range(k)]
+    (tmp_path / "facts.json").write_text(json.dumps({"new_entries": entries, "new_rows": k * k}))
+    (tmp_path / "README.md").write_text("# m\n\n## Training data\n\n- x\n")
+    (tmp_path / "TRAINING_DATA.md").write_text("# t\n\n" + "".join(f"(`{e['id']}`)\n" for e in entries) + "\n## A\n")
+    assert D.main(["apply", "--facts", str(tmp_path / "facts.json"), "--package", str(tmp_path)]) == 0
+    card, data = ((tmp_path / n).read_text() for n in ("README.md", "TRAINING_DATA.md"))
+    one = ("1 training example; 1 training id left out because an earlier version of the release used it for validation or test)")
+    two = ("2 training examples; 2 training ids left out because an earlier version of the release used them for validation or test)")
+    for t in (card, data):
+        assert t.count({1: one, 2: two}[k]) == k
+    assert f"{D.MARK} {'1 dataset entry' if k == 1 else '2 dataset entries'}: " in card
+    assert ("\n1 dataset entry, 1 training example.\n" if k == 1 else "\n2 dataset entries, 4 training examples.\n") in data
 
 
 def test_the_isic_2016_sentence_and_the_text_c_change(done):
