@@ -264,3 +264,32 @@ def test_the_generators_claim_no_router_auxiliary_loss():
     """--router_aux_loss_coef 0.001 was passed in the MoE trainings and had no effect: no text may name such a loss."""
     for f in (S.__file__, M.__file__):
         assert not re.search(r"load[- ]balanc|auxiliary loss|aux_loss", Path(f).read_text(), re.I), f
+
+
+# ------------------------------------------------------------- both dry runs, as corrected in X's text on 2026-12-22
+def _dry(util, pass1: str | None = "10/10", vllm="0.32.0") -> dict:
+    return {"versions": {"vllm": vllm}, "engine_args": {} if util is None else {"gpu_memory_utilization": util},
+            "engine_memory": {"gpu_memory_utilization": 0.92},
+            "sequential": {"batched_equals_one_at_a_time_pass1": pass1, "batched_equals_one_at_a_time_pass2": "10/10"}}
+
+
+def test_the_agreement_sentence_counts_every_dry_run():
+    one = S._agreement(_dry(0.92))
+    assert one == (" In the dry run below (vLLM 0.32.0), batched and one-at-a-time replies were identical for 10 of 10 Pass-1 "
+                   "and 10 of 10 Pass-2 requests.")
+    assert S._agreement_of_all([_dry(0.92)]) == S._agreement_of_all([_dry(0.92), _dry(0.9, None)]) == one
+    assert S._agreement_of_all([_dry(0.92, None)]) is None
+    both = (" In the dry runs below (vLLM 0.32.0), batched and one-at-a-time replies were identical for 10 of 10 Pass-1 and "
+            "10 of 10 Pass-2 requests at `gpu_memory_utilization=0.92`, and for 9 of 10 and 10 of 10 at 0.9.")
+    assert S._agreement_of_all([_dry(0.92), _dry(0.9, "9/10")]) == S._agreement_of_all([_dry(None), _dry(0.9, "9/10")]) == both
+    assert S._agreement_of_all([_dry(0.92), _dry(0.9, "9/10", "0.34.0")]).endswith("at 0.9 (vLLM 0.34.0).")
+
+
+def test_x2_eval_file_states_both_dry_runs_and_the_default_memory_fraction(tmp_path):
+    case = _x2(tmp_path)
+    runs = [dict(_dry(u, p), gpu="NVIDIA H100 80GB HBM3", resources={"weights_gib": 1}) for u, p in
+            ((0.92, "10/10"), (0.9, "9/10"))]
+    out, _ = _build(tmp_path, case, card=case["card"], runtime=runs[0], extra_runs=runs[1:])
+    md = (out / "MMBU_EVAL.md").read_text()
+    assert S._agreement_of_all(runs) in md and "In the dry run below (vLLM 0.32.0), batched" not in md
+    assert ("engine arguments otherwise (`gpu_memory_utilization=0.92`, passed explicitly, is also vLLM 0.32.0's default)") in md

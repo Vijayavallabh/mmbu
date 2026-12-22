@@ -451,6 +451,9 @@ def image_limit_issue(lim: dict | None, runtime: dict | None = None) -> str | No
     return text
 
 
+VLLM_DEFAULT_UTIL = {"0.32.0": 0.92}      # vllm/config/cache.py of that release (envs/compat-vllm032)
+
+
 def _util(run: dict) -> str:
     """gpu_memory_utilization of a dry run as the engine resolved it; never a guessed default."""
     explicit = (run.get("engine_args") or {}).get("gpu_memory_utilization")
@@ -489,12 +492,37 @@ def _one_at_a_time(run: dict, detail: bool = True) -> str:
     return s
 
 
-def _agreement(run: dict) -> str | None:
+def _agreement_counts(run: dict) -> tuple[str, str, str, str] | None:
     q = run.get("sequential") or {}
     a1, a2 = q.get("batched_equals_one_at_a_time_pass1"), q.get("batched_equals_one_at_a_time_pass2")
     if not (isinstance(a1, str) and isinstance(a2, str) and "/" in a1 and "/" in a2):
         return None
-    (k1, n1), (k2, n2) = a1.split("/"), a2.split("/")
+    return (*a1.split("/"), *a2.split("/"))
+
+
+def _agreement_of_all(runs: list[dict]) -> str | None:
+    """_agreement for every dry run that MMBU_EVAL.md describes, so that no run with a difference is left out."""
+    runs = [r for r in runs if _agreement_counts(r)]
+    if len(runs) < 2:
+        return _agreement(runs[0]) if runs else None
+
+    def at(r: dict) -> str:
+        u = (r.get("engine_args") or {}).get("gpu_memory_utilization")
+        u = u if u is not None else (r.get("engine_memory") or {}).get("gpu_memory_utilization", "an unrecorded value")
+        return f"{u}" + ("" if _vllm(r) == _vllm(runs[0]) else f" ({_vllm(r)})")
+
+    k1, n1, k2, n2 = _agreement_counts(runs[0])
+    rest = [f"for {a} of {b} and {c} of {d} at {at(r)}" for r in runs[1:] for a, b, c, d in [_agreement_counts(r)]]
+    return (f" In the dry runs below ({_vllm(runs[0])}), batched and one-at-a-time replies were identical for {k1} of {n1} "
+            f"Pass-1 and {k2} of {n2} Pass-2 requests at `gpu_memory_utilization={at(runs[0])}`, and "
+            f"{', and '.join(rest)}.")
+
+
+def _agreement(run: dict) -> str | None:
+    counts = _agreement_counts(run)
+    if not counts:
+        return None
+    k1, n1, k2, n2 = counts
     return (f" In the dry run below ({_vllm(run)}), batched and one-at-a-time replies were identical for {k1} of {n1} "
             f"Pass-1 and {k2} of {n2} Pass-2 requests.")
 
@@ -1065,6 +1093,8 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
                     if runtime.get("deviations") else "")
         mem = (runtime.get("engine_args") or {}).get("gpu_memory_utilization")
         mem_text = f" except `gpu_memory_utilization={mem}`" if mem is not None else ""
+        if mem is not None and mem == VLLM_DEFAULT_UTIL.get(rv.get("vllm")):
+            mem_text = f" (`gpu_memory_utilization={mem}`, passed explicitly, is also vLLM {rv['vllm']}'s default)"
         lines.append(f"- Runner: vLLM {rv.get('vllm', '?')} (transformers {rv.get('transformers', '?')}, torch "
                      f"{rv.get('torch', '?')}) on 1x {runtime.get('gpu', '?')}, fully offline (`HF_HUB_OFFLINE=1`, "
                      "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml` and vLLM's default engine "
@@ -1102,7 +1132,7 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
             "final folder)"))
     issues = []
     if yaml_cfg.get("runner") == "vllm":
-        issues.append(REPRO_ISSUE + ((_agreement(runtime) or "") if runtime else ""))
+        issues.append(REPRO_ISSUE + ((_agreement_of_all([runtime, *(extra_runs or [])]) or "") if runtime else ""))
     issues += list((runtime or {}).get("known_issues", []))
     issues.append(moe_kernel_issue(moe))
     storage = moe_storage_issue(moe, bool(runtime and runtime.get("versions")))

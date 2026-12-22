@@ -651,7 +651,17 @@ def entries_phrase(disc: dict) -> str:
         return f"{n} dataset entries from about {s} public biomedical image datasets"
     return f"{n} public biomedical image datasets"
 OVERLAP_UNITS = "units that overlap, or probably overlap, official validation or test material"
-EXCLUSION_TEXT = f"{OVERLAP_UNITS} of this or another dataset were removed before training"
+EXCLUSION_TEXT = ("units on a list of known or probable overlaps with official validation or test material of this or another "
+                  "dataset were removed before training")
+# Official training sets that hold evaluation images of another dataset and were trained on (the text pass of 2026-12-22,
+# tools/text_pass/corrections.json S1-S3 on branch text-pass: counts and basis there). True of the v9.4 training data.
+CROSS_EVAL_ENTRIES = frozenset({"isic2016_task1_3", "isic2018_task1_2", "isic2019", "cholec80_phase"})
+CROSS_EVAL_NOTE = (
+    "Some official training sets also contain images that other datasets use for evaluation, and we trained on some of "
+    "those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets "
+    "(we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly "
+    "up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are "
+    "validation videos of other datasets derived from Cholec80.")
 NOT_APPLIED_HELP = (f"the dataset's list of {OVERLAP_UNITS} of this or another dataset was made after this model's "
                     "training data was built, so it was not applied to that data")
 SPLIT_HELP = {
@@ -669,14 +679,24 @@ INSEPARABLE_HELP = ("a parenthesis after the split names evaluation material tha
                     "left out and was trained on")
 
 
+def cross_evaluation_note(disc: dict) -> str:
+    """' ' + CROSS_EVAL_NOTE when the model was trained on the entries it names, '' when on none of them. A model trained
+    on only some of them needs its own wording."""
+    have = CROSS_EVAL_ENTRIES & {r["dataset_id"] for r in disc["datasets"]}
+    if have and have != CROSS_EVAL_ENTRIES:
+        raise SystemExit(f"CROSS_EVAL_NOTE names {sorted(CROSS_EVAL_ENTRIES)}, but the model was trained only on "
+                         f"{sorted(have)} of them: word the note for this model")
+    return f" {CROSS_EVAL_NOTE}" if have else ""
+
+
 def never_trained_sentence(disc: dict, where: str) -> str:
     """The sentence on official validation and test splits, with its stated exceptions, each named in the split column
-    of `where`: releases that include evaluation material without marking it (split.disclosure.inseparable_eval), and
+    of `where`, and cross_evaluation_note: releases that include evaluation material without marking it (split.disclosure.inseparable_eval), and
     datasets whose evaluation-overlap exclusion list was added after the training data was built (NOT_APPLIED)."""
     k = len(disc.get("inseparable") or [])
     u = len(disc.get("not_applied") or [])
     if not k and not u:
-        return "Official validation and test splits were never trained on."
+        return "No dataset's own official validation or test split was trained on." + cross_evaluation_note(disc)
     inseparable = (f"evaluation material that the release{'' if k == 1 else 's'} of {_n(k)} "
                    f"include{'s' if k == 1 else ''} without marking it")
     late = (f"in {_n(u)}, the {OVERLAP_UNITS}, whose exclusion list{' was' if u == 1 else 's were'} added after this "
@@ -687,8 +707,8 @@ def never_trained_sentence(disc: dict, where: str) -> str:
         tail = f" {inseparable}"
     else:
         tail = f", {late}"
-    return (f"Official validation and test splits were never trained on, except{tail} (named in the split column of "
-            f"{where}).")
+    return (f"No dataset's own official validation or test split was trained on, except{tail} (named in the split column "
+            f"of {where}).{cross_evaluation_note(disc)}")
 
 
 def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
@@ -721,7 +741,8 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
                  "small one): 'holdout by <unit>' states the rule, not that units were held out. "
                  f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
     if disc.get("n_excluded"):
-        lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
+        lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}. The lists do not cover every overlap"
+                     f"{' (see the first paragraph)' if cross_evaluation_note(disc) else ''}.")
     if disc.get("not_applied"):
         lines.append(f"- '{NOT_APPLIED}': {NOT_APPLIED_HELP}.")
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
@@ -1229,7 +1250,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if disc["by_tier"].get("B"):
         reasons.append("part of the training data is licensed for non-commercial use only (tier B below)")
     if disc.get("tier_c_noncommercial"):
-        reasons.append("the written permissions for the tier C datasets were given for a release under a "
+        reasons.append("the written permissions that we hold for tier C datasets were given for a release under a "
                        "non-commercial licence")
     if reasons:
         lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
@@ -1257,7 +1278,9 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                       f"documented properties ({META_FIELDS}), using the MMBU paper's metadata terms where it has one"
                       if n_meta else "") + "; rationales are fixed template sentences.")
     lines += [_splits_line(disc), holdout]
-    excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}"] if disc["n_excluded"] else []
+    see = "; see Splits" if cross_evaluation_note(disc) else ""
+    excl = ([f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"]
+            if disc["n_excluded"] else [])
     u = len(disc.get("not_applied") or [])
     if u:
         excl.append(f"for {_n(u)}, the list of {OVERLAP_UNITS} was made after this model's training data was built, so "
