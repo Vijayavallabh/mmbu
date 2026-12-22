@@ -60,3 +60,29 @@ question it answered. Written by the coordinator agent.
 - 02:27 CET: GIED is held out of stamp batch b (docs/ledger_decisions/newdata_v96_2026-12-21_b_notes.md, point 1): it
   probably re-releases images that were public before 2026-06-04 under a no-derivatives licence, and this cannot be checked.
   Unless the user stamps it separately, OOD_V3 = ABSENT and NA-4's zero dev margins apply.
+
+## Clarification of 2026-12-22 (not a rule change): the word for X's pass
+- The addendum writes "X's record is ADOPTED" (sections 5.1, 5.4 and 5.5; NA-3, NA-12, NA-14). The MoE gate that decides
+  X never writes ADOPTED: a pass is `"status": "PASSED"` in its final record,
+  /home/prachh/work/mmbu/eval_moe/gate/X/final.json (moe-route, tools/moe/moe_gate.py).
+- So for X, ADOPTED in the addendum means the word PASSED in that final record: with it, no N3 run is launched and N3 is
+  ABANDONED. LOOK_AUTHORIZED in X's prelook record is not a pass and not yet a decision.
+- Written before X's decision; nobody had read a statistic of X. The addendum's text and its fingerprint are unchanged.
+  The stage-1 pins hold the word and the record paths (X_PASS_WORD, X_PRELOOK, X_FINAL in tools/v96/PINS.txt).
+
+## Coordinator rulings at the stage-1 merge (2026-12-22 02:30 CET; before any v9.6a row exists)
+- **NS gates N2 (NS_N2_GATES=yes).** Section 5.3 makes NS a bar for N2 only if its false-veto rate for a single 9B run is
+  at most 5%, and names no estimator. The estimator is item resampling within each slice over the 6 ordered pairs of the
+  three v9.4 9B runs: 2.99% (scratch/v96_prep/ns_n2/ns_n2.json). The independent check got 2.97% with it, 3.38% in the
+  form of the NI formula and 0.14% in NB3's normal form.
+  - Contrary result: NB3's form with Student t and 2 degrees of freedom gives 5.46%, and the other t versions up to 14.8%.
+  - Why yes: none of the 6 pairs actually fails, most estimators are under 5%, and "yes" is the stricter choice. It can
+    block an adoption and can never help one.
+- **X's outcomes.** PASSED is the addendum's ADOPTED, whatever designation follows: N3 is then abandoned unread.
+  NOT_PASSED, DROPPED, NO_MOE and ABANDONED, in final.json or in a prelook.json that ends the decision, each mean that X's
+  record exists and X is not adopted. LOOK_AUTHORIZED without a final record means that X is still due.
+- **N3's GPUs** are 0, 1, 2 and 7 (NU7 = no). The Wed 23 17:30 rule for GPUs 3-6 has no effect.
+- **Stage-1 check:** PASS (scratch/v96_prep/verify/stage1_pins.md). Its remaining items go to stage 2: pins.py refuses a
+  repeated or malformed mixture scale line and ABSENT in text keys, and is itself pinned; the judge snapshot and the
+  non-thinking template are pinned; the gate re-hashes rc5's two dev aggregates and copies the stage-1 block into its
+  records, so that a changed filled pin is refused.

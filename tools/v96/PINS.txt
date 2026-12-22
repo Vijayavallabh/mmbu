@@ -1,0 +1,192 @@
+# Pins of the new-data wave v9.6a: candidates N3 (Track 3) and N2 (Track 2). Read and checked by tools/v96/pins.py only:
+#   uv run --no-sync python tools/v96/pins.py check-pins --stage 1|2
+# Rules: docs/overhaul_addendum_newdata_2026-12-21.md section 5.6 and NA-15. Stage 1 is committed and independently checked
+# before the round's GO; stage 2 after the freeze and before the first N export is scored. The pins are read only as
+# committed. A filled pin never changes. The gate refuses while a pin it needs reads TO_FILL.
+#
+# Format: KEY=value, whole lines; '#' lines and blank lines are ignored, except the two '=== STAGE' lines, which open the
+# blocks. Files are '<sha256>  <absolute path>', code is '<git blob>  <repository path>', times are CET (+01:00).
+# Every sha256 below was computed from the file on 2026-12-22 and equals the V95 pin (tools/v95/PINS.txt on registry-v1)
+# where V95 pins the same item. The two *_DEV_AGG_SHA256 values are the exception: they are copied (see there).
+#
+# === STAGE 1 (before the round's GO; written 2026-12-22, before any v9.6a row, model or statistic existed) ===
+PINS_FORMAT=v96-pins-1
+#
+# --- the rules: sections 5 and 6 of the addendum, which fix every bar, margin and e_N value --------------------------
+APPROVAL=2026-12-21 14:58 CET: "Start the plan" (NU1-NU17 as the addendum's header records them)
+RULES_DOC=docs/overhaul_addendum_newdata_2026-12-21.md
+RULES_COMMIT=2e3d0f38f1ff704f4aa6eaa7483e33cf835f141e
+# from the heading '## 5. Pre-registered decision rules' to the end of section 6 (the end of the document)
+RULES_BYTES=41682
+RULES_TEXT_SHA256=73e012fc2695cb23045aa892e4cdcbe496a62e44e67b9a101f6ae21f62344294
+#
+# --- code: the 13 V95 code pins and eval/ at their V95 values --------------------------------------------------------
+EVAL_TREE=104662d780e684562f71444668b191c5e8f4dc17
+CODE_TRAIN_REWARDS=300f28ee90a6231db1f0fb00329ba573fc0c51b9  train/rewards.py
+CODE_TRAIN_PREPARE_RL=32134942be91a120435869ce19aa097390e57a36  train/prepare_rl.py
+CODE_TAXONOMY=ce482089b0c21d35063d4a4b6500599a5856cee0  data_engine/registry/taxonomy.yaml
+CODE_GUARD=e5696bf872179c5a66df5bd3a6a6513e55050131  data_engine/guard.py
+CODE_SOUP=505604b6035219973533e1e9f875963ef8e0e9e4  package/soup.py
+CODE_WISE=c0750d75b89d647e8cd0b3989e14c8f6388479df  package/wise.py
+CODE_SAFETENSORS_IO=bbb3d853ba64a0d5180299df2ccbe4e42d90f005  package/safetensors_io.py
+CODE_EXPORT=6e44eead1f5ee18e7edb9db426d984e91bd81789  package/export.py
+CODE_PARAM_COUNT=0050ede7886196c25dc007eaf962da62f189c867  package/param_count.py
+CODE_TRAIN_PREPARE_DATA=3b36fcc2cc29967fff4544e01314f58a4e79220b  train/prepare_data.py
+CODE_LEDGER=ce1c4d35c49f69c5946632cf8e66a6e5f04bfef3  data_engine/registry/ledger.py
+CODE_ENV_TRAIN_SH=498c7f494527c5c43658eda3da8a0d20ba89aa95  envs/train/env.sh
+CODE_ENV_TRAIN_LOCK=584e3c85d2e1e2c79582c2e3e475c50e9c169acd  envs/train/uv.lock
+#
+# --- MSV-ID, MSV-new, proxy, M1, msd01: the filtered files the gates score (as V95 pins them) ------------------------
+MSVID_P1=674df77387c55c7e543f4da5f9f96bf26d960c93cf4f7cbba7c9b29fc98335ea  /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl
+MSVID_P2=f90ceac3bf78c0f3af9b24cd48cd275b1936c3f516e64ddd2776fc454e9e5040  /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl
+NEW5_P1=d6242987595c0d73cd787314bbb2d29fa6ab54e71e32dfba87054c9077290591  /home/prachh/work/mmbu/msv/new_v9_ext5/items_f2.jsonl
+NEW5_P2=bb0f33a3d2371ad1cb8046b6481b225bdf026a478fdf4b479facc4aa913a500f  /home/prachh/work/mmbu/msv/new_v9_ext5/metadata_items_f2.jsonl
+NEW6_P1=ab6f930ec35527ea69a0468f86023f6f66770368827a6e1b74263afcd71b7fb0  /home/prachh/work/mmbu/msv/new_v9_ext6/items_f2.jsonl
+NEW6_P2=9364f64a1f2e20865c26c910cfdb3cfe12cc351bf5d7786873d8d0a76c430b4a  /home/prachh/work/mmbu/msv/new_v9_ext6/metadata_items_f2.jsonl
+PROXY_P1=1c58d3ac9140d998de2da4bd3dd032927aaba44f5b053fcb76a5444261709125  /home/prachh/work/mmbu/msv/unseen_v92/items_f2.jsonl
+PROXY_P2=c1ab1f4e909af6b4397cf9b3dd7f6e2740c625d670a01af47fca553293f03d41  /home/prachh/work/mmbu/msv/unseen_v92/metadata_items_f2.jsonl
+# the 1,930 / 224 proxy rows unseen by v9.4 (sha256 of the sorted ids, one per line), and the two files, pinned by V95 as
+# well, from which pins.py computes them again (with PROXY_P*, XCHECK and the registry)
+PROXY_IDS1_SHA256=50425161fc3dad7a856dc0c5d0eb9b4062bf93989a4cfe88eb4d8e32ddd2d019
+PROXY_IDS2_SHA256=aa9a3df15b226de96ee1700e485d4eb6697c3705afb6bd8b0c18d14eaf122f3f
+OPTION_S_GATE=8791e1490318476006e58080a26072cd2b91b1acf5c4a093425537950cd62ce8  /home/prachh/work/mmbu/scratch/coordinator/option_s_gate.py
+V94_FREEZE_MANIFEST=42d7bcc56108d600c81387c3c6b47facc647995914c6b295aeeebe66710f8b24  /home/prachh/work/mmbu/sft/v94/FREEZE_MANIFEST.json
+M1_ITEMS=27fdc72316820a147d93b6fd11aeb76738083c6554fbc7663289ab973dfd79b6  /home/prachh/work/mmbu/msv/counting_m1_v1/items_f2.jsonl
+M1_CONSTANT=e4f29e52123e0163185df7d751e9141eb7d798d1a07570f497ee9aa4d59d285f  /home/prachh/work/mmbu/msv/counting_m1_v1/constant_baseline.json
+M1_IMAGES_SHA256=7a94921fbbba2522e0183937cffdd3e0d931d2ab68fdd8308c9ecc290f59e7df
+# V95 does not pin msd01; these equal the v9.4 round's record (scratch/v94_prep/round/msv_before_step5.sha256)
+MSD01_P1=cf81e23b576b535691ef8a021d270495081fdb03c45c2bc4a5680f672c51d005  /home/prachh/work/mmbu/msv/v1cu_msd01/items_f2.jsonl
+MSD01_P2=1b8075e10d3767b29070650c528cb601a8952bd405f30e9808fa3011f13bd6ae  /home/prachh/work/mmbu/msv/v1cu_msd01/metadata_items_f2.jsonl
+#
+# --- the ext6 cross-check, and the mixture before the round ----------------------------------------------------------
+XCHECK=ed05f63057d4c0bc16bc5fee4ff2f8afe49effe8894b31b090bcb09139530b19  /home/prachh/work/mmbu/v9/msv_xcheck_new_v9_ext6.json
+# after the round this file may differ only by the scale lines appended to dataset_scale (NA-2); pins.py checks that
+MIXTURE_PRE=85a6f0c733e3e4e18845e9a3aa765b9b5386555ba0107225131e55ba6fdf7d5a  /home/prachh/work/mmbu/v9/mixture_v9.yaml
+#
+# --- the comparators' records -----------------------------------------------------------------------------------------
+# F1 (ADOPTED 2026-12-21 06:22): the prelook record holds the sha256 of its prediction and verdict files, the final record
+# its dev aggregates
+F1_RUN=soup_t3_08b_f1
+F1_PRELOOK=0e4a375e5b6918d5a21cb4d126b929efcfb3857a36c4be1ae24e2a7370cddfd2  /home/prachh/work/mmbu/eval_v95/gate/F1/prelook.json
+F1_FINAL=9186b413e8a8011a3e5ff1829262dec722c175f36754d98abdadbc52b709368f  /home/prachh/work/mmbu/eval_v95/gate/F1/final.json
+# G5 (NOT_ADOPTED 2026-12-21 20:57) and V (NOT_BUILT 21:03): neither is adopted, so N2's comparator R2 is rc5's run
+G5_PRELOOK=c45fe5e953d10885618a59a2ab95145b45d27fe2be1b54f543d6951fd2a1e996  /home/prachh/work/mmbu/eval_v95/gate/G5/prelook.json
+V_PRELOOK=da63cf8b83428c8af0d72373d12a1bde0a3f124fa2de37195ef4b5e516751e44  /home/prachh/work/mmbu/eval_v95/gate/V/prelook.json
+# X is decided after K3 (Tue 22 12:00). Paths only: nobody reads X before its decision. A pass is the word PASSED in the MoE
+# gate's record, which is what the addendum's ADOPTED means for X (tools/v96/AMENDMENTS.md)
+X_PRELOOK=/home/prachh/work/mmbu/eval_moe/gate/X/prelook.json
+X_FINAL=/home/prachh/work/mmbu/eval_moe/gate/X/final.json
+X_PASS_WORD=PASSED
+# rc5, Track 3 (the MSV-new predictions were made for V95 and stand under eval_v95)
+RC5_T3_RUN=soup_t3_08b_v94
+RC5T3_MSVID_REPORT=d89fce57cb09959d8783cebbe72fe51b39536a3ca851a7a560cd396501598191  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/report.json
+RC5T3_MSVID_PENDING=69c4bc3a258f576bfe918f972ef6c26138fa717ca4a61c9ea23c00e0a8be969c  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/pending.jsonl
+RC5T3_MSVID_VERDICTS=2b7e2b360e260215d183306b9a12286ce080ca37c76b489bed97d3626b6d981b  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/strict_1205/verdicts.jsonl
+RC5T3_MSVID_P1_PREDS=a4e114c72d31d1b93ce4ae1369cd84187633ea21dcdc5ef4e6d55421c5e8ec9a  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_v1cu_f/preds.jsonl
+RC5T3_MSVID_P2_PREDS=ad119c6dda7131631a5282ae65141973fedd79e53ecd72e94a82067a164d5dc8  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_v1cu_meta/preds.jsonl
+RC5T3_PROXY_P1_PREDS=cc8ed1003de84f5d292343d7446b2756edc440c5da9fd2aef649399eadbef7d7  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_unseen_v92/preds.jsonl
+RC5T3_PROXY_P2_PREDS=1cfc92a409f6f3dab65916cb0c4a5e64d625779417c0d653065bf9620ad99a88  /home/prachh/work/mmbu/eval/soup_t3_08b_v94/official_unseen_v92_meta/preds.jsonl
+RC5T3_NEW5_P1_PREDS=2aa32cc8987c09f4f61080db900fa2bb3aaeda17d06733c4c3ef6fd65e0a432a  /home/prachh/work/mmbu/eval_v95/soup_t3_08b_v94/official_new_v9_ext5/preds.jsonl
+RC5T3_NEW5_P2_PREDS=d513084ce2038ec733a23a7360d43e68d71b3f492291edd72c3c657af3d1c749  /home/prachh/work/mmbu/eval_v95/soup_t3_08b_v94/official_new_v9_ext5_meta/preds.jsonl
+RC5T3_NEW6_P1_PREDS=35dd62871e7427ed1325282eca823c292e3f3ef50d57846b1e880359f5f9edbd  /home/prachh/work/mmbu/eval_v95/soup_t3_08b_v94/official_new_v9_ext6/preds.jsonl
+RC5T3_NEW6_P2_PREDS=1b34b680b25a7b3613d0f9ab025af89d8e3a30aebefb993d0c3d9dc3d96b6865  /home/prachh/work/mmbu/eval_v95/soup_t3_08b_v94/official_new_v9_ext6_meta/preds.jsonl
+# rc5, Track 2
+RC5_T2_RUN=sft_t2_9b_v94_mlp
+RC5T2_MSVID_REPORT=9b9c128c1e3de7c2b54c162ca037c2dc8ae640242d65fb29739c16d9f0deea48  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/report.json
+RC5T2_MSVID_PENDING=233b069a8c1ef6af218a284ebfda2d2689ae73d52382fc5fc5e521982408848d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/pending.jsonl
+RC5T2_MSVID_VERDICTS=abfd983de17b07ae39ddf1bb2832203712b099ec8c720dcd5dd370f71457ad9d  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/strict_1205/verdicts.jsonl
+RC5T2_MSVID_P1_PREDS=74db367471505418eab0f77431c5dd154452f4edadec5dbc5da65f1954940976  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_f/preds.jsonl
+RC5T2_MSVID_P2_PREDS=b76224b76ca60a8a2b594823f51d17453d43fb442792260e8980303cfea4d25f  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_meta/preds.jsonl
+RC5T2_PROXY_P1_PREDS=1a060fd95af64039795493e1f75a564ecccb40cf25c5e37c788d70ea0a9fa588  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92/preds.jsonl
+RC5T2_PROXY_P2_PREDS=c5f4e2a3cb0a96aa33df3d9990f03d054d9a1bf570819d2eda176d71da63bbcc  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92_meta/preds.jsonl
+RC5T2_NEW5_P1_PREDS=6b612860e9507dd0cbd43d3097f2d57323728d108e588b1287463a0c915077f4  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5/preds.jsonl
+RC5T2_NEW5_P2_PREDS=7ba43a38e2db898006256e291ec99d68a1fcafea6d95c7ea5572905a2f48fb47  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5_meta/preds.jsonl
+RC5T2_NEW6_P1_PREDS=d566bd6261cd8ec043bea91caf63769a4bc139351ed866bcbedf2a323438f92c  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6/preds.jsonl
+RC5T2_NEW6_P2_PREDS=68ea763e2d7335204fa95294960984d7ea516829880e3889c547d4488ce80235  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6_meta/preds.jsonl
+# rc5's dev aggregates: only the gate reads them, at the final phase. The files were NOT opened for these pins: path and
+# sha256 are copied from tools/v95/PINS.txt (R_T3_DEV_AGG, R_T2_DEV_AGG), and pins.py does not open them either
+RC5T3_DEV_AGG=/home/prachh/work/mmbu/logs/dev_scores/soup_t3_08b_v94@cf3445ebef35.json
+RC5T3_DEV_AGG_SHA256=f7680db4d209029bae7866f432c6ec21804f7391e6f9ddd0b1110215c07db629
+RC5T2_DEV_AGG=/home/prachh/work/mmbu/logs/dev_scores/sft_t2_9b_v94_mlp@cf3445ebef35.json
+RC5T2_DEV_AGG_SHA256=dbc33da371ca8cda0797764eebccb1c439bfe6bc31c81b9724d1107f5db8e233
+#
+# --- NS for N2 (section 5.3): it gates N2 only if its false-veto rate for a single 9B run is at most 5% --------------
+NS_N2_GATES=yes
+NS_N2_RATE_PERCENT=2.992
+NS_N2_RECORD=07515d1cad45762b6c5c281293cde6f5759787f98186fe2326a32d5514095375  /home/prachh/work/mmbu/scratch/v96_prep/ns_n2/ns_n2.json
+#
+# --- seeds, GPU counts and recipes (sections 4.2 and 4.3, NA-5, NA-12) -------------------------------------------------
+# the training script and its trainable-parameter sets, unchanged since rc5's, F1's and G5's runs
+RECIPE_SFT_SH=2f0dedabe11e4af1b5bfcdea9a649a1e0fa61862  train/sft.sh
+RECIPE_TRAINABLE_ARGS=2cf66178c2b1f6a6b06e528c467b57103eddc51d  train/trainable_args.sh
+# N3: SEED = DATA_SEED, launched in this order; the shipped soup averages every run exported at the decision, the sub-soup
+# the first four of these runs in the seed order 42, 2, 3, 4 that exported
+N3_SEEDS=42 2 3 4 5 6 7
+N3_RUNS=sft_t3_08b_v96a sft_t3_08b_v96a_d2 sft_t3_08b_v96a_d3 sft_t3_08b_v96a_d4 sft_t3_08b_v96a_d5 sft_t3_08b_v96a_d6 sft_t3_08b_v96a_d7
+N3_SOUP=soup_t3_08b_n3
+N3_SUBSOUP=soup_t3_08b_n3s4
+N3_MIN_RUNS=4
+N3_GPUS_PER_RUN=1
+# GPU 0 only once X's record exists; none at all if X passes. GPUs 3-6 are not used (the user's NU7: no)
+N3_GPUS=0,1,2,7
+N3_RECIPE=train/sft.sh Qwen/Qwen3.5-0.8B, TRAINABLE=all: LR 2e-5 (ViT 2e-6, projector 1e-5), cosine, 3% warmup, weight decay 0, packing 16384, 2 epochs, zero2, SAVE_STEPS=1000
+# N2: SEED = DATA_SEED = 42. Three GPUs are part of the recipe (global batch 3)
+N2_RUN=sft_t2_9b_v96a_mlp
+N2_SEED=42
+N2_GPU_COUNT=3
+N2_GPUS=1,2,7
+N2_RECIPE=train/sft.sh Qwen/Qwen3.5-9B, TRAINABLE=mlp_gate_up: LR 1e-5, cosine, 3% warmup, weight decay 0, packing 16384, 2 epochs, zero3, SAVE_STEPS=500; served non-thinking
+#
+# --- cutoffs (sections 3.8 and 5.4, NA-14; CET) ------------------------------------------------------------------------
+# READY cutoff = max(EARLIEST, the first stamp batch's stamp time + 12 h), at the latest LATEST; below the minimum wave it
+# moves once to LATEST. Stage 1 is due 3 h before the READY cutoff; a late stage 1 delays GO hour for hour
+CUTOFF_READY_EARLIEST=2026-12-22T15:00:00+01:00
+CUTOFF_READY_STAMP1_PLUS_HOURS=12
+CUTOFF_READY_LATEST=2026-12-23T05:00:00+01:00
+# v9.6a frozen and independently verified
+CUTOFF_FREEZE_N2_N3=2026-12-23T18:00:00+01:00
+CUTOFF_FREEZE_N2_ALONE=2026-12-24T06:00:00+01:00
+CUTOFF_LAST_TRAIN_START=2026-12-24T08:00:00+01:00
+# the rule for N3 runs on GPUs 3-6 (launch + 8.8 h at or before the stop time); without effect while NU7 is no
+N3_GPUS36_LAUNCH_PLUS_HOURS=8.8
+CUTOFF_N3_GPUS36_STOP=2026-12-23T17:30:00+01:00
+# N3: at its seventh export or CUTOFF_N3, whichever is first; with fewer than four exports then, at the fourth, by
+# CUTOFF_N3_FOURTH_EXPORT; never before X's record. X is due until its record exists or CUTOFF_X_DUE (K4's latest) passes
+CUTOFF_N3=2026-12-24T12:00:00+01:00
+CUTOFF_N3_FOURTH_EXPORT=2026-12-25T08:00:00+01:00
+CUTOFF_X_DUE=2026-12-23T18:00:00+01:00
+# N2: at its export, after scoring
+CUTOFF_N2=2026-12-25T20:00:00+01:00
+UPLOAD_TARGET=2026-12-26T12:00:00+01:00
+UPLOAD_LATEST=2026-12-27T12:00:00+01:00
+#
+# === STAGE 2 (after the freeze, before the first N export is scored) ===
+# --- the gate and its tests, the eval job, the N2 / N3 training and packaging chains (sha256 and logs) ---------------
+N_GATE=TO_FILL
+N_GATE_TESTS=TO_FILL
+EVAL_JOB=TO_FILL
+EVAL_JOB_LOG=TO_FILL
+N2_TRAIN_CHAIN=TO_FILL
+N2_TRAIN_LOG=TO_FILL
+N3_TRAIN_CHAIN=TO_FILL
+N3_TRAIN_LOG=TO_FILL
+N2_PACKAGE_CHAIN=TO_FILL
+N2_PACKAGE_LOG=TO_FILL
+N3_PACKAGE_CHAIN=TO_FILL
+N3_PACKAGE_LOG=TO_FILL
+# --- the data: the v9.6a freeze (manifest and rows), the READY list, the mixture after the round ---------------------
+V96A_FREEZE_MANIFEST=TO_FILL
+V96A_ROWS=TO_FILL
+READY_LIST=TO_FILL
+MIXTURE_POST=TO_FILL
+# --- new_v9_ext7 (Pass 1, Pass 2) and its cross-check ----------------------------------------------------------------
+NEW7_P1=TO_FILL
+NEW7_P2=TO_FILL
+XCHECK_EXT7=TO_FILL
+# --- PROXY96: the proxy rows unseen by v9.6a (sha256 of the sorted ids, as PROXY_IDS*) -------------------------------
+PROXY96_IDS1_SHA256=TO_FILL
+PROXY96_IDS2_SHA256=TO_FILL
+# --- M1's validity against v9.6a's images ----------------------------------------------------------------------------
+M1_VALIDITY_V96A=TO_FILL
+# --- the probe: TO_FILL at the stage-2 commit; filled once, with ood_v3's file or ABSENT, with its own check ---------
+OOD_V3=TO_FILL
