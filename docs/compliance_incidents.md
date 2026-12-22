@@ -449,3 +449,18 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 | `uls23_bone_lesion` | B | 1 |
 | `uls23_deeplesion3d_lesion` | B | 1 |
 | `uls23_pancreas_lesion` | B | 1 |
+
+## 2026-12-22 19:40 CET: ISIC 2017 validation and test images in our training data (found by the text review; user decision pending)
+- **What:** the official TRAINING sets of ISIC 2018 (Tasks 1 and 2) and ISIC 2019 contain images that are official validation or test
+  images of ISIC 2017. We trained on them: at least 257 images of isic2018_task1_2 and at least 4 of isic2019. By ISIC 2018's and 2019's
+  own splits they are training images.
+- **Our own rule was stricter:** docs/compliance.md section 4 (cross-dataset test overlap), and the note in isic2018_task1_2's registry
+  entry, ask to drop ids that another ISIC challenge uses for testing. The exclusion list (isic2016_test_candidates.json, 2026-11-26) covers
+  probable ISIC 2016 test images only; ISIC 2017's were left in. isic2017_task1_3 itself is not trained on.
+- **ISIC 2016:** the list missed 47 (isic2018_task1_2) and 48 (isic2019) test images; at least 5 and at most 28 were trained on. The user
+  accepted the ISIC 2016 overlap on 2026-12-21 (NU16 (a)), to be disclosed in Texts A and B.
+- **Which models:** every model trained on v9.4 or v9.6a: rc5, rc6, X, X2, the 27B and N2. No dev-set image is concerned: every
+  training image was hash-checked against the public dev set.
+- **Texts:** the cards said that official validation and test splits "were never trained on". Corrected copies exist
+  (release/text_pass_20261222, independent check PASS); the final form needs the same sentence.
+- **Found by:** an agent that read all package texts against the records. Numbers recounted by the independent verifier.
