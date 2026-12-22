@@ -58,8 +58,9 @@ SPLITS_ZIP, METADATA_ZIP, IMAGES_ZIP = "official_splits.zip", "metadata.zip", "L
 SPLIT_TABLE = "image_classification.csv"                 # paper, 'Stratified data partition'
 IMAGE_METADATA = "gastrohun-image-metadata.json"         # paper, 'Labeled Images'
 NESTED = (".zip", ".rar", ".7z", ".tar", ".tgz", ".gz", ".bz2", ".xz", ".zipx")
-AGREEMENT_COLUMNS = ("FG1", "FG2", "G1", "G2", "Complete", "Triple", "FG", "G",       # paper Table 3 (column spellings
-                     "FG1-G1", "FG1-G2", "FG2-G1", "FG2-G2")                           # checked at the review)
+AGREEMENT_COLUMNS = ("FG1 (Team A)", "FG2 (Team A)", "G1 (Team B)", "G2 (Team B)", "Complete agreement",
+                     "Triple agreement", "FG agreement", "G agreement", "FG1-G1 agreement", "FG1-G2 agreement",
+                     "FG2-G1 agreement", "FG2-G2 agreement")      # the file's header (member review 2026-12-22)
 
 
 def _junk(name: str) -> bool:

@@ -29,8 +29,9 @@ from data_engine.registry.qa import check_entry
 from data_engine.registry.validate import validate_entry
 
 E = yaml.safe_load((DATASETS / "gastrohun_stations.yaml").read_text())
-REVIEWED = {"no_agreement_values": [""]}          # what a member review might record (synthetic tables use '')
-HEADER = ["num_patient", "filename", "FG1", "FG2", "G1", "G2", "Complete", "Triple", "set_type"]
+REVIEWED = {"no_agreement_values": [""]}          # as recorded at the member review of 2026-12-22
+HEADER = ["", "num patient", "filename", "FG1 (Team A)", "FG2 (Team A)", "G1 (Team B)", "G2 (Team B)",
+          "Complete agreement", "Triple agreement", "set_type"]                    # the file's spellings
 
 # The fetch_config block handed over as scratch/v96_prep/fetch_blocks/gastrohun_stations.yaml (key = download group).
 BLOCK = {"extract": {"include_from": "fetch_lists/gastrohun_members.json", "range_members": True, "range_workers": 2,
@@ -45,9 +46,9 @@ def uid(i: int) -> str:
 
 
 # (patient, file, Complete, set_type): patients 7 and 8 train, 9 validation, 10 testing
-ROWS = [("7", uid(1), "G1", "Train"), ("7", uid(2), "A5", "Train"), ("7", uid(3), "NA", "Train"),
+ROWS = [("7", uid(1), "G1", "Train"), ("7", uid(2), "A5", "Train"), ("7", uid(3), "OTHERCLASS", "Train"),
         ("7", uid(4), "", "Train"), ("8", uid(5), "P6", "Train"), ("8", uid(6), "L3", "Train"),
-        ("9", uid(7), "G2", "Validation"), ("9", uid(8), "", "Validation"), ("10", uid(9), "A1", "Testing")]
+        ("9", uid(7), "G2", "Validation"), ("9", uid(8), "", "Validation"), ("10", uid(9), "A1", "Test")]
 TRAIN_STATIONS = {uid(1): "G1", uid(2): "A5", uid(5): "P6", uid(6): "L3"}
 EXPECTED = {"train_rows": 6, "train_patients": 2, "val_patients": 1, "test_patients": 1, "train_labelled_rows": 5}
 
@@ -57,8 +58,8 @@ def table_text(rows=ROWS, header=HEADER) -> str:
     w = csv.writer(f)
     w.writerow(header)
     for p, name, complete, split in rows:
-        rec = {"num_patient": p, "filename": name, "FG1": complete, "FG2": complete, "G1": complete, "G2": complete,
-               "Complete": complete, "Triple": complete, "set_type": split}
+        rec = {"num patient": p, "filename": name, "set_type": split,
+               **{h: complete for h in HEADER if "Team" in h or "agreement" in h}}
         w.writerow([rec.get(h, "") for h in header])
     return f.getvalue()
 
@@ -139,12 +140,29 @@ def test_labels_are_the_22_stations_with_generic_distinct_names():
         "endoscopy", "gastroscopy", "stomach", ["gastroenterology"])
 
 
+def test_no_name_of_one_station_describes_another():
+    """Audit follow-up (2026-12-22): without the view, 'anterior wall of the upper-middle gastric body' fits A3 and A5
+    (likewise L and P), so A3, L3 and P3 carry the view in every rendering; no string is shared by two stations."""
+    import re
+    labs = {lab["native"]: lab for lab in E["labels"]}
+    owner: dict[str, str] = {}
+    for code, lab in labs.items():
+        for s in {lab["target"], *lab["renderings"], *lab["synonyms"]}:
+            assert owner.setdefault(s, code) == code, s
+    for w in "ALP":
+        for code in (w + "3", w + "5"):
+            assert all(re.search(r"anterograde|retroflex|forward view|SSS station", s)
+                       for s in [*labs[code]["renderings"], *labs[code]["synonyms"]]), code
+        assert labs[w + "3"]["renderings"] == [labs[w + "3"]["target"]]
+
+
 def test_registered_adapter_args():
     a = E["adapter_args"]
-    assert a["no_agreement_values"] is None                  # set at the member review, after the stamp
-    assert a["columns"] == {"patient": "num_patient", "image": "filename", "split": "set_type", "label": "Complete"}
-    assert a["split_values"] == {"Train": "train", "Validation": "val", "Testing": "test"}
-    assert a["drop_values"] == ["NA"] and a["holdout_frac"] == 0.08
+    assert a["no_agreement_values"] == [""]                  # recorded at the member review of 2026-12-22
+    assert a["columns"] == {"patient": "num patient", "image": "filename", "split": "set_type",
+                            "label": "Complete agreement"}
+    assert a["split_values"] == {"Train": "train", "Validation": "val", "Test": "test"}
+    assert a["drop_values"] == ["OTHERCLASS"] and a["holdout_frac"] == 0.08
     assert a["expected"] == {"train_rows": 6165, "train_patients": 270, "val_patients": 58, "test_patients": 59,
                              "train_labelled_rows": 3722}
     assert a["images_root"] == "Labeled Images" and a["split_csv_glob"].startswith("official_splits/")
@@ -190,6 +208,26 @@ def test_no_usable_split_reads_nothing(tmp_path, monkeypatch):
     assert run(raw, e)[0] == []
 
 
+def test_paper_spelling_of_na_is_refused(tmp_path):
+    """The file spells the unqualified class OTHERCLASS; a value 'NA' would mean a different file."""
+    rows = [(r[0], r[1], "NA", r[3]) if r[2] == "OTHERCLASS" else r for r in ROWS]
+    with pytest.raises(AdapterError, match="'NA'"):
+        run(make_raw(tmp_path, rows=rows))
+
+
+def test_recorded_review_matches_the_paper_counts():
+    rv = json.loads(gm.REVIEW.read_text())
+    t = rv["table"]
+    assert rv["training_rows_check"] == "passed" and rv["images_archive_nested_archives"] == []
+    assert rv["images_archive_suffixes"] == {".jpg": 8834} and t["unknown_set_type_values"] == []
+    assert t["set_type_rows"] == {"Train": 6165, "Validation": 1316, "Test": 1353}
+    assert t["set_type_patients"] == {"Train": 270, "Validation": 58, "Test": 59}
+    c = t["train_value_counts"]["Complete agreement"]
+    assert set(c) == {*m.STATIONS, "OTHERCLASS", ""}
+    assert sum(c.values()) - c[""] == 3722 and sum(c[s] for s in m.STATIONS) == 3641 and c["OTHERCLASS"] == 81
+    assert rv["selected_train_images_with_member"] == 3641
+
+
 @pytest.mark.parametrize("problem", ["set_type", "label_value", "patient_two_splits", "duplicate_row", "column",
                                      "expected", "eval_image_on_disk", "missing_image", "two_files_one_name",
                                      "archive_on_disk", "video_folder", "natives", "no_table", "two_tables",
@@ -213,7 +251,7 @@ def test_drift_raises(tmp_path, problem):
     elif problem == "natives":
         e["labels"] = e["labels"][:-1]
     elif problem == "overlap_values":
-        e = entry(no_agreement_values=["NA"])
+        e = entry(no_agreement_values=["OTHERCLASS"])
     raw = make_raw(tmp_path, rows=rows, images=images)
     if problem == "column":
         t = next(raw.glob(E["adapter_args"]["split_csv_glob"]))
@@ -290,10 +328,10 @@ def test_one_member_and_assemble():
 def test_review_never_counts_an_evaluation_label():
     rows = [r if r[3] == "Train" else (r[0], r[1], "EVAL_ONLY", r[3]) for r in ROWS]
     rv = gm.review_table(table_text(rows), {**E["adapter_args"], **REVIEWED})
-    assert rv["set_type_rows"] == {"Train": 6, "Validation": 2, "Testing": 1}
-    assert rv["set_type_patients"] == {"Train": 2, "Validation": 1, "Testing": 1}
+    assert rv["set_type_rows"] == {"Train": 6, "Validation": 2, "Test": 1}
+    assert rv["set_type_patients"] == {"Train": 2, "Validation": 1, "Test": 1}
     assert "EVAL_ONLY" not in json.dumps(rv["train_value_counts"])
-    assert rv["train_value_counts"]["Complete"] == {"": 1, "A5": 1, "G1": 1, "L3": 1, "NA": 1, "P6": 1}
+    assert rv["train_value_counts"]["Complete agreement"] == {"": 1, "A5": 1, "G1": 1, "L3": 1, "OTHERCLASS": 1, "P6": 1}
 
 
 def _no_request(*a, **k):
@@ -337,9 +375,7 @@ def fake_release(monkeypatch, reviewed=True):
             gm.METADATA_ZIP: _zip_bytes({"metadata/gastrohun-image-metadata.json": "{}",
                                          "metadata/gastrohun-videoendoscopy-metadata.json": "{}"}),
             gm.IMAGES_ZIP: _zip_bytes({n: b"jpeg" for n in IMAGE_MEMBERS})}
-    e = entry() if reviewed else copy.deepcopy(E)
-    if not reviewed:
-        e["adapter_args"]["expected"] = EXPECTED
+    e = entry() if reviewed else entry(no_agreement_values=None)
     by_url = {}
     for ref in e["source"]["download"]:
         data = zips[ref["filename"]]

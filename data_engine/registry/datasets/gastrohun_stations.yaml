@@ -138,22 +138,21 @@ split:
   official:
     train: "image_classification.csv (official_splits.zip) rows with set_type Train: 270 patients, 6,165 images (paper
       Tables 4-5; 70% of patients, stratified by patient on Fleiss' kappa quartiles). This entry: the Train rows whose
-      column Complete holds one of the 22 station codes (Table 4 'Consensus / All': 3,722 Train images with complete
-      agreement; NA presumably included, since the paper's baseline trained on them has 23 outputs, 22 stations + NA;
+      column Complete agreement holds one of the 22 station codes (Table 4 'Consensus / All': 3,722 Train images with complete
+      agreement; the split file confirms it: 3,641 station images and 81 of the unqualified class, spelled OTHERCLASS;
       adapter_args.expected checks the count)"
     val: "set_type Validation: 58 patients, 1,316 images (Table 5). Set aside before any image is read; their labels are
       never used and their images never fetched"
-    test: "set_type Testing: 59 patients, 803 images with complete agreement (Table 5; 'the test set held constant across
+    test: "set_type Test: 59 patients, 1,353 images, 803 of them with complete agreement (Table 5; 'the test set held constant across
       all approaches', Table 4). Never fetched or opened; the adapter stops if any image that is not a selected Train row
       is on disk"
   use: [train]
   group_key: patient_id
   notes: "Official partition by patient (paper, Stratified data partition: 'The dataset was divided using a stratified
     partition by patient, allocating 70% for training, 15% for validation, and 15% for testing'; the same patients for
-    the image and sequence tasks). Only Train rows are used (NA-10; organizer clarification of 2026-10-19). The split
-    sizes add up to 8,284 of the 8,834 images: the Testing figure counts only complete-agreement images, so the split
-    file may omit the 550 other images of test patients; images outside the split file are never used (NA-10 does not
-    extend ruling (1) of 2026-12-01). One public version (figshare v1); the group's earlier unreleased subsets carry no
+    the image and sequence tasks). Only Train rows are used (NA-10; organizer clarification of 2026-10-19). The
+    paper's split sizes add up to 8,284 of the 8,834 images because its Testing figure counts only complete-agreement
+    images; the split file itself lists all 8,834 (Test 1,353 = 803 + 550), so no image is outside it. One public version (figshare v1); the group's earlier unreleased subsets carry no
     public split (license.needs_human (2)), so no training_exclude. MSV-ID holdout: holdout_frac 0.08 by patient
     (num_patient), keyed by the download group."
 tasks:
@@ -231,24 +230,21 @@ labels:
       stations A5-P5 show the same region in retroflex view"
   - native: "A3"
     target: "anterior wall of the upper-middle gastric body (anterograde view)"
-    renderings: ["anterior wall of the upper-middle gastric body (anterograde view)",
-                 "anterior wall of the upper-middle gastric body"]
+    renderings: ["anterior wall of the upper-middle gastric body (anterograde view)"]
     synonyms: ["anterior wall of the middle-upper body, forward view", "SSS station A3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... anterior wall (photo 10-A3)'; Fig. 1 caption ('With the anterograde view ... upper
       middle body')"
   - native: "L3"
     target: "lesser curvature of the upper-middle gastric body (anterograde view)"
-    renderings: ["lesser curvature of the upper-middle gastric body (anterograde view)",
-                 "lesser curvature of the upper-middle gastric body"]
+    renderings: ["lesser curvature of the upper-middle gastric body (anterograde view)"]
     synonyms: ["lesser curvature of the middle-upper body, forward view", "SSS station L3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... lesser curvature (photo 11-L3)'; Fig. 1 caption ('With the anterograde view ... upper
       middle body'); Fig. 7 text ('the middle body (L3, P3, and G3)')"
   - native: "P3"
     target: "posterior wall of the upper-middle gastric body (anterograde view)"
-    renderings: ["posterior wall of the upper-middle gastric body (anterograde view)",
-                 "posterior wall of the upper-middle gastric body"]
+    renderings: ["posterior wall of the upper-middle gastric body (anterograde view)"]
     synonyms: ["posterior wall of the middle-upper body, forward view", "SSS station P3"]
     provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
       upper-middle gastric body ... posterior wall (photo 12-P3)'; Fig. 1 caption ('With the anterograde view ... upper
@@ -352,21 +348,18 @@ metadata:
     class is a stomach station); stain null (no stain or dye is documented)"
 adapter: custom                      # data_engine/adapters/custom/gastrohun.py (module name = download_group gastrohun)
 adapter_args:
-  status: "REGISTERED 2026-12-21 (worktree nd-gastrohun); nothing downloaded, nothing read but public metadata. After the
-    stamp, in this order: (1) `uv run python -m data_engine.fetch_lists.gastrohun_members --review` (ledger gate first;
-    reads official_splits.zip whole, md5-checked, and the central directories of metadata.zip and Labeled Images.zip; no
-    image) writes fetch_lists/gastrohun_review.json; the builder records no_agreement_values and any column or value
-    spelling that differs from the paper below, and checks expected; (2) `uv run python -m
-    data_engine.fetch_lists.gastrohun_members` writes fetch_lists/gastrohun_members.json; (3) `uv run python -m
-    data_engine.download gastrohun_stations` (fetch_config gastrohun: range_members, into_stem) streams only those
-    members; (4) `uv run python -m data_engine.adapters.check gastrohun_stations --sheet` (tier A: sheets may be viewed in
-    scratch/qa_tier_a/gastrohun_stations/), then the standard dedup, compaction and verification"
+  status: "STAMPED 2026-12-22 (user). Member review done 2026-12-22 (fetch_lists/gastrohun_review.json; no image opened):
+    Labeled Images.zip holds 8,834 JPGs in one folder per patient, no nested archive, no repeated file name; the split
+    file covers all 8,834 (Train 6,165 images / 270 patients, Validation 1,316 / 58, Test 1,353 / 59; the paper's 803
+    test images are those with complete agreement). The Train rows with complete agreement are exactly the paper's 3,722:
+    3,641 with a station code and 81 OTHERCLASS (the paper's NA, dropped); the other 2,443 are blank. The fetch list,
+    the build and the checks are recorded in scratch/v96_prep/ready/gastrohun.md"
   split_csv_glob: "official_splits/**/image_classification.csv"   # into_stem folder of official_splits.zip
   images_root: "Labeled Images"                                    # into_stem folder of Labeled Images.zip
-  columns: {patient: num_patient, image: filename, split: set_type, label: Complete}   # paper Table 3 + set_type
-  split_values: {Train: train, Validation: val, Testing: test}     # paper: 'set_type ... (e.g., Train, Validation, or Testing)'
-  drop_values: ["NA"]                                              # the unqualified class (paper Fig. 1 caption)
-  no_agreement_values: null          # MEMBER REVIEW: the Complete column's value when the four experts disagree (the adapter and the list builder refuse until it is recorded)
+  columns: {patient: "num patient", image: filename, split: set_type, label: "Complete agreement"}   # as in the file (member review 2026-12-22; paper Table 3 writes num_patient, Complete)
+  split_values: {Train: train, Validation: val, Test: test}        # as in the file (member review 2026-12-22; the paper writes 'Testing')
+  drop_values: ["OTHERCLASS"]        # the paper's NA, the 'unqualified' class (Fig. 1 caption), as spelled in the file: the only value beside the 22 stations in all four annotator columns (member review 2026-12-22)
+  no_agreement_values: [""]          # member review 2026-12-22: blank when the four experts do not all agree (2,443 of 6,165 Train rows)
   filename_suffix: ""                # paper Table 3: 'Unique image file named: 0c14fc9a-3781-4fa9-b8f3-1ece0af92ebd.jpg'
   expected: {train_rows: 6165, train_patients: 270, val_patients: 58, test_patients: 59, train_labelled_rows: 3722}   # paper Tables 4-5; a difference stops the build for review
   never_open: ["_downloads/Labeled Images.zip", "_downloads/Labeled_Sequences*", "_downloads/Videoendoscopies*",
@@ -385,9 +378,11 @@ notes: "Registration of 2026-12-21 (new-data wave v9.6a; addendum section 3.2 ro
   nothing reads its Validation or Testing rows. READY checks settled before the stamp: (16) one public version (figshare
   versions API), no earlier public release (license.needs_human (2)): no training_exclude; (17) answered in
   license.needs_human (6): third-party re-uploads only, none in the registry; (18) not applicable (official split);
-  (19) not applicable: no counting task, records carry no boxes and no count. Left
-  for after the stamp: the member review and the layout and count checks of the list builder (paper Tables 3-5), the
-  member list, the range fetch, adapters.check and the tier-A sheet, the hash dedup against every installed reference
-  set, compaction and the scale from the planner's dry run (READY 9, 11). Value (addendum section 3.2): gastroscopy
+  (19) not applicable: no counting task, records carry no boxes and no count. Built
+  2026-12-22 after the stamp: range fetch of exactly the 3,643 listed members (3,641 Train images, the split file, the
+  image metadata file; 1.17 GB; no Validation or Test image on disk); 3,641 records of 269 patients (one Train patient
+  has no image with complete agreement on a station), 3,282 train and 359 holdout (29 patients); all 22 stations on both
+  sides; compact cache verified. Left for the round: the hash dedup against every installed reference set, and
+  dataset_scale 0.25 (v8 rule 1.0, size cap; planner 1,898 rows). Value (addendum section 3.2): gastroscopy
   exists only inside other endoscopy entries; this adds the anatomy of a standard stomach screening protocol, labelled
   by four experts with a consensus."
