@@ -97,3 +97,16 @@ question it answered. Written by the coordinator agent.
   - DERM12345 and MILK10k share one scale, the largest at which their dermoscopy rows together are at most 1,364.
   - NA-14's minimum wave counts datasets, not entries, so Kromp's three ids count once. An entry whose planned or final
     rows are below 300 is dropped (NA-13 (a)) and does not count.
+
+## Coordinator rulings on the stage-2 contract (tools/v96/INTERFACES.md section 10; 2026-12-22 04:05 CET, before any v9.6a row exists)
+- **The defaults in brackets are accepted** for OP1-OP8, OP10, OP12-OP15. OP1 follows section 4.2 ("the first four runs in
+  seed order 42, 2, 3, 4 that exported"). OP6 and OP10 are the stricter readings.
+- **OP9, the 8.8-hour launch rule on GPUs 0, 1, 2 and 7: kept as built.** An N3 run starts only if it can be exported by
+  N3's decision moment (Thu 24 12:00), or by Fri 25 08:00 while fewer than four runs can. It only skips runs that could
+  not count, and it does not change which exported runs count.
+- **OP11:** the packaging chains are armed with DEV_EXAMPLES_OK=1, by rc6's route, only after an ADOPTED record.
+- **OP16:** how many ISIC 2016 test ids remain in training is counted before the forms are filled. The sentence goes into
+  Texts A and B, as NU16 says.
+- **M1:** the gate's reading is accepted (valid when nothing is unreadable and there is no reference hit; items matching
+  training leave both sides). A copy of verify.json in the round folder is what gets pinned.
+- **pkg/hub.py** in place of package.hub_upload is accepted: private repo only, never created, stale files stop the upload.
