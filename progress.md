@@ -3867,3 +3867,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - The user's yes at 12:21:03 to one improved MoE (X2) does not cover this kind of miss.
   - UAAL: the user's yes at 12:21:03: same-named images are the same images across versions 1, 3 and 4; 0 exclusions stand.
   - GPU 0 is free of X's steps. N3 is not launched before the question about X is settled.
+- 2026-12-22 12:28 CET EXCEPTION FOR X APPROVED (2026-12-22 12:27:26: "yes, make the exception and let it take the dev look"). Terms:
+  docs/overhaul_addendum_larger_2026-12-22.md section 4, committed before any dev number of X exists. Only the one
+  truncated reply is waived; X8 is unchanged; records go to eval_moe/gate/X_exception/. N3 waits for the outcome.

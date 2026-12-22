@@ -38,3 +38,22 @@ track3.md, model27.md).
   Pass-2 metadata reply for rxrx1_cell_type-c2066571b0882e60, which repeats a list of stains.
 - By the limits of section 2 this miss does **not** allow an X2: a format miss is not one of the three kinds named there.
 - Its packaging chain stood down (SKIPPED). No dev look was taken, and nothing was uploaded.
+
+## 4. Exception: X takes its planned dev look (committed before the look)
+- **The user, 2026-12-22 12:27:26 CET:** "yes, make the exception and let it take the dev look". The question had been: "Shall I make this one
+  exception and let the MoE model take its planned look at the public dev set?", with X's results of section 3, the strict
+  alternative (keep the rule) and the drawback stated: a rule fixed in advance is bent after seeing X's own-set results. No
+  dev number of X exists at this commit.
+- **What is relaxed:** X5's "zero truncated replies", for the one recorded reply of section 3 and nothing else.
+- **What stays:** X8 exactly as docs/overhaul_addendum_moe_2026-12-20.md section 4 states it, against R = F1 (rc6): (a) S_X >=
+  S_R; (b) S without counting items >= R's - 0.0157; (c) malformed Pass-1 replies <= R's + 2 sqrt(4.4 x R's), at least 5. One
+  look, on snapshot cf3445eb, with the same dev job and P = active parameters. It is the look already planned for X, so
+  Track 3 stays within its three looks.
+- **Records:** the pinned gate's record of NOT_PASSED stays untouched and the gate is not re-run. The exception writes its
+  own records in eval_moe/gate/X_exception/.
+- **If X8 passes:** X becomes the Track-3 candidate and rc6 the fallback, N3 is dropped unread, and X is packaged and
+  uploaded privately (MOE D4(i)). Designation stays the user's.
+- **If X8 fails:** rc6 stays and N3 goes ahead. X5's miss counts as waived for section 2's limits, so an X2 is allowed only
+  if X's dev base is the single miss and is at most 1.0 point short.
+- **Disclosure:** Text C's item on model choice says that one internal format rule was waived, after its result was seen, for
+  one truncated reply of 14,204.
