@@ -3928,3 +3928,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   91b598a; check-pins and check-record OK: dev revision, vLLM, judge and settings equal rc5's stored record), deployed to
   scratch/larger_models/judge27/code. The hold on GPUs 3-6 (judge27/hold, HOLD_YES) and X2's clean-up job (judge27/x2_cleanup) run.
   Still to do: the rehearsal on one GPU between X2 and N2 (rehearse27.py), then score27.py run --phase all --gpus 3,4,5,6 --wait.
+- 2026-12-22 17:53 CET v9.6a IS FROZEN AND INDEPENDENTLY VERIFIED (sft/v96a; PASS 17:52:45; scratch/v96_prep/round/V96A_VERIFIED.json):
+  962,509 rows = all 950,900 v9.4 rows unchanged + 11,609 new ones from seven datasets (UAAL 3,020; BBBC041 2,579; GastroHUN 1,898;
+  Kromp 1,749 in three entries; Arvaniti 1,035; MILK10k 897; DERM12345 431). Nothing dropped.
+  - frozen full.jsonl sha256 7f1cf26e417b...; manifest 8b88bfddf26b...; full init.sh on the round commit a39f01b: 6,727 passed.
+  - MSV new_v9_ext7: 576 Pass-1 and 225 Pass-2 items. No item of any older evaluation file matches the new data.
+  - Merged into newdata-v96 (dee6583). AMENDMENTS.md: A5 (all nine entries READY), A6 (N2: at most 5 truncated replies, LA-2),
+    A7 (one old test file with a repeated item id is left out of the per-item listing; no item leaves either way).
+  - Open text fault: the card and inventory say "holdout by patient" for Arvaniti; it was drawn by spot, row pair or grid column.
+  - Next: stage-2 pins (fill_stage2.sh), their independent check, then N2 on GPUs 1, 2, 7 after X2 and the 27B scoring rehearsal.
