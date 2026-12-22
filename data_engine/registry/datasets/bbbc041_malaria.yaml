@@ -251,7 +251,7 @@ question:
   context: "A brightfield light microscopy image of a Giemsa-stained human blood smear"
 metadata:
   medical_domain: [infectious disease, hematology]
-  specificity_provenance: "2026-12-04 specificity rule (organizer e-mail of 2026-12-04, docs/office_hours_log.md):
+  specimen_note: "2026-12-04 specificity rule (organizer e-mail of 2026-12-04, docs/office_hours_log.md):
     specimen 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human
     smear'), as for nlm_malaria_thin_pf_smears: the source documents 'P. vivax (malaria) infected human blood smears'
     (page title) and 'Blood smears were stained with Giemsa reagent' (page). Thin or thick is not stated, so not asserted"

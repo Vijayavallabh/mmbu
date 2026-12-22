@@ -214,7 +214,7 @@ question:
     and eosin, scanned at 40x (0.23 micrometres per pixel) and resampled to about 0.46 micrometres per pixel"
 metadata:
   medical_domain: [oncology, urology, pathology]
-  specificity_provenance: "Specimen 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue,
+  specimen_note: "Specimen 'human tissue', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue,
     human fluid, human smear'): the documented preparation is a tissue microarray spot of a prostate resection specimen
     (question.context, written from the paper: 'Our study was performed on resection specimens that were used for tissue
     microarray construction'; the paper does not say which resection, so the context does not say radical prostatectomy).
