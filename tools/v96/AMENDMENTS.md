@@ -57,3 +57,12 @@ question it answered. Written by the coordinator agent.
   Batch b holds UAAL, GastroHUN, the GIED probe, BBBC041, Arvaniti and MILK10k, as soon as they pass.
 - Hook check (plan section 12 item 3): from the main ledger plus the worktrees directory, mmbu_ledger_tier.py prints "A"
   for the pending row derm12345_main_class. No image was opened.
+
+## Clarification of 2026-12-22 (not a rule change): the word for X's pass
+- The addendum writes "X's record is ADOPTED" (sections 5.1, 5.4 and 5.5; NA-3, NA-12, NA-14). The MoE gate that decides
+  X never writes ADOPTED: a pass is `"status": "PASSED"` in its final record,
+  /home/prachh/work/mmbu/eval_moe/gate/X/final.json (moe-route, tools/moe/moe_gate.py).
+- So for X, ADOPTED in the addendum means the word PASSED in that final record: with it, no N3 run is launched and N3 is
+  ABANDONED. LOOK_AUTHORIZED in X's prelook record is not a pass and not yet a decision.
+- Written before X's decision; nobody had read a statistic of X. The addendum's text and its fingerprint are unchanged.
+  The stage-1 pins hold the word and the record paths (X_PASS_WORD, X_PRELOOK, X_FINAL in tools/v96/PINS.txt).
