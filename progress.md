@@ -4099,3 +4099,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Reported, no bar: the full proxy -2.23 (-3.52 to -0.98), from firat stenosis grade -6.67 and garden_femoral_neck_ct -5.24 points on those sets. With yesterday's bar over
     all nine datasets (at least -1.0) X3 would not have taken a look. The change was approved before the training (X3-4, bar 3).
   - Next: dev examples, final texts, freeze, the user's approval for the private upload. U is not needed and gets no look.
+- 2026-12-23 20:29 CET N2 IS TRAINED AND EXPORTED (20:28:26 / 20:28:49; 13,676 steps in one attempt, paused or slowed by the power control for about 11 h). Its scoring job
+  runs since 20:29 (chain_v96_eval.sh n2: own sets, prelook, one look if authorized, decision).
+  - X3: dev examples made 19:55:33-19:58:06 (65 guarded reads, as for X and X2). The final texts wait for the corrected card code (first check: one wording on
+    DERM12345's classes still wrong; being fixed). The upload waits for the user's approval (asked 19:57).
