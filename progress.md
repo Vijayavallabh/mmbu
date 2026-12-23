@@ -4075,3 +4075,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     (release/u_t3_q36moe72_x2_k4_ascii). Commands for tonight: scratch/xp_t3/x3/packaging/NOTES.md (chain36/DONE is the signal, not chain36/state/DONE).
   - U: own sets done 13:05:59, dry runs running since 14:54:00.
   - A complete proposal for both final forms is being written and checked (docs/final_form_proposal_2026-12-23.md); the approved draft stays unchanged.
+- 2026-12-23 15:24 CET U'S DRY RUNS PASSED (15:06:28; vLLM 0.32.0, 0.92 and 0.90, 6,702 and 2,586 questions each, no cut-off reply): U is ready as a fallback, no dev look taken.
+  - PROPOSAL FOR BOTH FINAL FORMS: docs/final_form_proposal_2026-12-23.md, with ready blocks for every outcome (X2, X3 or U; rc5 or N2), three check rounds. The last one
+    still asked for one sentence (dev scores shape "only" the ways listed); corrected by hand with two unclear phrases. The version for the final outcome gets one
+    more independent check. docs/final_form_draft.md is unchanged and in force until the user approves. Compute N2 and X3 facts from the finished packages.
