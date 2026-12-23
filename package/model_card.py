@@ -939,7 +939,8 @@ def moe_pruned(moe: dict) -> bool:
 
 
 def moe_intro(base: str, track: int, moe: dict) -> str:
-    kept = (f", keeping {moe['experts']:,} of its {moe['base_experts']:,} routed experts per layer,"
+    kept = (f", keeping {moe['experts']:,} of its {moe['base_experts']:,} routed experts per layer" +
+            (f" and sending each token to {moe['top_k']:,} of them instead of {moe['base_top_k']:,}" if moe.get("low") else "") + ","
             if moe_pruned(moe) else "")
     return (f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
             f"(https://huggingface.co/{base}){kept} for the MMBU Challenge, Track {track}.")
@@ -948,6 +949,8 @@ def moe_intro(base: str, track: int, moe: dict) -> str:
 def moe_base_line(base: str, moe: dict) -> str:
     same = (f"same architecture, except that every layer keeps {moe['experts']:,} of the base's "
             f"{moe['base_experts']:,} routed experts" if moe_pruned(moe) else "same architecture")
+    if moe.get("low"):
+        same += f" and that the router sends each token to {moe['top_k']:,} experts instead of {moe['base_top_k']:,}"
     return f"- Base: `{base}` (Apache-2.0), a mixture-of-experts model; {same}."
 
 
@@ -1009,13 +1012,21 @@ def start_check_words(c: dict) -> str:
             f"{c['experts']:,} kept experts equal the base model's experts they were kept from, byte for byte")
 
 
-def heal_check_words(c: dict) -> str:
+def heal_check_words(c: dict, subject: str = "") -> str:
     found = (f"exactly the {c['scope']:,} healed tensors differ" if c["changed"] == c["scope"] else
              f"{c['changed']:,} of the {c['scope']:,} healed tensors differ")
     rows = (", the input embedding and the output projection compared on the rows that the vocabulary reduction kept"
             if c.get("rows") else "")
-    return (f"checked tensor by tensor against the pruned model: {found}, and the other {c['identical']:,} tensors are "
+    return (f"checked tensor by tensor{subject} against the pruned model: {found}, and the other {c['identical']:,} tensors are "
             f"byte-identical to it{rows}")
+
+
+def moe_heal_check(moe: dict, what: str) -> str:
+    """The heal's check: on the final weights or, with moe['low'], on the average of step 5, which came before the change of
+    the number of experts per token."""
+    if moe.get("low"):
+        return moe_check_text(moe, "previous", lambda c: heal_check_words(c, " on the average of step 5"), what)
+    return moe_check_text(moe, "heal", heal_check_words, what)
 
 
 def _stage_run1(moe: dict) -> str:
@@ -1043,7 +1054,8 @@ def _stage_prune(moe: dict) -> str:
         "checkpoint (package.submission --moe-heal-start, --moe-keep, --base-dir)")
     return (f"expert pruning: in every layer, {k:,} of the {e0:,} routed experts were kept and the other {e0 - k:,} "
             "removed together with their router rows; the kept router rows were copied unchanged (no rescaling), and "
-            f"the router still sends each token to {moe['top_k']:,} experts. The kept experts were chosen per layer "
+            f"the router still sends each token to {moe['base_top_k'] if moe.get('low') else moe['top_k']:,} experts. The kept "
+            "experts were chosen per layer "
             f"from routing statistics of {p['n_cal']:,} rows of our own training data passed through the model of "
             f"step 1: {prune_criterion_text(p)}{chosen}. No evaluation data was used. After this step the kept experts "
             f"are still the base model's ({check})")
@@ -1052,8 +1064,8 @@ def _stage_prune(moe: dict) -> str:
 def _stage_heal(moe: dict) -> str:
     h = moe["heal"]
     of = f" of the pruned model's {h['start_total']:,}" if h.get("start_total") else ""
-    check = moe_check_text(moe, "heal", heal_check_words, "the tensor-by-tensor check of the final weights against "
-                           "the pruned model (package.submission --moe-heal-start)")
+    check = moe_heal_check(moe, "the tensor-by-tensor check of the final weights against the pruned model "
+                           "(package.submission --moe-heal-start)")
     return ("healing: supervised fine-tuning of only the kept experts' gate and up projections, the routers and the "
             f"shared experts' gate and up projections ({h['trainable']:,}{of} parameters); every other weight stayed "
             f"as after step 2 ({check})")
@@ -1097,14 +1109,124 @@ def _stage_average(moe: dict) -> str:
             f"step 4 (weight 1/{c['n'] + 1} each); no snapshot was scored, chosen or left out")
 
 
+def _rate(x: float) -> str:
+    return re.sub(r"e([+-])0*", r"e\1", f"{x:g}")
+
+
+def _entries(n: int) -> str:
+    return f"{n:,} new dataset {'entry' if n == 1 else 'entries'}"
+
+
+def _forms(forms: list[str]) -> str:
+    return "without and with the factors" if len(forms) == 2 else "with the factors" if forms == ["factor"] else "without factors"
+
+
+def _stage_fewer(moe: dict) -> str:
+    """The change of the number of experts per token (moe['low']: package.fewer_experts.lineage), which trained nothing."""
+    w, c = moe["low"], moe["checks"]["change"] if moe.get("checks") else None
+    text = (f"fewer experts per token: the router now sends each token to {w['k']:,} experts instead of the base's {w['from_k']:,} "
+            f"(`num_experts_per_tok`: {w['k']:,}); nothing was trained in this step")
+    if w["factors"]:
+        rows = f"{w['n_cal']:,} rows" if w["n_cal"] else fill("the number of training rows behind the factors (--moe-calib-log)")
+        text += (f". An average over {w['k']:,} experts is larger in size than one over {w['from_k']:,}, so in every layer the down projections of all "
+                 f"kept experts were multiplied by one factor per layer ({min(w['factors']):.3f} to {max(w['factors']):.3f}; after arXiv "
+                 f"2612.13386): the factor that brings the output of the {w['k']:,} experts closest to that of the {w['from_k']:,} (least "
+                 f"squares), measured on {rows} of our own training data. The factors are part of the stored weights: no new "
+                 "parameter and no custom code")
+    if c:
+        text += (f" (checked: all {c['scaled']:,} down-projection tensors are those of step 5 times their layer's factor, and the "
+                 f"other {c['identical']:,} tensors are byte-identical)" if c["scaled"] else
+                 f" (checked: all {c['identical']:,} tensors are byte-identical to those of step 5)")
+    return text + f". How {w['k']:,} was chosen: see '{HOW_CHOSEN}' in {CARD_NAME}"
+
+
+def _stage_again(moe: dict) -> str:
+    """X3's training after the change (package.fewer_experts.trained_again: every value from the run's own records)."""
+    a, g = moe["low"]["again"], moe["low"]["growth"]
+    seeds = f"seed {a['seed']}" + ("" if a["data_seed"] == a["seed"] else f", data-order seed {a['data_seed']}")
+    resumed = "".join(f"; after an interruption it was resumed from its checkpoint at step {n:,}" for n in a["resumed_from"])
+    return (f"training with {moe['low']['k']:,} experts per token: the model of step 6 was trained further, supervised as before and "
+            f"without a distillation teacher, with the same parameters trained as in step 3, on {g['new']:,} training examples: the "
+            f"{g['old']:,} of steps 3 and 4 and {g['added']:,} more from {_entries(len(g['entries']))}. {a['steps']:,} steps (about "
+            f"{a['epochs']:g} {'epoch' if a['epochs'] == 1 else 'epochs'}) on {_n(a['gpus'], 'GPU')}; the learning rate rose to "
+            f"{_rate(a['learning_rate'])} in a {100 * a['warmup_ratio']:g}% warm-up, fell along a half cosine to {_rate(a['low_rate'])} at step {a['low_from']:,} and "
+            f"then stayed there ({seeds}){resumed}. Snapshots of the weights were kept every {a['every']:,} steps from step "
+            f"{a['at'][0]:,} on, {a['n']:,} in all")
+
+
+def _stage_average_again(moe: dict) -> str:
+    a = moe["low"]["again"]
+    c = moe["checks"]["again"] if moe.get("checks") else None
+    check = ("" if not c else f" (checked tensor by tensor against the model of step 6: {c['changed']:,} of the {c['scope']:,} trained "
+             f"tensors differ, and the other {c['identical']:,} tensors are byte-identical to it" +
+             (", the input embedding and the output projection compared on the rows that the vocabulary reduction kept" if c["rows"]
+              else "") + ")")
+    return (f"the released weights are the uniform average of these {a['n']:,} snapshots (weight 1/{a['n']} each), without the model "
+            f"of step 6; no snapshot was scored, chosen or left out{check}")
+
+
+def _low_stages(moe: dict) -> list[str]:
+    """X3 and U (moe['low']): X2's further epoch and average, the change of the number of experts per token, and for X3 the
+    training after it with its own average."""
+    w, c = moe["low"], moe["low"]["continued"]
+    average = (f"the healed model of step 3 and all {c['n']:,} snapshots of step 4 were averaged uniformly (weight 1/{c['n'] + 1} each); "
+               "no snapshot was scored, chosen or left out")
+    items = [_stage_further(dict(moe, continued=c)), average, _stage_fewer(moe)]
+    if w["again"]:
+        return items + [_stage_again(moe), _stage_average_again(moe)]
+    c = moe["checks"]["same"] if moe.get("checks") else None
+    check = (f" (checked: all {c['identical']:,} tensors of this repository are those of this step, byte for byte"
+             + (", in the vocabulary tensors the kept rows" if c["rows"] else "") + ")") if c else ""
+    return items[:2] + [f"{items[2]}. The released weights are those of this step; no training followed{check}"]
+
+
+HOW_CHOSEN = "How this model was chosen"
+ORDINALS = ("zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
+
+
+def moe_choice(moe: dict) -> list[str]:
+    """The card's section on the choice of the number of experts per token and of the model itself (only moe['low'])."""
+    w, look = moe["low"], moe.get("look")
+    several = [f"{k:,} ({_forms(forms)})" for k, forms in sorted(w["compared"].items(), reverse=True)]
+    lines = ["## " + HOW_CHOSEN, "",
+             f"- Experts per token: {_and(several)} were compared with the base's "
+             f"{w['from_k']:,} on our own validation sets, with the model of step 5 and no further training. A rule that we had written "
+             "down before any of these answers was scored allowed a smaller number only while the loss of accuracy stayed under fixed "
+             f"limits, and gave {w['k']:,} {'with the factors' if w['form'] == 'factor' else 'without factors'}. So a small loss "
+             "of accuracy was accepted for fewer active parameters. No dev-set score was used for this choice."]
+    if look:
+        lines.append("- Candidates and the public dev set: this model is one of several Track 3 candidates. Each was first tested on "
+                     "our own validation sets. A candidate that passed was then scored once on the public MMBU dev set, and "
+                     "aggregate scores decided whether it replaced the candidate before it. In the last round of our work this model "
+                     f"was the {ORDINALS[look['number']]} candidate scored in this way, and it replaced the one before. No dev-set item "
+                     "was used for training.")
+    else:
+        lines.append("- Candidates and the public dev set: " + fill("how many candidates were scored on the public dev set and that "
+                     "this one passed (--moe-look-record, after the gate's decision)"))
+    return lines + [""]
+
+
 def moe_final_stages(moe: dict) -> list[str]:
     """The stages after the heal (or after run 1): the runs averaged, or for the healed model's further training
-    (moe['continued'], X2) that training and the average with its snapshots."""
+    (moe['continued'], X2) that training and the average with its snapshots; for a model with fewer experts per token
+    than the base (moe['low'], X3 and U) _low_stages."""
+    if moe.get("low"):
+        return _low_stages(moe)
     return [_stage_further(moe), _stage_average(moe)] if moe.get("continued") else [_stage_soup(moe)]
 
 
 def moe_data_note(moe: dict) -> str | None:
-    """TRAINING_DATA.md's sentence on the further training of moe['continued'] (None for any other model)."""
+    """TRAINING_DATA.md's sentence on the further training of moe['continued'], or on the stages of moe['low'] (None for any
+    other model)."""
+    w = moe.get("low")
+    if w and w["again"]:
+        g = w["growth"]
+        return (f"These are the {g['new']:,} examples of the last training ({CARD_NAME}, change 7). The trainings before it (changes "
+                f"1, 3 and 4) used {g['old']:,} of them; the other {g['added']:,}, from {_entries(len(g['entries']))}, were added for the "
+                "last training only. No distillation teacher was used.")
+    if w:
+        return ("The healed model was trained on these examples, and so was the further epoch after it, which added no data and used "
+                f"no distillation teacher. The later change to {w['k']:,} experts per token trained nothing ({CARD_NAME}, changes 3 to 6).")
     c = moe.get("continued")
     if not c:
         return None
@@ -1149,7 +1271,7 @@ def moe_card_head(*, base: str, track: int, team_name: str, params: dict, trim: 
             "## Base model", "",
             moe_base_line(base, moe),
             "- Changes, in order:"] + [f"  {i}. {x}" for i, x in enumerate(changes, 1)] + [
-            "", "## Parameters", ""] + moe_card_params(params, moe) + [""]
+            "", "## Parameters", ""] + moe_card_params(params, moe) + [""] + (moe_choice(moe) if moe.get("low") else [])
 
 
 def _sharealike_line(disc: dict) -> str | None:
