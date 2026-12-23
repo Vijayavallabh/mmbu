@@ -12,7 +12,7 @@
 #   LATEST_START=<ISO time: up to Wed 23 Dec 20:00, or for the second window up to Thu 24 Dec 20:00>
 # What it guarantees:
 #   - The settings are the recipe's and those of the committed X3-RECIPE line, field by field; code, data and start model as pinned.
-#   - It starts after N2's training: N2's end mark or export, none of its processes, all locks of GPUs 0, 1, 2, 7 and the MoE lock, each GPU
+#   - It starts on free GPUs only: all locks of its GPUs and the MoE lock; if it uses one of N2's GPUs, only after N2's training; each GPU
 #     empty on 3 checks a minute apart. The training inherits the locks; they are released when it has ended (export and average need no GPU).
 #   - Disk: starts only if /home free - its own peak - what others will still write >= 300 GB. While training it ends the run 60 steps
 #     before a save that would leave less than 300 GB, or that would delete a snapshot step's checkpoint before it is linked.
@@ -114,6 +114,17 @@ locks_of() {   # GPU 0 has three; the other GPUs those that exist, and the lock 
   local d; for d in eval_moe eval_v95 eval_v96; do { [ "$1" = 0 ] || [ -e "$W/$d/locks/gpu$1.lock" ]; } && echo "$W/$d/locks/gpu$1.lock"; done
   echo "$W/scratch/larger_models/locks/gpu$1.lock"
 }
+busy_gpu() {   # says why GPU $1 is not free; nothing if it is empty, or if only our own placeholder for lent GPUs (RES_PID_FILE) is on it
+  local m r p; m=$(used "$1"); [ -n "$m" ] || { echo "GPU $1 holds ? MiB"; return; }
+  [ "$m" -ge 100 ] || return
+  r=$(tr -dc 0-9 < "${RES_PID_FILE:-/nonexistent}" 2>/dev/null)
+  if [ -n "$r" ] && [ "$m" -lt 2048 ] && tr '\0' '\n' < "/proc/$r/cmdline" 2>/dev/null | grep -qx -- --mmbu-27b-reservation; then
+    p=$(nvidia-smi -i "$1" --query-compute-apps=pid --format=csv,noheader 2>/dev/null | tr -d ' ' | sort -u | tr '\n' ' ')
+    [ "$p" = "$r " ] || echo "GPU $1 holds more than our placeholder $r: ${p:-nothing listed}"
+    return
+  fi
+  echo "GPU $1 holds $m MiB"
+}
 n2_busy() {   # says why N2's training still counts as running; nothing if it has ended or this run uses none of its GPUs
   [[ ,$GPUS, =~ ,[127], ]] || return 1
   if [ ! -e "$N2_STATE/N2_TRAIN_ENDED" ] && [ ! -e "$N2_STATE/$N2_RUN.exported" ]; then echo "N2's training has not ended (no N2_TRAIN_ENDED or $N2_RUN.exported in $N2_STATE)"
@@ -152,7 +163,7 @@ check)
   [ "$(date +%s)" -lt "$(sec "$(latest_start)")" ] && echo "ok   before $(latest_start)" || { echo "FAIL after $(latest_start)"; rc=1; }
   [ -e "$R" ] && [ "$(attempts)" = 0 ] && { echo "FAIL $R exists"; rc=1; }
   w=$(n2_busy) && echo "note it will wait: $w" || echo "ok   N2 does not hold the GPUs"
-  for g in ${GPUS//,/ }; do echo "note GPU $g holds $(used "$g") MiB; locks: $(locks_of "$g" | tr '\n' ' ')"; done
+  for g in ${GPUS//,/ }; do echo "note GPU $g holds $(used "$g") MiB ($(b=$(busy_gpu "$g"); echo "${b:-free for us}")); locks: $(locks_of "$g" | tr '\n' ' ')"; done
   [ $rc = 0 ] && echo "check: passed" || echo "check: FAILED"; exit $rc ;;
 start)
   [ "$S/chain_x3.sh" = "$(readlink -f "$0")" ] || { echo "start it as $S/chain_x3.sh"; exit 2; }
@@ -220,7 +231,7 @@ if [ ! -e "$ST/trained" ]; then
       [ -z "$o" ] || why="another MoE checkpoint or training: $o"
     fi
     [ -n "$why" ] || for k in 1 2 3; do
-      for g in ${GPUS//,/ }; do m=$(used "$g"); [ -n "$m" ] && [ "$m" -lt 100 ] || why="GPU $g holds ${m:-?} MiB"; done
+      for g in ${GPUS//,/ }; do m=$(busy_gpu "$g"); [ -z "$m" ] || why=$m; done
       [ -z "$why" ] || break; [ $k = 3 ] || sleep "${CONFIRM_S:-60}"
     done
     [ -n "$why" ] || w=$(disk_check $(( $(attempts) + 1 ))) || why=$w

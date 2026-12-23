@@ -22,7 +22,8 @@ from train import x3_avg as x3  # noqa: E402
 from train import x3_start  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-WORLD, STEPS, GPUS = 4, [30, 40], "0,1,2,7"                        # saves every 10 steps, snapshots only at 30 and 40
+WORLD, STEPS, GPUS = 4, [30, 40], "3,4,5,6"                        # saves every 10 steps, snapshots only at 30 and 40
+OUR_GPUS = "0,1,2,7"                                                # those of the first recipe: GPU 0 has three locks, 1, 2 and 7 were N2's
 KW = {"num_stable_steps": 0, "num_decay_steps": 18, "min_lr_ratio": 0.5}
 
 
@@ -249,7 +250,7 @@ def world(tmp_path):
     for f in ("x2_avg.py", "x3_avg.py"):
         shutil.copy(REPO / "train" / f, s / "code/train")
     for f, text in ((s / "code/train/sft.sh", STUB_SFT), (b / "uv", '#!/bin/bash\nshift 3; shift; exec "$PY" "$@"\n'),
-                    (b / "nvidia-smi", '#!/bin/bash\ncat "$X3_TEST_ROOT/mem_$2" 2>/dev/null || echo 0\n'),
+                    (b / "nvidia-smi", '#!/bin/bash\ncase "$*" in *compute-apps*) cat "$X3_TEST_ROOT/apps_$2" 2>/dev/null; exit 0 ;; esac\ncat "$X3_TEST_ROOT/mem_$2" 2>/dev/null || echo 0\n'),
                     (b / "df", '#!/bin/bash\necho Avail; cat "$X3_TEST_ROOT/free" 2>/dev/null || echo 2000000000000\n'),
                     (s / "power/x3_power.sh", '#!/bin/bash\nexec 9>> "$(dirname "$0")/lock"; flock -n 9 || exit 1\necho "$RUNNAME $GPUS $OWN_W" >> "$X3_TEST_ROOT/power_calls"; sleep 1\n'),
                     (s / "power/x3_guard.sh", "#!/bin/bash\nexit 0\n")):
@@ -324,12 +325,16 @@ def test_the_chain_trains_averages_and_ends_done(world):
     assert "command not found" not in (world.chain / "stderr").read_text() and (world.chain / "stderr").read_text() == ""
 
 
-def test_all_locks_are_held_while_it_trains_and_free_afterwards(world):
+@pytest.mark.parametrize("gpus", ["3,4,5,6", OUR_GPUS])
+def test_all_locks_are_held_while_it_trains_and_free_afterwards(world, gpus):
+    world.settings(GPUS=gpus)
+    (world.root / "eval_moe/locks/gpu5.lock").write_text("")
     p = world.popen()
     until = time.time() + 30
     while not world.calls() and time.time() < until:
         time.sleep(0.05)
-    locks = [world.root / f"{d}/locks/gpu0.lock" for d in ("eval_moe", "eval_v95", "eval_v96")] + [world.root / f"scratch/larger_models/locks/gpu{g}.lock" for g in GPUS.split(",")]
+    locks = [world.root / f"{d}/locks/gpu0.lock" for d in ("eval_moe", "eval_v95", "eval_v96")] if gpus == OUR_GPUS else [world.root / "eval_moe/locks/gpu5.lock"]
+    locks += [world.root / f"scratch/larger_models/locks/gpu{g}.lock" for g in gpus.split(",")]
     locks.append(world.root / "scratch/coordinator/moe/MOE_TRAINING.lock")
     free = [subprocess.run(["flock", "-n", str(k), "true"]).returncode == 0 for k in locks if k.exists() or pytest.fail(f"no {k}")]
     assert not any(free) and p.wait(90) == 0
@@ -425,7 +430,8 @@ def test_not_all_steps_in_time_is_dropped(world):
 
 
 @pytest.mark.parametrize("how", ["mark", "process"])
-def test_it_waits_for_the_end_of_n2(world, how):
+def test_it_waits_for_the_end_of_n2_on_its_gpus(world, how):
+    world.settings(GPUS=OUR_GPUS)
     (world.n2state / "n2run.exported").unlink()
     other = None
     if how == "process":
@@ -441,12 +447,50 @@ def test_it_waits_for_the_end_of_n2(world, how):
     assert p.wait(90) == 0 and len(world.calls()) == 1
 
 
+def holder(world, mark="--mmbu-27b-reservation"):
+    """A process like our placeholder on lent GPUs, listed on GPUs 3 to 6 with its memory."""
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", mark])
+    (world.root / "res.pid").write_text(f"{p.pid}\n")
+    for g in GPUS.split(","):
+        (world.root / f"mem_{g}").write_text("1553\n")
+        (world.root / f"apps_{g}").write_text(f"{p.pid}\n")
+    return p
+
+
+def test_lent_gpus_with_our_placeholder_are_free_and_n2_does_not_matter(world):
+    (world.n2state / "n2run.exported").unlink()                       # N2 trains on 1, 2 and 7
+    world.settings(RES_PID_FILE=world.root / "res.pid")
+    h = holder(world)
+    try:
+        assert "free for us" in world.cmd("check").stdout and world.drive() == 0, world.log()
+        assert len(world.calls()) == 1 and world.calls()[0]["args"][1] == GPUS and (world.chain / "DONE").exists()
+    finally:
+        h.kill(), h.wait()
+
+
+@pytest.mark.parametrize("case,why", [("foreign", "GPU 5 holds more than our placeholder"), ("mark", "holds 1553 MiB"), ("memory", "GPU 4 holds 3000 MiB"), ("dead", "holds 1553 MiB"), ("unnamed", "holds 1553 MiB")])
+def test_lent_gpus_with_anything_else_are_not_free(world, case, why):
+    soon = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(time.time() + 4))
+    world.settings(LATEST_START=soon, **({} if case == "unnamed" else {"RES_PID_FILE": world.root / "res.pid"}))
+    h = holder(world, "--something-else" if case == "mark" else "--mmbu-27b-reservation")
+    if case == "foreign":
+        (world.root / "apps_5").write_text(f"{h.pid}\n{os.getpid()}\n")
+    elif case == "memory":
+        (world.root / "mem_4").write_text("3000\n")
+    elif case == "dead":
+        h.kill(), h.wait()
+    try:
+        assert world.drive() == 1 and why in world.failed() and world.calls() == [], world.failed()
+    finally:
+        h.kill(), h.wait()
+
+
 @pytest.mark.parametrize("case,why", [("late", "not launched by"), ("n2", "last reason: N2's training has not ended"), ("gpu", "GPU 7 holds 500 MiB"), ("lock", "eval_v95/locks/gpu0.lock is held"),
                                       ("lock7", "gpu7.lock is held"), ("moe", "MOE_TRAINING.lock is held"), ("disk", "own peak"), ("env", "differs from PINS.env"), ("power", "differs from PINS.env"),
                                       ("code", "differs from PINS.code"), ("model", "a pinned file differs"), ("record", "is the start model"), ("stop", "STOP"), ("exists", "exists already"), ("dropped", "DROPPED")])
 def test_the_guards_refuse_without_training(world, case, why):
     soon = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(time.time() + 4))
-    world.settings(LATEST_START="2020-01-01T00:00:00+01:00" if case == "late" else soon, **({"DROP_AT": "2020-01-01T00:00:00+01:00"} if case == "dropped" else {}))
+    world.settings(LATEST_START="2020-01-01T00:00:00+01:00" if case == "late" else soon, GPUS=OUR_GPUS, **({"DROP_AT": "2020-01-01T00:00:00+01:00"} if case == "dropped" else {}))
     lock = {"lock": "eval_v95/locks/gpu0.lock", "lock7": "scratch/larger_models/locks/gpu7.lock", "moe": "scratch/coordinator/moe/MOE_TRAINING.lock"}.get(case)
     holder = subprocess.Popen(["flock", str(world.root / lock), "sleep", "30"]) if lock else None
     if case == "n2":

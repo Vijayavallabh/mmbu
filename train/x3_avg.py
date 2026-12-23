@@ -40,7 +40,7 @@ def recipe(k: int, form: str) -> dict:
     """The X3-RECIPE line for this K and form: the contract with the committed addendum and the gate."""
     return {"run": f"sft_t3_q36moe72_v96a_k{k}_x3", "start_model": f"{CKPT}/x3_start_k{k}", "k": k, "form": form, "teacher": None,
             "data": "/home/prachh/work/mmbu/sft/v96a/full.jsonl", "data_sha256": "7f1cf26e417b09760a20fa0b322ace4f789d43a2da992f796d6ac3edb3fa4473",
-            "steps": 10256, "gpus": "0,1,2,7", "learning_rate": 1e-05, "lr_scheduler": "warmup_stable_decay",
+            "steps": 10256, "gpus": "3,4,5,6", "learning_rate": 1e-05, "lr_scheduler": "warmup_stable_decay",
             "lr_scheduler_kwargs": {"num_stable_steps": 0, "num_decay_steps": 4820, "min_lr_ratio": 0.5}, "warmup_ratio": 0.03, "seed": 44, "data_seed": 44,
             "save_steps": 1282, "snapshots": [5128, 6410, 7692, 8974, 10256],
             "average": "uniform, of the five snapshots: weight 1/5 each; the start model is not in it"}
