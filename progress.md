@@ -4084,3 +4084,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   untrained ones identical, K = 4, 3,383,170,416 active untrimmed. Export digest 024ac78d8572...
   - Gate pins of the finished run filled (x3-gate 30f1987); packaging runs (packaging/all.sh --cand X3 before); the scoring job starts by itself on GPU 0.
   - GPUs 3-6 went back at 18:45:17; the harvest loop restarts the user's server. N2 at step 12,576 of 13,676 (300 W cap still on), end about 20:25.
+- 2026-12-23 19:22 CET X3'S PACKAGE built 19:14:14 (packaging/all.sh before; release/x3_t3_q36moe72_k4_v96a_ascii) and INDEPENDENTLY CHECKED (wf_be325f03-89d): weights PASS, all 9,586
+  tensors: the average recomputed in full from the five snapshots (0 differences), snapshots = checkpoints, untrained tensors = start folder, start folder = X2 x factor, package =
+  export through the trim's mapping, 2,890,179,952 active, factor 1.04893. Texts PASS with points to correct before publication; being corrected in the packaging code
+  (wf_*_x3-text-fixes) for the final rendering after the decision.
+  - To do before designation: bring the ledger and inventory rows of the seven new datasets into registry-v1 (they are on newdata-v96 and x3-pkg only; not before the last pinned
+    record of N2), and the organizers' own words on 4 experts per token.
+  - The user's server is ready again; N2 at step 12,908 of 13,676.
