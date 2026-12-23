@@ -19,7 +19,8 @@ the base changes by +0.05 points, with 5 by -0.30, with 4 by -0.93, with 3 by -2
 
 ## X3-1. Candidates and the look
 - **X3**: X2 trained once more with K below 8 on v9.6a. K is fixed by rule X3-2 before the training.
-- **U**, the fallback: X2's weights with K = 6, nothing trained, nothing else changed. Fixed now.
+- **U**, the fallback: X3's start model as it is (X2 with the chosen K and form), nothing trained. *Changed 2026-12-23 10:30, before the user's answer:* U was
+  X2 with K = 6. Its own-set results and those of the new U were known by then (X3-2, result); no dev number of either exists.
 - **One dev look in all.** X3 takes it. U takes it only if X3 misses a bar before the look or is not finished in time. If X3 fails at the look, X2 stays
   and U gets no look. No retry with another K, seed or snapshot.
 
@@ -29,6 +30,18 @@ the base changes by +0.05 points, with 5 by -0.30, with 4 by -0.93, with 3 by -2
 - K = 6 is allowed if its base is at most 0.8 points below X2 on MSV-ID. From 6 to 5 and from 5 to 4 only while the step loses at most 0.4 base points on
   MSV-ID and at most 1.0 T point on MSV-new and on the proxy of bar 3. K = 3 and lower are out. If K = 6 does not qualify, X3 is not trained.
 - Code: W/scratch/xp_t3/x3/design/judge_src/decide_k.py. Own sets only.
+- **Result (2026-12-23 10:20): K = 4 with the factor** (W/scratch/xp_t3/x3/K_CHOSEN, rule_output.txt). Untrained, against X2 with 8, on our own sets:
+
+| K, form | Base, MSV-ID | S on that set | MSV-new T | Proxy of bar 3 | Counting |
+|---|---|---|---|---|---|
+| 6, plain | -0.35 | +0.32% | -0.64 | +0.16 | -1.44 |
+| 5, plain | -0.41 | +0.67% | -0.48 | +0.00 | not measured |
+| 5, factor | -0.15 | +1.00% | -0.54 | -0.16 | -0.29 |
+| 4, plain | -1.11 | +0.19% | -0.37 | -0.08 | not measured |
+| **4, factor** | **-0.39** | **+1.12%** | +0.05 | +0.32 | -1.44 |
+
+  Points; the 95% half-widths are about 0.5 to 0.7 (MSV-ID), 0.9 (MSV-new), 0.8 (proxy) and 3 (counting). K = 4 with the factor: every reply parsed, none cut off.
+  Active parameters 2,890,179,952 in the package, size factor 1.0489 against 1.0322.
 
 ## X3-3. Recipe
 - Start: X2's untrimmed export with the chosen K (and the factor, if the rule picks it). Data: sft/v96a/full.jsonl, 962,509 rows, sha256 7f1cf26e417b...
@@ -49,11 +62,13 @@ the base changes by +0.05 points, with 5 by -0.30, with 4 by -0.93, with 3 by -2
 5. Pass 1 parsed at least 0.997, Pass 2 all that were not cut off, no grader-directed text, at most 2 cut-off replies of 14,204.
 6. Dry runs with vLLM 0.32.0 on one H100 at 0.92 and 0.90, at most 10 s per question; at most 4B active and 12B total, recounted on the package.
 7. Then the dev look: S at least X2's S (exact comparison); S without counting items at least X2's - 0.0157; at most 5 malformed Pass 1 replies.
-- The held-out items of the seven new datasets are reported, not a bar. U meets the same bars and is dropped if it loses more than 0.35 base points on MSV-ID.
+- The held-out items of the seven new datasets are reported, not a bar. U meets the same bars and is dropped if it loses more on MSV-ID than its break-even on dev
+  (0.73 base points at K = 4; it was 0.35 for K = 6).
 - Cutoffs: export Sat 26 Dec 00:00, dev look Sat 26 Dec 12:00, private upload Sun 27 Dec 12:00 with the user's approval. Otherwise X2 stays.
 
-## X3-5. Expected (simulation on judged inputs)
-X3 at K = 5 replaces X2 with probability 0.67; S then about 0.477 to 0.478; average gain over all outcomes +0.004. U: 0.67, about 0.475, +0.002.
+## X3-5. Expected (simulation on judged inputs, made before the result of X3-2)
+X3 replaces X2 with a probability of about 0.62 to 0.67; S then about 0.478; average gain over all outcomes about +0.004. The measured start point at K = 4 is
+better than the simulation assumed (-0.39 instead of about -0.9 base points). U, if it is needed: S about 0.475 to 0.477.
 
 ## Approval
 - **Open.** Asked on 2026-12-23.

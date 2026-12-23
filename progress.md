@@ -4028,3 +4028,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-23 09:48 CET X2 WITH FEWER EXPERTS, untrained, own sets (scratch/xp_t3/topk/result2_*.txt), against X2 with 8: K=6 base -0.35 on MSV-ID (S on this set +0.32%),
   MSV-new -0.64, proxy without the two chance-level sets +0.16, 1 cut-off reply. K=5: -0.41 (+0.67%), -0.48, +0.00, none. K=4: -1.11 (+0.19%), -0.37, -0.08, 2.
   The rule of X3-2 gives K = 5 on the plain forms. Test A (scaling factor at 5 and 4) runs on GPU 0 since 09:48.
+- 2026-12-23 10:22 CET X3'S SETTING IS FIXED BY THE RULE: K = 4 WITH THE FACTOR (scratch/xp_t3/x3/K_CHOSEN; rule output saved, sha256 1d16d6e7...). The factor per layer
+  (0.68 to 0.82, multiplied into the experts' down_proj, no new parameter) cuts the untrained loss at K = 4 from -1.11 to -0.39 base points on MSV-ID and at
+  K = 5 from -0.41 to -0.15. K = 4 with the factor, untrained: S on MSV-ID +1.12%, MSV-new +0.05, proxy without the two chance-level sets +0.32, counting
+  -1.44 (+-3.2), every reply parsed, none cut off.
+  - The proposal's fallback U is now this untrained start model instead of X2 with K = 6 (changed before the user's answer, own-set results known).
+  - N2's comparators take GPU 0 next, then X3's two technical tests.
