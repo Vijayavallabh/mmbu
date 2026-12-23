@@ -54,4 +54,4 @@ U_EXPORT_DIGEST=5c79d26d3c817668e9d8b43b06944beac8f62a577e681c9ffec01db7bb7a8c13
 
 # --- before the dry runs and the decision: the trimmed package's folder
 X3_PACKAGE_DIR=TO_FILL
-U_PACKAGE_DIR=TO_FILL
+U_PACKAGE_DIR=/home/prachh/work/mmbu/release/u_t3_q36moe72_x2_k4_ascii
