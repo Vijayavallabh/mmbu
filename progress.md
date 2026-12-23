@@ -4060,3 +4060,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - N2 is nearly paused since 12:32:25 (n2_power2.sh with MAX_W=1 MIN_SHARE=1 CYC=240: about 2 s of 240), at step 8,401 of 13,676. Since then no braking, X3's GPUs at 600 W
     and 1,980 MHz. N2 goes on when X3 has ended (about 3.6 h of training left), or earlier if the user caps N2's GPUs (sudo nvidia-smi -i 1,2,7 -pl 300; back with -pl 700).
   - X3's first steps: loss 0.070 to 0.079 (X2 began at 0.060 with 8 experts), 38.1 GiB per GPU, rate as planned (5.02e-6 at step 1).
+- 2026-12-23 13:04 CET X3 AND N2 TRAIN SIDE BY SIDE WITHOUT BRAKING: the user capped GPUs 1, 2 and 7 at 300 W (sudo nvidia-smi -i 1,2,7 -pl 300; shown in session at about 13:00).
+  N2 goes on since 13:01:12 at 5.1 s per step (controller limit 4,300 W); all GPUs together 3.4 kW on average, highest reading 3.8 kW. Undo: sudo nvidia-smi -i 1,2,7 -pl 700.
+  - X3: step 920/10256, 2.07 s per step (faster than X's 2.37), end about 18:40, average about 19:10. N2: end about 20:30, earlier if the cap goes up after X3.
+  - X3's averaging step passed on real weights (the two saves of test C): exports ok, all 5,880 averaged tensors recomputed, 3,706 untrained ones identical to the start model,
+    K = 4 (scratch/xp_t3/x3/avg_test). Test folder ckpt/smoke_x3_c (270 GB) deleted.
+  - Gate: independent check PASS (be27f0e); every part of its prelaunch check accepts the running chain (launch_check/after/subchecks.txt); pins of the chain filled (e94ac0a).
+  - U's own sets are being scored on GPU 0 since 12:25. The packaging for X3 and U: first check found one blocker (a text check that a cited author's name would trip) and two
+    sentences to correct; being fixed (wf_d3de0360-b9e).
