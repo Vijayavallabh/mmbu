@@ -4091,3 +4091,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - To do before designation: bring the ledger and inventory rows of the seven new datasets into registry-v1 (they are on newdata-v96 and x3-pkg only; not before the last pinned
     record of N2), and the organizers' own words on 4 experts per token.
   - The user's server is ready again; N2 at step 12,908 of 13,676.
+- 2026-12-23 19:54 CET X3 PASSED (eval_x3/gate/X3/final.json, 19:53:44): it replaces X2 as the Track 3 candidate if uploaded by Sun Dec 27 12:00.
+  - Dev look 19:44-19:53, one look, ended rc 0: S 0.4799 against X2's 0.4716 (+0.0083; without counting +0.0088); base 0.4575 against 0.4569 with 2,890,179,952 instead of
+    3,393,496,432 active parameters; malformed 3 (at most 5).
+  - Own sets against X2: MSV-ID Pass 1 -0.34 (-1.01 to +0.30), Pass 2 +0.04; MSV-new +0.27; proxy without the two chance-level datasets 0.00; counting +0.86; 0 cut-off replies of
+    14,204; 10,970 of 10,971 Pass 1 replies parsed; dry runs 0.025 s per question at 0.92 and 0.90.
+  - Reported, no bar: the full proxy -2.23 (-3.52 to -0.98), from firat stenosis grade -6.67 and garden_femoral_neck_ct -5.24 points on those sets. With yesterday's bar over
+    all nine datasets (at least -1.0) X3 would not have taken a look. The change was approved before the training (X3-4, bar 3).
+  - Next: dev examples, final texts, freeze, the user's approval for the private upload. U is not needed and gets no look.
