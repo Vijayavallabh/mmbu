@@ -79,7 +79,8 @@ def _u(tmp_path: Path) -> dict:
     gate = _gate(case, start, "U")
     case["moe"] |= {"start_verify": rec, "k_chosen": tmp_path / "rule" / "K_CHOSEN", "calib_log": tmp_path / "calib.log", "gate_record": gate,
                     "look_record": {"candidate": "U", "status": "PASSED", "prelook_sha256": gate["_sha256"], "before": ["F1", "X", "X2"],
-                                    "waived": [{"name": "X", "cut_off": 1, "replies": 14204}]}}
+                                    "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
+                                    "dev_models": {"scored": 47, "two_versions": 9, "copies": 1}}}
     return {**case, "k1": start, "k1_t": t, "rec": rec}
 
 
@@ -135,12 +136,19 @@ RULE_TEXT = ("- Experts per token: 2 (without factors) and 1 (without and with t
              "scored on the public dev set before the choice. When we set the limits, we knew the results of an earlier model of ours with "
              "fewer experts on our own validation sets, and we took into account how much one expert fewer is worth at the aggregate dev "
              "score of the model of step 5.\n")
-MET = ("Each was first tested on our own validation sets. A candidate that met our own limits there was then scored once on the public MMBU "
-       "dev set")
-REST = (" Aggregate dev scores decided whether a candidate replaced the one before it. In the last round of our work this model was the "
-        "fourth candidate scored in this way, and it replaced the one before. No dev-set item was used for training.\n")
-LOOK_TEXT = (MET + "; for one earlier candidate we waived one of these limits (no cut-off reply; it had 1 of 14,204) after seeing that "
-             "result and before its dev score." + REST)
+PROJECT = ("- Candidates and the public dev set: over the whole project we scored 47 Track 3 models on the public MMBU dev set (checkpoints and "
+           "averages, this model included, and 1 copy of a checkpoint with a reduced vocabulary), 9 of them on two versions of it and some of "
+           "them before any test on our own validation sets. We used the aggregate scores to choose between them and to help decide which "
+           "datasets to add")
+COUNTS = ("; for the datasets added for the last training (change 7) we also looked at how many dev items there are per modality and medical "
+          "domain")
+MET = (". In the last round of our work each candidate was first tested on our own validation sets, and one that met our own limits there was "
+       "then scored once on the dev set")
+REST = (" Aggregate dev scores decided whether a candidate replaced the one before it: this model was the fourth candidate scored in this way, "
+        "and it replaced the one before. No dev-set item was used for training.\n")
+WAIVED = ("; for one earlier candidate we waived one of these limits (no cut-off reply; it had 1 of 14,204) after seeing that result and "
+          "before its dev score.")
+LOOK_TEXT, LOOK_TEXT_X3 = PROJECT + MET + WAIVED + REST, PROJECT + COUNTS + MET + WAIVED + REST
 
 
 def test_u_texts_state_the_change_its_rule_and_that_nothing_was_trained(tmp_path):
@@ -187,7 +195,7 @@ def test_x3_texts_state_every_stage_in_order_and_the_data_of_each(tmp_path):
                             "the 18 trained tensors differ")
     assert ("\n\nThese are the 6 examples of the last training (README.md, change 7). The trainings before it (changes 1, 3 and 4) used 4 of "
             "them; the other 2, from 1 new dataset entry, were added for the last training only. No distillation teacher was used.\n\n") in data
-    assert RULE_TEXT in card and LOOK_TEXT in card and "; (8) the released weights" in md
+    assert RULE_TEXT in card and LOOK_TEXT_X3 in card and "; (8) the released weights" in md
     for text in (card, data, md):
         assert "<<" not in text and str(tmp_path) not in text
     assert validate(out, final=True)["ok"]
@@ -243,7 +251,24 @@ def test_the_card_says_which_limit_was_waived_and_never_that_dev_played_no_part(
             _build(tmp_path, case, card=case["card"], moe=dict(case["moe"], look_record=dict(look, waived=bad)), out=tmp_path / "bad")
     assert not (tmp_path / "bad").exists()
     out, _ = _build(tmp_path, case, card=case["card"], moe=dict(case["moe"], look_record=dict(look, waived=[])), out=tmp_path / "none")
-    assert MET + "." + REST in (out / "README.md").read_text()
+    assert PROJECT + MET + "." + REST in (out / "README.md").read_text()
+
+
+def test_the_card_counts_every_track3_model_scored_on_dev_over_the_whole_project(tmp_path):
+    """Not only the last round: 46 Track 3 models were scored on dev before U or X3, some more than once and some before our own sets. A look
+    record without these counts stops the build, and the sentence that spoke of all candidates as tested on our own sets first is gone."""
+    case = _u(tmp_path)
+    look = case["moe"]["look_record"]
+    out, rep = _build(tmp_path, case, card=case["card"])
+    card = (out / "README.md").read_text()
+    assert rep["moe"]["look"]["dev_models"] == {"scored": 47, "two_versions": 9, "copies": 1}
+    assert card.count(PROJECT) == 1 and COUNTS not in card
+    assert "one of several Track 3 candidates" not in card and "Each was first tested" not in card
+    d = look["dev_models"]
+    for bad in (None, 47, {}, dict(d, scored="47"), dict(d, scored=3), dict(d, two_versions=47), dict(d, two_versions=0), dict(d, copies=None)):
+        with pytest.raises(SystemExit, match="how many Track 3 models were scored on the dev set"):
+            _build(tmp_path, case, card=case["card"], moe=dict(case["moe"], look_record=dict(look, dev_models=bad)), out=tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
 
 
 def test_another_number_than_the_bases_needs_the_records(tmp_path):

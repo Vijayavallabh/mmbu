@@ -1181,6 +1181,7 @@ def _low_stages(moe: dict) -> list[str]:
 
 
 HOW_CHOSEN = "How this model was chosen"
+LAST_TRAINING = 7                          # the number of _stage_again in the card's list of changes
 ORDINALS = ("zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
 
 
@@ -1200,11 +1201,17 @@ def moe_choice(moe: dict) -> list[str]:
     if look:
         waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of "
                          f"{x['replies']:,}) after seeing that result and before its dev score" for x in look["waived"])
-        lines.append("- Candidates and the public dev set: this model is one of several Track 3 candidates. Each was first tested on "
-                     "our own validation sets. A candidate that met our own limits there was then scored once on the public MMBU dev "
-                     f"set{waived}. Aggregate dev scores decided whether a candidate replaced the one before it. In the last round of our work this model "
-                     f"was the {ORDINALS[look['number']]} candidate scored in this way, and it replaced the one before. No dev-set item "
-                     "was used for training.")
+        d = look["dev_models"]
+        counts = (f"; for the datasets added for the last training (change {LAST_TRAINING}) we also looked at how many dev items there are per modality "
+                  "and medical domain") if w["again"] else ""
+        lines.append(f"- Candidates and the public dev set: over the whole project we scored {d['scored']:,} Track 3 models on the public MMBU dev set "
+                     f"(checkpoints and averages, this model included, and {d['copies']:,} {'copy' if d['copies'] == 1 else 'copies'} of a checkpoint "
+                     f"with a reduced vocabulary), {d['two_versions']:,} of them on two versions of it and some of them before any test on our own "
+                     f"validation sets. We used the aggregate scores to choose between them and to help decide which datasets to add{counts}. In "
+                     "the last round of our work each candidate was first tested on our own validation sets, and one that met our own limits "
+                     f"there was then scored once on the dev set{waived}. Aggregate dev scores decided whether a candidate replaced the one "
+                     f"before it: this model was the {ORDINALS[look['number']]} candidate scored in this way, and it replaced the one before. No "
+                     "dev-set item was used for training.")
     else:
         lines.append("- Candidates and the public dev set: " + fill("how many candidates were scored on the public dev set and that "
                      "this one passed (--moe-look-record, after the gate's decision)"))
