@@ -4041,3 +4041,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     factor: first ten losses 0.077, both saves); test C (kill, resume, average) runs on GPU 0 since 11:36.
   - Still to do before the launch: the chain's independent check, GO. The gate must follow the approved text (fallback U changed at e836d6e): fix and new check.
   - N2's comparators are done (10:45:18).
+- 2026-12-23 11:51 CET X3 MOVES TO GPUs 3-6 AND STARTS TODAY: the user, 11:44:09: "utilize gpus 3-6 if you want right now"; and 11:44:31, on the active count with fewer
+  experts per token: "[they have no issue]" (docs/office_hours_log.md). Recipe line changed to GPUs 3,4,5,6 before any launch; the rules' text is unchanged.
+  - Chain on branch x3-chain36 (1ba9c4d: recipe field gpus, our placeholder on lent GPUs counts as free; 59 stub tests pass). Handover folder scratch/xp_t3/x3/loan36, used by
+    yesterday's checked script chain27/gpus36_loan.sh with C27_ROOT. The user's server is stopped only right before the launch and comes back after it.
+  - Order: test C ends (it holds the MoE lock), independent check of the change, take GPUs 3-6, start. N2 goes on with a smaller share of the power.
