@@ -4120,3 +4120,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - The November run smoke_08b read 40 dev images within a minute (2026-11-26 08:03:02 to 08:03:59): a technical test of the scoring script; to be named in the form.
   - Securing both submissions runs (wf secure-submissions): form texts for today's outcome, the 9 approved ledger rows into registry-v1 (branch ledger-v96), a test of the uploaded
     Track 2 model from a fresh download on GPU 0.
+- 2026-12-23 22:27 CET BOTH SUBMISSIONS SECURED FURTHER (wf_705ce3f6-68f, each part independently checked, PASS):
+  - Track 2 reproduced from a fresh download of 7c56f18f: 20 files equal the freeze and the corrected texts, validator 0 errors; vLLM 0.32.0 on MSV-ID: T 0.7150 against the stored
+    0.7158, C 0.9809 against 0.9810, every reply parsed, none cut off, 0.79 s per question one at a time, peak 77.5 GiB. For Track 3 after its upload:
+    scratch/last_days/repro_t2/repro.sh t3 <commit> (8 min on GPU 0).
+  - The 9 approved ledger rows, inventory rows, registry entries, adapters, lists and tests of the seven new datasets are on registry-v1 (09c2424, fast-forward; 6,391 tests passed;
+    all pin checks OK). gied_gi_endoscopy stays pending on its branch. To follow: the approved wording on cross-dataset overlap in the inventory's method text.
+  - Both final forms for today's outcome (X3, rc5): docs/final_form_for_approval_2026-12-23.md, with a page for the user and a ready fallback for X2. X3's commit is still blank.
+  - Logged: an agent displayed two dev examples of our own MMBU_EVAL.md (docs/compliance_incidents.md).
+  - Before publication, one last text pass for both repos: WORD named in the paragraph on copyleft licences (recommended by two checks).

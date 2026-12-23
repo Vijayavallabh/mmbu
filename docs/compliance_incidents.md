@@ -2,6 +2,24 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-12-23 21:35 CET: an agent displayed part of the dev examples in our own MMBU_EVAL.md (compliance §2)
+
+**Rule.** Per-item dev content stays in the quarantine; only the sanctioned module reads it. The one exception is MMBU_EVAL.md of a package, which shows three dev items
+because the Submission Guide asks for them. Agents read that file only up to its examples.
+
+**What happened.** At 21:35:27 CET the agent that wrote the form texts (workflow wf_705ce3f6-68f) listed the lines of X3's MMBU_EVAL.md that do not begin with '>', to check its
+dry-run facts. The filter did not stop at the examples: the request and reply texts of the first example and most of the second were printed into the agent's transcript. The
+agent reported it by itself. At about 21:50 the agent that checked the Track 2 test printed the heading line of Example 1 of rc5's file, which holds a dev item id.
+
+**Scale and effect.** Two of 3,107 dev items as text, no image, no label list, no score. The quarantine was not opened. The text is what the public model card will show anyway. It was
+not used: the agents wrote and checked form texts and a report, no training data, template, prompt, limit or model choice, and no training followed.
+
+**Cause.** The instruction 'only up to its dev-set examples' was given, but the command filtered by line type instead of cutting the file at the heading.
+
+**Fixed.** Later briefs name the exact cut: print MMBU_EVAL.md only with `sed '/^## Dev-set examples/,$d'`.
+
+**Open.** Nothing.
+
 ## 2026-10-02 (found 2026-12-18): a planning agent read part of GMAI-MMBench_VAL.tsv before the firewall existed (pre-firewall exposure, compliance §1)
 
 **Rule.** `docs/compliance.md` §1, in force since the first commit (053477a, 2026-10-03 20:08 CEST): never download, train
