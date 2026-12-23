@@ -1193,11 +1193,16 @@ def moe_choice(moe: dict) -> list[str]:
              f"{w['from_k']:,} on our own validation sets, with the model of step 5 and no further training. A rule that we had written "
              "down before any of these answers was scored allowed a smaller number only while the loss of accuracy stayed under fixed "
              f"limits, and gave {w['k']:,} {'with the factors' if w['form'] == 'factor' else 'without factors'}. So a small loss "
-             "of accuracy was accepted for fewer active parameters. No dev-set score was used for this choice."]
+             f"of accuracy was accepted for fewer active parameters. None of the settings with fewer than {w['from_k']:,} experts was scored "
+             "on the public dev set before the choice. When we set the limits, we knew the results of an earlier model of ours with "
+             "fewer experts on our own validation sets, and we took into account how much one expert fewer is worth at the aggregate "
+             "dev score of the model of step 5."]
     if look:
+        waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of "
+                         f"{x['replies']:,}) after seeing that result and before its dev score" for x in look["waived"])
         lines.append("- Candidates and the public dev set: this model is one of several Track 3 candidates. Each was first tested on "
-                     "our own validation sets. A candidate that passed was then scored once on the public MMBU dev set, and "
-                     "aggregate scores decided whether it replaced the candidate before it. In the last round of our work this model "
+                     "our own validation sets. A candidate that met our own limits there was then scored once on the public MMBU dev "
+                     f"set{waived}. Aggregate dev scores decided whether a candidate replaced the one before it. In the last round of our work this model "
                      f"was the {ORDINALS[look['number']]} candidate scored in this way, and it replaced the one before. No dev-set item "
                      "was used for training.")
     else:

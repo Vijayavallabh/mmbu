@@ -78,7 +78,8 @@ def _u(tmp_path: Path) -> dict:
         case["moe"].pop(k)
     gate = _gate(case, start, "U")
     case["moe"] |= {"start_verify": rec, "k_chosen": tmp_path / "rule" / "K_CHOSEN", "calib_log": tmp_path / "calib.log", "gate_record": gate,
-                    "look_record": {"candidate": "U", "status": "PASSED", "prelook_sha256": gate["_sha256"], "before": ["F1", "X", "X2"]}}
+                    "look_record": {"candidate": "U", "status": "PASSED", "prelook_sha256": gate["_sha256"], "before": ["F1", "X", "X2"],
+                                    "waived": [{"name": "X", "cut_off": 1, "replies": 14204}]}}
     return {**case, "k1": start, "k1_t": t, "rec": rec}
 
 
@@ -129,8 +130,17 @@ SIX = ("Fewer experts per token: the router now sends each token to 1 experts in
        "and the other ")
 RULE_TEXT = ("- Experts per token: 2 (without factors) and 1 (without and with the factors) were compared with the base's 2 on our own "
              "validation sets, with the model of step 5 and no further training. A rule that we had written down before any of these answers "
-             "was scored allowed a smaller number only while the loss of accuracy stayed under fixed limits, and gave 1 with the factors.")
-LOOK_TEXT = "In the last round of our work this model was the fourth candidate scored in this way, and it replaced the one before."
+             "was scored allowed a smaller number only while the loss of accuracy stayed under fixed limits, and gave 1 with the factors. "
+             "So a small loss of accuracy was accepted for fewer active parameters. None of the settings with fewer than 2 experts was "
+             "scored on the public dev set before the choice. When we set the limits, we knew the results of an earlier model of ours with "
+             "fewer experts on our own validation sets, and we took into account how much one expert fewer is worth at the aggregate dev "
+             "score of the model of step 5.\n")
+MET = ("Each was first tested on our own validation sets. A candidate that met our own limits there was then scored once on the public MMBU "
+       "dev set")
+REST = (" Aggregate dev scores decided whether a candidate replaced the one before it. In the last round of our work this model was the "
+        "fourth candidate scored in this way, and it replaced the one before. No dev-set item was used for training.\n")
+LOOK_TEXT = (MET + "; for one earlier candidate we waived one of these limits (no cut-off reply; it had 1 of 14,204) after seeing that "
+             "result and before its dev score." + REST)
 
 
 def test_u_texts_state_the_change_its_rule_and_that_nothing_was_trained(tmp_path):
@@ -216,6 +226,24 @@ def test_replies_that_were_cut_off_are_stated_from_the_gate_record(tmp_path):
         with pytest.raises(SystemExit, match=needle):
             _build(tmp_path, case, card=case["card"], moe=dict(moe, **bad), out=tmp_path / "bad")
     assert not (tmp_path / "bad").exists()
+
+
+def test_the_card_says_which_limit_was_waived_and_never_that_dev_played_no_part(tmp_path):
+    """The approved exception (docs/overhaul_addendum_larger_2026-12-22.md, section 4): X was scored on dev although one of its replies
+    was cut off. A look record without that statement stops the build; without an exception the sentence ends before it."""
+    case = _u(tmp_path)
+    look = case["moe"]["look_record"]
+    out, rep = _build(tmp_path, case, card=case["card"])
+    card = (out / "README.md").read_text()
+    assert LOOK_TEXT in card and rep["moe"]["look"]["waived"] == look["waived"]
+    assert "No dev-set score was used" not in card and "A candidate that passed was" not in card
+    x = look["waived"][0]
+    for bad in (None, "X", [x, x], [dict(x, name="N3")], [dict(x, cut_off=0)], [dict(x, cut_off="1")], [dict(x, replies=None)]):
+        with pytest.raises(SystemExit, match="which earlier candidate was scored under a waived limit"):
+            _build(tmp_path, case, card=case["card"], moe=dict(case["moe"], look_record=dict(look, waived=bad)), out=tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
+    out, _ = _build(tmp_path, case, card=case["card"], moe=dict(case["moe"], look_record=dict(look, waived=[])), out=tmp_path / "none")
+    assert MET + "." + REST in (out / "README.md").read_text()
 
 
 def test_another_number_than_the_bases_needs_the_records(tmp_path):

@@ -345,9 +345,17 @@ def cut_replies(doc: dict, limit: int) -> str | None:
 
 
 def look_info(look: dict, gate: dict | None) -> dict:
-    """The one dev look, as make_look.py wrote it from the gate's records without any dev number: {"candidate", "status": PASSED,
-    "prelook_sha256", "before": names of the earlier looks of the round}. It must follow the given gate record."""
+    """The one dev look, as the packaging's look.py wrote it from the gates' records without any dev number: {"candidate", "status":
+    PASSED, "prelook_sha256", "before": names of the earlier looks of the round, "waived": [{"name", "cut_off", "replies"}] of the
+    earlier candidates (at most one) that were scored although they had missed the limit on cut-off replies}. It must follow the
+    given gate record."""
     if not gate or look.get("status") != "PASSED" or look.get("prelook_sha256") != gate.get("_sha256") \
             or look.get("candidate") != gate.get("candidate") or not isinstance(look.get("before"), list):
         raise SystemExit("--moe-look-record: not the passed look that followed --moe-gate-record")
-    return {"candidate": look["candidate"], "number": len(look["before"]) + 1}
+    waived = look.get("waived")
+    if not isinstance(waived, list) or len(waived) > 1 or any(
+            x.get("name") not in look["before"] or not all(type(x.get(k)) is int for k in ("cut_off", "replies"))
+            or not 0 < x["cut_off"] < x["replies"] for x in waived):
+        raise SystemExit(f"--moe-look-record: does not say which earlier candidate was scored under a waived limit: {waived!r}")
+    return {"candidate": look["candidate"], "number": len(look["before"]) + 1,
+            "waived": [{k: x[k] for k in ("name", "cut_off", "replies")} for x in waived]}
