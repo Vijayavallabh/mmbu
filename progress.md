@@ -4006,3 +4006,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Next: dev examples (required by the Submission Guide; authorized by the coordinator now that the decision exists), final texts, checks,
     freeze, then the user's approval for the private upload. X (commit f4d7caf1) stays the uploaded candidate until then.
 - 2026-12-23 08:25 CET Started on GPU 0 at 08:24:43: X with 4, 6, 5, 3 and 2 experts per token on MSV-ID (scratch/xp_t3/topk/README.md).
+- 2026-12-23 08:33 CET FEWER EXPERTS PER TOKEN, first result (own sets, no training, no dev data; scratch/xp_t3/topk/quick.py): X with 4 instead of 8 experts
+  per token on MSV-ID: T 0.7334 against 0.7367 (-0.33 points, 6,620 items that need no new verdict), C 0.9782 against 0.9822, base -0.35 points; the size
+  factor rises by 1.62% (active 3,393,496,432 -> 2,890,179,952), so S on this set +1.17%. 6,696 of 6,702 replies parsed, none truncated. 6, 5, 3 and 2 follow.
+  - A model with another setting is a new candidate: rules and training only after the user's approval.
+  - X2's package is being finished and checked (wf_6f5cd23e-70b). N2's comparators are queued behind it on GPU 0 (scratch/v96_prep/comparators/).
