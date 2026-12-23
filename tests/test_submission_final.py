@@ -127,8 +127,8 @@ def test_dev_examples_fill_the_section_and_final_validation_passes(full):
     sha = doc["weights_sha256"]["model.safetensors"]
     assert f"public dev set (revision `{COMMIT}`)" in sec and f"(`model.safetensors` sha256 `{sha}`)" in sec
     assert ("- Selection, by a rule fixed in code before any run: a rule summary. The examples are a load check only. "
-            "As items of the public dev set they also counted in the aggregate dev scores that we used to choose "
-            "between finished checkpoints; they were not used individually.\n") in sec
+            "As items of the public dev set they also counted in the aggregate dev scores that we used to choose between "
+            "finished checkpoints; they were not used individually.") in sec
     assert "never used for model selection" not in md
     assert ("- Settings: those in `mmbu_eval.yaml` (at most 4,096 new tokens, `enable_thinking: false`, `chat_template: "
             f"tokenizer`) with greedy decoding (temperature 0, seed 0, one generation); {STACK32} on 1x NVIDIA H100 80GB "

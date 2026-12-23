@@ -1,0 +1,314 @@
+# GIED: Gastrointestinal Endoscopy Dataset (Bitto AK, Biswas S, Biplob KBMB; figshare 33139934, 2026-08-02): 7,499 raw
+# JPEG frames of routine gastrointestinal endoscopies at Zainul Haque Sikder Women's Medical College & Hospital, Dhaka,
+# Bangladesh, in six diagnostic categories (Cancer, GERD, GERD Normal, Polyp, Polyp Normal, Spot), unprocessed and with
+# duplicate and near-duplicate frames. One label space. EVALUATION ONLY: role msv_ood, the interference probe ood_v3 of
+# the new-data wave v9.6a (addendum docs/overhaul_addendum_newdata_2026-12-21.md section 3.5, row P1; the probe is GIED
+# alone because ASOCT-MSDC is tier C, tools/v96/AMENDMENTS.md), never trained, now or later. Stamp batch b.
+# Registered 2026-12-21 (worktree nd-gied) from public metadata only (NA-11): the figshare article API (record, version
+# list, file list), DataCite (concept DOI and .v1), Crossref and Europe PMC searches for a paper (none for GIED), and
+# the public records and data article of two related releases by the same authors from the same hospital: GastroEndoNet
+# (Mendeley Data ffyn828yf4: public API and DataCite; Bitto et al., Data Brief 60:111572 (2025), PMC12136698 via Europe
+# PMC) and GastroPath (figshare 33276858: API and DataCite). No archive, member, central directory or release document
+# (IRB.pdf, 'Forwarding Letter.pdf') was fetched, range-read, listed or opened, no zenodo.org page was read, and no image
+# was viewed (tier B: none ever is). The licence block's terms and flags are the ledger drafter's
+# (scratch/v96_prep/plan_record/design/ledger_drafts_terms.json); source.download adds the record's two documents to the
+# drafter's archive ref, so the drafter's provisional terms_hash a6a31611a4cc no longer applies and the regenerated one
+# is binding. Saved copies and the network log: scratch/v96_prep/registrars/gied_src/.
+id: gied_gi_endoscopy
+name: "GIED: Gastrointestinal Endoscopy Dataset (Zainul Haque Sikder Women's Medical College & Hospital, Dhaka) - diagnostic category (evaluation only: MSV-OOD probe ood_v3, never trained)"
+version: "figshare article 33139934 version 1 (doi:10.6084/m9.figshare.33139934.v1, published 2026-08-02; the only
+  version): GIED_Gestrology_Dataset.zip (file 67187042) 1,510,390,792 bytes md5 1e859f71e90ec8e5192e027a3e121646,
+  'Forwarding Letter.pdf' (file 67187402) 275,333 bytes md5 3db296aff6bc3017b570130e40021fbb, IRB.pdf (file 67187399)
+  333,492 bytes md5 41909c7b5dc3e2808879518a07a24d85 (record total 1,510,999,617 bytes; supplied md5 = computed md5 for
+  all three)"
+role: msv_ood                        # evaluation only (probe ood_v3): build_shards refuses it; build_msv uses every record
+mmbu_source_risk: nc_hidden_only     # research-only (non-commercial) reading of the record's terms; first public 2026-08-02, but four classes probably overlap GastroEndoNet (public 2024-10-07; license.needs_human (2))
+source:
+  url: https://doi.org/10.6084/m9.figshare.33139934
+  paper: null                        # none yet: the record asks users to cite 'the accompanying publication' after publication; Crossref and Europe PMC searches (2026-12-21) find none
+  download_group: gied
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/67187042
+      filename: GIED_Gestrology_Dataset.zip
+      bytes: 1510390792
+      md5: 1e859f71e90ec8e5192e027a3e121646
+      size_gb: 1.51
+      note: "The record's image archive (7,499 raw JPEG frames in six classes; figshare file 67187042, mimetype
+        application/zip; size and md5 from the figshare files API, read 2026-12-21 15:47 and 19:30 CET; supplied md5 =
+        computed md5). Evaluation only (role msv_ood): never trained. LIST-FIRST (fetch_config gied.extract
+        manual_reviewed false): after the stamp the file is placed in raw/gied/_downloads/ through the downloader's own
+        ledger gate (assert_download_allowed and fetch_http on this ref), `uv run python -m data_engine.download --local
+        gied_gi_endoscopy` checks bytes and md5 and writes the member list, and nothing is extracted until that list has
+        been compared with the extract rules; the archive is deleted once the extraction is verified. Images are never
+        viewed (tier B); every check is numeric."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/67187402
+      filename: "Forwarding Letter.pdf"
+      bytes: 275333
+      md5: 3db296aff6bc3017b570130e40021fbb
+      size_gb: 0.0003
+      note: "A document of the record (figshare file 67187402, mimetype application/pdf; size and md5 from the files API).
+        Not read before the stamp (NA-11: release documents are read only after it). After the stamp it is fetched
+        through the ledger gate with the archive and read as text only (pdftotext; the image-read hook denies PDFs),
+        before any image of the archive is used. If it states a condition beyond research and educational use (for
+        example no redistribution, no derivatives, no machine learning, or use only by the named institution), the
+        entry stops and goes back to the user."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/67187399
+      filename: IRB.pdf
+      bytes: 333492
+      md5: 41909c7b5dc3e2808879518a07a24d85
+      size_gb: 0.0003
+      note: "The record's ethics document (figshare file 67187399, mimetype application/pdf; size and md5 from the files
+        API); the record cites approval REC-FSIT-2025/No:12794 of the Research Ethics Committee, Faculty of Science and
+        Information Technology, Daffodil International University. Handled as the forwarding letter: read as text
+        after the stamp and before any image is used; a condition beyond research and educational use stops the entry."
+license:
+  terms: "CC BY 4.0 in DataCite (the figshare licence field is empty), but the record's description says 'The images are released solely for research and educational purposes.'; registered under the stricter reading as research-only (non-commercial) terms, as for dmid_*; the record lists deep learning, transfer learning, foundation models and benchmarking among its intended uses. Used here for evaluation only (MSV-OOD), never trained"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.datacite.org/dois/10.6084/m9.figshare.33139934 and .../10.6084/m9.figshare.33139934.v1 (read
+    2026-12-21 at 15:47 and 19:30 CET, byte-identical to the ledger drafter's copies of 14:35): rightsList [{'rights':
+    'Creative Commons Attribution 4.0 International', 'rightsUri': 'https://creativecommons.org/licenses/by/4.0/legalcode',
+    'rightsIdentifier': 'cc-by-4.0'}] in both; dates Created, Updated and Issued 2026-08-02 (concept DOI created
+    2026-08-02T18:41:35Z, registered 19:09:11Z); publisher figshare; creators Abu Kowshir Bitto, Susmoy Biswas, Khalid
+    Been Md. Badruzzaman Biplob; .v1 IsIdenticalTo the concept DOI; no related publication. https://api.figshare.com/v2/
+    articles/33139934 (same times, byte-identical): license {'value': None, 'name': None, 'url': None}; version 1;
+    status public; is_embargoed false; published, created and modified 2026-08-02T19:09:11Z; three files
+    (GIED_Gestrology_Dataset.zip 1,510,390,792 bytes, 'Forwarding Letter.pdf' 275,333, IRB.pdf 333,492; md5 as in
+    source.download); /versions lists version 1 only. Description: 'a publicly available collection of 7,499 raw
+    gastrointestinal endoscopic images acquired during routine clinical procedures at Zainul Haque Sikder Women's
+    Medical College & Hospital, Dhaka, Bangladesh'; 'Image format: JPG'; 'Clinical source: Routine gastrointestinal
+    endoscopic examinations'; table 'Diagnostic Categories': Cancer 402, GERD 996, GERD Normal 1,132, Polyp 959, Polyp
+    Normal 3,565, Spot 445; 'No preprocessing, enhancement, augmentation, resizing, class balancing, or duplicate
+    removal has been applied to the released files.'; 'the dataset may contain duplicate or near-duplicate frames';
+    'Potential Applications' include 'Multi-class gastrointestinal disease classification', 'Deep learning and
+    computer vision', 'Transfer learning', 'Foundation models for medical imaging' and 'Benchmarking and algorithm
+    evaluation'; Ethics: 'Ethical approval was granted by the Research Ethics Committee, Faculty of Science and
+    Information Technology, Daffodil International University, under approval number REC-FSIT-2025/No:12794. The images
+    are released solely for research and educational purposes.'; Citation: 'please cite the accompanying publication
+    describing the GIED dataset together with the DOI assigned to this Figshare repository after publication'. No
+    paper exists (Crossref query.bibliographic and Europe PMC searches of 2026-12-21 15:47 and 19:31 CET), so there is
+    no data-availability statement to quote. The figshare landing page is not required (E1: figshare answers this server
+    403). An earlier release of probably the same hospital collection, under another licence, is set out in
+    needs_human (2)."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Bitto AK, Biswas S, Biplob KBMB. GIED: Gastrointestinal Endoscopy Dataset. figshare (2026), doi:10.6084/m9.figshare.33139934 (CC BY 4.0 per DataCite; released for research and educational purposes). The record asks users to cite 'the accompanying publication describing the GIED dataset' once published; none is linked on 2026-12-21"
+  generator: null                    # class labels of the clinical collection (no generated text)
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, probe ood_v3, stamp batch b;
+    worktree nd-gied). Stamp line: 'gied_gi_endoscopy - GIED (figshare 33139934 version 1, the only version), CC BY
+    4.0 in DataCite with the record's sentence \"The images are released solely for research and educational
+    purposes.\" applied as research-only (non-commercial) terms, tier B, nc_hidden_only; evaluation only (role
+    msv_ood, MSV-OOD probe ood_v3), never trained, now or later; fetched once through the ledger gate: the image
+    archive (1,510,390,792 bytes) and the record's two documents (IRB.pdf, Forwarding Letter.pdf); the documents are
+    read as text after the stamp and before any image is used, and a condition beyond research and educational use
+    stops the entry and returns it to the user; the archive is listed before extraction and deleted after it; at most
+    40 items per class and 240 in all, one per near-duplicate group; images never viewed (tier B, numeric checks
+    only); renders stay inside the team; first public on figshare 2026-08-02, after the MMBU cutoff, but its GERD,
+    GERD Normal, Polyp and Polyp Normal classes probably overlap GastroEndoNet (Mendeley ffyn828yf4, CC BY-NC-ND 4.0,
+    public since 2024-10-07), which this stamp treats as a separate release under its own licence and accepts as a
+    probe although those images were probably public before 2026-06-04 (needs_human (2)).' (1) Licence reading:
+    DataCite gives CC BY 4.0 and the figshare licence field is empty; the record's ethics paragraph adds 'The images
+    are released solely for research and educational purposes.', so the stricter reading is applied as for dmid_*
+    (approved rows: a CC BY 4.0 field plus a research-only description, tier B). If you read the sentence as a
+    statement of purpose rather than a condition, tier A is the alternative; for an evaluation-only set tier B only
+    rules out viewing the images. (2) YOUR RULING, before or with the stamp: an earlier release of probably the same
+    images. GastroEndoNet (Mendeley Data ffyn828yf4; v1 2024-10-07, v2 2025-02-26 'removed the duplicate images', v3
+    2025-02-27; Mendeley API data_licence and DataCite rightsIdentifier cc-by-nc-nd-4.0) is a 4-class set (GERD, GERD
+    Normal, Polyp, Polyp Normal; v3 974 / 1,103 / 779 / 1,150 primary images, v1 1,076 / 1,168 / 1,188 / 1,172, each
+    also in six augmented copies) by seven authors, two of whom (Bitto, Biplob) are GIED authors. Its data article
+    (Bitto et al., Data Brief 60:111572, 2025, doi:10.1016/j.dib.2025.111572, PMC12136698; article licence CC BY-NC)
+    says the images 'were obtained from Zainul Haque Sikder Women's Medical College & Hospital (Pvt.) Ltd.' with an
+    Olympus EVIS EXERA III (GIF-190) and a Pentax (EG29-i10) endoscope, originals of 440 to 960 pixels 'pre-processed
+    and resized to a resolution of 512 x 512', under ethics approval REC-FSIT-2024-08-24 (GIED:
+    REC-FSIT-2025/No:12794). GIED uses the four class names verbatim with similar counts (GERD 996, GERD Normal 1,132,
+    Polyp 959; Polyp Normal 3,565 raw) and adds Cancer and Spot. Evidence against full overlap: GastroEndoNet v1 has
+    more originals than GIED in three of the four classes (GERD 1,076 against 996, GERD Normal 1,168 against 1,132,
+    Polyp 1,188 against 959) although GIED says no duplicates were removed, so GIED does not simply contain v1; and
+    GIED's ethics approval is a different one, dated 9 March 2025 by the GastroPath record, after GastroEndoNet v1
+    (2024-10-07). Partial overlap stays probable. The overlap cannot be checked: GastroEndoNet is tier C and is never
+    registered or fetched. The sister set GastroPath (figshare 33276858, 2026-08-18, same three GIED authors, DataCite
+    cc-by-4.0) describes a deduplicated, field-of-view-cropped 512 x 512 curation of raw images from the same hospital
+    'under a formal data-sharing agreement with Daffodil International University' and the same approval
+    REC-FSIT-2025/No:12794 (approved 9 March 2025). Options: (a) GIED's own grant governs (a separate release of raw
+    originals by its own authors, with its own ethics approval and a stated data-sharing agreement; the earlier
+    licence binds the earlier copies): tier B as registered (registrar's recommendation); (b) treat the two as the
+    same images and apply the stricter licence, as for otitismediakpj: CC BY-NC-ND 4.0 makes the entry tier C
+    (blocked), ood_v3 is then ABSENT, the N dev margins tighten to 0 (NA-4) and the decision records name endoscopy as
+    a blind cell (addendum section 3.5). CC BY-NC-ND 4.0 section 2(a)(1)(B) itself allows producing, but not sharing,
+    adapted material for non-commercial purposes, so the probe's internal use would fit either licence; the tier rule
+    is yours. Date: GastroEndoNet is not among the MMBU paper's named sources (docs/mmbu_source_coverage.csv) and the
+    probe items are still hash-deduplicated against the 19 reference sets (dev included) and v9.6a's training index; a
+    resized or cropped copy in a reference set can escape whole-frame hashing (residual risk, as for every raw-frame
+    endoscopy source). SECOND RULING NEEDED (date, E2): docs/msv_ood_candidates.md excludes re-releases of images
+    public before 2026-06-04 from the probe list, and addendum section 3.5 assumes this set cannot be an MMBU source.
+    If the overlap is real, neither holds for GERD, GERD Normal, Polyp and Polyp Normal. Option (a) therefore also
+    accepts GIED as a probe despite that rule: the interference purpose (a source no candidate or comparator trained
+    on) still holds, but the claim 'cannot be an MMBU source' is dropped. Cancer and Spot are not GastroEndoNet
+    classes; a probe of those two alone (adapter_args skip_classes) would have at most 80 items, too few for the
+    pre-registered bar as calculated. Licence precedents for the stricter reading where the same data carry two
+    licences: otitismediakpj, mhsma_*, kits23_*. (3) The two documents: if pdftotext finds no text layer (scanned
+    letters), you read them yourself (agents never view a PDF as an image); until they are read, no image of the
+    archive is used. (4) Labels (not in terms_hash; may change after the stamp without a new stamp): 'GERD Normal' and
+    'Polyp Normal' carry the GastroEndoNet article's definitions (healthy esophagus; healthy stomach) in their
+    targets, from the same authors and hospital. 'Spot' is defined nowhere public (GastroEndoNet has no such class and
+    GastroPath leaves it out). It is decided before the probe is pinned and before any model is scored on it: if the
+    documents (and any README in the archive) define it, it is kept with that definition; if not, the proposed default
+    is to drop it (adapter_args skip_classes [Spot] and its labels row; at most 200 items in five classes), because an
+    undefined class only adds noise. You may rule to keep it instead (the bars are paired, so it costs sensitivity,
+    not fairness). (5) Never trained and never registered as a training entry while GIED is the probe: GIED itself
+    (now or later), GastroPath (a curation of the same raw collection) and GastroEndoNet (tier C anyway). (6) MSV
+    renders of these images stay inside the team; the record does not say whether on-screen patient text was removed
+    from the raw frames (GastroPath says it was for its derivative), which matters only for renders, and they are
+    never viewed or shared."
+  permission: null
+split:
+  official:
+    train: "No official split: the record states none and has a single version (figshare /versions); no paper exists;
+      GastroEndoNet's data article (the earlier release of probably the same collection) and the GastroPath record define
+      no train, validation or test partition either. The archive's member names, and any README or metadata file inside
+      it, are read after the stamp (NA-11); every image is evaluation material (role msv_ood)"
+    test: none
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "Evaluation only: data_engine.msv.build_msv takes every record of a role msv_ood entry whatever its group-hash
+    side (build_msv.py:93) and data_engine.build_shards refuses the entry (build_shards.py:213-214). Every image is
+    official 'train' material (no split). Group = near-duplicate group: union-find over byte copies and near-duplicate
+    links on the endoscopic field of view (adapter_args.near_dup_*), clusters with more than one label dropped whole,
+    optional name-key links (adapter_args.link_from); no patient, exam or video id is published. The default
+    holdout_frac 0.08 is kept (NA-10: no new entry gets 0; irrelevant for an msv_ood entry). The ood_v3 build (addendum
+    section 3.5): `data_engine.msv.build_msv --datasets gied_gi_endoscopy --per-class 40 --max-items 240
+    --max-per-group 1`, deduplicated against the 19 reference sets and v9.6a's training index. If the member review
+    finds test-, validation- or holdout-named members, they are never extracted (fetch_config gied.extract.exclude) and
+    the entry is re-registered before READY."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder of each image in GIED_Gestrology_Dataset.zip (one folder per class; folder names
+      recorded by the post-stamp member review in adapter_args.label_values); one label per image, the record's six
+      diagnostic categories"
+labels:
+  - native: "Cancer"
+    target: cancer
+    renderings: [Cancer, cancer]
+    synonyms: []
+    field: "class folder of the 402 'Cancer' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (description, table 'Diagnostic Categories': 'Cancer' 402;
+      read 2026-12-21); no further definition on the record"
+  - native: "GERD"
+    target: gastroesophageal reflux disease
+    renderings: [GERD, gastroesophageal reflux disease]
+    synonyms: [gerd, gastro-oesophageal reflux disease]
+    field: "class folder of the 996 'GERD' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (table 'Diagnostic Categories': 'GERD' 996); the acronym's
+      expansion and meaning from the same authors' class of the same name at the same hospital: Bitto et al., Data Brief
+      60:111572 (2025), doi:10.1016/j.dib.2025.111572 (GastroEndoNet): 'Gastroesophageal Reflux Disease (GERD)', Table
+      2 'Endoscopy images of GERD typically show erosive changes in the esophageal lining'"
+  - native: "GERD Normal"
+    target: GERD normal (healthy esophagus)
+    renderings: [GERD Normal, GERD normal, GERD normal (healthy esophagus)]
+    synonyms: [normal esophagus]
+    field: "class folder of the 1,132 'GERD Normal' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (table 'Diagnostic Categories': 'GERD Normal' 1,132);
+      meaning from Bitto et al., Data Brief 60:111572 (2025), doi:10.1016/j.dib.2025.111572, Table 2: 'Endoscopy images
+      categorized as GERD Normal depict the esophagus' healthy anatomical state ... These images serve as control cases'"
+  - native: "Polyp"
+    target: polyp
+    renderings: [Polyp, polyp, gastric polyp]
+    synonyms: [polyps]
+    field: "class folder of the 959 'Polyp' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (table 'Diagnostic Categories': 'Polyp' 959); Bitto et
+      al., Data Brief 60:111572 (2025), doi:10.1016/j.dib.2025.111572, Table 2: 'Gastric polyps are abnormal growths on
+      the stomach's inner lining'"
+  - native: "Polyp Normal"
+    target: polyp normal (healthy stomach)
+    renderings: [Polyp Normal, polyp normal, polyp normal (healthy stomach)]
+    synonyms: [normal stomach]
+    field: "class folder of the 3,565 'Polyp Normal' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (table 'Diagnostic Categories': 'Polyp Normal' 3,565);
+      meaning from Bitto et al., Data Brief 60:111572 (2025), doi:10.1016/j.dib.2025.111572, Table 2: 'The Polyp Normal
+      category includes endoscopic images of the stomach showing a healthy mucosal surface without any polyps'"
+  - native: "Spot"
+    target: spot
+    renderings: [Spot, spot]
+    synonyms: []
+    field: "class folder of the 445 'Spot' images (adapter_args.label_values, after the member review)"
+    provenance: "https://api.figshare.com/v2/articles/33139934 (table 'Diagnostic Categories': 'Spot' 445); defined
+      nowhere public (license.needs_human (4))"
+question:
+  options_name: "diagnostic category"   # the record's table heading 'Diagnostic Categories'
+  context: "An endoscopic image of the human gastrointestinal tract acquired during a routine clinical gastrointestinal endoscopy"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "The record says only 'Routine gastrointestinal endoscopic examinations' and names no procedure,
+    endoscope or light mode, so no submodality is given for the whole entry or for Cancer and Spot. For the four
+    classes that the same authors defined in their GastroEndoNet data article (Bitto et al., Data Brief 60:111572,
+    2025: images from an Olympus EVIS EXERA III GIF-190 and a Pentax EG29-i10, upper gastrointestinal endoscopes; GERD
+    and GERD Normal show the esophagus, Polyp and Polyp Normal the stomach), per_class_overrides give 'gastroscopy' as
+    gastrovision, hyperkvasir and kvasir_v2 do for upper gastrointestinal classes. Conflict in that source: the
+    article's Specifications table gives its subject area as '... through Wireless Capsule Endoscopy for Polyps, GERD,
+    and Normal Conditions', although the two endoscopes it lists are flexible gastroscopes, not capsules; the listed
+    equipment is followed. If the record's two PDFs or a README in the archive contradict gastroscopy or the organs,
+    the per_class_overrides and the bracketed meanings in the 'GERD Normal' and 'Polyp Normal' targets are dropped
+    before the probe is built"
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides:
+    "GERD": {submodality: gastroscopy, body_part: esophagus}
+    "GERD Normal": {submodality: gastroscopy, body_part: esophagus}
+    "Polyp": {submodality: gastroscopy, body_part: stomach}
+    "Polyp Normal": {submodality: gastroscopy, body_part: stomach}
+  provenance: "https://api.figshare.com/v2/articles/33139934 (description: 'raw gastrointestinal endoscopic images
+    acquired during routine clinical procedures at Zainul Haque Sikder Women's Medical College & Hospital, Dhaka,
+    Bangladesh'; 'Clinical source: Routine gastrointestinal endoscopic examinations'); DataCite subject 'Gastroenterology
+    and hepatology'; per-class values from Bitto et al., Data Brief 60:111572 (2025), doi:10.1016/j.dib.2025.111572
+    (Specifications table 'Data collection': Olympus EVIS EXERA III (GIF-190) and Pentax Medical (EG29-i10); Table 2:
+    GERD and GERD Normal of the esophagus, gastric polyps and Polyp Normal of the stomach). Field values from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696: endoscopy, gastroscopy, gastroenterology, homo sapiens); body
+    parts from the sources' own documentation, as gastrovision and kvasir_v2"
+adapter: custom                      # data_engine/adapters/custom/gied.py (module name = download_group)
+adapter_args:
+  status: "REGISTERED 2026-12-21, before the stamp (nothing downloaded; layout unknown). The adapter refuses until the
+    post-stamp member review records root and label_values (and name_pattern, link_from if needed) and until the
+    near-duplicate tiers are calibrated numerically (near_dup_calibrated true)"
+  root: null                         # <raw>/gied/<root>/: the folder holding one folder per class; from the member list
+  label_values: null                 # {archive class folder: native}, the six natives of expected_counts; any other folder raises
+  expected_counts: {"Cancer": 402, "GERD": 996, "GERD Normal": 1132, "Polyp": 959, "Polyp Normal": 3565, "Spot": 445}   # the record's table, per native (7,499)
+  name_pattern: null                 # null = data_engine.adapters.custom.gied.DEFAULT_NAME (any .jpg / .jpeg name; the record: 'Image format: JPG')
+  skip_classes: []                   # natives whose folders are counted but never opened; [Spot] by default if the documents leave it undefined (license.needs_human (4))
+  link_from: null                    # optional regex on file names, named group k: a patient, exam or video key joins groups (set by the member review)
+  near_dup_view: {mode: fov, thresh: 20, min_frac: 0.5}   # hash the endoscopic field of view, not the black frame and on-screen text
+  near_dup_tiers: [[0.25, null], [0.40, 12.0]]            # PROPOSED: [max long-hash distance, max 64 x 64 thumbnail MAD (null: hash only)]; replaced by the calibration
+  near_dup_thumb: 64
+  near_dup_calibrated: false         # the adapter refuses while false
+  calibration_rule: "After the member review: `uv run python -m data_engine.adapters.custom.gied --calibrate` (numeric
+    only; writes <raw>/_derived/calibration.json) reports image sizes and field-of-view boxes per size, each image's
+    nearest other image (same or other class), and for each candidate tier set (gied.CANDIDATE_TIERS, tight to loose)
+    the linked pairs, cross-class pairs, groups, largest group, conflicting-label clusters and groups per class. True
+    near-duplicates (consecutive frames of one view) carry one label, so cross-class links beyond byte or near-exact
+    copies join unrelated frames. Choose the loosest set whose cross-class pairs stay under 5% of its linked pairs and
+    whose largest group holds at most 1% of the images; if none qualifies, take the tightest set and record the probe's
+    design effect as uncertain. If many frames fall back to the whole frame (no field of view found), or the boxes of
+    one image size spread widely, record it and review near_dup_view before choosing. Record the tiers, the summary's
+    sha256 and its numbers here (verified_counts), then set near_dup_calibrated true."
+  holdout_frac: 0.08
+size_gb: 1.511
+notes: "7,499 raw frames of routine gastrointestinal endoscopies at Zainul Haque Sikder Women's Medical College &
+  Hospital, Dhaka, in six classes (Cancer 402, GERD 996, GERD Normal 1,132, Polyp 959, Polyp Normal 3,565, Spot 445),
+  released unprocessed with duplicate and near-duplicate frames. Registered as the interference probe ood_v3 (addendum
+  section 3.5 P1; GIED alone): an endoscopy source that no v9.6a candidate or comparator trains on, so that harm from the
+  new endoscopy data to unseen sources can be seen (one bar of candidate >= comparator - 5.0 pts, applying only if the
+  comparator scores at least 0.05). The probe holds at most 40 items per class and 240 in all, one per near-duplicate
+  group. Related releases, never trained or registered: GastroEndoNet (Mendeley ffyn828yf4, 2024-10-07, CC BY-NC-ND
+  4.0; four of GIED's classes from the same hospital, 512 x 512 resized and augmented) and GastroPath (figshare 33276858,
+  2026-08-18; a deduplicated, field-of-view-cropped 512 x 512 curation of 4,598 images in five classes, without Spot).
+  GastroPath's curators report raw images filed under two labels, which is why conflicting-label clusters are dropped.
+  No registry entry holds images of this hospital or these authors (registry grep 2026-12-21), and the 12 proxy entries
+  of unseen_v92 and M1 share no source with it (READY 12). After the stamp, before READY: the two documents, the member
+  list (folder names, counts; any README or metadata file inside the archive read as text), the numeric calibration;
+  numeric QA only (tier B)."

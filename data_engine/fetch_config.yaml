@@ -4058,3 +4058,247 @@ radimagenet_vqa:
     allow_from: "_fetch/hf/allow_ids.json"
     allow_templates: ["alignment/train-{id}-of-00059.parquet"]
     workers: 4
+# fetch_config block for registry entry derm12345_main_class (download_group derm12345), handed over by the DERM12345
+# registrar (branch nd-derm12345, 2026-12-21) for the batch-a close: append it to data_engine/fetch_config.yaml in the
+# newdata-v96 worktree unchanged (registrars never edit that file; addendum section 3.8). tests/test_derm12345_adapter.py
+# (test_fetch_config_block) checks the merged block against these rules once it is in place.
+# ---- DERM12345 (registered 2026-12-21, worktree nd-derm12345; ledger row pending, nothing fetched) --------------------
+derm12345:
+  extract:
+    # DERM12345 (registry derm12345_main_class; docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 2): Harvard
+    # Dataverse doi:10.7910/DVN/DAXZ7P version 2.1. Refs: the training metadata of version 2.1 and of version 1.0 (their
+    # original CSV uploads, Dataverse format=original), derm12345_train_part_1.zip and derm12345_train_part_2.zip, fetched
+    # whole (the access URL answers with a redirect to the record's S3 storage, which the range route refuses). The test
+    # zip and the test metadata of every version are never fetched. Only the include_from members are written: the image
+    # members whose stem is a training id of version 2.1 AND of version 1.0 (NA-10), listed by
+    # data_engine/fetch_lists/derm12345_members.py. `ids` (after pass 1, which fetches the two tables and defers both zips
+    # because no list exists yet) writes an empty list, so pass 2 fetches part 1 and keeps it unextracted (ExtractStop);
+    # `members` then lists its members from the central directory only (no member data); pass 3 writes part 1's listed
+    # members, deletes part 1, and fetches and keeps part 2 the same way; `members` again; pass 4 writes part 2's listed
+    # members and deletes part 2. Version-2.1 training ids that were not version-1.0 training ids (possibly version-1.0
+    # test images) and members that the version-2.1 training table does not list are never written. OS metadata is never
+    # written either.
+    include_from: "fetch_lists/derm12345_members.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "._*", "*/Thumbs.db", "Thumbs.db"]
+# fetch_config block for the Kromp blastocyst entries (registrar nd-kromp, 2026-12-21). Group key = download_group
+# kromp_blastocyst, shared by kromp_blastocyst_expansion, kromp_blastocyst_icm and kromp_blastocyst_te. Hand-over file:
+# the newdata-v96 close adds it to data_engine/fetch_config.yaml (registrars never edit that file). Once it is there,
+# tests/test_kromp_blastocyst.py::test_fetch_config_block_once_integrated stops skipping and checks it.
+kromp_blastocyst:
+  extract:
+    # Human blastocyst dataset (registry kromp_blastocyst_expansion / _icm / _te; Kromp et al., Sci Data 10:271, 2023):
+    # figshare 20123153 v3 Blastocyst_Dataset.zip (file 39348899, 624,187,378 bytes, md5 d19532b4...). Nothing of it was
+    # read before the stamp (NA-11), so no layout is recorded here. After the stamp
+    # data_engine/fetch_lists/kromp_blastocyst_members.py (ledger gate first) reads the central directories of v3 and of
+    # the versions 1-2 archive (file 36039716, an optional ref that data_engine.download never fetches) and the two
+    # silver-standard training CSVs (image ids only from the earlier one), and writes fetch_lists/
+    # kromp_blastocyst_members.json: the v3 training CSV ('Gardner train silver.csv', paper Table 1) and the v3 training
+    # images that were also training images of versions 1 and 2 (NA-10). Until that list exists the ref is deferred
+    # (download: include_from not built yet). range_members: only the listed members are requested, by HTTP range
+    # requests through figshare's signed storage redirect (fetchers.figshare_file_source), so the gold-standard test file
+    # (Gardner test gold.xlsx) and its 300 images, the clinical annotations, the example prediction, the evaluation script
+    # and the NA-10 exclusions are never transferred. If figshare refuses ranges: the builder runs with --whole (each
+    # archive fetched whole, read, deleted at once) and this block drops range_members, so the v3 archive is fetched
+    # whole, extracted with the same member list and deleted after extraction (keep_archives stays off). exclude repeats,
+    # as a second guard on that whole-file route, the evaluation and side files the paper and the record name, and macOS
+    # files; the builder refuses a list with a member that matches it.
+    include_from: "fetch_lists/kromp_blastocyst_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["*[Tt]est[ _][Gg]old*", "*[Gg]old[ _][Ss]tandard*", "*/[Tt]est/*", "*/[Tt]est[ _][Ss]et/*",
+              "*[Cc]linical[ _][Aa]nnotation*", "*[Pp]rediction*", "*[Xx][Cc]eption*", "*.py", "*.xlsx", "*.xls",
+              "__MACOSX", "*/._*", "._*", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+# fetch_config block for data_engine/fetch_config.yaml (key = the download group 'uaal'), handed over by the registrar
+# of uaal_clinical_landmarks (branch nd-uaal, 2026-12-21; resume run of 19:2x CET changed comments only, the keys are as
+# before). Add it verbatim to data_engine/fetch_config.yaml in the newdata-v96 worktree;
+# tests/test_uaal_adapter.py::test_fetch_config_block_when_integrated then checks it.
+# ---- UAAL clinical subset (registry uaal_clinical_landmarks; registered 2026-12-21, new-data wave v9.6a, nd-uaal) -------
+uaal:
+  extract:
+    # figshare 26342779 v4 coco_ins_clinical.zip (file 58388698, 3,240,235,117 bytes, md5 771ec73c...; registry ref 1).
+    # Only the members of fetch_lists/uaal_members.json are requested, by HTTP range requests through figshare's signed
+    # storage redirect (fetchers.figshare_file_source); the zip is never stored. The list is written AFTER the stamp by
+    # `uv run python -m data_engine.fetch_lists.uaal_members --list v4` (ledger gate first, then the central directory
+    # only): <prefix>train2017/ (2,683 images) and the training annotation JSON; val2017/ (1,131 images) and the
+    # validation annotation JSON are counted by name and never listed. Until the list exists data_engine.download defers
+    # the archive ('include_from ... is not built yet'). README / licence members, if the list names any, are read by
+    # `uaal_members --docs`, not through this block. The earlier versions' archives (registry refs 2-3, optional: true)
+    # are never fetched by data_engine.download; `uaal_members --earlier v1` / `--earlier v3` read their one training
+    # annotation member each (NA-10).
+    # Fallback, only if figshare refuses HTTP ranges (the intake agent decides after the stamp): run
+    # `uaal_members --list v4 --whole` FIRST (ledger gate, budget check, the whole archive into
+    # raw/uaal/_downloads/coco_ins_clinical.zip with its md5 checked, the same include list from the local central
+    # directory), then set range_members to false here and run data_engine.download: its whole-file route checks the md5
+    # again, extracts only the listed members and deletes the archive. `--earlier v1|v3 --whole` extract their one member
+    # and delete their archives. exclude repeats the validation, phantom and visualisation paths as a second guard (it
+    # applies on the whole-file route; tests/test_uaal_adapter.py::test_generic_whole_route_extracts_only_the_listed_members).
+    include_from: "fetch_lists/uaal_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["*val2017*", "*/val/*", "*instances_val*", "*coco_ins_phantom*", "*annotation visualization*", "*vis_sample*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*"]
+# fetch_config block for data_engine/fetch_config.yaml (key = the download group 'gastrohun'), handed over by the registrar
+# of gastrohun_stations (branch nd-gastrohun, 2026-12-21). Add it verbatim to data_engine/fetch_config.yaml in the
+# newdata-v96 worktree; tests/test_gastrohun_adapter.py::test_fetch_config_block_once_merged then checks it against the
+# test's own copy (BLOCK), and data_engine.fetch_lists.gastrohun_members refuses to build its list without it.
+# ---- GastroHUN (registry gastrohun_stations; registered 2026-12-21, new-data wave v9.6a, nd-gastrohun) -----------------
+gastrohun:
+  extract:
+    # figshare 27308133 v1 (the only version): official_splits.zip (file 50007975, 416,311 bytes), metadata.zip (file
+    # 50007972, 2,081,802 bytes) and 'Labeled Images.zip' (file 50010117, 2,820,524,449 bytes, md5 0d6b48a3...; the images
+    # of all 387 patients, Train, Validation and Testing). Only the members of fetch_lists/gastrohun_members.json are
+    # requested, by HTTP range requests through figshare's signed storage redirect (fetchers.figshare_file_source); no
+    # archive is stored. The list is written AFTER the stamp: `uv run python -m data_engine.fetch_lists.gastrohun_members
+    # --review` (ledger gate first; official_splits.zip read whole and md5-checked, the other two central directories
+    # only; the builder records adapter_args.no_agreement_values in the registry), then `uv run python -m
+    # data_engine.fetch_lists.gastrohun_members`: the one image_classification.csv, the one gastrohun-image-metadata.json
+    # and the images of the Train rows whose consensus value (column Complete) is one of the 22 station codes, at most
+    # 3,722 images (about 1.2 GB). Validation and Testing images, the other metadata files, the sequences and the videos
+    # are never listed. Until the list exists data_engine.download defers every ref of the group ('include_from ... is
+    # not built yet'). into_stem writes each archive's members below raw/gastrohun/<archive stem>/ (official_splits/,
+    # metadata/, 'Labeled Images/'), the adapter's paths, so no two archives can write one path. On the range route
+    # exclude is not a guard (download.py requests exactly the listed names); the guards are the list builder (which also
+    # refuses a listed member that these globs match) and the adapter (which stops if any image that is not a selected
+    # Train row, or the whole 'Labeled Images.zip', is on disk). If figshare refused ranges: set range_members false
+    # here; each archive is then fetched whole, extracted with the same include list and deleted (the whole-file route,
+    # where exclude applies too), and the list builder must be re-run first because it requires range_members.
+    include_from: "fetch_lists/gastrohun_members.json"
+    range_members: true
+    range_workers: 2
+    into_stem: true
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "Labeled_Sequences*", "Videoendoscopies*"]
+# fetch_config block for data_engine/fetch_config.yaml (key = the download group 'gied'), handed over by the registrar of
+# gied_gi_endoscopy (branch nd-gied, 2026-12-21). Add it verbatim to data_engine/fetch_config.yaml in the newdata-v96
+# worktree (registrars never edit that file); tests/test_gied_adapter.py::test_fetch_config_block_once_merged then stops
+# skipping and checks it (exclude must equal the test's EXCLUDE list).
+# ---- GIED (registry gied_gi_endoscopy; role msv_ood, the ood_v3 probe: evaluation only, never trained; wave v9.6a) -----
+gied:
+  extract:
+    manual_reviewed: false
+    # figshare 33139934 v1 (the only version): GIED_Gestrology_Dataset.zip (file 67187042, 1,510,390,792 bytes, md5
+    # 1e859f71...), 'Forwarding Letter.pdf' (file 67187402, 275,333 bytes, md5 3db296af...) and IRB.pdf (file 67187399,
+    # 333,492 bytes, md5 41909c7b...); all three are registry refs. LIST-FIRST on purpose: the record states no split and
+    # no member name is known before the stamp (NA-11: no central directory or member was read), and the record warns of
+    # duplicate frames, so the layout is checked before anything is written. While manual_reviewed is false the http
+    # route of data_engine.download never fetches or extracts this group (it reports a human action). After the ledger
+    # stamp the intake agent places the three files through the downloader's own ledger gate, in the newdata-v96
+    # worktree (or a worktree that has merged the stamp commit):
+    #   cd <worktree> && TMPDIR=/home/prachh/work/tmp uv run python -c "
+    #   from pathlib import Path
+    #   from data_engine.registry.ledger import assert_download_allowed
+    #   from data_engine.download import check_budget, fetch_http
+    #   d = Path('/home/prachh/work/mmbu/raw/gied/_downloads')
+    #   for u, n in [('https://ndownloader.figshare.com/files/67187402', 'Forwarding Letter.pdf'),
+    #                ('https://ndownloader.figshare.com/files/67187399', 'IRB.pdf'),
+    #                ('https://ndownloader.figshare.com/files/67187042', 'GIED_Gestrology_Dataset.zip')]:
+    #       assert_download_allowed('gied_gi_endoscopy', u); check_budget(1.6); fetch_http(u, d / n)"
+    # then `uv run python -m data_engine.download --local gied_gi_endoscopy` checks the bytes and md5 of all three and
+    # writes 'GIED_Gestrology_Dataset.zip.members.txt' (names, sizes, keep / skip under these rules; no member written).
+    # Before any image is used: (1) read the two PDFs as text only (pdftotext '<file>' -; never the Read tool, whose hook
+    # denies PDFs); a condition beyond research and educational use (no redistribution, no derivatives, no machine
+    # learning, one institution only, ...) stops the entry and goes to the user; without a text layer the user reads
+    # them. (2) Compare the member list with these rules: every member under a test, validation or holdout name must be
+    # 'skip' (add a glob first if a name is missed), and every name is checked for other split words (train, eval, fold,
+    # hold); a train / validation / test partition in the list, or in a README, datasheet or metadata file, means the
+    # entry is re-registered before anything is built. Record the layout in the registry entry (adapter_args root,
+    # label_values, name_pattern, link_from if the names carry a patient, exam or video key) from the names and counts
+    # only (Cancer 402, GERD 996, GERD Normal 1,132, Polyp 959, Polyp Normal 3,565, Spot 445; tier B: no image is ever
+    # viewed). Then set manual_reviewed: true and rerun --local to extract; any README, datasheet or metadata file is
+    # read as text after extraction, before READY. Delete the zip once the extraction is verified (keep the logs).
+    # (3) Calibrate the near-duplicate tiers numerically: `uv run python -m data_engine.adapters.custom.gied --calibrate`
+    # (registry adapter_args.calibration_rule), record them and set near_dup_calibrated: true.
+    # Never written: members whose path names a test, validation ('val...') or holdout set, and macOS / Windows metadata.
+    # The globs are anchored to the start of a path component or to a delimiter (- _ . space parenthesis) because the
+    # dataset's own name 'Gastrointestinal' holds 'test' (in-TEST-inal): an unanchored '*test*' would skip every member
+    # of a folder so named. Written from the record before any member name was seen (character classes: any case); the
+    # three files of the drop itself match none of them (tests/test_gied_adapter.py).
+    exclude: ["[tT][eE][sS][tT]*", "*/[tT][eE][sS][tT]*", "*[-_. (][tT][eE][sS][tT]*",
+              "[vV][aA][lL]*", "*/[vV][aA][lL]*", "*[-_. (][vV][aA][lL]*",
+              "*[hH][oO][lL][dD][oO][uU][tT]*", "*[hH][oO][lL][dD][-_ ][oO][uU][tT]*",
+              "__MACOSX", "*/__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "._*", "*Thumbs.db", "*desktop.ini"]
+# fetch_config block for data_engine/fetch_config.yaml (key = the download group 'bbbc041'), handed over by the registrar
+# of bbbc041_malaria (branch nd-bbbc041, 2026-12-21). Registrars never edit data_engine/fetch_config.yaml: the
+# newdata-v96 close adds this block verbatim. Once it is there, tests/test_bbbc041.py::test_fetch_config_block_once_integrated
+# stops skipping and checks it, and data_engine.fetch_lists.bbbc041_members checks its member list against the exclude
+# globs below (a listed member that matches one stops the build).
+# ---- BBBC041 (registry bbbc041_malaria; registered 2026-12-21, new-data wave v9.6a, tier 2, stamp batch b) -------------
+bbbc041:
+  extract:
+    # BBBC041 (https://bbbc.broadinstitute.org/BBBC041, CC BY-NC-SA 3.0, tier B): one archive,
+    # https://data.broadinstitute.org/bbbc/BBBC041/malaria.zip ('2.26 GB' on the page; no checksum published). Nothing of
+    # it was read before the stamp (NA-11), so no layout is recorded here. After the stamp
+    # data_engine/fetch_lists/bbbc041_members.py (ledger gate first) reads its central directory and its own documents
+    # (--review), then the release's training annotation file (if the archive carries its own train/test partition; an
+    # evaluation file is never opened) or the combined annotation file, and writes fetch_lists/bbbc041_members.json: the
+    # read annotation file(s), the images of the release paper's training part (the ex vivo Brazil and Southeast Asia
+    # sets; the time-course set is the paper's holdout and is never listed) and the documents (registry split.post_stamp).
+    # Until that list exists data_engine.download defers the ref ('include_from ... is not built yet'). range_members:
+    # only the listed members are requested, by HTTP range requests on data.broadinstitute.org
+    # (fetchers.remote_zip_members), so no evaluation file, no time-course image and no other member is transferred, and
+    # the zip itself is never stored. If the host refuses ranges: the builder runs with --whole (the archive fetched
+    # whole, read and deleted at once), range_members is set to false here, and the archive is then fetched whole,
+    # extracted with the same member list and deleted after extraction (keep_archives stays off). On the range route
+    # exclude is not applied by data_engine.download (it requests exactly the listed names); there the guards are the
+    # builder (which refuses a listed member that these globs match) and the adapter (which stops if any unlisted file is
+    # on disk). On the whole-file route exclude applies too: it repeats the evaluation markers of the builder's
+    # split_mark (test / val / validation / holdout / eval / dev) and drops macOS metadata.
+    include_from: "fetch_lists/bbbc041_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["*[Tt]est*", "*[Vv]alid*", "*/[Vv]al/*", "*/[Vv]al.*", "*_[Vv]al.*", "*_[Vv]al_*", "*-[Vv]al.*",
+              "*[Hh]oldout*", "*[Hh]old[-_ ]*[Oo]ut*", "*[Hh]eld[-_ ]*[Oo]ut*", "*[Ee]val*", "*/[Dd]ev/*", "*_[Dd]ev.*",
+              "__MACOSX", "*/._*", "._*", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+# fetch_config block for registry entry arvaniti_tma_gleason (download_group arvaniti), handed over by the Arvaniti registrar
+# (branch nd-arvaniti, 2026-12-21; registration complete, see registrars/arvaniti.md). For the integration worktree only:
+# registrars never edit data_engine/fetch_config.yaml (addendum section 3.8). Append it unchanged when the entry merges;
+# tests/test_arvaniti_members.py::test_fetch_config_block_once_integrated then checks the merged block equals this one.
+# Safe default: until data_engine/fetch_lists/arvaniti_members.json exists, data_engine.download DEFERS every archive ref
+# of this group ("extract.include_from ... is not built yet"), so nothing is fetched or extracted. Without this block the
+# downloader would extract whole archives: merge it before (or with) the entry, never after.
+# ---- Arvaniti prostate TMA Gleason (registered 2026-12-21, worktree nd-arvaniti; ledger row pending, nothing fetched) -----
+arvaniti:
+  extract:
+    # Arvaniti et al. 2018 (registry arvaniti_tma_gleason; docs/overhaul_addendum_newdata_2026-12-21.md section 3.3 row 6):
+    # Harvard Dataverse doi:10.7910/DVN/OCYCMP version 1.0. Refs: the seven training-TMA archives ZT111_4_A/B/C,
+    # ZT199_1_A/B and ZT204_6_A/B.tar.gz and Gleason_masks_train.tar.gz, each fetched whole (a tar.gz cannot be
+    # range-fetched by member) from the record's access URL. The ZT76 (validation) and ZT80 (test) archives and
+    # Gleason_masks_test_pathologist1/2.tar.gz are not refs and are never fetched. Nothing of the release was read before
+    # the stamp (NA-11), so no member layout is recorded here. Flow after the stamp (data_engine.fetch_lists.
+    # arvaniti_members; the FedBCa precedent of block fedbca): `arvaniti_members init` writes the pass-1 list (no member),
+    # so the first download pass fetches the smallest ref (the training masks, 16 MB), writes none of its members and
+    # keeps it (ExtractStop: matched no listed member); the builder (no argument) checks its bytes and md5 against the
+    # ref, reads its member NAMES only (tar headers) and lists the members whose spot id (registry
+    # adapter_args.spot_regex) names a training TMA (ZT111, ZT199, ZT204); the next download pass writes exactly those
+    # members into raw/arvaniti/<archive stem>/ (into_stem), deletes the archive, then fetches the next ref and keeps it
+    # in the same way. Alternate `data_engine.download arvaniti_tma_gleason` and the builder until `arvaniti_members
+    # status` shows all eight extracted. ZT76 masks inside Gleason_masks_train.tar.gz (if any) are never on the list, so
+    # they are never written or opened; their names and count are recorded (left_out_members, left_out_counts).
+    # exclude repeats, as a second guard, every name that carries an evaluation TMA or a test or validation word, and
+    # OS metadata; the builder refuses a list with a member that matches it. into_stem keeps each archive in its own
+    # folder (the builder requires it and records it per archive; the adapter reads <raw>/<into>/<member>).
+    include_from: "fetch_lists/arvaniti_members.json"
+    into_stem: true
+    exclude: ["*ZT76*", "*ZT80*", "*zt76*", "*zt80*", "*TMA76*", "*TMA80*", "*TMA_76*", "*TMA_80*", "*[Tt]est*",
+              "*TEST*", "*[Vv]alidation*", "*VALIDATION*", "*pathologist2*", "__MACOSX", "*/.DS_Store", ".DS_Store",
+              "*/._*", "._*", "*/Thumbs.db", "Thumbs.db"]
+# fetch_config block for registry entry milk10k_diagnosis (download_group milk10k), handed over by the MILK10k registrar
+# (branch nd-milk10k, 2026-12-21) for the batch-b close: append it to data_engine/fetch_config.yaml in the newdata-v96
+# worktree unchanged (registrars never edit that file; addendum section 3.8). tests/test_milk10k_adapter.py
+# (test_fetch_config_block) checks the merged block against these rules once it is in place.
+# ---- MILK10k (registered 2026-12-21, worktree nd-milk10k; ledger row pending, nothing fetched) --------------------------
+milk10k:
+  extract:
+    # MILK10k (registry milk10k_diagnosis; docs/overhaul_addendum_newdata_2026-12-21.md section 3.3 row 7): the training
+    # files of the ISIC challenge data page at isic-archive.s3.amazonaws.com/challenges/milk10k/. Refs: the three training
+    # tables (ground truth, metadata, supplement) and MILK10k_Training_Input.zip, fetched whole (314 MB). The MILK10k
+    # Benchmark test files and the Dataverse copy are never fetched. Only the include_from members are written: the image
+    # members whose stem is a training-metadata image of a kept lesion, plus the release's own LICENSE / ATTRIBUTION /
+    # README text files, listed by data_engine/fetch_lists/milk10k_linked_lesions.py `members` from the zip's central
+    # directory. Lesions whose metadata name an earlier ISIC image or lesion, or whose ISIC lesion id has public images
+    # outside MILK10k (the cautious default of READY item 17), are never written. Pass 1 fetches the tables and defers the
+    # zip (no list yet); `build` writes an empty list, so pass 2 fetches the zip and keeps it unextracted (ExtractStop);
+    # after `api` and `members`, pass 3 writes the listed members and deletes the zip. The exclude globs are a second
+    # guard: test- or benchmark-named members and OS metadata are never written.
+    include_from: "fetch_lists/milk10k_members.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "._*", "*/Thumbs.db", "Thumbs.db", "*MILK10k_Test*",
+              "*Benchmark*", "*benchmark*"]

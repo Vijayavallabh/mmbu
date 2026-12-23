@@ -1,0 +1,341 @@
+# BBBC041 - P. vivax (malaria) infected human blood smears (Broad Bioimage Benchmark Collection; Hung J, Goodman A,
+# Ravel D, Lopes SCP, Rangel GW, Nery OA, Malleret B, Nosten F, Lacerda MVG, Ferreira MU, Rénia L, Duraisingh MT, Costa
+# FTM, Marti M, Carpenter AE, 'Keras R-CNN: library for cell detection in biological images using deep neural networks',
+# BMC Bioinformatics 21:300, 2020, doi:10.1186/s12859-020-03635-x): 1,364 Giemsa-stained brightfield fields of view
+# (about 80,000 cells) from three sets prepared by different groups, every cell boxed and classed (two uninfected classes,
+# four Plasmodium vivax stages, plus a 'difficult' marker). The release paper trains on the ex vivo sets from Brazil and
+# Southeast Asia and holds out the time-course set, so this entry trains only on that training part (split.post_stamp).
+# Registered 2026-12-21 (new-data wave v9.6a, tier 2, stamp batch b; docs/overhaul_addendum_newdata_2026-12-21.md section
+# 3.3 row 5; worktree nd-bbbc041) from public metadata only (NA-11): the BBBC041 record page, DataCite, and the two papers
+# (PMC7353739 with its supplementary file, PMC8691760) via NCBI efetch and the publisher. No archive byte, member,
+# central directory, README, datasheet or split file was read, and nothing was downloaded. The facts of the disclosed
+# pre-stamp archive read of 2026-12-21 01:14 (plan section 12) are not used: the archive's layout is established after
+# the stamp by data_engine/fetch_lists/bbbc041_members.py. Tier B: no image is ever viewed or sent to an API.
+# Stamped 2026-12-22 10:50:52 CET; question 3a answered yes by the user at 11:07:32 CET (tools/v96/AMENDMENTS.md), so the
+# archive's own training.json (1,208 images) counts as the release paper's training part (split.disclosure, split.review).
+# license.needs_human keeps the text the stamp was given on.
+id: bbbc041_malaria
+name: "BBBC041 P. vivax (malaria) infected human blood smears (Broad Bioimage Benchmark Collection; Hung et al. 2020) -
+  cell classes and parasite stages with boxes (the release paper's training part only)"
+version: "BBBC041 version 1 (accession BBBC041, 'BBBC041 · Version 1' on the record page, read 2026-12-21 at 15:45 and
+  19:33 CET with identical text): malaria.zip ('malaria.zip (2.26 GB)' on the page), the collection's only archive; no
+  checksum or byte count is published. Its member list, range support and any partition or document files are
+  established after the stamp through the guarded downloader; a pre-stamp read of the archive (disclosed in the plan's
+  section 12; its two saved fragments were deleted on 2026-12-21 at 15:02, NU17) is not relied on"
+mmbu_source_risk: nc_hidden_only     # CC BY-NC-SA 3.0 (non-commercial); not named by the MMBU paper or brief (notes)
+source:
+  url: https://bbbc.broadinstitute.org/BBBC041
+  paper: https://doi.org/10.1186/s12859-020-03635-x
+  download_group: bbbc041
+  download:
+    - method: http
+      ref: https://data.broadinstitute.org/bbbc/BBBC041/malaria.zip
+      filename: malaria.zip
+      size_gb: 2.26
+      note: "The collection's only archive ('malaria.zip (2.26 GB)' on the BBBC041 page; the host publishes no checksum
+        or byte count, so the downloader logs sha256). Nothing of it is read before the stamp (NA-11). After the stamp
+        data_engine/fetch_lists/bbbc041_members.py (ledger gate first) reads by HTTP range requests its central directory
+        and its own README, datasheet or metadata files, if any, then the release's training annotation file if the
+        archive carries its own train/test partition (an evaluation file is never opened), or else the combined
+        annotation file, whose time-course rows are skipped before their labels are used; it lists only the images of
+        the release paper's training part (the ex vivo Brazil and Southeast Asia sets; the time-course set is the
+        paper's holdout) under the rules of the registry split.post_stamp. data_engine.download then range-fetches only
+        the listed members; if the host refuses ranges the archive is fetched whole, extracted with that member list and
+        deleted after extraction. Time-course images and any evaluation file are never extracted, opened or trained on."
+license:
+  terms: "CC BY-NC-SA 3.0 Unported (images and ground truth, by Jane Hung), stated on the BBBC041 page"
+  url: https://creativecommons.org/licenses/by-nc-sa/3.0/
+  evidence: "Record page https://bbbc.broadinstitute.org/BBBC041 (read 2026-12-21 15:45:53 and 19:33:20 CET, HTTP 200,
+    identical text), under the heading 'Copyright': 'The images and ground truth are licensed under a Creative Commons
+    Attribution-NonCommercial-ShareAlike 3.0 Unported License by Jane Hung.' (link
+    http://creativecommons.org/licenses/by-nc-sa/3.0/); 'Accession number BBBC041 · Version 1'; 'Images are in .png or
+    .jpg format. There are 3 sets of images consisting of 1364 images (~80,000 cells) with different researchers having
+    prepared each one: from Brazil (Stefanie Lopes), from Southeast Asia (Benoit Malleret), and time course (Gabriel
+    Rangel). Blood smears were stained with Giemsa reagent.'; 'malaria.zip (2.26 GB)'; 'These images were contributed by
+    Jane Hung of MIT and the Broad Institute in Cambridge, MA.'; recommended citation 'We used image set BBBC041v1,
+    available from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods, 2012].' DataCite
+    (api.datacite.org, read 2026-12-21 15:46 and 19:33 CET): the release has no DOI and the Broad host has no repository
+    API; query 'BBBC041' gives 13 records, all third-party works, and query 'url:*bbbc.broadinstitute.org* OR
+    url:*data.broadinstitute.org/bbbc*' gives 0, so the record page is the primary licence source. Release paper (Hung
+    et al., BMC Bioinformatics 21:300, 2020, doi:10.1186/s12859-020-03635-x; PMC7353739 via NCBI efetch, read
+    2026-12-21; the article itself is CC BY): Availability of data and materials 'Malaria data are available at
+    https://data.broadinstitute.org/bbbc/BBBC041/.'; Results 'We collected 1364 images (~ 80,000 cells) from samples
+    prepared by different groups: from Brazil, from Southeast Asia, and ex-vivo cultured samples prepared as a time
+    course [18] and made them publicly available as BBBC041 (see Supplementary Table S1).'; Supplementary Material
+    (12859_2020_3635_MOESM1_ESM.docx, publisher static-content.springer.com, read 2026-12-21): 'With this paper, we
+    publicly release the malaria datasets'. The paper states no data licence of its own, so the page's licence governs.
+    Chain of title: the page licenses the data 'by Jane Hung', its contributor ('JH designed the project, collected
+    malaria image data', Authors' contributions), and every sample-providing group of Table S1 (Campinas / FMT-HVD /
+    FIOCRUZ Manaus; SMRU Thailand / SIgN A*STAR; Harvard School of Public Health) is represented among the release
+    paper's authors; no third-party image source is named, so there is no chain-of-title doubt. The licence class is
+    already approved for bbbc048_* (CC BY-NC-SA 3.0 Unported, tier B)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "We used image set BBBC041v1, available from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature
+    Methods, 2012]. Ljosa V, Sokolnicki KL, Carpenter AE. Annotated high-throughput microscopy image sets for validation.
+    Nature Methods 9:637 (2012), doi:10.1038/nmeth.2083. Hung J, Goodman A, Ravel D, Lopes SCP, Rangel GW, Nery OA,
+    Malleret B, Nosten F, Lacerda MVG, Ferreira MU, Rénia L, Duraisingh MT, Costa FTM, Marti M, Carpenter AE. Keras R-CNN:
+    library for cell detection in biological images using deep neural networks. BMC Bioinformatics 21:300 (2020),
+    doi:10.1186/s12859-020-03635-x. Images and ground truth by Jane Hung (MIT and the Broad Institute), CC BY-NC-SA 3.0;
+    image sets prepared by Stefanie Lopes, Benoit Malleret and Gabriel Rangel; infected-cell labels by Stefanie Lopes"
+  generator: null                    # expert annotations (paper); no model-generated label
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 2, stamp batch b; worktree
+    nd-bbbc041). Stamp line: 'bbbc041_malaria - BBBC041 (Broad Bioimage Benchmark Collection; Hung et al., BMC
+    Bioinformatics 21:300, 2020), CC BY-NC-SA 3.0, tier B, nc_hidden_only; only the release paper's training part: the
+    paper holds out the time-course set (We used the time course images as our holdout set, and the others as training
+    data), so only images of the ex vivo Brazil and Southeast Asia sets are trained, and time-course images are never
+    extracted, opened or trained on. After the stamp data_engine/fetch_lists/bbbc041_members.py (ledger gate first) reads
+    by HTTP range requests the archive's central directory and its own documents, then (a) if the archive carries its own
+    train/test partition files, reads only the training file (an evaluation file is never opened) and lists its images
+    less any time-course image, or (b) if it carries none, lists from the combined annotation file only the images that
+    are not time-course images (time-course rows skipped before their labels are used). Each image's set comes from a
+    rule recorded from member paths or a release document. Without such a rule the list is written only on your ruling:
+    in (a) that the release's training file is the paper's training part, in (b) that the no-split clause (NU3) applies;
+    otherwise the entry is not READY. data_engine.download then range-fetches only the listed members (if ranges are
+    refused: the archive whole, extracted with that list, deleted after extraction). Difficult boxes dropped; RBC boxes
+    only for box-grounded classification, from fields without a non-RBC box; images never viewed (tier B: independent
+    numeric QA only); counting of infected cells only under the 2% cap and the count_answers_question check; MSV-ID
+    holdout 0.08 of the training images by near-duplicate image cluster.' (1) Licence: CC BY-NC-SA 3.0 Unported on the BBBC041 page (re-read 2026-12-21 15:45
+    and 19:33 CET, identical); the release has no DOI or repository API (DataCite: none), and the release paper's data
+    statement points to the BBBC URL without a licence of its own. Tier B, NC-SA: the ShareAlike mixing decision of
+    2026-11-27 covers it (models CC BY-NC-SA 4.0), as for the approved bbbc048_* rows. No chain-of-title doubt (evidence).
+    (2) Split, a FINDING (the plan and the drafted row expected the split from the archive alone): the release paper
+    defines the partition by set. Training = the ex vivo samples from Brazil (Manaus) and Southeast Asia (Thailand);
+    holdout = the time-course set ('We used the time course images as our holdout set, and the others as training data';
+    Supplement: 'Malaria was evaluated against a holdout set from a different experiment from a different lab with a
+    different microscope system than training'). Under NA-10 a release whose paper defines a partition is an
+    official-split entry (as FNC v2, tools/v96/AMENDMENTS.md), so the no-split clause applies only through your ruling
+    (3b). The plan's split facts from the disclosed pre-stamp read are not used. (3) YOUR CHOICES, answerable in the
+    stamp note (the post-stamp builder records the answer): (3a) if the archive carries its own train/test files but
+    neither member paths nor a release document shows which images are time-course images, may the release's training
+    file be taken as the paper's training part? Recommended: yes. It is the release's own training set (organizers,
+    2026-12-03: 'only train on specifically released training sets'), its evaluation file is never opened, and both
+    papers hold out the same set (item 4); the disclosure then says so. Without an answer: not READY. (3b) if the archive
+    carries no partition and no image's set can be identified, the paper's holdout cannot be separated: drop the entry
+    (the default, the strict reading of NA-10), or train under the no-split clause (NU3: holdout 0.08 by near-duplicate
+    image cluster, disclosed as 'no official split in the release; the paper's time-course holdout could not be
+    identified and may be in training'), as the plan treats BM-BronchoLC's unpublished split. (4) Earlier versions (READY
+    16): none public. The page shows Version 1 only. The 2017 study (Hung et al., CVPRW 2017, doi:10.1109/cvprw.2017.112,
+    PMC8691760: 'The Manaus and Thailand data were used for training and validation while the Brazil data were left out
+    as our test set') used data that were not public then (2020 Supplement: 'With this paper, we publicly release the
+    malaria datasets'). Inference for the auditor: its 'Brazil' test data are the 2020 time-course set (2020 Authors'
+    contributions: 'OAN prepared time course malaria samples from Brazil' and 'MUF and ML prepared Brazilian samples';
+    Table S1 puts Ferreira in the time-course group and Lacerda in the ex vivo Brazil group, and the ethics statement
+    covers 'Samples from Manaus, Brazil' and 'Samples from Acre, Brazil' separately; the 2017 test images were annotated
+    by 'Two expert annotators', and the 2020 Fig. 1d caption on the time-course images says 'The ground truth is based on
+    Annotator 1, who annotated all images in the dataset including the training data'), so both papers hold out the same
+    set and train on Manaus and Thailand. The independent audit (2026-12-22) accepted this inference. Had it been
+    rejected, only images that are training images in both papers could be used, which would need each image's site after
+    the stamp. (5) Cross-dataset test overlap (READY 17): the data are released elsewhere: the Zenodo 'BloodCellAI
+    harmonized blood-cell detection dataset' (DataCite 10.5281/zenodo.23588980, .23588981, .25079559; CC BY-NC-SA 4.0;
+    created 2026-10-24, 2026-10-24 and 2026-12-11) holds files 'adapted from' BBBC041v1, and the GMAI-VL-5.5M audit counted 1,293 BBBC041 images
+    (docs/gmai_vl_audit_2026-11-26.md, audit only); neither is a registry entry or trained, and no trained entry holds
+    BBBC041 images (grep of all registry YAMLs on 2026-12-21: the malaria, blood-smear and blood-cell entries are other
+    sources). The standard hash dedup against every installed reference set still runs before first use. (6) Labels: the
+    paper's six classes; 'difficult' boxes are dropped (Supplement: 'such cells were ignored in training') and make the
+    field ineligible for detection and counting. RBC boxes: the sources say only that 'All non-RBC objects were
+    annotated' by experts, so RBC boxes serve box-grounded classification only (never detection or counting) and are
+    kept only in fields without a non-RBC box; there an RBC box that overlaps a difficult box (IoU >= 0.5) is dropped.
+    The files' category strings are mapped at the member review (adapter_args.label_values; an unknown string stops the
+    adapter). (7) MMBU source: not named by the
+    MMBU paper or challenge brief (docs/mmbu_source_coverage.csv has no BBBC041 row; its Micro-Bench family row names
+    BBBC048 as the BBBC member); not denylisted; NC: nc_hidden_only. (8) Host: data.broadinstitute.org serves the archive;
+    a redirect to another host stops the builder (fetchers._pinned_range) and needs a re-stamp with that host."
+  permission: null
+split:
+  official:
+    train: "the release paper's training part (Hung et al. 2020, Results: 'We used the time course images as our holdout
+      set, and the others as training data'): the ex vivo samples from Brazil (Fundação de Medicina Tropical Dr. Heitor
+      Vieira Dourado and FIOCRUZ, Manaus; Campinas; prepared by Stefanie Lopes) and from Southeast Asia (Shoklo Malaria
+      Research Unit, Thailand; SIgN A*STAR; prepared by Benoit Malleret) (Supplementary Table S1). The archive does
+      not mark the sets; by the user's ruling of 2026-12-22 its own training.json (1,208 images) counts as this training
+      part (review, disclosure)"
+    test: "the time-course set (Supplementary Table S1 'In vitro time course samples', Harvard School of Public Health;
+      prepared by Gabriel Rangel; Results: 'ex-vivo cultured samples prepared as a time course'), the paper's holdout
+      ('a holdout set from a different experiment from a different lab with a different microscope system than
+      training', Supplement). The archive carries its own evaluation file, malaria/test.json, and 120 images that
+      training.json does not list: none of them is ever fetched, extracted, opened or trained on"
+  earlier_versions: "None public. The page shows 'BBBC041 · Version 1' only. The 2017 study (Hung et al., CVPRW 2017,
+    PMC8691760) worked on a version of the data that was not released ('1300 fields of view'; 2020 Supplement: 'With this
+    paper, we publicly release the malaria datasets'); its partition ('The Manaus and Thailand data were used for
+    training and validation while the Brazil data were left out as our test set') holds out the same time-course set by
+    the inference of license.needs_human (4), so no training-id comparison (NA-10) is possible or needed"
+  post_stamp: "Rules for data_engine/fetch_lists/bbbc041_members.py, fixed before the stamp. (1) Ledger gate, then the
+    archive size (HEAD) must round to the page's 2.26 GB (decimal or binary), then the central directory and the
+    release's own prose documents without an evaluation mark (README, datasheet, metadata, licence or description files
+    as text or PDF) are read by HTTP range requests (--review); a metadata table (CSV, TSV, JSON, XML) is data, handled
+    as an annotation file, never read as a document. (2) Members are classed by name: images, annotation files,
+    documents, macOS metadata; a path token train / training / trainset / trainval marks training material and test /
+    testing / val / valid / validation / holdout / heldout / eval / evaluation / dev marks evaluation material (both
+    marks: evaluation). (3) Case 'release_partition': any evaluation-marked member exists.
+    Only the training-marked annotation file(s) are read; every evaluation-marked member is never read or listed; each
+    training pathname must match exactly one image member; images in evaluation-marked folders are never listed. (4) Case
+    'combined': no split-marked member; the combined annotation file(s) are read and rows are kept by set. (5) Set
+    identity: a set rule {field: member | pathname | shape, regex with a named group 'set', map from captured value to
+    brazil | southeast_asia | time_course, basis} recorded at the review from member paths, the annotation pathnames or
+    a quoted release document; every considered image must map to one set; time_course images are never listed (their
+    rows are skipped). (6) Without a set rule the list is written only with a recorded basis: in 'release_partition' a
+    release document quote that the evaluation part is the time-course set, or the user's ruling (3a); in 'combined' the
+    user's ruling that the no-split clause applies (3b), which lists every image and sets split.disclosure (the
+    phrase then says no official split). Otherwise no list is written and the entry is not READY. (7) The member list
+    holds the read annotation file(s), the listed images and the non-evaluation documents; a listed member that matches
+    fetch_config bbbc041.extract.exclude stops the build"
+  review: "Post-stamp review (2026-12-22, fetch_lists/bbbc041_review.json and bbbc041_members.json): malaria.zip is
+    2,259,224,287 bytes with 2,662 file members: 1,328 images in malaria/images (1,208 .png, 120 .jpg, UUID names),
+    malaria/training.json, malaria/test.json and 1,332 macOS metadata files; no README or other document. Case
+    'release_partition'. training.json has 1,208 rows, each resolving to one .png image of 1200 x 1600 x 3; the 120 images
+    it does not list are exactly the .jpg files. The page and the paper say 1,364 images, 36 more than the archive holds
+    (unexplained). No member path, pathname, shape or document names an image's set, so no set rule exists and the basis is
+    the user's ruling (disclosure). That the unlisted images are the time-course set is an inference, not a source
+    statement. test.json was never read"
+  disclosure:
+    inseparable_eval: "the archive does not mark the paper's time-course holdout, so its own training list was taken as the
+      paper's training part; it includes the paper's validation images; the paper's 50/50 train/validation division is
+      unpublished"
+    since: "2026-12-22"
+    ruling: "User ruling of 2026-12-22 11:07:32 CET on question 3a ('yes to both, train on BBBC041's list and continue UAAL';
+      tools/v96/AMENDMENTS.md): the archive's own training.json counts as the release paper's training part; test.json and
+      the 120 images it does not list are never fetched or opened. The paper's internal validation half ('Training and
+      validation were split 50/50 with a simple random sampling', Supplement) is not marked in the release and is disclosed
+      as for imagetaad and fetus_framework (user ruling of 2026-12-01 on unpublished paper splits)."
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "Official partition by set (split.official, post_stamp). MSV-ID holdout: holdout_frac 0.08 of the trained images
+    (core.Context.assign, keyed by the download group), grouped by near-duplicate image cluster: images whose 1023-bit
+    long DCT hashes lie within adapter_args.near_dup_max_dist (0.10, the near-copy cutoff of african_fetal_planes and
+    ead2020) share a group, so copies and re-encodes of one field never straddle train and holdout; if the member review
+    finds a slide, patient or sample token in the member paths (adapter_args.group_token), its groups are merged in. Fields
+    of one smear that do not overlap can still fall on both sides (no slide id is published). Cross-dataset test overlap
+    (READY 17): license.needs_human (5)."
+tasks:
+  - type: grounded_box
+    label_source: "one annotated box of a field and its category (Supplement, 'Keras R-CNN Dataset Schema': per image
+      'objects is a list of dictionaries, where each dictionary has keys bounding_box, category'; bounding_box minimum and
+      maximum {r, c}); the answer is that cell's class. Difficult boxes are dropped. RBC boxes are kept only in fields
+      without a non-RBC box (red-blood-cell items come from those fields), and there an RBC box overlapping a difficult
+      box (IoU >= adapter_args.rbc_overlap_iou) is dropped; in a field with a non-RBC box the RBC boxes are dropped, so
+      its items always ask about a non-RBC class"
+  - type: detection
+    label_source: "every box of one class in a field, for the non-RBC classes only (Supplement: 'All non-RBC objects
+      were annotated'): a field is detection-eligible (record detection_ok) only if it has at least one non-RBC box, no
+      difficult box and no dropped degenerate non-RBC box; such a field keeps no RBC box (grounded_box), so the class
+      build_shards asks for is never RBC"
+  - type: counting
+    objects: "infected cells"
+    singular: "infected cell"
+    label_source: "number of gametocyte, ring, trophozoite and schizont boxes in the field (BBBC041 page: 'four classes
+      of infected cells (gametocytes, rings, trophozoites, and schizonts)'); count is None when the field has a difficult
+      box or a dropped degenerate infected-cell box (the number would be uncertain)"
+labels:
+  - native: "RBC"
+    target: "red blood cell"
+    renderings: ["RBC", "red blood cell"]
+    synonyms: ["erythrocyte", "uninfected red blood cell"]
+    provenance: "Hung et al. 2020 Supplementary Material ('There were 6 labels used to cover possible cell types of
+      interest: RBC, leukocyte, gametocyte, ring, trophozoite, and schizont. RBCs and leukocytes (white blood cells) are
+      normally found in blood.'); BBBC041 page ('two classes of uninfected cells (RBCs and leukocytes)')"
+  - native: "leukocyte"
+    target: "leukocyte"
+    renderings: ["leukocyte"]
+    synonyms: ["white blood cell", "WBC"]
+    provenance: "Hung et al. 2020 Supplementary Material ('RBCs and leukocytes (white blood cells) are normally found in
+      blood'); BBBC041 page ('two classes of uninfected cells (RBCs and leukocytes)')"
+  - native: "gametocyte"
+    target: "gametocyte"
+    renderings: ["gametocyte"]
+    synonyms: []
+    provenance: "Hung et al. 2020 Supplementary Material (label list; Figure S2: 'Gametocytes come from sexual development
+      and lead to transmission'); BBBC041 page ('four classes of infected cells (gametocytes, rings, trophozoites, and
+      schizonts)')"
+  - native: "ring"
+    target: "ring"
+    renderings: ["ring", "ring stage"]
+    synonyms: ["ring form"]
+    provenance: "Hung et al. 2020 Supplementary Material (label list); BBBC041 page ('four classes of infected cells
+      (gametocytes, rings, trophozoites, and schizonts)'); Hung et al. CVPRW 2017 ('Infected cells can develop either
+      sexually (as gametocytes) or asexually (rings, trophozoites, then schizonts)')"
+  - native: "trophozoite"
+    target: "trophozoite"
+    renderings: ["trophozoite"]
+    synonyms: []
+    provenance: "Hung et al. 2020 Supplementary Material (label list); BBBC041 page ('four classes of infected cells
+      (gametocytes, rings, trophozoites, and schizonts)')"
+  - native: "schizont"
+    target: "schizont"
+    renderings: ["schizont"]
+    synonyms: []
+    provenance: "Hung et al. 2020 Supplementary Material (label list); BBBC041 page ('four classes of infected cells
+      (gametocytes, rings, trophozoites, and schizonts)')"
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a Giemsa-stained human blood smear"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  specimen_note: "2026-12-04 specificity rule (organizer e-mail of 2026-12-04, docs/office_hours_log.md):
+    specimen 'human smear', one of the specimen types of arXiv 2606.06696 section 3.3 ('human tissue, human fluid, human
+    smear'), as for nlm_malaria_thin_pf_smears: the source documents 'P. vivax (malaria) infected human blood smears'
+    (page title) and 'Blood smears were stained with Giemsa reagent' (page). Thin or thick is not stated, so not asserted"
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human smear
+  body_part: blood
+  stain: "giemsa"
+  per_class_overrides: {}
+  provenance: "BBBC041 page (title 'P. vivax (malaria) infected human blood smears'; 'Blood smears were stained with
+    Giemsa reagent'; 'manual inspection of thick and thin blood smears by trained microscopists remains the gold
+    standard'); Hung et al. 2020 (Results: 'the malaria images are brightfield'; Supplement: 'Cells in brightfield
+    microscopy images present several challenges'); Hung et al. CVPRW 2017 ('brightfield microscopy images of
+    malaria-infected blood'); domains: malaria, a parasitic infection, staged in blood cells (infectious disease,
+    hematology, as nlm_malaria_*); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/bbbc041.py (module name = download_group)
+adapter_args:
+  status: "Stamped 2026-12-22 10:50:52 CET; member list built 2026-12-22 (basis: the user's ruling on 3a); member review
+    recorded below. Evidence of the steps after it: scratch/v96_prep/ready/bbbc041.md under the work directory"
+  member_list: bbbc041_members.json  # data_engine/fetch_lists/, built 2026-12-22 after the stamp
+  member_review: "2026-12-22, builder nd-bbbc041: case release_partition; basis the user's ruling of 2026-12-22 11:07:32 CET
+    on 3a. 1,209 members = malaria/training.json and its 1,208 images (all .png, 1200 x 1600 x 3); no evaluation-marked
+    member, no .jpg. Category strings in training.json: red blood cell 77,420, trophozoite 1,473, difficult 441, ring 353,
+    schizont 179, gametocyte 144, leukocyte 103 (80,113 boxes); all seven mapped in label_values. Pathnames are UUIDs:
+    no slide, patient or sample token, so group_token stays null"
+  label_values:                      # category string -> native; null = the paper's 'difficult' marker (box dropped, field gated)
+    red blood cell: RBC              # the paper's 'RBC' (Supplement); strings as in training.json (member review)
+    leukocyte: leukocyte
+    gametocyte: gametocyte
+    ring: ring
+    trophozoite: trophozoite
+    schizont: schizont
+    difficult: null
+  infected: [gametocyte, ring, trophozoite, schizont]   # counted objects (counting task) and the non-RBC classes with leukocyte
+  rbc_native: RBC
+  rbc_overlap_iou: 0.5
+  check_md5: true                    # each image's md5 against the annotation's image.checksum (Supplement schema)
+  near_dup_max_dist: 0.10
+  group_token: null                  # optional regex with (?P<g>...) on the member path, none in the names (member review)
+  holdout_frac: 0.08
+# training_hold lifted 2026-12-22 (worktree nd-bbbc041). The hold, since 2026-12-21, waited for the member list under
+# split.post_stamp with a recorded basis (the user's ruling on 3a), the recorded member review, a clean adapter check, the
+# numeric QA and the hash dedup; all are done (notes, 'POST-STAMP BUILD').
+size_gb: 2.26
+notes: "Registration of 2026-12-21 (new-data wave v9.6a, plan section 3.3 row 5). What was read before the stamp
+  (NA-11): the BBBC041 record page (twice), DataCite (two queries), NCBI E-utilities (PMC and PubMed search, PubMed
+  summaries, the full text of PMC7353739 and PMC8691760) and the 2020 paper's supplementary file from the publisher.
+  Commands, outputs and saved copies: /home/prachh/work/mmbu/scratch/v96_prep/registrars/bbbc041.md and bbbc041_src/. No
+  byte of malaria.zip; no zenodo.org, Kaggle or GitHub request. The drafted ledger blocks were corrected: the download
+  note now covers both archive layouts, and the split is the release paper's (finding, license.needs_human (2)).
+  Value: Plasmodium vivax life stages with every cell boxed, from a release paper's training sets; light microscopy.
+  Rows: the planner's dry run sets the size scale (plan section 3.7; about 2.8k planned rows). v8-rule scale (READY item
+  9; /home/prachh/work/mmbu/v9/EXTENSION_PROCEDURE.txt step 2): 1.0, as the labels are expert annotations, none is
+  model-generated or molecular, and none is predicted by an acquisition cue or a cohort assignment; the entry's
+  dataset_scale is the smaller of 1.0 and the size scale. E3: no shared source with the unseen_v92 proxy entries, M1 or
+  ood_v3; M1 holds counting items of four NLM malaria entries (other sources), and the round cross-checks M1 against the
+  new training images.
+  POST-STAMP BUILD (2026-12-22, evidence scratch/v96_prep/ready/bbbc041.md): the 1,209 listed members were range-fetched
+  and nothing else is on disk (no test.json, none of the 120 unlisted images). adapters.check: 1,208 records, all official
+  split train, no md5 or shape mismatch, no unknown category; 689 detection-eligible and 677 counting-eligible fields.
+  Dropped: 441 difficult boxes (342 fields uncertain) and 59,861 RBC boxes in fields with a non-RBC box. Holdout grouped in
+  one attempt: 1,207 near-duplicate groups, 1,105 train and 103 holdout images. Numeric QA (tier B, no image viewed): all
+  images decode at 1600 x 1200 RGB, none near-blank or grey; no box out of bounds, under 1 px or repeated; box centres are
+  darker than the field in 98-100% of boxes per class against 67-78% with rows and columns swapped. compact --verify: ok.
+  Hash dedup against the 19 required reference sets: 4 images hit, so 4 groups drop at the round's own dedup"

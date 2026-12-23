@@ -87,8 +87,13 @@ W = Path("/home/prachh/work/mmbu")
 MSV_ROOT = Path("/home/prachh/work/mmbu/msv")     # written only by `install` / `proof` under eval.msv.root_lock
 SET_NAME = "counting_m1_v1"
 V94_FREEZE_DIR = W / "sft" / "v94"
-V94_DATASETS = W / "v9" / "datasets_v9x.txt"       # the 459 v9.4 entries (pinned by FREEZE_MANIFEST inputs_sha256)
-V94_DROPS = W / "v9" / "drops_v9x.json"            # the v9.4 drop list (pinned the same way)
+# The v9.4 inputs are read from read-only copies saved on 2026-12-21, before the ext7 round rewrites the live
+# v9/datasets_v9x.txt and v9/drops_v9x.json (docs/overhaul_addendum_newdata_2026-12-21.md NA-7 item 3). The freeze
+# pinned them under their live paths (FREEZE_MANIFEST data.inputs_sha256), so v94_inputs() looks the pins up there.
+V94_SAVED_DIR = W / "scratch" / "v96_prep" / "saved_v94"
+V94_DATASETS = V94_SAVED_DIR / "datasets_v9x.txt"  # the 459 v9.4 entries (pinned by FREEZE_MANIFEST inputs_sha256)
+V94_DROPS = V94_SAVED_DIR / "drops_v9x.json"       # the v9.4 drop list (pinned the same way)
+V94_PIN_KEYS = {V94_DATASETS: W / "v9" / "datasets_v9x.txt", V94_DROPS: W / "v9" / "drops_v9x.json"}
 # Content of the v9.4 training-candidate index: the raw hashes of every training candidate of the 459 entries of
 # datasets_v9x.txt in plan v9x, the index the v9.4 MSV round (new_v9_ext6, manifest training_corpora_index: 3,336,935
 # rows, 459 datasets) matched against (v9/trainsigns/signs_<key>_<rows>.npy).
@@ -340,15 +345,16 @@ def _sha256(p: Path) -> str | None:
 
 
 def v94_inputs() -> dict:
-    """The frozen v9.4 record: rows per dataset and the pinned inputs, refused unless datasets_v9x.txt and drops_v9x.json
-    are the files the freeze recorded."""
+    """The frozen v9.4 record: rows per dataset and the pinned inputs, refused unless the saved datasets_v9x.txt and
+    drops_v9x.json are the files the freeze recorded (pins and the returned sha256 keyed by their live paths)."""
     man = json.loads((V94_FREEZE_DIR / "FREEZE_MANIFEST.json").read_text())
     pins = (man.get("data") or {}).get("inputs_sha256") or {}
     got = {}
     for p in (V94_DATASETS, V94_DROPS):
-        got[str(p)] = _sha256(p)
-        if pins.get(str(p)) != got[str(p)]:
-            raise SystemExit(f"{p}: sha256 {got[str(p)]}, not the v9.4 freeze's {pins.get(str(p))}: nothing built")
+        key = str(V94_PIN_KEYS[p])
+        got[key] = _sha256(p)
+        if pins.get(key) != got[key]:
+            raise SystemExit(f"{p}: sha256 {got[key]}, not the v9.4 freeze's {pins.get(key)} ({key}): nothing built")
     return {"freeze_manifest": str(V94_FREEZE_DIR / "FREEZE_MANIFEST.json"),
             "freeze_manifest_sha256": _sha256(V94_FREEZE_DIR / "FREEZE_MANIFEST.json"),
             "frozen_full_sha256": (man.get("verify") or {}).get("frozen_full.jsonl_sha256"), "rows": man.get("rows"),

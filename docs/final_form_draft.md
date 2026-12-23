@@ -64,6 +64,9 @@ Before submitting each form:
 | 16 | How was the public MMBU set used? * | text C below | text C below |
 | 17 | I attest I have follow all rules for the MMBU Challenge to the best of my knowledge * | **USER**: the POC's own attestation | same |
 
+> **If the Track-3 MoE X_P is adopted and designated (approved wording, user 2026-12-20 20:15 CET):** Q8 for Track 3 reads "3,393,496,432 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,446,560,112 in total: 72 of 256 routed experts per layer, 8 per token, 1 shared expert (MMBU_EVAL.md)"; if the box takes only a number, 3393496432, with the stored total and the expert configuration in MMBU_EVAL.md, the model card and Q15. The counts are recounted on the final artifact. The rc5 / C1 / F1 dense entries keep the dense wording above.
+
+
 ## Text A: question 15, Track 3
 
 > Pretraining and continued pretraining: none by us; the base model is Qwen/Qwen3.5-0.8B (Apache-2.0) as released by

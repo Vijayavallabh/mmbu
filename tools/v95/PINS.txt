@@ -171,5 +171,5 @@ M1_IMAGES_SHA256=7a94921fbbba2522e0183937cffdd3e0d931d2ab68fdd8308c9ecc290f59e7d
 # --- TO_FILL later (step 4): the v9.5 chain (when chain_v95b is generated), G5's chain (D7; or G5_CHAIN_SCRIPT=none) ---
 V95_CHAIN_SCRIPT=47417b423333aa2698a2a5378c6bcdc93e83df48ebd245f21bcb4ce60374f25b  /home/prachh/work/mmbu/scratch/coordinator/chain_v95b/chain_v95b.sh
 V95_CHAIN_LOG=/home/prachh/work/mmbu/logs/chain_v95b.log
-G5_CHAIN_SCRIPT=TO_FILL
-G5_CHAIN_LOG=TO_FILL
+G5_CHAIN_SCRIPT=ecb85c83f5d37696b853f2d54fe49b3d5df2dad39b99fcbeca07042d3d37cabf  /home/prachh/work/mmbu/scratch/coordinator/chain_v95c/chain_v95c.sh
+G5_CHAIN_LOG=/home/prachh/work/mmbu/logs/chain_v95c.log

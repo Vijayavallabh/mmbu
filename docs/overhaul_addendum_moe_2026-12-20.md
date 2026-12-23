@@ -377,6 +377,12 @@ verbatim in docs/office_hours_log.md instead. Send today or Mon Dec 21, because 
 **After sending:** log the date in docs/office_hours_log.md and forward the reply; file it verbatim before any MoE
 designation. Q3 is a required answer for any MoE (U2). An answer changes the variant only at the next slot or at K4.
 
+## 5b. Amendment to U5, approved after the pre-registration (not part of the quoted rules of sections 2, 4 and 6)
+
+This approved change concerns only the final form's disclosure (Q8), not the gate's decision rules. It sits here, outside the sections the MoE gate quotes and pins, so that the pinned rule text stays exactly as approved on 2026-12-20 at 09:35 CET; it was moved here verbatim on 2026-12-21 from the end of section 6.
+
+**Amendment to U5, APPROVED by the user on 2026-12-20 at 20:15 CET ("yes, put the active count first"):** the organizers wrote on 2026-12-20 that P is the active count and "Total parameters at inference time are how many are active!" (docs/office_hours_log.md). The final form's single "Total Parameters" box would then be read as P, and the approved Q8 text puts the 11.4B total first: read as P it would cut X_P's multiplier from 1.0322 to 0.914. Proposed Q8 for X_P: "3,393,496,432 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,446,560,112 in total: 72 of 256 routed experts per layer, 8 per token, 1 shared expert (MMBU_EVAL.md)"; if the box accepts only a number, 3393496432, with the stored total and the expert configuration in MMBU_EVAL.md, the model card and Q15. Optional: confirm with the organizers on Discord. Matters only if X_P is adopted at K4 and designated (D8).
+
 ## 6. Decisions for you
 
 | # | Decision | Recommendation | By | If no answer |

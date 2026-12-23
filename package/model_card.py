@@ -53,6 +53,7 @@ BASE_LICENSE_NAME = "LICENSE.base-model"
 CARD_NAME = "README.md"
 DATA_LIST_NAME = "TRAINING_DATA.md"
 DEFAULT_INVENTORY = REPO / "docs" / "training_data_inventory.csv"
+FETCH_LISTS = REPO / "data_engine" / "fetch_lists"      # the ids files of the registry's training_exclude lists
 DEFAULT_LEDGER = REPO / "docs" / "license_ledger.csv"
 DEFAULT_REGISTRY = REPO / "data_engine" / "registry" / "datasets"
 # Tier A (docs/compliance.md section 5): CC0, CC BY, MIT, Apache and other attribution-only licences such as ODC-By 1.0
@@ -378,8 +379,19 @@ def holdout_fracs(entry: dict) -> list[float]:
     return fracs
 
 
+# Entries whose split.group_key names another unit than the one that the build grouped by. arvaniti_tma_gleason: the
+# release has no patient list; the build grouped by spot (TMA 111), row pair (TMA 199) or grid column (TMA 204), as the
+# user confirmed on 2026-12-22 (tools/v96/AMENDMENTS.md A5, A8, A9). The registry entry is not changed for it.
+HOLDOUT_UNITS = {
+    "arvaniti_tma_gleason": "tissue spot, row pair or grid column, depending on the microarray (the release names no "
+                            "patients)",
+}
+
+
 def holdout_unit(entry: dict) -> str:
-    """The holdout unit, from split.group_key ('patient_id' -> 'patient'; a parenthesis is kept)."""
+    """The holdout unit: HOLDOUT_UNITS, else from split.group_key ('patient_id' -> 'patient'; a parenthesis is kept)."""
+    if entry.get("id") in HOLDOUT_UNITS:
+        return HOLDOUT_UNITS[entry["id"]]
     key = str((entry.get("split") or {}).get("group_key") or "group").strip()
     base, sep, rest = key.partition(" (")
     base = base.strip()
@@ -441,6 +453,15 @@ def exclusion_applied(entry: dict, manifest: dict) -> bool:
     list. Limit: the count shows that the list was applied, not that the list has not grown since."""
     te = entry.get("training_exclude")
     return bool(te) and f"training_exclude:{Path(te['ids_file']).name}:groups" in (manifest.get("adapter_stats") or {})
+
+
+def exclusion_empty(entry: dict) -> bool:
+    """Whether the entry's training_exclude list names no unit (uaal_clinical_landmarks: the comparison with the earlier
+    versions found nothing to leave out). Such a list removed nothing, so the card does not count its dataset among
+    those from which units were removed. A list that is not in FETCH_LISTS counts as not empty."""
+    te = entry.get("training_exclude")
+    f = FETCH_LISTS / Path(te["ids_file"]).name if te else None
+    return f is not None and f.is_file() and json.loads(f.read_text()).get("ids") == []
 
 
 def build_split_phrase(entry: dict, manifest: dict) -> str:
@@ -594,7 +615,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
                "tier": l["tier"], "source": i.get("source_url") or l.get("source_url", ""),
                "split": split_phrase(e, applied=applied), "source_split": source_split(e),
                "outside": bool(sd.get("outside_official")), "inseparable": bool(sd.get("inseparable_eval")),
-               "holdout": not all(f == 0 for f in holdout_fracs(e)), "excluded": listed and applied,
+               "holdout": not all(f == 0 for f in holdout_fracs(e)),
+               "excluded": listed and applied and not exclusion_empty(e),
                "not_applied": listed and not applied,
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
                "permission_noncommercial": bool(NONCOMMERCIAL_PERMISSION.search(l.get("permission") or "")),
@@ -651,17 +673,9 @@ def entries_phrase(disc: dict) -> str:
         return f"{n} dataset entries from about {s} public biomedical image datasets"
     return f"{n} public biomedical image datasets"
 OVERLAP_UNITS = "units that overlap, or probably overlap, official validation or test material"
-EXCLUSION_TEXT = ("units on a list of known or probable overlaps with official validation or test material of this or another "
-                  "dataset were removed before training")
-# Official training sets that hold evaluation images of another dataset and were trained on (the text pass of 2026-12-22,
-# tools/text_pass/corrections.json S1-S3 on branch text-pass: counts and basis there). True of the v9.4 training data.
-CROSS_EVAL_ENTRIES = frozenset({"isic2016_task1_3", "isic2018_task1_2", "isic2019", "cholec80_phase"})
-CROSS_EVAL_NOTE = (
-    "Some official training sets also contain images that other datasets use for evaluation, and we trained on some of "
-    "those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets "
-    "(we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly "
-    "up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are "
-    "validation videos of other datasets derived from Cholec80.")
+# The lists hold known or probable overlaps, not every overlap (user decision 2026-12-22: "disclose ISIC 2017")
+EXCLUSION_TEXT = ("units on a list of known or probable overlaps with official validation or test material of this or "
+                  "another dataset were removed before training")
 NOT_APPLIED_HELP = (f"the dataset's list of {OVERLAP_UNITS} of this or another dataset was made after this model's "
                     "training data was built, so it was not applied to that data")
 SPLIT_HELP = {
@@ -679,24 +693,51 @@ INSEPARABLE_HELP = ("a parenthesis after the split names evaluation material tha
                     "left out and was trained on")
 
 
-def cross_evaluation_note(disc: dict) -> str:
-    """' ' + CROSS_EVAL_NOTE when the model was trained on the entries it names, '' when on none of them. A model trained
-    on only some of them needs its own wording."""
-    have = CROSS_EVAL_ENTRIES & {r["dataset_id"] for r in disc["datasets"]}
-    if have and have != CROSS_EVAL_ENTRIES:
-        raise SystemExit(f"CROSS_EVAL_NOTE names {sorted(CROSS_EVAL_ENTRIES)}, but the model was trained only on "
-                         f"{sorted(have)} of them: word the note for this model")
-    return f" {CROSS_EVAL_NOTE}" if have else ""
+# Official training sets that hold images which other datasets use for evaluation, as the user approved the disclosure on
+# 2026-12-22 (registry-v1 2013c30; evidence and wording: release/text_pass_20261222/CHANGES.md under /home/prachh/work/mmbu,
+# e.g. at least 257 trained images of isic2018_task1_2 and 4 of isic2019 are ISIC 2017 validation or test images). Each
+# clause stands only if its data is in the training data.
+ISIC2017_HOSTS = ("isic2018_task1_2", "isic2019")
+
+
+def cross_use_sentence(disc: dict) -> str:
+    """The sentence on trained images that other datasets use for evaluation; '' without such a dataset."""
+    ids = {r["dataset_id"] for r in disc["datasets"]}
+    hosts = [d for d in ISIC2017_HOSTS if d in ids]
+    if hosts and len(hosts) != len(ISIC2017_HOSTS):
+        raise SystemExit(f"of {ISIC2017_HOSTS} only {hosts} are in the training data: the approved sentence on ISIC 2017 "
+                         "images speaks of both; have a wording for this training data approved first")
+    parts = []
+    if hosts:
+        parts.append("official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 "
+                     "training sets (we removed most of the ISIC 2016 test images from these two sets, but not all, and "
+                     "some were trained on)")
+    if any(d.startswith("isic2016_") for d in ids):
+        parts.append("possibly up to three ISIC 2017 validation images in the ISIC 2016 training set")
+    if any(d.startswith(("cholec80_", "cholecseg8k")) for d in ids):
+        parts.append("Cholec80 training videos that are validation videos of other datasets derived from Cholec80")
+    if not parts:
+        return ""
+    named = parts[0] if len(parts) == 1 else " and ".join(parts) if len(parts) == 2 else \
+        ", ".join(parts[:-1]) + ", and " + parts[-1]
+    return ("Some official training sets also contain images that other datasets use for evaluation, and we trained on "
+            f"some of those: {named}.")
 
 
 def never_trained_sentence(disc: dict, where: str) -> str:
-    """The sentence on official validation and test splits, with its stated exceptions, each named in the split column
-    of `where`, and cross_evaluation_note: releases that include evaluation material without marking it (split.disclosure.inseparable_eval), and
-    datasets whose evaluation-overlap exclusion list was added after the training data was built (NOT_APPLIED)."""
+    """The sentences on official validation and test splits: own_split_sentence, then cross_use_sentence."""
+    return " ".join(filter(None, (own_split_sentence(disc, where), cross_use_sentence(disc))))
+
+
+def own_split_sentence(disc: dict, where: str) -> str:
+    """That no dataset's own official validation or test split was trained on, with the stated exceptions, each named in
+    the split column of `where`: releases that include evaluation material without marking it
+    (split.disclosure.inseparable_eval), and datasets whose evaluation-overlap exclusion list was added after the
+    training data was built (NOT_APPLIED)."""
     k = len(disc.get("inseparable") or [])
     u = len(disc.get("not_applied") or [])
     if not k and not u:
-        return "No dataset's own official validation or test split was trained on." + cross_evaluation_note(disc)
+        return "No dataset's own official validation or test split was trained on."
     inseparable = (f"evaluation material that the release{'' if k == 1 else 's'} of {_n(k)} "
                    f"include{'s' if k == 1 else ''} without marking it")
     late = (f"in {_n(u)}, the {OVERLAP_UNITS}, whose exclusion list{' was' if u == 1 else 's were'} added after this "
@@ -707,8 +748,8 @@ def never_trained_sentence(disc: dict, where: str) -> str:
         tail = f" {inseparable}"
     else:
         tail = f", {late}"
-    return (f"No dataset's own official validation or test split was trained on, except{tail} (named in the split column "
-            f"of {where}).{cross_evaluation_note(disc)}")
+    return (f"No dataset's own official validation or test split was trained on, except{tail} (named in the split column of "
+            f"{where}).")
 
 
 def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
@@ -741,8 +782,8 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
                  "small one): 'holdout by <unit>' states the rule, not that units were held out. "
                  f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
     if disc.get("n_excluded"):
-        lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}. The lists do not cover every overlap"
-                     f"{' (see the first paragraph)' if cross_evaluation_note(disc) else ''}.")
+        lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}. The lists do not cover every overlap" +
+                     (" (see the first paragraph)." if cross_use_sentence(disc) else "."))
     if disc.get("not_applied"):
         lines.append(f"- '{NOT_APPLIED}': {NOT_APPLIED_HELP}.")
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
@@ -1278,9 +1319,9 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                       f"documented properties ({META_FIELDS}), using the MMBU paper's metadata terms where it has one"
                       if n_meta else "") + "; rationales are fixed template sentences.")
     lines += [_splits_line(disc), holdout]
-    see = "; see Splits" if cross_evaluation_note(disc) else ""
-    excl = ([f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"]
-            if disc["n_excluded"] else [])
+    see = "; see Splits" if cross_use_sentence(disc) else ""
+    excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"] \
+        if disc["n_excluded"] else []
     u = len(disc.get("not_applied") or [])
     if u:
         excl.append(f"for {_n(u)}, the list of {OVERLAP_UNITS} was made after this model's training data was built, so "

@@ -1,0 +1,49 @@
+{
+ "group": "bbbc041",
+ "entry": "bbbc041_malaria",
+ "reviewed": "2026-12-22 10:53:24 CET",
+ "source": "https://data.broadinstitute.org/bbbc/BBBC041/malaria.zip",
+ "archive_bytes": 2259224287,
+ "layout": {
+  "files": 2662,
+  "by_kind": {
+   "annotation": 2,
+   "image": 1328,
+   "meta": 1332
+  },
+  "by_mark": {
+   "None": 2658,
+   "eval": 2,
+   "train": 2
+  },
+  "by_suffix": {
+   "": 2,
+   ".jpg": 240,
+   ".json": 4,
+   ".png": 2416
+  },
+  "folders": {
+   "__MACOSX": 1,
+   "__MACOSX/malaria": 1331,
+   "malaria": 2,
+   "malaria/images": 1328
+  },
+  "split_marked": [
+   "__MACOSX/malaria/._test.json",
+   "__MACOSX/malaria/._training.json",
+   "malaria/test.json",
+   "malaria/training.json"
+  ],
+  "split_marked_images": {},
+  "annotation_files": [
+   "malaria/test.json",
+   "malaria/training.json"
+  ],
+  "documents": [],
+  "other_files": [],
+  "case": "release_partition"
+ },
+ "documents": [],
+ "sha256_of_names": "8848e0c38a3c1d45a3be04b179c6ef88bf7e22e1f3bdb19d874c073a2fc6a6c4",
+ "next": "record a set rule (registry split.post_stamp (5)) or a basis (6), then run without --review"
+}

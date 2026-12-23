@@ -45,7 +45,7 @@ EXCEPTION = ("User-approved exception to the tier-C 'unclear terms' rule (docs/c
              "2026-11-29): the organizers were asked (docs/permission_emails_2026-11-28.md, draft 1, sent by the "
              "user on 2026-11-28: weights released under CC BY-NC-SA 4.0 for non-commercial use).")
 REAL_V9PRE = Path("/home/prachh/work/mmbu/sft/v9pre/full.meta.jsonl")
-REAL_V9 = Path("/home/prachh/work/mmbu/sft/v9/full.meta.jsonl")
+REAL_V9 = Path("/home/prachh/work/mmbu/sft/v94/full.meta.jsonl")   # sft/v9 of the v9.4 round, frozen (NA-7 item 4)
 COMPACT = Path("/home/prachh/work/mmbu/compact")
 VERIFIER_SIX = ("ct_kidney_islam2022", "empiar_10994_condition", "empiar_10994_organelle", "empiar_10994_specimen",
                 "empiar_11831", "nuinsseg_organ")      # holdout_frac 0, trained without a holdout (verifier, 8bbba09)
@@ -495,6 +495,42 @@ def test_card_states_images_outside_the_split_and_inseparable_evaluation_materia
     assert "in no official split" not in plain and "parenthesis" not in plain
 
 
+CROSS = ("Some official training sets also contain images that other datasets use for evaluation, and we trained on some of "
+         "those: ")
+ISIC17 = ("official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets (we "
+          "removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on)")
+ISIC16 = "possibly up to three ISIC 2017 validation images in the ISIC 2016 training set"
+CHOLEC = "Cholec80 training videos that are validation videos of other datasets derived from Cholec80"
+
+
+@pytest.mark.parametrize("ids, named", [
+    (["ds_a"], None), (["isic2018_task3", "isic2020_diagnosis"], None),
+    (["isic2018_task1_2", "isic2019", "isic2016_task1_3", "cholec80_tool"], f"{ISIC17}, {ISIC16}, and {CHOLEC}"),
+    (["isic2016_task2b", "cholecseg8k"], f"{ISIC16} and {CHOLEC}"), (["cholec80_phase"], CHOLEC)])
+def test_cross_use_sentence_names_only_what_is_in_the_training_data(ids, named):
+    """The user's decision of 2026-12-22 ("disclose ISIC 2017"): the approved sentence, each clause for its own data."""
+    disc = {"datasets": [{"dataset_id": d} for d in ids]}
+    text = M.cross_use_sentence(disc)
+    assert text == (CROSS + named + "." if named else "")
+    assert M.never_trained_sentence(disc, "x") == " ".join(
+        filter(None, ["No dataset's own official validation or test split was trained on.", text]))
+
+
+@pytest.mark.parametrize("one", ["isic2018_task1_2", "isic2019"])
+def test_cross_use_sentence_stops_with_one_of_the_two_isic_2017_hosts(one):
+    with pytest.raises(SystemExit, match="have a wording for this training data approved first"):
+        M.cross_use_sentence({"datasets": [{"dataset_id": one}]})
+
+
+def test_an_empty_exclusion_list_is_not_counted_as_a_removal(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "FETCH_LISTS", tmp_path)
+    e = {"id": "a", "training_exclude": {"ids_file": "lists/l.json"}}
+    assert not M.exclusion_empty({"id": "a"}) and not M.exclusion_empty(e)         # no list; a list we cannot read
+    for ids, empty in (([], True), (["x"], False)):
+        (tmp_path / "l.json").write_text(json.dumps({"ids": ids}))
+        assert M.exclusion_empty(e) is empty
+
+
 # ------------------------------------------------- exclusion lists, as the shard build of the training data has them
 EXCL = {"ids_file": "overlap.json", "pattern": "P\\d+", "since": "2026-12-02",
         "reason": "official validation cases of another dataset"}
@@ -599,16 +635,21 @@ def test_the_trained_evaluation_images_of_other_datasets_are_stated():
                               "source": "x", "attribution": ""} for d in ids],
                 "by_tier": {"A": len(ids)}, "by_split": {"official": len(ids)}, "n_datasets": len(ids), "n_rows": 9,
                 "n_excluded": n_excluded}
-    every = disc([*sorted(M.CROSS_EVAL_ENTRIES), "other"])
+    note = ("Some official training sets also contain images that other datasets use for evaluation, and we trained on some of "
+            "those: official validation or test images of ISIC 2017 in the ISIC 2018 (Tasks 1 and 2) and ISIC 2019 training sets "
+            "(we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), possibly "
+            "up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80 training videos that are "
+            "validation videos of other datasets derived from Cholec80.")
+    every = disc(["cholec80_phase", "isic2016_task1_3", "isic2018_task1_2", "isic2019", "other"])
     text = M.render_dataset_list(every, "t")
-    assert f"No dataset's own official validation or test split was trained on. {M.CROSS_EVAL_NOTE}\n" in text
+    assert f"No dataset's own official validation or test split was trained on. {note}\n" in text
     assert ("(we removed most of the ISIC 2016 test images from these two sets, but not all, and some were trained on), "
             "possibly up to three ISIC 2017 validation images in the ISIC 2016 training set, and Cholec80") in text
     assert ("': units on a list of known or probable overlaps with official validation or test material of this or another "
             "dataset were removed before training. The lists do not cover every overlap (see the first paragraph).\n") in text
     none = M.render_dataset_list(disc(["other"]), "t")
     assert "ISIC" not in none and "The lists do not cover every overlap.\n" in none
-    with pytest.raises(SystemExit, match="word the note for this model"):
+    with pytest.raises(SystemExit, match="have a wording for this training data approved first"):
         M.never_trained_sentence(disc(["isic2019", "other"]), "x")
 
 
@@ -681,7 +722,7 @@ def test_real_v9_card_states_the_lists_its_shard_build_applied(real_rows):
         assert f"in {M._n(u)}, {OVERLAP}, whose exclusion list" in card
     else:
         assert "after this model's training data was built" not in card and M.NOT_APPLIED not in card
-    assert "official validation or test split was trained on." not in card
+    assert "No dataset's own official validation or test split was trained on." not in card
 
 
 def test_real_card_and_inventory_state_the_same_split_for_the_inventorys_shard_build():

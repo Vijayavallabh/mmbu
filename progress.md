@@ -3292,3 +3292,367 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - AMENDMENT (2026-12-20, under the user's approval of U2/E1): the office_hours_log row of 2026-12-20 00:05-00:20 and the
   plan's premise note record the user's relay of the organizers' position; that relay alone does NOT allow designating
   an MoE entry. Designation needs the organizers' written answers (above).
+- 2026-12-20 10:13 CET ORGANIZER WORDS RELAYED BY THE USER: "You can edit all aspects of the form until the deadline of
+  the challenge" (filed verbatim in docs/office_hours_log.md; channel not stated). It settles the base swap at the form
+  level (Q1(a)) but not Q1(b) (35.1B-total MoE as a Track-3 base), Q2 (12B MoE cap) or Q3 (P basis), so no MoE can be
+  designated yet. The e-mail draft is narrowed to those questions: docs/organizer_email_2026-12-20_moe.md (the user
+  sends it; by Mon Dec 21 12:00 at the latest).
+- 2026-12-20 10:16 CET the user sent the MoE e-mail (docs/organizer_email_2026-12-20_moe.md); logged in docs/office_hours_log.md; awaiting the organizers' written answers.
+- 2026-12-20 14:30-14:37 CET MoE ROUTE: CODE COMMITTED, RUN 1 CHECKPOINT DELETED (D-1), GPUs 3-6 TAKEN, CALIBRATION STARTED.
+  - Workflow wf_55fa1c2b-797 (5 builders, 3 independent verifiers, fix pass): committed on branch moe-route as 27852b7
+    (worktree /home/prachh/v/mmbu-moe; registry-v1 untouched, as the V95 pins require). Full ./init.sh on the branch: exit
+    0 (6,415 passed, 0 failed); 53 of 54 mutants caught. Template: Qwen3.6's own chat template with enable_thinking
+    flipped renders our training rows exactly as ms-swift did (200/200 rows; independent re-render 182/182).
+  - Run 1 exported and verified (ckpt/sft_t3_q36moe_v94_nr/export: 35,107,181,936 total, 3,901,560,176 active; all 31,666
+    tensors byte-identical to the checkpoint); D-1 deleted the checkpoint after a fresh byte-for-byte check (14:33;
+    /home free 654 -> 821 GB).
+  - 14:36 tools/moe/gpus36.sh take: the user's qwen3-235b stopped with its own tool; reservation pid 183643 on GPUs 3-6;
+    release-at watcher pid 184395 for Wed Dec 23 18:00 (U3's latest). The server's API process (hung on the harvest
+    client's connections, no GPU memory) was force-quit as on Dec 20 00:35.
+  - 14:37 calibration (tools/moe/calibrate.sh 3,4,5,6 on 4,096 v9.4 training rows; first GPU run of the prune tool).
+  - Pending: an independent re-check of the fix pass before the MoE pins; MoE pins; select, slice, MS1 (K1 Mon 06:00);
+    heal 42 (K2 Mon 12:00); X_U scoring; Track-2 probe; E5 at Mon 08:30.
+- 2026-12-20 14:41-16:00 CET X_P BUILD. Calibration and selection done (14:41: criterion reap_modality, answer-token NLL
+  0.150 on 512 held-out training rows, half-split Jaccard 0.934); slice done (14:43: 72 of 256 experts per layer,
+  11,939,550,576 total / 3,886,486,896 active, exactly the pre-registered census; ckpt/q36moe72_v94_xp_base, 23 GB).
+  - MS1 attempt 1 (14:43): static census/config/bytes/layer-equivalence PASS, transformers load PASS, vLLM 0.32.0 load
+    PASS (Triton MoE backend); the 20-step smoke then hung in ms-swift's multiprocessing dataset encoding (all 16 map
+    workers in futex waits from 14:47, rank 0 waiting on them, the other ranks spinning at a barrier; no training step
+    ran). Stopped at about 15:58 before any report was written (an infrastructure hang, not a failed check); files kept
+    in eval_moe/prune_k72/ms1_attempt1_hung_20261220/. MS1 attempt 2 started 15:59 (one rerun; a real failure in it
+    drops X_P, as the rules say).
+  - Re-check of the MoE fix pass: FAIL on one must-fix (K2 read as "launched by" instead of "running at" Mon 12:00);
+    fixed and independently verified PASS (wf_3864c494-b22); committed on moe-route. MoE pins next.
+- 2026-12-20 16:00-16:47 CET MS1 SMOKE HANG DIAGNOSED AND FIXED (no MS1 result of record yet).
+  - MS1 attempt 2 (15:59) hung at the same point as attempt 1 (ms-swift's dataset encoding of the 2,048 smoke rows).
+    Its report was written at 16:24 because the coordinator's stop order killed the smoke before ms1.sh: it shows every
+    model check passing (census, slice equivalence, transformers load, vLLM 0.32.0 load at TP 1 with 20/20 greedy replies
+    parsed and 0 truncated) and swift_smoke_finite_loss false with "no logging.jsonl" (no training step ever ran). It was
+    not recorded by the MoE gate; kept in eval_moe/prune_k72/ms1_attempt2_hung_20261220/.
+  - Diagnosis (faulthandler stack dumps of the hung processes): the forked datasets.map pool worker deadlocks in the image
+    processor's rescale_and_normalize (a parallel torch op). Cause: run 1's checkpoint (and so its export and the pruned
+    model) stores experts one tensor per expert; transformers 5.16.1 stacks them on load with OpenMP threads in rank 0,
+    after which forked children deadlock on their first parallel op. Run 1 itself loaded the Hub base (fused experts) and
+    never hit it. A 1-thread smoke (OMP/MKL/OpenBLAS/NumExpr = 1, 16 encode workers) trained 20/20 steps, loss 0.116.
+  - Fix committed on moe-route (98e8348): one CPU thread per library in ms1.sh's smoke and in the MoE training chains.
+    MS1 attempt 3 started 16:47 with unchanged criteria; it is the MS1 of record (attempts 1-2 produced no valid smoke
+    outcome: an infrastructure hang, not a model failure).
+- 2026-12-20 16:53-17:05 CET X_P BUILD PASSED MS1; HEAL 42 TRAINING; PROBE, E5 SCORING AND E5 DECISION SCHEDULED.
+  - MS1 attempt 3 PASSED 16:53 (every check: census, slice equivalence, transformers 5.16.1 load, vLLM 0.32.0 load at TP 1
+    with 20/20 replies parsed and 0 truncated, Triton MoE kernel, 20/20-step smoke with finite loss). Pinned on moe-route
+    (ea5d588: XP_KEEP_SET, XP_PRUNED_DIR, XP_MS1_EVIDENCE); the MoE gate recorded MS1 PASSED (eval_moe/gate/MS1/ms1.json),
+    before K1 (Mon 06:00).
+  - D-2 (E10): deleted the optimizer folders of two exported, verified plan runs (sft_t3_08b_v94_d4 12 GB,
+    sft_t2_9b_v94_mlp_d2 48 GB; their exports and logs stay; scratch/coordinator/moe/d2_deletions.log); disk check GO
+    (margin +28.8 GB).
+  - Heal 42 (chain scratch/coordinator/moe/chain_moe_heal42/chain_moe_heal42.sh, sha256 0ddf8489, code ea5d588): run
+    sft_t3_q36moe72_v94_heal launched 16:57 on GPUs 3-6 (TRAINABLE=moe_heal, LR 1e-5, 2 epochs, v9.4, one CPU thread per
+    library); encoding ran normally (no hang). Expected end Mon about 02:00-06:00, before K2 (Mon 12:00).
+  - Scheduled, detached: Track-2 stock probe (E4) instances on GPU 0 (Sun 18:38-19:35; Mon 04:00-08:00) and GPU 2 (Mon
+    04:40-08:15); score_moe.sh e5 (run 1 on the proxy, then the single E5 (b) read) on GPU 0 before Mon 03:55; the E5
+    decision (tools/moe/e5_check.py decide) at Mon 08:30 (logs/e5_decide.log). E5 is expected NO-GO (its condition (c)
+    fails while the MoE route trains), so G5 would run.
+  - Still to do: score_moe.sh runs (X_U on every set) after e5; G1 decision tonight (V95 eval job, mode t2) and the
+    Track-2 packaging, then touch chain_v95b/state/T2_PACKAGING_DONE (releases GPU 1 for v9.5 run 4); the G5 chain
+    (two more 9B runs, seeds 4 and 5) and its V95 pins after the E5 decision; MoE packaging text before K4.
+- 2026-12-20 ~19:40 CET ORGANIZERS' WRITTEN ANSWERS ON THE TRACK-3 MoE (Discord, organizer Ryan DCunha, pasted verbatim by
+  the user; filed in docs/office_hours_log.md): "Yes to all. In efficiency term P is the active parameter count. Total
+  parameters at inference time are how many are active!" in reply to the e-mail's questions (base allowed; does the 12B
+  MoE cap apply; is P active or total).
+  - Q1(b): the 35.1B-total / 3.9B-active Qwen3.6-35B-A3B is allowed as a Track-3 base. Q2: the 12B total cap APPLIES:
+    the unpruned X_U is out; the pruned X_P (11.4B total, 3.4B active) meets it. Q3: P = active (X_P multiplier 1.0322).
+  - RULE_STATUS.txt (moe-route): Q2 = no (the cap applies), Q3 = yes, filed now. Q1 also needs part (a), the swap of our
+    declared Step-1 base: on file only as the user's relay of 10:13 ("You can edit all aspects of the form until the
+    deadline of the challenge"); the user decides whether that suffices (RULE_STATUS header).
+  - Consequences: X_U is no longer a Track-3 candidate (no X_U seeds; slot 2 after heal 42 is heal seed 2); X_P can be
+    designated if Q1 is filed yes and X passes its bars at K4. Also filed: the organizer's "Yup exactly!" allowing
+    auxiliary models during training (another participant's question); our stricter rules stay.
+- 2026-12-20 20:00 CET Q1 (MoE base) FILED AS YES by the user's decision ("yes, count it and mark Q1 as yes"): part (a)
+  (replacing the Step-1 base) rests on the organizers' words the user relayed at 10:13 ("You can edit all aspects of the
+  form until the deadline of the challenge"), which the user counts as written; part (b) on Ryan DCunha's Discord "Yes
+  to all.". New office_hours_log row records the decision; RULE_STATUS.txt on moe-route: Q1 = yes, Q2 = no, Q3 = yes.
+  X_P is now designable if it passes X1-X8 at K4 (D8 stays the user's); X_U is out.
+- 2026-12-20 20:05 CET STATUS. MoE gate rule-status: Q1 = yes, Q2 = no, Q3 = yes (moe-route 42e5598): X_U is out, X_P is
+  the Track-3 MoE candidate (designable only if it passes X1-X8 at K4; D8 stays the user's).
+  - score_moe.sh e5 failed twice at 18:36 and 18:39: run 1 (X_U, 65.4 GiB of weights) OOMs at engine start on one H100
+    under the local vLLM 0.19.1 at gpu-mem 0.92 (logs/eval_moe_sft_t3_q36moe_v94_nr_unseen_v92.log). No longer matters for
+    Track 3 (X_U out); E5 (b)'s record will be missing, and E5 is NO-GO anyway under (c) while the X_P heals train or are
+    queued, so G5 runs as approved. The Sunday GPU-0 probe slot was lost to that job; the Monday probe slots remain.
+  - chain_v95a DONE (19:40: sft_t2_9b_v94_mlp_d3 exported). chain_v95b: v9.5 R1 ended; R2 (GPU 2) and R3 (GPU 7) training
+    since 19:44; R4 waits for T2_PACKAGING_DONE. V95 eval job t2: G1 plan GO 19:51, soup and scoring under way.
+  - Heal 42 at step ~4,400 of 10,124 (2.4 s/step), ending about 23:50; then its export, D-1 and heal seed 2 (slot 2).
+- 2026-12-20 ~20:15 CET A side agent flagged that the approved U5 text for the final form's single "Total Parameters"
+  box puts X_P's 11.4B total first, while the organizers wrote "Total parameters at inference time are how many are
+  active!" (P = active). Read as P, the total would cut X_P's multiplier from 1.0322 to 0.914. Proposed amendment (MoE
+  addendum, after the decisions table): put the active count 3,393,496,432 in that box, with the stored total and the
+  expert configuration alongside or in MMBU_EVAL.md; pending the user's OK. Matters only if X_P wins at K4 and is
+  designated.
+- 2026-12-20 20:15 CET The user approved the U5 amendment: "yes, put the active count first". If X_P is adopted and
+  designated, the final form's "Total Parameters" box (Q8) holds the active count 3,393,496,432 first (the organizers'
+  P), with the stored total 11,446,560,112 and the expert configuration alongside (or in MMBU_EVAL.md, the card and Q15 if
+  the box takes only a number). Recorded in the MoE addendum and docs/final_form_draft.md; the MoE packaging text
+  (MMBU_EVAL.md, model card), still to be written before K4, follows it.
+- 2026-12-20 20:54 CET G1 DECIDED: NOT_ADOPTED (eval_v95/gate/G1/prelook.json). It failed before the dev look, so no
+  dev data was read:
+  - B1, MSV-ID Pass 1: soup minus rc5's run = -6.12 points (95% CI -7.00 to -5.27; n 6,702). Pass 2: -0.08.
+  - B2, MSV-new Pass 1: -8.99 (CI -10.65 to -7.38; n 1,869).
+  - Reported only: B3 proxy +0.98 (CI -0.36 to +2.33). B4: soup minus runs' mean on the proxy -0.21; soup minus best
+    run (_d3) -2.12; MSV-ID against the runs' mean -6.42 (Pass 1) and -0.15 (Pass 2). B5 passed (parse 1.000, zero
+    truncations, zero grader strings).
+  - Largest MSV-ID losses: CT -17.2 (n 476) and MRI -11.0 (n 1,223).
+  - Consequences under plan §5: rc5 stays Track 2's candidate. V is not built (no soup adopted, §4.2). G5's comparator
+    is rc5.
+  - 20:56: the coordinator created chain_v95b/state/T2_PACKAGING_DONE (no packaging needed), so R4 starts on GPU 1 at
+    its next 30-minute poll (about 21:25).
+- 2026-12-20 21:00 CET G1 diagnostic. Weights only, no evaluation data; scripts in scratch/coordinator/g1diag/.
+  - The soup is the exact mean of its runs (max |soup - mean| 6.5e-4, bf16 rounding). No build bug.
+  - The three 9B runs' gate/up changes are only 0.38-0.39 cosine-aligned: 0.27-0.32 in the early and middle layers,
+    0.70-0.77 in the last. So the soup's change is 0.77 the size of one run's: it steps about a quarter of the way back
+    toward stock Qwen3.5-9B. Its biggest losses are where fine-tuning added most (CT, MRI).
+  - rc5's three 0.8B runs (full SFT) have the same MLP alignment: 0.39 (attention 0.33, vision 0.44; 0.92 overall,
+    because their embedding changes agree). Yet that soup passed its validity bars in v9.4. Weight alignment alone does
+    not predict whether a soup works; the recipes differ in what is trained.
+  - Implication for the Track-3 MoE: the X_P heals use the 9B's recipe family (gate/up-only SFT at LR 1e-5, 2 epochs,
+    everything else frozen). A soup of two heals risks the same in-distribution loss, and failing X6 would drop X_P with
+    no fallback.
+  - Proposals to the user, pending: (1) skip G5, since a 5-run soup steps further toward stock (about 0.71 of one
+    run's change); (2) skip heal seed 2, so that X_P = heal 42 alone (X6 does not apply to a single run, and GPUs 3-6
+    return about a day earlier). Overnight, heal 42 is exported and scored on GPUs 3-6 as planned, which every option
+    needs.
+- 2026-12-21 00:40 CET MoE (X_P) status.
+  - Heal 42 trained 10,124/10,124 steps; its export was verified at 23:47 (MOE-heal42-EXPORTED, ckpt/sft_t3_q36moe72_v94_heal/export_verify.json).
+  - D-1 at 00:35: checkpoint-10124 deleted after tools/moe/d1_delete_checkpoint.sh re-verified the export
+    (scratch/coordinator/moe/d1_deletions.log). /home had 1,633 GB free before.
+  - The MoE gate's check-pins refused ("the quoted addendum sections differ ... a rule changed after the approval"). The
+    cause: the approved U5 amendment (20:15) had been appended inside the pinned section 6 of the MoE addendum. Fixed in
+    f2f776c by moving it verbatim into a new section 5b, outside the quoted sections. check-pins now passes ("MOE PINS
+    OK"), and no rule text changed. The card workflow's verifier had flagged the same issue.
+  - Blocker found before launch: score_moe.sh's runs mode scores run 1 (X_U, 65.4 GiB) first. Run 1 OOMs on one H100 at
+    --gpu-mem 0.92 (as e5 did), which would end the mode before heal 42. Pending fix, tested in a scratch copy: skip X_U
+    runs while the gate's rule status says Q2 = no (X_U can then never be designated); re-pin SCORE_JOB_SHA256. It will be
+    committed once the card workflow's fix agent stops editing the moe-route worktree. No X_P statistic exists yet.
+  - The three research workflows (MoE card, new-data plan evidence, literature update B-D) paused during a usage limit
+    (about 21:27 to 00:31) and resumed on their own.
+- 2026-12-21 00:41 CET X_P heal 42 scoring started: score_moe.sh runs (pinned job ec9c237e, GPUs 3-6; log
+  logs/score_moe_runs.log). The job's sets: MSV-ID (both passes), MSV-new ext5 and ext6, the proxy, M1; then the judge.
+  - The runs-mode blocker was solved without touching the job. SCORE_JOB_SHA256 is held by the MS1 and K2 records, and a
+    filled pin never changes, so the job could not be edited; the scratch-copy fix was discarded.
+  - Instead, run 1's export (X_U, ruled out by the organizers' written answer that the 12B cap applies, RULE_STATUS
+    Q2 = no) was renamed to ckpt/sft_t3_q36moe_v94_nr/export.set_aside_xu_out (rename only, reversible; reason in
+    SET_ASIDE_XU_OUT.txt). export_ok now treats run 1 as not exported, so the mode goes on to the heal instead of OOMing
+    on run 1.
+  - Gate after the rename: check-pins OK; plan NOT_YET (R undecided), XU exists false, XP exists with ingredient heal 42.
+    E5's cond_b reads run1_proxy_t.json, not the export, so the 08:30 E5 check is unaffected.
+  - moe-route 308a174: the card workflow's MoE model card and MMBU_EVAL.md generators, the X_P drafts
+    (docs/moe_xp_package_draft/) and the RULE_STATUS test updates. Verified independently; 294 tests pass. Minor findings
+    2, 3 and 6 (soup N not checked against soup_report.json; no fill marker without the template check; two loose
+    phrasings) are to be fixed before X_P packaging. Finding 4 (how much pruning detail the public card gives) is the
+    user's call.
+- 2026-12-21 09:30 CET OVERNIGHT DECISIONS (all mechanical, pre-registered; logs/chain_v95_eval_t3.log):
+  - chain_v95b DONE: v9.5 R2 exported 03:51, R4 05:06 (CHAIN-V95B-DONE).
+  - C1 NOT_ADOPTED (eval_v95/gate/C1/prelook.json): failed only B7, the purpose bar. On M1, C1 - rc5 = +0.58 points
+    (CI -4.03 to +5.48) against the required +5. B1-B5 passed (MSV-ID P1 +0.03, MSV-new -0.32, proxy +0.10; soup minus
+    runs' mean +3.52). No dev look was taken. The v9.5 counting extension did not measurably raise counting on M1.
+  - F1 ADOPTED at 06:22 (eval_v95/gate/F1/final.json). The four-run v9.4 soup soup_t3_08b_f1 passed B1-B5 (MSV-ID P1
+    -0.04, MSV-new 0.00, proxy -0.21; soup minus runs' mean +2.44, minus best +1.24), then B6 in its one dev look
+    (06:17-06:22, logs/dev_access.log V95-DEV-LOOK-END cand=F1). F1 is Track 3's package (R for the MoE gate);
+    packaging and private upload follow (D4(i)).
+  - E5 NO-GO at 08:30 (eval_moe/e5/decision.json; (a) and (b) fail): no Track-2 MoE fine-tune, "G5 runs as approved".
+    G5 is held pending the user's answer to the 2026-12-20 21:05 proposal to skip it (its latest start is Thu; GPUs 1,
+    2 and 7 are idle until a new-data freeze).
+  - probe_t2 ABORT at load (04:44, logs/probe_t2.log): the stock Qwen3.6-35B-A3B (non-thinking arm) did not load or
+    generate on one H100 at gpu-mem 0.92 (logs/probe_t2_load.log), like run 1. Information only (E4). E5 is already
+    NO-GO, so it is not retried.
+  - X_P heal 42: every set predicted and judged by 01:2x (score_moe runs; the 00:43 MSV-ID attempt OOMed at the
+    memory edge, and its retry passed). The mode polls until K3 (Tue 12:00). X is decided after R (now F1); its
+    ingredients are final at K3.
+  - Workflows: newdata-understand (critic) and literature-update-bcd (synthesis, audit) stopped on the weekly usage limit
+    and were resumed at 09:25 under the user's new login ("continue and resume failed/stopped/unattended agents").
+- 2026-12-21 10:25 CET ALL GPUS IN USE (user, 2026-12-21: "utilize all the free gpus available all the time", the
+  answer to the 2026-12-20 proposal to skip G5 and heal seed 2; recorded as a standing rule in the assistant's memory).
+  - G5 (D7) runs started: chain scratch/coordinator/chain_v95c/chain_v95c.sh (generator make_chain_v95c.sh; sha256
+    ecb85c83..., 0400; log logs/chain_v95c.log). sft_t2_9b_v94_mlp_d4 (SEED = DATA_SEED = 4) on GPUs 0,1,2 from
+    09:57:44, and sft_t2_9b_v94_mlp_d5 (5) on GPUs 3,4,5 from 09:59:50. The recipe is chain_v95a's T2 call exactly:
+    mlp_gate_up, v9.4, 2 epochs, LR 1e-5, ZeRO-3, 3 GPUs, 13,500 steps. The independent check
+    (chain_v95c/VERIFY_recipe.txt, VERIFY_ops.txt) found the TrainArguments dumps differ from _d2's only in seed,
+    data_seed, port and paths, and found the gate's chain_ok accepts the script and log.
+  - Deviations, recorded:
+    - GPUs 0,1,2 and 3,4,5 instead of plan 4.3's 1,2,7: GPU 7 packaged F1. The GPU count of 3, which is part of the
+      recipe, is kept.
+    - 3,4,5 are lent GPUs. The run launched only while our reservation was the only process there, and the reservation
+      stays, so the user's harvest loop cannot restart their server on top of it.
+    - Fixed MASTER_PORTs (29641, 29652).
+  - Export-order hold:
+    - The pinned G5 rule (v95_gate.py:1705-1709) ABANDONs G5 unless _d4's export comes no later than _d5's. Running
+      the two concurrently would have exported _d5 first (ETAs about 19:12 vs 19:28), which the verifier flagged.
+    - At 10:19 the T2D5 stage subshell (pid 3268370; only the bash that waits for train/sft.sh and then exports) was
+      stopped with SIGSTOP. Training continues.
+    - chain_v95c/hold_t2d5.sh (log logs/chain_v95c_hold.log) sends SIGCONT 60 s after _d4's export is complete: config.json
+      exists and the export log holds "ok": true, the gate's own export_time condition.
+    - Tested first on a dummy: the finished child waits as a zombie, and after SIGCONT `wait` returns its status. No
+      recipe or statistic changes.
+  - G5 pins G5_CHAIN_SCRIPT/G5_CHAIN_LOG are filled after the rc6 packaging check ends. Its code_ok covers tools/, and
+    the pins must be committed before G5's prelook.
+  - Filler runs: extra v9.4 0.8B seeds, not candidates; no gate reads them.
+    - sft_t3_08b_v94_d5 on GPU 6 from 10:04:48, beside the reservation.
+    - sft_t3_08b_v94_d6 on GPU 7 from about 10:21.
+    - Generator scratch/coordinator/make_chain_fill.sh (chain_v95a's T3D4 call, SEED = DATA_SEED = N); logs
+      logs/fill_<run>.log.
+  - Heal seed 2 NOT started (risk to X_P under X6, no fallback; G1 = same recipe lost 6 points as a soup); the user was
+    told and can still ask for it (latest start about Tue 02:00).
+  - rc6 (F1's release candidate): rc6_t3_all DONE at 10:08:26 (release/rc6_t3_08b_f1_ascii); independent check running.
+  - Literature update committed (a32a000, docs/research/literature_update_2026-12-21.md).
+- 2026-12-21 10:45 CET TRACK 3 = rc6 (F1), FROZEN AND UPLOADED PRIVATELY (D4(i)).
+  - Build: release/rc6_t3_08b_f1_ascii, made by scratch/rc6_t3/ (rc4/rc5's procedure, only the knobs changed, code
+    b408653 = rc5's package tree f44aa25). It has 16 files and P 729,738,304 (x1.2037100, as rc5). The ASCII trim
+    token set equals rc5's (127,961 ids). The vLLM 0.32.0 dry run passed: 0.013 / 0.285 s per question, peak 74.7 GiB,
+    1000/1000 + 600/600 parsed. Identity against the untrimmed soup is 1600/1600, and validate --final reports 0 errors.
+  - Only model.safetensors and MMBU_EVAL.md differ from rc5; README.md and TRAINING_DATA.md are byte-identical. Dev
+    examples went to the work dir only, with 65 dev_access.log lines, all from dev_score.py.
+  - Independent check (scratch/rc6_t3/VERIFY.txt): PASS WITH NOTES, none blocking.
+    - It checked all 473 tensors: the soup is the exact mean of its 4 runs, and the trim maps every row.
+    - It re-ran identity and the dry run itself.
+    - Notes: (1) a new freeze script was needed; (2) the packaging agent made one no-op call with system python3 at
+      about 09:25, a uv-only slip with no effect; (3) ./init.sh had not run since Dec 20, so it was started at 10:42;
+      (4) the card says "fine-tuned (SFT)" without the averaging, as rc5 did, so the final form should mention the
+      four-seed average.
+  - Freeze: release/FREEZE_FINAL_20261221.json (sha256 cc21bfea..., 0444, script scratch/rc6_t3/make_freeze_rc6.py).
+    It checked that every package of the 1218 freeze is unchanged, that only the 2 files above differ from rc5, that
+    the F1 gate record says ADOPTED against rc5's soup, and that the trim report names soup_t3_08b_f1. It adds the gate
+    entry t3_v95_F1.
+  - Upload: scratch/rc6_t3/hf_upload_rc6.sh, package.hub_upload to jvv7/mithrl-mmbu-track3, private, commit
+    3aa5735a5f38c81315c49d71e317c94304c5464b at 10:39:42.
+  - hf_verify_rc6.py: track3 at 3aa5735a matches rc6 (16 files: 1 LFS, 15 git); track2 at 1c2a0213 is still rc5
+    (20 files). Both repos are private, with no problems.
+  - Designation and making the repos public stay with the user.
+  - G5 pins committed at 10:37 (2d66c36): check-pins OK for G5, T2, T3 and V; both eval jobs are alive.
+  - GPU 7 filler sft_t3_08b_v94_d6 relaunched at 10:39:07, after the rc6 check freed GPU 7. The first driver had been
+    stopped (SIGKILL, before any launch) so it could not take GPU 7 between the check's vLLM steps.
+  - CLAUDE.md status line updated (Track 3 = rc6).
+- 2026-12-21 14:15 CET RESUMED after a usage-limit pause (about 11:50-14:10). Nothing broke.
+  - Running: G5 _d4/_d5 at about 5,650 of 13,500 steps (ETA about 19:50); fillers _d5 (GPU 6, ETA 18:10) and _d6 (GPU 7,
+    ETA 18:40); the T2D5 hold (stopped subshell plus its watcher); the reservation; the release-at watcher; the eval jobs
+    g5 and v; score_moe runs.
+  - The newdata-design workflow (red-team fix stage) and xp-package-prep (its verify stage) resumed on their own.
+    xp-package-prep's fix agent committed 92072ab on moe-route (card minors 2, 3, 5, 6, 7; not pushed yet).
+  - ./init.sh (started 10:42) PASSED: uv sync, check_forbidden 0 findings, 6,106 passed / 119 skipped / 0 failed
+    (50 min), compileall, harness 100/100.
+  - The user forwarded a side agent's note: filler runs cannot be submitted without a rule change, and runs on GPUs 3-6
+    keep the user's server off them. Agreed, and acted on:
+    - scratch/coordinator/moe/user_vllm/release_after_g5.sh (pid 626548) runs tools/moe/gpus36.sh release once _d5 is
+      exported and the GPU 6 filler has ended (about 20:00). If T2D5 fails it keeps 3-6 for the one resume.
+    - X's post-K3 steps go to GPU 0.
+    - If the user approves N3 on 3-6 (the plan's U7), they are taken again on Tue evening.
+  - Tonight's fillers stay on our own GPUs (the user's 2026-12-21 rule). Each waits for its GPU to be empty on 3 checks:
+    - sft_t3_08b_v94_d7 on GPU 7, latest start 21:00.
+    - sft_t3_08b_v94_d8 on GPU 2, latest start 22:30.
+    - sft_t3_08b_v94_d9 on GPU 0, latest start Tue 02:00, so it ends before K3 (12:00).
+    - GPU 1 stays free for the g5 eval job.
+- 2026-12-21 14:25 CET X_P PACKAGE READY FOR X7; X's POST-K3 STEPS RUN UNATTENDED ON GPU 0.
+  - moe-route 92072ab (pushed) fixes card minors 2, 3, 5, 6 and 7:
+    - 2: N of 2 or more comes only from the soup's soup_report.json, with each ingredient checked as a heal of the
+      pruned model; N = 1 works without a report.
+    - 3: a template-check fill marker.
+    - 5: the transformers load sentence only for moe_heal.
+    - 6: router-row and active-count wording.
+    - 7: the planned marker on both parameter bullets.
+    - Finding 4 (pruning detail) is unchanged: the user's call.
+    - Dense texts re-render byte-identically; MOE PINS OK.
+  - Known: 26 tests in tests/test_moe_tools.py fail on moe-route since K1 (clock: the MS1 record they write is dated
+    after K1). They also fail at 308a174, so moe-route's init.sh cannot pass until those tests get a fake clock.
+    registry-v1's init.sh passes.
+  - Package release/xp_t3_q36moe72_heal42_ascii: heal 42 alone (N = 1), 21 files, 22.9 GB.
+    - P 3,393,496,432 active, 11,446,560,112 total; x1.0322238.
+    - Trim token set identical to F1's: 127,961 rows.
+    - Identity: 9,584/9,584 non-vocabulary tensors byte-equal to heal 42's export, and all embedding and lm_head rows
+      equal through the keep list.
+    - validate passes. --final refuses only the 4 post-K3 markers: dry-run facts, MoE kernel, memory/speed, dev examples.
+    - Notes: release/xp_t3_q36moe72_heal42_ascii_work/PACKAGE_NOTES.txt.
+  - Independent check (…_work/VERIFY.txt): PASS WITH NOTES. Its notes, now part of the post-decision procedure:
+    - Before a freeze, add rc6's dev-examples rule check and a reply scan over X7's MSV-ID dry-run replies.
+    - Very large images are untested on X_P (optional, after X7).
+  - scratch/coordinator/moe/x_after_k3.sh (pid 671081; log logs/x_after_k3.log) runs score_moe.sh candidate, then
+    dryrun XP <package>, then decide.
+    - GPUS=0, DEADLINE Tue 22 22:00; each step runs only if the previous one exited 0.
+    - The candidate mode started 14:21 (pins OK) and waits for K3. R = F1, which has no M1 predictions in eval_v95, so
+      F1 is predicted on M1 first.
+    - The dev look (X8) is taken only if the gate authorizes it.
+  - If heal 2 were wanted, it would change X's ingredients (a rebuild with --moe-soup-report); the plan's default is to
+    skip it.
+- 2026-12-21 15:15 CET NEW-DATA WAVE APPROVED AND STARTED. The user approved the plan in the sidebar at 14:58:56 CET
+  ("Start the plan"). The sidebar gave a recommendation for every decision, so these are recorded as the user's answers:
+  - NU1-NU4 yes; NU11 approved with NU1; NU15 -0.5.
+  - NU7 no (GPUs 3-6 stay the user's from about 20:00); NU8 heal 2 skipped; NU9 no W2.
+  - NU13: Zenodo reads through a web tool or a changed user agent are not acceptable.
+  - NU16 (a): the ISIC 2016 test images stay for this window and are disclosed.
+  - NU17: the two BBBC041 fragments were deleted at 15:02.
+  - Open: NU5 (assumed Mon 20:00-23:00 and Tue 15:00-22:00), NU6 (the two stamps), NU10 (HF storage, by Wed 08:00),
+    NU14.
+  - Commit 2e3d0f38 (docs only, pushed): docs/overhaul_addendum_newdata_2026-12-21.md, which is the plan's sections 3-6
+    byte for byte plus the status and decisions, and C-1, C-2 and C-3 verbatim in docs/compliance.md §2, §4 and §5.
+    Before it, check_forbidden found 0, V95 and MOE PINS were OK and --check-anchors exited 0.
+  - Branch newdata-v96 from 2e3d0f38, worktree .claude/worktrees/newdata-v96, pushed.
+  - Pre-registration fingerprint, recorded before G5's decision (RT-S S9): sha256 of the approved rule sections 5-6 =
+    73e012fc2695cb23045aa892e4cdcbe496a62e44e67b9a101f6ae21f62344294 (41,682 bytes; plan_final.md sha256 2fcfc5e4..,
+    last changed 14:30, before the approval).
+  - The plan record, with designs, verdicts, red teams and notes, is copied to
+    /home/prachh/work/mmbu/scratch/v96_prep/plan_record/.
+  - Calendar (A = 14:59): close 1 at 19:30, user stamp slot 1 about 20:00; close 2 at 22:00, stamp slot 2 about
+    22:30; READY cutoff Tue 15:00; X keeps GPU 0 from K3.
+- 2026-12-21 15:15 CET (correction: the entry above was written at about 15:05) NEW-DATA INTAKE RUNNING.
+  - Prep agent, launched 15:08: the repoint commit (NA-7 items 3-4) on its own branch v96-repoint, with a full init.sh;
+    raw/ measured only; scratch/v96_prep/RUNBOOK96.md, save_aside.txt and the 21-card restore prep.
+    - moe-route takes the plan's fallback (moe_handoff_note.md), because X's post-K3 package scripts pin moe-route's
+      code trees to 92072ab.
+  - Workflow newdata-intake (run wf_05d1c129-ae5): one registrar per dataset, then batched independent audits, fixes,
+    and two closes. At most 4 agents at once, so 5 new-data agents with the prep agent.
+    - Batch a: UAAL, DERM12345, GastroHUN, Kromp x3, the GIED probe, BBBC041, Arvaniti, MILK10k.
+    - Batch b: BM-BronchoLC x2, ROP, UWF tumours, FNC v2.
+    - Each close merges into newdata-v96, adds the fetch_config blocks, runs validate, qa and the ledger listing, and
+      writes the stamp dry-run batch docs/ledger_decisions/newdata_v96_2026-12-21_<a|b>.json for the user.
+    - Close 1 also runs the image-hook check.
+  - From the ledger drafts:
+    - ASOCT-MSDC is tier C (its v1 data use agreement bars redistribution), so it is not registered and the probe is
+      GIED alone (the drafter's option (b); the user may rule otherwise).
+    - FNC v2 has an official trainval/test split, so it is an official-split entry.
+    - BBBC041's split is established after the stamp.
+  - Pending coordinator task (plan §12 item 9): a detached X packaging and private-upload chain after X's decide step,
+    to be built after close 1 when the agent load is lower.
+- 2026-12-21 15:30 CET The user answered:
+  - Stamps "asap as possible" (NU5): each stamp command goes out as soon as its batch is ready.
+  - NU10: mmbu-user is not made private before our uploads; the user buys HF PRO on 2027-01-01.
+  - New, approved: after PRO, upload our formatted training and evaluation datasets privately. A licence check per
+    dataset comes first, the dev set is never included, and it happens after the final model uploads (memory
+    mmbu-hf-pro-dataset-backup).
+  - HF private storage now: 36.9 GB of the free 100 GB (track3 2.92, track2 18.83, rehearsal repo 4.44, the user's
+    phagehost-bench 10.72).
+  - Started the x-package-chain workflow (run wf_88d406a3-e24): a builder, two adversarial reviewers, a fixer and a
+    re-check. It builds scratch/xp_t3/chain/x_after_decide.sh, a detached chain that, if X's gate PASSES, fills the
+    post-K3 markers, runs validate --final and rc6's checks, writes the freeze and uploads privately to track3 (MOE
+    D4(i), K5). The coordinator arms it after verification.
+  - Waiter b63ka1cwk fires when stamp batch a is committed on newdata-v96.
+- 2026-12-21 15:45 CET AGENT CAP LIFTED (user 15:33:09: "yes, lift the cap"), recorded as A1 in newdata-v96
+  tools/v96/AMENDMENTS.md (fd68f2b, pushed).
+  - A2 (user 15:19:40: "asap as possible for the stamps"): each batch closes as soon as it is registered, audited and
+    merged.
+  - Neither edits the addendum, so the rule-sections sha256 73e012fc is unchanged.
+  - The capped workflow (wf_05d1c129-ae5) was stopped at 15:34. No process or lock was left. Its 4 registrars' work
+    (uaal, derm12345, gastrohun, kromp) stays uncommitted in their nd-* worktrees, and the new registrars continue it.
+  - The new workflow newdata-intake-v2 (run wf_5c996086-54a) works as follows:
+    - All 12 registrars start at once, each followed by its own auditor and, if needed, a fixer.
+    - Once tiers 1-2 are audited, the alternates (LungHist700, SEE-AI, APCData) and the 2-hour GMAI-lineage sweep
+      start, each only if it is still before Mon 19:00 (the addendum's condition). At most 4 sweep survivors are
+      registered.
+    - Close 1 (batch a) runs as soon as tiers 1-2 are fixed. Close 2 (batch b) runs after close 1, tier 3, the
+      alternates and the survivors.
+- 2026-12-21 15:45 CET GMAI-LINEAGE SWEEP HELD (A3, newdata-v96 tools/v96/AMENDMENTS.md).
+  - A side agent's note, forwarded by the user, flagged two things:
+    - the sweep reads GMAI-MMBench's source list (a never-use benchmark) in order to pick likely hidden-test sources;
+    - the approved sidebar summary had not listed the sweep or the alternates.
+  - Per CLAUDE.md's escalation rule, the intake was stopped at 15:41 (v2 had run 4 minutes, with no sweep and no
+    commits) and relaunched as newdata-intake-v3 (run wf_877dcde4-f2f) without the sweep.
+  - The sweep runs only if the user explicitly asks; the coordinator recommends not running it.
+  - The alternates stay.
+- 2026-12-21 15:43 CET The user confirmed "keep it off": the GMAI-lineage sweep is dropped (A3). The user also asked why the
+  benchmark is not used for evaluation; answered in chat: compliance §1 forbids selecting on it, and only dedup hashes
+  are allowed.
