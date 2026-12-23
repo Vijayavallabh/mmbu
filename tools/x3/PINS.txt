@@ -44,9 +44,9 @@ X3_CHAIN_COMMIT=2e019a5aa0b7c38ff97644bbc389dc664d137887c90d9c897d7625febcf7bc5f
 INDEPENDENT_CHECK=PASS, independent check of 2026-12-23 12:00 to 12:05 CET (workflow wf_d3de0360-b9e, branch x3-gate at be27f0e): x3_gate.py c4fac9e8763e8bb443a8ca2f14741939aec0470a585c2d3e0a0ce2bbeb49e269, score_x3.sh 51244fbeb6909bbb20781a4e1bdc413776f916973b4ec89197affd24ab93cd09
 
 # X3, when the chain says DONE
-X3_TRAIN_LOG=TO_FILL
-X3_EXPORT_VERIFY=TO_FILL
-X3_EXPORT_DIGEST=TO_FILL
+X3_TRAIN_LOG=6ce20b34747ccddaa3679af7c0628ae71ec35bbe0fc10dd285ccbcf5d65197b6  /home/prachh/work/mmbu/logs/sft_sft_t3_q36moe72_v96a_k4_x3.log
+X3_EXPORT_VERIFY=7afa8fa3527f84836bbf9103959ffb14bb82c3be6c15ee31dd7830de14e0cf63  /home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v96a_k4_x3/export_verify.json
+X3_EXPORT_DIGEST=024ac78d8572ad2717bbb0364e896911f93691aefb0487072227e681e753da43
 
 # U, after x3_gate.py make-u
 U_RUN=u_t3_q36moe72_x2_k4s
