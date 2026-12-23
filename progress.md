@@ -4114,3 +4114,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Before publication, for the user: WORD's own page says GPL-3.0 while its owner's statements conflict; the cards of both tracks list it under dataset-specific terms and
     not in the paragraph on ShareAlike and copyleft. Add it there or confirm the present wording.
   - An analysis of what is still worth training until Dec 26 runs (wf_1e902b76-7f2); nothing is trained.
+- 2026-12-23 21:35 CET WHAT IS LEFT UNTIL DEC 27 (three analyses and a judge, scratch/last_days/plan.md; nothing trained): Track 3 is done (the best remaining option adds about 0.2% of S).
+  Track 2: one small last try is possible, "T2c": rc5 plus one further epoch at 4.33e-6 on v9.4, averaged with rc5 and six snapshots; 0.35 to replace rc5, about +0.8% of S2 over all
+  outcomes; needs the user's yes to three rule changes by Thu 20:00 and storage (90.4 + 18.8 GB of 100). Submitting rc5 as it is is equally defensible.
+  - The November run smoke_08b read 40 dev images within a minute (2026-11-26 08:03:02 to 08:03:59): a technical test of the scoring script; to be named in the form.
+  - Securing both submissions runs (wf secure-submissions): form texts for today's outcome, the 9 approved ledger rows into registry-v1 (branch ledger-v96), a test of the uploaded
+    Track 2 model from a fresh download on GPU 0.
