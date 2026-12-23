@@ -3989,3 +3989,13 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     instead of pausing it for 20 min. Overnight about 3.5 to 3.9 kW ran for nine hours on the three remaining supplies without trouble.
     N2 needs about 8.1 h at full speed from here.
   - 27B-b prepared (chain27b/chain27.env: rows, sha256, packs 20,514, the user's words); only 27B-a's gate record is missing.
+- 2026-12-23 07:58 CET 27B-a NOT ADOPTED (gate record judge27/gate/prelook.json, 07:51:37; no dev look taken). Against rc5 on our own sets: MSV-ID Pass 1
+  +0.12 points (-0.78 to +0.98), Pass 2 +0.12, MSV-new -1.28 (-2.68 to +0.11), proxy -4.25 (-5.80 to -2.64; bar -1.0), no truncated reply, every
+  reply parsed. By dataset (judge27/analysis/by_dataset.txt): -4.30 of the -4.25 come from two of the nine proxy datasets on which all our models answer
+  at chance level (firat stenosis grade -3.11, garden_femoral_neck_ct -1.19); on the other seven the 27B is level with rc5 (+0.1). Even so it is
+  not stronger than rc5 anywhere, and S2 subtracts the stock 27B, which was 4.0 points above the stock 9B on the proxy at default settings: about 3
+  points of T over rc5 would only tie. LA-2 applies: no other 27B is trained or scored.
+  - 27B-b ruled out at 07:53:02 (chain27b/RULED_OUT); the hold let go; GPUs 3-6 go back at about 08:03 and the user's server restarts.
+  - LA-8 (disclosure of the stock models' dev scores) does not apply: LA-3's look was never taken. rc5 stays; N2 is the last Track 2 candidate.
+  - Next on GPU 0 after X2's decision: a test of X with fewer experts per token (scratch/xp_t3/topk/README.md; own sets only), then N2's
+    comparators (free to start now that 27B-b is ruled out).
