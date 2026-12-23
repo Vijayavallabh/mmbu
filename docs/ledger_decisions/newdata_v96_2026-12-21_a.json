@@ -1,0 +1,12 @@
+{
+ "by": "Vijayavallabh",
+ "stamp": {
+  "ids": [
+   "derm12345_main_class",
+   "kromp_blastocyst_expansion",
+   "kromp_blastocyst_icm",
+   "kromp_blastocyst_te"
+  ],
+  "note": "Batch newdata_v96_2026-12-21_a (new-data wave v9.6a, docs/overhaul_addendum_newdata_2026-12-21.md, approved by the user on 2026-12-21 at 14:58 CET; amendments in tools/v96/AMENDMENTS.md): each row is approved as its needs_human (0) stamp line states it, with that row's licence evidence, split and label rules; per-row notes in docs/ledger_decisions/newdata_v96_2026-12-21_a_notes.md. DERM12345 (tier A, CC BY 4.0; compliance text C-1): only the official patient-level training split of Dataverse version 2.1, and of it only images that were training images in version 1.0 too (NA-10); the test zip and every test metadata table are never fetched. Kromp blastocyst x3 (tier A, CC BY 4.0, one shared download): only the official silver-standard training split of figshare version 3, and of it only images that were training images in versions 1 and 2 too (NA-10); the gold-standard test file and its images are never opened; the holdout is by image, because the release has no patient column."
+ }
+}

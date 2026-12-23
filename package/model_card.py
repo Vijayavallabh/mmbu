@@ -375,8 +375,19 @@ def holdout_fracs(entry: dict) -> list[float]:
     return fracs
 
 
+# Entries whose split.group_key names another unit than the one that the build grouped by. arvaniti_tma_gleason: the
+# release has no patient list; the build grouped by spot (TMA 111), row pair (TMA 199) or grid column (TMA 204), as the
+# user confirmed on 2026-12-22 (tools/v96/AMENDMENTS.md A5, A8, A9). The registry entry is not changed for it.
+HOLDOUT_UNITS = {
+    "arvaniti_tma_gleason": "tissue spot, row pair or grid column, depending on the microarray (the release names no "
+                            "patients)",
+}
+
+
 def holdout_unit(entry: dict) -> str:
-    """The holdout unit, from split.group_key ('patient_id' -> 'patient'; a parenthesis is kept)."""
+    """The holdout unit: HOLDOUT_UNITS, else from split.group_key ('patient_id' -> 'patient'; a parenthesis is kept)."""
+    if entry.get("id") in HOLDOUT_UNITS:
+        return HOLDOUT_UNITS[entry["id"]]
     key = str((entry.get("split") or {}).get("group_key") or "group").strip()
     base, sep, rest = key.partition(" (")
     base = base.strip()

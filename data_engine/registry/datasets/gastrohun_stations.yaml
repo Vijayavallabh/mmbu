@@ -1,0 +1,388 @@
+# GastroHUN (Bravo D, Frias J, Vera F, Trejos J, Martínez C, Gómez M, González F, Romero E, 'GastroHUN an Endoscopy
+# Dataset of Complete Systematic Screening Protocol for the Stomach', Sci Data 12:102, 2025, doi:10.1038/s41597-025-04401-5
+# = PMC11742658; figshare 27308133): still images of upper gastrointestinal endoscopies (Hospital Universitario Nacional de
+# Colombia, Bogotá, 2019-2023), each labelled by four gastroenterologists with one of the 22 photo-documentation stations of
+# Kenshi Yao's systematic screening protocol for the stomach (SSS) or 'NA', with agreement columns and an official split
+# by patient. This entry: ungrounded classification of the 22 stations on the official Train rows whose four labels agree
+# (column 'Complete'); NA dropped. The labelled sequences and the videoendoscopies (about 101 GB) are never fetched.
+# Registered 2026-12-21 (new-data wave v9.6a, addendum docs/overhaul_addendum_newdata_2026-12-21.md section 3.2 row 3,
+# tier 1, stamp batch b; worktree nd-gastrohun) from public metadata only (NA-11): the figshare article API, its version
+# list and its search API, DataCite (concept DOI and .v1, plus searches for other releases), the data descriptor
+# (PMC11742658, NCBI efetch copy), the group's earlier paper (Gómez et al., Rev Colomb Gastroenterol 39(2) 2024,
+# doi:10.22516/25007440.1163, through Crossref and the journal's JATS file), and searches of Kaggle (dataset metadata,
+# team token through data_engine.fetchers), Hugging Face (dataset names and tags) and Europe PMC for other copies. No
+# archive, member, central directory, README, metadata or split file was fetched, range-read, listed or opened, the
+# GitHub code repository was not read, and no image was viewed. The licence and source.download blocks are the ledger
+# drafter's (scratch/v96_prep/plan_record/design/ledger_drafts_terms.json, provisional terms_hash a5adef54bb5a),
+# re-checked against the live APIs on 2026-12-21 at 15:15, 15:47 and 19:23 CET (byte-identical to the drafter's copies
+# of 14:35) and kept byte for byte. Saved copies: scratch/v96_prep/registrars/gastrohun_src/ (the 19:23 reads as *_r3).
+id: gastrohun_stations
+name: "GastroHUN (Hospital Universitario Nacional de Colombia) - stomach photo-documentation stations of a systematic screening protocol (official patient-level training split)"
+version: "figshare article 27308133 version 1 (springernature.figshare.com, doi:10.6084/m9.figshare.27308133.v1, published
+  2025-01-18; the only version): 'Labeled Images.zip' (file 50010117) 2,820,524,449 bytes md5
+  0d6b48a36a21388123cc5d0231dbd362, metadata.zip (file 50007972) 2,081,802 bytes md5 9e3001f561944b3293b4ef0b10b6499c,
+  official_splits.zip (file 50007975) 416,311 bytes md5 b7aeab61da4b1ef85b749af99ffec9e0. Never fetched: the 7
+  Labeled_Sequences and 7 Videoendoscopies archives (about 101 GB)"
+mmbu_source_risk: possible_source   # open figshare record since 2025-01-18 (Kaggle re-uploads 2025-10), before the 2026-06-04 MMBU cutoff; not among the MMBU paper's named sources; GMAI-MMBench (2024) predates it (license.needs_human (3))
+source:
+  url: https://doi.org/10.6084/m9.figshare.27308133
+  paper: https://doi.org/10.1038/s41597-025-04401-5
+  download_group: gastrohun
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/50007975
+      filename: official_splits.zip
+      bytes: 416311
+      md5: b7aeab61da4b1ef85b749af99ffec9e0
+      size_gb: 0.0004
+      note: "Official patient-level split files (image_classification.csv set_type Train/Validation/Testing; patients
+        270/58/59); only the Train rows are used."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/50007972
+      filename: metadata.zip
+      bytes: 2081802
+      md5: 9e3001f561944b3293b4ef0b10b6499c
+      size_gb: 0.0021
+      note: "Image metadata (num_patient, filename, four annotator labels, agreement types); rows of Validation and
+        Testing images are not used."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/50010117
+      filename: "Labeled Images.zip"
+      bytes: 2820524449
+      md5: 0d6b48a36a21388123cc5d0231dbd362
+      size_gb: 2.821
+      note: "All patients' labelled images (8,834 JPGs). After the stamp only the images of the Train rows of
+        official_splits.zip (image_classification.csv set_type Train) are requested by HTTP range requests; if the host
+        refuses ranges the archive is fetched whole, extracted with an include list from the Train rows and deleted
+        after extraction. Validation and Testing rows are skipped before any image is read. The 7 Labeled_Sequences and
+        7 Videoendoscopies archives are never fetched."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare article (figshare
+    licence field 'CC BY', https://creativecommons.org/licenses/by/4.0/; DataCite rightsList cc-by-4.0); attribution
+    required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/27308133 (read 2026-12-21 15:15 CET by the registrar, re-read 15:47 and
+    19:23 CET; byte-identical to the drafter's copy of the same day): license {'value': 52, 'name': 'CC BY', 'url':
+    'https://creativecommons.org/licenses/by/4.0/'}, version 1, status public, published 2025-01-18T08:02:42Z,
+    is_embargoed false, download_disabled false, 17 files (Labeled Images.zip, metadata.zip, official_splits.zip, 7
+    Labeled_Sequences and 7 Videoendoscopies archives; sizes and md5 as in source.download), related material
+    IsSupplementTo doi:10.1038/s41597-025-04401-5; https://api.figshare.com/v2/articles/27308133/versions (same time):
+    one version. https://api.datacite.org/dois/10.6084/m9.figshare.27308133 and .v1 (same time): rightsList
+    [{'rights': 'Creative Commons Attribution 4.0 International', 'rightsUri':
+    'https://creativecommons.org/licenses/by/4.0/legalcode', 'rightsIdentifier': 'cc-by-4.0'}], publisher figshare,
+    creators Bravo D, Gomez M, Frias J, Martinez C, Vera Polania F, Gonzalez FA, Romero E, Naranjo J; concept DOI created
+    2024-10-26 (reserved), registered 2025-01-18. Data descriptor (PMC11742658 via NCBI efetch, same time; the article is
+    CC BY 4.0), Data Records: 'The GastroHUN dataset is available at figshare30' (reference 30 =
+    doi:10.6084/m9.figshare.27308133); Methods, Use of human participants: 'The Ethics Committee approved the publication
+    of the dataset under an open license' (approval CEI-2019-06-10); Stratified data partition: 'The official splits are
+    provided as CSV files in the data and code repository: image_classification.csv and sequence_classification.csv.
+    These files follow the structure outlined in Table 3 and include a new column called set_type, which specifies the
+    dataset type (e.g., Train, Validation, or Testing)'; Table 5: image classification patients / images Train 270 /
+    6,165, Valid 58 / 1,316, Test 59 / 803, Total 387 / 8,834. Nothing restricts training use (needs_human (1) quotes
+    the consent sentence of the ethics paragraph)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Bravo D, Frias J, Vera F, Trejos J, Martínez C, Gómez M, González F, Romero E. GastroHUN an Endoscopy
+    Dataset of Complete Systematic Screening Protocol for the Stomach. Sci Data 12, 102 (2025),
+    doi:10.1038/s41597-025-04401-5; data: Bravo D, Gomez M, Frias J, Martinez C, Vera Polania F, Gonzalez FA, Romero E,
+    Naranjo J. GastroHUN an Endoscopy Dataset of Complete Systematic Screening Protocol for the Stomach. figshare (2025),
+    doi:10.6084/m9.figshare.27308133 (CC BY 4.0)"
+  generator: null                    # stations labelled by four gastroenterologists (paper, Labeled Images); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (registered 2026-12-21, new-data wave v9.6a, tier 1, stamp batch b; worktree
+    nd-gastrohun). Stamp line: 'gastrohun_stations - GastroHUN (figshare 27308133, version 1, the only version), CC BY
+    4.0, tier A; only the official patient-level Train rows (image_classification.csv set_type Train: 270 of 387
+    patients, 6,165 images), and of these only the images whose consensus label (column Complete: all four experts
+    agree) is one of the 22 SSS stations, by HTTP range requests from Labeled Images.zip (if the host refuses ranges, the
+    archive whole, extracted with that include list and deleted after extraction); from official_splits.zip only
+    image_classification.csv and from metadata.zip only the image metadata file (named gastrohun-image-metadata.json in
+    the paper); Validation and Testing rows set aside before any image is read, their labels never used; images outside
+    the split file not used; sequences and videos never fetched; NA dropped; holdout 0.08 by patient.' (1) Licence: CC
+    BY 4.0 on the figshare record and in DataCite (concept DOI and v1), published by the data owners themselves; tier
+    A, no chain-of-title doubt. For the record: the data descriptor's ethics paragraph says the patients' consent
+    'explicitly allowed the use of their clinical and procedural data for research and educational purposes, including
+    the development of computational methods to enhance diagnostic procedures for gastrointestinal diseases' and that the
+    ethics committee 'approved the publication of the dataset under an open license'. This describes the consent behind
+    the release, not a condition of its licence (unlike GIED's record sentence 'released solely for research and
+    educational purposes'); training a research model is within it either way. (2) Versions (NA-10, READY 16): figshare
+    lists one version, so there is no earlier-version comparison. Earlier uses of part of the data by the same group
+    (2,054 images of 96 patients: SIPAIM 2023, ISBI 2023, ISBI 2024; Gómez et al. 2024, Rev Colomb Gastroenterol, with
+    its own 58/9/29 patient split) were never released: no data statement in the 2024 paper, no DataCite record
+    (searches of 2026-12-21 by title, by the creators Bravo, Gomez and Romero and by protocol name), and the
+    descriptor's Table 1 (an overview of upper-GI anatomical datasets) lists GastroHUN (2025) as this group's only
+    collection, marked public. (3) MMBU source: not among the MMBU paper's named sources (docs/mmbu_source_coverage.csv),
+    and GMAI-MMBench (2024) predates the release, so it cannot hold it (its source list was not read); public since
+    2025-01-18, with Kaggle copies since 2025-10, before the 2026-06-04 cutoff: possible_source. (4) Labels (E7): the
+    release has one native label level, the 22 SSS stations plus NA (the agreement columns carry the same labels at
+    different agreement levels); the codes are named from the descriptor's protocol text as wall + region of the
+    stomach, with the view where the protocol photographs one region from both views; no left/right classes. (5) After
+    the stamp, before any image: the member review (data_engine.fetch_lists.gastrohun_members --review) checks the
+    paper's layout and records adapter_args.no_agreement_values (and any spelling that differs from Table 3) in this
+    entry; the member list is then built and only its members are fetched (fetch_config gastrohun). The paper says the
+    'Labeled Images' catalog holds 'archive files for each labeled class': if Labeled Images.zip holds nested archives,
+    the list builder stops before any image request, and a nested reader is written and reviewed first; it may write
+    only the selected Train images, never an inner archive or any other member. (6) Cross-dataset test overlap (READY
+    17): re-releases elsewhere are third-party only: Kaggle saadbin/gastrohun (updated 2025-10-02, 2,824,836,277 bytes),
+    purnimahsv/gastrohun-image-classification (2025-10-05, 2,827,697,740 bytes) and saadbinaziz/metadataofgastrohun
+    (2025-10-30, 2,163,657 bytes), all with licence 'Unknown' (Kaggle dataset search, metadata only); Hugging Face
+    doantrongthai/GastroHun (created 2026-07-06) and tuannh1905/Gastrohun (created 2026-08-04), both after the MMBU
+    cutoff; Mendeley Data 47k67b9gh7 (2026, frozen embeddings; version 5: 'The package does not include GastroHUN
+    images'). The authors' other DataCite records are not copies: SynthEndoStomach (Zenodo 17178144, synthetic frames of
+    CT-derived stomach models) and Harvard Dataverse NVUCW8 (gastric biopsy whole-slide images). No registry entry holds
+    GastroHUN images (no entry from this hospital, these authors or these re-uploads), so no trained entry holds its
+    Validation or Testing images; the standard hash dedup against every installed reference set still applies before
+    training."
+  permission: null
+split:
+  official:
+    train: "image_classification.csv (official_splits.zip) rows with set_type Train: 270 patients, 6,165 images (paper
+      Tables 4-5; 70% of patients, stratified by patient on Fleiss' kappa quartiles). This entry: the Train rows whose
+      column Complete agreement holds one of the 22 station codes (Table 4 'Consensus / All': 3,722 Train images with complete
+      agreement; the split file confirms it: 3,641 station images and 81 of the unqualified class, spelled OTHERCLASS;
+      adapter_args.expected checks the count)"
+    val: "set_type Validation: 58 patients, 1,316 images (Table 5). Set aside before any image is read; their labels are
+      never used and their images never fetched"
+    test: "set_type Test: 59 patients, 1,353 images, 803 of them with complete agreement (Table 5; 'the test set held constant across
+      all approaches', Table 4). Never fetched or opened; the adapter stops if any image that is not a selected Train row
+      is on disk"
+  use: [train]
+  group_key: patient_id
+  notes: "Official partition by patient (paper, Stratified data partition: 'The dataset was divided using a stratified
+    partition by patient, allocating 70% for training, 15% for validation, and 15% for testing'; the same patients for
+    the image and sequence tasks). Only Train rows are used (NA-10; organizer clarification of 2026-10-19). The
+    paper's split sizes add up to 8,284 of the 8,834 images because its Testing figure counts only complete-agreement
+    images; the split file itself lists all 8,834 (Test 1,353 = 803 + 550), so no image is outside it. One public version (figshare v1); the group's earlier unreleased subsets carry no
+    public split (license.needs_human (2)), so no training_exclude. MSV-ID holdout: holdout_frac 0.08 by patient
+    (num_patient), keyed by the download group."
+tasks:
+  - type: ungrounded_classification
+    label_source: "image_classification.csv column 'Complete' (paper Table 3, Agreement Types: 'Indicates complete
+      agreement across all annotations (e.g., A1)'), i.e. the label all four gastroenterologists (two fellows, Team A;
+      two gastroenterologists, Team B; quadruple-blind) gave; the paper's own baseline trains and tests on these labels
+      ('Image Classification with Complete Agreement Labels'). NA ('Images where the intended category is not clearly
+      visible, or a documented lesion is present', Fig. 1) and rows without complete agreement are dropped"
+labels:
+  - native: "G1"
+    target: "greater curvature of the antrum"
+    renderings: ["greater curvature of the antrum", "antrum, greater curvature"]
+    synonyms: ["greater curvature of the gastric antrum", "SSS station G1"]
+    provenance: "PMC11742658 (Bravo et al. 2025, Sci Data 12:102), Methods, Endoscopy procedure: 'The equipment is
+      retracted 5 cm to initiate the antrum photo-documentation ... greater curvature (photo 1-G1)'; Fig. 1 caption ('With
+      the anterograde view, endoscopic photographs of 4 quadrants of the gastric antrum, body, and upper middle body are
+      taken'; 'G for greater curvature'); Table 3 (label values 'e.g., A1'); doi:10.22516/25007440.1163 (Gómez et al.
+      2024) Table 1 ('Antro G1')"
+  - native: "A1"
+    target: "anterior wall of the antrum"
+    renderings: ["anterior wall of the antrum", "antrum, anterior wall"]
+    synonyms: ["anterior wall of the gastric antrum", "SSS station A1"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'to initiate the antrum
+      photo-documentation ... anterior wall (photo 2-A1)'; Fig. 1 caption ('A for anterior wall'); doi:10.22516/25007440.1163
+      (Gómez et al. 2024) Table 1 ('Antro A1')"
+  - native: "L1"
+    target: "lesser curvature of the antrum"
+    renderings: ["lesser curvature of the antrum", "antrum, lesser curvature"]
+    synonyms: ["lesser curvature of the gastric antrum", "SSS station L1"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'to initiate the antrum
+      photo-documentation ... lesser curvature (photo 3-L1)'; Fig. 1 caption ('L for lesser curvature');
+      doi:10.22516/25007440.1163 (Gómez et al. 2024) Table 1 ('Antro L1')"
+  - native: "P1"
+    target: "posterior wall of the antrum"
+    renderings: ["posterior wall of the antrum", "antrum, posterior wall"]
+    synonyms: ["posterior wall of the gastric antrum", "SSS station P1"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'to initiate the antrum
+      photo-documentation ... posterior wall (photo 4-P1)'; Fig. 1 caption ('P for posterior wall');
+      doi:10.22516/25007440.1163 (Gómez et al. 2024) Table 1 ('Antro P1')"
+  - native: "G2"
+    target: "greater curvature of the lower gastric body"
+    renderings: ["greater curvature of the lower gastric body", "greater curvature of the distal gastric body"]
+    synonyms: ["lower body, greater curvature", "SSS station G2"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'The equipment is withdrawn 15 cm up to
+      the distal gastric body, continuing clockwise to capture: greater curvature (photo 5-G2)'; Image Classification,
+      Fig. 7 text ('key regions like the antrum, lower body, and incisura'); Fig. 1 caption ('G for greater curvature')"
+  - native: "A2"
+    target: "anterior wall of the lower gastric body"
+    renderings: ["anterior wall of the lower gastric body", "anterior wall of the distal gastric body"]
+    synonyms: ["lower body, anterior wall", "SSS station A2"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'withdrawn 15 cm up to the distal gastric
+      body ... anterior wall (photo 6-A2)'; Fig. 7 text ('lower body'); Fig. 1 caption ('A for anterior wall')"
+  - native: "L2"
+    target: "lesser curvature of the lower gastric body"
+    renderings: ["lesser curvature of the lower gastric body", "lesser curvature of the distal gastric body"]
+    synonyms: ["lower body, lesser curvature", "SSS station L2"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'withdrawn 15 cm up to the distal gastric
+      body ... lesser curvature (photo 7-L2)'; Fig. 7 text ('lower body'); Fig. 1 caption ('L for lesser curvature')"
+  - native: "P2"
+    target: "posterior wall of the lower gastric body"
+    renderings: ["posterior wall of the lower gastric body", "posterior wall of the distal gastric body"]
+    synonyms: ["lower body, posterior wall", "SSS station P2"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'withdrawn 15 cm up to the distal gastric
+      body ... posterior wall (photo 8-P2)'; Fig. 7 text ('lower body'); Fig. 1 caption ('P for posterior wall')"
+  - native: "G3"
+    target: "greater curvature of the upper-middle gastric body (anterograde view)"
+    renderings: ["greater curvature of the upper-middle gastric body (anterograde view)",
+                 "greater curvature of the upper-middle gastric body"]
+    synonyms: ["greater curvature of the middle-upper body, forward view", "SSS station G3"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'The equipment is then pulled back another
+      15 cm to the upper-middle gastric body, maintaining the clockwise documentation: greater curvature (photo 9-G3)';
+      Fig. 1 caption ('With the anterograde view, endoscopic photographs of 4 quadrants of the gastric antrum, body, and
+      upper middle body are taken'); Fig. 7 text ('the middle body (L3, P3, and G3)'). The view is part of the name because
+      stations A5-P5 show the same region in retroflex view"
+  - native: "A3"
+    target: "anterior wall of the upper-middle gastric body (anterograde view)"
+    renderings: ["anterior wall of the upper-middle gastric body (anterograde view)"]
+    synonyms: ["anterior wall of the middle-upper body, forward view", "SSS station A3"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
+      upper-middle gastric body ... anterior wall (photo 10-A3)'; Fig. 1 caption ('With the anterograde view ... upper
+      middle body')"
+  - native: "L3"
+    target: "lesser curvature of the upper-middle gastric body (anterograde view)"
+    renderings: ["lesser curvature of the upper-middle gastric body (anterograde view)"]
+    synonyms: ["lesser curvature of the middle-upper body, forward view", "SSS station L3"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
+      upper-middle gastric body ... lesser curvature (photo 11-L3)'; Fig. 1 caption ('With the anterograde view ... upper
+      middle body'); Fig. 7 text ('the middle body (L3, P3, and G3)')"
+  - native: "P3"
+    target: "posterior wall of the upper-middle gastric body (anterograde view)"
+    renderings: ["posterior wall of the upper-middle gastric body (anterograde view)"]
+    synonyms: ["posterior wall of the middle-upper body, forward view", "SSS station P3"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'pulled back another 15 cm to the
+      upper-middle gastric body ... posterior wall (photo 12-P3)'; Fig. 1 caption ('With the anterograde view ... upper
+      middle body'); Fig. 7 text ('the middle body (L3, P3, and G3)')"
+  - native: "G4"
+    target: "greater curvature of the fundus and cardia"
+    renderings: ["greater curvature of the fundus and cardia", "fundus and cardia, greater curvature (retroflex view)"]
+    synonyms: ["greater curvature of the gastric fundus and cardia", "SSS station G4"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'The gastroscope is advanced to the
+      corporoantral junction where retroflexion is performed to visualize the cardias and gastric fundus regions.
+      Photodocumentation proceeds: greater curvature (photo 13-G4)'; Fig. 1 caption ('with the retroflex view, endoscopic
+      photographs of 4 quadrants of the fundus cardia'); doi:10.22516/25007440.1163 (Gómez et al. 2024) Table 1 ('Fondo
+      cardias G4')"
+  - native: "A4"
+    target: "anterior wall of the fundus and cardia"
+    renderings: ["anterior wall of the fundus and cardia", "fundus and cardia, anterior wall (retroflex view)"]
+    synonyms: ["anterior wall of the gastric fundus and cardia", "SSS station A4"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'retroflexion is performed to visualize
+      the cardias and gastric fundus regions ... anterior wall (photo 14-A4)'; Fig. 1 caption ('4 quadrants of the fundus
+      cardia'); doi:10.22516/25007440.1163 (Gómez et al. 2024) text ('región del fondo cardias en L4, A4')"
+  - native: "L4"
+    target: "lesser curvature of the fundus and cardia"
+    renderings: ["lesser curvature of the fundus and cardia", "fundus and cardia, lesser curvature (retroflex view)"]
+    synonyms: ["lesser curvature of the gastric fundus and cardia", "SSS station L4"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'retroflexion is performed to visualize
+      the cardias and gastric fundus regions ... lesser curvature (photo 15-L4)'; Fig. 1 caption ('4 quadrants of the
+      fundus cardia'); doi:10.22516/25007440.1163 (Gómez et al. 2024) text ('región del fondo cardias en L4, A4')"
+  - native: "P4"
+    target: "posterior wall of the fundus and cardia"
+    renderings: ["posterior wall of the fundus and cardia", "fundus and cardia, posterior wall (retroflex view)"]
+    synonyms: ["posterior wall of the gastric fundus and cardia", "SSS station P4"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'retroflexion is performed to visualize
+      the cardias and gastric fundus regions ... posterior wall (photo 16-P4)'; Fig. 1 caption ('4 quadrants of the
+      fundus cardia'); doi:10.22516/25007440.1163 (Gómez et al. 2024) text ('región del fondo cardias en P4')"
+  - native: "A5"
+    target: "anterior wall of the upper-middle gastric body (retroflex view)"
+    renderings: ["anterior wall of the upper-middle gastric body (retroflex view)"]
+    synonyms: ["anterior wall of the middle-upper body, retroflex view", "SSS station A5"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'Once the equipment is adjusted for rear
+      view, the lesser curvature by 5 cm is fully exposed, capturing three additional photos: anterior wall (photo
+      17-A5)'; Fig. 1 caption ('Then, with the retroflex view, endoscopic photographs of 4 quadrants of the fundus
+      cardia, and 3 quadrants of the upper middle body and gastric incisura are taken'); doi:10.22516/25007440.1163
+      (Gómez et al. 2024) text ('en vista retroflex, región del fondo cardias en L4, A4 y región media alta L5, A5')"
+  - native: "L5"
+    target: "lesser curvature of the upper-middle gastric body (retroflex view)"
+    renderings: ["lesser curvature of the upper-middle gastric body (retroflex view)"]
+    synonyms: ["lesser curvature of the middle-upper body, retroflex view", "SSS station L5"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'adjusted for rear view, the lesser
+      curvature by 5 cm is fully exposed, capturing three additional photos: ... lesser curvature (photo 18-L5)'; Fig. 1
+      caption ('with the retroflex view ... 3 quadrants of the upper middle body'); doi:10.22516/25007440.1163 (Gómez et
+      al. 2024) text ('región media alta L5, A5')"
+  - native: "P5"
+    target: "posterior wall of the upper-middle gastric body (retroflex view)"
+    renderings: ["posterior wall of the upper-middle gastric body (retroflex view)"]
+    synonyms: ["posterior wall of the middle-upper body, retroflex view", "SSS station P5"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'adjusted for rear view ... capturing
+      three additional photos: ... posterior wall (photo 19-P5)'; Fig. 1 caption ('with the retroflex view ... 3 quadrants
+      of the upper middle body'); doi:10.22516/25007440.1163 (Gómez et al. 2024) text ('región media alta P5')"
+  - native: "A6"
+    target: "anterior wall of the gastric incisura"
+    renderings: ["anterior wall of the gastric incisura", "anterior wall of the incisura (retroflex view)"]
+    synonyms: ["anterior wall of the angulus", "anterior wall of the incisura angularis", "SSS station A6"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'Finally, after aligning the equipment tip
+      for a complete view, the concluding photographs are the anterior wall (photo 20-A6)'; Fig. 1 caption ('with the
+      retroflex view ... 3 quadrants of the upper middle body and gastric incisura'); doi:10.22516/25007440.1163 (Gómez et
+      al. 2024) text ('se ubica la punta del equipo en la incisura') and Table 1 ('Incisura A6')"
+  - native: "L6"
+    target: "lesser curvature of the gastric incisura"
+    renderings: ["lesser curvature of the gastric incisura", "lesser curvature of the incisura (retroflex view)"]
+    synonyms: ["lesser curvature of the angulus", "lesser curvature of the incisura angularis", "SSS station L6"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'the concluding photographs are the
+      anterior wall (photo 20-A6), lesser curvature (photo 21-L6)'; Fig. 1 caption ('gastric incisura');
+      doi:10.22516/25007440.1163 (Gómez et al. 2024) Table 1 ('Incisura L6')"
+  - native: "P6"
+    target: "posterior wall of the gastric incisura"
+    renderings: ["posterior wall of the gastric incisura", "posterior wall of the incisura (retroflex view)"]
+    synonyms: ["posterior wall of the angulus", "posterior wall of the incisura angularis", "SSS station P6"]
+    provenance: "PMC11742658 (Bravo et al. 2025), Methods, Endoscopy procedure: 'the concluding photographs are ... and
+      posterior wall (photo 22-P6)'; Fig. 1 caption ('gastric incisura'); doi:10.22516/25007440.1163 (Gómez et al. 2024)
+      Table 1 ('Incisura P6')"
+question:
+  options_name: "location in the stomach"
+  context: "A still image of the human stomach from an upper gastrointestinal endoscopy (gastroscopy), taken during
+    systematic photo-documentation of the gastric mucosa"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: gastroscopy
+  specimen: homo sapiens
+  body_part: stomach
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11742658 (Bravo et al. 2025): Background ('Esophagogastroduodenoscopy (EGD) is the screening procedure
+    for diagnosing upper gastrointestinal (GI) diseases'; 'GastroHUN, an open dataset documenting stomach screening
+    procedures based on a systematic protocol'); Methods, Recording endoscopy procedure and data ('Olympus EVIS EXERA III
+    CV-190 video processor, EVIS EXERA III CLV-190 light source and EXERA II TJF-Q180V and GFI-H170 gastroscope from the
+    Department of Gastroenterology, Hospital Universitario Nacional de Colombia (HUN), in Bogotá'); Labeled Images
+    (8,053 JPGs from the endoscope's portable memory and 781 video screenshots, 1080 x 1350 or 720 x 900). Field values
+    from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml): modality endoscopy, submodality gastroscopy
+    (synonyms esophagogastroduodenoscopy, egd), domain gastroenterology, specimen homo sapiens, body_part stomach (every
+    class is a stomach station); stain null (no stain or dye is documented)"
+adapter: custom                      # data_engine/adapters/custom/gastrohun.py (module name = download_group gastrohun)
+adapter_args:
+  status: "STAMPED 2026-12-22 (user). Member review done 2026-12-22 (fetch_lists/gastrohun_review.json; no image opened):
+    Labeled Images.zip holds 8,834 JPGs in one folder per patient, no nested archive, no repeated file name; the split
+    file covers all 8,834 (Train 6,165 images / 270 patients, Validation 1,316 / 58, Test 1,353 / 59; the paper's 803
+    test images are those with complete agreement). The Train rows with complete agreement are exactly the paper's 3,722:
+    3,641 with a station code and 81 OTHERCLASS (the paper's NA, dropped); the other 2,443 are blank. The fetch list,
+    the build and the checks are recorded in scratch/v96_prep/ready/gastrohun.md"
+  split_csv_glob: "official_splits/**/image_classification.csv"   # into_stem folder of official_splits.zip
+  images_root: "Labeled Images"                                    # into_stem folder of Labeled Images.zip
+  columns: {patient: "num patient", image: filename, split: set_type, label: "Complete agreement"}   # as in the file (member review 2026-12-22; paper Table 3 writes num_patient, Complete)
+  split_values: {Train: train, Validation: val, Test: test}        # as in the file (member review 2026-12-22; the paper writes 'Testing')
+  drop_values: ["OTHERCLASS"]        # the paper's NA, the 'unqualified' class (Fig. 1 caption), as spelled in the file: the only value beside the 22 stations in all four annotator columns (member review 2026-12-22)
+  no_agreement_values: [""]          # member review 2026-12-22: blank when the four experts do not all agree (2,443 of 6,165 Train rows)
+  filename_suffix: ""                # paper Table 3: 'Unique image file named: 0c14fc9a-3781-4fa9-b8f3-1ece0af92ebd.jpg'
+  expected: {train_rows: 6165, train_patients: 270, val_patients: 58, test_patients: 59, train_labelled_rows: 3722}   # paper Tables 4-5; a difference stops the build for review
+  never_open: ["_downloads/Labeled Images.zip", "_downloads/Labeled_Sequences*", "_downloads/Videoendoscopies*",
+               "Labeled_Sequences*", "Videoendoscopies*"]
+  ignore_names: ["._*"]              # AppleDouble files, never listed by the builder
+  holdout_frac: 0.08
+size_gb: 1.2                         # upper bound of the range fetch: the images of at most 3,722 Train rows (2.82 GB x 3,722 / 8,834 = 1.19 GB) and about 2.5 MB of documents
+notes: "Registration of 2026-12-21 (new-data wave v9.6a; addendum section 3.2 row 3; plan rows ≈ 1.9k at dataset_scale
+  0.25, the planner's dry run decides). Read before the stamp, public metadata only: the figshare article API, version
+  list and search API, DataCite (concept DOI, .v1, and searches by title, creators, protocol name and 'gastrohun'), the
+  Kaggle dataset search (metadata only, team token through data_engine.fetchers), the Hugging Face dataset search API
+  (names and tags only), Europe PMC search, Crossref, the data descriptor PMC11742658 (NCBI efetch) and the 2024 Gastro
+  UNAL paper (journal JATS); never an archive, member list, README, metadata or split file, and never the GitHub code
+  repository. The member list holds the image metadata file of metadata.zip because data_engine.download stops a
+  group's remaining refs at an archive with no listed member (ExtractStop); the adapter does not read that file, and
+  nothing reads its Validation or Testing rows. READY checks settled before the stamp: (16) one public version (figshare
+  versions API), no earlier public release (license.needs_human (2)): no training_exclude; (17) answered in
+  license.needs_human (6): third-party re-uploads only, none in the registry; (18) not applicable (official split);
+  (19) not applicable: no counting task, records carry no boxes and no count. Built
+  2026-12-22 after the stamp: range fetch of exactly the 3,643 listed members (3,641 Train images, the split file, the
+  image metadata file; 1.17 GB; no Validation or Test image on disk); 3,641 records of 269 patients (one Train patient
+  has no image with complete agreement on a station), 3,282 train and 359 holdout (29 patients); all 22 stations on both
+  sides; compact cache verified. Left for the round: the hash dedup against every installed reference set, and
+  dataset_scale 0.25 (v8 rule 1.0, size cap; planner 1,898 rows). Value (addendum section 3.2): gastroscopy
+  exists only inside other endoscopy entries; this adds the anatomy of a standard stomach screening protocol, labelled
+  by four experts with a consensus."

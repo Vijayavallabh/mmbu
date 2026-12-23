@@ -1,0 +1,37 @@
+{
+"group": "kromp_blastocyst",
+"built": "2026-12-22",
+"since": "2026-12-22",
+"rule": "NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md): version-3 training images that are not training images of figshare versions 1 and 2 (an earlier version's test images, or images new in version 3), or byte copies (CRC-32, size) of an earlier image outside its training list or of a version-3 image outside the version-3 training list (a test image), or listed twice with different grades in the version-3 training CSV; never fetched (not on kromp_blastocyst_members.json)",
+"pattern": "[^/\\s]+\\.[Pp][Nn][Gg]",
+"count": 5,
+"ids": [
+"0105_07.png",
+"0175_05.png",
+"838_02.png",
+"846_04.png",
+"858_04.png"
+],
+"reasons": {
+"0105_07.png": "byte copy (CRC-32 and size) of an earlier-version image outside its training list",
+"0175_05.png": "byte copy (CRC-32 and size) of an earlier-version image outside its training list",
+"838_02.png": "listed more than once in the current training CSV (ambiguous grades)",
+"846_04.png": "byte copy (CRC-32 and size) of an earlier-version image outside its training list",
+"858_04.png": "byte copy (CRC-32 and size) of an earlier-version image outside its training list"
+},
+"counts": {
+"current_training": 2043,
+"earlier_training": 2043,
+"kept": 2038,
+"excluded": 5,
+"excluded_not_on_earlier_list": 0,
+"excluded_byte_copy_of_earlier_eval_image": 4,
+"excluded_byte_copy_of_current_eval_image": 0,
+"excluded_repeated_in_current_csv": 1,
+"current_png_outside_training_list": 301,
+"kept_byte_identical_to_an_earlier_training_image": 2038,
+"earlier_training_not_current_training": 0,
+"earlier_png_members": 2344,
+"earlier_png_outside_training_list": 301
+}
+}

@@ -1,0 +1,75 @@
+{
+"entry": "derm12345_main_class",
+"since": "2026-12-22",
+"rule": "NA-10 (docs/overhaul_addendum_newdata_2026-12-21.md): only ids that are training ids in version 2.1 and in version 1.0 are trained; every other version-2.1 training id is listed here (the entry's training_exclude) and its image is never extracted (fetch_config derm12345.extract.include_from)",
+"v21_table": "derm12345_metadata_train.csv",
+"v21_sha256": "855bb9784495c3f2a7326063ddc939bdddd986a465594ebf3a786182e25a4973",
+"v21_split_values": {
+"train": 9860
+},
+"v21_columns": {
+"id": "image_id",
+"patient": "patient_id",
+"split": "split",
+"label": "super_class",
+"sub_class": "sub_class",
+"malignancy": "malignancy"
+},
+"v10_table": "derm12345_metadata_train_v1.0.csv",
+"v10_sha256": "6b99ad6286a92b904df839caa612b1f54a40ba1713bb20cdc4efb6e6e1d91996",
+"v10_split_values": {
+"train": 9860
+},
+"v10_columns": {
+"id": "image_id",
+"split": "split",
+"patient": "patient_id",
+"label": "super_class",
+"malignancy": "malignancy"
+},
+"n_v21_train": 9860,
+"n_v10_train": 9860,
+"n_in_both": 9845,
+"n_keep": 9835,
+"sub_class_excluded": {
+"DERM_152930": "dfsp",
+"DERM_192275": "mpd",
+"DERM_361698": "mpd",
+"DERM_428181": "mpd",
+"DERM_615325": "mpd",
+"DERM_655615": "mpd",
+"DERM_689047": "dfsp",
+"DERM_716137": "mpd",
+"DERM_724428": "mpd",
+"DERM_963445": "dfsp"
+},
+"sub_class_excluded_counts": {
+"dfsp": 3,
+"mpd": 7
+},
+"kept_ids_of_a_patient_with_an_excluded_id": 26,
+"review_reasons": [],
+"v10_train_not_v21_train": 15,
+"kept_label_changed": 6,
+"kept_patient_changed": 0,
+"pattern": "[^/\\s]+(?=\\.(?:jpe?g|png|bmp|tiff?)(?:\\s|$))",
+"count": 15,
+"ids": [
+"DERM_197011",
+"DERM_218728",
+"DERM_239449",
+"DERM_398494",
+"DERM_476357",
+"DERM_513681",
+"DERM_548385",
+"DERM_585391",
+"DERM_585481",
+"DERM_585582",
+"DERM_585675",
+"DERM_605047",
+"DERM_649163",
+"DERM_956483",
+"DERM_993127"
+],
+"keep_sha256": "f6cf82089a1429c5f294a4e7b8ec560e0f23cd374de442cf7da8ee8a500e5191"
+}
