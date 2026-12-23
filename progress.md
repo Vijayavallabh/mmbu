@@ -4068,3 +4068,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Gate: independent check PASS (be27f0e); every part of its prelaunch check accepts the running chain (launch_check/after/subchecks.txt); pins of the chain filled (e94ac0a).
   - U's own sets are being scored on GPU 0 since 12:25. The packaging for X3 and U: first check found one blocker (a text check that a cited author's name would trip) and two
     sentences to correct; being fixed (wf_d3de0360-b9e).
+- 2026-12-23 14:55 CET X3 at step 4070/10256 (end about 18:40); its scoring job waits detached for the chain's DONE (scratch/xp_t3/x3/score/run_X3.log), then needs the run's pins
+  and X3_PACKAGE_DIR committed on x3-gate.
+  - PACKAGING FOR X3 AND U: independent check PASS (x3-pkg 32abdb9d; three rounds). Found and fixed on the way: a text check that a cited author's name would have tripped
+    after the gate; two card sentences that were not quite true (X's waived limit; the limits for K took X2's dev aggregate into account). U's package is built
+    (release/u_t3_q36moe72_x2_k4_ascii). Commands for tonight: scratch/xp_t3/x3/packaging/NOTES.md (chain36/DONE is the signal, not chain36/state/DONE).
+  - U: own sets done 13:05:59, dry runs running since 14:54:00.
+  - A complete proposal for both final forms is being written and checked (docs/final_form_proposal_2026-12-23.md); the approved draft stays unchanged.
