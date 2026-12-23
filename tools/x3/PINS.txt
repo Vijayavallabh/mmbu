@@ -1,0 +1,56 @@
+# Pins of the X3 gate and its scoring job (docs/overhaul_addendum_x3_2026-12-23.md). Read only as committed on branch x3-gate.
+# KEY=VALUE; a file pin is '<sha256>  <absolute path>'. TO_FILL blocks the stage that needs the key. Once a record of eval_x3/gate holds
+# a filled value, it never changes. Who fills what and when: README.md. Check: x3_gate.py --cand X3|U check-pins --for now|score|decide
+
+# --- fixed on 2026-12-23, before any result of X3 or U
+PINS_FORMAT=x3-pins-1
+RULES_COMMIT=2a52fe1865745babeffcc36569d9fbd89aa13c1b
+RULES_TEXT_SHA256=a15518030e9dc46ee6a8a37316e54bfd1919325c0c72e51fb510d1c5f0260e2c
+GATE_SHA256=6f836180460d8cc96332c9319ec1b969ab7dbc07bc81f2f5a6b1e41113e2ebea
+SCORE_JOB_SHA256=51244fbeb6909bbb20781a4e1bdc413776f916973b4ec89197affd24ab93cd09
+X2_GATE_SHA256=36916b20240f1169d7b7196b2ff27e6afcd5e5d2e512a82bf2f9f8511b57df3c
+MOE_GATE_SHA256=26ebe7eb9add85e4373bc0c42508262b8209817ce086dbe6fd6503efb5c9456a
+EXPORT_BY=2026-12-26T00:00:00+01:00
+LOOK_BY=2026-12-26T12:00:00+01:00
+UPLOAD_BY=2026-12-27T12:00:00+01:00
+DATA_SHA256=7f1cf26e417b09760a20fa0b322ace4f789d43a2da992f796d6ac3edb3fa4473
+
+# the reference: X2, its records, its command and arguments
+X2_RUN=sft_t3_q36moe72_v94_heal_x2
+X2_EXPORT_DIGEST=0d9a3904d8cbbf6800b99a7b955721588c895b7b4383cc882dc4dd5704e7fb39
+X2_GATE_RECORD=9ac72d4cafbba26b9ee04a8aa4160f0ea19641e0e85476c0c89f2f0ca9222198  /home/prachh/work/mmbu/eval_x2/gate/X2/prelook.json
+X2_FINAL_RECORD=426079718b447f46e2ad37aa35fe25cd9edef77485c6411a36c758e69df022a4  /home/prachh/work/mmbu/eval_x2/gate/X2/final.json
+X2_TRAIN_LOG=a15ad7baba303e2f04ca16fdc0e1daebd2dad34bf973be242c4eef552e016254  /home/prachh/work/mmbu/logs/sft_sft_t3_q36moe72_v94_heal_x2.log
+X2_ARGS=7d7336f22c64d4c1cd296656c6bd404f0fe808f168370b916acd9ea163712c45  /home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v94_heal_x2/v0-20261222-153512/args.json
+
+# the factors for form 'factor', and the held-out items of the seven new datasets (reported only)
+ALPHA=30ae1a68da6550a1d137b151c6543ff6b165b8b4f6a9c071256ae848987ac918  /home/prachh/work/mmbu/scratch/xp_t3/x3/design/alpha.json
+NEW7_P1=e728845ba269709daec57a26fe1b15f276f7381317cee5847943012b09f44988  /home/prachh/work/mmbu/msv/new_v9_ext7/items_f2.jsonl
+NEW7_P2=834d1274db8f1fce96421df838bb9918936b27b7d3d4e64f0e6cbc4adaa6b92a  /home/prachh/work/mmbu/msv/new_v9_ext7/metadata_items_f2.jsonl
+
+# --- before the launch: the coordinator, after Test A and the user's yes
+K_CHOSEN=TO_FILL
+APPROVAL_COMMIT=TO_FILL
+X3_RECIPE_COMMIT=TO_FILL
+
+# once the chain is prepared (files of the chain's folder)
+X3_CHAIN_SCRIPT=TO_FILL
+X3_CHAIN_ENV=TO_FILL
+X3_CHAIN_FILES=TO_FILL
+X3_CHAIN_COMMIT=TO_FILL
+
+# --- before any scoring: who checked this gate and job; it holds the GATE_SHA256 and the SCORE_JOB_SHA256 that were checked
+INDEPENDENT_CHECK=TO_FILL
+
+# X3, when the chain says DONE
+X3_TRAIN_LOG=TO_FILL
+X3_EXPORT_VERIFY=TO_FILL
+X3_EXPORT_DIGEST=TO_FILL
+
+# U, after x3_gate.py make-u
+U_RUN=u_t3_q36moe72_x2_k6
+U_EXPORT_DIGEST=TO_FILL
+
+# --- before the dry runs and the decision: the trimmed package's folder
+X3_PACKAGE_DIR=TO_FILL
+U_PACKAGE_DIR=TO_FILL
