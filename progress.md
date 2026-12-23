@@ -4107,3 +4107,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   counting -1.39). On our own sets it had met every bar: MSV-ID Pass 1 +0.52, Pass 2 +0.04, MSV-new -0.37, proxy -0.73, held-out items of the new datasets +44.27
   (rc5 never saw them), counting -3.17 (reported), 0 cut-off replies. rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f) stays the Track 2 candidate; no Track 2 candidate is left.
   - X3's PACKAGE IS FINAL: all.sh after ALL-DONE 21:15:48 (final texts from x3-pkg ee575126, checks, truth, post-checks, read-only); freeze rehearsal OK; freeze being written.
+- 2026-12-23 21:26 CET X3 READY TO UPLOAD: final independent check PASS (wf_70c28aba-5d9; 21 files, 14,204 replies recounted, 216 hashes of the freeze, texts read in full, upload plan and
+  precheck without --go: head 0bba6d00 holds X2, 9 files change, nothing deleted, 90.4 of 100 GB after it, validator 0 errors). Freeze
+  release/FREEZE_FINAL_20261223_x3.json (sha256 bfe6469f555c...). The upload waits for the user's approval.
+  - For the form (Text C, item 8), to add: with all nine unseen datasets X3 is 2.2 points below X2 and would have missed the earlier limit of 1.0 point.
+  - Before publication, for the user: WORD's own page says GPL-3.0 while its owner's statements conflict; the cards of both tracks list it under dataset-specific terms and
+    not in the paragraph on ShareAlike and copyleft. Add it there or confirm the present wording.
+  - An analysis of what is still worth training until Dec 26 runs (wf_1e902b76-7f2); nothing is trained.
