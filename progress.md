@@ -4103,3 +4103,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   runs since 20:29 (chain_v96_eval.sh n2: own sets, prelook, one look if authorized, decision).
   - X3: dev examples made 19:55:33-19:58:06 (65 guarded reads, as for X and X2). The final texts wait for the corrected card code (first check: one wording on
     DERM12345's classes still wrong; being fixed). The upload waits for the user's approval (asked 19:57).
+- 2026-12-23 21:20 CET N2 NOT ADOPTED (eval_v96/gate/N2/final.json, 21:19:19; one dev look 21:09:48-21:19:02): base 0.4592 against rc5's 0.4696 on dev (-1.04 points; without
+  counting -1.39). On our own sets it had met every bar: MSV-ID Pass 1 +0.52, Pass 2 +0.04, MSV-new -0.37, proxy -0.73, held-out items of the new datasets +44.27
+  (rc5 never saw them), counting -3.17 (reported), 0 cut-off replies. rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f) stays the Track 2 candidate; no Track 2 candidate is left.
+  - X3's PACKAGE IS FINAL: all.sh after ALL-DONE 21:15:48 (final texts from x3-pkg ee575126, checks, truth, post-checks, read-only); freeze rehearsal OK; freeze being written.
