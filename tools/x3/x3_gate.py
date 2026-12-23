@@ -1,9 +1,9 @@
 """X3 gate: decides whether X3, or else U, replaces X2 as the Track-3 model (tools/x3/x3_gate.py).
 
-Rules: docs/overhaul_addendum_x3_2026-12-23.md, X3-1 to X3-4, proposed at 2a52fe1 before any result of X3 or U existed; quoted
-verbatim into every record. Nothing runs without the approval line and, for X3, the recipe line, both committed on registry-v1.
-  X3  X2 trained once more with K (6, 5 or 4) experts per token on v9.6a; the average of five snapshots of that training
-  U   X2's weights with num_experts_per_tok 6, nothing else changed; the fallback
+Rules: docs/overhaul_addendum_x3_2026-12-23.md, X3-1 to X3-4, as the user approved them (7076587), before any result of X3 and any dev
+number of U; quoted verbatim into every record. Nothing runs without the approval line and, for X3, the recipe line, both on registry-v1.
+  X3  X2 trained once more with K = 4 experts per token on v9.6a; the average of five snapshots of that training
+  U   X3's start model as it is, nothing trained: X2 with K = 4 and one factor per layer on the experts' output; the fallback
 Reference: X2 = sft_t3_q36moe72_v94_heal_x2, through its stored own-set predictions, exactly the judge pairs its record lists, and the
 dev aggregate that its final record pins by sha256. ONE dev look for both together: see READING 1.
 The scoring functions are those of tools/x2/x2_gate.py, tools/moe/moe_gate.py and tools/v95/v95_gate.py, imported from this checkout
@@ -15,10 +15,10 @@ The scoring functions are those of tools/x2/x2_gate.py, tools/moe/moe_gate.py an
   print-pins              every pin that can be computed now (sha256 only, no score)
   digest DIR              the value X3_EXPORT_DIGEST or U_EXPORT_DIGEST needs
   approval-line           the form of the line '- X3-GATE: {json}' for the addendum's section '## Approval'
-  recipe-line             the line 'X3-RECIPE: {json}' for the K and the form in K_CHOSEN
+  recipe-line             the line 'X3-RECIPE: {json}' for K = 4 with the factor
   prelaunch CHAIN         before the launch: approval, recipe, start folder (every tensor), CHAIN's files and the data
-  check-command LOG       a smoke test's command against the recipe (data, steps, GPUs, start, DeepSpeed file and folder only shown)
-  make-u                  builds U's folder: hard links to X2's files and a config.json with K = 6 (CPU, a second)
+  check-command FILE      a smoke test's log or args.json against the recipe (data, steps, GPUs, start, DeepSpeed file and folder only shown)
+  make-u                  builds U's folder: hard links to the start folder's files and a copy of its config.json (CPU, a second)
   begin*                  before the first prediction: records the pins of the scoring (scoring.json, once)
   pending* --runs R --out F, plan*   what the scoring job's shared functions ask for
   decide* --phase prelook the own-set bars and the dry runs. Exit 0: LOOK_AUTHORIZED (the one dev look); 10: decided without a look
@@ -79,7 +79,8 @@ CKPT, LOGS = mg.CKPT, mg.LOGS
 X2 = "sft_t3_q36moe72_v94_heal_x2"
 VARIANT = "XP"                         # the shape of X2: 72 of 256 routed experts
 CANDS = ("X3", "U")
-U_RUN, U_K = "u_t3_q36moe72_x2_k6", 6  # U's name for predictions, records and the look; its folder is ckpt/<name>/export
+K, FORM = 4, "factor"                  # the result of rule X3-2, as the approved text states it
+U_RUN = "u_t3_q36moe72_x2_k4s"         # U's name for predictions, records and the look; its folder is ckpt/<name>/export
 X2_ROOT, ROOT = W / "eval_x2", W / "eval_x3"
 GATE_DIR, JUDGE_DIR = ROOT / "gate", ROOT / "judge"
 mg.MOE, mg.GATE_DIR, mg.JUDGE_DIR = ROOT, GATE_DIR, JUDGE_DIR      # the candidates' predictions, records and judge pairs
@@ -93,13 +94,13 @@ K_CHOSEN = DESIGN / "K_CHOSEN"
 
 # --- the rules ---------------------------------------------------------------------------------------------------------
 RULES_DOC = "docs/overhaul_addendum_x3_2026-12-23.md"
-RULES_COMMIT = "2a52fe1865745babeffcc36569d9fbd89aa13c1b"      # the proposal, 2026-12-23 09:21:58
+RULES_COMMIT = "7076587708e6027029e77e0aeb957545d3095fd7"      # the approved text (as proposed at e836d6e) and the approval
 RULE_BLOCK = ("**What changes in our own rules**", "## X3-5. ")
-PROPOSED_AT = dt.datetime(2026, 12, 23, 9, 20, tzinfo=CET)
+PROPOSED_AT = dt.datetime(2026, 12, 23, 10, 22, 16, tzinfo=CET)      # e836d6e: no approval of an earlier text counts
 ITEMS = ("X3-1", "X3-2", "X3-3", "X3-4", "X3-5")
-NEED_ITEMS = {"X3": ("X3-1", "X3-2", "X3-3", "X3-4"), "U": ("X3-1", "X3-4")}
+NEED_ITEMS = {"X3": ("X3-1", "X3-2", "X3-3", "X3-4"), "U": ("X3-1", "X3-2", "X3-4")}
 BAR_MSV_ID, BAR_MSV_NEW, BAR_PROXY, BAR_COUNTING = -mg.POINT, -2 * mg.POINT, -mg.POINT, -3 * mg.POINT
-BAR_U_BASE = Fraction(-35, 10_000)     # U: at most 0.35 base points lost on MSV-ID
+BAR_U_BASE = Fraction(-73, 10_000)     # U: at most 0.73 base points lost on MSV-ID, the break-even on dev at K = 4
 S_NC_MARGIN = mg.X8B_MARGIN            # 0.0157
 MAX_MALFORMED, MAX_CUT, N_REPLIES = 5, 2, 14_204
 CHANCE = ("firat_lumbar_mri_stenosis_grade", "garden_femoral_neck_ct")
@@ -148,16 +149,17 @@ v.FILTERED |= {"NEW7_P1": v.MSV_ROOT / EXT7 / "items_f2.jsonl", "NEW7_P2": v.MSV
 v.SET_ROWS |= {"NEW7_P1": 576, "NEW7_P2": 225}
 
 READING = """\
-How this gate reads the rules where they leave a choice (written before any result of X3 or U existed):
+How this gate reads the rules where they leave a choice (written before any result of X3 and any dev number of U; the own-set results of
+X2 with these 4 experts were known, X3-2):
 1. One look for both. X3 is decided first. U can be decided only when X3 is out WITHOUT a look: its prelook record says NOT_PASSED,
    DROPPED or ABANDONED, or its look was authorized and the look's cutoff passed with no trace of a look. Once a look of X3 has begun, U is
    refused for good, also after a broken look. Any line of the scoring job and any trace of a dev access of X3 (at any K) or U before the
    authorized look refuses. U may be scored on our own sets at any time after the approval; that decides nothing.
-2. DROPPED is recorded for X3 when a rule drops it: no K qualifies (K_CHOSEN says none); not launched by Thu Dec 24 20:00 (15 minutes'
-   grace: the launch is read from ms-swift's folder name); not all 10,256 steps saved by Fri Dec 25 12:00 (the time of the last save's
-   trainer_state.json). A launch after Wed 20:00 and before Thu 20:00 is accepted; the record says which case holds.
+2. DROPPED is recorded for X3 when a rule drops it: not launched by Thu Dec 24 20:00 (15 minutes' grace: the launch is read from ms-swift's
+   folder name); not all 10,256 steps saved by Fri Dec 25 12:00 (the time of the last save's trainer_state.json). A launch after Wed 20:00
+   and before Thu 20:00 is accepted; the record says which case holds.
 3. ABANDONED: no verified export by Sat Dec 26 00:00; no look begun by Sat Dec 26 12:00; the final not recorded by Sun Dec 27 12:00. X2
-   stays after NOT_PASSED, DROPPED and ABANDONED. U is a folder of X2's weights; its export time is the time of its config.json.
+   stays after NOT_PASSED, DROPPED and ABANDONED. U's export time is the time of the config.json that make-u copied.
 4. Bars 1 to 4 are point estimates of paired differences, candidate minus X2, over the same items; a value exactly at the bar passes. The
    paired 95% bootstrap ranges (4,000 draws, the seeds of X2's gate) are reported and never decide. MSV-ID after ruling 3; MSV-new is ext5
    and ext6 pooled; the proxy rows are the 1,930 of X2; without the two chance-level datasets 1,232 must be left, else refused.
@@ -167,17 +169,20 @@ How this gate reads the rules where they leave a choice (written before any resu
    grader-directed text (both of X5's lists). Pass 1 parses at 0.997 or more, and every Pass-2 reply that was not cut off parses, on MSV-ID
    alone and over all these sets together. A Pass-2 reply that was cut off counts within the 2 and does not fail the parse bar by itself
    (as docs/overhaul_addendum_t2_27b_2026-12-22.md, Approval); a cut-off Pass-1 reply that does not parse still counts against 0.997.
-7. Bar 6: X7 of the MoE gate, on the package folder, with the counts of this K: total 11,446,560,112, active 3,393,496,432 less
-   125,829,120 for each expert fewer than 8. Another count, other weights than the scored export apart from the trimmed vocabulary, or a
-   dry run made differently is a defect and refuses. A failed or slow dry run fails the bar.
+7. Bar 6: X7 of the MoE gate, on the package folder, with the counts of K = 4: total 11,446,560,112, active 2,890,179,952 (X2's
+   3,393,496,432 less 125,829,120 for each expert fewer than 8). Another count, other weights than the scored export apart from the trimmed
+   vocabulary, or a dry run made differently is a defect and refuses. A failed or slow dry run fails the bar.
 8. Bar 7: S = base x (4.66e9 / active)^0.1, each model with its own active count. S at least X2's, compared exactly; S without counting
    items at least X2's - 0.0157; at most 5 malformed Pass-1 replies. X2's aggregate must reproduce S, count and parameters of its record.
-9. U meets the same bars, and may lose at most 0.35 base points (0.8 Pass 1 + 0.2 Pass 2) on MSV-ID, exactly 0.35 included.
+9. U is X3's start folder byte for byte, nothing trained; it takes K_CHOSEN's K and form, so it needs that pin, and an approval that covers
+   X3-2. The start folder is checked as for X3 (reading 10). U meets the same bars, and may lose at most 0.73 base points (0.8 Pass 1 + 0.2
+   Pass 2) on MSV-ID, exactly 0.73 included.
 10. X3 is one thing only: the uniform average, 1/5 each, of the five snapshots of the one training that the recipe line describes. It needs:
-   - the approval line, with X3-1 to X3-4 (U: X3-1 and X3-4), and the recipe line for K_CHOSEN's K and form, both committed on
-     registry-v1 before the launch and unchanged there;
-   - a start folder that is X2's export with this K in config.json and nothing else changed; with form "factor" also each routed expert's
-     down_proj times its layer's factor of alpha.json (to half a BF16 step). Every tensor is compared, before the launch and at begin;
+   - the approval line, with X3-1 to X3-4 (U: X3-1, X3-2 and X3-4), and the recipe line for K = 4 with the factor, both committed on
+     registry-v1 before the launch and unchanged there; K_CHOSEN must say the same K and form;
+   - a start folder that is X2's export with K = 4 in config.json, each routed expert's down_proj times its layer's factor of alpha.json (to
+     half a BF16 step) and nothing else changed. Every tensor is compared, before the launch and at begin, and the start folder's own
+     verification (x3_start_k4_verify.json, pinned) must say the same of the same files;
    - the chain's files older than the launch and equal to the recipe; the averaging and export code that made X's and X2's exports;
    - a command and an args.json equal to X2's, every value included, except the recipe's changes and settings without effect on the model.
      --num_train_epochs is free: the fixed number of steps decides the length. No plugin, no teacher;
@@ -198,8 +203,10 @@ How this gate reads the rules where they leave a choice (written before any resu
 TO_FILL = v.TO_FILL
 STAGES = ("now", "score", "decide")
 X2_ARGS = CKPT / X2 / "v0-20261222-153512" / "args.json"
+START = CKPT / f"x3_start_k{K}"
 FIXED_FILES = {"X2_GATE_RECORD": X2_ROOT / "gate" / "X2" / "prelook.json", "X2_FINAL_RECORD": X2_ROOT / "gate" / "X2" / "final.json",
                "X2_TRAIN_LOG": LOGS / f"sft_{X2}.log", "X2_ARGS": X2_ARGS, "ALPHA": DESIGN / "design" / "alpha.json",
+               "START_VERIFY": START.with_name(f"{START.name}_verify.json"),
                "NEW7_P1": v.FILTERED["NEW7_P1"], "NEW7_P2": v.FILTERED["NEW7_P2"]}
 # key -> (kind, the first stage that needs it, the candidate that needs it or None = both)
 SPECS = {
@@ -209,7 +216,7 @@ SPECS = {
                                            "LOOK_BY", "UPLOAD_BY")},
     **{k: ("file", "now", None) for k in FIXED_FILES},
     "INDEPENDENT_CHECK": ("text", "score", None), "APPROVAL_COMMIT": ("commit", "score", None),
-    "K_CHOSEN": ("vfile", "score", "X3"), "X3_RECIPE_COMMIT": ("commit", "score", "X3"), **{k: ("vfile", "score", "X3") for k in CHAIN},
+    "K_CHOSEN": ("vfile", "score", None), "X3_RECIPE_COMMIT": ("commit", "score", "X3"), **{k: ("vfile", "score", "X3") for k in CHAIN},
     "X3_TRAIN_LOG": ("vfile", "score", "X3"), "X3_EXPORT_VERIFY": ("vfile", "score", "X3"), "X3_EXPORT_DIGEST": ("hex64", "score", "X3"),
     "X3_PACKAGE_DIR": ("path", "decide", "X3"),
     "U_EXPORT_DIGEST": ("hex64", "score", "U"), "U_PACKAGE_DIR": ("path", "decide", "U")}
@@ -267,14 +274,13 @@ def bare(line: str) -> str:
 
 
 def rules_text(rev: str) -> str:
-    """The table of changed rules and X3-1 to X3-4 at a commit, verbatim. A line 'X3-RECIPE: ..' is left out: it is added later."""
+    """The table of changed rules and X3-1 to X3-4 at a commit, byte for byte."""
     lines = doc_at(rev).split("\n")
     at = [i for i, x in enumerate(lines) if x.startswith(RULE_BLOCK[0])]
     end = next((i for i in range(at[0] + 1, len(lines)) if lines[i].startswith(RULE_BLOCK[1])), None) if len(at) == 1 else None
     if end is None:
         raise Refused(f"{RULES_DOC} at {rev[:12]}: the text from '{RULE_BLOCK[0]}' to '{RULE_BLOCK[1]}' is not there exactly once")
-    text = "\n".join(x for x in lines[at[0]:end] if not bare(x).startswith("X3-RECIPE:"))
-    return re.sub(r"\n{3,}", "\n\n", text).rstrip() + "\n"
+    return "\n".join(lines[at[0]:end])
 
 
 def value_problem(key: str, kind: str, val: str) -> str | None:
@@ -360,7 +366,8 @@ def require(stage: str, cand: str, recs: dict, deep: bool = False) -> tuple[dict
         return pins, moe_pins, None
     appr = approval(pins["APPROVAL_COMMIT"], NEED_ITEMS[cand])
     done = (recs[cand].get("scoring") or {}).get("run")
-    run = x3_check(pins, appr, None if deep else done) if cand == "X3" else u_check(pins)
+    done = None if deep else done
+    run = x3_check(pins, appr, done) if cand == "X3" else u_check(pins, done)
     return pins, moe_pins, {**run, "approval": appr}
 
 
@@ -409,12 +416,12 @@ def approval(rev: str, need: tuple[str, ...]) -> dict:
 
 
 def k_chosen(f: Path) -> dict:
-    """{'k', 'form', 'rule_output_sha256'} of K_CHOSEN, exactly three lines; k None: no K qualifies (K=none)."""
+    """{'k', 'form', 'rule_output_sha256'} of K_CHOSEN, exactly three lines, which must be the result that the approved text states."""
     lines = f.read_text().split() if f.is_file() else []
-    m = re.fullmatch(r"K=(6|5|4|none) FORM=(plain|factor|none) RULE_OUTPUT_SHA256=([0-9a-f]{64})", " ".join(lines))
-    if not m or (m.group(1) == "none") != (m.group(2) == "none"):
-        raise Refused(f"{f} is missing or not the three lines K=6|5|4, FORM=plain|factor, RULE_OUTPUT_SHA256=<64 hex> (K=none and FORM=none if no K qualifies)")
-    return {"k": None if m.group(1) == "none" else int(m.group(1)), "form": m.group(2), "rule_output_sha256": m.group(3)}
+    m = re.fullmatch(rf"K={K} FORM={FORM} RULE_OUTPUT_SHA256=([0-9a-f]{{64}})", " ".join(lines))
+    if not m:
+        raise Refused(f"{f} is missing or not the three lines K={K}, FORM={FORM}, RULE_OUTPUT_SHA256=<64 hex>: the approved text fixes this K and form")
+    return {"k": K, "form": FORM, "rule_output_sha256": m.group(1)}
 
 
 def recipe_wanted(k: int, form: str) -> dict:
@@ -474,12 +481,6 @@ def config_is_x2s(d: Path, k: int) -> None:
         raise Refused(f"{d}/config.json differs from X2's in more than num_experts_per_tok")
 
 
-def x2_files(files: dict[str, str]) -> bool:
-    """files are X2's, all of them and byte for byte, apart from config.json."""
-    c = CKPT / X2 / "export" / "config.json"
-    return c.is_file() and digest_of({**files, "config.json": v.sha256_file(c)}) == fixed_values()["X2_EXPORT_DIGEST"]
-
-
 def scaled_problem(a: dict, b: dict, alpha: list[float]) -> str | None:
     """None if folder b's tensors are a's, byte for byte, with each routed expert's down_proj times its layer's factor (|stored - exact
     product| at most half a BF16 step, with room for a float32 product), else the reason. a, b: moe_gate.tensors."""
@@ -515,74 +516,77 @@ def scaled_problem(a: dict, b: dict, alpha: list[float]) -> str | None:
     return "; ".join(bad[:3]) + (f" (+{len(bad) - 3} more)" if len(bad) > 3 else "") if bad else None
 
 
-def start_check(k: int, form: str) -> dict:
-    """The start folder: X2's export with K = k and, with form 'factor', the factors of alpha.json. Every file is hashed; with the
-    factor every tensor is compared."""
-    d, ref = CKPT / f"x3_start_k{k}", CKPT / X2 / "export"
+def start_check() -> dict:
+    """The start folder: X2's export with K = 4 and the factors of alpha.json. Every file is hashed, every tensor is compared, and the
+    folder's own verification must be of these files."""
+    d, ref = CKPT / f"x3_start_k{K}", CKPT / X2 / "export"
     files, rf = file_hashes(d), file_hashes(ref)
     if digest_of(rf) != fixed_values()["X2_EXPORT_DIGEST"]:
         raise Refused(f"{ref} is not X2's export as its gate decided it")
-    config_is_x2s(d, k)
+    config_is_x2s(d, K)
     own = {"config.json", "export_report.json", "soup_report.json"}             # they state counts; the model does not read the last two
     diff = sorted(n for n in rf if n not in own and not n.endswith(".safetensors") and files.get(n) != rf[n])
     extra = sorted(n for n in files if n not in rf)
     if diff or any(not n.endswith((".json", ".txt", ".md")) for n in extra):
         raise Refused(f"{d}: files that are not X2's: {(diff + extra)[:5]}")
-    alpha = None
-    if form == "plain":
-        if weights_of(files) != weights_of(rf):
-            raise Refused(f"{d}: form plain, but its weights are not X2's")
-    else:
-        alpha = v.load_json(FIXED_FILES["ALPHA"], "the factors").get(str(k))
-        if not isinstance(alpha, list) or len(alpha) != mg.LAYERS:
-            raise Refused(f"{FIXED_FILES['ALPHA']} holds no {mg.LAYERS} factors for K = {k}")
-        bad = scaled_problem(mg.tensors(ref), mg.tensors(d), alpha)
-        if bad:
-            raise Refused(f"{d}: form factor, but {bad}")
-    with shape(k):
+    alpha = v.load_json(FIXED_FILES["ALPHA"], "the factors").get(str(K))
+    if not isinstance(alpha, list) or len(alpha) != mg.LAYERS:
+        raise Refused(f"{FIXED_FILES['ALPHA']} holds no {mg.LAYERS} factors for K = {K}")
+    bad = scaled_problem(mg.tensors(ref), mg.tensors(d), alpha)
+    if bad:
+        raise Refused(f"{d}: form {FORM}, but {bad}")
+    with shape(K):
         bad = mg.ms1_census_problems(mg.census(d))
     if bad:
         raise Refused(f"wrong start folder {d}: " + "; ".join(bad))
-    return {"dir": str(d), "k": k, "form": form, "factors": alpha, "safetensors": weights_of(files), "extra_files": extra}
+    r = v.load_json(FIXED_FILES["START_VERIFY"], "the start folder's verification")
+    a = r.get("against_x2") or {}
+    want = {"ok": True, "problems": [], "k": K, "form": FORM, "export_final": str(d), "x2": str(ref), "factors": alpha,
+            "alpha_sha256": v.sha256_file(FIXED_FILES["ALPHA"])}
+    bad = [x for x, y in want.items() if r.get(x) != y] + ([] if (a.get("problems"), a.get("scaled")) == ([], mg.LAYERS * mg.XP_EXPERTS) else ["against_x2"]) \
+        + ([] if (r.get("tensors") or {}).get("sha256") == files else ["the files' sha256"])
+    if bad:
+        raise Refused(f"{FIXED_FILES['START_VERIFY']} is not the verification of {d} as it is: {', '.join(bad)}")
+    return {"dir": str(d), "k": K, "form": FORM, "factors": alpha, "files": files, "safetensors": weights_of(files), "extra_files": extra}
 
 
 # --- U ----------------------------------------------------------------------------------------------------------------------
-def u_check(pins: dict) -> dict:
+U_WHAT = f"X3's start model as it is, nothing trained: X2 with {K} experts per token and one factor per layer on the experts' output"
+
+
+def u_check(pins: dict, done: dict | None) -> dict:
+    """U is the start folder, file for file. done: as in x3_check."""
+    ch = k_chosen(K_CHOSEN)
     d = CKPT / U_RUN / "export"
     files = file_hashes(d)
     if digest_of(files) != pins["U_EXPORT_DIGEST"]:
         raise Refused(f"wrong export {d}: its digest is {digest_of(files)[:12]}.., pinned {pins['U_EXPORT_DIGEST'][:12]}..")
-    if not x2_files(files):
-        raise Refused(f"{d}: a file other than config.json is not X2's: U is X2's weights with another K, nothing else")
-    config_is_x2s(d, U_K)
-    with shape(U_K):
+    start = done["start"] if done else start_check()
+    if files != start["files"]:
+        raise Refused(f"{d} is not X3's start model as it is: {sorted(n for n in {*files, *start['files']} if files.get(n) != start['files'].get(n))[:5]}")
+    with shape(K):
         c = mg.census(d)
         bad = mg.ms1_census_problems(c)
     if bad:
         raise Refused(f"wrong export {d}: " + "; ".join(bad))
-    return {"run": U_RUN, "k": U_K, "what": "X2's weights with num_experts_per_tok 6, nothing else changed", "export_time": v.file_time(d / "config.json"),
+    return {"run": U_RUN, "k": K, "form": FORM, "k_chosen": ch, "what": U_WHAT, "start": start, "export_time": v.file_time(d / "config.json"),
             "export_digest": pins["U_EXPORT_DIGEST"], "safetensors": weights_of(files), "census": {x: c[x] for x in ("total", "active", "num_experts", "top_k")}}
 
 
 def cmd_make_u(a) -> int:
-    src, dst = CKPT / X2 / "export", CKPT / U_RUN / "export"
+    src, dst = CKPT / f"x3_start_k{K}", CKPT / U_RUN / "export"
     if dst.parent.exists():
         raise Refused(f"{dst.parent} exists")
     tmp = dst.with_name("export.partial")
     tmp.mkdir(parents=True)
     try:
         for f in sorted(src.iterdir()):
-            if f.name != "config.json":
-                os.link(f, tmp / f.name)
-        c = json.loads((src / "config.json").read_text())
-        c["text_config"]["num_experts_per_tok"] = U_K
-        (tmp / "config.json").write_text(json.dumps(c, indent=2) + "\n")
-        config_is_x2s(tmp, U_K)
+            (shutil.copyfile if f.name == "config.json" else os.link)(f, tmp / f.name)      # config.json's time says when U was made
         os.rename(tmp, dst)
     except BaseException:
         shutil.rmtree(dst.parent)
         raise
-    print(f"U: {dst} (hard links to X2's files, config.json with num_experts_per_tok {U_K}); next: digest {dst}")
+    print(f"U: {dst} (hard links to {src}, config.json copied); next: digest {dst}")
     return 0
 
 
@@ -613,15 +617,21 @@ def command_problems(args: dict, k: int) -> dict[str, str]:
     return out
 
 
-def args_problems(f: Path, k: int) -> list[str]:
-    """An attempt's args.json against X2's (every key), with the recipe's changes."""
-    a, r = v.load_json(f, "the training's arguments"), v.load_json(FIXED_FILES["X2_ARGS"], "X2's arguments")
+def args_diff(a: dict, k: int) -> dict[str, str]:
+    """{key: what is wrong} of an args.json against X2's (every key), with the recipe's changes."""
+    r = v.load_json(FIXED_FILES["X2_ARGS"], "X2's arguments")
     start = str(CKPT / f"x3_start_k{k}")
     want = {**r, "model": start, "model_dir": start, "dataset": [str(DATA)], "learning_rate": LR, "lr_scheduler_type": SCHEDULER,
             "lr_scheduler_kwargs": SCHEDULER_KW, "max_steps": STEPS, "save_steps": SAVE, "seed": SEED, "data_seed": SEED, "global_world_size": 4,
             "local_world_size": 4}
-    bad = [f"{x} {str(a.get(x, 'missing'))[:80]}, not {str(want.get(x, 'missing'))[:80]}" for x in sorted((set(a) | set(want)) - ARGS_FREE)
-           if not (x in a and x in want and (is_kwargs(a[x]) if x == "lr_scheduler_kwargs" else a[x] == want[x]))]
+    return {x: f"{x} {str(a.get(x, 'missing'))[:80]}, not {str(want.get(x, 'missing'))[:80]}" for x in sorted((set(a) | set(want)) - ARGS_FREE)
+            if not (x in a and x in want and (is_kwargs(a[x]) if x == "lr_scheduler_kwargs" else a[x] == want[x]))}
+
+
+def args_problems(f: Path, k: int) -> list[str]:
+    """What is wrong in an attempt's own args.json."""
+    a = v.load_json(f, "the training's arguments")
+    bad = list(args_diff(a, k).values())
     if Path(str(a.get("output_dir"))) != f.parent:
         bad.append(f"output_dir {a.get('output_dir')}, not {f.parent}")
     return bad
@@ -877,8 +887,6 @@ def x3_check(pins: dict, appr: dict, done: dict | None) -> dict:
     scoring.json holds it: the start folder was compared then, tensor by tensor, and is not read again."""
     ch = k_chosen(K_CHOSEN)
     k, form = ch["k"], ch["form"]
-    if k is None:
-        raise Refused("K_CHOSEN says that no K qualifies: X3 is not trained (decide --phase prelook records DROPPED)")
     run, chain = x3_run(k), pin_file(pins, "X3_CHAIN_SCRIPT").parent
     log = LOGS / f"sft_{run}.log"
     for key, f in {"X3_TRAIN_LOG": log, "X3_EXPORT_VERIFY": CKPT / run / "export_verify.json", **{x: chain / n for x, n in CHAIN.items()}}.items():
@@ -887,7 +895,7 @@ def x3_check(pins: dict, appr: dict, done: dict | None) -> dict:
     # the recipe: committed, still there, and the chain's
     commit = pins["X3_RECIPE_COMMIT"]
     line, _, when = recipe(commit, k, form), recipe(MAIN_REF, k, form), on_main(commit, "X3_RECIPE_COMMIT")
-    start = done["start"] if done else start_check(k, form)
+    start = done["start"] if done else start_check()
     chain_check(chain, k, form, start)
     # the training: complete, once, X2's command and arguments with the recipe's changes
     f = CKPT / run / "snapshots" / f"checkpoint-{STEPS}" / "trainer_state.json"
@@ -938,20 +946,13 @@ def x3_check(pins: dict, appr: dict, done: dict | None) -> dict:
             "census": {x: c[x] for x in ("total", "active", "num_experts", "top_k")}}
 
 
-def x3_dropped(pins: dict, t: dt.datetime) -> str | None:
+def x3_dropped(t: dt.datetime) -> str | None:
     """Why a rule drops X3 at time t (reading 2), or None."""
-    ch = k_chosen(pin_file(pins, "K_CHOSEN")) if pins["K_CHOSEN"] != TO_FILL else None
-    if ch and ch["k"] is None:
-        return "no K qualifies by rule X3-2: X3 is not trained"
-    runs = [x3_run(ch["k"])] if ch else [x3_run(k) for k in KS]
-    first = min((d[0][0] for r in runs if (d := attempt_dirs(r))), default=None)
-    if t > START_BY + START_GRACE and (first is None or first > START_BY + START_GRACE):
+    dirs = attempt_dirs(x3_run(K))
+    if t > START_BY + START_GRACE and (not dirs or dirs[0][0] > START_BY + START_GRACE):
         return f"not launched by {mg.iso(START_BY)}"
-    if t > TRAINED_BY:
-        for r in runs:
-            f = CKPT / r / "snapshots" / f"checkpoint-{STEPS}" / "trainer_state.json"
-            if f.is_file() and v.file_time(f) <= TRAINED_BY and json.loads(f.read_text()).get("global_step") == STEPS:
-                return None
+    f = CKPT / x3_run(K) / "snapshots" / f"checkpoint-{STEPS}" / "trainer_state.json"
+    if t > TRAINED_BY and not (f.is_file() and v.file_time(f) <= TRAINED_BY and json.loads(f.read_text()).get("global_step") == STEPS):
         return f"not all {STEPS} steps by {mg.iso(TRAINED_BY)}"
     return None
 
@@ -1041,7 +1042,7 @@ def bar_msv_id(m: dict, r: dict, keep: dict) -> dict:
 
 def bar_u_base(b1: dict) -> dict:
     d = Fraction(4, 5) * b1["pass1"]["diff"] + Fraction(1, 5) * b1["pass2"]["diff"]
-    return {"base_diff": d, "base_diff_points": float(d * 100), "bar": "U loses at most 0.35 base points on MSV-ID", "passed": d >= BAR_U_BASE}
+    return {"base_diff": d, "base_diff_points": float(d * 100), "bar": "U loses at most 0.73 base points on MSV-ID", "passed": d >= BAR_U_BASE}
 
 
 def bar_msv_new(n: dict, r: dict) -> dict:
@@ -1181,16 +1182,10 @@ def still_allowed() -> None:
         raise Refused("the organizers' written answers no longer allow this model: stop and ask")
 
 
-def exported_in_time(cand: str, pins: dict) -> bool:
-    if cand == "U":
-        f = CKPT / U_RUN / "export" / "config.json"
-        return f.is_file() and v.file_time(f) <= EXPORT_BY
-    ch = k_chosen(pin_file(pins, "K_CHOSEN")) if pins["K_CHOSEN"] != TO_FILL else None
-    for r in [x3_run(ch["k"])] if ch and ch["k"] else [x3_run(k) for k in KS]:
-        f = CKPT / r / "export_verify.json"              # its time: when the average was verified; the content is checked by x3_check
-        if (CKPT / r / "export" / "config.json").is_file() and f.is_file() and v.file_time(f) <= EXPORT_BY:
-            return True
-    return False
+def exported_in_time(cand: str) -> bool:
+    d = CKPT / (U_RUN if cand == "U" else x3_run(K))
+    f = d / ("export/config.json" if cand == "U" else "export_verify.json")      # X3: when the average was verified; x3_check reads the content
+    return (d / "export" / "config.json").is_file() and f.is_file() and v.file_time(f) <= EXPORT_BY
 
 
 def own_bars(cand: str, S: Sides, name: str, xr: dict, moe_pins: dict) -> tuple[dict, dict]:
@@ -1224,10 +1219,10 @@ def prelook(cand: str, recs: dict) -> dict:
         x3_closed(recs)
     else:
         no_dev_trace()
-        why = x3_dropped(pins, t)
+        why = x3_dropped(t)
         if why:
             return {**rec, "pins": pins, "status": "DROPPED", "why": f"{why}: X3 is dropped; X2 stays, and U may take the look"}
-    if t > LOOK_BY or (t > EXPORT_BY and not exported_in_time(cand, pins)):
+    if t > LOOK_BY or (t > EXPORT_BY and not exported_in_time(cand)):
         return {**rec, "pins": pins, "status": "ABANDONED", "why": (
             f"no dev look by {mg.iso(LOOK_BY)}" if t > LOOK_BY else f"no verified export by {mg.iso(EXPORT_BY)}") + f": {cand} is dropped, X2 stays"}
     pins, moe_pins, run = require("decide", cand, recs)
@@ -1362,7 +1357,7 @@ def record_out(rec: dict) -> int:
     rec["gate"] = {"file": str(REPO / GATE_REL), "sha256": v.sha256_file(Path(__file__).resolve()), "x2_gate_sha256": X2_SHA256, "moe_gate_sha256": x2.MOE_SHA256}
     rec["rules"] = {"doc": RULES_DOC, "commit": RULES_COMMIT, "sha256": v.sha256_text(rules), "text": rules}
     rec["approval"] = approval(pins["APPROVAL_COMMIT"], NEED_ITEMS["U"])
-    rec["recipe"] = (rec.get("run") or {}).get("recipe") or ("X2's weights with num_experts_per_tok 6, nothing else changed" if cand == "U" else None)
+    rec["recipe"] = (rec.get("run") or {}).get("recipe") or (U_WHAT if cand == "U" else None)
     rec["reading"] = READING
     out = mg.to_json(rec)
     txt = rec_dir(cand) / f"{rec['phase']}.txt"
@@ -1448,25 +1443,19 @@ def cmd_status(a) -> int:
 
 
 def cmd_approval_line(a) -> int:
-    print("- X3-GATE: " + json.dumps({"approved": list(ITEMS), "at": "<ISO time with zone, e.g. 2026-12-23T10:05:00+01:00>", "words": "<the user's own words>"}))
-    print("# format only: list only what the user approved; X3 needs X3-1 to X3-4, U needs X3-1 and X3-4", file=sys.stderr)
+    print("- X3-GATE: " + json.dumps({"approved": list(ITEMS), "at": "<ISO time with zone, e.g. 2026-12-23T11:38:10+01:00>", "words": "<the user's own words>"}))
+    print("# format only: list only what the user approved; X3 needs X3-1 to X3-4, U needs X3-1, X3-2 and X3-4", file=sys.stderr)
     return 0
 
 
-def chosen() -> tuple[int, str]:
-    ch = k_chosen(K_CHOSEN)
-    if ch["k"] is None:
-        raise Refused("K_CHOSEN says that no K qualifies: X3 is not trained")
-    return ch["k"], ch["form"]
-
-
 def cmd_recipe_line(a) -> int:
-    print(recipe_line(*chosen()))
+    print(recipe_line(K, FORM))
     return 0
 
 
 def cmd_prelaunch(a) -> int:
-    d, (k, form), t = a.dir.resolve(), chosen(), now()
+    d, ch, t = a.dir.resolve(), k_chosen(K_CHOSEN), now()
+    k, form = ch["k"], ch["form"]
     if t > START_BY:
         raise Refused(f"it is after {mg.iso(START_BY)}: X3 is dropped")
     line = approval_line(MAIN_REF)
@@ -1490,23 +1479,29 @@ def cmd_prelaunch(a) -> int:
         recipe(at.group(1), k, form)
         approval_line(at.group(1))
     data_check()
-    chain_check(d, k, form, start_check(k, form))
+    chain_check(d, k, form, start_check())
     print(f"X3 prelaunch: OK (K = {k}, form {form})" + ("" if at else "; GO is not written yet: not checked") + ("" if t <= START_FIRST else f"; after {mg.iso(START_FIRST)}: Thursday's start"))
     return 0
 
 
+SMOKE_FREE = {"--model", "--dataset", "--max_steps", "--save_steps", "--nproc_per_node", "--deepspeed", "--lr_scheduler_kwargs", "--output_dir",
+              "model", "model_dir", "dataset", "max_steps", "save_steps", "global_world_size", "local_world_size", "deepspeed", "lr_scheduler_kwargs"}
+
+
 def cmd_check_command(a) -> int:
-    c = commands(a.log)
-    if not c:
-        raise Refused(f"{a.log} holds no 'run sh:' line")
-    k = re.search(r"k(\d)s?/?$", c[0].get("--model", ""))
-    bad = command_problems(c[0], int(k.group(1)) if k else 0)
-    free = {x: bad.pop(x) for x in ("--model", "--dataset", "--max_steps", "--save_steps", "--nproc_per_node", "--deepspeed", "--lr_scheduler_kwargs", "--output_dir")
-            if x in bad}
+    """A smoke test's log (its command) or args.json: every other setting must be the recipe's."""
+    if a.log.suffix == ".json":
+        bad = args_diff(v.load_json(a.log, "the training's arguments"), K)
+    else:
+        c = commands(a.log)
+        if not c:
+            raise Refused(f"{a.log} holds no 'run sh:' line")
+        bad = command_problems(c[0], K)
+    free = {x: bad.pop(x) for x in sorted(SMOKE_FREE & set(bad))}
     for x in free.values():
         print(f"  allowed in a smoke test only: {x}")
     if bad:
-        raise Refused("not the recipe's command: " + "; ".join(bad.values()))
+        raise Refused("not the recipe's settings: " + "; ".join(bad.values()))
     print("X3 command: as the recipe" + (", apart from these" if free else ""))
     return 0
 

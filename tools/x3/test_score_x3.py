@@ -14,7 +14,7 @@ import pytest
 from test_x3 import U, X2, g, put, sha, v
 
 HERE = Path(__file__).resolve().parent
-RUN = g.x3_run(5)
+RUN = g.x3_run(g.K)
 NAMES = {"X3": RUN, "U": U}
 
 # --- the job -----------------------------------------------------------------------------------------------------------------

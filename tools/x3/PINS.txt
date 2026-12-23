@@ -2,11 +2,11 @@
 # KEY=VALUE; a file pin is '<sha256>  <absolute path>'. TO_FILL blocks the stage that needs the key. Once a record of eval_x3/gate holds
 # a filled value, it never changes. Who fills what and when: README.md. Check: x3_gate.py --cand X3|U check-pins --for now|score|decide
 
-# --- fixed on 2026-12-23, before any result of X3 or U
+# --- fixed on 2026-12-23, before any result of X3 and any dev number of U
 PINS_FORMAT=x3-pins-1
-RULES_COMMIT=2a52fe1865745babeffcc36569d9fbd89aa13c1b
-RULES_TEXT_SHA256=a15518030e9dc46ee6a8a37316e54bfd1919325c0c72e51fb510d1c5f0260e2c
-GATE_SHA256=a33eb555188d0b5f8309ffa00a14cfc97a2f782f3f0da2056196534168b7a7fd
+RULES_COMMIT=7076587708e6027029e77e0aeb957545d3095fd7
+RULES_TEXT_SHA256=ed8bb5777294996c3cbd7641542ca1c464bce27898e3b2f17efe8f4500e3f544
+GATE_SHA256=7635a177d6d5bb97175139f0961452225d257dab72404cde09b37cc766298863
 SCORE_JOB_SHA256=51244fbeb6909bbb20781a4e1bdc413776f916973b4ec89197affd24ab93cd09
 X2_GATE_SHA256=36916b20240f1169d7b7196b2ff27e6afcd5e5d2e512a82bf2f9f8511b57df3c
 MOE_GATE_SHA256=26ebe7eb9add85e4373bc0c42508262b8209817ce086dbe6fd6503efb5c9456a
@@ -23,15 +23,16 @@ X2_FINAL_RECORD=426079718b447f46e2ad37aa35fe25cd9edef77485c6411a36c758e69df022a4
 X2_TRAIN_LOG=a15ad7baba303e2f04ca16fdc0e1daebd2dad34bf973be242c4eef552e016254  /home/prachh/work/mmbu/logs/sft_sft_t3_q36moe72_v94_heal_x2.log
 X2_ARGS=7d7336f22c64d4c1cd296656c6bd404f0fe808f168370b916acd9ea163712c45  /home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v94_heal_x2/v0-20261222-153512/args.json
 
-# the factors for form 'factor', and the held-out items of the seven new datasets (reported only)
+# the factors, the start folder's own verification, and the held-out items of the seven new datasets (reported only)
 ALPHA=30ae1a68da6550a1d137b151c6543ff6b165b8b4f6a9c071256ae848987ac918  /home/prachh/work/mmbu/scratch/xp_t3/x3/design/alpha.json
+START_VERIFY=452aa77e2af8a74d26428687bb7a46c31a4f6ed8dcbd698ee8b87ee45498466d  /home/prachh/work/mmbu/ckpt/x3_start_k4_verify.json
 NEW7_P1=e728845ba269709daec57a26fe1b15f276f7381317cee5847943012b09f44988  /home/prachh/work/mmbu/msv/new_v9_ext7/items_f2.jsonl
 NEW7_P2=834d1274db8f1fce96421df838bb9918936b27b7d3d4e64f0e6cbc4adaa6b92a  /home/prachh/work/mmbu/msv/new_v9_ext7/metadata_items_f2.jsonl
 
-# --- before the launch: the coordinator, after Test A and the user's yes
-K_CHOSEN=TO_FILL
-APPROVAL_COMMIT=TO_FILL
-X3_RECIPE_COMMIT=TO_FILL
+# --- the result of rule X3-2, the user's approval and the recipe (filled 2026-12-23, after the user's yes)
+K_CHOSEN=4eac1d4eba533aff3c097041f89be2e7a3c6e3c0bd395e1fe9e6afcb81db2002  /home/prachh/work/mmbu/scratch/xp_t3/x3/K_CHOSEN
+APPROVAL_COMMIT=7076587708e6027029e77e0aeb957545d3095fd7
+X3_RECIPE_COMMIT=7076587708e6027029e77e0aeb957545d3095fd7
 
 # once the chain is prepared (files of the chain's folder)
 X3_CHAIN_SCRIPT=TO_FILL
@@ -48,7 +49,7 @@ X3_EXPORT_VERIFY=TO_FILL
 X3_EXPORT_DIGEST=TO_FILL
 
 # U, after x3_gate.py make-u
-U_RUN=u_t3_q36moe72_x2_k6
+U_RUN=u_t3_q36moe72_x2_k4s
 U_EXPORT_DIGEST=TO_FILL
 
 # --- before the dry runs and the decision: the trimmed package's folder

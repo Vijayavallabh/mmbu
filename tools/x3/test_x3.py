@@ -26,13 +26,13 @@ spec = importlib.util.spec_from_file_location("x3_gate_under_test", HERE / "x3_g
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
 mg, v = g.mg, g.v
-X2, U, STEPS = g.X2, g.U_RUN, g.STEPS
+X2, U, STEPS, K = g.X2, g.U_RUN, g.STEPS, g.K
 CHAIN_COMMIT, RECIPE_COMMIT, APPROVAL_COMMIT = "c" * 40, "e" * 40, "a" * 40        # fake commits
-REAL_CHAIN = "28007c6bae3ca578a0290936ed26709103f80cf0"                                                          # branch x3-chain: the chain itself
+REAL_CHAIN = "28007c6bae3ca578a0290936ed26709103f80cf0"                                      # branch x3-chain: the chain itself
 V = ["v0-20261223-190000", "v1-20261224-030000", "v2-20261224-110000", "v3-20261224-180000"]
 W0 = "model.safetensors"
 ROWS = b'{"messages": [1], "images": []}\n' * 3
-APPROVED = {"approved": ["X3-1", "X3-2", "X3-3", "X3-4", "X3-5"], "at": "2026-12-23T10:05:00+01:00", "words": "yes, do X3"}
+APPROVED = {"approved": ["X3-1", "X3-2", "X3-3", "X3-4", "X3-5"], "at": "2026-12-23T11:38:10+01:00", "words": "yes, do X3"}
 KW = '{"num_stable_steps": 0, "num_decay_steps": 4820, "min_lr_ratio": 0.5}'
 real_fixed, MOE_COMMIT = g.fixed_values, g.x2.MOE_CODE_COMMIT
 
@@ -79,7 +79,7 @@ def side(run, name, k1=50, k2=50, trunc=0, ok1=1000, ok2=100, gg=0, gc=0, cut2=(
             "files": {}, "cut2": {"cut": cut2[0], "cut_unparsed": cut2[1]}}
 
 
-def weights(path, vocab, k, experts=72, tag="x", at=None):
+def weights(path, vocab, k, experts=72, tag="x", at=None, more=()):
     """A safetensors header with the MoE model's real shapes and no data (the census reads headers only), and its config."""
     T_ = {}
     shapes = {"model.language_model.embed_tokens.weight": [vocab, 2048], "lm_head.weight": [vocab, 2048]}
@@ -87,7 +87,7 @@ def weights(path, vocab, k, experts=72, tag="x", at=None):
         p = f"model.language_model.layers.{i}.mlp."
         shapes |= {p + "experts.gate_up_proj": [experts, 1024, 2048], p + "experts.down_proj": [experts, 2048, 512], p + "gate.weight": [experts, 2048]}
     shapes["model.visual.rest"] = [11_939_550_576 - 2 * 248_320 * 2048 - 40 * 72 * (3 * 1024 * 1024 + 2048)]
-    for n, s in shapes.items():
+    for n, s in [*shapes.items(), *((n, [0]) for n in more)]:
         T_[n] = {"dtype": "BF16", "shape": s, "data_offsets": [0, 0]}
     h = json.dumps({"__metadata__": {"tag": tag}, **T_}).encode()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,8 +110,9 @@ def agg(run, base="0.4500", other=1500, mal=0):
 class World:
     """A finished X3 run and a finished U, both scored and packaged, with X2's records; every place of the gate points into tmp."""
 
-    def __init__(self, mp, w, k=5, form="plain"):
-        self.mp, self.w, self.k, self.form, self.t, self.committed = mp, w, k, form, T("2026-12-26T09:00"), {}
+    def __init__(self, mp, w):
+        k = g.K
+        self.mp, self.w, self.k, self.form, self.t, self.committed = mp, w, k, g.FORM, T("2026-12-26T09:00"), {}
         self.run, C, gate = g.x3_run(k), w / "ckpt", w / "eval_x3" / "gate"
         self.RUN = C / self.run
         common = dict(CKPT=C, LOGS=w / "logs", GATE_DIR=gate, JUDGE_DIR=w / "eval_x3/judge", now=lambda: self.t)
@@ -155,14 +156,15 @@ class World:
         put(w / "logs/dev_access.log", f"2026-12-23T08:10:00\ttools/x2/score_x2.sh\tMOE-DEV-LOOK-START cand=X2 run={X2} x\n")
         # X2's export, X3's start folder, the training, the snapshots, the average
         self.xe, self.start = C / X2 / "export", C / f"x3_start_k{k}"
-        for d, q in ((self.xe, 8), (self.start, k)):
-            weights(d / W0, 248_320, q)
+        for d, q, tag in ((self.xe, 8, "x"), (self.start, k, "scaled")):                  # other weights, as the factors make them
+            weights(d / W0, 248_320, q, tag=tag)
             put(d / "LICENSE", "text"), put(d / "export_report.json", {"k": q})
         put(self.xe / "soup_report.json", {})
+        self.start_verify()
         digest = g.digest_of(g.file_hashes(self.xe))
         mp.setattr(g, "fixed_values", lambda: {**real_fixed(), "X2_EXPORT_DIGEST": digest, "DATA_SHA256": g.DATA_SHA256})
         (w / "full.jsonl").write_bytes(ROWS)
-        put(g.K_CHOSEN, f"K={k}\nFORM={form}\nRULE_OUTPUT_SHA256={'b' * 64}\n", T("2026-12-23T10:40"))
+        put(g.K_CHOSEN, f"K={k}\nFORM={g.FORM}\nRULE_OUTPUT_SHA256={'b' * 64}\n", T("2026-12-23T10:40"))
         self.log = put(w / "logs" / f"sft_{self.run}.log", self.run_sh())
         self.attempt(V[0])
         for n in g.SNAPSHOTS:
@@ -176,9 +178,9 @@ class World:
         os.utime(C / U / "export/config.json", (self.t.timestamp(),) * 2)
         self.t = now
         self.pkg = {}
-        for c, run, q in (("X3", self.run, k), ("U", U, 6)):
+        for c, run in (("X3", self.run), ("U", U)):
             self.pkg[c] = w / "release" / c
-            weights(self.pkg[c] / W0, 127_961, q)
+            weights(self.pkg[c] / W0, 127_961, k)
             put(w / "eval_x3" / run / "package.txt", f"{self.pkg[c]}\n")
             for u in ("0.92", "0.90"):
                 self.dry(u, c)
@@ -189,8 +191,8 @@ class World:
         real_show, real_git = mg.git_show, mg.git
         self.recipe, self.main_recipe = g.recipe_line(self.k, self.form), None                       # at RECIPE_COMMIT, and now if other
         self.approval, self.main_approval = "- X3-GATE: " + json.dumps(APPROVED), None                 # at APPROVAL_COMMIT, and now if other
-        self.times = {RECIPE_COMMIT: "2026-12-23T11:00:00+01:00", APPROVAL_COMMIT: "2026-12-23T10:10:00+01:00"}
-        doc = real_show(g.RULES_COMMIT, g.RULES_DOC).decode()
+        self.times = {RECIPE_COMMIT: "2026-12-23T11:50:00+01:00", APPROVAL_COMMIT: "2026-12-23T11:40:00+01:00"}
+        doc = "\n".join(x for x in real_show(g.RULES_COMMIT, g.RULES_DOC).decode().split("\n") if not re.search("X3-(GATE|RECIPE):", x))     # the real lines: below
 
         def show(rev, rel):
             if rev == CHAIN_COMMIT:
@@ -201,7 +203,7 @@ class World:
                 main = rev == g.MAIN_REF
                 rec = "" if rev == APPROVAL_COMMIT else (main and self.main_recipe) or self.recipe
                 app = (main and self.main_approval) or self.approval
-                return (doc.replace("\n## X3-4.", f"\n{rec}\n\n## X3-4.") + f"\n{app}\n").encode()
+                return (doc + f"\n{app}\n\n{rec}\n").encode()
             return real_show(rev, rel)
 
         def git(*a, **q):
@@ -231,7 +233,16 @@ class World:
         self.mp.setattr(g, "FIXED_FILES", {
             "X2_GATE_RECORD": put(gate / "prelook.json", rec), "X2_FINAL_RECORD": put(gate / "final.json", fin), "X2_TRAIN_LOG": put(w / "logs" / f"sft_{X2}.log", log),
             "X2_ARGS": put(w / "ckpt" / X2 / "v0-1/args.json", self.args), "ALPHA": put(w / "x3/alpha.json", {str(k): [0.9] * 40 for k in g.KS}),
+            "START_VERIFY": w / "ckpt" / f"x3_start_k{K}_verify.json",
             "NEW7_P1": put(w / "new7/1", "a"), "NEW7_P2": put(w / "new7/2", "b")})
+
+    def start_verify(self, **kw):
+        """The start folder's own verification, as train/x3_start.py writes it (kw changes it), and its pin if there are pins."""
+        f = put(g.FIXED_FILES["START_VERIFY"], {"ok": True, "problems": [], "k": K, "form": g.FORM, "export_final": str(self.start), "x2": str(self.xe),
+                                                "factors": [0.9] * 40, "alpha_sha256": sha(g.FIXED_FILES["ALPHA"]), "tensors": {"sha256": g.file_hashes(self.start)},
+                                                "against_x2": {"identical": 6706, "scaled": 2880, "tensors": 9586, "problems": []}, **kw})
+        if hasattr(self, "pins"):
+            self.repin("START_VERIFY", f)
 
     # --- the training
     def run_sh(self, extra=""):
@@ -285,7 +296,7 @@ class World:
                           f"GPUS=0,1,2,7   # all\nEPOCHS=2\nLR=1e-5\nLR_SCHED=warmup_stable_decay\nLR_KWARGS='{KW}'\nWARMUP=0.03\nSEED=44\nDATA_SEED=44\nDEEPSPEED=zero3\nSAVE_STEPS=1282\n"
                           "SNAP_STEPS=5128,6410,7692,8974,10256\nMAX_STEPS=10256\nEXPECT_EXPERTS=72\nEXPECT_TOPK=$K\nEXPECT_TOTAL=11939550576\n"
                           "EXPECT_ACTIVE=$(( 2879853936 + K * 125829120 ))\nEXPECT_TRAINED=6129582080\n")
-        put(d / "GO", f"RECIPE_COMMIT={RECIPE_COMMIT}\nAPPROVED=the user, 2026-12-23 10:05 CET\nLATEST_START=2026-12-23T20:00:00+01:00\n")
+        put(d / "GO", f"RECIPE_COMMIT={RECIPE_COMMIT}\nAPPROVED=the user, 2026-12-23 11:38 CET\nLATEST_START=2026-12-23T20:00:00+01:00\n")
         put(d / "PINS.files", f"{sha(self.start / W0)}  {self.start}/{W0}\n{g.DATA_SHA256}  {g.DATA}\n{'4' * 64}  {self.start}/config.json\n")
         for n in (*g.CHAIN.values(), "GO"):
             os.utime(d / n, (T("2026-12-23T12:00").timestamp(),) * 2)
@@ -451,13 +462,13 @@ def test_dry_run_failed_twice_fails_and_a_wrong_dry_run_refuses(world):
 
 
 # (b): the fewest correct answers without counting that keep S without counting within 0.0157 of X2's (C = 0.8 in both)
-_m = [(4.66e9 / p) ** 0.1 for p in (3_016_009_072, 3_393_496_432)]
+_m = [(4.66e9 / p) ** 0.1 for p in (2_890_179_952, 3_393_496_432)]
 NC = next(o for o in range(1500) if _m[0] * (0.8 * o / 2900 + 0.16) - _m[1] * (0.8 * 1500 / 2900 + 0.16) >= -0.0157)
 
 
-# X3 at K = 5 has a size factor 1.0119 of X2's: S is equal at base 0.45 / 1.0119
+# at K = 4 the size factor is 1.0162 of X2's: S is equal at base 0.45 / 1.0162
 @pytest.mark.parametrize("kw,part,ok", [
-    (dict(base="0.4448"), "a", True), (dict(base="0.4447"), "a", False),
+    (dict(base="0.4429"), "a", True), (dict(base="0.4428"), "a", False),
     (dict(base="0.4600", other=NC), "b", True), (dict(base="0.4600", other=NC - 1), "b", False), (dict(mal=5), "c", True), (dict(mal=6), "c", False)])
 def test_dev_bar(world, kw, part, ok):
     assert world.prelook() == 0
@@ -482,21 +493,19 @@ def test_k_in_the_counts_and_in_the_size_factor(k, packed, raw, gain):
     assert float(d["a"]["S"]) == pytest.approx(0.45 * (4.66e9 / packed) ** 0.1, rel=1e-12)
 
 
-@pytest.mark.parametrize("k", [6, 4])
-def test_a_whole_decision_at_the_other_k(monkeypatch, tmp_path, k):
-    w = World(monkeypatch, tmp_path, k=k, form="factor")
-    assert w.prelook() == 0, w.refused()
-    r = w.rec("prelook")
-    assert (r["P"]["active"], r["run"]["k"], r["run"]["form"], r["X"]) == (g.active(k), k, "factor", f"sft_t3_q36moe72_v96a_k{k}_x3")
-    w.look()
-    assert w.final() == 0 and w.rec("final")["bars"]["DEV"]["P"] == g.active(k)
+def test_a_whole_decision_at_the_fixed_k(world):
+    assert world.prelook() == 0, world.refused()
+    r = world.rec("prelook")
+    assert (r["P"], r["run"]["k"], r["run"]["form"], r["X"]) == ({"active": 2_890_179_952, "total": 11_446_560_112}, 4, "factor", "sft_t3_q36moe72_v96a_k4_x3")
+    world.look()
+    assert world.final() == 0 and world.rec("final")["bars"]["DEV"]["P"] == 2_890_179_952
 
 
 def test_margins_and_times_are_the_addendums():
     t = " ".join(g.rules_text(g.RULES_COMMIT).split())
-    for words in ("1.0", "2.0", "3.0", "0.0157", "0.997", "0.35", "1,232", "firat_lumbar_mri_stenosis_grade", "garden_femoral_neck_ct", "14,204"):
+    for words in ("1.0", "2.0", "3.0", "0.0157", "0.997", "0.73 base points at K = 4", "2,890,179,952", "K = 4 with the factor", "1,232", "firat_lumbar_mri_stenosis_grade", "garden_femoral_neck_ct", "14,204"):
         assert words in t, words
-    assert (g.BAR_MSV_ID, g.BAR_MSV_NEW, g.BAR_PROXY, g.BAR_COUNTING, g.BAR_U_BASE) == (F(-1, 100), F(-2, 100), F(-1, 100), F(-3, 100), F(-35, 10000))
+    assert (g.BAR_MSV_ID, g.BAR_MSV_NEW, g.BAR_PROXY, g.BAR_COUNTING, g.BAR_U_BASE) == (F(-1, 100), F(-2, 100), F(-1, 100), F(-3, 100), F(-73, 10000))
     assert (str(g.S_NC_MARGIN), g.MAX_CUT, g.MAX_MALFORMED, mg.MOE_CAP_ACTIVE, mg.MOE_CAP_TOTAL) == ("0.0157", 2, 5, 4_000_000_000, 12_000_000_000)
     assert [x.isoformat()[:16] for x in (g.START_FIRST, g.START_BY, g.TRAINED_BY, g.EXPORT_BY, g.LOOK_BY, g.UPLOAD_BY)] == [
         "2026-12-23T20:00", "2026-12-24T20:00", "2026-12-25T12:00", "2026-12-26T00:00", "2026-12-26T12:00", "2026-12-27T12:00"]
@@ -521,7 +530,7 @@ def test_u_may_take_the_look_after_x3_misses_a_bar(world):
     world.look(agg(U), cand="U")
     assert world.final("U") == 0, world.refused("U")
     r = world.rec("final", "U")
-    assert (r["status"], r["X"], r["bars"]["DEV"]["P"]) == ("PASSED", U, 3_141_838_192) and "U replaces X2" in r["why"]
+    assert (r["status"], r["X"], r["bars"]["DEV"]["P"]) == ("PASSED", U, 2_890_179_952) and "U replaces X2" in r["why"]
     assert world.cmd("verify") == 2 and world.final() == 2                                                   # X3 stays out
 
 
@@ -553,46 +562,83 @@ def test_any_trace_of_a_look_of_either_refuses_both(world, who):
         with open(world.w / "logs/dev_access.log", "a") as f:
             f.write(f"2026-12-26T08:00:00\t{g.JOB_CALLER}\tMOE-DEV-LOOK-START cand=U run=other prelook_sha256=x\n")
     else:
-        put(world.w / "logs/dev_scores" / f"{U if who == 'u' else g.x3_run(4)}{v.DEV_TAG}.json", "{}")
+        put(world.w / "logs/dev_scores" / f"{U if who == 'u' else g.x3_run(5)}{v.DEV_TAG}.json", "{}")
     assert world.prelook() == 2 and "one look for both and never a second" in world.refused() and world.rec("prelook") is None
 
 
-@pytest.mark.parametrize("k1,k2,ok", [(9965, 10000, True), (9956, 10000, False), (9965, 10105, True), (9957, 10000, True), (10000, 9900, True), (10050, 9900, True)])
-def test_us_extra_bar(k1, k2, ok):
-    """0.8 x Pass 1 + 0.2 x Pass 2, exactly: -0.35 points pass."""
-    b = {"pass1": {"diff": F(k1 - 10000, 10000)}, "pass2": {"diff": F(k2 - 10000, 10000)}}
-    want = F(4, 5) * b["pass1"]["diff"] + F(1, 5) * b["pass2"]["diff"] >= F(-35, 10000)
-    assert g.bar_u_base(b)["passed"] is want
-    assert g.bar_u_base({"pass1": {"diff": F(-35, 10000)}, "pass2": {"diff": F(-35, 10000)}})["passed"] is True
-    assert g.bar_u_base({"pass1": {"diff": F(-36, 10000)}, "pass2": {"diff": F(-35, 10000)}})["passed"] is False
-    assert want is ok
+@pytest.mark.parametrize("d1,d2,ok", [(-73, -73, True), (-74, -73, False), (-73, -74, False), (-91, 0, True), (-92, 0, False), (-92, 3, True), (-35, -35, True),
+                                      (0, -100, True), (-100, 35, True), (-100, 34, False)])
+def test_us_extra_bar(d1, d2, ok):
+    """0.8 x Pass 1 + 0.2 x Pass 2 in hundredths of a point, exactly: -0.73 points pass."""
+    assert g.bar_u_base({"pass1": {"diff": F(d1, 10000)}, "pass2": {"diff": F(d2, 10000)}})["passed"] is ok
 
 
-def test_u_is_dropped_by_its_extra_bar_alone(world):
+@pytest.mark.parametrize("k1,k2,bad", [(49, 52, []), (49, 51, []), (49, 50, ["U_BASE"]), (49, 49, ["U_BASE"])])
+def test_u_is_dropped_by_its_extra_bar_alone(world, k1, k2, bad):
+    """-1.0 on Pass 1 is inside bar 1; the base is then -0.4, -0.6, -0.8 and -1.0 points."""
     world.set_side("msv_id", k1=48)
     assert world.prelook() == 10
-    world.set_side("msv_id", cand="U", k1=49, k2=49)                                                            # -1.0 base: inside bar 1, not inside 0.35
-    assert world.prelook("U") == 10 and failed(world, "U") == ["U_BASE"] and world.rec("prelook", "U")["status"] == "NOT_PASSED"
+    world.set_side("msv_id", cand="U", k1=k1, k2=k2)
+    assert world.prelook("U") == (10 if bad else 0) and failed(world, "U") == bad and world.rec("prelook", "U")["status"] == ("NOT_PASSED" if bad else "LOOK_AUTHORIZED")
 
 
-UFAULTS = {"other k": (lambda d: put(d / "config.json", (d / "config.json").read_text().replace("6", "5")), "num_experts_per_tok 5, not 6"),
-           "another setting": (lambda d: put(d / "config.json", (d / "config.json").read_text().replace('"num_experts": 72', '"num_experts": 72, "x": 1')), "in more than num_experts_per_tok"),
-           "another file": (lambda d: ((d / "LICENSE").unlink(), put(d / "LICENSE", "other")), "is not X2's"), "one more file": (lambda d: put(d / "more.json", "{}"), "is not X2's"),
-           "other weights": (lambda d: ((d / W0).unlink(), put(d / W0, "x")), "is not X2's")}
+def test_x3_has_no_such_bar(world):
+    world.set_side("msv_id", k1=49, k2=49)
+    assert world.prelook() == 0 and "U_BASE" not in world.rec("prelook")["bars"]
 
 
-@pytest.mark.parametrize("fn,why", UFAULTS.values(), ids=UFAULTS)
-def test_u_is_x2_with_six_experts_and_nothing_else(world, fn, why):
+def replace(f, data):
+    """The file anew: the other name of a hard link keeps its content."""
+    f.unlink()
+    put(f, data)
+
+
+UFAULTS = {"other k": lambda d: put(d / "config.json", (d / "config.json").read_text().replace('"num_experts_per_tok": 4', '"num_experts_per_tok": 6')),
+           "another setting": lambda d: put(d / "config.json", (d / "config.json").read_text().replace('"num_experts": 72', '"num_experts": 72, "x": 1')),
+           "another file": lambda d: replace(d / "LICENSE", "other"), "one more file": lambda d: put(d / "more.json", "{}"), "a file gone": lambda d: (d / "LICENSE").unlink(),
+           "other weights": lambda d: replace(d / W0, "x")}
+
+
+@pytest.mark.parametrize("fn", UFAULTS.values(), ids=UFAULTS)
+def test_u_is_the_start_model_and_nothing_else(world, fn):
     d = world.w / "ckpt" / U / "export"
     fn(d)
     begins(world, "its digest is", "U")
     world.commit(U_EXPORT_DIGEST=g.digest_of(g.file_hashes(d)))
-    begins(world, why, "U")
+    begins(world, "is not X3's start model as it is", "U")
+
+
+def test_u_cannot_be_x2s_own_weights(world):
+    """X2 with 4 experts and no factor is not U."""
+    d = world.w / "ckpt" / U / "export"
+    (d / W0).unlink(), os.link(world.xe / W0, d / W0)
+    world.commit(U_EXPORT_DIGEST=g.digest_of(g.file_hashes(d)))
+    begins(world, f"is not X3's start model as it is: ['{W0}']", "U")
+
+
+def test_us_record_says_what_it_is(world):
+    assert world.cmd("begin", cand="U") == 0, world.refused("U")
+    r = world.rec("scoring", "U")["run"]
+    assert (r["run"], r["k"], r["form"], r["census"]["active"]) == ("u_t3_q36moe72_x2_k4s", 4, "factor", 3_383_170_416)
+    assert r["what"].startswith("X3's start model as it is, nothing trained") and r["start"]["files"] == g.file_hashes(world.start) and r["start"]["factors"] == [0.9] * 40
+
+
+def test_us_start_folder_is_checked_like_x3s_and_read_once(world, monkeypatch):
+    good = world.start / "LICENSE"
+    put(good, "y")                                                               # also U's: a hard link
+    world.commit(U_EXPORT_DIGEST=g.digest_of(g.file_hashes(world.w / "ckpt" / U / "export")))
+    begins(world, "not X2's", "U")
+    put(good, "text")
+    world.commit(U_EXPORT_DIGEST=g.digest_of(g.file_hashes(world.w / "ckpt" / U / "export")))
+    assert world.cmd("begin", cand="U") == 0, world.refused("U")
+    monkeypatch.setattr(g, "start_check", lambda: pytest.fail("read again"))
+    assert world.cmd("check-pins", "--for", "decide", cand="U") == 0
 
 
 def test_make_u_links_and_never_overwrites(world, capsys):
     d = world.w / "ckpt" / U / "export"
-    assert (d / W0).stat().st_ino == (world.xe / W0).stat().st_ino and (d / "config.json").stat().st_ino != (world.xe / "config.json").stat().st_ino
+    assert sorted(f.name for f in d.iterdir()) == sorted(f.name for f in world.start.iterdir()) and g.file_hashes(d) == g.file_hashes(world.start)
+    assert (d / W0).stat().st_ino == (world.start / W0).stat().st_ino and (d / "config.json").stat().st_ino != (world.start / "config.json").stat().st_ino
     assert g.main(["make-u"]) == 2 and "exists" in capsys.readouterr().err
 
 
@@ -602,15 +648,10 @@ def no_run(world):
     world.commit(**{k: "TO_FILL" for k in world.pins if k.startswith("X3_")})
 
 
-@pytest.mark.parametrize("how", ["no k", "not launched", "launched late", "steps late", "steps missing"])
+@pytest.mark.parametrize("how", ["not launched", "launched late", "steps late", "steps missing"])
 def test_x3_is_dropped_by_rule_and_u_may_then_look(world, how):
-    if how == "no k":
-        world.t = T("2026-12-25T19:00")
+    if how == "not launched":
         no_run(world)
-        world.repin("K_CHOSEN", put(g.K_CHOSEN, f"K=none\nFORM=none\nRULE_OUTPUT_SHA256={'b' * 64}\n"))
-    elif how == "not launched":
-        no_run(world)
-        world.commit(K_CHOSEN="TO_FILL")
     elif how == "launched late":
         (world.RUN / V[0]).rename(world.RUN / "v0-20261224-201501")
     elif how == "steps late":
@@ -619,7 +660,7 @@ def test_x3_is_dropped_by_rule_and_u_may_then_look(world, how):
         world.state(lambda s: {**s, "global_step": 10255})
     assert world.cmd("decide", "--phase", "prelook") == 10, world.refused()
     r = world.rec("prelook")
-    assert r["status"] == "DROPPED" and {"no k": "no K qualifies", "not launched": "not launched by", "launched late": "not launched by"}.get(how, "not all 10256 steps by") in r["why"]
+    assert r["status"] == "DROPPED" and {"not launched": "not launched by", "launched late": "not launched by"}.get(how, "not all 10256 steps by") in r["why"]
     assert world.final() == 2 and world.prelook("U") == 0, world.refused("U")
 
 
@@ -663,9 +704,9 @@ def test_a_look_after_noon_refuses_and_a_late_final_abandons(world):
 APPROVAL_FAULTS = {
     "no line": ("- **Open.** Asked.", "not recorded"), "two lines": ("- X3-GATE: " + json.dumps(APPROVED) + "\n- X3-GATE: " + json.dumps(APPROVED), "exactly one line"),
     "no words": ({**APPROVED, "words": " "}, "needs exactly approved"), "another key": ({**APPROVED, "by": "x"}, "needs exactly approved"),
-    "unknown item": ({**APPROVED, "approved": ["X3-1", "X3-9"]}, "needs exactly approved"), "no zone": ({**APPROVED, "at": "2026-12-23T10:05:00"}, "needs exactly approved"),
-    "not json": ("- X3-GATE: yes", "needs exactly approved"), "before the proposal": ({**APPROVED, "at": "2026-12-23T09:00:00+01:00"}, "not between the proposal"),
-    "after its commit": ({**APPROVED, "at": "2026-12-23T11:05:00+01:00"}, "not between the proposal")}
+    "unknown item": ({**APPROVED, "approved": ["X3-1", "X3-9"]}, "needs exactly approved"), "no zone": ({**APPROVED, "at": "2026-12-23T11:38:10"}, "needs exactly approved"),
+    "not json": ("- X3-GATE: yes", "needs exactly approved"), "before the last change of the rules": ({**APPROVED, "at": "2026-12-23T10:22:15+01:00"}, "not between the proposal"),
+    "after its commit": ({**APPROVED, "at": "2026-12-23T11:45:01+01:00"}, "not between the proposal")}
 
 
 @pytest.mark.parametrize("line,why", APPROVAL_FAULTS.values(), ids=APPROVAL_FAULTS)
@@ -685,6 +726,9 @@ def test_the_approval_must_be_pinned_unchanged_and_cover_the_candidate(world):
     world.main_approval = None
     world.approval = "- X3-GATE: " + json.dumps({**APPROVED, "approved": ["X3-1", "X3-4"]})
     begins(world, "does not cover X3-2, X3-3")
+    begins(world, "does not cover X3-2", "U")
+    world.approval = "- X3-GATE: " + json.dumps({**APPROVED, "approved": ["X3-1", "X3-2", "X3-4"]})
+    begins(world, "does not cover X3-3")
     assert world.cmd("begin", cand="U") == 0, world.refused("U")
     world.approval = "- X3-GATE: " + json.dumps({**APPROVED, "approved": ["X3-2", "X3-3", "X3-4"]})
     assert world.cmd("verify", cand="U") == 2 and world.cmd("check-pins", "--for", "score", cand="U") == 2
@@ -695,15 +739,24 @@ def test_an_approval_after_the_launch_refuses(world):
     begins(world, "the approval was committed at")
 
 
-def test_the_real_addendum_has_no_approval_line_yet_or_a_valid_one(monkeypatch):
-    if "X3-GATE:" not in g.doc_at(g.RULES_COMMIT):
-        with pytest.raises(g.Refused, match="not recorded"):
-            g.approval_line(g.RULES_COMMIT)
+def test_the_real_rules_approval_and_recipe():
+    """The committed document itself: the approved text is that of e836d6e, unchanged on registry-v1; its two lines are accepted."""
+    c = "7076587708e6027029e77e0aeb957545d3095fd7"
+    pins, bad = v.parse_pins((HERE / "PINS.txt").read_text())
+    assert not bad and [pins[k] for k in ("RULES_COMMIT", "APPROVAL_COMMIT", "X3_RECIPE_COMMIT")] == [g.RULES_COMMIT, c, c] and g.RULES_COMMIT == c
+    t = g.rules_text(c)
+    assert t in g.doc_at(c) and t.startswith("**What changes") and "## X3-4." in t and "## X3-5" not in t and t == g.rules_text("e836d6e") == g.rules_text(g.MAIN_REF)
+    assert pins["RULES_TEXT_SHA256"] == v.sha256_text(t) and t != g.rules_text("2a52fe1")
+    for cand in g.CANDS:
+        assert g.approval(c, g.NEED_ITEMS[cand])["words"] == "yes to both, upload the improved MoE model and train tonight"
+    assert g.recipe(c, g.K, g.FORM) == g.recipe_line(g.K, g.FORM)
+    with pytest.raises(g.Refused, match="not recorded"):
+        g.approval_line("e836d6e")
 
 
 def test_the_approval_template_has_the_accepted_form(capsys, monkeypatch):
     assert g.main(["approval-line"]) == 0
-    line = capsys.readouterr().out.strip().replace("<ISO time with zone, e.g. 2026-12-23T10:05:00+01:00>", "2026-12-23T10:05:00+01:00")
+    line = capsys.readouterr().out.strip().replace("<ISO time with zone, e.g. 2026-12-23T11:38:10+01:00>", "2026-12-23T11:38:10+01:00")
     monkeypatch.setattr(g, "doc_at", lambda rev: f"# x\n\n## Approval\n\n- **Open.**\n{line}\n")
     assert g.approval_line("x" * 40)["approved"] == list(g.ITEMS)
 
@@ -719,7 +772,7 @@ def test_no_dev_number_is_printed_and_records_are_read_only(world, capsys):
     assert sorted(f.name for f in d.iterdir()) == ["final.json", "final.txt", "prelook.json", "prelook.txt", "scoring.json"]
     assert all(oct(f.stat().st_mode)[-3:] == "400" for f in d.iterdir())
     r = world.rec("final")
-    assert r["approval"]["words"] == "yes, do X3" and r["rules"]["commit"] == g.RULES_COMMIT and json.loads(world.recipe[11:])["k"] == 5
+    assert r["approval"]["words"] == "yes, do X3" and r["rules"]["commit"] == g.RULES_COMMIT and json.loads(world.recipe[11:])["k"] == 4
 
 
 def test_decided_once_and_never_a_second_look(world):
@@ -807,16 +860,16 @@ def test_x2s_side_must_be_its_record_and_new_pairs_must_not_touch_it(world):
 
 
 def test_weights_or_a_package_that_changed_refuse(world):
-    weights(world.pkg["X3"] / W0, 248_320, 5)                                                        # not trimmed: other counts
+    weights(world.pkg["X3"] / W0, 248_320, K)                                                        # not trimmed: other counts
     assert world.prelook() == 2 and "pre-registered package" in world.refused()
     weights(world.pkg["X3"] / W0, 127_961, 6)                                                           # another K than the export
     assert world.cmd("decide", "--phase", "prelook") == 2 and "pre-registered package" in world.refused()
-    weights(world.pkg["X3"] / W0, 127_961, 5)
+    weights(world.pkg["X3"] / W0, 127_961, K)
     put(world.w / "eval_x3" / world.run / "package.txt", "/elsewhere\n")
     assert world.cmd("decide", "--phase", "prelook") == 2 and "pinned package" in world.refused()
     put(world.w / "eval_x3" / world.run / "package.txt", f"{world.pkg['X3']}\n")
     assert world.cmd("decide", "--phase", "prelook") == 0
-    weights(world.RUN / "export" / W0, 248_320, 5, tag="y")
+    weights(world.RUN / "export" / W0, 248_320, K, tag="y")
     assert world.cmd("verify") == 2 and "wrong export" in world.refused()
     world.look()
     assert world.final() == 2 and world.rec("final") is None
@@ -869,8 +922,10 @@ def test_bad_pins_refuse(world, key, val):
 
 
 def test_us_stage_does_not_need_x3s_pins(world):
-    world.commit(**{k: "TO_FILL" for k in world.pins if k.startswith("X3_") or k == "K_CHOSEN"})
+    world.commit(**{k: "TO_FILL" for k in world.pins if k.startswith("X3_")})
     assert world.cmd("begin", cand="U") == 0, world.refused("U")
+    world.commit(K_CHOSEN="TO_FILL")
+    assert world.cmd("check-pins", "--for", "score", cand="U") == 2
 
 
 def test_the_independent_check_must_name_this_gate_and_job(world):
@@ -884,13 +939,17 @@ def test_a_changed_rule_refuses(world, monkeypatch):
     real = mg.git_show
     monkeypatch.setattr(mg, "git_show", lambda rev, rel: real(rev, rel).replace(b"0.0157", b"0.0300") if (rev, rel) == (g.MAIN_REF, g.RULES_DOC) else real(rev, rel))
     assert world.cmd("check-pins") == 2
-    monkeypatch.setattr(mg, "git_show", real)                                                                # the recipe line alone is no change
+    for a, b in ((b"\n## X3-4.", b"\n\n## X3-4."), (b"One automatic resume", b"One  automatic resume")):                # byte for byte: blanks too
+        monkeypatch.setattr(mg, "git_show", lambda rev, rel: real(rev, rel).replace(a, b) if (rev, rel) == (g.MAIN_REF, g.RULES_DOC) else real(rev, rel))
+        assert world.cmd("check-pins") == 2
+    monkeypatch.setattr(mg, "git_show", real)                                                      # what follows X3-4 is not the rule text
+    world.main_recipe = "another line"
     assert world.cmd("check-pins") == 0 and g.rules_text(g.MAIN_REF) == g.rules_text(g.RULES_COMMIT)
 
 
 # --- X3 is the committed recipe's average and nothing else (reading 10) -----------------------------------------------------------------
 RECIPE_FAULTS = {"no seed": dict(seed="DROP"), "extra key": dict(note="x"), "text for a number": dict(steps="10256"), "other run": dict(run="x"), "other start": dict(start_model="/x"),
-                 "other k": dict(k=6), "other form": dict(form="factor"), "a teacher": dict(teacher="/x"), "other data": dict(data="/x"), "other data hash": dict(data_sha256="0" * 64),
+                 "other k": dict(k=5), "other form": dict(form="plain"), "a teacher": dict(teacher="/x"), "other data": dict(data="/x"), "other data hash": dict(data_sha256="0" * 64),
                  "other rate": dict(learning_rate=2e-5), "cosine": dict(lr_scheduler="cosine"), "other floor": dict(lr_scheduler_kwargs={**g.SCHEDULER_KW, "min_lr_ratio": 0}),
                  "other warm-up": dict(warmup_ratio=0.05), "other seed": dict(seed=43), "other data seed": dict(data_seed=43), "other GPUs": dict(gpus="0,1,2"),
                  "other saves": dict(save_steps=1000), "four snapshots": dict(snapshots=[6410, 7692, 8974, 10256]), "with the start": dict(average="with the start model"),
@@ -899,11 +958,11 @@ RECIPE_FAULTS = {"no seed": dict(seed="DROP"), "extra key": dict(note="x"), "tex
 
 @pytest.mark.parametrize("kw", RECIPE_FAULTS.values(), ids=RECIPE_FAULTS)
 def test_another_committed_recipe_refuses(world, kw):
-    r = {**json.loads(g.recipe_line(5, "plain").removeprefix("X3-RECIPE:")), **kw}
+    r = {**json.loads(g.recipe_line(4, "factor").removeprefix("X3-RECIPE:")), **kw}
     line = "X3-RECIPE: " + json.dumps({k: x for k, x in r.items() if x != "DROP"})
     world.recipe = line
-    begins(world, f"is not the one this gate accepts for K = 5, form plain: {next(iter(kw))}")
-    world.recipe, world.main_recipe = g.recipe_line(5, "plain"), line
+    begins(world, f"is not the one this gate accepts for K = 4, form factor: {next(iter(kw))}")
+    world.recipe, world.main_recipe = g.recipe_line(4, "factor"), line
     begins(world, "at registry-v1: the recipe is not the one")
 
 
@@ -915,7 +974,7 @@ def test_no_recipe_or_two_or_one_of_after_the_launch_refuses(world, monkeypatch)
     world.recipe = f"- `{good}`"                                                                                 # as a list item in code marks
     world.times[RECIPE_COMMIT] = "2026-12-23T19:00:01+01:00"
     begins(world, "the recipe was committed at")
-    world.times[RECIPE_COMMIT] = "2026-12-23T11:00:00+01:00"
+    world.times[RECIPE_COMMIT] = "2026-12-23T11:50:00+01:00"
     assert world.cmd("begin") == 0, world.refused()
     real = mg.git
     monkeypatch.setattr(mg, "git", lambda *a, **k: (1, "") if a[0] == "merge-base" else real(*a, **k))
@@ -933,22 +992,36 @@ def test_the_recipe_is_the_tasks_contract():
         assert g.recipe_line(k, "plain") == line.replace("<K>", str(k))
 
 
-@pytest.mark.parametrize("text,ok", [("K=5\nFORM=plain\nRULE_OUTPUT_SHA256=" + "b" * 64, True), ("K=3\nFORM=plain\nRULE_OUTPUT_SHA256=" + "b" * 64, False), ("K=5\nFORM=both\nRULE_OUTPUT_SHA256=" + "b" * 64, False),
-                                     ("K=5\nFORM=plain", False), ("K=none\nFORM=plain\nRULE_OUTPUT_SHA256=" + "b" * 64, False), ("K=none\nFORM=none\nRULE_OUTPUT_SHA256=" + "b" * 64, True)])
-def test_k_chosen_file(tmp_path, text, ok):
+B = "\nRULE_OUTPUT_SHA256=" + "b" * 64
+
+
+@pytest.mark.parametrize("text,ok", [("K=4\nFORM=factor" + B, True), ("K=4\nFORM=plain" + B, False), ("K=5\nFORM=factor" + B, False), ("K=6\nFORM=plain" + B, False),
+                                     ("K=4\nFORM=factor", False), ("K=none\nFORM=none" + B, False), ("K=4\nFORM=factor" + B + "\nK=4", False)])
+def test_k_chosen_must_be_the_approved_result(tmp_path, text, ok):
     f = put(tmp_path / "K", text + "\n")
     if ok:
-        assert g.k_chosen(f)["k"] == (5 if "K=5" in text else None)
+        assert g.k_chosen(f) == {"k": 4, "form": "factor", "rule_output_sha256": "b" * 64}
     else:
-        with pytest.raises(g.Refused):
+        with pytest.raises(g.Refused, match="the approved text fixes this K and form"):
             g.k_chosen(f)
 
 
-def test_another_k_in_k_chosen_than_trained_refuses(world):
-    world.repin("K_CHOSEN", put(g.K_CHOSEN, g.K_CHOSEN.read_text().replace("K=5", "K=6"), T("2026-12-23T10:40")))
-    begins(world, "must be")
-    world.repin("K_CHOSEN", put(g.K_CHOSEN, g.K_CHOSEN.read_text().replace("K=6", "K=5"), T("2026-12-23T19:00:01")))
-    begins(world, "after the launch")
+def test_the_real_k_chosen_is_the_rules_output():
+    if not g.K_CHOSEN.is_file():
+        pytest.skip("not on this machine")
+    out = g.DESIGN / "rule_output.txt"
+    assert g.k_chosen(g.K_CHOSEN)["rule_output_sha256"] == sha(out) and out.read_text().rstrip().endswith("RULE: K=4, form factor")
+
+
+@pytest.mark.parametrize("cand", g.CANDS)
+def test_another_k_or_form_in_k_chosen_refuses(world, cand):
+    good = g.K_CHOSEN.read_text()
+    for a, b in (("K=4", "K=5"), ("factor", "plain")):
+        world.repin("K_CHOSEN", put(g.K_CHOSEN, good.replace(a, b), T("2026-12-23T10:40")))
+        begins(world, "the approved text fixes this K and form", cand)
+    if cand == "X3":
+        world.repin("K_CHOSEN", put(g.K_CHOSEN, good, T("2026-12-23T19:00:01")))
+        begins(world, "after the launch")
 
 
 # --- the start folder
@@ -994,22 +1067,31 @@ def test_the_factor_is_checked_in_every_tensor(tmp_path, layout):
     assert "names differ" in check({n: x for n, x in b.items() if n != one})
 
 
-START_FAULTS = {"k": (lambda w: weights(w.start / W0, 248_320, 6), "num_experts_per_tok 6, not 5"), "weights": (lambda w: weights(w.start / W0, 248_320, 5, tag="y"), "its weights are not X2's"),
+START_FAULTS = {"k": (lambda w: weights(w.start / W0, 248_320, 5), "num_experts_per_tok 5, not 4"), "weights": (lambda w: weights(w.start / W0, 248_320, K, more=["x"]), "tensor names differ"),
+                "a setting": (lambda w: put(w.start / "config.json", {"text_config": {"num_experts": 72, "num_experts_per_tok": K, "x": 1}}), "in more than num_experts_per_tok"),
                 "a file": (lambda w: put(w.start / "LICENSE", "y"), "not X2's"), "more code": (lambda w: put(w.start / "x.py", "y"), "not X2's"),
-                "x2 changed": (lambda w: put(w.xe / "LICENSE", "y"), "is not X2's export")}
+                "x2 changed": (lambda w: put(w.xe / "LICENSE", "y"), "is not X2's export"),
+                # every tensor is right, but the folder's own verification is not of it
+                "not verified": (lambda w: w.start_verify(ok=False), "as it is: ok"), "a problem": (lambda w: w.start_verify(problems=["x"]), "as it is: problems"),
+                "verified at another k": (lambda w: w.start_verify(k=5), "as it is: k"), "verified plain": (lambda w: w.start_verify(form="plain"), "as it is: form"),
+                "other factors": (lambda w: w.start_verify(factors=[0.8] * 40), "as it is: factors"), "verified elsewhere": (lambda w: w.start_verify(export_final="/x"), "as it is: export_final"),
+                "not from x2": (lambda w: w.start_verify(x2="/x"), "as it is: x2"), "fewer scaled": (lambda w: w.start_verify(against_x2={"problems": [], "scaled": 2879}), "as it is: against_x2"),
+                "changed since": (lambda w: weights(w.start / W0, 248_320, K, tag="y"), "as it is: the files' sha256")}
 
 
+@pytest.mark.parametrize("cand", g.CANDS)
 @pytest.mark.parametrize("fn,why", START_FAULTS.values(), ids=START_FAULTS)
-def test_the_start_folder_is_x2_with_this_k(world, fn, why):
+def test_the_start_folder_is_x2_with_this_k_and_the_factors(world, fn, why, cand):
     fn(world)
-    begins(world, why)
+    world.commit(U_EXPORT_DIGEST=g.digest_of(g.file_hashes(world.w / "ckpt" / U / "export")))       # hard links: U's files change with the start's
+    begins(world, why, cand)
 
 
 # --- the chain, the command, the arguments
 CHAIN_FAULTS = {
     "a second value": ("x3.env", lambda t: t + "LR=2e-5\n", "a second one"), "shell code": ("x3.env", lambda t: t + "X=$(date)\n", "plain KEY=value"),
     "other data": ("x3.env", lambda t: re.sub("(?m)^DATA=.*", "DATA=/x", t), "DATA=/x"), "other GPUs": ("x3.env", lambda t: t.replace("GPUS=0,1,2,7", "GPUS=3,4,5,6"), "GPUS="),
-    "other k": ("x3.env", lambda t: t.replace("K=5", "K=6"), "K=6"), "other form": ("x3.env", lambda t: t.replace("FORM=plain", "FORM=factor"), "FORM="),
+    "other k": ("x3.env", lambda t: t.replace("K=4", "K=5"), "K=5"), "other form": ("x3.env", lambda t: t.replace("FORM=factor", "FORM=plain"), "FORM="),
     "other rate": ("x3.env", lambda t: t.replace("LR=1e-5", "LR=2e-5"), "LR=2e-5"), "other curve": ("x3.env", lambda t: t.replace("0.5}", "0.0}"), "LR_KWARGS"),
     "other seed": ("x3.env", lambda t: t.replace("\nSEED=44", "\nSEED=42"), "SEED"), "other data seed": ("x3.env", lambda t: t.replace("DATA_SEED=44", "DATA_SEED=42"), "DATA_SEED"),
     "a test": ("x3.env", lambda t: t + "TEST=1\n", "TEST=1"), "other list": ("x3.env", lambda t: t.replace("8974,10256", "10256"), "SNAP_STEPS"), "other length": ("x3.env", lambda t: t.replace("MAX_STEPS=10256", "MAX_STEPS=40"), "MAX_STEPS"),
@@ -1042,10 +1124,9 @@ def test_changed_averaging_or_export_code_refuses(world, monkeypatch):
     begins(world, "that made X's and X2's exports")
 
 
-@pytest.mark.parametrize("k,form", [(6, "plain"), (5, "factor"), (4, "factor")])
-def test_the_chain_as_its_builder_committed_it_is_accepted(monkeypatch, tmp_path, k, form):
+def test_the_chain_as_its_builder_committed_it_is_accepted(world, monkeypatch):
     """The real files of REAL_CHAIN with its x3.env.example (this tree's paths): the gate's names, values and recipe are the chain's."""
-    world = World(monkeypatch, tmp_path, k=k, form=form)
+    k, form = g.K, g.FORM
     show = lambda rel: subprocess.run(["git", "-C", str(g.REPO), "show", f"{REAL_CHAIN}:{rel}"], capture_output=True, check=True).stdout  # noqa: E731
     for rel, f in {g.CHAIN_REL: world.chain / "chain_x3.sh", **{x: world.chain / "code" / x for x in g.CHAIN_CODE}}.items():
         f.write_bytes(show(rel))
@@ -1066,10 +1147,10 @@ def test_the_chain_as_its_builder_committed_it_is_accepted(monkeypatch, tmp_path
 ARG_FAULTS = {"bare flag": lambda t: t.replace("--save_steps 1282", "--save_steps 1282 --some_flag"), "a plugin": lambda t: t.replace("}`", "} --external_plugins kd.py`"),
               "seed": lambda t: t.replace("--seed 44", "--seed 7"), "launcher": lambda t: t.replace("-m torch.distributed.run", "-m other.run"), "program": lambda t: t.replace("/venv/lib", "/venv2/lib"),
               "argument dropped": lambda t: t.replace(" --router_aux_loss_coef 0.001", ""), "unfrozen": lambda t: t.replace("--freeze_vit true", "--freeze_vit false"),
-              "from x2": lambda t: t.replace("x3_start_k5", f"{X2}/export"), "no curve": lambda t: t.replace(f" --lr_scheduler_kwargs {KW}", ""), "other curve": lambda t: t.replace("4820", "9948"),
+              "from x2": lambda t: t.replace("x3_start_k4", f"{X2}/export"), "no curve": lambda t: t.replace(f" --lr_scheduler_kwargs {KW}", ""), "other curve": lambda t: t.replace("4820", "9948"),
               "cosine last": lambda t: t.replace("warmup_stable_decay", "warmup_stable_decay --lr_scheduler_type cosine"), "x2's rate": lambda t: t.replace("--learning_rate 1e-5", "--learning_rate 4.33e-6"),
               "three GPUs": lambda t: t.replace("--nproc_per_node 4", "--nproc_per_node 3"), "other steps": lambda t: t.replace("--max_steps 10256", "--max_steps -1"),
-              "other folder": lambda t: t.replace(f"/ckpt/{g.x3_run(5)}", "/ckpt/x"), "other data": lambda t: t.replace("full.jsonl", "v94.jsonl"), "other saves": lambda t: t.replace("--save_steps 1282", "--save_steps 1000")}
+              "other folder": lambda t: t.replace(f"/ckpt/{g.x3_run(4)}", "/ckpt/x"), "other data": lambda t: t.replace("full.jsonl", "v94.jsonl"), "other saves": lambda t: t.replace("--save_steps 1282", "--save_steps 1000")}
 
 
 @pytest.mark.parametrize("fn", ARG_FAULTS.values(), ids=ARG_FAULTS)
@@ -1204,7 +1285,7 @@ def test_another_training_of_the_run_refuses(world, where):
                    "four logs": "3 earlier logs", "other arguments": "--seed 7"}[where])
 
 
-X2_FOLDERS = ["ckpt/" + X2 + "/export", "ckpt/x3_start_k6", "scratch/xp_t3/x3/design/models/x2_k5s", "scratch/xp_t3/topk/models/x2k6", f"ckpt/{U}/export",
+X2_FOLDERS = ["ckpt/" + X2 + "/export", "ckpt/x3_start_k4", "scratch/xp_t3/x3/design/models/x2_k5s", "scratch/xp_t3/topk/models/x2k5", f"ckpt/{U}/export",
               "scratch/xp_t3/x3/chain_dev/start_k5f", "scratch/xp_t3/x3/a_new_folder", "release/xp2_t3_q36moe72_x2_ascii", "anywhere/else"]
 
 
@@ -1282,8 +1363,7 @@ def test_a_log_that_only_carries_x3s_name_is_not_x3s_own(world):
 def test_the_real_logs_hold_no_other_training():
     if not g.LOGS.is_dir():
         pytest.skip("no logs here")
-    k = g.k_chosen(g.K_CHOSEN)["k"] if g.K_CHOSEN.is_file() else 5
-    g.other_trainings(g.x3_run(k or 5))
+    g.other_trainings(g.x3_run(g.K))
 
 
 @pytest.mark.parametrize("at,ok,first", [("20261223-201500", True, True), ("20261223-201501", True, False), ("20261224-201500", True, False)])
@@ -1376,7 +1456,7 @@ def test_prelaunch_recipe_line_and_check_command(world, capsys):
     assert pre() == 2 and "already" in capsys.readouterr().err
     world.RUN.rename(world.w / "away")
     log = world.log.rename(world.w / "smoke.log")
-    assert pre() == 0 and capsys.readouterr().out.strip() == "X3 prelaunch: OK (K = 5, form plain)"
+    assert pre() == 0 and capsys.readouterr().out.strip() == "X3 prelaunch: OK (K = 4, form factor)"
     go = (world.chain / "GO").read_text()
     (world.chain / "GO").unlink()
     assert pre() == 0 and "GO is not written yet" in capsys.readouterr().out
@@ -1387,9 +1467,9 @@ def test_prelaunch_recipe_line_and_check_command(world, capsys):
     world.recipe, good = "nothing", world.recipe
     assert pre() == 2 and "holds 0 lines" in capsys.readouterr().err
     world.recipe = good
-    weights(world.start / W0, 248_320, 5, tag="y")
-    assert pre() == 2 and "not X2's" in capsys.readouterr().err
-    weights(world.start / W0, 248_320, 5)
+    weights(world.start / W0, 248_320, K, tag="y")
+    assert pre() == 2 and "is not the verification of" in capsys.readouterr().err
+    weights(world.start / W0, 248_320, K, tag="scaled")
     world.t = T("2026-12-23T20:01")
     assert pre() == 0 and "Thursday's start" in capsys.readouterr().out
     world.t = T("2026-12-24T20:01")
@@ -1401,3 +1481,53 @@ def test_prelaunch_recipe_line_and_check_command(world, capsys):
     assert cc() == 0 and "--max_steps 40, not 10256" in capsys.readouterr().out
     log.write_text(text.replace("--learning_rate 1e-5", "--learning_rate 2e-5"))
     assert cc() == 2 and "--learning_rate" in capsys.readouterr().err
+
+
+# --- the real args.json of technical test B (40 steps on one GPU, another DeepSpeed file), X's (four GPUs) and X2's
+REAL = Path("/home/prachh/work/mmbu")
+TEST_B, X_ARGS = REAL / "scratch/xp_t3/x3/chain_dev/test_b.args.json", REAL / "ckpt/sft_t3_q36moe72_v94_heal/v0-20261220-165741/args.json"
+TEST_ONLY = {"dataset", "deepspeed", "global_world_size", "local_world_size", "lr_scheduler_kwargs", "max_steps", "save_steps"}
+needs_real = pytest.mark.skipif(not (TEST_B.is_file() and X_ARGS.is_file() and g.X2_ARGS.is_file()), reason="not on this machine")
+
+
+@pytest.fixture
+def real_args(tmp_path):
+    """Test B's args.json as the real run's would be: the recipe's values where the test had its own, X's DeepSpeed settings on four GPUs."""
+    d = tmp_path / "v0-20261223-170000"
+    a = {**json.loads(TEST_B.read_text()), "dataset": [str(g.DATA)], "deepspeed": json.loads(X_ARGS.read_text())["deepspeed"], "global_world_size": 4, "local_world_size": 4,
+         "lr_scheduler_kwargs": KW, "max_steps": STEPS, "save_steps": 1282.0, "eval_steps": 1282.0, "num_train_epochs": 2.0, "output_dir": str(d), "logging_dir": f"{d}/runs", "run_name": str(d)}
+    return put(d / "args.json", a), a
+
+
+@needs_real
+def test_test_bs_arguments_differ_from_the_recipe_only_where_a_test_must(capsys):
+    a, r = json.loads(TEST_B.read_text()), json.loads(g.X2_ARGS.read_text())
+    assert set(a) == set(r) and set(g.args_diff(a, g.K)) == TEST_ONLY
+    assert {k for k in a if a[k] != r[k]} - g.ARGS_FREE == TEST_ONLY | {"model", "model_dir", "learning_rate", "lr_scheduler_type", "seed", "data_seed"}
+    assert g.main(["check-command", str(TEST_B)]) == 0
+    out = capsys.readouterr().out
+    assert all(f"allowed in a smoke test only: {k} " in out for k in TEST_ONLY) and "as the recipe, apart from these" in out
+
+
+@needs_real
+def test_a_real_runs_arguments_are_accepted_and_every_other_difference_is_refused(real_args, capsys):
+    f, a = real_args
+    assert g.args_problems(f, g.K) == []
+    put(f, {**a, "resume_from_checkpoint": "/x/checkpoint-1282", "num_train_epochs": 3.0})
+    assert g.args_problems(f, g.K) == []
+    for k in a:                                                                   # each key alone: another value, and missing
+        for b in ({**a, k: "another value"}, {x: y for x, y in a.items() if x != k}):
+            assert (k in g.args_diff(b, g.K)) == (k not in g.ARGS_FREE), k
+    assert "a_new_key" in g.args_diff({**a, "a_new_key": None}, g.K)
+    assert set(g.args_diff({**a, "deepspeed": json.loads(TEST_B.read_text())["deepspeed"]}, g.K)) == {"deepspeed"}       # the test's DeepSpeed file in a real run
+    put(f, {**a, "output_dir": "/x"})
+    assert g.args_problems(f, g.K) == [f"output_dir /x, not {f.parent}"]
+    for k, x in (("weight_decay", 0.1), ("trainable_parameters_regex", "all"), ("seed", 43), ("learning_rate", 2e-5)):       # not even in a test
+        put(f, {**a, k: x})
+        assert g.main(["check-command", str(f)]) == 2 and f"not the recipe's settings: {k} " in capsys.readouterr().err
+
+
+def test_what_is_free_in_args_json_does_not_change_the_model():
+    """The free keys are the folder's names, logging, saving, workers, and text copies of other keys; none of them is a setting of the training."""
+    assert g.ARGS_FREE == {"training_args", "model_info", "model_meta", "model_suffix", "num_train_epochs", "eval_steps", "dataloader_num_workers", "dataset_num_proc", "report_to",
+                           "logging_steps", "save_total_limit", "logging_dir", "run_name", "output_dir", "resume_from_checkpoint"}
