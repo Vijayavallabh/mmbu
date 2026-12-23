@@ -3981,3 +3981,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     without AC since 2026-03-25. In January 2024 three lost AC together and came back a day later. So a feed, PDU or breaker is likely, not the
     supplies. The user informs the data center. If the other feed fails, the server goes off: after a reboot every chain, watcher and the
     hold must be restarted by hand (chain27 README "After a reboot").
+- 2026-12-23 07:43 CET 27B-a IS TRAINED AND EXPORTED (CHAIN27-DONE 07:33:33; 8,100 of 8,100 steps in one attempt, final mean loss 0.1263; export check:
+  1,184 tensors, 128 trained and changed, 27,356,728,560 parameters, no problem). It ran without braking all night at 6.8 s to 7.5 s per step.
+  - Its scoring runs since 07:35:51 on GPUs 3-6 (judge27/job.out); X2's since 07:32:41 on GPU 0 (scratch/xp_t3/x2/score/run.log).
+  - N2 was paused from 22:52 to 07:40 (step 2,009 of 13,676; checkpoint at 2,000). Its controller was replaced at 07:40 by n2_power2.sh, tested on
+    dummy processes in five cases: it keeps the average GPU power of the server under 4,300 W and the brake off by giving N2 a share of every 20 s,
+    instead of pausing it for 20 min. Overnight about 3.5 to 3.9 kW ran for nine hours on the three remaining supplies without trouble.
+    N2 needs about 8.1 h at full speed from here.
+  - 27B-b prepared (chain27b/chain27.env: rows, sha256, packs 20,514, the user's words); only 27B-a's gate record is missing.
