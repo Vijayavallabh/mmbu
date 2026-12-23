@@ -49,11 +49,13 @@ Commit `PINS.txt` on `x3-gate` after each change. A value that a record holds ne
 
 ## Before the training
 
-1. `K_CHOSEN` is written, the approval line and the recipe line are committed on `registry-v1`.
+1. `K_CHOSEN` is written (the gate checks its form only: somebody else compares it with `decide_k.py`'s output and that output's sha256), the approval line and the recipe line are committed on `registry-v1`.
 2. `GATE prelaunch <chain folder>` says OK. It compares every tensor of the start folder with X2 (a few minutes).
 3. Start the chain. After the launch nobody edits, copies over or touches `chain_x3.sh`, `x3.env`, `PINS.files`, `CODE_COMMIT`, `GO` or `K_CHOSEN`.
 4. No snapshot and no checkpoint is scored. Any trace of it refuses X3.
-5. Until the final record, keep `SNAPSHOT.json`, `trainer_state.json`, all `*_verify.json`, `args.json` and `logging.jsonl` of the run, and the start folder until
+5. No other training of this kind of model (qwen3_5_moe) with more than 200 steps, whatever its start folder, until X3 is decided: its log
+   `logs/sft_*.log` refuses X3 for good. The three finished ones are known. Technical tests: always set at most 200 steps.
+6. Until the final record, keep `SNAPSHOT.json`, `trainer_state.json`, all `*_verify.json`, `args.json` and `logging.jsonl` of the run, and the start folder until
    the gate's `begin` has passed. The other weights of snapshots and checkpoints can go after DONE.
 
 ## Scoring X3

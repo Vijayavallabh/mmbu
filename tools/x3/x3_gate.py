@@ -130,8 +130,10 @@ MAX_ATTEMPTS = 3                       # one training, one automatic resume, one
 CHAIN = {"X3_CHAIN_SCRIPT": "chain_x3.sh", "X3_CHAIN_ENV": "x3.env", "X3_CHAIN_FILES": "PINS.files", "X3_CHAIN_COMMIT": "CODE_COMMIT"}
 CHAIN_REL, AVG_REL = "train/chain_x3.sh", "train/x3_avg.py"
 CHAIN_CODE = ("train/sft.sh", "train/trainable_args.sh", "train/x2_avg.py", "train/x3_start.py", AVG_REL, *x2.MOE_CODE)
-X2_LIKE = re.compile(rf"(?:{re.escape(str(CKPT))}/(?:{X2}/export|x3_start_k\d\w*|{U_RUN}/export)|{re.escape(str(W))}/scratch/xp_t3/"
-                     r"(?:x3/design/models/x2_k\d\w*|topk/models/x2k\d))/?")          # folders that hold X2's weights
+MOE_TYPE = "qwen3_5_moe"
+# the finished trainings of this kind of model, none of them from X2's weights: name -> its start
+KNOWN_TRAININGS = {"sft_t3_q36moe_v94_nr": "Qwen/Qwen3.6-35B-A3B", "sft_t3_q36moe72_v94_heal": str(CKPT / "q36moe72_v94_xp_base"),
+                   X2: str(CKPT / "sft_t3_q36moe72_v94_heal" / "export")}
 # args.json: keys that follow from the folder, the logging and saving, or repeat other keys as text
 ARGS_FREE = {"training_args", "model_info", "model_meta", "num_train_epochs", "eval_steps", "dataloader_num_workers", "dataset_num_proc",
              "report_to", "logging_steps", "save_total_limit", "model_suffix", "logging_dir", "run_name", "output_dir", "resume_from_checkpoint"}
@@ -182,7 +184,9 @@ How this gate reads the rules where they leave a choice (written before any resu
    - the data file byte for byte; all 10,256 steps; in every logged step a finite loss and the recipe's rate: from 5e-6 at step 0 straight
      up to 1e-5 at step 308, down along a half cosine to 5e-6 at step 5,128, then 5e-6;
    - at most three attempts, each later one resumed from a checkpoint of an earlier one (from the start only if none left a checkpoint);
-     no other training from X2's weights except technical tests of at most 200 steps, whatever their K;
+     no other training from X2's weights except technical tests of at most 200 steps, whatever their K. To be sure of that, any other
+     training of X2's kind of model (qwen3_5_moe) of more than 200 steps in logs/sft_*.log refuses, wherever it starts, except the three
+     finished ones: sft_t3_q36moe_v94_nr, sft_t3_q36moe72_v94_heal and X2 itself;
    - each snapshot exported from its own checkpoint and verified, none ever scored; package.soup's report on exactly these five in order;
      the chain's verification, which recomputed the mean; the average's files unchanged since.
 11. The one look: every line of logs/dev_access.log that names the run lies between the look's START and END and comes from the scoring job
@@ -713,21 +717,43 @@ def attempts(run: str, k: int) -> tuple[list[tuple[dt.datetime, Path]], dict[int
     return dirs, made
 
 
+def is_moe(args: dict[str, str]) -> bool | None:
+    """Whether a training's command starts from a model of X2's kind (qwen3_5_moe): by the command, else by the start's config.json.
+    None: neither tells."""
+    model, kind = args.get("--model", ""), args.get("--model_type")
+    if kind == MOE_TYPE or re.search(r"-A\d+B\b", model):
+        return True
+    if model.startswith("/"):
+        try:
+            c = json.loads((Path(model) / "config.json").read_text())
+            return c.get("model_type") == MOE_TYPE or "num_experts" in (c.get("text_config") or {})
+        except (OSError, ValueError, AttributeError):
+            pass
+    return False if kind or model.startswith("Qwen/") else None
+
+
 def other_trainings(run: str) -> None:
-    """No other training from X2's weights, at any K, apart from technical tests (names of logs and their commands only)."""
+    """No other training from X2's weights, at any K, apart from technical tests. No list of folders decides it: every training of a model
+    of X2's kind with more than SMOKE_STEPS steps refuses, wherever it starts, except X3's own and KNOWN_TRAININGS (logs' commands only)."""
     for f in sorted(LOGS.glob("sft_*.log")):
-        if f.name.startswith(f"sft_{run}."):
-            continue
         with open(f, errors="replace") as h:
-            for line in h:
-                m = mg.RUN_SH.match(line.rstrip("\n").split("\r")[0])
-                if not m:
-                    continue
-                a = f"{m.group(1)} "
-                model, n = re.search(r" --model (\S+) ", a), re.search(r" --max_steps (\d+) ", a)
-                if model and X2_LIKE.fullmatch(model.group(1)) and not (n and 0 < int(n.group(1)) <= SMOKE_STEPS):
-                    raise Refused(f"{f.name} is another training from X2's weights: only one is allowed")
-                break
+            cmds = [m.group(1) for line in h if line.startswith("run sh:") and (m := mg.RUN_SH.match(line.rstrip("\n").split("\r")[0]))]
+        for cmd in cmds:
+            a = dict(re.findall(r"(?<=\s)(--\w+)[ =]+(?!--)(\S+)", cmd))             # given twice: the last one counts
+            n, out, start = a.get("--max_steps", ""), a.get("--output_dir", ""), a.get("--model", "").rstrip("/")
+            if re.fullmatch(r"\d+", n) and 0 < int(n) <= SMOKE_STEPS:
+                continue
+            if out == str(CKPT / run) and f.name.startswith(f"sft_{run}."):
+                continue                                                       # X3's own: run_check reads its command and its attempts
+            name = Path(out).name
+            if (out == str(CKPT / name) and KNOWN_TRAININGS.get(name) == start and f.name in (f"sft_{name}.log", f"sft_{name}.outer.log")
+                    and "--resume_from_checkpoint" not in cmd):
+                continue
+            moe = is_moe(a)
+            if moe is not False:
+                raise Refused(f"{f.name} is another training of more than {SMOKE_STEPS} steps "
+                              + (f"of X2's kind of model (from {start})" if moe else f"and nothing tells what model it starts from ({start or 'no --model'})")
+                              + ": only X3's own is allowed; stop and ask")
 
 
 def not_scored() -> None:

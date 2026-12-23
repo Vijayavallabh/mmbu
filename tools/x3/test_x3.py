@@ -117,7 +117,7 @@ class World:
         common = dict(CKPT=C, LOGS=w / "logs", GATE_DIR=gate, JUDGE_DIR=w / "eval_x3/judge", now=lambda: self.t)
         for m, kv in ((g, dict(common, ROOT=w / "eval_x3", X2_ROOT=w / "eval_x2", PINS_FILE=w / "PINS.txt", K_CHOSEN=w / "x3/K_CHOSEN", DATA=w / "full.jsonl",
                                DATA_SHA256=hashlib.sha256(ROWS).hexdigest(), N_PROXY=120, N_PROXY7=100, N_REPLIES=4500,
-                               X2_LIKE=re.compile(g.X2_LIKE.pattern.replace(re.escape(str(g.W)), re.escape(str(w)))))),
+                               KNOWN_TRAININGS={n: m.replace(str(g.CKPT), str(C)) for n, m in g.KNOWN_TRAININGS.items()})),
                       (mg, dict(common, MOE=w / "eval_x3")),
                       (v, dict(LOGS=w / "logs", DEV_SCORES=w / "logs/dev_scores", DEV_ACCESS_LOG=w / "logs/dev_access.log", BOOT=40))):
             for n, x in kv.items():
@@ -227,7 +227,7 @@ class World:
                      "lr_scheduler_kwargs": None, "warmup_ratio": 0.03, "max_steps": -1, "save_steps": 1125.0, "seed": 43, "data_seed": 43, "num_train_epochs": 1.0,
                      "global_world_size": 3, "local_world_size": 3, "external_plugins": [], "freeze_vit": True, "weight_decay": 0.0, "output_dir": "/o",
                      "resume_from_checkpoint": None, "training_args": "text", "trainable_parameters_regex": "heal"}
-        log = run_sh(w, X2, "/x", "/v94", 3, "constant_with_warmup", -1, 1125, 43)
+        log = run_sh(w, X2, g.KNOWN_TRAININGS[X2], "/v94", 3, "constant_with_warmup", -1, 1125, 43)
         self.mp.setattr(g, "FIXED_FILES", {
             "X2_GATE_RECORD": put(gate / "prelook.json", rec), "X2_FINAL_RECORD": put(gate / "final.json", fin), "X2_TRAIN_LOG": put(w / "logs" / f"sft_{X2}.log", log),
             "X2_ARGS": put(w / "ckpt" / X2 / "v0-1/args.json", self.args), "ALPHA": put(w / "x3/alpha.json", {str(k): [0.9] * 40 for k in g.KS}),
@@ -1204,18 +1204,86 @@ def test_another_training_of_the_run_refuses(world, where):
                    "four logs": "3 earlier logs", "other arguments": "--seed 7"}[where])
 
 
-def test_another_training_from_x2s_weights_refuses_and_a_technical_test_does_not(world):
-    w = world.w
-    folders = [w / "ckpt" / X2 / "export", w / "ckpt/x3_start_k6", w / "scratch/xp_t3/x3/design/models/x2_k5s", w / "scratch/xp_t3/topk/models/x2k6", w / "ckpt" / U / "export"]
-    cmd = lambda m, n: "text\n" + run_sh(w, "smoke", m, "/d", 1, "cosine", n, 10, 44)  # noqa: E731
-    f = w / "logs/sft_smoke.log"
-    put(w / "logs/sft_unrelated.log", cmd("/another/model", -1))
-    for m in folders:
-        put(f, cmd(m, 40))
+X2_FOLDERS = ["ckpt/" + X2 + "/export", "ckpt/x3_start_k6", "scratch/xp_t3/x3/design/models/x2_k5s", "scratch/xp_t3/topk/models/x2k6", f"ckpt/{U}/export",
+              "scratch/xp_t3/x3/chain_dev/start_k5f", "scratch/xp_t3/x3/a_new_folder", "release/xp2_t3_q36moe72_x2_ascii", "anywhere/else"]
+
+
+def other(world, model, n, name="smoke", swap=()):
+    """The log of a training other than X3's; swap replaces text of its command."""
+    t = run_sh(world.w, name, model, "/d", 1, "cosine", n, 10, 44)
+    for a, b in swap:
+        assert a in t
+        t = t.replace(a, b)
+    return put(world.w / f"logs/sft_{name}.log", "text\n" + t)
+
+
+@pytest.mark.parametrize("folder", X2_FOLDERS)
+def test_another_training_from_x2s_weights_refuses_and_a_technical_test_does_not(world, folder):
+    m = world.w / folder
+    for n in (1, 40, 200):
+        other(world, m, n)
         assert world.cmd("check-pins", "--for", "score") == 0
-        for n in (-1, 201):
-            put(f, cmd(m, n))
-            begins(world, "sft_smoke.log is another training from X2's weights")
+    for n in (-1, 0, 201, 5000):
+        other(world, m, n)
+        begins(world, "sft_smoke.log is another training of more than 200 steps of X2's kind of model")
+
+
+def test_another_training_is_known_by_its_command_or_its_start_folder(world):
+    kind = (" --model_type qwen3_5_moe", "")
+    why = "sft_smoke.log is another training of more than 200 steps"
+    m = world.w / "somewhere/start"
+    other(world, m, 5000, swap=[kind])
+    begins(world, why + " and nothing tells what model it starts from")          # the folder is gone
+    for c in ({"model_type": "qwen3_5_moe"}, {"text_config": {"num_experts": 72}}):
+        put(m / "config.json", c)
+        begins(world, why + " of X2's kind")
+    other(world, m, 5000, swap=[("qwen3_5_moe", "qwen3_5")])
+    begins(world, why + " of X2's kind")                                           # the folder counts, whatever the command says
+    other(world, "Qwen/Qwen3.6-35B-A3B", 5000, swap=[kind])
+    begins(world, why + " of X2's kind")
+    other(world, m, 5000, swap=[kind, (" --max_steps 5000", "")])
+    begins(world, why)
+    other(world, m, 40, swap=[("--seed 44", "--seed 44 --max_steps 5000")])         # given twice: the last one counts
+    begins(world, why)
+    f = other(world, m, 40)
+    put(f, f.read_text() + run_sh(world.w, "smoke", m, "/d", 1, "cosine", 5000, 10, 44))      # a second command in one log
+    begins(world, why)
+
+
+def test_trainings_of_other_models_are_allowed(world):
+    kind = " --model_type qwen3_5_moe"
+    other(world, "Qwen/Qwen3.5-9B", -1, "a", swap=[(kind, "")])
+    other(world, "/gone/folder", -1, "b", swap=[(kind, " --model_type qwen3_5")])
+    put(world.w / "nine/config.json", {"model_type": "qwen3_5", "text_config": {"hidden_size": 1}})
+    other(world, world.w / "nine", -1, "c", swap=[(kind, "")])
+    put(world.w / "logs/sft_d.log", "no command\n")
+    assert world.cmd("check-pins", "--for", "score") == 0
+
+
+def test_the_finished_trainings_are_allowed_only_as_they_were(world):
+    C = world.w / "ckpt"
+    heal, base = "sft_t3_q36moe72_v94_heal", C / "q36moe72_v94_xp_base"
+    ok = [other(world, "Qwen/Qwen3.6-35B-A3B", -1, "sft_t3_q36moe_v94_nr"), other(world, base, -1, heal)]
+    put(world.w / f"logs/sft_{heal}.outer.log", ok[1].read_text())
+    assert world.cmd("check-pins", "--for", "score") == 0
+    for model, swap in ((C / X2 / "export", ()), (base, [("--seed 44", "--seed 44 --resume_from_checkpoint /k/checkpoint-9")])):
+        other(world, model, -1, heal, swap=swap)
+        begins(world, f"sft_{heal}.log is another training")
+    other(world, base, -1, heal)
+    put(world.w / "logs/sft_copy.log", ok[1].read_text())                            # another log of the same name's folder
+    begins(world, "sft_copy.log is another training")
+
+
+def test_a_log_that_only_carries_x3s_name_is_not_x3s_own(world):
+    put(world.w / f"logs/sft_{world.run}.more.log", run_sh(world.w, "elsewhere", world.start, "/d", 4, "cosine", 5000, 10, 44))
+    begins(world, f"sft_{world.run}.more.log is another training")
+
+
+def test_the_real_logs_hold_no_other_training():
+    if not g.LOGS.is_dir():
+        pytest.skip("no logs here")
+    k = g.k_chosen(g.K_CHOSEN)["k"] if g.K_CHOSEN.is_file() else 5
+    g.other_trainings(g.x3_run(k or 5))
 
 
 @pytest.mark.parametrize("at,ok,first", [("20261223-201500", True, True), ("20261223-201501", True, False), ("20261224-201500", True, False)])
