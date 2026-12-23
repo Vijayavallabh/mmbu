@@ -4046,3 +4046,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Chain on branch x3-chain36 (1ba9c4d: recipe field gpus, our placeholder on lent GPUs counts as free; 59 stub tests pass). Handover folder scratch/xp_t3/x3/loan36, used by
     yesterday's checked script chain27/gpus36_loan.sh with C27_ROOT. The user's server is stopped only right before the launch and comes back after it.
   - Order: test C ends (it holds the MoE lock), independent check of the change, take GPUs 3-6, start. N2 goes on with a smaller share of the power.
+- 2026-12-23 12:19 CET X3 TRAINS since 12:18:37 on GPUs 3-6 (chain scratch/xp_t3/x3/chain36, code x3-chain36 1ba9c4d, recipe 09cc1cf; log logs/sft_sft_t3_q36moe72_v96a_k4_x3.log).
+  - Independent launch check (wf_aeadddf8-300): chain PASS (100 tests; pins, settings, start folder, rate curve recomputed), handover and power PASS. Its two should-fix points
+    were done first: disk (27B-a's optimizer files, 158 GB, deleted under LA-6 after its verified export; four scaled test models deleted; 1,011 GB free) and a better link
+    script (loan36/bridge36.sh: stops the chain at Thu 11:40, lets go if the driver dies).
+  - The user's server was stopped at 12:15:52 with its own tool; placeholder pid 3523039, release watcher pid 3524527 (GPUs back at the latest Thu 12:00).
+  - N2's power control runs with 4,000 W for all GPUs (N2 gives way first), X3's own with 4,700 W.
+  - The one-GPU restart test (test C) was stopped: with one GPU the trainer writes rng_state.pth instead of rng_state_0.pth, so the check of complete saves can never pass there.
+    On several GPUs the names match; the same resume code passed on three GPUs on Dec 22. The averaging step is tested separately on test C's weights.
+  - After a reboot, in this order: gpus36_loan.sh take (with C27_ROOT=loan36), bridge36.sh, MASTER_PORT=29871 MAX_W=4700 LIMIT_US=2000000 chain36/chain_x3.sh start chain36.

@@ -43,10 +43,10 @@ factor per layer, trained two more epochs on v9.6a, average of five snapshots; f
 
 | Job | GPUs | Where | When |
 |---|---|---|---|
-| N2 training (Track 2, chain_n2; power control n2_power2.sh) | 1, 2, 7 | W/logs/chain_n2.log | ends Wed about 16:10 |
+| N2 training (Track 2, chain_n2; power control n2_power2.sh, gives way to X3) | 1, 2, 7 | W/logs/chain_n2.log | ends Wed evening |
 | X3 technical test C, then the chain's independent check (wf_095b0006-abd) | 0 | W/scratch/xp_t3/x3/{chain_dev,chain_tests.md} | about 12:30 |
 | X3 gate update, packaging for X3 and U (wf_d3de0360-b9e) | - | worktrees x3-gate, x3-pkg; W/scratch/xp_t3/x3/{score,packaging} | afternoon |
-| X3 training (chain prepared, GO not written yet) | 0, 1, 2, 7 | W/scratch/xp_t3/x3/chain | after N2, latest start Wed 20:00 (Thu 20:00 if GO says so) |
+| X3 training, RUNNING since 12:18:37 (GPUs lent by the user at 11:44) | 3-6 | W/scratch/xp_t3/x3/chain36 (chain.log, DONE or FAILED), loan36 | about 20:00; after a reboot see progress.md 12:20 |
 
 **What comes next**
 - **Launch X3:** chain check PASS, gate pins of the chain filled, `x3_gate.py prelaunch` OK, GO written (RECIPE_COMMIT 7076587708e6..., APPROVED, LATEST_START), then
