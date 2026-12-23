@@ -3999,3 +3999,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - LA-8 (disclosure of the stock models' dev scores) does not apply: LA-3's look was never taken. rc5 stays; N2 is the last Track 2 candidate.
   - Next on GPU 0 after X2's decision: a test of X with fewer experts per token (scratch/xp_t3/topk/README.md; own sets only), then N2's
     comparators (free to start now that 27B-b is ruled out).
+- 2026-12-23 08:25 CET X2 PASSED (eval_x2/gate/X2/final.json, 08:24:17): it replaces X as the Track 3 candidate if uploaded by Sun Dec 27 12:00.
+  - Dev look 08:16:34-08:23:54, rc 0: S 0.4716 against X's 0.4698 (base 0.4569 / 0.4551; C 0.7707 / 0.7706; without counting +0.0020; malformed 0 / 1).
+  - Own sets against X: MSV-ID Pass 1 +0.49 (-0.03 to +1.01), Pass 2 -0.02, MSV-new -0.27, proxy -0.16, counting +0.86; truncated 0 (X 1);
+    dry runs 0.025 s per question at 0.92 and 0.90. Same size as X (3,393,496,432 active, 11,446,560,112 total).
+  - Next: dev examples (required by the Submission Guide; authorized by the coordinator now that the decision exists), final texts, checks,
+    freeze, then the user's approval for the private upload. X (commit f4d7caf1) stays the uploaded candidate until then.
+- 2026-12-23 08:25 CET Started on GPU 0 at 08:24:43: X with 4, 6, 5, 3 and 2 experts per token on MSV-ID (scratch/xp_t3/topk/README.md).
