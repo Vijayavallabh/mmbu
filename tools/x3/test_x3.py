@@ -28,7 +28,7 @@ spec.loader.exec_module(g)
 mg, v = g.mg, g.v
 X2, U, STEPS, K = g.X2, g.U_RUN, g.STEPS, g.K
 CHAIN_COMMIT, RECIPE_COMMIT, APPROVAL_COMMIT = "c" * 40, "e" * 40, "a" * 40        # fake commits
-REAL_CHAIN = "28007c6bae3ca578a0290936ed26709103f80cf0"                                      # branch x3-chain: the chain itself
+REAL_CHAIN = "1ba9c4d0015fd2dace4ffff119c777b56229c288"                                      # branch x3-chain36: the chain itself
 V = ["v0-20261223-190000", "v1-20261224-030000", "v2-20261224-110000", "v3-20261224-180000"]
 W0 = "model.safetensors"
 ROWS = b'{"messages": [1], "images": []}\n' * 3
@@ -293,7 +293,7 @@ class World:
             f.write_bytes(git_file(rel))
         put(d / "CODE_COMMIT", CHAIN_COMMIT + "\n")
         put(d / "x3.env", f"# settings\nK={self.k}\nFORM={self.form}\nRUN=sft_t3_q36moe72_v96a_k${{K}}_x3\nSTART_MODEL={self.w}/ckpt/x3_start_k${{K}}\nDATA={g.DATA}\nDATA_SHA={g.DATA_SHA256}\n"
-                          f"GPUS=0,1,2,7   # all\nEPOCHS=2\nLR=1e-5\nLR_SCHED=warmup_stable_decay\nLR_KWARGS='{KW}'\nWARMUP=0.03\nSEED=44\nDATA_SEED=44\nDEEPSPEED=zero3\nSAVE_STEPS=1282\n"
+                          f"GPUS={g.GPUS}   # all\nEPOCHS=2\nLR=1e-5\nLR_SCHED=warmup_stable_decay\nLR_KWARGS='{KW}'\nWARMUP=0.03\nSEED=44\nDATA_SEED=44\nDEEPSPEED=zero3\nSAVE_STEPS=1282\n"
                           "SNAP_STEPS=5128,6410,7692,8974,10256\nMAX_STEPS=10256\nEXPECT_EXPERTS=72\nEXPECT_TOPK=$K\nEXPECT_TOTAL=11939550576\n"
                           "EXPECT_ACTIVE=$(( 2879853936 + K * 125829120 ))\nEXPECT_TRAINED=6129582080\n")
         put(d / "GO", f"RECIPE_COMMIT={RECIPE_COMMIT}\nAPPROVED=the user, 2026-12-23 11:38 CET\nLATEST_START=2026-12-23T20:00:00+01:00\n")
@@ -743,13 +743,16 @@ def test_the_real_rules_approval_and_recipe():
     """The committed document itself: the approved text is that of e836d6e, unchanged on registry-v1; its two lines are accepted."""
     c = "7076587708e6027029e77e0aeb957545d3095fd7"
     pins, bad = v.parse_pins((HERE / "PINS.txt").read_text())
-    assert not bad and [pins[k] for k in ("RULES_COMMIT", "APPROVAL_COMMIT", "X3_RECIPE_COMMIT")] == [g.RULES_COMMIT, c, c] and g.RULES_COMMIT == c
+    assert not bad and [pins[k] for k in ("RULES_COMMIT", "APPROVAL_COMMIT", "X3_RECIPE_COMMIT")] == [c, c, "09cc1cf5ac3ddd173cce12745f10a9e6ecf6e9a3"] and g.RULES_COMMIT == c
     t = g.rules_text(c)
     assert t in g.doc_at(c) and t.startswith("**What changes") and "## X3-4." in t and "## X3-5" not in t and t == g.rules_text("e836d6e") == g.rules_text(g.MAIN_REF)
     assert pins["RULES_TEXT_SHA256"] == v.sha256_text(t) and t != g.rules_text("2a52fe1")
     for cand in g.CANDS:
         assert g.approval(c, g.NEED_ITEMS[cand])["words"] == "yes to both, upload the improved MoE model and train tonight"
-    assert g.recipe(c, g.K, g.FORM) == g.recipe_line(g.K, g.FORM)
+    r = pins["X3_RECIPE_COMMIT"]
+    assert g.recipe(r, g.K, g.FORM) == g.recipe_line(g.K, g.FORM) == g.recipe(g.MAIN_REF, g.K, g.FORM) and t == g.rules_text(r)
+    with pytest.raises(g.Refused, match="form factor: gpus$"):                                   # the first version differs in the GPUs and in nothing else
+        g.recipe(c, g.K, g.FORM)
     with pytest.raises(g.Refused, match="not recorded"):
         g.approval_line("e836d6e")
 
@@ -951,7 +954,7 @@ def test_a_changed_rule_refuses(world, monkeypatch):
 RECIPE_FAULTS = {"no seed": dict(seed="DROP"), "extra key": dict(note="x"), "text for a number": dict(steps="10256"), "other run": dict(run="x"), "other start": dict(start_model="/x"),
                  "other k": dict(k=5), "other form": dict(form="plain"), "a teacher": dict(teacher="/x"), "other data": dict(data="/x"), "other data hash": dict(data_sha256="0" * 64),
                  "other rate": dict(learning_rate=2e-5), "cosine": dict(lr_scheduler="cosine"), "other floor": dict(lr_scheduler_kwargs={**g.SCHEDULER_KW, "min_lr_ratio": 0}),
-                 "other warm-up": dict(warmup_ratio=0.05), "other seed": dict(seed=43), "other data seed": dict(data_seed=43), "other GPUs": dict(gpus="0,1,2"),
+                 "other warm-up": dict(warmup_ratio=0.05), "other seed": dict(seed=43), "other data seed": dict(data_seed=43), "other GPUs": dict(gpus="0,1,2,7"),
                  "other saves": dict(save_steps=1000), "four snapshots": dict(snapshots=[6410, 7692, 8974, 10256]), "with the start": dict(average="with the start model"),
                  "no teacher field": dict(teacher="DROP")}
 
@@ -985,7 +988,7 @@ def test_the_recipe_is_the_tasks_contract():
     """The machine-readable line that the chain and this gate were given, for a K and a form."""
     line = ('X3-RECIPE: {"run": "sft_t3_q36moe72_v96a_k<K>_x3", "start_model": "/home/prachh/work/mmbu/ckpt/x3_start_k<K>", "k": <K>, "form": "plain", "teacher": null, '
             '"data": "/home/prachh/work/mmbu/sft/v96a/full.jsonl", "data_sha256": "7f1cf26e417b09760a20fa0b322ace4f789d43a2da992f796d6ac3edb3fa4473", "steps": 10256, '
-            '"gpus": "0,1,2,7", "learning_rate": 1e-05, "lr_scheduler": "warmup_stable_decay", "lr_scheduler_kwargs": {"num_stable_steps": 0, "num_decay_steps": 4820, '
+            '"gpus": "3,4,5,6", "learning_rate": 1e-05, "lr_scheduler": "warmup_stable_decay", "lr_scheduler_kwargs": {"num_stable_steps": 0, "num_decay_steps": 4820, '
             '"min_lr_ratio": 0.5}, "warmup_ratio": 0.03, "seed": 44, "data_seed": 44, "save_steps": 1282, "snapshots": [5128, 6410, 7692, 8974, 10256], '
             '"average": "uniform, of the five snapshots: weight 1/5 each; the start model is not in it"}')
     for k in g.KS:
@@ -1090,7 +1093,7 @@ def test_the_start_folder_is_x2_with_this_k_and_the_factors(world, fn, why, cand
 # --- the chain, the command, the arguments
 CHAIN_FAULTS = {
     "a second value": ("x3.env", lambda t: t + "LR=2e-5\n", "a second one"), "shell code": ("x3.env", lambda t: t + "X=$(date)\n", "plain KEY=value"),
-    "other data": ("x3.env", lambda t: re.sub("(?m)^DATA=.*", "DATA=/x", t), "DATA=/x"), "other GPUs": ("x3.env", lambda t: t.replace("GPUS=0,1,2,7", "GPUS=3,4,5,6"), "GPUS="),
+    "other data": ("x3.env", lambda t: re.sub("(?m)^DATA=.*", "DATA=/x", t), "DATA=/x"), "other GPUs": ("x3.env", lambda t: t.replace("GPUS=3,4,5,6", "GPUS=0,1,2,7"), "GPUS=0,1,2,7, not 3,4,5,6"),
     "other k": ("x3.env", lambda t: t.replace("K=4", "K=5"), "K=5"), "other form": ("x3.env", lambda t: t.replace("FORM=factor", "FORM=plain"), "FORM="),
     "other rate": ("x3.env", lambda t: t.replace("LR=1e-5", "LR=2e-5"), "LR=2e-5"), "other curve": ("x3.env", lambda t: t.replace("0.5}", "0.0}"), "LR_KWARGS"),
     "other seed": ("x3.env", lambda t: t.replace("\nSEED=44", "\nSEED=42"), "SEED"), "other data seed": ("x3.env", lambda t: t.replace("DATA_SEED=44", "DATA_SEED=42"), "DATA_SEED"),

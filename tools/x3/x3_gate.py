@@ -125,7 +125,7 @@ DATA_SHA256 = "7f1cf26e417b09760a20fa0b322ace4f789d43a2da992f796d6ac3edb3fa4473"
 STEPS, SAVE, SNAPSHOTS = 10_256, 1282, (5128, 6410, 7692, 8974, 10_256)
 LR, WARMUP, DECAY, FLOOR = 1e-5, 308, 4820, 0.5
 SCHEDULER, SCHEDULER_KW = "warmup_stable_decay", {"num_stable_steps": 0, "num_decay_steps": DECAY, "min_lr_ratio": FLOOR}
-SEED, GPUS, TRAINED = 44, "0,1,2,7", 6_129_582_080
+SEED, GPUS, TRAINED = 44, "3,4,5,6", 6_129_582_080      # GPUs: reading 10
 SMOKE_STEPS = 200                      # a training from X2 with at most so many steps is a technical test
 MAX_ATTEMPTS = 3                       # one training, one automatic resume, one more by hand after a reboot
 CHAIN = {"X3_CHAIN_SCRIPT": "chain_x3.sh", "X3_CHAIN_ENV": "x3.env", "X3_CHAIN_FILES": "PINS.files", "X3_CHAIN_COMMIT": "CODE_COMMIT"}
@@ -183,6 +183,8 @@ X2 with these 4 experts were known, X3-2):
    - a start folder that is X2's export with K = 4 in config.json, each routed expert's down_proj times its layer's factor of alpha.json (to
      half a BF16 step) and nothing else changed. Every tensor is compared, before the launch and at begin, and the start folder's own
      verification (x3_start_k4_verify.json, pinned) must say the same of the same files;
+   - GPUs 3, 4, 5 and 6, as the recipe line says since 09cc1cf, before any launch. X3-3 names 0, 1, 2 and 7; the addendum's Approval records the
+     user's offer of 3 to 6 (11:44:09). It is four GPUs either way, so steps, packs, rates and seeds stay, and the model does not depend on it;
    - the chain's files older than the launch and equal to the recipe; the averaging and export code that made X's and X2's exports;
    - a command and an args.json equal to X2's, every value included, except the recipe's changes and settings without effect on the model.
      --num_train_epochs is free: the fixed number of steps decides the length. No plugin, no teacher;

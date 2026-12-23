@@ -41,7 +41,7 @@ it is at 7076587: if it changes, the gate refuses everything.
 |---|---|---|
 | done | `K_CHOSEN` | `sha256sum` line of `scratch/xp_t3/x3/K_CHOSEN` (three lines: `K=4`, `FORM=factor`, `RULE_OUTPUT_SHA256=`) |
 | done | `APPROVAL_COMMIT` | full commit on `registry-v1` that holds the approval line: 7076587 |
-| done | `X3_RECIPE_COMMIT` | full commit on `registry-v1` that holds the line printed by `GATE recipe-line`: 7076587. The chain's `GO` must name the same commit |
+| done | `X3_RECIPE_COMMIT` | full commit on `registry-v1` that holds the line printed by `GATE recipe-line`: 09cc1cf (GPUs 3 to 6; the first version, in 7076587, named 0, 1, 2 and 7). The chain's `GO` must name the same commit |
 | once the chain is prepared | `X3_CHAIN_SCRIPT`, `_ENV`, `_FILES`, `_COMMIT` | `sha256sum` lines of `chain_x3.sh`, `x3.env`, `PINS.files`, `CODE_COMMIT` in the chain's folder |
 | before any scoring | `INDEPENDENT_CHECK` | who checked this gate and job, when, and both sha256 that were checked |
 | the chain says DONE | `X3_TRAIN_LOG`, `X3_EXPORT_VERIFY` | `sha256sum` lines of `logs/sft_<run>.log` and `ckpt/<run>/export_verify.json` |
