@@ -30,7 +30,7 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-23 11:50 (READ THIS FIRST; it replaces every older section)
+## State on 2026-12-23 11:42 (READ THIS FIRST; it replaces every older section)
 
 **Candidates (private, not designated):** Track 3 = X2, the averaged MoE model (jvv7/mithrl-mmbu-track3 at 0bba6d00, package release/xp2_t3_q36moe72_x2_ascii,
 freeze release/FREEZE_FINAL_20261223_x2.json); before it X (f4d7caf1) and rc6 (3aa5735a). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f). Upload cutoff for
