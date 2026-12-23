@@ -4055,3 +4055,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - The one-GPU restart test (test C) was stopped: with one GPU the trainer writes rng_state.pth instead of rng_state_0.pth, so the check of complete saves can never pass there.
     On several GPUs the names match; the same resume code passed on three GPUs on Dec 22. The averaging step is tested separately on test C's weights.
   - After a reboot, in this order: gpus36_loan.sh take (with C27_ROOT=loan36), bridge36.sh, MASTER_PORT=29871 MAX_W=4700 LIMIT_US=2000000 chain36/chain_x3.sh start chain36.
+- 2026-12-23 12:35 CET POWER: X3, N2 and U's scoring together set off the hardware power brake for 12 to 16 s of every minute, although all GPUs together drew only about 2.2 to 2.6 kW on
+  average: the common peaks count, not the average (five GPUs at 690 W, 3.9 kW, ran without braking all of last night). X3 fell to 5 to 6 s per step.
+  - N2 is nearly paused since 12:32:25 (n2_power2.sh with MAX_W=1 MIN_SHARE=1 CYC=240: about 2 s of 240), at step about 8,050 of 13,676. Since then no braking, X3's GPUs at 600 W
+    and 1,980 MHz. N2 goes on when X3 has ended (about 4 h of training left), or earlier if the user caps N2's GPUs (sudo nvidia-smi -i 1,2,7 -pl 300; back with -pl 700).
+  - X3's first steps: loss 0.070 to 0.079 (X2 began at 0.060 with 8 experts), 38.1 GiB per GPU, rate as planned (5.02e-6 at step 1).
