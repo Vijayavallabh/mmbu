@@ -4034,3 +4034,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   -1.44 (+-3.2), every reply parsed, none cut off.
   - The proposal's fallback U is now this untrained start model instead of X2 with K = 6 (changed before the user's answer, own-set results known).
   - N2's comparators take GPU 0 next, then X3's two technical tests.
+- 2026-12-23 11:40 CET THE USER APPROVED BOTH (11:38:10 CET): "yes to both, upload the improved MoE model and train tonight".
+  - X2 IS UPLOADED: jvv7/mithrl-mmbu-track3 commit 0bba6d000b281db4f499b67ace233ddba6f3abc7 (private; 11:38:33-11:39:25; verified: 21 files = the freeze, 5 LFS and
+    16 git files, no stray file). X2 is now the Track 3 candidate. X = commit f4d7caf1, rc6 = 3aa5735a.
+  - X3 approved: docs/overhaul_addendum_x3_2026-12-23.md (X3-GATE and X3-RECIPE lines; rules as at e836d6e). Technical test B passed (40 steps at K = 4 with the
+    factor: first ten losses 0.077, both saves); test C (kill, resume, average) runs on GPU 0 since 11:36.
+  - Still to do before the launch: the chain's independent check, GO. The gate must follow the approved text (fallback U changed at e836d6e): fix and new check.
+  - N2's comparators are done (10:45:18).

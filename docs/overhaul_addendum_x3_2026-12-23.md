@@ -1,6 +1,6 @@
-# Track 3: a MoE model with fewer experts per token (X3). PROPOSED 2026-12-23, not approved
+# Track 3: a MoE model with fewer experts per token (X3): APPROVED (proposed 2026-12-23 09:21:58, approved 11:38:10 CET)
 
-**Status: PROPOSED by the coordinator. Nothing is trained and no dev look is taken before the user's yes is written below.**
+**Status: APPROVED by the user on 2026-12-23 11:38:10 CET (see Approval). Nothing was trained and no dev look was taken before; only technical tests of at most 40 steps.**
 Source: W/scratch/xp_t3/x3/design/plan.md (three analyses and a judge, 2026-12-23 09:25 CET). W = /home/prachh/work/mmbu. K = experts used per token.
 
 **Why.** S = (0.8 T + 0.2 C) x (4.66e9 / P)^0.1 with P = active parameters. X2, the best Track 3 model (S 0.4716 on dev), uses 8 of its 72 experts per
@@ -71,4 +71,11 @@ X3 replaces X2 with a probability of about 0.62 to 0.67; S then about 0.478; ave
 better than the simulation assumed (-0.39 instead of about -0.9 base points). U, if it is needed: S about 0.475 to 0.477.
 
 ## Approval
-- **Open.** Asked on 2026-12-23.
+- **Approved.** The user, 2026-12-23 11:38:10 CET: "yes to both, upload the improved MoE model and train tonight". The question was: "Two things are still waiting
+  for your OK: shall I upload the improved MoE model to our private Track 3 repo now, and train the version with 4 experts tonight under the five rule changes from my
+  earlier message?" The five changes are those of the table above, listed in that earlier message (09:24:02); the message with the question (10:22:34) named the setting
+  (4 experts with the factor) and the changed fallback (exactly this untrained model instead of the one with 6 experts).
+- The rules in force are the text at e836d6e, unchanged since: X3-1 to X3-5.
+- X3-GATE: {"approved": ["X3-1", "X3-2", "X3-3", "X3-4", "X3-5"], "at": "2026-12-23T11:38:10+01:00", "words": "yes to both, upload the improved MoE model and train tonight"}
+
+X3-RECIPE: {"run": "sft_t3_q36moe72_v96a_k4_x3", "start_model": "/home/prachh/work/mmbu/ckpt/x3_start_k4", "k": 4, "form": "factor", "teacher": null, "data": "/home/prachh/work/mmbu/sft/v96a/full.jsonl", "data_sha256": "7f1cf26e417b09760a20fa0b322ace4f789d43a2da992f796d6ac3edb3fa4473", "steps": 10256, "gpus": "0,1,2,7", "learning_rate": 1e-05, "lr_scheduler": "warmup_stable_decay", "lr_scheduler_kwargs": {"num_stable_steps": 0, "num_decay_steps": 4820, "min_lr_ratio": 0.5}, "warmup_ratio": 0.03, "seed": 44, "data_seed": 44, "save_steps": 1282, "snapshots": [5128, 6410, 7692, 8974, 10256], "average": "uniform, of the five snapshots: weight 1/5 each; the start model is not in it"}
