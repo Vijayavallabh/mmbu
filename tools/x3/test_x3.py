@@ -855,7 +855,7 @@ def test_changed_pins_refuse(world):
     old = f.read_text()
     f.write_text(old + " ")
     assert world.cmd("verify") == 2 and "X3_CHAIN_ENV" in world.refused()
-    f.write_text(old)
+    put(f, old, T("2026-12-23T12:00"))
     world.look()
     assert world.final() == 0
 

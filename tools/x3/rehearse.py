@@ -36,20 +36,20 @@ def main(what: str) -> int:
             (root / name / f.name).symlink_to(f)
         g.JUDGE_DIR.mkdir()
         if what == "standin":
-            for f in TOPK.glob("judge/S_*"):
+            for f in [*TOPK.glob("judge/S_*"), *(g.W / "scratch/larger_models/judge27/judge").glob("S_*")]:      # the pairs that judged its replies
                 if (f / "pending.jsonl").is_file() and (f / "verdicts.jsonl").is_file():
                     (g.JUDGE_DIR / f.name).symlink_to(f)
         pins = g.mg.require_pins(g.VARIANT, g.mg.pin_records(g.x2.moe_records()), job_copy=True)
         S = g.Sides(pins, name)
         bars, more = g.own_bars("U", S, name, g.x2_record(), pins)
         for k, b in bars.items():
-            print(k, "PASS" if b["passed"] else "FAIL")
+            print(k, "PASS" if b["passed"] else "FAIL", "(X2's M1 replies stand in)" if what == "standin" and k == "COUNTING" else "")
             for n, c in [*b.items(), *b.get("reported_only", {}).items()]:
                 if isinstance(c, dict) and "diff" in c:
                     print(f"  {n}: n {c['n']}, {float(c['diff'] * 100):+.3f} points (95% {float(c['ci95'][0] * 100):+.2f} to {float(c['ci95'][1] * 100):+.2f})")
         f = bars["FORMAT"]
         print(f"  replies {f['replies']}, cut off {f['cut_off']['total']}, parsed {f['pass1_parsed']} {f['pass2_not_cut_off_parsed']}")
-        print(f"  base points on MSV-ID {bars['U_BASE']['base_diff_points']:+.3f}; judge pairs {len(more['verdict_files'])}, conflicts {more['cache_conflicts']}")
+        print(f"  base points on MSV-ID {bars['U_BASE']['base_diff_points']:+.4f}; judge pairs {len(more['verdict_files'])}, conflicts {more['cache_conflicts']}")
         print("  new datasets:", more["new_datasets_reported"].get("error", "scored"))
         if what == "x2":
             cells = [bars["MSV_ID"]["pass1"], bars["MSV_ID"]["pass2"], bars["MSV_NEW"]["cell"], bars["PROXY"]["cell"], bars["COUNTING"]["cell"],
