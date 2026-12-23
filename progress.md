@@ -4025,3 +4025,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - The upload waits for the user's approval (scratch/xp_t3/x2/finish/NOTES.md has the command; one commit on f4d7caf1, 8 files change, none is deleted).
     Private storage: 44.6 GB now, 67.5 GB after it, of 100. X3 (22.9) would still fit, X3 and N2 (18.8) together would not without PRO or removing old versions.
   - X3's chain and gate are being built and checked (wf_095b0006-abd); no candidate training.
+- 2026-12-23 09:48 CET X2 WITH FEWER EXPERTS, untrained, own sets (scratch/xp_t3/topk/result2_*.txt), against X2 with 8: K=6 base -0.35 on MSV-ID (S on this set +0.32%),
+  MSV-new -0.64, proxy without the two chance-level sets +0.16, 1 cut-off reply. K=5: -0.41 (+0.67%), -0.48, +0.00, none. K=4: -1.11 (+0.19%), -0.37, -0.08, 2.
+  The rule of X3-2 gives K = 5 on the plain forms. Test A (scaling factor at 5 and 4) runs on GPU 0 since 09:48.
