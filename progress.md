@@ -4019,3 +4019,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-23 09:21 CET X3 PROPOSED, not approved: docs/overhaul_addendum_x3_2026-12-23.md (one more MoE training with fewer experts per token, K by a rule, most likely
   5, on v9.6a tonight on GPUs 0, 1, 2 and 7 after N2; fallback U = X2 with K = 6 untrained; one dev look in all). Design: scratch/xp_t3/x3/design/plan.md.
   - Queued on GPU 0 after sweep2: Test A (scaling factor at K = 5 and 4, own sets; test_scaled.sh). Being built, nothing trained: chain, average, start folder.
+- 2026-12-23 09:23 CET X2'S PACKAGE IS FINISHED, FROZEN AND INDEPENDENTLY CHECKED (PASS): release/xp2_t3_q36moe72_x2_ascii, freeze
+  release/FREEZE_FINAL_20261223_x2.json (sha256 a3a0c643ca58...; Track 2 = rc5's entry unchanged). Dev examples 09:03:30-09:06:17 (65 guarded reads, as for X).
+  - Check: all 9,586 tensors equal X2's export through the trim's row mapping; 11,446,560,112 total, 3,393,496,432 active; validator --final 0 errors; texts true.
+  - The upload waits for the user's approval (scratch/xp_t3/x2/finish/NOTES.md has the command; one commit on f4d7caf1, 8 files change, none is deleted).
+    Private storage: 44.6 GB now, 67.5 GB after it, of 100. X3 (22.9) would still fit, X3 and N2 (18.8) together would not without PRO or removing old versions.
+  - X3's chain and gate are being built and checked (wf_095b0006-abd); no candidate training.
