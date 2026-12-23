@@ -4079,3 +4079,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - PROPOSAL FOR BOTH FINAL FORMS: docs/final_form_proposal_2026-12-23.md, with ready blocks for every outcome (X2, X3 or U; rc5 or N2), three check rounds. The last one
     still asked for one sentence (dev scores shape "only" the ways listed); corrected by hand with two unclear phrases. The version for the final outcome gets one
     more independent check. docs/final_form_draft.md is unchanged and in force until the user approves. Compute N2 and X3 facts from the finished packages.
+- 2026-12-23 18:55 CET X3 IS TRAINED, AVERAGED AND VERIFIED (chain36 DONE 18:53:41): 10,256 steps in one attempt (12:18:37-18:34:57, 2.14 s per step), 1,026 logged rates on the
+  curve, last losses 0.053 to 0.060 (mean 0.0665); five snapshots, all exports ok; average: 5,880 tensors recomputed, 5,878 trained tensors changed (2 never chosen), 3,706
+  untrained ones identical, K = 4, 3,383,170,416 active untrimmed. Export digest 024ac78d8572...
+  - Gate pins of the finished run filled (x3-gate 30f1987); packaging runs (packaging/all.sh --cand X3 before); the scoring job starts by itself on GPU 0.
+  - GPUs 3-6 went back at 18:45:17; the harvest loop restarts the user's server. N2 at step 12,576 of 13,676 (300 W cap still on), end about 20:25.
