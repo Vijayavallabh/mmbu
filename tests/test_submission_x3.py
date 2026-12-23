@@ -55,9 +55,33 @@ def _gate(case: dict, source: Path, cand: str, cut=(0, 0), lost: int = 0) -> dic
                 "msv": {"cut": cut[1], "cut_unparsed": lost}, "proxy": {"cut": 0, "cut_unparsed": 0}}}}}
 
 
+def _log(v: Path, top: float, steps: int = 60, epochs: float = 2.0) -> None:
+    """logging.jsonl as ms-swift leaves it: its last line is the trainer's state; warm-up 3%, then a cosine to 0."""
+    warm = math.ceil(0.03 * steps)
+    at = [{"step": k, "epoch": epochs * k / steps, "learning_rate": top * (k / warm if k < warm else 0.5 * (
+        1 + math.cos(math.pi * (k - warm) / (steps - warm))))} for k in (1, *range(10, steps, 10))]
+    (v / "logging.jsonl").write_text(json.dumps({"loss": 1.0, "global_step/max_steps": f"1/{steps}"}) + "\n" + json.dumps(
+        {"global_step": steps, "log_history": [*at, {"step": steps, "epoch": epochs, "train_loss": 0.1}]}) + "\n")
+
+
+def _first(case: dict, tmp_path: Path) -> None:
+    """The records of the first two trainings: run 1 (tools/moe/prune_experts.py's manifest names its export) and the heal's log."""
+    v, heal = tmp_path / "ckpt" / "run1" / "v0-0", case["x"] / "v0-1"
+    v.mkdir(parents=True)
+    own = json.loads((heal / "args.json").read_text())
+    (v / "args.json").write_text(json.dumps(dict(
+        own, model=BASE_ID, learning_rate=2e-5, vit_lr=2e-6, aligner_lr=1e-5, freeze_parameters_ratio=0.0, trainable_parameters_regex=None,
+        freeze_parameters_regex=M.MOE_SCOPES["moe_nonrouted"]["frozen_regex"])))
+    _log(v, 2e-6)                                                          # ms-swift logs the vision encoder's rate
+    _log(heal, 1e-5)
+    (case["start"] / "prune_manifest.json").write_text(json.dumps({"source": str(v.parent / "export")}))
+    (case["start"] / "export_base.json").write_text(json.dumps({"base": f"{BASE_ID}@345d467b"}))
+
+
 def _u(tmp_path: Path) -> dict:
     """X2 as in test_submission_x2.py, its export's verification, the start folder with its record, the rule's files, and U's trim."""
     case = _x2(tmp_path)
+    _first(case, tmp_path)
     prev = case["run"] / "export"
     names = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in prev.iterdir()}
     (case["run"] / "export_verify.json").write_text(json.dumps({"ok": True, "tensors": {"sha256": names}}))
@@ -151,6 +175,23 @@ WAIVED = ("; for one earlier candidate we waived one of these limits (no cut-off
 LOOK_TEXT, LOOK_TEXT_X3 = PROJECT + MET + WAIVED + REST, PROJECT + COUNTS + MET + WAIVED + REST
 
 
+RUN1 = ("60 steps (2 epochs) on 4 GPUs; the learning rate rose to 2e-5 (1e-5 for the projector, 2e-6 for the vision encoder) in a 3% warm-up "
+        "and then fell along a cosine to 0 (seed 42)")
+HEAL = "60 steps (2 epochs) on 4 GPUs; the learning rate rose to 1e-5 in a 3% warm-up and then fell along a cosine to 0 (seed 42)"
+CONFIRMED = ('(the brief: "P is the submitted model\'s active parameter count"; the organizers confirmed in writing on 2026-12-20 that P is the '
+             "active parameter count; the number is our own count)")
+
+
+def _common(card: str, data: str, md: str) -> None:
+    """What the text check of 2026-12-23 asked of X3's and U's texts alike."""
+    ch = _changes(card)
+    assert ch[0].endswith(f"the routed experts stayed the base model's. {RUN1}.") and ch[2].endswith(f"byte-identical to it). {HEAL}.")
+    weights = next(x for x in md.splitlines() if x.startswith("- Weights:"))
+    assert f" trainable parameters): {RUN1}; (2) pruned to" in weights and f" parameters): {HEAL}; (4) further training" in weights
+    assert CONFIRMED in card and CONFIRMED in md and "confirmed in writing by the organizers" not in card + md
+    assert f"\n- Images: {M.IMAGES_TEXT}.\n" in card and f"\n- Images: {M.IMAGES_TEXT}.\n\n| Dataset |" in data
+
+
 def test_u_texts_state_the_change_its_rule_and_that_nothing_was_trained(tmp_path):
     case = _u(tmp_path)
     out, rep = _build(tmp_path, case, card=case["card"])
@@ -172,6 +213,7 @@ def test_u_texts_state_the_change_its_rule_and_that_nothing_was_trained(tmp_path
     for text in (card, data, md):
         assert "<<" not in text and str(tmp_path) not in text and AVERAGE not in text
     assert "oken limit: on our own" not in md
+    _common(card, data, md)
     final = validate(out, final=True)
     assert final["ok"], final["errors"]
     m = rep["moe"]
@@ -196,10 +238,48 @@ def test_x3_texts_state_every_stage_in_order_and_the_data_of_each(tmp_path):
     assert ("\n\nThese are the 6 examples of the last training (README.md, change 7). The trainings before it (changes 1, 3 and 4) used 4 of "
             "them; the other 2, from 1 new dataset entry, were added for the last training only. No distillation teacher was used.\n\n") in data
     assert RULE_TEXT in card and LOOK_TEXT_X3 in card and "; (8) the released weights" in md
+    _common(card, data, md)
     for text in (card, data, md):
         assert "<<" not in text and str(tmp_path) not in text
     assert validate(out, final=True)["ok"]
     assert rep["moe"]["candidate"] == "X3" and rep["moe"]["checks"]["snapshots"]["still_there"] == 5
+
+
+def _run1(d: Path) -> Path:
+    return d / "ckpt" / "run1" / "v0-0"
+
+
+@pytest.mark.parametrize("change, needle", [
+    (lambda c, d: _edit(_run1(d) / "args.json", model="Other/Model"), "it started from Other/Model"),
+    (lambda c, d: _edit(_run1(d) / "args.json", dataset=["other.jsonl"]), "it was trained on"),
+    (lambda c, d: _edit(_run1(d) / "args.json", freeze_parameters_regex=None), "its trainable parameters are not those"),
+    (lambda c, d: _edit(_run1(d) / "args.json", teacher_model="some/teacher"), "names a distillation teacher"),
+    (lambda c, d: _edit(_run1(d) / "args.json", lr_scheduler_type="linear"), "no plain cosine schedule"),
+    (lambda c, d: _edit(_run1(d) / "args.json", vit_lr=None), "not on its curve"),
+    (lambda c, d: _log(_run1(d), 2e-6, epochs=1.5), "it ended at epoch 1.5 of 2.0"),
+    (lambda c, d: (_run1(d) / "logging.jsonl").unlink(), "needed to describe the training"),
+    (lambda c, d: (_run1(d).with_name("v1-0").mkdir(), (_run1(d).with_name("v1-0") / "args.json").write_text("{}")), "2 args.json under v"),
+    (lambda c, d: _log(c["x"] / "v0-1", 2e-5), "not on its curve"),
+    (lambda c, d: (c["start"] / "prune_manifest.json").unlink(), "needed to describe the model"),
+], ids=["start", "data", "scope", "teacher", "schedule", "rate", "not finished", "no log", "two runs", "heal's rate", "no manifest"])
+def test_records_that_do_not_support_the_first_trainings_stop_the_build(tmp_path, change, needle):
+    case = _u(tmp_path)
+    change(case, tmp_path)
+    with pytest.raises(SystemExit, match=needle):
+        _build(tmp_path, case, card=case["card"])
+
+
+def test_the_real_records_of_the_first_two_trainings():
+    """X3's and U's own: 2 epochs, 10,124 steps, 2e-5 and 1e-5, seed 42, 4 GPUs each (args.json and logging.jsonl of both runs)."""
+    ckpt = Path("/home/prachh/work/mmbu/ckpt")
+    start = ckpt / "q36moe72_v94_xp_base"
+    if not (start / "prune_manifest.json").is_file():
+        pytest.skip(f"{start} is not on this machine")
+    got = F.first_trainings(start, ckpt / "sft_t3_q36moe72_v94_heal" / "export", ["/home/prachh/work/mmbu/sft/v94/full.jsonl"])
+    same = {"steps": 10124, "epochs": 2, "gpus": 4, "warmup_ratio": 0.03, "seed": 42, "data_seed": 42}
+    assert got == {"stage1": {**same, "learning_rate": 2e-5, "vit_lr": 2e-6, "aligner_lr": 1e-5},
+                   "heal": {**same, "learning_rate": 1e-5, "vit_lr": None, "aligner_lr": None}}
+    assert M.run_words(got["stage1"]) == RUN1.replace("60 steps", "10,124 steps") and M.run_words(got["heal"]) == HEAL.replace("60 steps", "10,124 steps")
 
 
 def test_a_resumed_training_and_cleared_snapshots(tmp_path):

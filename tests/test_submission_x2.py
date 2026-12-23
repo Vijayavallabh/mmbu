@@ -121,6 +121,9 @@ def test_x2_texts_state_the_further_epoch_its_snapshots_and_the_average(tmp_path
     assert final["ok"], final["errors"]
     c = rep["moe"]["continued"]
     assert (c["n"], c["every"], c["steps"], c["gpus"], c["resumed_from"]) == (6, 1125, 6750, 3, [])
+    for new in (M.IMAGES_TEXT, M.P_SOURCE_LOW, "2 epochs", "own labels were made"):       # for X3 and U only: X2's texts are frozen
+        assert new not in card + data + md
+    assert M.P_SOURCE in card and M.P_SOURCE in md
     assert rep["moe"]["soup_n"] == 7 and len(rep["moe"]["checks"]["soup"]["ingredients"]) == 7
 
 

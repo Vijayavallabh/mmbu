@@ -621,7 +621,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
                "permission": permission_basis(d, l) if l["tier"] == "C" else "",
                "permission_noncommercial": bool(NONCOMMERCIAL_PERMISSION.search(l.get("permission") or "")),
                "mmbu_source_risk": i.get("mmbu_source_risk"),
-               "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d]}
+               "attribution": l.get("attribution_text") or i.get("attribution", ""), "rows": rows_per_dataset[d],
+               "generator": l.get("generator") or ""}
         for k in ("name", "licence_url", "source", "attribution", "permission"):
             assert_public(row[k], f"{d} {k}")
         datasets.append(row)
@@ -646,6 +647,52 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
                                    and not r["family"].startswith("CC BY-SA")],
             "copyleft": [r["dataset_id"] for r in datasets if r["family"].startswith("GPL")],
             "sharealike_terms": [r["dataset_id"] for r in datasets if sharealike_terms(r["licence_url"])]}
+
+
+# --- X3 and U: wording for readers outside the team (text check of 2026-12-23) -----------------------------------------
+# The ledger, the inventory and the registry keep their texts as they were approved; only what a reader sees changes, and only for a
+# model with fewer experts per token than its base (package.submission.write_card_files): X2's and rc5's texts are frozen. Each pair
+# is (text of the record, text for readers); a record that holds neither stops the build.
+READER_NAMES = {
+    "derm12345_main_class": ("(the plan's fallback: the main classes are nevus subtypes)", "(the main classes are mostly nevus subtypes)"),
+    # the archive marks no image's set (registry split.review), so "the paper's training part only" cannot be said
+    "bbbc041_malaria": ("(the release paper's training part only)", "(the archive's own training list only)"),
+}
+READER_SPLITS = {
+    "bbbc041_malaria": ("the archive does not mark the paper's time-course holdout, so its own training list was taken as the paper's "
+                        "training part;",
+                        "images of the paper's time-course holdout may be among the training images, because the archive does not mark "
+                        "that holdout; the archive's own training list was taken as the paper's training part;"),
+}
+# data_engine.harness_view.ViewConfig (max_side 512, native_prob 0, jpeg_prob 0.85) and v9.6a's shards: the longest stored side of its
+# 962,509 images is 512, 818,605 of them were encoded as JPEG, the others as PNG. Crops and tiles: the registry's adapter_args.
+IMAGES_TEXT = ("before training, images were resized to at most 512 pixels on the longest side, re-encoded (most of them as JPEG) and in "
+               "some cases cropped or cut into tiles")
+
+
+def reader_row(row: dict) -> dict:
+    """A dataset's row (dataset_id or id, name, split) with READER_NAMES and READER_SPLITS applied; applying it twice changes nothing."""
+    row, d = dict(row), row.get("dataset_id") or row["id"]
+    for key, table in (("name", READER_NAMES), ("split", READER_SPLITS)):
+        if d in table:
+            old, new = table[d]
+            if row[key].count(old) + row[key].count(new) != 1:
+                raise SystemExit(f"{d}: its {key} holds neither {old!r} nor the text for readers once: {row[key]!r}")
+            row[key] = row[key].replace(old, new)
+    return row
+
+
+def label_makers_sentence(disc: dict) -> str:
+    """That some datasets' own labels come from a model or from text mining, by the ledger's generator column; '' without such data."""
+    said = " ".join(r["generator"] for r in disc["datasets"])
+    how = [what for rx, what in ((r"segment", "segmentation models"), (r"text-mined|label mining", "text mining")) if re.search(rx, said, re.I)]
+    return f"Some datasets' own labels were made or pre-made by {' or '.join(how)}, as their papers describe." if how else ""
+
+
+def reader_texts(disc: dict) -> dict:
+    """The disclosure as X3's and U's texts state it: reader_row for every dataset, and two sentences that render_card and
+    render_dataset_list add when they are there."""
+    return {**disc, "datasets": [reader_row(r) for r in disc["datasets"]], "label_makers": label_makers_sentence(disc), "images": IMAGES_TEXT}
 
 
 def _cell(s: str) -> str:
@@ -786,8 +833,10 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
                      (" (see the first paragraph)." if cross_use_sentence(disc) else "."))
     if disc.get("not_applied"):
         lines.append(f"- '{NOT_APPLIED}': {NOT_APPLIED_HELP}.")
-    lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
-              "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
+    lines.append(f"- For every dataset, {DEDUP_TEXT}.")
+    if disc.get("images"):
+        lines.append(f"- Images: {disc['images']}.")
+    lines += ["", "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
     for r in disc["datasets"]:
         licence = f"[{r['licence']}]({r['licence_url']})" if r["licence_url"] else r["licence"]
         lines.append(f"| {_cell(r['name'])} (`{r['dataset_id']}`) | {_cell(licence)} | {r['tier']} | "
@@ -878,6 +927,14 @@ def _n(n: int, noun: str = "dataset") -> str:
 FILL = "<<FILL IN AT PACKAGING: {}>>"
 P_SOURCE = ('the brief: "P is the submitted model\'s active parameter count"; confirmed in writing by the organizers on '
             "2026-12-20")
+# X3 and U (moe['low']), text check of 2026-12-23: the organizers' answer was about what P is (docs/office_hours_log.md, 2026-12-20, Q3),
+# not about a number of ours or about how many experts we send a token to, so the text says exactly that.
+P_SOURCE_LOW = ('the brief: "P is the submitted model\'s active parameter count"; the organizers confirmed in writing on 2026-12-20 that '
+                "P is the active parameter count; the number is our own count")
+
+
+def p_source(moe: dict) -> str:
+    return P_SOURCE_LOW if moe.get("low") else P_SOURCE
 
 
 def fill(what: str) -> str:
@@ -989,7 +1046,7 @@ def moe_card_params(params: dict, moe: dict) -> list[str]:
     """The card's Parameters bullets: the active count first, as P, then the stored total (a draft marks both as
     planned)."""
     counted, parts = moe_parts(params, moe)
-    return [f"- {params['active']:,} active parameters, the count P of the Track 3 efficiency term ({P_SOURCE}): "
+    return [f"- {params['active']:,} active parameters, the count P of the Track 3 efficiency term ({p_source(moe)}): "
             f"{moe_active(moe)}.{moe_planned(moe)}",
             f"- {params['total']:,} parameters stored in total ({counted}): {parts}.{moe_planned(moe)}"]
 
@@ -1029,12 +1086,24 @@ def moe_heal_check(moe: dict, what: str) -> str:
     return moe_check_text(moe, "heal", heal_check_words, what)
 
 
+def run_words(r: dict) -> str:
+    """Steps, epochs, GPUs, rate and seed of one of the first two trainings (package.fewer_experts.first_trainings: from the runs'
+    own records)."""
+    own = [f"{_rate(r[k])} for the {what}" for k, what in (("aligner_lr", "projector"), ("vit_lr", "vision encoder")) if r[k]]
+    seeds = f"seed {r['seed']}" + ("" if r["data_seed"] == r["seed"] else f", data-order seed {r['data_seed']}")
+    return (f"{r['steps']:,} steps ({_n(int(r['epochs']), 'epoch')}) on {_n(r['gpus'], 'GPU')}; the learning rate rose to "
+            f"{_rate(r['learning_rate'])}{' (' + ', '.join(own) + ')' if own else ''} in a {100 * r['warmup_ratio']:g}% warm-up and then "
+            f"fell along a cosine to 0 ({seeds})")
+
+
 def _stage_run1(moe: dict) -> str:
     s = moe["stage1"]
     text = ("supervised fine-tuning of every weight except the routed experts (attention and Gated DeltaNet layers, "
             "norms, routers, shared experts, embeddings, output projection, vision encoder and projector: "
             f"{s['trainable']:,} of the base's {s['base_total']:,} parameters without its multi-token-prediction "
             "head); the routed experts stayed the base model's")
+    if moe.get("low"):
+        text += ". " + run_words(moe["low"]["first"]["stage1"])
     if moe["recipe"] == "moe_nonrouted":
         text += " (" + moe_check_text(
             moe, "routed", routed_check_words, "the tensor-by-tensor check of the routed experts against the base "
@@ -1068,7 +1137,7 @@ def _stage_heal(moe: dict) -> str:
                            "(package.submission --moe-heal-start)")
     return ("healing: supervised fine-tuning of only the kept experts' gate and up projections, the routers and the "
             f"shared experts' gate and up projections ({h['trainable']:,}{of} parameters); every other weight stayed "
-            f"as after step 2 ({check})")
+            f"as after step 2 ({check})" + (". " + run_words(moe["low"]["first"]["heal"]) if moe.get("low") else ""))
 
 
 def _stage_soup(moe: dict) -> str:
@@ -1451,7 +1520,10 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         lines.append("- Answers: the datasets' own labels" +
                      (f", except that the {n_meta:,} image-metadata examples take their answers from each dataset's "
                       f"documented properties ({META_FIELDS}), using the MMBU paper's metadata terms where it has one"
-                      if n_meta else "") + "; rationales are fixed template sentences.")
+                      if n_meta else "") + "; rationales are fixed template sentences." +
+                     (" " + disc["label_makers"] if disc.get("label_makers") else ""))
+    if disc.get("images"):
+        lines.append(f"- Images: {disc['images']}.")
     lines += [_splits_line(disc), holdout]
     see = "; see Splits" if cross_use_sentence(disc) else ""
     excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"] \

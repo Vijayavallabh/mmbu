@@ -90,6 +90,65 @@ def calibration_rows(log: Path, k: int, factors: list[float]) -> int:
     return len(rows)
 
 
+# ---------------------------------------------------------------------------------------- the trainings before the change
+def trained_once(run: Path, start: str, data: list[str], scope: dict) -> dict:
+    """The facts of one training that finished in one go, from <run>/v*/args.json and logging.jsonl (whose last line is the trainer's
+    state at the end). Refused unless: it started from `start`, on `data`, without a teacher, with the trainable parameters of `scope`;
+    all planned epochs done; one warm-up and a cosine to 0, with the logged rate on that curve. ms-swift logs the rate of its first
+    parameter group, which is the vision encoder's (vit_lr) when the encoder has a rate of its own."""
+    own = sorted(Path(run).glob("v*/args.json"))
+    if len(own) != 1:
+        refuse(run, f"{len(own)} args.json under v*: not one training in one go")
+    a, log = load(own[0]), own[0].with_name("logging.jsonl")
+    try:
+        end = json.loads(log.read_text().splitlines()[-1])
+        steps, history = end["global_step"], [h for h in end["log_history"] if "learning_rate" in h]
+        epochs = end["log_history"][-1]["epoch"]
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        refuse(log, f"this record is needed to describe the training: {e!r}")
+    bad = []
+    if a.get("model") != start:
+        bad.append(f"it started from {a.get('model')}, not from {start}")
+    if [Path(d).resolve() for d in a.get("dataset") or []] != [Path(d).resolve() for d in data]:
+        bad.append(f"it was trained on {a.get('dataset')}, not on {data}")
+    if any(a.get(k) != v for k, v in scope.items()):
+        bad.append(f"its trainable parameters are not those of {scope}")
+    teacher = sorted(k for k, v in a.items() if v and ("teacher" in k or k == "rlhf_type"))
+    if teacher or a.get("resume_from_checkpoint"):
+        bad.append(f"it names a distillation teacher, another loss or an earlier checkpoint: {teacher or a['resume_from_checkpoint']}")
+    names = ("learning_rate", "warmup_ratio", "seed", "data_seed", "global_world_size", "num_train_epochs")
+    if not all(isinstance(a.get(k), (int, float)) and not isinstance(a.get(k), bool) for k in names) \
+            or a.get("lr_scheduler_type") != "cosine" or a.get("lr_scheduler_kwargs"):
+        bad.append("no plain cosine schedule with rate, warm-up, seeds, epochs and GPU count in args.json")
+    elif not steps or epochs != a["num_train_epochs"]:
+        bad.append(f"it ended at epoch {epochs} of {a['num_train_epochs']}")
+    else:
+        warm, top = math.ceil(steps * a["warmup_ratio"]), a.get("vit_lr") or a["learning_rate"]
+        curve = [top * (h["step"] / warm if h["step"] < warm else 0.5 * (1 + math.cos(math.pi * (h["step"] - warm) / (steps - warm))))
+                 for h in history]
+        if not curve or any(abs(h["learning_rate"] - c) > 1e-6 * top for h, c in zip(history, curve)):
+            bad.append("the logged learning rate is not on its curve")
+    if bad:
+        refuse(own[0], "; ".join(bad))
+    return {"steps": steps, "epochs": epochs, "gpus": a["global_world_size"], "learning_rate": a["learning_rate"],
+            "vit_lr": a.get("vit_lr"), "aligner_lr": a.get("aligner_lr"), "warmup_ratio": a["warmup_ratio"], "seed": a["seed"],
+            "data_seed": a["data_seed"]}
+
+
+def first_trainings(heal_start: Path, healed: Path, data: list[str]) -> dict:
+    """{"stage1", "heal"}: trained_once of the training of everything but the routed experts, whose export the pruned model was cut
+    from (its prune_manifest.json), and of the healing run (healed: its export). `data`: the training data of the healed model."""
+    from package import model_card as M
+    source = load(heal_start / "prune_manifest.json").get("source")
+    base = str(load(heal_start / "export_base.json").get("base")).split("@")[0]
+    if not isinstance(source, str):
+        refuse(heal_start / "prune_manifest.json", "it names no source")
+    return {"stage1": trained_once(Path(source).parent, base, data, {
+                "freeze_parameters_regex": M.MOE_SCOPES["moe_nonrouted"]["frozen_regex"], "freeze_parameters_ratio": 0}),
+            "heal": trained_once(healed.parent, str(heal_start), data, {
+                "trainable_parameters_regex": M.MOE_SCOPES["moe_heal"]["train_regex"], "freeze_parameters_ratio": 1})}
+
+
 # ------------------------------------------------------------------------------------------- the training after the change
 def rate(step: int, lr: float, warm: int, kw: dict) -> float:
     """transformers' warmup_stable_decay with a cosine, as train/x3_avg.py checks it."""
@@ -187,7 +246,7 @@ def data_growth(old: list[Path], new: list[Path]) -> dict:
 # ------------------------------------------------------------------------------------------------------------ the lineage
 def lineage(start_verify: Path, k_chosen: Path, calib_log: Path | None, export: Path, heal_start: Path) -> dict:
     """What the package's weights are. {"k", "from_k", "form", "factors", "n_cal", "compared", "start", "previous": soup_info of X2,
-    "continued": X2's further epoch, "source": the folder of the shipped weights, "weights": their sha256, "soup" and "again": the
+    "first": first_trainings, "continued": X2's further epoch, "source": the folder of the shipped weights, "weights": their sha256, "soup" and "again": the
     average and the training of X3 (None for U), "growth": data_growth (None for U), "meta": the .meta.jsonl that the card counts}."""
     from package import submission as S
     rec = load(start_verify)
@@ -224,7 +283,8 @@ def lineage(start_verify: Path, k_chosen: Path, calib_log: Path | None, export: 
         growth, data = data_growth(meta_of(data), meta_of(again["data"])), again["data"]
     return {"k": k, "from_k": text["num_experts_per_tok"], "form": form, "factors": factors, "start": start, "start_weights": _weights(rec),
             "n_cal": calibration_rows(calib_log, k, factors) if factors and calib_log else None, "compared": rule_info(k_chosen, k, form)["compared"],
-            "previous": previous, "continued": continued, "source": source, "weights": weights, "soup": soup, "again": again, "growth": growth,
+            "previous": previous, "first": first_trainings(Path(heal_start), previous["ingredients"][0]["export"], continued["data"]),
+            "continued": continued, "source": source, "weights": weights, "soup": soup, "again": again, "growth": growth,
             "meta": meta_of(data)}
 
 

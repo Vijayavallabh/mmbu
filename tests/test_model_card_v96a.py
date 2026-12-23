@@ -103,3 +103,35 @@ def test_v96a_texts_carry_the_approved_corrections(data):
         assert "(the lists do not cover every overlap; see Splits)" in card
         assert "the written permissions that we hold for tier C datasets were given for a release" in card
         assert "The lists do not cover every overlap (see the first paragraph)." in text
+
+
+def test_reader_texts_change_only_what_a_reader_of_x3_and_u_must_not_misread(data):
+    """The text check of 2026-12-23: DERM12345's name and BBBC041's name and split for readers, where the labels come from, and what was
+    done to the images. The records keep their texts, and so do the texts of every other model."""
+    from data_engine.harness_view import ViewConfig
+    _, _, old, new = data
+    for d in (old, new):
+        r = M.reader_texts(d)
+        text, before = M.render_dataset_list(r, "t"), M.render_dataset_list(d, "t")
+        card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True, trim=None,
+                             disc=dict(r, rows_per_task={"metadata": 1}), teacher=None, generators=[], base_license="")
+        assert M.reader_texts(r) == r                                                      # a second time changes nothing
+        assert ("; rationales are fixed template sentences. Some datasets' own labels were made or pre-made by segmentation models or "
+                "text mining, as their papers describe.\n- Images: before training, images were resized to at most 512 pixels on the longest "
+                "side, re-encoded (most of them as JPEG) and in some cases cropped or cut into tiles.\n") in card
+        changed = [x for x in text.splitlines() if x not in before.splitlines()]
+        if d is old:
+            assert changed == [f"- Images: {M.IMAGES_TEXT}."]
+            continue
+        assert "plan's fallback" in before and "plan's fallback" not in text and "- Images:" not in before and len(changed) == 3
+        assert "super class, 5 classes (the main classes are mostly nevus subtypes) - official patient-level training split" in text
+        assert ("cell classes and parasite stages with boxes (the archive's own training list only) (`bbbc041_malaria`)") in text
+        assert ("official training split (images of the paper's time-course holdout may be among the training images, because the archive "
+                "does not mark that holdout; the archive's own training list was taken as the paper's training part; it includes the "
+                "paper's validation images; the paper's 50/50 train/validation division is unpublished); holdout by") in text
+    row = next(r for r in new["datasets"] if r["dataset_id"] == "bbbc041_malaria")
+    with pytest.raises(SystemExit, match="bbbc041_malaria: its split holds neither"):
+        M.reader_row(dict(row, split="official training split"))
+    v = ViewConfig()
+    assert (v.max_side, v.native_prob) == (512, 0.0) and v.jpeg_prob > 0.5
+    assert M.label_makers_sentence({"datasets": [{"generator": ""}]}) == ""

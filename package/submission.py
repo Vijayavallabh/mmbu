@@ -909,6 +909,8 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
     from package import model_card as M
     s = moe["stage1"]
     run1 = f"fine-tuned from the base with its routed experts frozen ({s['trainable']:,} trainable parameters)"
+    if moe.get("low"):
+        run1 += ": " + M.run_words(moe["low"]["first"]["stage1"])
     if moe["recipe"] == "moe_nonrouted":
         soup = M._stage_soup(moe)
         check = M.moe_check_text(moe, "routed", M.routed_check_words, "the tensor-by-tensor check of the routed "
@@ -923,7 +925,8 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
               f"{moe['base_top_k'] if moe.get('low') else moe['top_k']} routing kept; the kept experts are numbered 0..{k - 1} in the order of their ids in the "
               "base",
               "healed: only the kept experts' gate and up projections, the routers and the shared experts' gate and "
-              f"up projections trained ({h['trainable']:,} parameters)",
+              f"up projections trained ({h['trainable']:,} parameters)" +
+              (": " + M.run_words(moe["low"]["first"]["heal"]) if moe.get("low") else ""),
               *M.moe_final_stages(moe)]
     checks = [M.moe_check_text(moe, "start", M.start_check_words, "the tensor-by-tensor check of the pruned model's "
                                "experts against the base checkpoint (--moe-heal-start, --moe-keep, --base-dir)"),
@@ -938,7 +941,7 @@ def moe_params_line(params: dict, moe: dict) -> str:
     from package import model_card as M
     counted, parts = M.moe_parts(params, moe)
     k, e = moe["top_k"], moe["experts"]
-    return (f"- Parameters: {params['active']:,} active, the count P of the Track 3 efficiency term ({M.P_SOURCE}); "
+    return (f"- Parameters: {params['active']:,} active, the count P of the Track 3 efficiency term ({M.p_source(moe)}); "
             f"{params['total']:,} stored in total. Active = stored total - routed x (1 - {k}/{e}): "
             f"{M.moe_active(moe)}. Stored total ({counted}): {parts}.{M.moe_planned(moe)}")
 
@@ -2033,6 +2036,8 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
                             Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"), card.get("shards"))
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
+        if moe and moe.get("low"):
+            disc = M.reader_texts(disc)
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
                                                                   M.moe_data_note(moe) if moe else None))
     elif (out / M.DATA_LIST_NAME).exists():
@@ -2228,7 +2233,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         if moe_in.get("continued"):
             report["moe"].update(continued=moe_in["continued"], length=moe_in["length"])
         if low:
-            report["moe"].update({k: low[k] for k in ("k", "from_k", "form", "n_cal", "compared", "continued", "again", "growth")},
+            report["moe"].update({k: low[k] for k in ("k", "from_k", "form", "n_cal", "compared", "first", "continued", "again", "growth")},
                                  candidate="X3" if low["again"] else "U", length=moe_in["length"], look=moe_in["look"])
     report["dev_examples"] = None if dev_examples is None else {
         "examples": len(dev_examples["examples"]), "dev_snapshot": dev_examples["dev_snapshot"]["commit"],
