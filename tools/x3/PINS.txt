@@ -35,13 +35,13 @@ APPROVAL_COMMIT=7076587708e6027029e77e0aeb957545d3095fd7
 X3_RECIPE_COMMIT=09cc1cf5ac3ddd173cce12745f10a9e6ecf6e9a3
 
 # once the chain is prepared (files of the chain's folder)
-X3_CHAIN_SCRIPT=TO_FILL
-X3_CHAIN_ENV=TO_FILL
-X3_CHAIN_FILES=TO_FILL
-X3_CHAIN_COMMIT=TO_FILL
+X3_CHAIN_SCRIPT=f7b27dc3435c92db7dca816dd2abbad400ef1dccbbe2d4c922e147222fb66d9a  /home/prachh/work/mmbu/scratch/xp_t3/x3/chain36/chain_x3.sh
+X3_CHAIN_ENV=c13866c556236b9ab9ca170121ea1b4364a0f481f0a890b952d2d94c745fa19b  /home/prachh/work/mmbu/scratch/xp_t3/x3/chain36/x3.env
+X3_CHAIN_FILES=40eead700b121525d19ea1fb43d5e7e3a3c44088ee93b5a64ae9c7eafcfce124  /home/prachh/work/mmbu/scratch/xp_t3/x3/chain36/PINS.files
+X3_CHAIN_COMMIT=2e019a5aa0b7c38ff97644bbc389dc664d137887c90d9c897d7625febcf7bc5f  /home/prachh/work/mmbu/scratch/xp_t3/x3/chain36/CODE_COMMIT
 
 # --- before any scoring: who checked this gate and job; it holds the GATE_SHA256 and the SCORE_JOB_SHA256 that were checked
-INDEPENDENT_CHECK=TO_FILL
+INDEPENDENT_CHECK=PASS, independent check of 2026-12-23 12:00 to 12:05 CET (workflow wf_d3de0360-b9e, branch x3-gate at be27f0e): x3_gate.py c4fac9e8763e8bb443a8ca2f14741939aec0470a585c2d3e0a0ce2bbeb49e269, score_x3.sh 51244fbeb6909bbb20781a4e1bdc413776f916973b4ec89197affd24ab93cd09
 
 # X3, when the chain says DONE
 X3_TRAIN_LOG=TO_FILL
@@ -50,7 +50,7 @@ X3_EXPORT_DIGEST=TO_FILL
 
 # U, after x3_gate.py make-u
 U_RUN=u_t3_q36moe72_x2_k4s
-U_EXPORT_DIGEST=TO_FILL
+U_EXPORT_DIGEST=5c79d26d3c817668e9d8b43b06944beac8f62a577e681c9ffec01db7bb7a8c13
 
 # --- before the dry runs and the decision: the trimmed package's folder
 X3_PACKAGE_DIR=TO_FILL
