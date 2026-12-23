@@ -30,7 +30,42 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-22 21:15 (READ THIS FIRST; it replaces the candidates and commits named above)
+## State on 2026-12-23 11:50 (READ THIS FIRST; it replaces every older section)
+
+**Candidates (private, not designated):** Track 3 = X2, the averaged MoE model (jvv7/mithrl-mmbu-track3 at 0bba6d00, package release/xp2_t3_q36moe72_x2_ascii,
+freeze release/FREEZE_FINAL_20261223_x2.json); before it X (f4d7caf1) and rc6 (3aa5735a). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f). Upload cutoff for
+a new Track 3 model Sun Dec 27 12:00, our own for everything Mon Dec 28 12:00 CET; repos public by Dec 29 (user), forms Dec 31 (user). W = /home/prachh/work/mmbu.
+
+**Decided today:** the 27B is NOT ADOPTED (own sets, proxy bar; no dev look; LA-2: no other 27B). GPUs 3-6 and the user's server are back since 08:19. X2 PASSED.
+
+**X3, approved by the user at 11:38:10** (docs/overhaul_addendum_x3_2026-12-23.md: rules, recipe line, approval line): X2 with 4 instead of 8 experts per token and a
+factor per layer, trained two more epochs on v9.6a, average of five snapshots; fallback U = its untrained start model; one dev look in all.
+
+| Job | GPUs | Where | When |
+|---|---|---|---|
+| N2 training (Track 2, chain_n2; power control n2_power2.sh) | 1, 2, 7 | W/logs/chain_n2.log | ends Wed about 16:10 |
+| X3 technical test C, then the chain's independent check (wf_095b0006-abd) | 0 | W/scratch/xp_t3/x3/{chain_dev,chain_tests.md} | about 12:30 |
+| X3 gate update, packaging for X3 and U (wf_d3de0360-b9e) | - | worktrees x3-gate, x3-pkg; W/scratch/xp_t3/x3/{score,packaging} | afternoon |
+| X3 training (chain prepared, GO not written yet) | 0, 1, 2, 7 | W/scratch/xp_t3/x3/chain | after N2, latest start Wed 20:00 (Thu 20:00 if GO says so) |
+
+**What comes next**
+- **Launch X3:** chain check PASS, gate pins of the chain filled, `x3_gate.py prelaunch` OK, GO written (RECIPE_COMMIT 7076587708e6..., APPROVED, LATEST_START), then
+  `chain_x3.sh start`; it waits for N2's end and the locks. Do not arm N2's scoring before X3 has the GPUs, or it takes GPU 1 first.
+- **U's own sets and dry runs** (45 min on GPU 0) can run this afternoon, to end by 15:45.
+- **After X3's DONE (about 00:30):** pins, trim and package, own sets, dry runs, one dev look on GPU 0. PASSED = dev examples, freeze, the user's OK, upload.
+- **N2:** comparators done (10:45). After X3's training: chain_v96_eval.sh n2 (decision by Fri Dec 25 20:00), then W/scratch/coordinator/package_n2. Its packager reads
+  the newest FREEZE_FINAL: Track 2's entry there is still rc5's original folder.
+- **Private storage:** 67.5 GB of 100 used. X3 fits, X3 and N2 together do not (PRO or removing old versions; ask the user).
+- **Then:** final form texts (Text A for the MoE model, Text C with the waived rule for X, the rule changes for X3, the 27B that was tried), designation by the user.
+  After the last upload on Dec 31: remind the user to replace the HF token.
+
+**Power:** three of the server's six power supplies have no input. n2_power2.sh keeps all GPUs together under 4,300 W; the X3 chain has its own copy. After a reboot every
+chain, watcher and controller must be started again by hand.
+
+**Rules that bind here:** nobody reads W/logs/dev_scores or W/logs/eval_dev_* before a gate's final record; no other MoE training with more than 200 steps until X3 is
+decided; no edits to running scripts, eval/, pinned files or the approval sections; no upload without the user's approval.
+
+## State on 2026-12-22 21:15 (older)
 
 **Candidates (private, not designated):** Track 3 = X, the MoE model (jvv7/mithrl-mmbu-track3 at f4d7caf1, corrected texts); fallback rc6
 (earlier commit 3aa5735a). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f, corrected texts). Upload cutoff Mon Dec 28 12:00 CET, repos public by
