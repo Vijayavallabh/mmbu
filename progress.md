@@ -4016,3 +4016,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   6 experts: T +0.07 (-0.43 to +0.51), base +0.05, S on this set +0.83%. 5: T -0.34, base -0.30, +0.80%. 4: T -1.06, base -0.93, +0.42%.
   3: base -2.82, -1.59%. 2: base -14.35, -16.2%, 277 replies do not parse. None cut off with 3 to 6.
   - Next on GPU 0: X2 itself with 6, 5 and 4 on MSV-ID, MSV-new and the proxy (sweep2.sh), after the package step.
+- 2026-12-23 09:21 CET X3 PROPOSED, not approved: docs/overhaul_addendum_x3_2026-12-23.md (one more MoE training with fewer experts per token, K by a rule, most likely
+  5, on v9.6a tonight on GPUs 0, 1, 2 and 7 after N2; fallback U = X2 with K = 6 untrained; one dev look in all). Design: scratch/xp_t3/x3/design/plan.md.
+  - Queued on GPU 0 after sweep2: Test A (scaling factor at K = 5 and 4, own sets; test_scaled.sh). Being built, nothing trained: chain, average, start folder.

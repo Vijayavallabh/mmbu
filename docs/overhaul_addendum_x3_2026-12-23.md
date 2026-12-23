@@ -1,0 +1,59 @@
+# Track 3: a MoE model with fewer experts per token (X3). PROPOSED 2026-12-23, not approved
+
+**Status: PROPOSED by the coordinator. Nothing is trained and no dev look is taken before the user's yes is written below.**
+Source: W/scratch/xp_t3/x3/design/plan.md (three analyses and a judge, 2026-12-23 09:25 CET). W = /home/prachh/work/mmbu. K = experts used per token.
+
+**Why.** S = (0.8 T + 0.2 C) x (4.66e9 / P)^0.1 with P = active parameters. X2, the best Track 3 model (S 0.4716 on dev), uses 8 of its 72 experts per
+layer for each token. One expert fewer saves 125,829,120 active parameters. Measured on MSV-ID without training (X, every verdict present): with 6 experts
+the base changes by +0.05 points, with 5 by -0.30, with 4 by -0.93, with 3 by -2.82, while the size factor rises by 0.77, 1.19, 1.62 and 2.07%.
+
+**What changes in our own rules** (earlier files are not edited; gates quote them):
+
+| Rule | Where | Change for X3 only |
+|---|---|---|
+| NA-2: v9.6a is used only by N3 and N2, no MoE training on it | newdata addendum, NA-2 | X3 trains on v9.6a |
+| One improved MoE model (X2), no further one | larger addendum, section 2 | one more: X3 |
+| At most three Track 3 dev looks (F1, X and X2 took them) | bases E2, newdata NA-3 | one more look, the fourth and last |
+| Proxy bar over all nine datasets | larger addendum, section 6 | two chance-level datasets are left out |
+| Cut-off replies: at most X's number (1) | larger addendum, section 6 | at most 2 of 14,204 |
+
+## X3-1. Candidates and the look
+- **X3**: X2 trained once more with K below 8 on v9.6a. K is fixed by rule X3-2 before the training.
+- **U**, the fallback: X2's weights with K = 6, nothing trained, nothing else changed. Fixed now.
+- **One dev look in all.** X3 takes it. U takes it only if X3 misses a bar before the look or is not finished in time. If X3 fails at the look, X2 stays
+  and U gets no look. No retry with another K, seed or snapshot.
+
+## X3-2. The rule for K (written 2026-12-23 09:15, before any answer of X2 with fewer experts was scored)
+- At each K the better form on the MSV-ID base counts: plain, or with one factor per layer on the experts' output (arXiv 2612.13386), multiplied into the
+  existing down_proj weights. No new parameter, no custom code.
+- K = 6 is allowed if its base is at most 0.8 points below X2 on MSV-ID. From 6 to 5 and from 5 to 4 only while the step loses at most 0.4 base points on
+  MSV-ID and at most 1.0 T point on MSV-new and on the proxy of bar 3. K = 3 and lower are out. If K = 6 does not qualify, X3 is not trained.
+- Code: W/scratch/xp_t3/x3/design/judge_src/decide_k.py. Own sets only.
+
+## X3-3. Recipe
+- Start: X2's untrimmed export with the chosen K (and the factor, if the rule picks it). Data: sft/v96a/full.jsonl, 962,509 rows, sha256 7f1cf26e417b...
+- Trained: TRAINABLE=moe_heal (experts' gate/up, routers, shared experts' gate/up; 6,129,582,080 parameters), cross-entropy only, no teacher.
+- 10,256 steps (about 2 epochs), one pack of 16,384 tokens per GPU, GPUs 0, 1, 2 and 7. Rate 1e-5 after a warm-up of 308 steps, falling to 5e-6 at step
+  5,128, then constant. AdamW 0.9 / 0.95, weight decay 0, clip 1.0, ZeRO-3, BF16, seeds 44.
+- X3 is the plain average of the snapshots at steps 5,128, 6,410, 7,692, 8,974 and 10,256. X2 is not in it. No snapshot is scored or picked.
+- Latest start Wed 23 Dec 20:00, else Thu 24 Dec 20:00, else dropped. One automatic resume, one more by hand after a reboot. Not all steps by
+  Fri 25 Dec 12:00: X3 is dropped. No average of fewer snapshots.
+
+## X3-4. Bars (reference X2, the same items, each model's own active count; point estimates decide, 95% ranges are reported)
+1. MSV-ID Pass 1 and Pass 2 each at least X2 - 1.0 point.
+2. MSV-new Pass 1 at least X2 - 2.0.
+3. Proxy Pass 1 without firat_lumbar_mri_stenosis_grade and garden_femoral_neck_ct (1,232 of 1,930 items) at least X2 - 1.0. The full proxy is
+   reported. Reason, older than X3: both were named as chance level on 2026-12-22 (larger addendum, section 8). X2 is right on 17% and 26% there, always
+   naming the most common label would give 33% and 46%. They gave -4.30 of the 27B's -4.25 points today, which is known; X3 has no result yet.
+4. Counting slice M1 at least X2 - 3.0.
+5. Pass 1 parsed at least 0.997, Pass 2 all that were not cut off, no grader-directed text, at most 2 cut-off replies of 14,204.
+6. Dry runs with vLLM 0.32.0 on one H100 at 0.92 and 0.90, at most 10 s per question; at most 4B active and 12B total, recounted on the package.
+7. Then the dev look: S at least X2's S (exact comparison); S without counting items at least X2's - 0.0157; at most 5 malformed Pass 1 replies.
+- The held-out items of the seven new datasets are reported, not a bar. U meets the same bars and is dropped if it loses more than 0.35 base points on MSV-ID.
+- Cutoffs: export Sat 26 Dec 00:00, dev look Sat 26 Dec 12:00, private upload Sun 27 Dec 12:00 with the user's approval. Otherwise X2 stays.
+
+## X3-5. Expected (simulation on judged inputs)
+X3 at K = 5 replaces X2 with probability 0.67; S then about 0.477 to 0.478; average gain over all outcomes +0.004. U: 0.67, about 0.475, +0.002.
+
+## Approval
+- **Open.** Asked on 2026-12-23.
