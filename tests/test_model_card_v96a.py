@@ -124,7 +124,10 @@ def test_reader_texts_change_only_what_a_reader_of_x3_and_u_must_not_misread(dat
             assert changed == [f"- Images: {M.IMAGES_TEXT}."]
             continue
         assert "plan's fallback" in before and "plan's fallback" not in text and "- Images:" not in before and len(changed) == 3
-        assert "super class, 5 classes (the main classes are mostly nevus subtypes) - official patient-level training split" in text
+        assert "super class, 5 classes (most images belong to main classes that are nevus subtypes) - official patient-level training split" in text
+        assert "main classes are" not in text                      # 6 of the 15 main classes are nevus subtypes: a majority of the images only
+        record = " ".join((Path(M.__file__).parents[1] / "data_engine/registry/datasets/derm12345_main_class.yaml").read_text().split())
+        assert "They are: 6 of the 15 main classes" in record and "are nevus subtypes and hold 9,952 of the 12,345 images" in record
         assert ("cell classes and parasite stages with boxes (the archive's own training list only) (`bbbc041_malaria`)") in text
         assert ("official training split (images of the paper's time-course holdout may be among the training images, because the archive "
                 "does not mark that holdout; the archive's own training list was taken as the paper's training part; it includes the "

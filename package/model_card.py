@@ -654,7 +654,8 @@ def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, l
 # model with fewer experts per token than its base (package.submission.write_card_files): X2's and rc5's texts are frozen. Each pair
 # is (text of the record, text for readers); a record that holds neither stops the build.
 READER_NAMES = {
-    "derm12345_main_class": ("(the plan's fallback: the main classes are nevus subtypes)", "(the main classes are mostly nevus subtypes)"),
+    # 6 of the 15 main classes are nevus subtypes; they hold 9,952 of the 12,345 images (registry needs_human (2)): most images, not most classes
+    "derm12345_main_class": ("(the plan's fallback: the main classes are nevus subtypes)", "(most images belong to main classes that are nevus subtypes)"),
     # the archive marks no image's set (registry split.review), so "the paper's training part only" cannot be said
     "bbbc041_malaria": ("(the release paper's training part only)", "(the archive's own training list only)"),
 }
