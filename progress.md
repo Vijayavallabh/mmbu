@@ -4011,3 +4011,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   factor rises by 1.62% (active 3,393,496,432 -> 2,890,179,952), so S on this set +1.17%. 6,696 of 6,702 replies parsed, none truncated. 6, 5, 3 and 2 follow.
   - A model with another setting is a new candidate: rules and training only after the user's approval.
   - X2's package is being finished and checked (wf_6f5cd23e-70b). N2's comparators are queued behind it on GPU 0 (scratch/v96_prep/comparators/).
+- 2026-12-23 09:04 CET FEWER EXPERTS PER TOKEN, complete result on MSV-ID with every verdict (scratch/xp_t3/topk/result_0902.txt). It corrects the early line
+  above, which left out 82 answers without a verdict, most of them wrong. X, nothing trained, against its own 8:
+  6 experts: T +0.07 (-0.43 to +0.51), base +0.05, S on this set +0.83%. 5: T -0.34, base -0.30, +0.80%. 4: T -1.06, base -0.93, +0.42%.
+  3: base -2.82, -1.59%. 2: base -14.35, -16.2%, 277 replies do not parse. None cut off with 3 to 6.
+  - Next on GPU 0: X2 itself with 6, 5 and 4 on MSV-ID, MSV-new and the proxy (sweep2.sh), after the package step.
