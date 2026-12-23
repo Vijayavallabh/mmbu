@@ -306,5 +306,5 @@ if [ ! -e "$R/export" ]; then
 fi
 log "average: $(tail -n 1 "$S/verify.log")"
 ( cd "$R/export" && sha256sum -- * ) > "$S/EXPORT_SHA256SUMS"
-echo "$(date -Is) $RUN trained; $R/export is the verified average of $n snapshots, without the start model. The checkpoints and $R/snapshot_exports can go (coordinator)" > "$S/DONE"
+echo "$(date -Is) $RUN trained; $R/export is the verified average of $n snapshots, without the start model. To make room (coordinator): $R/v*/checkpoint-* and the *.safetensors files in $R/snapshots and $R/snapshot_exports can go; keep every other file, the gate reads them" > "$S/DONE"
 log "DONE: $R/export verified"
