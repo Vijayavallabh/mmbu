@@ -26,6 +26,8 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
   addendum, section 3.7.
 - Two independent checks of all new rows (provenance, official training split, exclusions, 19 reference sets, holdout groups, all our validation sets, truth of every label, box and mask): PASS after
   leaving out the rows they named.
+- 561 of the 56,551 rows (and 2,257 rows of v9.6a, trained since v9.4) come from patients, videos or images that are in the official TRAINING split of their own dataset and also in the official validation part or
+  our holdout of a related dataset (349 from cholecseg8k; none from an official test set). They stay in v9.7b; every further round uses the stricter file build/cov/rows.jsonl, which leaves them out.
 - No text of a proprietary model, no new dataset, no dev information used for the choice of labels or amounts.
 
 ## L-2. Candidates
@@ -35,15 +37,15 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
   developed and compared on our own sets only. Not allowed: anything chosen by dev, new datasets, other base models, custom code.
 - **One model per track goes to the look:** the one that passes every bar of L-3 with the highest mean of two numbers, (a) accuracy averaged over the datasets of msv_id, ext5, ext6, ext7 and (b) accuracy averaged
   over the datasets of the blind-spot set. Ties within 0.3: the smaller change from the uploaded model.
-- **The blind-spot set (clarified 22:10).** `build/covcheck` (4,625 items, 52 datasets; the choice uses its role "cell") is the set that counts; `hunt/labels/hole_eval` (1,023 items) is only compared with the
-  numbers measured on 2026-12-24, because 165 of its 189 patient groups are also in covcheck: the two do not confirm each other. Both were built from our holdout groups and checked by an independent agent
-  against the training data, but they are not registered in eval.msv and run with `--non-selection smoke`. **Exception asked from the user:** they may be used for this choice all the same.
+- **The blind-spot set (registered 2026-12-24 22:35, before any result).** `msv/covcheck_v1/items_f2.jsonl` (4,619 items, 52 datasets, 874 patient groups) went through the normal gate of our validation sets
+  (all reference files, closure, leak check: 0 dropped, 0 leaks, the other 40 sets unchanged) and is read without a flag; its role "cell" counts for the choice. No exception is needed any more.
+  `hunt/labels/hole_eval` (1,023 items) is only compared with the numbers measured on 2026-12-24, because 166 of its 189 patient groups are also in covcheck_v1: the two do not confirm each other.
 
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
 3. Counting set M1 at least - 3.0. Boxes on MSV-ID at least - 2.0.
-4. **Purpose:** region questions of the blind-spot set (build/covcheck, role "cell") at least + 20 points; its neighbour labels (role "neighbour") at least - 5.0. X3 and rc5 are scored on it before the new models.
+4. **Purpose:** region questions of the blind-spot set (msv/covcheck_v1, role "cell") at least + 20 points; its neighbour labels (role "neighbour") at least - 5.0. X3 and rc5 are scored on it before the new models.
 5. Pass 1 parsed at least 0.997, Pass 2 complete, no grader-directed text, at most 5 cut-off replies in all sets.
 6. Package dry runs with vLLM 0.32.0 on one H100, at most 10 s per question; Track 3 at most 4B active and 12B total, recounted on the package.
 
