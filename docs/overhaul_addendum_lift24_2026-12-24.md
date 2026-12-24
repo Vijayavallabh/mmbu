@@ -1,0 +1,51 @@
+# Improvement round of December 24 to 26 (both tracks): PROPOSED 2026-12-24 21:40 CET
+
+**Status: PROPOSED, waiting for the user. Drafted by the assistant. The two trainings started at 21:31:51 on 2026-12-24; no result of either exists yet, and no dev look is taken without the user's yes.**
+W = /home/prachh/work/mmbu. Own validation sets only; dev is looked at once per track, at the end.
+
+**Why.** The user, 2026-12-24: "Proceed with drastically improving our solution" (18:10) and "continuously improvee oursolutions for both tracks by hunting on what datasets they fail, how theey
+fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of 13 models on our own sets (W/scratch/lift24/hunt) found one large and repairable cause:
+- `data_engine/build_shards.py` (`class_key`) balances an image with several boxes or masks on its rarest label only. Labels that appear on almost every image were therefore almost never asked: 676 to 781
+  (entry, task, label) cells, e.g. totalsegmentator_ct aorta 0 rows of 11,749 images. `msv/build_msv.py` uses the same rule, so our sets hid it.
+- Measured on 1,023 held-out items about such labels (41 datasets, 189 groups): X3 31.2% of the region questions and 40.0% of the boxes, rc5 27.7% and 35.7%. Well trained labels of the same datasets: about 90%.
+
+**What changes in our own rules** (earlier files are not edited):
+
+| Rule | Where | Change |
+|---|---|---|
+| X3 is the last Track 3 candidate and took the fourth and last look | X3 addendum, X3-1 | further candidates from this round; one more look for Track 3 |
+| T2c or nothing for Track 2; the two looks left are reserved for the 27B | last_days plan; LA-1, LA-5 | T2c is dropped; candidates from this round; one look, the second of Track 2's three |
+| Track 2 trains only the MLP gate/up weights | plan section 4.2, A4 | the vision tower (rate 2e-6) and the merger (1e-5) may train too |
+| No training data after v9.6a | newdata addendum NA-2, NA-3 | v9.7b, built from datasets that are already approved and trained; no new dataset |
+
+## L-1. Data v9.7b (frozen before the start; sha256 f8989c085565..., 835,672 rows, W/sft/v97b)
+- 676,141 rows of v9.6a: 60% of it, every (entry, task, label) cell with at most 100 rows kept whole. 7,339 metadata fields in these rows corrected to the more specific value that the entry's documents
+  or the label on the slice support (rules A, B, C, D, F, S of hunt/metadata/report.md).
+- 56,551 + 29,210 rows for the labels that were almost never asked (the source's own labels, official training records that were already deduplicated).
+- 73,770 rows from records of trained datasets that had not been used, for weak cells; SPIDER left out, and light microscopy, endoscopy, optical, fluorescence and dermoscopy limited to the caps of the new-data
+  addendum, section 3.7.
+- Two independent checks of all new rows (provenance, official training split, exclusions, 19 reference sets, holdout groups, all our validation sets, truth of every label, box and mask): PASS after
+  leaving out the rows they named.
+- No text of a proprietary model, no new dataset, no dev information used for the choice of labels or amounts.
+
+## L-2. Candidates
+- **Track 3:** x5_moe_p16 = X3 trained for one epoch on v9.7b (4 GPUs, 4,448 steps, peak rate 1e-5, half of it from the middle on; X3's trained tensors plus vision tower and merger); the plain average of the
+  snapshots at 50, 62.5, 75, 87.5 and 100%. **Track 2:** f9_9b_p16 = rc5, same data, steps, schedule and average.
+- **Further rounds** are allowed until Sat Dec 26 12:00: other training rows from approved datasets, another start among our own models, or an average or partial step (85%) between a model and its start. They are
+  developed and compared on our own sets only. Not allowed: anything chosen by dev, new datasets, other base models, custom code.
+- **One model per track goes to the look:** the one that passes every bar of L-3 with the highest mean of two numbers, (a) accuracy averaged over the datasets of msv_id, ext5, ext6, ext7 and (b) accuracy averaged
+  over the datasets of the two blind-spot sets. Ties within 0.3: the smaller change from the uploaded model.
+
+## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
+1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
+2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
+3. Counting set M1 at least - 3.0. Boxes on MSV-ID at least - 2.0.
+4. **Purpose:** region questions of the blind-spot sets (hunt/labels/hole_eval, 1,023 items, and build/covcheck, role "cell") at least + 20 points.
+5. Pass 1 parsed at least 0.997, Pass 2 complete, no grader-directed text, at most 5 cut-off replies in all sets.
+6. Package dry runs with vLLM 0.32.0 on one H100, at most 10 s per question; Track 3 at most 4B active and 12B total, recounted on the package.
+
+## L-4. The look and the decision
+- Track 3: S at least X3's S (0.4799, exact comparison), S without counting items at least X3's - 0.0157, at most 5 malformed replies. Track 2: T, base, and base without counting each at least rc5's
+  (0.3939, 0.4696), at most 5 malformed replies. Otherwise X3 and rc5 stay. No second look, no other snapshot.
+- Cutoffs (CET): training ends Sat Dec 26 12:00; looks by Sat Dec 26 20:00; frozen and independently checked by Sun Dec 27 08:00; private upload by Sun Dec 27 12:00 with the user's yes. Any one missed: X3 and rc5 stay.
+- Disclosure: model card, TRAINING_DATA.md and Text C name the new rows, the sampling error they repair, the number of models scored, and that our own sets were extended after the error was found.
