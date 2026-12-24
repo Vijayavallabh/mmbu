@@ -2,6 +2,26 @@
 
 Each entry records what happened, its scale, the cause, what was fixed and what is still open. New entries go on top.
 
+## 2026-12-24 20:15 to 22:00 CET: analysis agents saw aggregate figures in our own documents that they were not meant to use (compliance sections 2 and 3)
+
+**Rule.** The hidden set's modality counts that came from the organizers' website file (umap_points.js) are quarantined: nothing may be ranked or weighted by them. Aggregate dev scores may be read
+only for choosing among finished checkpoints and for the uses of section 2 (e).
+
+**What happened.** Eight agents analysed the answers of our models on our own validation sets (workflow wf_87f2698d-f8c). While searching our own documents, three of them had such figures on the screen:
+- the agent for marked regions: the hidden-set modality counts in MMBU_PLAN.md section 2 (kept there and marked as under review) and one aggregate dev score of an old model;
+- the agent for metadata: one aggregate dev figure for the field medical domain; a listing of the logs folder also showed the names of two eval_dev_* files, which it did not open;
+- a reviewing agent: the two aggregate reference scores in section L-4 of the addendum it was asked to read.
+All three reported it themselves. Several reports also used the task shares in MMBU_PLAN.md section 2 to turn a measured gap into an expected gain; the source of that line is not documented.
+
+**Scale and effect.** Aggregate figures only, no item, label or image of the dev or hidden set. They were not used for any choice: the new training rows and their amounts follow from our own registry,
+our own row counts and our own validation sets (which labels had almost no rows). The expected gains quoted to the user are estimates and decide nothing.
+
+**Cause.** The briefs named the forbidden folders but not the passages in our own documents that carry these figures.
+
+**Fixed.** Later briefs exclude MMBU_PLAN.md section 2 and any search over docs/ for the task mix; the rules of the current round do not use the task shares.
+
+**Open.** The origin of the task shares in MMBU_PLAN.md section 2 is still to be documented (open item C1 since 2026-12-04).
+
 ## 2026-12-23 21:35 CET: an agent displayed part of the dev examples in our own MMBU_EVAL.md (compliance §2)
 
 **Rule.** Per-item dev content stays in the quarantine; only the sanctioned module reads it. The one exception is MMBU_EVAL.md of a package, which shows three dev items

@@ -1,4 +1,4 @@
-# Improvement round of December 24 to 26 (both tracks): PROPOSED 2026-12-24 21:40 CET
+# Improvement round of December 24 to 26 (both tracks): PROPOSED 2026-12-24 21:40 CET, clarified 22:10 CET before any result
 
 **Status: PROPOSED, waiting for the user. Drafted by the assistant. The two trainings started at 21:31:51 on 2026-12-24; no result of either exists yet, and no dev look is taken without the user's yes.**
 W = /home/prachh/work/mmbu. Own validation sets only; dev is looked at once per track, at the end.
@@ -20,7 +20,7 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 
 ## L-1. Data v9.7b (frozen before the start; sha256 f8989c085565..., 835,672 rows, W/sft/v97b)
 - 676,141 rows of v9.6a: 60% of it, every (entry, task, label) cell with at most 100 rows kept whole. 7,339 metadata fields in these rows corrected to the more specific value that the entry's documents
-  or the label on the slice support (rules A, B, C, D, F, S of hunt/metadata/report.md).
+  or the label on the slice support (rules A, B, C, D, F, S of hunt/metadata/report.md). In 232 rows the value (lung, brain) follows from a label on a slice at most 15 slices away, not on the slice itself.
 - 56,551 + 29,210 rows for the labels that were almost never asked (the source's own labels, official training records that were already deduplicated).
 - 73,770 rows from records of trained datasets that had not been used, for weak cells; SPIDER left out, and light microscopy, endoscopy, optical, fluorescence and dermoscopy limited to the caps of the new-data
   addendum, section 3.7.
@@ -34,13 +34,16 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 - **Further rounds** are allowed until Sat Dec 26 12:00: other training rows from approved datasets, another start among our own models, or an average or partial step (85%) between a model and its start. They are
   developed and compared on our own sets only. Not allowed: anything chosen by dev, new datasets, other base models, custom code.
 - **One model per track goes to the look:** the one that passes every bar of L-3 with the highest mean of two numbers, (a) accuracy averaged over the datasets of msv_id, ext5, ext6, ext7 and (b) accuracy averaged
-  over the datasets of the two blind-spot sets. Ties within 0.3: the smaller change from the uploaded model.
+  over the datasets of the blind-spot set. Ties within 0.3: the smaller change from the uploaded model.
+- **The blind-spot set (clarified 22:10).** `build/covcheck` (4,625 items, 52 datasets; the choice uses its role "cell") is the set that counts; `hunt/labels/hole_eval` (1,023 items) is only compared with the
+  numbers measured on 2026-12-24, because 165 of its 189 patient groups are also in covcheck: the two do not confirm each other. Both were built from our holdout groups and checked by an independent agent
+  against the training data, but they are not registered in eval.msv and run with `--non-selection smoke`. **Exception asked from the user:** they may be used for this choice all the same.
 
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
 3. Counting set M1 at least - 3.0. Boxes on MSV-ID at least - 2.0.
-4. **Purpose:** region questions of the blind-spot sets (hunt/labels/hole_eval, 1,023 items, and build/covcheck, role "cell") at least + 20 points.
+4. **Purpose:** region questions of the blind-spot set (build/covcheck, role "cell") at least + 20 points; its neighbour labels (role "neighbour") at least - 5.0. X3 and rc5 are scored on it before the new models.
 5. Pass 1 parsed at least 0.997, Pass 2 complete, no grader-directed text, at most 5 cut-off replies in all sets.
 6. Package dry runs with vLLM 0.32.0 on one H100, at most 10 s per question; Track 3 at most 4B active and 12B total, recounted on the package.
 
@@ -48,4 +51,6 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 - Track 3: S at least X3's S (0.4799, exact comparison), S without counting items at least X3's - 0.0157, at most 5 malformed replies. Track 2: T, base, and base without counting each at least rc5's
   (0.3939, 0.4696), at most 5 malformed replies. Otherwise X3 and rc5 stay. No second look, no other snapshot.
 - Cutoffs (CET): training ends Sat Dec 26 12:00; looks by Sat Dec 26 20:00; frozen and independently checked by Sun Dec 27 08:00; private upload by Sun Dec 27 12:00 with the user's yes. Any one missed: X3 and rc5 stay.
+- **Size (Track 3, added 22:10):** the final package may keep fewer vocabulary rows than X3's 127,961 if a check on our own texts, with each source left out in turn, shows that at most 1% of the questions and
+  answers would be written with other word pieces. The rows are chosen by biomedical and general English text, never by dev text; the number is recounted on the package and named in the model card.
 - Disclosure: model card, TRAINING_DATA.md and Text C name the new rows, the sampling error they repair, the number of models scored, and that our own sets were extended after the error was found.
