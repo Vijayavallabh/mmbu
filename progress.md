@@ -4129,3 +4129,19 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Both final forms for today's outcome (X3, rc5): docs/final_form_for_approval_2026-12-23.md, with a page for the user and a ready fallback for X2. X3's commit is still blank.
   - Logged: an agent displayed two dev examples of our own MMBU_EVAL.md (docs/compliance_incidents.md).
   - Before publication, one last text pass for both repos: WORD named in the paragraph on copyleft licences (recommended by two checks).
+- 2026-12-24 20:23 CET X3 IS PRIVATELY UPLOADED: jvv7/mithrl-mmbu-track3 commit f42ed0f553f671a5f239040491c30b6857397826 (private; 21 files equal FREEZE_FINAL_20261223_x3.json; 5 LFS, 16 git).
+  - Approval, the user: "yes, upload the MoE model with 4 experts." (18:20). That upload was refused at 18:22: private storage limit (82.7 GB used by all private repos of the account, 100 allowed).
+  - The user, 20:18: "delete the first MoE version's weights from our private Track 3 repo and then upload the model with 4 experts?". Deleted at 20:20: exactly the five weight files used only by X's two
+    commits (7bf144c2, f4d7caf1), 22.89 GB; the local copy in release/xp_t3_q36moe72_heal42_ascii has the same five sha256 (checked first). Record: scratch/lift24/lfs_{before,after}.json.
+  - The deletion rewrote the repo's history, so every commit has a new number (same files): X2 0bba6d00 -> 233d31a4e9d4ffe62cc295ecab9ab583e5efa309 (checked: X2's frozen package, complete),
+    rc6 3aa5735a -> b54d651d, rc5 (0.8B) 0c2ba535 -> 6b92b9fa, X's emptied commits fb66024a and b923cf72. None of the old numbers had been given to anybody.
+  - Private storage now about 82.7 of 100 GB. Reproduction from a fresh download started (scratch/last_days/repro_t3).
+- 2026-12-24 20:23 CET GPUs 3-6 LENT UNTIL THE CHALLENGE ENDS (the user, about 20:02: "completeely utilize gpus 3-6 until challenge finishes"). Server stopped 20:04 with the user's own tool; reservation and a
+  watcher that restarts it on 2027-01-01 09:00: scratch/lift24/loan. With all eight GPUs busy the whole server draws about 4.0 to 4.1 kW; the 300 W limit on GPUs 1, 2 and 7 stays.
+- 2026-12-24 20:23 CET IMPROVEMENT ROUND "lift24" (the user, 18:10: "Proceed with drastically improving our solution"; 20:12: "continuously improvee oursolutions for both tracks by hunting on what datasets they
+  fail, how theey fail, on what tasks they fail"). Own validation sets only, no dev look. Scripts and reports: scratch/lift24. T2c (the small Track 2 attempt) is dropped in favour of this.
+  - Refuted: "training erases knowledge" (true on the ten proxy sets, stock 9B 14.5 against 9.8; the reverse on 27 other then-unseen datasets: 24.0/21.4/18.4 tuned against 12.7/11.6/11.7 stock).
+    Refuted: dependence on our own question wording (reworded context -0.2 X3, -0.4 rc5; no context -1.9, -2.0; n 2,234).
+  - Small and free: 85% of the training changes (plan D6's alpha). rc5: MSV-ID +0.10, proxy +0.88, seven new sets +1.56; X3 toward its pruned base: +0.18, proxy +0.58.
+  - Under test: finer vision, patch size 8 instead of 16 (one tensor resampled exactly, two config values, no custom code). Reason: detection 47/58% (rc5/X3) at 16-32 px against 80-89% above 64 px.
+    Pilots f1p8_a, f1p16_a (control), rc5p8_a, x3p8_a. Workflows: fine-vision-prep (serving, packaging, chains), failure-hunt (eight kinds of failure, own sets).

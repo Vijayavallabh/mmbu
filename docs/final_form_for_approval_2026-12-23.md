@@ -16,7 +16,7 @@ Submit one form per track: https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 3: Efficient Inference |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 |
-| 5 | Full 40-character commit SHA * | **[BLANK: the commit of X3, known only after its private upload]** |
+| 5 | Full 40-character commit SHA * | f42ed0f553f671a5f239040491c30b6857397826 (X3, uploaded privately on 2026-12-24 at 20:22 and compared file by file; a later upload changes it) |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty; **you decide**) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 2,890,179,952 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,446,560,112 in total: 72 of 256 routed experts per layer, 4 per token, 1 shared expert (MMBU_EVAL.md)<br>If the box takes only a number: 2890179952 |
@@ -30,7 +30,7 @@ Submit one form per track: https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq
 | 16 | How was the public MMBU set used? * | Text C |
 | 17 | I attest I have follow all rules for the MMBU Challenge to the best of my knowledge * | **[you: your own attestation]** |
 
-Do not use 0bba6d00... in question 5: that commit holds X2, the model before X3.
+Do not use 233d31a4... in question 5: that commit holds X2, the model before X3. Until 2026-12-24 X2's commit was 0bba6d00...; it changed when the first MoE version's weights were deleted from the repo with the user's approval.
 
 ### Text A: question 15, Track 3
 
@@ -95,7 +95,7 @@ Track 2: averages of three and of five 9B runs and a fine-tuned Qwen/Qwen3.8-27B
 | By (CET) | What |
 |---|---|
 | Thu Dec 24, before the upload | **WORD's licence.** Its page says GPL-3.0 and also limits it to research. Our cards do not name it in the paragraph on copyleft; I suggest adding it to both. Decided now, only Track 2 needs an extra commit; later, both do. |
-| Thu Dec 24, latest Sun Dec 27 12:00 | **Say yes to the private upload of X3.** Its commit fills the blank in question 5. |
+| done, Thu Dec 24 20:22 | X3 is uploaded privately, with your approval; its commit is in question 5. |
 | Sat Dec 26 | Get **the organizers' own written words on 4 experts per token**. On file is only your summary. If they say no, we submit X2, with Part 3. |
 | Sat Dec 26 | **Decide whether it is enough to disclose point 2 above.** The safe way is to ask the organizers in the same message. If it is not enough, we submit X2, with Part 3. |
 | Sat Dec 26 | Decide whether **older commits** may become public. Removing them changes the commits in question 5. |
@@ -114,7 +114,7 @@ Two smaller points:
 
 X2 is then the Track 3 model. X3 passed its test on the dev set, so none of the X2 versions of this passage in `docs/final_form_proposal_2026-12-23.md` is true. Use the text below.
 
-- **Question 5, Track 3:** 0bba6d000b281db4f499b67ace233ddba6f3abc7. This holds only while that commit stays in the repo and X2's card is not changed.
+- **Question 5, Track 3:** 233d31a4e9d4ffe62cc295ecab9ab583e5efa309. This holds only while that commit stays in the repo and X2's card is not changed.
 - **Question 8, Track 3:** the X2 column of table 1a in `docs/final_form_proposal_2026-12-23.md`. If the box takes only a number: 3393496432.
 - **Question 15, Track 3:** "Text A, X2" in the same file.
 - **Question 16, both forms:** Text C with these three replacements. The rest stays.
