@@ -4292,3 +4292,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 22:03 CET TRACK 2, A FOURTH MODEL THAT THE USER HAD NOT BEEN SHOWN WHEN THEY CHOSE (found by the packaging agent and by the check of the form texts): f9s85 = 85% of f9 and 15% of the original 9B (05:51, one run: every bar met,
   E 49.56, mean of c over the eight datasets 6.74, weights 16.53 away from rc5). In single runs it ties with f9, f10 and f10cb under L-2 and is the smallest change of all, so by the letter of the rule it could have gone first. I had set it aside
   at 05:55 as not better than f9 and did not name it in the entries of 19:21, 19:35 and 20:50. It has no official runs. The user is told before the look and asked whether the choice of f10cb stands; the look does not start before the answer.
+- 2026-12-25 22:25 CET TRACK 3, INDEPENDENT CHECK OF THE FROZEN PACKAGE: files, weights, tests, dry runs, freeze record and upload scripts are right (both checkers); NOT PASSED because of one false sentence in README.md: it says that this package
+  answered only the three example items of the dev set, but the standard example step asked 64 items (16 of each of four task types, each request twice, nothing scored). Section 4 of the approved addendum has the same mistake (mine); a note
+  stands there now and the user is told.
+  - The card is corrected together with eight smaller points that should be right before the repo becomes public (attributions of eight entries, the limit changed before X3's last training, two more uses of the dev set, the limits of the
+    vocabulary estimate); then final texts, checks, a new freeze and another check. The first freeze record is kept as superseded. Weights, runs and example answers stay valid.

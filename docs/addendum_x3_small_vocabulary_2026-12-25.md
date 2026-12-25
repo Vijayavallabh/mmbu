@@ -43,3 +43,9 @@ Model card and form text say that the later candidate failed its look, that X3 w
 The user answered two questions. First: "Do you approve replacing X3 in Track 3 with the same model with the smaller vocabulary, under the written conditions, including one private upload to our Track 3 repo once every check passes?"
 Second: "Do you agree to keep the models despite the images from the 2017 endoscopy challenge's test half, and to disclose them in both model cards and the form?" This is also the human decision that the notes in
 data_engine/registry/datasets/kvasir_v2.yaml ask for.
+
+## Note after the approval (2026-12-25, 22:25 CET): what the example step really did
+Section 4 says that the new package answers the three example items of MMBU_EVAL.md once. That was my mistake in describing the step. The standard step (eval/harness_replica/sanity/dev_examples.py, the same as for every earlier package) asked
+this package 64 items of the dev set at 21:17 to 21:18: the first 16 of each of four task types in a fixed order, each request once in a batch and once alone; a rule fixed in code then picked three whose replies were the same both times.
+No reply was scored, no right answer was read, and nothing was chosen by it (docs/compliance.md, section 2, use (b)). Found by both independent checkers of the frozen package. The model card says it correctly before anything is uploaded, and
+the user was told.
