@@ -4,16 +4,23 @@ Rules: `docs/overhaul_addendum_lift24_2026-12-24.md` on `registry-v1`, parts L-1
 `READING` in `l24_gate.py`. Every record quotes both.
 
 - **Track 3**: a new model against X3 (`release/x3_t3_q36moe72_k4_v96a_ascii`). **Track 2**: a new model against rc5 (`release/rc5_t2_9b_v94_mlp`).
-- One look at the dev set per track, only after the user's yes, and never a second one.
+- **Several runs instead of one.** Both models answer each of our six sets in 3 runs and the counting set M1 in 9, every run with a new start of the engine. The
+  means over the runs decide every bar and E. The form of the replies (bar 5) must be right in every single run. The runs of X3 and of rc5 are made once per
+  track and count for every candidate. Their older stored answers no longer count.
+- No number about results exists before all runs of both models are finished and judged. The number of runs is fixed: none more, none left out.
+- One look at the dev set per track, only after the user's yes, and never a second one. The look is one run.
 - Everything is measured with the package that would be uploaded, never with the export.
 
 | File | What it is |
 |---|---|
-| `l24_gate.py` | the candidate file, all bars, the number E, the lock of the look, the records. CPU only |
-| `score_l24.sh` | predictions, judge, dry runs and the one look, on one GPU at a time |
+| `l24_gate.py` | the candidate file, the records of the runs, all bars, the number E, the lock of the look, the records of the decision. CPU only |
+| `score_l24.sh` | the runs on several GPUs side by side, the judge, the dry runs and the one look |
 | `PINS.txt` | every file and commit that counts. Read only as committed on branch `l24-gate` |
-| `rehearse.py` | the gate on stored data, compared with `scratch/lift24/own.py` and `est.py`; reads no dev number |
+| `rehearse.py` | the gate on stored answers of real models, compared with `scratch/lift24/own.py` and `est.py` |
 | `test_l24.py`, `test_score_l24.py` | tests on made-up data |
+
+Dev numbers: no script here opens a dev score file, except the gate in the last step for the one look. The stored dev numbers of X3 and rc5, which the look
+is compared with, are read from the final records of their own gates: by `decide`, and also by the tests and by `rehearse.py chain`.
 
 Run the gate like this (written `GATE` below):
 
@@ -21,44 +28,60 @@ Run the gate like this (written `GATE` below):
     env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \
       uv run --project /home/prachh/v/mmbu-moe --no-sync python tools/l24/l24_gate.py --track 3 ...
 
-Exit codes: 0 yes, 10 decided no, 2 refused (nothing is decided; the message says why), 1 an error (nothing is decided).
+Exit codes: 0 yes, 10 decided no (for a run: it broke off), 2 refused (nothing is decided; the message says why), 1 an error (nothing is decided).
 
 ## The steps
 
-Steps 1 to 4 never touch the dev set. They may run before the user's yes, with `--before-approval`. X3 took 35 minutes for the sets, 12 for the
-dry runs and 10 for the decision on GPU 0; here one more set is asked, so plan an hour per candidate.
+Steps 0 to 4 never touch the dev set. They may run before the user's yes, or before `RULES_COMMIT` is filled in, with `--before-approval`.
+
+**0. The runs of the uploaded model**, once per track, at any time, also before a candidate exists:
+
+    cd /home/prachh/v/mmbu/.claude/worktrees/l24-gate
+    GPUS="0 1 2 3 4 5 6 7" DEADLINE=2026-12-26T18:00 nohup setsid bash tools/l24/score_l24.sh reference --track 3 --before-approval \
+      > /home/prachh/work/mmbu/logs/score_l24_reference_T3.outer.log 2>&1 < /dev/null &
+
+For Track 2 the same with `--track 2` and `_T2` in the log's name; both may run at the same time with the same GPUS. The job takes the package and its sha256
+from the newest freeze that names it (`release/FREEZE_FINAL_20261223_x3.json`, pin `REFERENCE_FREEZE`). It makes 27 runs, about 65 GPU minutes per track: 10 to
+15 minutes on 8 free GPUs. If this step was left out, step 4 does it.
 
 **1. Finish the package.** Only `README.md`, `MMBU_EVAL.md`, `TRAINING_DATA.md`, `LICENSE` and `LICENSE.base-model` may change after this step.
 The gate compares it with the uploaded package: the same settings, tensors, types and template, the same `mmbu_eval.yaml`, no folder, and no file that the
 uploaded package does not have. `tokenizer_config.json` may differ in `added_tokens_decoder` only. Track 3 may have fewer vocabulary rows (see below) and
-40, 36, 32 or 28 text layers. `scratch/lift24/trim/x5_v67` is not finished yet: it lacks `mmbu_eval.yaml`, and `export_base.json`, `export_report.json`,
-`trim_report.json` and `vocab_remap.json` must not be in it.
+40, 36, 32 or 28 text layers.
 
-**2. Write the candidate file.** It holds every sha256, the counted layers, rows and parameters, and is written once. An example for x5:
+**2. Write the candidate file.** It holds every sha256, the counted layers, rows and parameters, and is written once. The call for x5x5c with 67,067 rows:
 
-    GATE make-candidate --run l24_t3_x5v67 --what "X3 trained once on v9.7b, 67,067 vocabulary rows" --choice "highest E of ..." \
-      --start X3=/home/prachh/work/mmbu/ckpt/sft_t3_q36moe72_v96a_k4_x3/export --data /home/prachh/work/mmbu/sft/v97b/full.jsonl \
-      --log /home/prachh/work/mmbu/scratch/lift24/run97/x5_moe_p16/log --export /home/prachh/work/mmbu/scratch/lift24/run97/x5_moe_p16/export \
-      --package /home/prachh/work/mmbu/release/<package> --vocab-check /home/prachh/work/mmbu/scratch/lift24/vocab/onepct/vocab_check.json \
-      --out /home/prachh/work/mmbu/scratch/lift24/gate/l24_t3_x5v67.json
+    L=/home/prachh/work/mmbu/scratch/lift24
+    GATE make-candidate --run l24_t3_x5x5c --kind blend --what "the plain average of x5 and x5c, 67,067 vocabulary rows" --choice "highest E of ..." \
+      --start x5c_moe_p16:0.5=$L/run97/x5c_moe_p16/export --start x5_moe_p16:0.5=$L/run97/x5_moe_p16/export \
+      --data /home/prachh/work/mmbu/sft/v97b/full.jsonl --data /home/prachh/work/mmbu/sft/v98c/full.jsonl \
+      --log $L/run97/x5_moe_p16/log --log $L/run97/x5c_moe_p16/log --export $L/models/x5x5c \
+      --package /home/prachh/work/mmbu/release/x5x5c_t3_q36moe72_k4_v98c_v67 \
+      --vocab-check /home/prachh/work/mmbu/scratch/lift24/gate/vocab_check_67067.json --out $L/gate/l24_t3_x5x5c.json
 
 - `--run` begins with `l24_t3_` or `l24_t2_`. Another candidate gets another name.
 - `--choice` says why this one, against which others, also those that only the helper scripts scored. In a tie it says why this is the smaller change.
 - `--out` must lie below `scratch/lift24`: the job reads a candidate file only from there.
 - The export, the start models, the data files, the logs and the records of every training behind the model must stay in place, unchanged, until the scoring has
   begun; the package until the upload. The snapshots may be deleted.
+- The file of `--vocab-check` and the list that it names are read again at every step until `final`. So the commands here name copies that no script writes
+  again: `scratch/lift24/gate/vocab_check_67067.json` and `keep_67067.json` (read-only, 67,067 rows, 0.49% of the items).
 
 A candidate may be:
 
 - the plain average of the five snapshots of one training: `--kind training` (the default), one `--start NAME=FOLDER`. The start may itself be a model of
   this round, for example x5's average for x6;
-- a mix of two of our models, or of one of them with the original model: `--kind blend`, both models with their weights, for example
-  `--start X3:-0.25=/... --start x5_moe_p16:1.25=/...`. The weights add up to 1 and lie between -0.25 and 1.25. A mix must itself be written by Sat Dec 26
-  12:00. A mix of mixes is worked out to the trained models first; only a step from the start of a model's own training counts as it stands;
-- a plain average of two models is such a mix with 0.5 and 0.5. That of three (x5, x6 and x5c) takes two calls: `mixg.py x5x5c <x5> <x5c> 0.5`, then
-  `mixg.py x5x6x5c <x6> <x5x5c> 0.3333333333333333`. The statement is `--start x5x5c:0.6666666666666667=/... --start x6_moe_p16:0.3333333333333333=/...`,
-  with the data and logs of all three trainings. Give `mixg.py` a mix only as its second model: if it is the first, `mixg.py` writes over the `MIX.txt` of that
-  mix, and the gate refuses.
+- a mix (`--kind blend`, both models with their weights, which add up to 1), and only one of these three, worked out to the trained models:
+  - **a model and one that it was trained from**, with 0 to 1.25 of the trained one, for example `--start X3:-0.25=/... --start x5_moe_p16:1.25=/...`;
+  - **siblings**, two to four trainings from the same start, **in equal parts**: x5 and x5c; x6 and x5c; x5, x5c and x5d; f9 and f9c; f10 and f9c; f9, f9c
+    and f9d. Never with other weights;
+  - one trained model of ours with **at most 0.25 of the original model**.
+
+  Everything else is refused, also as the start of a training or on the way to another mix. So an average of siblings is not mixed any further, except with one
+  more sibling. A mix must itself be written by Sat Dec 26 12:00.
+- The average of three takes two calls: `mixg.py x5x5c <x5> <x5c> 0.5`, then `mixg.py x5cd <x5d> <x5x5c> 0.3333333333333333`. The statement is
+  `--start x5x5c:0.6666666666666667=/... --start x5d_moe_p16:0.3333333333333333=/...`, with the data and logs of all three trainings. Give `mixg.py` a mix only
+  as its second model: if it is the first, `mixg.py` writes over the `MIX.txt` of that mix, and the gate refuses.
 
 **The statements must be those of the records.** The gate reads `env.first`, `log`, `ckpt/v*/args.json` and `export/average_report.json` of a training, and the first
 line of a mix's `MIX.txt`, and follows them back to models under `ckpt/` or to the original model. Start folders, weights, data files and logs must be the
@@ -78,23 +101,30 @@ An item counts in `share_items` if its question, its answer or both would be. On
 `list_file` is the JSON list of the kept rows (numbers of the export, as `trim_vocab.py --keep-list` takes it) that the calculation is about; the package must
 hold all of them. The names without `share_` are read as well. Track 2 keeps its 248,320 rows.
 
-**3. Pin it.** Put the printed line `T3_CANDIDATE=...` into `PINS.txt` and commit it on `l24-gate`. Never change `PINS.txt` while a job of that track runs.
+**3. Pin it.** Put the printed line `T3_CANDIDATE=...` into `PINS.txt` and commit it on `l24-gate`. Never change the candidate of a track while a job of that
+track runs. A line for the other track may change at any time: a run that meets `PINS.txt` in that minute asks the gate again.
 
-**4. Score it.** GPUs 0 to 7 may be named; the job uses one at a time and waits until it is free. The other track may run at the same time.
-On GPUs 3 to 6 our placeholder leaves too little memory for Track 3 and for all dry runs (X3 took 79,995 of 81,559 MiB at 0.92): while it is there, the
-job uses these GPUs only for Track 2's predictions, judge and look. Name 0, 1, 2 or 7 for the rest.
+**4. Score it.**
 
-    cd /home/prachh/v/mmbu/.claude/worktrees/l24-gate
-    GPUS="0" DEADLINE=2026-12-26T18:00 nohup setsid bash tools/l24/score_l24.sh prepare --track 3 --before-approval \
+    GPUS="0 1 2 3 4 5 6 7" DEADLINE=2026-12-26T18:00 nohup setsid bash tools/l24/score_l24.sh prepare --track 3 --before-approval \
       > /home/prachh/work/mmbu/logs/score_l24_prepare_T3.outer.log 2>&1 < /dev/null &
 
-`prepare` is `sets` (seven sets, the judge, the table of all bars) and then `dryrun` (both memory settings). Without `--before-approval` once the user
-has said yes. The table is in `logs/score_l24_prepare_T3.log`. After a stop, start the same line again: finished parts are kept.
+`prepare` is `sets` (what is missing of the reference's runs, the candidate's 27 runs, one judge stage for all, the table of all bars) and then `dryrun` (both memory
+settings, about 12 minutes). Without `--before-approval` once `RULES_COMMIT` is filled in. The table is in `logs/score_l24_prepare_T3.log`, with every
+single run of both models. After a stop, start the same line again: finished runs are kept.
+
+- Runs, judge and Track 2's look fit on every GPU, also beside our placeholder on GPUs 3 to 6 (memory setting 0.85). The dry runs and Track 3's look need a
+  whole GPU (0.92): `GPUS` must then also name 0, 1, 2 or 7.
+- A GPU is taken only when its lock is free and it was empty on 3 checks a minute apart. The job waits for busy ones and works on with the others.
 
 Repeat steps 1 to 4 for every candidate that could go to the look. `GATE report` prints the table again.
 
-**5. The user's yes** (see below), and the check by somebody who did not write this gate: `INDEPENDENT_CHECK`. Its result must be the word PASS; with FAIL, or
-without PASS, there is no look.
+**5. The user's yes** (see below), and the check by somebody who did not write this gate: `INDEPENDENT_CHECK`, in exactly this form, on one line:
+
+    INDEPENDENT_CHECK=PASS; <who and when>; GATE_SHA256=<64 hex> SCORE_JOB_SHA256=<64 hex> RULES_TEXT_SHA256=<64 hex>
+
+The three sums are those of `PINS.txt` that were checked. The middle part holds no semicolon and none of the words pass, fail, false, not, no, never, open, pending,
+without, withheld, problem. For any other result the pin stays `TO_FILL`, and there is no look.
 
 **6. The look and the decision.** `PINS.txt` names the chosen candidate again. The GPU must be free for 4 more hours, and the look must begin by Sat Dec 26 20:00:
 
@@ -105,17 +135,41 @@ The job asks the gate for every bar (`prelook`), then the gate makes the lock fi
 (`final`). The log says only PASS or FAIL. The numbers are in `eval_l24/gate/T3/<run>/final.txt` (one page) and `final.json` (everything).
 The job asks for the lock with its own run name (`take-look --run ...`): if `PINS.txt` names another candidate by then, there is no look. The lock is
 given until Sat Dec 26 19:58, because the look's first line must be written by 20:00.
-Nobody opens `logs/eval_dev_<run>*` or `logs/dev_scores/<run>*` before that. The final record is due by Sun Dec 27 08:00.
+Nobody opens `logs/eval_dev_<run>*` or `logs/dev_scores/<run>*` before that. The final record is due by Sun Dec 27 08:00. Never stop this job.
 
 Between `prelook` and `final` nothing may change: gate, job, pins, candidate file, package. `PASSED` still needs the frozen package, its independent
 check, and the user's yes to the upload by Sun Dec 27 12:00.
+
+## The runs and their records
+
+    eval_l24/reference_t3_x3/        the uploaded model of Track 3; reference_t2_rc5 for Track 2
+    eval_l24/l24_t3_x5x5c/           a candidate
+        r1/ r2/ r3/                  one folder per run of the six sets
+            official_v1cu_f/preds.jsonl, official_v1cu_meta/preds.jsonl, ...      the answers
+            msv_id.json              the record of run r1 of the set msv_id: package and its sha256, GPU, start, end, exit code, sha256 of answers and log
+            msv_id.log               the engine's log
+        m1/ ... m9/                  the same for the nine runs of the counting set
+        broken/<run>_<set>_<start>/  everything that a run left that broke off, with its record and the reason
+        runs.log                     every start and end, only ever added to
+    eval_l24/gate/T3/reference.json  when the reference's runs were opened, its package, the list of judge pairs that counts for the whole track
+
+- **A run broke off** if its exit code is not 0, if its answers do not hold every question once, if the job ended before it, or if the package changed. It
+  is put aside and made again as a whole. The report names it.
+- **A finished run is never made again.** The gate refuses it, also if the record was taken away. After a report other answers are refused as well.
+- The report refuses (`asked too early`) until all 54 runs are finished. It also refuses if a run was made with another package, was copied, has changed since, or
+  if there are more runs than the rules name.
+- `GATE status` says how many runs are finished. It shows no result.
+- **To stop the job** (not in `decide`): `kill <pid>`; the number stands in the log's start line. Runs that are going end at once, with a record; a judge
+  stage or a dry run finishes first.
+- Two runs in a row that broke off stop the work on that GPU. If runs are left after two rounds, the job ends and says so. Look at the log in
+  `broken/`, then start the same line again.
 
 ## The user's yes
 
 Only the user can approve. No agent writes this on its own. On `registry-v1`, in one commit:
 
-- The status line of the rules begins `**Status: APPROVED` and no longer holds the word PROPOSED.
-- A section `## Approval` at the end holds exactly one line like this (`GATE approval-line` prints the form):
+- The status line of the rules is exactly this, with the time of the yes and nothing more on the line: `**Status: APPROVED by the user on 2026-12-25 09:38 CET (see Approval).**`
+- A section `## Approval` at the end holds exactly one line like this (`GATE approval-line` prints both forms):
 
       - L24-GATE: {"approved": ["L-1", "L-2", "L-3", "L-4"], "tracks": [3, 2], "at": "2026-12-25T09:00:00+01:00", "words": "the user's own words"}
 
@@ -133,17 +187,17 @@ To renew `RULES_TEXT_SHA256` after the last change of the rules on `registry-v1`
 | When | Pin | Value |
 |---|---|---|
 | done | everything else in `PINS.txt` | `GATE print-pins` prints every value that can be computed |
-| before `sets` of a candidate | `T3_CANDIDATE`, `T2_CANDIDATE` | the line that `make-candidate` prints |
 | after the user's yes | `RULES_COMMIT` | the full commit on `registry-v1` that holds the approval line |
-| before `decide` | `INDEPENDENT_CHECK` | who checked, when, the result PASS (the word FAIL must not occur), and the values of `GATE_SHA256`, `SCORE_JOB_SHA256` and `RULES_TEXT_SHA256` that were checked |
+| before `sets` of a candidate | `T3_CANDIDATE`, `T2_CANDIDATE` | the line that `make-candidate` prints |
+| before `decide` | `INDEPENDENT_CHECK` | `PASS; <who and when>; GATE_SHA256=... SCORE_JOB_SHA256=... RULES_TEXT_SHA256=...` (step 5) |
 
 If the gate or the job must be corrected: only before a track's `prelook`, with new `GATE_SHA256` or `SCORE_JOB_SHA256`, new tests and a new check. The
-record then names both versions. Look at the pins with `GATE check-pins --for now`, `--for score` or `--for decide`.
+record then names both versions. Runs that are finished stay. Look at the pins with `GATE check-pins --for now`, `--for reference`, `--for score` or `--for decide`.
 
 ## Which candidate goes to the look
 
-The one with the highest E among those that pass every bar on our own sets. The gate refuses a candidate if another one that it has scored has a higher E.
-Ties, where the candidate file must say why this one is the smaller change from the uploaded model:
+The one with the highest E among those that pass every bar on our own sets, all in the mean over the runs. The gate refuses a candidate if another one that it
+has scored has a higher E. Ties, where the candidate file must say why this one is the smaller change from the uploaded model:
 
 - within 0.3% of E;
 - less than 1.5 points of E apart, if the mean of c over the proxy's eight datasets does not point the same way as E.
@@ -151,19 +205,27 @@ Ties, where the candidate file must say why this one is the smaller change from 
 It also refuses as long as another candidate was begun and has no report (`GATE report`) and no withdrawal: its E is not known. Candidates that only the
 helper scripts scored are unknown to the gate: name them, with the reason, in `--choice`.
 
+**One try per model.** Weights that missed a bar are out, also under another run name or with another vocabulary list. The gate knows them by the sha256 of the
+export's weight files.
+
 `GATE withdraw --run l24_t3_... --why "..."` takes a scored candidate out for another reason, for example an error in its data. It cannot be undone, and
-the record of the look names it. E of X3 is 47.8, with X3's own size.
+the record of the look names it. E of X3 was 47.8 in its old single run, with X3's own size.
 
 ## When it refuses
 
-- The message is on the screen or in the job's log, and in `eval_l24/gate/T<track>/<run>/refused_*.json`. Refused means that nothing was decided.
+- The message is on the screen or in the job's log, and for the steps of a decision in `eval_l24/gate/T<track>/<run>/refused_*.json`. Refused means that
+  nothing was decided.
 - `need a judge verdict`: start `sets` again; it judges what is missing.
+- `asked too early`: start `sets` (or `reference`) again; it makes the runs that are missing.
+- `the runs are not those of the rules`: a run was copied, changed, made with another package or made twice. Stop and ask; never correct a record.
 - `changed since the scoring began`: the candidate or a pinned file is another one now. A new candidate needs a new run name.
+- `the same trained weights missed a bar`: this model had its one try.
+- `none of the mixes of reading 11`: such an average is not allowed (see step 2).
 - `the records of ... do not fit`, `no record says how ...`: the statement about the model or the record beside it is wrong. Correct the call; never a record.
-- `names another dev look of this round`: since Dec 24 18:10 somebody looked at dev under a name that is not a candidate's (`l24_t3_...`, `l24_t2_...`). That stops
-  both tracks. Stop and ask.
+- `names another dev look of this round`: since Dec 24 18:10 somebody looked at dev under a name that no track's lock file (`LOOK`) holds. That stops both
+  tracks. Stop and ask.
 - A look that broke off is never repeated. Its lock and its line in `logs/dev_access.log` stay. Stop and ask the user. The uploaded model stays.
-- Never delete a lock, a record or a line of the log to make the gate go on.
+- Never delete a lock, a record or a line of a log to make the gate go on.
 
 ## Tests
 
@@ -171,5 +233,7 @@ the record of the look names it. E of X3 is 47.8, with X3's own size.
     env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \
       uv run --project /home/prachh/v/mmbu-moe --no-sync python -m pytest -q -p no:cacheprovider tools/l24
 
-`test_l24.py` also reads the records of the real models of this round (x5, x6, x5c, f9, f10, f9c and their mixes), as far as they exist.
-The rehearsals take one to four minutes each: `rehearse.py own x5v67`, `own x5`, `own f9`, `same 3`, `same 2`, `chain 3`, `chain 2`.
+That takes about 20 minutes in one process. `test_l24.py` also reads the records of the real models of this round (x5, x6, x5c, x5d, f9, f10, f9c, f9d and their
+mixes), as far as they exist; it needs no weights of them.
+The rehearsals take one to three minutes each: `rehearse.py own x5x5c`, `own x5`, `own f9`, `same 3`, `same 2`, `chain 3`, `chain 2`. Their runs are made up from
+the stored single runs of the models, in `chain` with small random changes.

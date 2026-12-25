@@ -3,20 +3,25 @@
 Rules: docs/overhaul_addendum_lift24_2026-12-24.md, L-1 to L-4. The limits stand in TRACKS, unclear points in READING; both are quoted in every record.
   Track 3  against X3  = sft_t3_q36moe72_v96a_k4_x3, the uploaded MoE model
   Track 2  against rc5 = sft_t2_9b_v94_mlp, the uploaded 9B model
-The candidate comes from one small JSON file per track (make-candidate writes it, PINS.txt names it by sha256). Everything is measured with the
-PACKAGE that would be uploaded. The scoring functions are those of tools/x3, tools/x2, tools/moe and tools/v95 of this checkout (sha256 checked)
-and of the pinned harness in eval/. CPU only: it runs no model and takes no dev look itself.
+The candidate comes from one small JSON file per track (make-candidate writes it, PINS.txt names it by sha256). Both models answer our own sets with the
+PACKAGE that is or would be uploaded, in three runs of every set and nine of the counting set M1; the means over the runs decide (L-3). The scoring functions
+are those of tools/x3, tools/x2, tools/moe and tools/v95 of this checkout (sha256 checked) and of the pinned harness in eval/. CPU only: it runs no model and
+takes no dev look itself.
 
   --track 3|2               before the command; needed by every command marked *
-  --before-approval         before the command, only with check-pins, begin, pending, plan and report: these steps never touch dev, so they may run
-                            before the user has approved the rules. Everything else refuses until the rules file says APPROVED
+  --before-approval         before the command, only with check-pins, begin-reference, runs, run-start, run-end, begin, pending, plan and report: these steps
+                            never touch dev, so they may run before the user has approved the rules. Everything else refuses until the rules file says APPROVED
   make-candidate* ...       writes the candidate file (hashes, layers, vocabulary rows, parameters) and prints its pin line; README.md has the call
-  check-pins* [--for now|score|decide]   the pins as committed on l24-gate, every pinned file, the scoring code, the approval, the candidate
+  check-pins* [--for now|reference|score|decide]   the pins as committed on l24-gate, every pinned file, the scoring code, the approval, the candidate
   print-pins                every pin that can be computed now (sha256 only)
-  approval-line             the form of the line '- L24-GATE: {json}' for the section '## Approval' of the rules file
-  begin*                    before the first prediction: checks the package and freezes the list of judge pairs (scoring.json, once)
+  approval-line             the forms of the approved status line and of the line '- L24-GATE: {json}' for the section '## Approval' of the rules file
+  begin-reference*          before the first run of the uploaded model: checks its package and freezes the list of earlier judge pairs (reference.json, once per track)
+  begin*                    before the first run of a candidate: checks its package (scoring.json, once)
+  runs* --of M              the runs of M that are not finished. M: the candidate's run name, or 'reference' for the uploaded model
+  run-start*, run-end* --of M --unit r1/msv_id ...   the job calls them around every run: they write its record, and put a run that broke off aside
   pending* --runs R --out F, plan*   what the pinned job's functions ask for
-  report*                   the bars of L-3 on our own sets and the number E of L-2, printed and written to own_<time>.json; decides nothing
+  report*                   the bars of L-3 on our own sets and the number E of L-2, printed and written to own_<time>.json; decides nothing. It refuses until
+                            every run of both models is finished and judged
   decide* --phase prelook   every bar of L-3, with package and dry runs. Exit 0: LOOK_AUTHORIZED; 10: NOT_PASSED or ABANDONED
   verify*                   the authorization still stands and no dev access exists
   take-look* --run R        verify for the run R of the job, then create the lock file LOOK: it can be made once per track, so there can be no second look
@@ -24,12 +29,14 @@ and of the pinned harness in eval/. CPU only: it runs no model and takes no dev 
   decide* --phase final     the bars of L-4 on the one look. Exit 0: PASSED; 10: NOT_PASSED or ABANDONED
   status                    what is recorded (no number)
 Exit 2: REFUSED (nothing decided; eval_l24/gate/T<track>/<run>/refused_*.json says why). Exit 1: an error (nothing decided).
-Records: eval_l24/gate/T<track>/<run>/{scoring,prelook,final}.json, written once, read-only; prelook and final with a one-page summary (.txt).
+Records: eval_l24/gate/T<track>/<candidate>/{scoring,prelook,final}.json, written once, read-only; prelook and final with a summary (.txt). One record for
+every run: eval_l24/<model>/<r1 to r3, m1 to m9>/<set>.json.
 Numbers of the dev look stand only in final.json and final.txt; the screen shows PASS or FAIL.
 
   cd <this checkout> && env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \\
       uv run --project /home/prachh/v/mmbu-moe --no-sync python tools/l24/l24_gate.py --track 3|2 <command>
-Tests: tools/l24/test_l24.py (made-up data), tools/l24/rehearse.py (stored data, no dev number). Steps and pins: tools/l24/README.md.
+Tests: tools/l24/test_l24.py (made-up data), tools/l24/rehearse.py (stored data). Both read the uploaded models' stored dev numbers in the final records of
+their gates, as prelook and final do; neither opens a dev score file. Steps and pins: tools/l24/README.md.
 """
 from __future__ import annotations
 
@@ -39,7 +46,9 @@ sys.dont_write_bytecode = True
 
 import argparse  # noqa: E402
 import collections  # noqa: E402
+import contextlib  # noqa: E402
 import datetime as dt  # noqa: E402
+import fcntl  # noqa: E402
 import hashlib  # noqa: E402
 import importlib.util  # noqa: E402
 import json  # noqa: E402
@@ -71,11 +80,12 @@ Refused, CET = mg.Refused, mg.CET
 
 W, LOGS = mg.W, mg.LOGS
 LIFT = W / "scratch" / "lift24"
-ROOT = W / "eval_l24"                    # predictions <run>/, judge/T<track>/S_*, gate/T<track>/<run>/
+ROOT = W / "eval_l24"                    # <model>/<run>/official_*/, judge/T<track>/S_*, gate/T<track>/<candidate>/
 GATE_REF, MAIN_REF = "l24-gate", "registry-v1"
 PINS_REL, GATE_REL, JOB_REL = "tools/l24/PINS.txt", "tools/l24/l24_gate.py", "tools/l24/score_l24.sh"
 OLD_PINS_REL = "tools/moe/PINS.txt"      # the earlier gates' pins of the harness, the judge and the scoring code
 OLD_PINS_SHA256 = "a6624793af7e2849c1e2f76ff30f06e02584964f5c14576809acd7de5c149b9b"
+DENYLIST_BLOB = "f42cfc2ae0bfa19b626923aa5043be16156ada9f  configs/denylist.yaml"            # tells the guard which folders are quarantined
 JOB_CALLER = JOB_REL                     # the caller field of the look's lines in logs/dev_access.log
 DEV_SCORER = x2.DEV_SCORER
 HUB = Path("/home/prachh/work/cache/huggingface/hub")
@@ -95,8 +105,13 @@ S_NC_MARGIN = mg.X8B_MARGIN              # 0.0157
 TIE = Fraction(3, 1000)                  # 0.3% of E
 CLOSE = Fraction(15, 1000)               # 1.5 points of E: below that the mean of c over the proxy's datasets must point the same way as E
 WEIGHTS = (Fraction(-1, 4), Fraction(5, 4))                 # of a model in a blend: a step goes at most to 125% from its start
+ORIGINAL_MAX = Fraction(1, 4)            # of the original model in a mix with one of ours
+SIBLINGS = (2, 3, 4)                     # how many trainings from the same start may be averaged, in equal parts
+EQUAL = Fraction(1, 10 ** 12)            # equal parts, apart from the digits of 1/3 as mixg.py gets it: 0.3333333333333333
 VOCAB_LIMIT = Fraction(1, 100)           # L-4, Size: of the items (question or answer or both) that would be written with other word pieces
 EIGHTHS = (4, 5, 6, 7, 8)                # of a training: the five snapshots whose plain average is the model
+RUNS, COUNT_RUNS = ("r1", "r2", "r3"), tuple(f"m{i}" for i in range(1, 10))         # L-3: three runs of every set, nine of the counting set M1
+RUN_MEM = "0.85"                         # vLLM's memory setting in all of them, for both models: GPUs 3 to 6 have no room for more
 
 PCT = Fraction(1, 100)
 LIMITS = {"MSV_ID_P1": -1, "MSV_ID_P2": -1, "EXT5": -2, "EXT6": -2, "COUNTING": -3, "BOXES": -2, "CELL": 20, "NEIGHBOUR": -5}      # points
@@ -151,24 +166,31 @@ SETS = {"msv_id": OwnSet(("v1cu/items_f.jsonl", "v1cu/metadata_items.jsonl"), ("
         "covcheck_v1": OwnSet(("covcheck_v1/items.jsonl", None), ("covcheck_v1/items_f2.jsonl", None), ("official_covcheck_v1", None)),
         "m1": OwnSet(("counting_m1_v1/items_f2.jsonl", None), ("counting_m1_v1/items_f2.jsonl", None), ("official_counting_m1_v1", None))}
 KNOWN = ("msv_id", "new_v9_ext5", "new_v9_ext6", "new_v9_ext7")            # the sets of the number a
-# where the references' stored predictions are: set -> folder of the run
-_X3, _RC5 = W / "eval_x3" / TRACKS[3].ref_run, TRACKS[2].ref_run
-REF_ROOT = {3: {**{s: _X3 for s in SETS}, "covcheck_v1": LIFT / "eval" / "X3"},
-            2: {"msv_id": W / "eval" / _RC5, "unseen_v92": W / "eval" / _RC5, "new_v9_ext5": W / "eval_v95" / _RC5, "new_v9_ext6": W / "eval_v95" / _RC5,
-                "new_v9_ext7": W / "eval_v96" / _RC5, "covcheck_v1": LIFT / "eval" / "rc5", "m1": LIFT / "eval" / "rc5"}}
+
+
+def runs_of(s: str) -> tuple:
+    return COUNT_RUNS if s == "m1" else RUNS
+
+
+UNITS = tuple((r, s) for s in ("msv_id", "covcheck_v1", "unseen_v92", "new_v9_ext6", "new_v9_ext5", "new_v9_ext7", "m1") for r in runs_of(s))          # the longest first
 # the judge pairs of all earlier rounds, in the order in which they were made; a later verdict on the same prompt replaces an earlier one
 PAIR_ROOTS = ("eval_v95/judge", "eval_v96/judge", "scratch/larger_models/judge27/judge", "eval_moe/judge", "eval_x2/judge", "eval_x3/judge",
               "scratch/larger_models/zero_shot/judge", "scratch/lift24/judge")
 
 READING = """\
-How this gate reads the rules where they leave a choice (written on 2026-12-25 for the rules of 03:01, changed after an independent check of the scripts for
-the rules that PINS.txt names by sha256. The writer then knew the own-set numbers of x5, of its variants that the rules name, and of f9. The results that
-the rules name since 05:36 (x6, mixes with x6, variants of f9) were read when these readings stood; only this paragraph and the sentence on the average
-of three models in 11 are younger. The writer knows no number of f10, x5c, f9c or a mix with one of them, and no dev number of this round):
-1. Package. Our own sets, the dry runs and the dev look all use the package folder that would be uploaded; X3's look used the export before its
-   vocabulary was cut. With the smaller vocabulary x5 gives the same text for about three of four questions, as many as when x5 itself is run twice;
-   its Pass 1 on MSV-ID changed by 0.2 points.
-2. Point estimates decide, a value exactly on the limit passes. The 95% ranges come from 4,000 draws of the questions and are only reported.
+How this gate reads the rules where they leave a choice. Written on 2026-12-25 for the rules of 03:01, changed after two independent checks of the scripts and
+for the rule "several runs instead of one" of 09:36; PINS.txt names the present rules by sha256. What the writers knew: at first the own-set numbers of x5, of
+its variants that the rules name, and of f9. The results that the rules name since 05:36 (x6, mixes with x6, variants of f9) were read when these readings
+stood. Younger are this paragraph, the runs (1, 2, 8, 10, 18, 19), the kinds of mixes in 11, the lock file in 14 and the status line in 17. Their
+writers also knew one run each of x5x5c, the average of x5 and x5c: the highest E of Track 3, every bar passed, the one on counting by a single question;
+and that x5c and x6x5c each miss a bar. When the readings about the runs were written, no official run existed. No writer knew a number of f10, f9c, of a
+third sibling or of a mix with one of them, or a dev number of this round.
+1. Package. Our own sets, the dry runs and the dev look all use the package folder that would be uploaded, and the reference's runs the package that is
+   uploaded; X3's look used the export before its vocabulary was cut. With the smaller vocabulary x5 gives the same text for about three of four questions,
+   as many as when x5 itself is run twice; its Pass 1 on MSV-ID changed by 0.2 points.
+2. Point estimates decide, a value exactly on the limit passes. A model's number is the mean over its runs, taken exactly for every question: three runs of
+   every set, nine of the counting set M1. The 95% ranges come from 4,000 draws of the questions, each with its mean over the runs, and are only reported.
+   The report lists every single run of both models.
 3. MSV-new: ext5 and ext6 must each pass. Earlier gates put both into one number; that number is reported.
 4. Pass 2 is the share of correct metadata fields over all fields. One metadata question of MSV-ID has two rows with the same id and is counted
    once. Earlier gates took the mean over questions; that number is reported.
@@ -179,38 +201,55 @@ of three models in 11 are younger. The writer knows no number of f10, x5c, f9c o
    with a more tolerant rule; that number is reported.
 7. Boxes are the questions whose task begins with 'object', region questions are all others. The bar on neighbour labels is about region
    questions; the boxes of the gap test are reported.
-8. Bar 5 counts all seven sets, both passes: Pass 1 parsed at 0.997 or more on MSV-ID alone and over all sets; every Pass-2 reply that was not
-   cut off parses (as in X3's gate); at most 5 replies cut off; no text directed at a grader (both of our lists).
+8. Bar 5 counts all seven sets, both passes, and must hold in every single run: each of the three runs of the six sets is judged together with each of
+   the nine counting runs. Every time: Pass 1 parsed at 0.997 or more on MSV-ID alone and over all sets; every Pass-2 reply that was not cut off parses (as
+   in X3's gate); at most 5 replies cut off; no text directed at a grader (both of our lists). The reference's form is reported and decides nothing.
 9. A question that needs a verdict and has none stops the gate. A verdict that the judge gave but that cannot be read counts as wrong.
-10. E uses the parameters counted on the package, for an uploaded model its own. The candidate with the highest E goes to the look: the gate refuses a
-   candidate if another one that it has scored passes every bar on our own sets and has a higher E, and as long as another one was begun and has
-   neither a report nor a withdrawal. Two kinds of pairs are ties: within 0.3% of E; and less than 1.5 points of E apart if the mean of c over the
-   proxy's eight datasets does not point the same way as E (no difference in it is a tie too). In a tie the smaller change from the uploaded model
+10. E uses the means over the runs and the parameters counted on the package, for an uploaded model its own. The candidate with the highest E goes to the
+   look: the gate refuses a candidate if another one that it has scored passes every bar on our own sets and has a higher E, and as long as another one was
+   begun and has neither a report nor a withdrawal. Two kinds of pairs are ties: within 0.3% of E; and less than 1.5 points of E apart if the mean of c over
+   the proxy's eight datasets does not point the same way as E (no difference in it is a tie too). In a tie the smaller change from the uploaded model
    goes on. The gate cannot measure that: the candidate file's 'choice' names the other candidate and says why this one is the smaller change. It
    also names the candidates that only the helper scripts scored, which this gate does not know. A candidate can be withdrawn for a reason other
    than its numbers; the record names it and the reason.
-11. A candidate is the plain average of the five snapshots of one training, a mix of two of our models, or a mix of one of them with the original model.
-   The plain average of three models is made in two such mixes: two of them half and half, then the third with one third.
-   A training may start from any model of ours, also from an average or a mix of this round. The start models, weights, data files and logs in the
-   candidate file must be those of the records that the scripts of the round left beside the weights (args.json, env.first, log,
-   average_report.json, MIX.txt), followed back to models from before this round or to the original. This gate believes these records: the packaging,
-   not the gate, calculates the tensors again. The two weights of a mix add up to 1 and lie between -0.25 and 1.25 (a step of at most 125%). A mix of
-   mixes is worked out to the trained models first; only a step from the start of a model's own training counts as it stands.
+11. A candidate is the plain average of the five snapshots of one training, or a mix. A mix of mixes is worked out to the trained models first; only a
+   step from the start of a model's own training counts as it stands, also if that start is a mix. What comes out must be one of these:
+   (a) a model and one that it was trained from, directly or step by step, with 0 to 1.25 of the trained one (a step of at most 125%);
+   (b) siblings, that is two, three or four trainings that go back to the same start (such as x5, x5c and x5d, or x6 and x5c; f9, f9c and f9d, or f10 and
+   f9c), in equal parts: 1/2, 1/3 or 1/4 each. The average of three is made in two mixes: two of them half and half, then the third with one third. That of
+   four takes one mix more: the fourth with one quarter;
+   (c) one trained model of ours with at most 0.25 of the original model.
+   Everything else is refused, also as the start of a training or on the way to another mix. So an average of siblings is not mixed with its start or with
+   the original model. A training may start from any model of ours and from any of these mixes; such a mix is then its start, not the models in it. The
+   start models, weights, data files and logs in the candidate file must be those of the records that the scripts of the round left beside the weights
+   (args.json, env.first, log, average_report.json, MIX.txt), followed back to models from before this round or to the original. This gate believes these
+   records: the packaging, not the gate, calculates the tensors again.
 12. 'Training ends by Sat Dec 26 12:00' is read from the training's own log; the plain average of its snapshots may be written after that. Every mix
    is one of the 'further rounds' and must itself be written by then.
 13. Size. Track 2 keeps the vocabulary rows of rc5. Track 3 may have fewer than X3's 127,961 if the candidate file names a calculation for them in which at
    most 1% of the items would be written with other word pieces, each source left out in turn. An item counts if its question, its answer or both
    would be. The shares of the questions alone and of the answers alone are reported. Every row of the calculation's list must be in the package.
 14. One look per track, on the snapshot cf3445ebef35. The lock file and the line in logs/dev_access.log each forbid a second one, also after a
-   look that broke off. A dev look of this round under any name that is not a candidate's stops both tracks. The look must begin by Sat Dec 26 20:00,
-   and the gate gives it only until two minutes before; the final record is due by Sun Dec 27 08:00, when everything must be frozen.
+   look that broke off. The look must begin by Sat Dec 26 20:00, and the gate gives it only until two minutes before; the final record is due by Sun Dec
+   27 08:00, when everything must be frozen. A dev look of this round under any name but the one that a track's lock file holds stops both tracks.
 15. References on dev come from the final records of the gates that decided X3 and rc5, never from the score files. Track 3: S = base x
    (4.66e9 / active parameters)^0.1, each model with its own count, compared exactly on the four-decimal base, as for X3. Track 2: no size
    factor; T is compared as a count of right answers.
 16. The older gates' pin check is not called, because it reads an old dev score file. The pins that matter here (harness, scoring code, judge,
    question files) are read from the same file and checked here.
-17. The user's yes is the line L24-GATE in the rules file. Predictions, verdicts, dry runs and the report may be made before it (they never touch
-   dev, and the option --before-approval says so in the record); the authorization, the look and the final decision may not."""
+17. The user's yes is the line L24-GATE in the rules file. The runs, verdicts, dry runs and the report may be made before it (they never touch
+   dev, and the option --before-approval says so in the record); the authorization, the look and the final decision may not. The status line of the
+   rules must also have its one approved form, with nothing more in it.
+18. One try per model. Weights that missed a bar, in the mean on our own sets, in the form of a single run or in the dry runs, are not scored again under
+   another name or with another vocabulary; the gate knows them by the sha256 of the export's weight files. After a report the answers and verdicts stay:
+   the authorization refuses if a report of the candidate was about other answers, or if this version of the gate then found other bars.
+19. Runs. One run is one set, both passes, answered with the package after a new start of the engine, on any of our GPUs with the memory setting 0.85, for
+   candidate and reference alike (the dev look keeps X3's 0.92 in Track 3). Every run has a record: sha256 of the package, GPU, start, end, exit code,
+   sha256 of the answers and of the engine's log, which must show exactly one start with this package. A run broke off if its exit code is not 0, if its
+   answers do not hold every question once, if the job ended before it, or if the package changed. Everything it left is then put aside with a record, and it
+   is made again as a whole. A finished run is never made again. The reference's runs are made once per track, with the package that the newest freeze names,
+   and count for every candidate of the track; the stored single answers of X3 and rc5 no longer count. The judge and every table wait until all runs of
+   both models are finished. The list of verdicts from earlier rounds is fixed when the reference's runs begin, so that all are held against the same."""
 
 
 def now() -> dt.datetime:
@@ -227,27 +266,25 @@ def rec_dir(t: Track, run: str) -> Path:
 
 
 def pred_files(root: Path, s: str) -> tuple[Path, Path | None]:
+    """The answers of one run (root: its folder) to a set: Pass 1, and Pass 2 or None."""
     d1, d2 = SETS[s].dirs
     return root / d1 / "preds.jsonl", root / d2 / "preds.jsonl" if d2 else None
 
 
 # --- pins ----------------------------------------------------------------------------------------------------------------
 TO_FILL = v.TO_FILL
-STAGES = ("now", "score", "decide")
+STAGES = ("now", "reference", "score", "decide")
 SMALL_FILES = {"CONFIG": "config.json", "EVAL_YAML": "mmbu_eval.yaml"}                # of the uploaded packages, which the candidate is compared with
 FIXED_FILES: dict[str, Path] = {}
 for _s, _x in SETS.items():
     for _i, _f in enumerate(_x.filtered, 1):
         if _f:
             FIXED_FILES[f"ITEMS_{_s.upper()}_P{_i}"] = MSV / _f
-for _n, _t in TRACKS.items():
-    for _s in SETS:
-        for _i, _f in enumerate(pred_files(REF_ROOT[_n][_s], _s), 1):
-            if _f:
-                FIXED_FILES[f"{_t.ref.upper()}_{_s.upper()}_P{_i}"] = _f
+for _t in TRACKS.values():
     for _k, _f in SMALL_FILES.items():
         FIXED_FILES[f"{_t.ref.upper()}_PACKAGE_{_k}"] = _t.ref_package / _f
-FIXED_FILES |= {"X3_FINAL_RECORD": W / "eval_x3" / "gate" / "X3" / "final.json",
+FIXED_FILES |= {"REFERENCE_FREEZE": W / "release" / "FREEZE_FINAL_20261223_x3.json",          # the newest that names both uploaded packages, with the sha256 of every file
+                "X3_FINAL_RECORD": W / "eval_x3" / "gate" / "X3" / "final.json",
                 "RC5_GATE_RECORD": W / "scratch" / "coordinator" / "moonshot_v94" / "gate_v94_t2" / "gate.json",
                 "RC5_AGAIN_RECORD": W / "eval_v96" / "gate" / "N2" / "final.json"}
 
@@ -257,16 +294,16 @@ def _who(key: str) -> int | None:
 
 
 # key -> (kind, the first stage that needs it, the track that needs it or None = both)
-SPECS = {**{k: ("fixed", "now", None) for k in ("PINS_FORMAT", "X3_GATE_SHA256", "OLD_PINS_SHA256", "TRAINED_BY", "LOOK_BY", "FROZEN_BY", "UPLOAD_BY")},
+SPECS = {**{k: ("fixed", "now", None) for k in ("PINS_FORMAT", "X3_GATE_SHA256", "OLD_PINS_SHA256", "DENYLIST_BLOB", "TRAINED_BY", "LOOK_BY", "FROZEN_BY", "UPLOAD_BY")},
          **{k: ("hex64", "now", None) for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256")},
-         "RULES_COMMIT": ("commit", "score", None), "INDEPENDENT_CHECK": ("text", "decide", None),
+         "RULES_COMMIT": ("commit", "reference", None), "INDEPENDENT_CHECK": ("text", "decide", None),
          **{k: ("file", "now", _who(k)) for k in FIXED_FILES},
          "T3_CANDIDATE": ("vfile", "score", 3), "T2_CANDIDATE": ("vfile", "score", 2)}
 
 
 def fixed_values() -> dict[str, str]:
-    return {"PINS_FORMAT": "l24-pins-1", "X3_GATE_SHA256": X3_SHA256, "OLD_PINS_SHA256": OLD_PINS_SHA256, "TRAINED_BY": mg.iso(TRAINED_BY),
-            "LOOK_BY": mg.iso(LOOK_BY), "FROZEN_BY": mg.iso(FROZEN_BY), "UPLOAD_BY": mg.iso(UPLOAD_BY)}
+    return {"PINS_FORMAT": "l24-pins-2", "X3_GATE_SHA256": X3_SHA256, "OLD_PINS_SHA256": OLD_PINS_SHA256, "DENYLIST_BLOB": DENYLIST_BLOB,
+            "TRAINED_BY": mg.iso(TRAINED_BY), "LOOK_BY": mg.iso(LOOK_BY), "FROZEN_BY": mg.iso(FROZEN_BY), "UPLOAD_BY": mg.iso(UPLOAD_BY)}
 
 
 def value_problem(key: str, kind: str, val: str) -> str | None:
@@ -291,7 +328,8 @@ def old_pins() -> dict[str, str]:
 
 
 def code_problems() -> list[str]:
-    """The harness and the scoring code are the ones that scored X3 and rc5, here, on registry-v1 and nothing uncommitted."""
+    """The harness and the scoring code are the ones that scored X3 and rc5, and the guard has the list of quarantined folders that this gate was written with:
+    here, on registry-v1 and nothing uncommitted."""
     old, p = old_pins(), []
     for rev in (f"{MAIN_REF}:eval", "HEAD:eval"):
         rc, out = mg.git("rev-parse", rev)
@@ -303,6 +341,7 @@ def code_problems() -> list[str]:
     for key, val in old.items():
         if key.startswith("CODE_") or key == "V95_GATE_BLOB":
             p += mg.blob_problems(key, val, (MAIN_REF, "HEAD"))
+    p += mg.blob_problems("DENYLIST_BLOB", DENYLIST_BLOB, (MAIN_REF, "HEAD"))
     if not (Path(old["JUDGE_SNAPSHOT"]) / "config.json").is_file():
         p.append(f"the judge model {old['JUDGE_SNAPSHOT']} is not there")
     return p
@@ -342,8 +381,8 @@ def check_pins(stage: str, t: Track, early: bool = False) -> tuple[dict, list[st
     seen = pins.get("INDEPENDENT_CHECK", TO_FILL)
     m = re.fullmatch(r"PASS; ([^;]+); GATE_SHA256=[0-9a-f]{64} SCORE_JOB_SHA256=[0-9a-f]{64} RULES_TEXT_SHA256=[0-9a-f]{64}", seen)
     if seen != TO_FILL and (not m or re.search(r"(?i)\b(pass|fail\w*|false|not|no|never|open|pending|without|withheld|problems?)\b", m[1])):
-        p.append("INDEPENDENT_CHECK does not say PASS, or it says FAIL or no PASS: the check did not end well")
-    if seen != TO_FILL and not all(str(pins.get(k)) in seen for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256")):
+        p.append("INDEPENDENT_CHECK is not 'PASS; <who and when>; GATE_SHA256=... SCORE_JOB_SHA256=... RULES_TEXT_SHA256=...', or its middle holds a word of a check that did not end well")
+    if seen != TO_FILL and not seen.endswith("; " + " ".join(f"{k}={pins.get(k)}" for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256"))):
         p.append("INDEPENDENT_CHECK does not name the pinned GATE_SHA256, SCORE_JOB_SHA256 and RULES_TEXT_SHA256: the check was of something else")
     if v.sha256_text(rule_text(MAIN_REF)) != pins.get("RULES_TEXT_SHA256"):
         p.append(f"the rules L-1 to L-4 on {MAIN_REF} are not the text this gate was written for (RULES_TEXT_SHA256): stop and ask")
@@ -361,6 +400,10 @@ def require(stage: str, t: Track, early: bool = False) -> tuple[dict, dict | Non
 
 
 # --- the rules file and the user's approval ---------------------------------------------------------------------------------
+STATUS = "**Status: APPROVED by the user on {} CET (see Approval).**"                     # the whole status line of the approved rules, with the time of the yes
+STATUS_RX = re.compile(re.escape(STATUS).replace(r"\{\}", r"\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?"))
+
+
 def doc_at(rev: str) -> str:
     raw = mg.git_show(rev, RULES_DOC)
     if raw is None:
@@ -382,11 +425,11 @@ def rule_text(rev: str) -> str:
 
 
 def approval_line(rev: str) -> dict:
-    """The user's yes at a commit: the file's status line begins '**Status: APPROVED', and '## Approval' holds exactly one line '- L24-GATE: {json}'."""
+    """The user's yes at a commit: the file's one status line has the approved form, and '## Approval' holds exactly one line '- L24-GATE: {json}'."""
     text, where = doc_at(rev), f"{RULES_DOC} at {rev[:12]}"
     status = [x for x in text.split("\n") if x.startswith("**Status:")]
-    if len(status) != 1 or not re.match(r"\*\*Status: APPROVED\b", status[0]) or "PROPOSED" in status[0]:
-        raise Refused(f"the rules are not approved: the status line of {where} does not begin '**Status: APPROVED', or it still says PROPOSED")
+    if len(status) != 1 or not STATUS_RX.fullmatch(status[0]):
+        raise Refused(f"the rules are not approved: the one status line of {where} is not exactly '{STATUS.format('YYYY-MM-DD HH:MM')}'")
     sec = [p for p in re.split(r"(?m)^## ", text) if p.startswith("Approval")]
     got = [g3.bare(x) for p in sec for x in p.split("\n") if g3.bare(x).startswith("L24-GATE:")]
     if len(sec) != 1 or len(got) != 1 or sum(g3.bare(x).startswith("L24-GATE:") for x in text.split("\n")) != 1:
@@ -663,6 +706,18 @@ def made_of(steps: dict, d: str) -> dict:
     return dict(out)
 
 
+def allowed_mix(w: dict, before: dict, original: set) -> bool:
+    """Whether a mix is one of those of reading 11. w: {model: its weight}, worked out to the trained models, without weights of 0; before: {model: the models
+    that it was trained from, step by step}; original: those of the models in it that are the original one."""
+    if len(w) == 1:
+        return True                                                          # a step of 0% or 100%: one of the models as it is
+    if original:                                                             # (c)
+        return len(w) == 2 and len(original) == 1 and 0 < w[min(original)] <= ORIGINAL_MAX
+    if len(w) == 2 and (trained := [b for a in w for b in w if a in before[b]]):                                      # (a)
+        return 0 < w[trained[0]] <= WEIGHTS[1]
+    return len(w) in SIBLINGS and bool(set.intersection(*(before[d] for d in w))) and all(abs(x - Fraction(1, len(w))) <= EQUAL for x in w.values())        # (b)
+
+
 def origin_check(t: Track, c: dict) -> dict:
     """The candidate file's start models, weights, data files and logs are those of the records beside the export, followed back to models from before this
     round (reading 11). c: kind, start, data, training and export of the file. Returns the steps, sources first, and the weights worked out."""
@@ -687,21 +742,21 @@ def origin_check(t: Track, c: dict) -> dict:
         bad.append("another start, other weights or another kind")
     if any(steps[x]["kind"] == "original" for s in made for x in s["from"]):
         bad.append("a training that starts from the original model, not from one of ours")
-    parts = made_of(steps, exp)
-    if not all(WEIGHTS[0] <= w <= WEIGHTS[1] for w in parts.values()):
-        bad.append("worked out it is " + " + ".join(f"{float(w):g} x {steps[d]['name']}" for d, w in parts.items()) + ", and no weight may lie outside -0.25 to 1.25 (L-2: a step of at most 125%)")
 
     def before(d):                                                           # the models that d was trained from, step by step
         return {x for y in steps[d]["from"] for x in (y, *before(y))} if steps[d]["kind"] == "training" else set()
-    far = [steps[d]["name"] for d, w in parts.items() if w < 0 and not any(y > 0 and d in before(k) for k, y in parts.items())]
-    if far:
-        bad.append(f"it goes away from {', '.join(far)}, which is not the start of a training in it (L-2: a step of up to 125% from a model's start)")
+    for m in (s["model"] for s in steps.values() if s["kind"] == "mix"):     # the candidate's own mix, and every mix on the way to it
+        w = {d: x for d, x in made_of(steps, m).items() if x}
+        if not allowed_mix(w, {d: before(d) for d in w}, {d for d in w if steps[d]["kind"] == "original"}):
+            bad.append(f"worked out, {steps[m]['name']} is " + " + ".join(f"{float(x):.10g} x {steps[d]['name']}" for d, x in w.items()) + ", which is none of the mixes of reading 11: "
+                       "a model and one that it was trained from, with at most 1.25 of the trained one; two to four trainings from the same start in equal parts; one trained model of ours "
+                       "with at most 0.25 of the original")
     # the last training alone, or every training of the round behind the model; a mix has more than one source, so all of them
     if made and not any((set(known), logs) == ({s["data"] for s in m}, {s["log"] for s in m}) for m in ([made, [last]] if last["kind"] == "training" else [made])):
         bad.append("other data files or logs than " + ", ".join(x for s in made for x in (s["data"], s["log"])))
     if logs and not made:
         bad.append("training logs, but no training of this round is behind the model")
-    out = {"steps": list(steps.values()), "weights": parts, "data_and_logs_checked": bool(made)}
+    out = {"steps": list(steps.values()), "weights": made_of(steps, exp), "data_and_logs_checked": bool(made)}
     if bad:
         raise Refused(f"the candidate file does not say what the records of {exp} say: {'; '.join(bad)}. The records: {origin_text(out)}")
     return out
@@ -880,6 +935,243 @@ def candidate_check(t: Track, c: dict, deep: bool) -> dict:
     return out
 
 
+# --- the runs (L-3, "Several runs instead of one") ---------------------------------------------------------------------------------
+# eval_l24/<model>/<run>/official_*/preds.jsonl: the answers of one run to one set, with <set>.json, the record of this run, and <set>.log, the engine's log.
+#   <model>  the candidate's run name, or reference_t3_x3 or reference_t2_rc5 for the uploaded model; <run>  r1 to r3, for the counting set m1 to m9
+# eval_l24/<model>/broken/<run>_<set>_<start>/: what a run left that broke off, with its record. eval_l24/<model>/runs.log: every start and end, only ever added to
+RUN_FORMAT = "l24-run-1"
+RUN_KEYS = {"format", "track", "model", "run", "set", "package", "gpu", "gpu_memory_setting", "start", "end", "exit_code", "files", "log", "log_sha256", "made_again_after"}
+CLOCK = dt.timedelta(seconds=5)          # the computer's clock may be set right between two readings of it
+ENGINE_RX = re.compile(r"Initializing a V1 LLM engine .*?with config: model='([^']*)'")                              # vLLM writes it once at every start
+
+
+@dataclass(frozen=True)
+class Model:
+    """A model whose runs are made: a candidate, or the uploaded model of a track."""
+    name: str                            # its folder in eval_l24
+    package: dict = field(hash=False)    # {dir, files: {name: sha256}}
+    began: str                           # when its runs were opened
+
+    @property
+    def digest(self) -> str:
+        """One sha256 for the files of the package that a model reads."""
+        return digest_of(model_files(self.package))
+
+
+def model_files(pkg: dict) -> dict[str, str]:
+    return {n: h for n, h in pkg["files"].items() if n not in READER_TEXTS}
+
+
+def reference_name(t: Track) -> str:
+    return f"reference_{t.name}_{t.ref}".lower()
+
+
+def record_of(name: str, r: str, s: str) -> Path:
+    return ROOT / name / r / f"{s}.json"
+
+
+def reference_package(t: Track, pins: dict) -> dict:
+    """The uploaded package as the newest freeze describes it that names it: {dir, files}."""
+    f = pin_file(pins, "REFERENCE_FREEZE")
+    x = (v.load_json(f, "the freeze of the uploaded packages").get("packages") or {}).get(f"track{t.no}") or {}
+    files = {n: y.get("sha256") for n, y in (x.get("files") or {}).items()}
+    if (x.get("dir"), x.get("run")) != (str(t.ref_package), t.ref_run) or not {"config.json"} < set(files) or not all(v.HEX64.fullmatch(str(h)) for h in files.values()):
+        raise Refused(f"{f} does not name {t.ref_package} as the uploaded package of {t.ref_run} with the sha256 of every file")
+    return {"dir": x["dir"], "files": files}
+
+
+def the_reference(t: Track, pins: dict) -> tuple[Model, dict]:
+    """(the uploaded model, the record of the start of its runs)."""
+    f = ROOT / "gate" / t.name / "reference.json"
+    if not f.is_file():
+        raise Refused(f"the runs of {t.ref}, which every candidate is compared with, never began (score_l24.sh reference)")
+    rec = json.loads(f.read_text())
+    if p := pins_kept(pins, {"reference": rec}, "reference"):
+        raise Refused(f"changed since the runs of {t.ref} began: " + "; ".join(p))
+    if rec["package"] != reference_package(t, pins):
+        raise Refused(f"{f} is about another package than the freeze")
+    return Model(rec["X"], rec["package"], rec["written_at"]), rec
+
+
+def the_candidate(c: dict, scoring: dict) -> Model:
+    return Model(c["run"], c["package"], scoring["written_at"])
+
+
+def touched(d: Path, names) -> dict[str, list]:
+    """{file: its size, inode and the times of its last changes}. Equal: nobody touched the file."""
+    return {n: [x.st_size, x.st_mtime_ns, x.st_ctime_ns, x.st_ino] for n in sorted(names) for x in [(d / n).stat()]}
+
+
+def package_now(m: Model, checked: dict | None = None) -> str:
+    """The digest of the package as it is on the disk now. Its files are read only if somebody touched one since they were last read. checked: touched() of
+    the files just before a full check that has passed."""
+    d, want, f = Path(m.package["dir"]), model_files(m.package), ROOT / m.name / "package_seen.json"
+    here = {x.name for x in d.iterdir()} - set(READER_TEXTS) if d.is_dir() else set()
+    if here != set(want):
+        raise Refused(f"wrong package {d}: not the files of {m.name}: {', '.join(sorted(here ^ set(want))[:5])}")
+    old = json.loads(f.read_text()) if f.is_file() else None
+    for _ in range(3):                                                       # a new hard link or chmod touches a file too, also while it is read
+        new = touched(d, want)
+        if new in (old, checked):
+            break
+        have = file_hashes(d)
+        if bad := [n for n in want if have.get(n) != want[n]]:
+            raise Refused(f"wrong package {d}: not the files of {m.name}: {', '.join(bad[:5])}")
+        if touched(d, want) == new:
+            break
+    else:
+        raise Refused(f"the package {d} is being changed")
+    if new != old:
+        tmp = f.with_name(f".{f.name}.{os.getpid()}")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(new, indent=1) + "\n")
+        os.replace(tmp, f)
+    return m.digest
+
+
+@contextlib.contextmanager
+def the_book(name: str):
+    """One entry at a time: several GPUs make runs of a model side by side."""
+    (ROOT / name).mkdir(parents=True, exist_ok=True)
+    with open(ROOT / name / ".runs.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def note(name: str, r: str, s: str, what: str, **more) -> None:
+    with open(ROOT / name / "runs.log", "a") as f:
+        f.write("\t".join([mg.iso(now()), f"{r}/{s}", what, *(f"{k}={x}" for k, x in more.items())]) + "\n")
+
+
+def finished_lines(name: str) -> dict[str, list[str]]:
+    """{'r1/msv_id': the sha256 of the record at every end that runs.log knows}: more than one means that a finished run was made again."""
+    f, out = ROOT / name / "runs.log", collections.defaultdict(list)
+    for x in f.read_text().splitlines() if f.is_file() else []:
+        c = x.split("\t")
+        if len(c) == 4 and c[2] == "finished":
+            out[c[1]].append(c[3].removeprefix("record_sha256="))
+    return out
+
+
+def born(pid: int) -> str:
+    """When a process started, in the kernel's ticks; empty if it is gone."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def parts_of(name: str, r: str, s: str) -> list[Path]:
+    """What a run leaves beside its record: its log and its folders of answers."""
+    d = ROOT / name / r
+    return [f for f in (d / f"{s}.log", *(x.parent for x in pred_files(d, s) if x is not None)) if f.exists()]
+
+
+def broke_off(name: str, r: str, s: str, run: dict, code: int | None, why: str) -> None:
+    """Puts everything that a run left aside, with a record; the run is made again as a whole."""
+    d = ROOT / name / "broken" / f"{r}_{s}_{re.sub(r'[^0-9T]', '', run['start'][:19])}"
+    while d.exists():
+        d = d.with_name(d.name + "x")
+    d.mkdir(parents=True)
+    for f in parts_of(name, r, s):
+        f.rename(d / f.name)
+    write_once(d / "record.json", json.dumps({**run, "end": mg.iso(now()), "exit_code": code, "why": why}, indent=1) + "\n")
+    (ROOT / name / r / f"{s}.running.json").unlink(missing_ok=True)
+    note(name, r, s, "broke off", folder=d.name)
+
+
+def not_whole(m: Model, pins: dict, r: str, s: str, code: int) -> str:
+    """Why a run that ended is no finished run, or nothing. No text here may say anything about how good the answers are."""
+    if code:
+        return f"exit code {code}" + (": it was stopped, by the job's deadline or by hand" if code in (124, 130, 137, 143) else "")
+    d = ROOT / m.name / r
+    for i, f in enumerate(pred_files(d, s), 1):
+        if f is None:
+            continue
+        want = collections.Counter(x["id"] for x in v.jsonl(pin_file(pins, f"ITEMS_{s.upper()}_P{i}")))
+        try:
+            got = collections.Counter(x["id"] for x in v.jsonl(f))
+        except (OSError, ValueError, KeyError, TypeError):
+            got = None
+        if got != want:
+            return f"the answers of Pass {i} do not hold every question once"
+    log = d / f"{s}.log"
+    if (ENGINE_RX.findall(log.read_text(errors="replace")) if log.is_file() else []) != [m.package["dir"]]:
+        return "its log does not show exactly one start of the engine, with this package"
+    return ""
+
+
+def run_record(m: Model, r: str, s: str, run: dict, end: str) -> dict:
+    d = ROOT / m.name / r
+    return {**run, "end": end, "exit_code": 0, "files": {str(f.relative_to(d)): v.sha256_file(f) for f in pred_files(d, s) if f is not None}, "log": f"{s}.log", "log_sha256": v.sha256_file(d / f"{s}.log"),
+            "made_again_after": sorted(x.name for x in (ROOT / m.name / "broken").glob(f"{r}_{s}_*"))}
+
+
+def run_problems(m: Model, r: str, s: str, rec: dict, ends: dict) -> list[str]:
+    """What is wrong with the record of a finished run, held against its files."""
+    d, p = ROOT / m.name / r, []
+    if set(rec) != RUN_KEYS or (rec["format"], rec["model"], rec["run"], rec["set"]) != (RUN_FORMAT, m.name, r, s):
+        return ["its record is that of another run"]
+    if rec["package"] != {"dir": m.package["dir"], "sha256": m.digest}:
+        p.append("it was made with another package")
+    if rec["exit_code"] != 0 or rec["gpu"] not in range(8) or rec["gpu_memory_setting"] != RUN_MEM:
+        p.append(f"exit code {rec['exit_code']}, GPU {rec['gpu']}, memory setting {rec['gpu_memory_setting']}")
+    a, b = mg.parse_time(rec["start"]), mg.parse_time(rec["end"])
+    if not mg.parse_time(m.began) <= a < b <= now():
+        p.append("it was not made after its model's runs were opened, or its times are wrong")
+    files = {str(f.relative_to(d)): f for f in pred_files(d, s) if f is not None}
+    if set(rec["files"]) != set(files) or any(not f.is_file() or v.sha256_file(f) != rec["files"][n] for n, f in files.items()):
+        p.append("its answers are missing or changed since it ended")
+    elif not all(a - CLOCK <= v.file_time(f) <= b + CLOCK for f in files.values()):
+        p.append("its answers were not written between its start and its end")
+    log = d / f"{s}.log"
+    if not log.is_file() or v.sha256_file(log) != rec["log_sha256"] or ENGINE_RX.findall(log.read_text(errors="replace")) != [m.package["dir"]]:
+        p.append("its log is missing or changed, or does not show exactly one start of the engine, with this package")
+    if (x := ends.get(f"{r}/{s}", [])) and x != [v.sha256_file(record_of(m.name, r, s))]:
+        p.append(f"runs.log knows {len(x)} finished runs of this name, or another record: a finished run is never made again")
+    return p
+
+
+def open_runs(name: str) -> list[tuple]:
+    return [u for u in UNITS if not record_of(name, *u).is_file()]
+
+
+def runs_of_both(*models: Model) -> list[dict]:
+    """[{(run, set): its record}] of each model. Refused unless they are exactly the runs of L-3, every one finished once, with its model's package."""
+    if left := {m.name: x for m in models if (x := open_runs(m.name))}:
+        raise Refused("asked too early: " + " and ".join(f"{len(x)} of the {len(UNITS)} runs of {n} are not finished ({', '.join(map('/'.join, x[:3]))}{' ..' if x[3:] else ''})" for n, x in left.items())
+                      + ". No number before every run of both models is complete (L-3)")
+    out, bad = [], []
+    for m in models:
+        top, ends = ROOT / m.name, finished_lines(m.name)
+        wrong = [x.name for x in top.iterdir() if re.fullmatch(r"[a-z]\d+", x.name) and x.name not in RUNS + COUNT_RUNS or x.name.startswith("official_")]
+        for r in RUNS + COUNT_RUNS:
+            mine = {y for s in SETS if r in runs_of(s) for y in (f"{s}.json", f"{s}.log", f"{s}.running.json", *(f.parent.name for f in pred_files(top, s) if f is not None))}
+            wrong += [f"{r}/{x.name}" for x in (top / r).iterdir() if x.name not in mine]
+        if wrong:
+            bad.append(f"{m.name} has more than the runs that the rules name: {', '.join(sorted(wrong)[:5])}")
+        recs = {u: json.loads(record_of(m.name, *u).read_text()) for u in UNITS}
+        bad += [f"{m.name} {'/'.join(u)}: {x}" for u, rec in recs.items() for x in run_problems(m, *u, rec, ends)]
+        out.append(recs)
+    logs, gpus = collections.defaultdict(list), collections.defaultdict(list)
+    for m, recs in zip(models, out):
+        for u, rec in recs.items():
+            logs[rec.get("log_sha256")].append(f"{m.name} {'/'.join(u)}")
+            gpus[rec.get("gpu")].append((rec["start"], rec["end"], f"{m.name} {'/'.join(u)}"))
+    bad += [f"one run under two names: {' and '.join(x)}" for x in logs.values() if len(x) > 1]
+    for g_, x in gpus.items():
+        x.sort()
+        bad += [f"{b[2]} began on GPU {g_} before {a[2]} had ended there: they are not two runs" for a, b in zip(x, x[1:]) if mg.parse_time(b[0]) < mg.parse_time(a[1]) - CLOCK]
+    if bad:
+        raise Refused("the runs are not those of the rules: " + "; ".join(bad[:4]) + (f" (+{len(bad) - 4} more)" if len(bad) > 4 else "") + ". Stop and ask")
+    return out
+
+
+def made_again(name: str) -> list[dict]:
+    """The runs of a model that broke off and were made again as a whole."""
+    return [{k: r[k] for k in ("run", "set", "start", "end", "exit_code", "why")} | {"folder": f.parent.name} for f in sorted((ROOT / name / "broken").glob("*/record.json")) for r in [json.loads(f.read_text())]]
+
+
 # --- questions, verdicts, sides ------------------------------------------------------------------------------------------------
 def load_items(pins: dict) -> dict[str, tuple[list, list | None]]:
     """The questions of every set through eval.msv, from the pinned files."""
@@ -907,12 +1199,13 @@ def history_pairs() -> list[tuple[Path, Path]]:
     return v.global_pairs() + [x for r in PAIR_ROOTS for x in pairs_in(W / r)]
 
 
-def verdicts(t: Track, scoring: dict):
-    """The verdicts: the pairs frozen at begin, unchanged, then this track's own."""
-    old = [(Path(f["requests"]), Path(f["verdicts"])) for f in scoring["judge_pairs"]]
+def verdicts(t: Track, start: dict):
+    """The verdicts: the pairs listed when the reference's runs began, unchanged, then this track's own. So every candidate of a track is held against the
+    same verdicts. start: the reference's record."""
+    old = [(Path(f["requests"]), Path(f["verdicts"])) for f in start["judge_pairs"]]
     cache = v.Cache(old + pairs_in(ROOT / "judge" / t.name))
-    if cache.files[:len(old)] != scoring["judge_pairs"]:
-        raise Refused("a judge pair that was listed when the scoring began has changed")
+    if cache.files[:len(old)] != start["judge_pairs"]:
+        raise Refused("a judge pair that was listed when the reference's runs began has changed")
     return cache
 
 
@@ -958,24 +1251,40 @@ def score_fields(rows: list[dict], preds: list[dict]) -> dict:
     return {"credit": credit, "fields_absent": absent, "cut": cut, "cut_unparsed": lost}
 
 
-def score_side(name: str, files: dict[str, tuple[Path, Path | None]], items: dict, cache) -> dict[str, dict]:
-    """A model's own-set results: {set: {p1: {id: 0 or 1}, p2: {id: credits}, p2_items: the older reading, counts, files}}."""
+def score_run(what: str, s: str, files: tuple[Path, Path | None], items: dict, cache) -> dict:
+    """One run of one set: {p1: {id: 0 or 1}, p2: {id: credits}, p2_items: the older reading, counts, files}."""
+    (r1, r2), (f1, f2) = items[s], files
+    if s == "m1":
+        a = score_counting(r1, v.jsonl(f1), what)
+    else:
+        try:
+            a = v.score_pass1(r1, v.jsonl(f1), cache, what)
+        except Refused as e:                                                 # its message counts the answers without a verdict; no number before all are judged
+            raise Refused(f"{what}: some answers need a judge verdict that no judged pair holds; start the job's sets again, it judges what is missing"
+                          if "need a judge verdict" in str(e) else str(e)) from None
+    x = {"p1": once(r1, a, what), "unreadable_verdicts": len(a["judged_null"]), "files": {str(f1): v.sha256_file(f1)},
+         "pass1": {"replies": a["n"], "parsed": a["ok"], "cut": a["truncated"], "grader": a["grader_guard"] + a["grader_compliance"]}}
+    if f2 is not None:
+        preds = v.jsonl(f2)
+        b, c = v.score_pass2(r2, preds, what), score_fields(r2, preds)
+        x.update(p2=c["credit"], p2_items=b["c"], pass2={"replies": b["n"], "parsed": b["ok"], "cut": b["truncated"], "cut_unparsed": c["cut_unparsed"],
+                                                        "fields_absent": c["fields_absent"], "grader": b["grader_guard"] + b["grader_compliance"]})
+        x["files"][str(f2)] = v.sha256_file(f2)
+    return x
+
+
+def mean_of(each: list[dict]) -> dict:
+    """{id: the mean over the runs of what the question got}, exactly; for Pass 2 field by field."""
+    n = len(each)
+    return {i: [sum(z, Fraction(0)) / n for z in zip(*(x[i] for x in each))] if isinstance(y, list) else Fraction(sum(x[i] for x in each)) / n for i, y in each[0].items()}
+
+
+def score_side(name: str, items: dict, cache) -> dict[str, dict]:
+    """A model's results: {set: {runs: {run: score_run}, and p1, p2, p2_items: the means over the runs, question by question}}."""
     out = {}
-    for s, (f1, f2) in files.items():
-        (r1, r2), what = items[s], f"{name} on {s}"
-        for f in (f1, f2):
-            if f is not None and not f.is_file():
-                raise Refused(f"{what}: no predictions {f}")
-        a = score_counting(r1, v.jsonl(f1), what) if s == "m1" else v.score_pass1(r1, v.jsonl(f1), cache, what)
-        x = {"p1": once(r1, a, what), "unreadable_verdicts": len(a["judged_null"]), "files": {str(f1): v.sha256_file(f1)},
-             "pass1": {"replies": a["n"], "parsed": a["ok"], "cut": a["truncated"], "grader": a["grader_guard"] + a["grader_compliance"]}}
-        if f2 is not None:
-            preds = v.jsonl(f2)
-            b, c = v.score_pass2(r2, preds, what), score_fields(r2, preds)
-            x.update(p2=c["credit"], p2_items=b["c"], pass2={"replies": b["n"], "parsed": b["ok"], "cut": b["truncated"], "cut_unparsed": c["cut_unparsed"],
-                                                            "fields_absent": c["fields_absent"], "grader": b["grader_guard"] + b["grader_compliance"]})
-            x["files"][str(f2)] = v.sha256_file(f2)
-        out[s] = x
+    for s in SETS:
+        each = {r: score_run(f"{name} {r} on {s}", s, pred_files(ROOT / name / r, s), items, cache) for r in runs_of(s)}
+        out[s] = {"runs": each, **{k: mean_of([x[k] for x in each.values()]) for k in ("p1", "p2", "p2_items") if k in each[runs_of(s)[0]]}}
     return out
 
 
@@ -985,7 +1294,8 @@ def boxes(r: dict) -> bool:
 
 
 def spread(diff: list, weight: list) -> tuple[float, float]:
-    """The 95% range of sum(diff) / sum(weight) when the questions are drawn again 4,000 times (fixed seed; reported only)."""
+    """The 95% range of sum(diff) / sum(weight) when the questions are drawn again 4,000 times (fixed seed; reported only). A question brings the mean over
+    its runs."""
     import numpy as np
     kinds, times = np.unique(np.array([[float(a), float(b)] for a, b in zip(diff, weight)]), axis=0, return_counts=True)
     drawn = np.random.default_rng(24).multinomial(len(diff), times / times.sum(), size=v.BOOT)
@@ -994,7 +1304,8 @@ def spread(diff: list, weight: list) -> tuple[float, float]:
 
 
 def compare(x: dict, r: dict, ids: list, limit=None) -> dict:
-    """Candidate against reference over the same questions. x, r: {id: 0 or 1} or {id: [credits]}. Percent and points; exact Fractions inside."""
+    """Candidate against reference over the same questions. x, r: {id: what the question got, as the mean over the runs} or {id: [the same for every field]}.
+    Percent and points; exact Fractions inside."""
     if not ids or any(i not in x or i not in r for i in ids):
         raise Refused("the two models were not scored on the same questions")
     many = isinstance(x[ids[0]], list)
@@ -1026,7 +1337,8 @@ def proxy_rows(items: dict) -> list[dict]:
 
 
 def deciding_number(t: Track, items: dict, X: dict, P: int) -> dict:
-    """E of L-2 for one model, with its parts. P: active parameters with the vocabulary the package has."""
+    """E of L-2 for one model, with its parts: from the means over the runs, which is the mean of the three runs' own E. P: active parameters with the
+    vocabulary the package has."""
     def fields(s):
         c = X[s]["p2"].values()
         return sum((sum(y, Fraction(0)) for y in c), Fraction(0)) / sum(map(len, c))
@@ -1049,8 +1361,8 @@ def deciding_number(t: Track, items: dict, X: dict, P: int) -> dict:
     return {"a": a, "datasets_a": na, "b": b, "datasets_b": nb, "c": c, "c_mean_over_datasets": c_each, "datasets_c": nc, "c_right_of_all_by_dataset": dict(each), "C_a": Ca, "C_c": Cc, "T": T, "base": base, "P_active": P, "size_factor": size, "E": E}
 
 
-def format_bar(X: dict) -> dict:
-    """Bar 5 over all sets and both passes (reading 8)."""
+def form_of(X: dict) -> dict:
+    """Bar 5 for one run of all sets, both passes (reading 8). X: {set: score_run}."""
     one = {"MSV-ID": X["msv_id"]["pass1"], "all sets": {k: sum(x["pass1"][k] for x in X.values()) for k in ("parsed", "replies")}}
     two = [x["pass2"] for x in X.values() if "pass2" in x]
     left = sum(y["replies"] - y["parsed"] - y["cut_unparsed"] for y in two)                                  # neither parsed nor cut off
@@ -1058,39 +1370,64 @@ def format_bar(X: dict) -> dict:
     cut, grader = sum(y["cut"] for y in every), sum(y["grader"] for y in every)
     parts = {"pass1": all(1000 * y["parsed"] >= 997 * y["replies"] for y in one.values()), "pass2": left == 0, "cut": cut <= MAX_CUT, "grader": grader == 0}
     return {"pass1_parsed": {k: [y["parsed"], y["replies"]] for k, y in one.items()}, "pass2_replies": sum(y["replies"] for y in two),
-            "pass2_not_cut_off_and_not_parsed": left, "pass2_fields_absent": sum(y["fields_absent"] for y in two), "cut_off": cut, "cut_off_allowed": MAX_CUT,
-            "grader_directed": grader, "replies": sum(y["replies"] for y in every), "parts": parts, "passed": all(parts.values()),
-            "per_set": {s: {k: x[k] for k in ("pass1", "pass2") if k in x} for s, x in X.items()}}
+            "pass2_not_cut_off_and_not_parsed": left, "pass2_fields_absent": sum(y["fields_absent"] for y in two), "cut_off": cut,
+            "grader_directed": grader, "replies": sum(y["replies"] for y in every), "parts": parts, "passed": all(parts.values())}
+
+
+def format_bar(X: dict) -> dict:
+    """Bar 5 in every single run: each of the three runs of the six sets is judged together with each of the nine counting runs, so that a run always has all
+    seven sets. The counts at the end are over all runs."""
+    form = {f"{r} with {m}": form_of({s: X[s]["runs"][m if s == "m1" else r] for s in SETS}) for r in RUNS for m in COUNT_RUNS}
+    each = {s: {r: {k: x[k] for k in ("pass1", "pass2") if k in x} for r, x in X[s]["runs"].items()} for s in SETS}
+    first = {s: y[runs_of(s)[0]] for s, y in each.items()}
+    total = {s: {k: {n: sum(x[k][n] for x in y.values()) for n in first[s][k]} for k in first[s]} for s, y in each.items()}
+    every = [x for y in total.values() for x in y.values()]
+    failed = [k for k, x in form.items() if not x["passed"]]
+    return {"passed": not failed, "failed_runs": failed, "most_cut_off_in_a_run": max(x["cut_off"] for x in form.values()), "cut_off_allowed": MAX_CUT, "every_run": form,
+            "replies": sum(x["replies"] for x in every), "cut_off": sum(x["cut"] for x in every), "per_set": total, "per_set_and_run": each}
+
+
+def bar_rows(items: dict) -> dict[str, tuple]:
+    """What bars 1 to 4 are about: {bar: (set, p1 or p2, the ids of its questions or None = all)}."""
+    msv, cov = items["msv_id"][0], items["covcheck_v1"][0]
+
+    def ids(rows):
+        return [r["id"] for r in rows]
+    gap = {role: ids(r for r in cov if r["role"] == role and not boxes(r)) for role in ("cell", "neighbour")}
+    return {"MSV_ID_P1": ("msv_id", "p1", ids(msv)), "MSV_ID_P2": ("msv_id", "p2", None), **{f"EXT{k}": (f"new_v9_ext{k}", "p1", ids(items[f"new_v9_ext{k}"][0])) for k in (5, 6, 7)},
+            "PROXY": ("unseen_v92", "p1", ids(proxy_rows(items))), "COUNTING": ("m1", "p1", ids(items["m1"][0])), "BOXES": ("msv_id", "p1", ids(r for r in msv if boxes(r))),
+            "CELL": ("covcheck_v1", "p1", gap["cell"]), "NEIGHBOUR": ("covcheck_v1", "p1", gap["neighbour"])}
 
 
 def own_bars(t: Track, items: dict, X: dict, R: dict) -> tuple[dict, dict]:
-    """(bars 1 to 5 of L-3, comparisons that are only reported)."""
-    lim = t.limits
-    msv, cov = items["msv_id"][0], items["covcheck_v1"][0]
+    """(bars 1 to 5 of L-3 on the means over the runs, comparisons that are only reported)."""
+    lim, cov = t.limits, items["covcheck_v1"][0]
 
-    def p1(s, rows, key=None):
-        return compare(X[s]["p1"], R[s]["p1"], [r["id"] for r in rows], lim.get(key))
+    def p1(s, rows):
+        return compare(X[s]["p1"], R[s]["p1"], [r["id"] for r in rows])
 
-    def p2(s, key=None):
-        return compare(X[s]["p2"], R[s]["p2"], sorted(R[s]["p2"]), lim.get(key))
-
-    def gap(role, box):
-        return [r for r in cov if r["role"] == role and boxes(r) == box]
-    bars = {"MSV_ID_P1": p1("msv_id", msv, "MSV_ID_P1"), "MSV_ID_P2": p2("msv_id", "MSV_ID_P2"), "EXT5": p1("new_v9_ext5", items["new_v9_ext5"][0], "EXT5"),
-            "EXT6": p1("new_v9_ext6", items["new_v9_ext6"][0], "EXT6"), "EXT7": p1("new_v9_ext7", items["new_v9_ext7"][0], "EXT7"),
-            "PROXY": p1("unseen_v92", proxy_rows(items), "PROXY"), "COUNTING": p1("m1", items["m1"][0], "COUNTING"),
-            "BOXES": p1("msv_id", [r for r in msv if boxes(r)], "BOXES"), "CELL": p1("covcheck_v1", gap("cell", False), "CELL"),
-            "NEIGHBOUR": p1("covcheck_v1", gap("neighbour", False), "NEIGHBOUR")}
+    def p2(s):
+        return compare(X[s]["p2"], R[s]["p2"], sorted(R[s]["p2"]))
+    bars = {k: compare(X[s][p], R[s][p], ids or sorted(R[s][p]), lim.get(k)) for k, (s, p, ids) in bar_rows(items).items()}
     more = {LABEL[k]: bars.pop(k) for k in list(bars) if k not in lim}                  # Track 2: ext7
     more |= {"full proxy, Pass 1": p1("unseen_v92", items["unseen_v92"][0]), "full proxy, Pass 2": p2("unseen_v92"),
              **{f"{s[7:]}, Pass 2": p2(s) for s in ("new_v9_ext5", "new_v9_ext6", "new_v9_ext7")},
-             **{f"gap test, boxes, role {x}": p1("covcheck_v1", gap(x, True)) for x in ("cell", "neighbour")}}
+             **{f"gap test, boxes, role {x}": p1("covcheck_v1", [r for r in cov if r["role"] == x and boxes(r)]) for x in ("cell", "neighbour")}}
     return {**bars, "FORMAT": format_bar(X)}, more
 
 
-def older_readings(t: Track, pins: dict, items: dict, X: dict, R: dict, files: dict, bars: dict) -> dict:
-    """The four numbers that the earlier gates would have computed another way (readings 3 to 6), and whether each would decide the same. An error here
-    is recorded and decides nothing."""
+def single_runs(t: Track, items: dict, X: dict, P: int) -> dict:
+    """What every single run of a model gives, for the report: {bar: {run: share right}}, and E of each of the three runs."""
+    def share(credit: dict, ids):
+        got = [credit[i] for i in ids or credit]
+        return sum((sum(x, Fraction(0)) for x in got), Fraction(0)) / sum(map(len, got)) if isinstance(got[0], list) else Fraction(sum(got), len(got))
+    out = {k: {r: share(x[p], ids) for r, x in X[s]["runs"].items()} for k, (s, p, ids) in bar_rows(items).items()}
+    return {**out, "E": {r: deciding_number(t, items, {s: X[s]["runs"][r] for s in SETS if s != "m1"}, P)["E"] for r in RUNS}}
+
+
+def older_readings(t: Track, items: dict, X: dict, R: dict, names: tuple[str, str], bars: dict) -> dict:
+    """The four numbers that the earlier gates would have computed another way (readings 3 to 6), also as means over the runs, and whether each would decide
+    the same. An error here is recorded and decides nothing. names: the folders of candidate and reference."""
     def pooled():
         a, b = ({(s, i): x for s in ("new_v9_ext5", "new_v9_ext6") for i, x in y[s]["p1"].items()} for y in (X, R))
         return compare(a, b, sorted(a), t.limits["EXT5"]), bars["EXT5"]["passed"] and bars["EXT6"]["passed"]
@@ -1105,7 +1442,7 @@ def older_readings(t: Track, pins: dict, items: dict, X: dict, R: dict, files: d
         return compare(X["unseen_v92"]["p1"], R["unseen_v92"]["p1"], [i for i in ids if i in keep], t.limits["PROXY"]), bars["PROXY"]["passed"]
 
     def counting():
-        a, b = (v.m1_side(f.parents[2], f.parents[1].name, old_pins())["c"] for f in (files[k]["m1"][0] for k in ("X", "R")))
+        a, b = (mean_of([v.m1_side(ROOT / n, r, old_pins())["c"] for r in COUNT_RUNS]) for n in names)
         return compare(a, b, sorted(a), t.limits["COUNTING"]), bars["COUNTING"]["passed"]
     out = {}
     for k, f in (("ext5 and ext6 in one number", pooled), ("MSV-ID Pass 2 as the mean over questions", items_mean),
@@ -1119,21 +1456,39 @@ def older_readings(t: Track, pins: dict, items: dict, X: dict, R: dict, files: d
 
 
 def own_results(t: Track, pins: dict, c: dict, scoring: dict) -> dict:
-    """The candidate and the reference on our own sets: bars 1 to 5, E of both, everything they were computed from."""
-    items, cache = load_items(pins), verdicts(t, scoring)
-    files = {"X": {s: pred_files(ROOT / c["run"], s) for s in SETS}, "R": {s: pred_files(REF_ROOT[t.no][s], s) for s in SETS}}
-    X, R = score_side(c["run"], files["X"], items, cache), score_side(t.ref, files["R"], items, cache)
-    made, began = model_time(Path(c["package"]["dir"])), mg.parse_time(scoring["written_at"])
-    for f in [Path(f) for x in X.values() for f in x["files"]]:
-        if v.file_time(f) < max(made, began):
-            raise Refused(f"{f} is older than the package or than the start of the scoring: not made by this job with this package")
+    """The candidate and the reference on our own sets: bars 1 to 5, E of both, every single run, everything they were computed from. Refused until every run
+    of both is finished and judged."""
+    ref, start = the_reference(t, pins)
+    new = the_candidate(c, scoring)
+    done = dict(zip(("candidate", t.ref), runs_of_both(new, ref)))
+    items, cache = load_items(pins), verdicts(t, start)
+    X, R = (score_side(m.name, items, cache) for m in (new, ref))
+    files = {n: {s: {f: h for x in y[s]["runs"].values() for f, h in x["files"].items()} for s in SETS} for n, y in (("candidate", X), (t.ref, R))}
+    for f in sorted((ROOT / "gate" / t.name).glob("*/own_*.json")):
+        if json.loads(f.read_text())["predictions"].get(t.ref) != files[t.ref]:
+            raise Refused(f"the runs of {t.ref} are not those of the report {f}: they are made once and count for every candidate of the track; stop and ask")
     bars, more = own_bars(t, items, X, R)
-    e = {"candidate": deciding_number(t, items, X, c["P"]["active"]), t.ref: deciding_number(t, items, R, reference_size(t))}
+    size = {"candidate": c["P"]["active"], t.ref: reference_size(t)}
+    e = {n: deciding_number(t, items, y, size[n]) for n, y in (("candidate", X), (t.ref, R))}
     return {"bars": bars, "own_sets_passed": all(b["passed"] for b in bars.values()), "E": e, "reported_only": more,
-            "older_readings": older_readings(t, pins, items, X, R, files, bars), "questions": {s: [len(x) if x else 0 for x in r] for s, r in items.items()},
-            "predictions": {"candidate": {s: x["files"] for s, x in X.items()}, t.ref: {s: x["files"] for s, x in R.items()}},
-            "unreadable_verdicts_counted_wrong": {n: sum(x["unreadable_verdicts"] for x in y.values()) for n, y in (("candidate", X), (t.ref, R))},
-            "judge_pairs": {"frozen_at_begin": len(scoring["judge_pairs"]), "of_this_job": cache.files[len(scoring["judge_pairs"]):], "conflicting_verdicts": cache.conflicts}}
+            "single_runs": {n: single_runs(t, items, y, size[n]) for n, y in (("candidate", X), (t.ref, R))}, "form_of_the_reference": format_bar(R),
+            "older_readings": older_readings(t, items, X, R, (new.name, ref.name), bars), "questions": {s: [len(x) if x else 0 for x in r] for s, r in items.items()},
+            "predictions": files, "runs": {n: {"/".join(u): {k: x[k] for k in ("gpu", "start", "end", "exit_code")} for u, x in y.items()} for n, y in done.items()},
+            "made_again": {n: made_again(m.name) for n, m in (("candidate", new), (t.ref, ref))}, "same_answers": same_answers(done),
+            "packages": {n: {"dir": m.package["dir"], "sha256": m.digest} for n, m in (("candidate", new), (t.ref, ref))},
+            "unreadable_verdicts_counted_wrong": {n: sum(z["unreadable_verdicts"] for x in y.values() for z in x["runs"].values()) for n, y in (("candidate", X), (t.ref, R))},
+            "judge_pairs": {"listed_when_the_reference_began": len(start["judge_pairs"]), "of_this_track": cache.files[len(start["judge_pairs"]):], "conflicting_verdicts": cache.conflicts}}
+
+
+def same_answers(done: dict) -> list[str]:
+    """Runs of one model with the same answers to the last letter. That may happen, but it is worth a word."""
+    out = []
+    for n, recs in done.items():
+        by = collections.defaultdict(list)
+        for u, x in recs.items():
+            by[u[1], tuple(sorted(x["files"].values()))].append("/".join(u))
+        out += [f"{n}: {', '.join(x)}" for x in by.values() if len(x) > 1]
+    return out
 
 
 # --- the references ----------------------------------------------------------------------------------------------------------------
@@ -1230,12 +1585,12 @@ def lock_file(t: Track) -> Path:
 
 
 def pins_kept(pins: dict, recs: dict, name: str) -> list[str]:
-    """The filled pins that changed since a record was written (the candidate is compared for itself). Between the start of the scoring and the authorization
-    the gate and the job may still be corrected (the record names both versions), and a scoring begun before the approval does not hold the rules fixed:
-    the approved text counts. After the authorization nothing may change."""
-    rec = recs.get(name, {})
-    free = {f"{t.name}_CANDIDATE" for t in TRACKS.values()} | ({"GATE_SHA256", "SCORE_JOB_SHA256", "INDEPENDENT_CHECK"} if name == "scoring" else set())
-    free |= {"RULES_TEXT_SHA256"} if name == "scoring" and rec.get("approval") is None else set()
+    """The filled pins that changed since a record was written (the candidate is compared for itself). Between the start of the runs and the authorization the
+    gate and the job may still be corrected (the record names both versions), and runs begun before the approval do not hold the rules fixed: the approved text
+    counts. After the authorization nothing may change."""
+    rec, begin = recs.get(name, {}), name in ("scoring", "reference")
+    free = {f"{t.name}_CANDIDATE" for t in TRACKS.values()} | ({"GATE_SHA256", "SCORE_JOB_SHA256", "INDEPENDENT_CHECK"} if begin else set())
+    free |= {"RULES_TEXT_SHA256"} if begin and rec.get("approval") is None else set()
     return [f"{k} was {str(old)[:60]} in {name}.json, now {str(pins.get(k))[:60]}" for k, old in (rec.get("pins") or {}).items()
             if old != TO_FILL and pins.get(k) != old and k not in free]
 
@@ -1398,8 +1753,7 @@ def prelook(t: Track, pins: dict, appr: dict, c: dict, sha: str, recs: dict) -> 
     checked, own = candidate_check(t, c, deep=False), own_results(t, pins, c, s)
     for f in sorted(rec_dir(t, run).glob("own_*.json")):
         r = json.loads(f.read_text())
-        if r["predictions"]["candidate"] != own["predictions"]["candidate"] or \
-                (r["gate"]["sha256"] == gate_id()["sha256"] and r["bars"] != json.loads(json.dumps(plain(own["bars"])))):
+        if r["predictions"] != own["predictions"] or (r["gate"]["sha256"] == gate_id()["sha256"] and r["bars"] != json.loads(json.dumps(plain(own["bars"])))):
             raise Refused(f"the predictions or the bars are not those of the report {f.name}: other answers or verdicts for the same model are a second try; stop and ask")
     own["bars"]["DRY_RUNS"] = dry_runs(t, c)
     failed = [k for k, b in own["bars"].items() if not b["passed"]]
@@ -1531,15 +1885,30 @@ def cell_line(label: str, b: dict) -> str:
 
 def own_text(t: Track, r: dict) -> list[str]:
     """The own-set table, for the report and for the summary."""
-    L = [f"  {'in percent':52} {'new':>6} {t.ref:>6} {'diff':>7}  {'limit':>6}  95% range"]
+    L = [f"  {'in percent, mean of 3 runs (counting set: 9)':52} {'new':>6} {t.ref:>6} {'diff':>7}  {'limit':>6}  95% range"]
     L += [cell_line(LABEL[k], b) for k, b in r["bars"].items() if k in LABEL]
     f = r["bars"]["FORMAT"]
-    L.append(f"  Form of the replies: {'ok' if f['passed'] else 'FAILED'}. Pass 1 parsed {f['pass1_parsed']['all sets'][0]:,} of {f['pass1_parsed']['all sets'][1]:,}; Pass 2 "
-             f"not parsed {f['pass2_not_cut_off_and_not_parsed']} of {f['pass2_replies']:,}; cut off {f['cut_off']} (at most {MAX_CUT}); directed at a grader {f['grader_directed']}")
+    P1, P2 = ([x[k] for x in f["per_set"].values() if k in x] for k in ("pass1", "pass2"))
+    L.append(f"  Form of the replies in every run: {'ok' if f['passed'] else 'FAILED in ' + ', '.join(f['failed_runs'][:4]) + (' ..' if f['failed_runs'][4:] else '')}. Over all runs: Pass 1 parsed "
+             f"{sum(x['parsed'] for x in P1):,} of {sum(x['replies'] for x in P1):,}; Pass 2 not parsed {sum(x['replies'] - x['parsed'] - x['cut_unparsed'] for x in P2)} of {sum(x['replies'] for x in P2):,}; "
+             f"cut off {f['cut_off']}, at most {f['most_cut_off_in_a_run']} in one run (allowed {MAX_CUT}); directed at a grader {sum(x['grader'] for x in P1 + P2)}")
     for n, e in r["E"].items():
         L.append(f"  E of {'the new model' if n == 'candidate' else n:14} {float(e['E'] * 100):7.3f}   (a {float(e['a'] * 100):.2f}, b {float(e['b'] * 100):.2f}, c {float(e['c'] * 100):.2f}, "
                  f"by dataset {float(e['c_mean_over_datasets'] * 100):.2f}, C {float(e['C_a'] * 100):.2f} and {float(e['C_c'] * 100):.2f}, size factor {float(e['size_factor']):.4f})")
     return L
+
+
+def single_text(t: Track, r: dict) -> list[str]:
+    """Every single run of both models."""
+    L, S = ["Every single run, in percent (r1 to r3; counting set m1 to m9):"], r["single_runs"]
+    for k in [*(k for k in LABEL if k in S["candidate"]), "E"]:
+        a, b = (" ".join(f"{float(x * 100):.2f}" for x in S[n][k].values()) for n in ("candidate", t.ref))
+        L += [f"  {LABEL.get(k, k):38} new {a}", f"  {'':38} {t.ref} {b}"] if len(S["candidate"][k]) > 3 else [f"  {LABEL.get(k, k):38} new {a}   {t.ref} {b}"]
+    for n, f in (("new", r["bars"]["FORMAT"]), (t.ref, r["form_of_the_reference"])):
+        L.append(f"  replies cut off, {n:4} " + " ".join(f"{q} {sum(x.get('cut', 0) for z in f['per_set_and_run'].values() if q in z for x in z[q].values())}" for q in RUNS + COUNT_RUNS))
+    for n, x in r["made_again"].items():
+        L.append(f"  runs of {'the new model' if n == 'candidate' else n} that broke off and were made again as a whole: " + ("; ".join(f"{y['run']} of {y['set']} ({y['why']})" for y in x) or "none"))
+    return L + [f"  the same answers to the last letter in more than one run: {'; '.join(r['same_answers']) or 'none'}"]
 
 
 def rival_text(x: dict) -> str:
@@ -1577,9 +1946,9 @@ def prelook_text(t: Track, rec: dict) -> str:
         L += [f"    memory {u}: {r.get('s_per_q_batched')} s per question in batches, {r.get('s_per_q_sequential')} s one at a time, peak {r.get('peak_gib')} GiB, "
               f"cut off {r.get('truncated')}" for u, r in d["dry_runs"].items()]
         L += ["  Other candidates that this gate scored and that pass: " + ("; ".join(map(rival_text, rec["others"])) or "none"), ""]
-        L += more_text(t, rec)
+        L += [*single_text(t, rec), *more_text(t, rec)]
         if rec["scoring"]["before_the_approval"]:
-            L.append("The predictions, verdicts and dry runs were begun before the user's approval; they never touch dev.")
+            L.append("The runs, verdicts and dry runs were begun before the user's approval; they never touch dev.")
     L += ["", "Next: score_l24.sh decide takes the one look and records the decision." if rec["status"] == "LOOK_AUTHORIZED" else f"Next: nothing. {t.ref} stays."]
     return "\n".join(L) + "\n"
 
@@ -1636,6 +2005,118 @@ def cmd_decide(a, t: Track) -> int:
         return record_out(t, (prelook if a.phase == "prelook" else final)(t, pins, appr, c, sha, recs))
 
 
+def no_answers(name: str) -> None:
+    if old := sorted(str(f) for x in ("official_*", "*/official_*") for f in (ROOT / name).glob(x)):
+        raise Refused(f"answers exist before the runs of {name} were opened: {old[0]}")
+
+
+def cmd_begin_reference(a, t: Track) -> int:
+    """Opens the runs of the uploaded model, once per track; every candidate of the track is held against them."""
+    with mg.GateLock():
+        pins, appr = require("reference", t, a.before_approval)
+        f, name = ROOT / "gate" / t.name / "reference.json", reference_name(t)
+        if f.is_file():
+            the_reference(t, pins)
+            print(f"Track {t.no}: the runs of {t.ref} were opened already ({f})")
+            return 0
+        no_answers(name)
+        pkg = reference_package(t, pins)
+        guard_files([pkg["dir"]])
+        at = now()
+        m = Model(name, pkg, mg.iso(at))
+        package_now(m)                                                       # reads every file of the package
+        rec = {"track": t.no, "X": name, "reference": t.ref_run, "written_at": at, "pins": pins, "approval": appr, "freeze": pins["REFERENCE_FREEZE"], "package": pkg, "package_sha256": m.digest,
+               "runs": {s: runs_of(s) for s in SETS}, "gpu_memory_setting": RUN_MEM, "gate": gate_id(), "judge_pairs": v.Cache(history_pairs()).files}
+        write_once(f, json.dumps(plain(rec), indent=1) + "\n")
+        print(f"Track {t.no}: the runs of {t.ref} are open, with {pkg['dir']}" + ("" if appr else " (before the user's approval: no step that touches dev may follow yet)"))
+        return 0
+
+
+def the_model(a, t: Track) -> Model:
+    """The model that --of names, with everything checked that a new run of it relies on."""
+    if a.of == "reference":
+        pins, _ = require("reference", t, a.before_approval)
+        return the_reference(t, pins)[0]
+    _, c, _, recs = begun(a, t)
+    if a.of != c["run"]:
+        raise Refused(f"PINS.txt names {c['run']}, not {a.of}")
+    not_withdrawn(c["run"], recs)
+    return the_candidate(c, recs["scoring"])
+
+
+def the_unit(x: str) -> tuple[str, str]:
+    r, _, s = x.partition("/")
+    if (r, s) not in UNITS:
+        raise Refused(f"{x} is not one of the {len(UNITS)} runs of L-3 (r1 to r3 of every set, m1 to m9 of the counting set, for example r1/msv_id)")
+    return r, s
+
+
+def cmd_runs(a, t: Track) -> int:
+    for u in open_runs(the_model(a, t).name):
+        print(*u)
+    return 0
+
+
+def cmd_run_start(a, t: Track) -> int:
+    """Begins the record of a run. Prints the package's folder: the job gives this one to the engine."""
+    m, (r, s) = the_model(a, t), the_unit(a.unit)
+    if a.gpu_mem != RUN_MEM or a.gpu not in range(8):
+        raise Refused(f"a run is made on GPU 0 to 7 with the memory setting {RUN_MEM}, not on GPU {a.gpu} with {a.gpu_mem}")
+    with the_book(m.name):
+        if record_of(m.name, r, s).is_file() or finished_lines(m.name).get(f"{r}/{s}"):
+            raise Refused(f"{m.name} {r}/{s} is finished, or was: a finished run is never made again (L-3)")
+        live = ROOT / m.name / r / f"{s}.running.json"
+        if live.is_file():
+            old = json.loads(live.read_text())
+            pid, at = old.pop("pid"), old.pop("pid_started")
+            if at and born(pid) == at:
+                raise Refused(f"{m.name} {r}/{s} is being made by process {pid}")
+            broke_off(m.name, r, s, old, None, "the job ended before this run did")
+        if x := parts_of(m.name, r, s):
+            raise Refused(f"{x[0]} exists and no record says where it comes from: stop and ask")
+        run = {"format": RUN_FORMAT, "track": t.no, "model": m.name, "run": r, "set": s, "package": {"dir": m.package["dir"], "sha256": package_now(m)}, "gpu": a.gpu, "gpu_memory_setting": a.gpu_mem,
+               "start": mg.iso(now())}
+        live.parent.mkdir(parents=True, exist_ok=True)
+        live.write_text(json.dumps({**run, "pid": a.pid, "pid_started": born(a.pid)}) + "\n")
+        note(m.name, r, s, "start", gpu=a.gpu, pid=a.pid)
+    print(m.package["dir"])
+    return 0
+
+
+def cmd_run_end(a, t: Track) -> int:
+    """Ends the record of a run: 0 if it is finished, 10 if it broke off and was put aside. It asks for no pins, so that a finished run is never lost because
+    somebody edits PINS.txt in that minute; its start did, and the report does."""
+    (r, s), of = the_unit(a.unit), a.of
+    f = ROOT / "gate" / t.name / ("reference.json" if of == "reference" else f"{of}/scoring.json")
+    if not re.fullmatch(rf"reference|{t.prefix}[a-z0-9_]+", of) or not f.is_file():
+        raise Refused(f"the runs of {of} were never opened")
+    rec = json.loads(f.read_text())
+    m = Model(rec["X"], rec["package"] if of == "reference" else rec["candidate"]["package"], rec["written_at"])
+    with the_book(m.name):
+        live = ROOT / m.name / r / f"{s}.running.json"
+        if not live.is_file() or record_of(m.name, r, s).exists():
+            raise Refused(f"{m.name} {r}/{s} was not started, or it is finished")
+        run = {k: x for k, x in json.loads(live.read_text()).items() if k not in ("pid", "pid_started")}
+        why = not_whole(m, rec["pins"], r, s, a.rc)
+        if not why:
+            try:
+                package_now(m)
+            except Refused as e:
+                why = f"the package changed while it ran ({e})"
+        if why:
+            broke_off(m.name, r, s, run, a.rc, why)
+            print(f"{m.name} {r}/{s} broke off: {why}. It will be made again as a whole")
+            return 10
+        for x in (ROOT / m.name / r / f"{s}.log", *pred_files(ROOT / m.name / r, s)):
+            if x is not None:
+                os.chmod(x, 0o400)
+        write_once(record_of(m.name, r, s), json.dumps(run_record(m, r, s, run, mg.iso(now())), indent=1) + "\n")
+        note(m.name, r, s, "finished", record_sha256=v.sha256_file(record_of(m.name, r, s)))
+        live.unlink()
+    print(f"{m.name} {r}/{s} is finished")
+    return 0
+
+
 def cmd_begin(a, t: Track) -> int:
     with mg.GateLock():
         pins, appr = require("score", t, a.before_approval)
@@ -1648,13 +2129,14 @@ def cmd_begin(a, t: Track) -> int:
             return 0
         if now() > LOOK_BY:
             raise Refused(f"it is after {mg.iso(LOOK_BY)}: no candidate can take a look any more")
-        old = [str(f) for s in SETS for f in pred_files(ROOT / c["run"], s) if f is not None and f.exists()]
-        if old:
-            raise Refused(f"predictions exist before the scoring began: {old[0]}")
+        no_answers(c["run"])
         only_one_try(t, c)
+        pkg = Path(c["package"]["dir"])
+        before = touched(pkg, [n for n in model_files(c["package"]) if (pkg / n).is_file()])
         checked = candidate_check(t, c, deep=True)
         rec = {"track": t.no, "X": c["run"], "written_at": now(), "pins": pins, "approval": appr, "candidate_file_sha256": sha, "candidate": c, "gate": gate_id(),
-               "checked": {k: x for k, x in checked.items() if k in ("finished_at", "origin", "same_model")}, "facts": checked["facts"], "judge_pairs": v.Cache(history_pairs()).files}
+               "checked": {k: x for k, x in checked.items() if k in ("finished_at", "origin", "same_model")}, "facts": checked["facts"], "runs": {s: runs_of(s) for s in SETS}, "gpu_memory_setting": RUN_MEM}
+        package_now(the_candidate(c, rec), before)
         write_once(rec_dir(t, c["run"]) / "scoring.json", json.dumps(plain(rec), indent=1) + "\n")
         print(f"Track {t.no}: {c['run']} may be scored on our own sets" + ("" if appr else " (before the user's approval: no step that touches dev may follow yet)"))
         return 0
@@ -1670,19 +2152,22 @@ def begun(a, t: Track) -> tuple[dict, dict, str, dict]:
 
 
 def cmd_pending(a, t: Track) -> int:
-    """The judge requests that no pair answers yet, for the candidate and for the reference."""
+    """The judge requests that no pair answers yet, for every run of the candidate and of the reference. Refused until all of them are finished: the judge's own
+    output is about results too."""
     pins, c, _, recs = begun(a, t)
     if a.runs != [c["run"]]:
         raise Refused(f"only {c['run']} is scored here, not {a.runs}")
     guard_files([a.out])
-    items, cache, M, ask = load_items(pins), verdicts(t, recs["scoring"]), v.mods(), {}
-    for root in ({s: ROOT / c["run"] for s in SETS}, REF_ROOT[t.no]):
-        for s in SETS:
-            f = pred_files(root[s], s)[0]
-            if s == "m1" or not f.is_file():
+    ref, start = the_reference(t, pins)
+    new = the_candidate(c, recs["scoring"])
+    runs_of_both(new, ref)
+    items, cache, M, ask = load_items(pins), verdicts(t, start), v.mods(), {}
+    for m in (new, ref):
+        for r, s in UNITS:
+            if s == "m1":
                 continue
-            it = {r["id"]: r for r in items[s][0]}
-            for p in v.jsonl(f):
+            it = {x["id"]: x for x in items[s][0]}
+            for p in v.jsonl(pred_files(ROOT / m.name / r, s)[0]):
                 if p["id"] not in it:
                     continue
                 x = M["parse_pass1"](p["raw"], M["key"], bool(p.get("opened_think")))
@@ -1710,7 +2195,7 @@ def cmd_plan(a, t: Track) -> int:
 def cmd_report(a, t: Track) -> int:
     pins, c, sha, recs = begun(a, t)
     r = own_results(t, pins, c, recs["scoring"])
-    L = [f"Track {t.no}: {c['run']} against {t.ref}, our own validation sets only ({mg.iso(now())})", *own_text(t, r), *more_text(t, r)]
+    L = [f"Track {t.no}: {c['run']} against {t.ref}, our own validation sets only ({mg.iso(now())})", *own_text(t, r), *single_text(t, r), *more_text(t, r)]
     L += [f"Another candidate that passes: {rival_text(x)}" for x in rivals(t, c["run"], r["E"]["candidate"])]
     L.append("ALL BARS ON OUR OWN SETS PASS (dry runs are checked later)" if r["own_sets_passed"] else "FAILED: " + ", ".join(k for k, b in r["bars"].items() if not b["passed"]))
     print("\n".join(L))
@@ -1775,19 +2260,26 @@ def cmd_print_pins(a, t) -> int:
 
 
 def cmd_approval_line(a, t) -> int:
+    print(STATUS.format("<YYYY-MM-DD HH:MM>"))
     print("- L24-GATE: " + json.dumps({"approved": list(ITEMS), "tracks": list(TRACKS), "at": "<ISO time with zone, e.g. 2026-12-25T09:00:00+01:00>", "words": "<the user's own words>"}))
-    print("# form only. The status line must also say APPROVED. Only the user can approve; no agent writes this line on its own", file=sys.stderr)
+    print("# forms only: the one status line of the rules, and the one line in their section '## Approval'. Only the user can approve; no agent writes these lines on its own", file=sys.stderr)
     return 0
+
+
+def runs_text(name: str) -> str:
+    left, again = open_runs(name), made_again(name)
+    return f"{len(UNITS) - len(left)} of {len(UNITS)} runs finished" + (f", {len(again)} broke off" if again else "")
 
 
 def cmd_status(a, t) -> int:
     for t in TRACKS.values():
         top = ROOT / "gate" / t.name
+        print(f"Track {t.no} {t.ref}: " + (runs_text(reference_name(t)) if (top / "reference.json").is_file() else "its runs were never opened"))
         for d in sorted(x for x in top.iterdir() if x.is_dir()) if top.is_dir() else []:
             r = records(t, d.name)
             gone = f", withdrawn: {r['withdrawn']['why']}" if "withdrawn" in r else ""
             print(f"Track {t.no} {d.name}: " + ", ".join(f"{n} {r[n].get('status', 'begun')} at {r[n]['written_at']}" if n in r else f"{n} none" for n in ("scoring", "prelook", "final"))
-                  + f", {len(list(d.glob('own_*.json')))} own-set reports{gone}")
+                  + f", {runs_text(d.name)}, {len(list(d.glob('own_*.json')))} own-set reports{gone}")
         print(f"Track {t.no}: the one look is {'taken or begun' if lock_file(t).exists() else 'not begun'}; lines of the job in logs/dev_access.log: {len(look_lines(t))}")
     return 0
 
@@ -1833,9 +2325,9 @@ def cmd_make_candidate(a, t: Track) -> int:
     return 0
 
 
-COMMANDS = {"decide": cmd_decide, "begin": cmd_begin, "pending": cmd_pending, "plan": cmd_plan, "report": cmd_report, "verify": cmd_verify, "take-look": cmd_verify, "withdraw": cmd_withdraw,
+COMMANDS = {"decide": cmd_decide, "begin-reference": cmd_begin_reference, "runs": cmd_runs, "run-start": cmd_run_start, "run-end": cmd_run_end, "begin": cmd_begin, "pending": cmd_pending, "plan": cmd_plan, "report": cmd_report, "verify": cmd_verify, "take-look": cmd_verify, "withdraw": cmd_withdraw,
             "check-pins": cmd_check_pins, "print-pins": cmd_print_pins, "approval-line": cmd_approval_line, "status": cmd_status, "make-candidate": cmd_make_candidate}
-EARLY_OK = ("check-pins", "begin", "pending", "plan", "report")
+EARLY_OK = ("check-pins", "begin-reference", "runs", "run-start", "run-end", "begin", "pending", "plan", "report")
 NO_TRACK = ("print-pins", "approval-line", "status")
 
 
@@ -1871,6 +2363,12 @@ def main(argv: list[str] | None = None) -> int:
         elif n == "withdraw":
             p.add_argument("--run", required=True)
             p.add_argument("--why", required=True)
+        elif n in ("runs", "run-start", "run-end"):
+            p.add_argument("--of", required=True, metavar="reference|RUN")
+            if n != "runs":
+                p.add_argument("--unit", required=True)
+            for k, kind in {"run-start": (("gpu", int), ("gpu-mem", str), ("pid", int)), "run-end": (("rc", int),)}.get(n, ()):
+                p.add_argument(f"--{k}", type=kind, required=True)
         elif n == "pending":
             p.add_argument("--runs", nargs="+", required=True)
             p.add_argument("--out", type=Path, required=True)
