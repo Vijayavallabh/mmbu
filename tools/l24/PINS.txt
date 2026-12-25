@@ -4,7 +4,7 @@
 
 # --- the gate, the job, the text of the rules (L-1 to L-4 on registry-v1), the list of quarantined folders, the cutoffs
 PINS_FORMAT=l24-pins-2
-GATE_SHA256=573eaa43d87e69cd5e26524d49e99292f9a34c2bf2112ee0057a3e630b131dbe
+GATE_SHA256=14e816fe548ca2519abd5d04c2bf9bfd55179799337abd2553a3a961dd21e41c
 SCORE_JOB_SHA256=6e40200f9b163a391930684670333b54ba5ac5241886a1adab07243bb39ad56d
 RULES_TEXT_SHA256=06201ba30d6b6c71f9aa4a0cc7805b669f6bb6fd811d7c99ea13d43e4b26ee2d
 X3_GATE_SHA256=c4fac9e8763e8bb443a8ca2f14741939aec0470a585c2d3e0a0ce2bbeb49e269
@@ -18,7 +18,7 @@ UPLOAD_BY=2026-12-27T12:00:00+01:00
 # --- filled by the main session: the commit on registry-v1 with the user's yes; the check of gate, job and rules by somebody else, in exactly the form
 # 'PASS; <who and when>; GATE_SHA256=<64 hex> SCORE_JOB_SHA256=<64 hex> RULES_TEXT_SHA256=<64 hex>'; the candidate files
 RULES_COMMIT=20adb36c5c40d6596cb79422746a21262c4ecae7
-INDEPENDENT_CHECK=TO_FILL
+INDEPENDENT_CHECK=PASS; independent check 5, 2026-12-25 12:55; GATE_SHA256=14e816fe548ca2519abd5d04c2bf9bfd55179799337abd2553a3a961dd21e41c SCORE_JOB_SHA256=6e40200f9b163a391930684670333b54ba5ac5241886a1adab07243bb39ad56d RULES_TEXT_SHA256=06201ba30d6b6c71f9aa4a0cc7805b669f6bb6fd811d7c99ea13d43e4b26ee2d
 T3_CANDIDATE=TO_FILL
 T2_CANDIDATE=TO_FILL
 

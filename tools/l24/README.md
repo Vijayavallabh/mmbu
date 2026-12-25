@@ -59,6 +59,13 @@ uploaded package does not have. `tokenizer_config.json` may differ in `added_tok
       --package /home/prachh/work/mmbu/release/x5x5c_t3_q36moe72_k4_v98c_v67 \
       --vocab-check /home/prachh/work/mmbu/scratch/lift24/gate/vocab_check_67067.json --out $L/gate/l24_t3_x5x5c.json
 
+The call for f10 in Track 2 (`GATE` with `--track 2`; no `--vocab-check`; the package has rc5's 248,320 rows):
+
+    GATE make-candidate --run l24_t2_f10 --what "f10: f9 trained once more, on v9.8c" --choice "highest E of ..." --start f9_9b_p16=$L/run97/f9_9b_p16/export \
+      --data /home/prachh/work/mmbu/sft/v97b/full.jsonl --data /home/prachh/work/mmbu/sft/v98c/full.jsonl \
+      --log $L/run97/f9_9b_p16/log --log $L/run97/f10_9b_p16/log --export $L/run97/f10_9b_p16/export \
+      --package /home/prachh/work/mmbu/release/<the package's folder> --out $L/gate/l24_t2_f10.json
+
 - `--run` begins with `l24_t3_` or `l24_t2_`. Another candidate gets another name.
 - `--choice` says why this one, against which others, also those that only the helper scripts scored. In a tie it says why this is the smaller change.
 - `--out` must lie below `scratch/lift24`: the job reads a candidate file only from there.
@@ -118,6 +125,8 @@ single run of both models. After a stop, start the same line again: finished run
 - Runs, judge and Track 2's look fit on every GPU, also beside our placeholder on GPUs 3 to 6 (memory setting 0.85). The dry runs and Track 3's look need a
   whole GPU (0.92): `GPUS` must then also name 0, 1, 2 or 7.
 - A GPU is taken only when its lock is free and it was empty on 3 checks a minute apart. The job waits for busy ones and works on with the others.
+- As long as trainings are queued, name in `GPUS` only GPUs that none of them needs (on Dec 25: 0): the job would take a GPU between two trainings and keep it until
+  its runs are made.
 
 Repeat steps 1 to 4 for every candidate that could go to the look. `GATE report` prints the table again.
 
@@ -125,8 +134,8 @@ Repeat steps 1 to 4 for every candidate that could go to the look. `GATE report`
 
     INDEPENDENT_CHECK=PASS; <who and when>; GATE_SHA256=<64 hex> SCORE_JOB_SHA256=<64 hex> RULES_TEXT_SHA256=<64 hex>
 
-The three sums are those of `PINS.txt` that were checked. The middle part holds no semicolon and none of the words pass, fail, false, not, no, never, open, pending,
-without, withheld, problem. For any other result the pin stays `TO_FILL`, and there is no look.
+The three sums are those of `PINS.txt` that were checked. `<who and when>` is at most four words, a comma and the time, for example `independent check 4, 2026-12-25 12:30`,
+and nothing more. For any other result the pin stays `TO_FILL`, and there is no look.
 
 **6. The look and the decision.** `PINS.txt` names the chosen candidate again. The GPU must be free for 4 more hours, and the look must begin by Sat Dec 26 20:00:
 
@@ -209,11 +218,12 @@ It also refuses as long as another candidate was begun and has no report (`GATE 
 helper scripts scored are unknown to the gate: name them, with the reason, in `--choice`.
 
 **One try per model.** A model is scored once. The gate refuses the same trained weights under another run name, with another package or with another vocabulary list,
-whether they missed a bar or not: there is no further run afterwards. It also knows the same average if it was calculated another way. Only a candidate that was
-withdrawn before its report may be scored under a new name, for example because its package had an error.
+whether they missed a bar or not: there is no further run afterwards. It also knows the same average if it was calculated another way, and a mix whose parts are all
+less than 5 points of weight away from it. A candidate that was withdrawn before its report may be scored under a new name only if none of its runs was finished, or if
+some but not all were and its package was another one. After a report the gate starts no run of the model any more. Otherwise stop and ask the user.
 
 `GATE withdraw --run l24_t3_... --why "..."` takes a scored candidate out for another reason, for example an error in its data. It cannot be undone, and
-the record of the look names it. E of X3 was 47.8 in its old single run, with X3's own size.
+the record of the look names it, with the number of its finished runs if it had no report yet. E of X3 was 47.8 in its old single run, with X3's own size.
 
 ## When it refuses
 

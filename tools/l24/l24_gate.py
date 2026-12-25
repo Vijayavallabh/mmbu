@@ -111,6 +111,7 @@ EQUAL = Fraction(1, 10 ** 12)            # equal parts, apart from the digits of
 VOCAB_LIMIT = Fraction(1, 100)           # L-4, Size: of the items (question or answer or both) that would be written with other word pieces
 EIGHTHS = (4, 5, 6, 7, 8)                # of a training: the five snapshots whose plain average is the model
 RUNS, COUNT_RUNS = ("r1", "r2", "r3"), tuple(f"m{i}" for i in range(1, 10))         # L-3: three runs of every set, nine of the counting set M1
+NEAR = 0.05                              # a mix whose parts all differ by less than this from those of a model is that model, for the one try
 RUN_MEM = "0.85"                         # vLLM's memory setting in all of them, for both models: GPUs 3 to 6 have no room for more
 
 PCT = Fraction(1, 100)
@@ -242,8 +243,10 @@ third sibling or of a mix with one of them, or a dev number of this round.
    rules must also have its one approved form, with nothing more in it.
 18. One try per model. A model is scored once: not again under another name, with another package or with another vocabulary list, whether it missed a bar or
    not, because there is no further run afterwards. The gate knows a model by the sha256 of the export's weight files and by the trained models in it with
-   their parts. Only a scoring that was withdrawn before its report may begin again under a new name. After a report the answers and verdicts stay: the
-   authorization refuses if a report of the candidate was about other answers, or if this version of the gate then found other bars.
+   their parts (all less than 5 points of weight apart: the same model). A scoring that was withdrawn before its report may begin again under a new name only
+   if none of its runs was finished, or if not all were finished and its package was another one; the record of the look names it. After a report there is no
+   further run, and the answers and verdicts stay: report and authorization refuse if a report of the candidate was about other answers, or if this version
+   of the gate then found other bars.
 19. Runs. One run is one set, both passes, answered with the package after a new start of the engine, on any of our GPUs with the memory setting 0.85, for
    candidate and reference alike (the dev look keeps X3's 0.92 in Track 3). Every run has a record: sha256 of the package, GPU, start, end, exit code,
    sha256 of the answers and of the engine's log, which must show exactly one start with this package. A run broke off if its exit code is not 0, if its
@@ -380,7 +383,7 @@ def check_pins(stage: str, t: Track, early: bool = False) -> tuple[dict, list[st
         if want != TO_FILL and (not g.is_file() or v.sha256_file(g) != want or c is None or hashlib.sha256(c).hexdigest() != want):
             p.append(f"{rel} is not the pinned file, here and as committed on {GATE_REF}")
     seen = pins.get("INDEPENDENT_CHECK", TO_FILL)
-    m = re.fullmatch(r"PASS; ([^;]+); GATE_SHA256=[0-9a-f]{64} SCORE_JOB_SHA256=[0-9a-f]{64} RULES_TEXT_SHA256=[0-9a-f]{64}", seen)
+    m = re.fullmatch(r"PASS; (\w+(?: \w+){0,3}, \d{4}-\d\d-\d\d \d\d:\d\d(?: CET)?); GATE_SHA256=[0-9a-f]{64} SCORE_JOB_SHA256=[0-9a-f]{64} RULES_TEXT_SHA256=[0-9a-f]{64}", seen)
     if seen != TO_FILL and (not m or re.search(r"(?i)\b(pass|fail\w*|false|not|no|never|open|pending|without|withheld|problems?)\b", m[1])):
         p.append("INDEPENDENT_CHECK is not 'PASS; <who and when>; GATE_SHA256=... SCORE_JOB_SHA256=... RULES_TEXT_SHA256=...', or its middle holds a word of a check that did not end well")
     if seen != TO_FILL and not seen.endswith("; " + " ".join(f"{k}={pins.get(k)}" for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256"))):
@@ -1468,6 +1471,8 @@ def own_results(t: Track, pins: dict, c: dict, scoring: dict) -> dict:
     for f in sorted((ROOT / "gate" / t.name).glob("*/own_*.json")):
         if json.loads(f.read_text())["predictions"].get(t.ref) != files[t.ref]:
             raise Refused(f"the runs of {t.ref} are not those of the report {f}: they are made once and count for every candidate of the track; stop and ask")
+        if f.parent.name == new.name and json.loads(f.read_text())["predictions"]["candidate"] != files["candidate"]:
+            raise Refused(f"the predictions are not those of the report {f.name}: other answers for the same model are a second try; stop and ask")
     bars, more = own_bars(t, items, X, R)
     size = {"candidate": c["P"]["active"], t.ref: reference_size(t)}
     e = {n: deciding_number(t, items, y, size[n]) for n, y in (("candidate", X), (t.ref, R))}
@@ -1634,25 +1639,35 @@ def unreported(t: Track, run: str) -> list[str]:
 
 def tried_before(t: Track, c: dict, made: dict) -> list[str]:
     """Other candidates of this track that are the same model: the same weight files (the export's, whatever the package and its vocabulary), or the same trained
-    models in the same parts, calculated another way (made: origin_check's weights). Without those that were withdrawn before anybody saw a number."""
+    models in the same parts, calculated another way (made: origin_check's weights; less than 5 points of weight apart is the same model). Without those that
+    were withdrawn before any run of this package, and before all runs of any package, were finished: finished runs are never left out or replaced (L-3)."""
     def key(x):
         return sorted(h for n, h in x["export"]["files"].items() if n.endswith(".safetensors"))
     out, top = [], ROOT / "gate" / t.name
     for d in sorted(x for x in top.iterdir() if x.is_dir() and x.name != c["run"] and (x / "scoring.json").is_file()) if top.is_dir() else []:
         s = json.loads((d / "scoring.json").read_text())
         parts = s["checked"]["origin"]["weights"]
-        if key(s["candidate"]) == key(c) or made and set(parts) == set(made) and all(abs(float(made[k]) - parts[k]) < 1e-9 for k in parts):
+        if key(s["candidate"]) == key(c) or made and all(abs(float(made.get(k, 0)) - parts.get(k, 0)) < NEAR for k in {*parts, *made}):
             seen = [json.loads(f.read_text()) for f in (*d.glob("own_*.json"), d / "prelook.json") if f.is_file()]
             if any(r.get("own_sets_passed") is False or r.get("status") == "NOT_PASSED" for r in seen):
                 out.append(f"{d.name}, where it missed a bar")
             elif seen or not (d / "withdrawn.json").is_file():
                 out.append(d.name)
+            elif (done := len(UNITS) - len(open_runs(d.name))) == len(UNITS) or done and model_files(s["candidate"]["package"]) == model_files(c["package"]):
+                out.append(f"{d.name}, withdrawn when {done} of its {len(UNITS)} runs were finished")
     return out
 
 
 def only_one_try(t: Track, c: dict, made: dict) -> None:
     if x := tried_before(t, c, made):
         raise Refused(f"this model, with the same trained weights, was begun already as {'; '.join(x)}: every model has one try, and there is no further run afterwards (L-3); stop and ask")
+
+
+def withdrawn_unreported(t: Track) -> list[str]:
+    """The candidates that were withdrawn before their report, with their finished runs: all runs are kept and reported (L-3)."""
+    top = ROOT / "gate" / t.name
+    return [f"{d.name}, {len(UNITS) - len(open_runs(d.name))} of {len(UNITS)} runs finished ({json.loads((d / 'withdrawn.json').read_text())['why']})"
+            for d in sorted(top.iterdir()) if d.is_dir() and (d / "withdrawn.json").is_file() and not list(d.glob("own_*.json"))] if top.is_dir() else []
 
 
 def highest(t: Track, run: str, mine: dict) -> list[dict]:
@@ -1767,6 +1782,7 @@ def prelook(t: Track, pins: dict, appr: dict, c: dict, sha: str, recs: dict) -> 
     rec.update(own, package={**checked["facts"], "dir": c["package"]["dir"], "texts_changed_since": checked["package_texts_changed"], **s["checked"]},
                scoring={"began": s["written_at"], "sha256": s["_sha256"], "before_the_approval": s["approval"] is None, "gate_then": s["pins"]["GATE_SHA256"]})
     rec["others"] = (rivals if failed else highest)(t, run, own["E"]["candidate"])
+    rec["withdrawn_before_a_report"] = withdrawn_unreported(t)
     return {**rec, "status": "NOT_PASSED" if failed else "LOOK_AUTHORIZED",
             "why": f"failed before the look: {', '.join(failed)}; {t.ref} stays" if failed else
                    f"every bar before the look passed: the one dev look of Track {t.no} may begin, until {mg.iso(LOOK_BY)}"}
@@ -1952,7 +1968,8 @@ def prelook_text(t: Track, rec: dict) -> str:
         L += [f"  Dry runs with vLLM 0.32.0: {'ok' if d['passed'] else 'FAILED: ' + '; '.join(d['problems'])}"]
         L += [f"    memory {u}: {r.get('s_per_q_batched')} s per question in batches, {r.get('s_per_q_sequential')} s one at a time, peak {r.get('peak_gib')} GiB, "
               f"cut off {r.get('truncated')}" for u, r in d["dry_runs"].items()]
-        L += ["  Other candidates that this gate scored and that pass: " + ("; ".join(map(rival_text, rec["others"])) or "none"), ""]
+        L += ["  Other candidates that this gate scored and that pass: " + ("; ".join(map(rival_text, rec["others"])) or "none"),
+              "  Withdrawn before a report: " + ("; ".join(rec["withdrawn_before_a_report"]) or "none"), ""]
         L += [*single_text(t, rec), *more_text(t, rec)]
         if rec["scoring"]["before_the_approval"]:
             L.append("The runs, verdicts and dry runs were begun before the user's approval; they never touch dev.")
@@ -2069,6 +2086,8 @@ def cmd_run_start(a, t: Track) -> int:
     m, (r, s) = the_model(a, t), the_unit(a.unit)
     if a.gpu_mem != RUN_MEM or a.gpu not in range(8):
         raise Refused(f"a run is made on GPU 0 to 7 with the memory setting {RUN_MEM}, not on GPU {a.gpu} with {a.gpu_mem}")
+    if done := sorted((ROOT / "gate" / t.name).glob("*/own_*.json" if a.of == "reference" else f"{m.name}/own_*.json")):
+        raise Refused(f"{m.name} is reported already ({done[0].parent.name}/{done[0].name}): a finished run is never made again, and there is no further run afterwards (L-3); stop and ask")
     with the_book(m.name):
         if record_of(m.name, r, s).is_file() or finished_lines(m.name).get(f"{r}/{s}"):
             raise Refused(f"{m.name} {r}/{s} is finished, or was: a finished run is never made again (L-3)")
@@ -2206,10 +2225,9 @@ def cmd_report(a, t: Track) -> int:
     L = [f"Track {t.no}: {c['run']} against {t.ref}, our own validation sets only ({mg.iso(now())})", *own_text(t, r), *single_text(t, r), *more_text(t, r)]
     L += [f"Another candidate that passes: {rival_text(x)}" for x in rivals(t, c["run"], r["E"]["candidate"])]
     L.append("ALL BARS ON OUR OWN SETS PASS (dry runs are checked later)" if r["own_sets_passed"] else "FAILED: " + ", ".join(k for k, b in r["bars"].items() if not b["passed"]))
-    print("\n".join(L))
     f = rec_dir(t, c["run"]) / f"own_{now():%Y%m%dT%H%M%S}.json"
     write_once(f, json.dumps(plain({"track": t.no, "X": c["run"], "written_at": now(), "candidate_file_sha256": sha, "gate": gate_id(), **r}), indent=1) + "\n")
-    print(f"record: {f}")
+    print("\n".join([*L, f"record: {f}"]))                                 # nobody sees a number that has no record
     return 0
 
 

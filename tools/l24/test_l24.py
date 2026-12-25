@@ -671,8 +671,7 @@ def test_a_withdrawn_candidate_takes_no_look(world):
     world.score()
     assert world.cmd("withdraw", "--run", world.run, "--why", "x") == 0
     refuses(world, "was withdrawn: x", "decide", "--phase", "prelook")
-    world.run += "b"
-    world.edit_candidate(run=world.run)
+    world.another(world.run + "b")
     assert world.prelook() == 0 and world.cmd("withdraw", "--run", world.run, "--why", "y") == 0
     refuses(world, "was withdrawn: y", "take-look")
     assert not g.lock_file(world.tr).exists()
@@ -957,7 +956,7 @@ def test_the_independent_check_must_name_gate_job_and_rules(world):
                  "cannot PASS as it is", "PASS pending", "PASS? no", "never PASS", "NOT A PASS", "PASS with 3 open problems"):          # the result must be the word PASS alone
         world.commit(INDEPENDENT_CHECK=text.replace("PASS", word))
         refuses(world, "INDEPENDENT_CHECK is not 'PASS; <who and when>", "decide", "--phase", "prelook")
-    for who in ("somebody; PASS", "somebody, but not finished", "somebody, 2 problems left", "somebody (failed once)", "pending", "it passes without the tests", "result withheld", "somebody; 07:55", ""):
+    for who in ("somebody, incomplete", "somebody, once point 1 is corrected, 2026-12-26 07:55", "preliminary, tests still running", "somebody", "2026-12-26 07:55", "somebody; PASS", "somebody, but not finished", "somebody, 2 problems left", "somebody (failed once)", "pending", "it passes without the tests", "result withheld", "somebody; 07:55", ""):
         world.commit(INDEPENDENT_CHECK=world.checked(who))
         refuses(world, "INDEPENDENT_CHECK is not 'PASS; <who and when>", "decide", "--phase", "prelook")
     world.commit(INDEPENDENT_CHECK=text)
@@ -1875,13 +1874,70 @@ def test_a_model_that_passed_gets_no_second_scoring_either(world):
     assert not (g.ROOT / second).exists()
 
 
-def test_a_scoring_that_was_withdrawn_before_its_report_may_begin_again(world):
-    first = world.run
+def test_finished_runs_are_not_replaced_by_a_withdrawal(world):
+    """L-3: none is left out or replaced, and there is no further run afterwards. No report was made here, but the answers of all runs lay on the disk."""
+    first, again = world.run, f"l24_t{world.no}_again"
     world.score()
     assert world.cmd("withdraw", "--run", first, "--why", "its package lacked a file") == 0
+    world.run = again
+    world.edit_candidate(run=again)
+    refuses(world, f"was begun already as {first}, withdrawn when 27 of its 27 runs were finished", "begin")
+    m = json.loads(world.cand.read_text())
+    other = world.w / "pkg_other"                                             # nor with another package once all runs were finished
+    model(world.no, other, *((67_067, 40) if world.no == 3 else SHAPE[2]), T("2026-12-25T21:00"))
+    f = world.w / "cand_other.json"
+    assert world.make(f, package=other) == 0 and json.loads(f.read_text())["package"]["files"] != m["package"]["files"]
+    keep = world.pins[f"T{world.no}_CANDIDATE"]
+    world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(f)}  {f}"})
+    refuses(world, "withdrawn when 27 of its 27 runs were finished", "begin")
+    g.record_of(first, "m9", "m1").unlink()                                    # it was stopped after 26 runs
+    world.commit(**{f"T{world.no}_CANDIDATE": keep})
+    refuses(world, f"was begun already as {first}, withdrawn when 26 of its 27 runs were finished", "begin")
+    world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(f)}  {f}"})
+    assert world.cmd("begin") == 0, world.refused()                            # another package: the finished runs were not this one's
+
+
+def test_a_scoring_that_was_withdrawn_before_any_run_was_finished_may_begin_again_and_the_record_names_it(world):
+    first = world.run
+    world.reference()
+    world.t = T("2026-12-26T09:00")
+    assert world.cmd("begin") == 0 and world.cmd("withdraw", "--run", first, "--why", "its package lacked a file") == 0
     world.run = f"l24_t{world.no}_again"
     world.edit_candidate(run=world.run)
     assert world.prelook() == 0, world.refused()
+    assert world.rec("prelook")["withdrawn_before_a_report"] == [f"{first}, 0 of 27 runs finished (its package lacked a file)"]
+    assert f"Withdrawn before a report: {first}, 0 of 27 runs finished (its package lacked a file)" in (world.dir() / "prelook.txt").read_text()
+
+
+def test_there_is_no_further_run_and_no_second_table_after_a_report(world, capsys):
+    """The answers of a model were thrown away after its report, with their book."""
+    world.score({"m1": 36})
+    assert world.cmd("report") == 0 and len(list(world.dir().glob("own_*.json"))) == 1
+    (g.ROOT / world.run).rename(world.w / "away")
+    for of in (world.run, "reference"):
+        capsys.readouterr()
+        assert run_start(world, of) == 2 and "there is no further run afterwards" in capsys.readouterr().err
+    made_runs(world.new(), NEW, T("2026-12-26T09:10"))                          # runs laid there by hand, every record in order
+    world.t += dt.timedelta(minutes=1)
+    capsys.readouterr()
+    assert world.cmd("report") == 2
+    said = capsys.readouterr()
+    assert said.out == "" and "other answers for the same model are a second try" in said.err and len(list(world.dir().glob("own_*.json"))) == 1
+
+
+def test_nobody_sees_a_table_that_has_no_record(world, capsys, monkeypatch):
+    world.score()
+    monkeypatch.setattr(g, "write_once", lambda p, t: (_ for _ in ()).throw(OSError(28, "No space left on device")))
+    capsys.readouterr()
+    assert world.cmd("report") == 1 and capsys.readouterr().out == ""
+
+
+def test_a_mix_that_is_almost_a_model_is_that_model(world):
+    second = world.training("second", world.exp, put(world.w / "data/more.jsonl", "{}\n"))
+    a, b, c = str(second), str(world.exp), {"run": "x", "export": {"files": {W0: "0" * 64}}, "package": {"files": {W0: "0" * 64}}}
+    put(world.dir("l24_x_second") / "scoring.json", {"candidate": {"export": {"files": {W0: "1" * 64}}, "package": {"files": {}}}, "checked": {"origin": {"weights": {a: 1.0}}}})
+    for x, same in ((1, True), (0.9999, True), (1.04, True), (0.951, True), (0.95, False), (0.85, False), (1.25, False)):
+        assert bool(g.tried_before(world.tr, c, {a: F(str(x)), b: 1 - F(str(x))})) is same, x
 
 
 def test_the_same_average_calculated_another_way_is_the_same_model(world):
