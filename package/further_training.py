@@ -469,13 +469,13 @@ def card_head(*, base: str, track: int, team_name: str, params_line: str, mtp: b
 def look_info(look: dict, track: int) -> tuple[dict, dict]:
     """look.py's record of the one look at the public dev set in this round: no dev number, only that this model passed, how many models of the track were scored on the dev set in the whole project, and the runs of
     the look: `each` of this model and of our earlier one, how many broke off and were made `again`, the day on which several runs were `decided_on`, before the look, and how often the run for the examples of
-    MMBU_EVAL.md that follows the look was begun (`examples_begun`; every beginning but the last one broke off)."""
+    MMBU_EVAL.md that follows the look was begun (`examples_begun`; every beginning but the last one broke off) and whether our earlier model had answered the `same_examples` items for its own (None: not known yet)."""
     dev, runs = look.get("dev_models"), look.get("look_runs")
     if look.get("status") != "PASSED" or look.get("track") != track or not isinstance(dev, dict) or \
             not all(type(dev.get(k)) is int for k in ("scored", "two_versions")) or not 0 <= dev["two_versions"] < dev["scored"]:
         raise SystemExit(f"--further-look: not the record of a passed look for Track {track}")
     if not isinstance(runs, dict) or any(type(runs.get(k)) is not int for k in ("each", "again", "examples_begun")) or runs["each"] not in range(2, 10) or min(runs["again"], runs["examples_begun"]) < 0 \
-            or not isinstance(runs.get("decided_on"), str):
+            or not isinstance(runs.get("decided_on"), str) or runs.get("same_examples", 0) not in (True, False, None) or "same_examples" not in runs:
         raise SystemExit(f"--further-look: does not say in how many runs both models were scored at the look: {runs!r}")
     return dev, runs
 
@@ -497,25 +497,30 @@ def dev_step(doc: dict | None) -> dict | None:
     return {"items": n, "types": len(kinds), "each": each, "shown": len(doc["examples"])}
 
 
-def example_step(x: dict | None, begun: int) -> str:
-    """The one run of this package on the dev set besides the scored ones. begun: how often it was begun."""
+def example_step(x: dict | None, runs: dict, track: int) -> str:
+    """The one run of this package on the dev set besides the scored ones. runs: look_info's."""
     from package import model_card as M
     if x is None:
         return M.fill("what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)") + "."
-    if begun < 1:
+    begun, same = runs["examples_begun"], runs["same_examples"]
+    if begun < 1 or same is None:
         raise SystemExit("--further-look: there are dev examples of this package, but the record of the look does not count the run that made them")
     times = lambda n: TIMES.get(n, f"{n} times")  # noqa: E731
     broke = "" if begun == 1 else f" This run was begun {times(begun)}, because it broke off {times(begun - 1)}."
+    broke += f" Our earlier Track {track} model had answered the same {x['items']:,} items for its own examples." if same else ""
     return (f"The only other run of this package on the dev set came after that, for the {NUMBERS[x['shown']]} example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered {x['items']:,} items (the "
             f"first {x['each']:,} of each of {NUMBERS[x['types']]} task types in a fixed order), each request twice, and a rule fixed in code picked {NUMBERS[x['shown']]} whose replies were the same both times.{broke} No reply of "
             "this run was scored, and none was used to choose a model or a setting.")
 
 
-# two uses that no other item of the card names (docs/compliance.md, section 2 (a), and the published prompt format): the scoring and the run for the examples stand in the item on the public dev set, the comparison by
-# hashes under 'Exclusions'. Word for word as in the Track 3 card (package/fewer_rows.py on branch l24-pkg3)
-OTHER_USES = ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training "
-              "examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt format that is "
-              "published on the dev set's card.")
+# the uses that no other item of the card names (docs/compliance.md, section 2 (a), (b) and the additions to (e); the published prompt format; progress.md, 2026-12-26 00:32): the scoring and the run for the examples
+# stand in the item on the public dev set, the comparison by hashes under 'Exclusions'. The Track 3 card (package/fewer_rows.py on branch l24-pkg3) has the same words where the same holds
+def other_uses(track: int) -> str:
+    return ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples and some "
+            "of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. How the aggregate scores had changed after two "
+            f"earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. An aggregate dev score of our earlier Track {track} model helped to set the weights of the "
+            "weighted mean that ranked the new models; none of them had been scored on the dev set then. We also checked the format of our replies on it. And many of our training prompts repeat, word for word, the prompt format "
+            "that is published on the dev set's card.")
 
 
 # the gate's names of our limits -> what they are about, after "the limit on" (the same words as in the Track 3 card)
@@ -832,14 +837,14 @@ def choice(track: int, ctx: dict) -> list[str]:
         broke = "" if not runs["again"] else f" {M._cap(NUMBERS.get(runs['again'], str(runs['again'])))} {'run that broke off was' if runs['again'] == 1 else 'runs that broke off were'} made again as a whole."
         lines.append(f"- The public dev set: this model was then scored in {n} runs on the public MMBU dev set, next to {n} new runs of our earlier Track {track} model. We had decided on {n} runs instead of one on "
                      f"{_day(runs['decided_on'])}, before this look.{broke}{alone} It replaced our earlier Track {track} model because none of the aggregate dev scores that we compare was lower in the mean over "
-                     f"these runs. {example_step(ctx.get('dev_step'), runs['examples_begun'])} Over the whole project we scored {d['scored']:,} Track {track} "
+                     f"these runs. {example_step(ctx.get('dev_step'), runs, track)} Over the whole project we scored {d['scored']:,} Track {track} "
                      f"models on this set (checkpoints and averages, this model included){two}, and some of them before any test on our own validation sets. We "
                      "used the aggregate scores to choose between them, to decide that only the MLP projections were trained in the first training, and to help "
                      f"decide which datasets to add{counts}. No dev-set item was used for training.")
     else:
         lines.append("- The public dev set: " + M.fill("that this model passed its one look at the public dev set, and how many models of this track were scored "
                                                       "on it in the whole project (--further-look, after the decision)"))
-    return lines + [OTHER_USES, ""]
+    return lines + [other_uses(track), ""]
 
 
 # --------------------------------------------------------------------------------------------- the training data, both texts

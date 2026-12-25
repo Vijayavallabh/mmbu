@@ -135,7 +135,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
 
 
 RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "withdrawn": 0}
-RUNS_OF_LOOK = {"each": 3, "again": 0, "decided_on": "2026-12-25", "examples_begun": 1}
+RUNS_OF_LOOK = {"each": 3, "again": 0, "decided_on": "2026-12-25", "examples_begun": 1, "same_examples": True}
 LOOK = {"status": "PASSED", "track": 2, "case": "C", "dev_models": {"scored": 12, "two_versions": 1}, "look_runs": RUNS_OF_LOOK}
 ASKED = {"rule": "3. Probe: the first 16 pool items of each task type in that order; Pass 1 of all probes as one batch, then Pass 2 as one batch, then every request again one at a time. 4. Stable: the Pass-1 and the Pass-2 "
                  "reply each byte-identical batched and one at a time.", "summary": "a rule summary.", "probe_per_type": 16, "probed": {"items": 64, "by_task_type": {k: 16 for k in "abcd"}},
@@ -214,11 +214,14 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert ("this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December 2026, before "
             "this look. It replaced our earlier Track 2 model because none of the aggregate dev scores that we compare was lower in the mean over these runs. The only other run of this package on the dev set came after that, "
             "for the three example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered 64 items (the first 16 of each of four task types in a fixed order), each request twice, and a rule fixed in code "
-            "picked three whose replies were the same both times. No reply of this run was scored, and none was used to choose a model or a setting. Over the whole") in card and "- The result:" not in card
+            "picked three whose replies were the same both times. Our earlier Track 2 model had answered the same 64 items for its own examples. No reply of this run was scored, and none was used to choose a model or a "
+            "setting. Over the whole") in card and "- The result:" not in card
     assert "Not in this comparison" not in card and rep["further"]["dev_step"] == {"items": 64, "types": 4, "each": 16, "shown": 3}
     assert ("dev-set item was used for training.\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set "
-            "defaults for how our training examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt "
-            "format that is published on the dev set's card.\n\n## Licence\n") in card
+            "defaults for how our training examples and some of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. "
+            "How the aggregate scores had changed after two earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. An aggregate dev score of our earlier Track 2 "
+            "model helped to set the weights of the weighted mean that ranked the new models; none of them had been scored on the dev set then. We also checked the format of our replies on it. And many of our training prompts repeat, "
+            "word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
@@ -533,7 +536,7 @@ def test_a_record_of_the_choice_that_does_not_fit_stops_the_build(three, harm, n
 
 
 @pytest.mark.parametrize("runs", [None, {}, {**RUNS_OF_LOOK, "each": 1}, {**RUNS_OF_LOOK, "again": -1}, {**RUNS_OF_LOOK, "decided_on": None}, {**RUNS_OF_LOOK, "examples_begun": None}, {**RUNS_OF_LOOK, "examples_begun": -1},
-                                  {k: v for k, v in RUNS_OF_LOOK.items() if k != "examples_begun"}])
+                                  {k: v for k, v in RUNS_OF_LOOK.items() if k != "examples_begun"}, {**RUNS_OF_LOOK, "same_examples": "yes"}, {k: v for k, v in RUNS_OF_LOOK.items() if k != "same_examples"}])
 def test_a_look_record_without_its_runs_stops_the_build(f9, runs):
     with pytest.raises(SystemExit, match="does not say in how many runs both models"):
         _section(f9, _choice(), {**LOOK, "look_runs": runs})
@@ -542,7 +545,7 @@ def test_a_look_record_without_its_runs_stops_the_build(f9, runs):
 def test_what_the_run_for_the_examples_asked_comes_from_its_record(f9):
     """The numbers are read from dev_examples.json; without it the place stays open; a run that broke off and was made again is told."""
     facts, fewer = _facts(f9, [FIRST, SECOND]), dict(probe_per_type=8, probed={"items": 24, "by_task_type": {k: 8 for k in "abc"}}, batched_equals_one_at_a_time={"pass1": "20/24", "pass2": "9/24"}, rule=ASKED["rule"].replace("16", "8"))
-    out, rep = _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 2}}, dev_examples=_examples(f9["export"], **fewer))
+    out, rep = _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 2, "same_examples": False}}, dev_examples=_examples(f9["export"], **fewer))
     card = _texts(out)["README.md"]
     assert ("it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. This run was begun twice, because it "
             "broke off once. No reply of this run was scored") in card and rep["further"]["dev_step"] == {"items": 24, "types": 3, "each": 8, "shown": 3}
@@ -552,6 +555,8 @@ def test_what_the_run_for_the_examples_asked_comes_from_its_record(f9):
     assert card.count("FILL IN AT PACKAGING") == 1 and not validate(out, final=True)["ok"]
     with pytest.raises(SystemExit, match="does not count the run that made them"):
         _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 0}}, text_only=True)
+    with pytest.raises(SystemExit, match="does not count the run that made them"):
+        _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "same_examples": None}}, text_only=True)
 
 
 @pytest.mark.parametrize("change", [{"probed": {"items": 65, "by_task_type": {k: 16 for k in "abcd"}}}, {"probed": {"items": 64, "by_task_type": {"a": 20, "b": 12, "c": 16, "d": 16}}}, {"probe_per_type": 15}, {"stable": {"items": 2}},
