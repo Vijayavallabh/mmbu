@@ -327,6 +327,16 @@ def test_a_file_that_was_not_checked_against_the_added_questions_is_refused(x3):
         _read_later(x3, x5, trim)
 
 
+def test_a_snapshot_that_was_scored_on_its_own_is_refused(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim, snap = _trim(x3, x5, [v97]), x5.parent / "snap" / "checkpoint-60"
+    own = ROUND["own_sets"] | {"leak_checked": x3["checked"]}
+    _read_later(x3, x5, trim, round_facts=ROUND | {"own_sets": own | {"snapshots_scored": [str(x3["root"] / "run97" / "pilot" / "ckpt" / "checkpoint-60")]}})
+    with pytest.raises(SystemExit, match="checkpoint-60: this snapshot was scored on its own"):
+        _read_later(x3, x5, trim, round_facts=ROUND | {"own_sets": own | {"snapshots_scored": [str(snap)]}})
+
+
 def test_the_way_to_the_choice_counts_scorings_and_dev_looks(x3):
     v97 = _data(x3, "v97b", V97)
     _, _, (card, data, md), _ = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])

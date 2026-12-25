@@ -597,6 +597,14 @@ def check_added_set(data: dict, round_facts: dict) -> None:
             refuse(x["file"], "no check of this file, or of the files it was made from, against the questions that were added to our own validation sets")
 
 
+def check_scored(stages: list[dict], round_facts: dict) -> None:
+    """The texts say of every average that no snapshot of its training was scored, chosen or left out."""
+    for st in stages:
+        hit = [x for x in round_facts["own_sets"]["snapshots_scored"] if st["kind"] == "train" and Path(x).is_relative_to(st["training"]["run"])]
+        if hit:
+            refuse(hit[0], "this snapshot was scored on its own, but the texts say of its training that no snapshot was scored, chosen or left out")
+
+
 def read(export: Path, trim: Path, earlier: Path, union: Path, base_dir: Path, *, layers_out: Path | None = None, round_facts: dict | None = None,
          shared: dict | None = None, corrections: Path | None = None) -> dict:
     """later.json for the candidate `export` and its vocabulary trim."""
@@ -657,6 +665,7 @@ def read(export: Path, trim: Path, earlier: Path, union: Path, base_dir: Path, *
     data = data_facts(files, union, shared, corrections)
     if round_facts is not None:
         check_added_set(data, round_facts)
+        check_scored(stages, round_facts)
     for st in stages:
         if st["kind"] == "train":
             doc = next(x for x in data["files"] if x["file"] == st["training"]["data"][0])
