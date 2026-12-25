@@ -310,3 +310,10 @@ def test_a_trial_says_so_in_every_text(tmp_path):
     out, rep = _build(case, _facts(case, [FIRST, SECOND], trial=True))
     assert rep["ok"] and rep["further"]["trial"] and all(x.count(F.TRIAL) == 1 for x in _texts(out).values())
     assert "8 of the 11 tensors that were trained differ from it (the other 3 still hold the base's values in the stored 16-bit format)" in _texts(out)["README.md"]
+
+
+def test_metadata_phrase_is_a_list_for_three_trainings():
+    ctx = {"facts": {"trainings": [{"metadata": 124_039}, {"metadata": 81_516}, {"metadata": 55_459}]}}
+    assert F.metadata_phrase(ctx) == "124,039 image-metadata examples of the first training, the 81,516 of the second and the 55,459 of the third"
+    ctx["facts"]["trainings"].pop()
+    assert F.metadata_phrase(ctx) == "124,039 image-metadata examples of the first training and the 81,516 of the second"

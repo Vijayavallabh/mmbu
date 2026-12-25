@@ -521,8 +521,8 @@ def card_data(disc: dict, further: dict, note: str) -> list[str]:
 def metadata_phrase(ctx: dict) -> str:
     """'124,039 image-metadata examples of the first training and the 81,516 of the second' for the sentence on where the answers come from."""
     ts = ctx["facts"]["trainings"]
-    return " and the ".join([f"{ts[0]['metadata']:,} image-metadata examples of the first training"] +
-                            [f"{t['metadata']:,} of the {ORDINALS[i].lower()}" for i, t in enumerate(ts[1:], 1)])
+    each = [f"{ts[0]['metadata']:,} image-metadata examples of the first training"] + [f"{t['metadata']:,} of the {ORDINALS[i].lower()}" for i, t in enumerate(ts[1:], 1)]
+    return ", the ".join(each[:-1]) + " and the " + each[-1]
 
 
 def new_entries(ctx: dict) -> list[str]:
