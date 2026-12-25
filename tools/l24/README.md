@@ -276,8 +276,10 @@ Everything runs in the checkout `/home/prachh/v/mmbu/.claude/worktrees/l24-look3
   `logs/dev_access.log` (caller `tools/l24/look3.sh`), a log `logs/eval_dev_<name>@cf3445ebef35.log` and a score file `logs/dev_scores/<name>@cf3445ebef35.json`.
 - **A run that breaks off** (exit code, 45 minutes without an end, a crash) is recorded in `eval_l24/gate/T2/<run>/look3/broken/` and made again as a whole under a new name
   (`..._try2`). A run whose score file is there and complete counts and is never made again. What a dead engine leaves on the GPU (its worker process) is ended by the
-  job: only processes whose output is the log of that run. Two broken runs in a row on one GPU stop the work on it; look at the log of the run (it holds no
-  score), then start the same line again. If a GPU is broken, leave it out of `GPUS`: a half-finished pair then goes to another one.
+  job: only processes whose output is the log of that run. Two broken runs in a row on one GPU stop the work on it. The log of the run is not opened
+  for that: it shows how many answers went to the judge, which gives away most of T. Read only its error lines:
+  `tr '\r' '\n' < <log> | grep -aE 'Error|Traceback|out of memory|refused' | grep -avE 'judged|hedged|Processed prompts|it/s' | tail -n 20 | cut -c1-200`.
+  Then start the same line again. If a GPU is broken, leave it out of `GPUS`: a half-finished pair then goes to another one.
 - **To go on after a crash or a reboot:** the same line again. Finished runs stay. **To stop it:** `kill <pid>` (in the log's start line); the runs that are going are finished
   first, then nothing new begins.
 - `LOOK3 status` says how far it is, without a number.
@@ -317,8 +319,10 @@ killed in the middle of a run and the job stopped and started again: every check
 - `the records of ... do not fit`, `no record says how ...`: the statement about the model or the record beside it is wrong. Correct the call; never a record.
 - `names another dev look of this round`: since Dec 24 18:10 somebody looked at dev under a name that no track's lock file (`LOOK`) holds. That stops both
   tracks. Stop and ask.
-- A look that broke off is never repeated. Its lock and its line in `logs/dev_access.log` stay. Stop and ask the user. The uploaded model stays.
-- Never delete a lock, a record or a line of a log to make the gate go on.
+- A look that broke off is never repeated. Its lock and its line in `logs/dev_access.log` stay. Stop and ask the user. The uploaded model stays. (Track 3. In Track 2's look a
+  run that broke off is made again as a whole: start the same line again.)
+- Never delete a lock, a record or a line of a log to make the gate go on. One exception, in Track 2's look only: if it is refused with `broken/<name>.json exists: written once`,
+  check that this file names the same run and that no process of that run lives, delete only that run's `look3/<unit>.running.json`, and start the same line again.
 
 ## Tests
 
