@@ -4219,3 +4219,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 14:36 CET ORDER OF THE NEXT OFFICIAL CANDIDATES (written before any official result after x5x5c): Track 3: x5c (E 54.80 in one run), then x5c90 (90% of the step from X3 to x5c: E 54.56, neighbours -3.88, M1 -2.02 in one
   run), then x5cd (the average of three, being trained); x6 and x5 only if none of them passes. Track 2: f10 (running since 14:16), then f10f10c when it exists and is better.
   - Track 2 packaging repaired (l24-pkg2 05cbb80), real package release/l24_t2_9b_f10 built with all checks OK, average check OK; the second independent check of its texts is running.
+- 2026-12-25 15:34 CET OFFICIAL RESULT, TRACK 2: l24_t2_f10 MEETS EVERY BAR ON OUR OWN SETS (15:15; means of three runs, nine for counting, against rc5): MSV-ID +1.90, Pass 2 -0.04, ext5 +1.44, ext6 -0.56, proxy +3.10, M1 +1.76,
+  boxes +3.85, missing labels 29.3 -> 89.6, neighbours -1.98; E 50.41 against 43.70; reported only: ext7 23.8 -> 69.6, full proxy -0.89. The dry run at 0.92 is done, the one at 0.90 is running.
+- 2026-12-25 15:33 CET THE AVERAGE OF THREE SIBLINGS IS THE BEST TRACK 3 MODEL (one run each): x5cd (x5, x5c, x5d, a third each) E 55.35, every bar met: MSV-ID +0.27, ext5 +2.79, ext6 -0.19, ext7 +0.69, proxy +6.57, M1 -2.02,
+  neighbours -4.31. x5d alone E 55.38 but M1 -4.61 (out in its single run). x5cd's package is being built; its official runs start about 16:05. x5c's official runs are nearly complete.
+  - x5d_moe_p16: 10:08 to 14:42 on GPUs 1,2,7, average recalculated without a difference (tidy_x5d.log).
