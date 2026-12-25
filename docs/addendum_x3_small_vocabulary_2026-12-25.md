@@ -1,6 +1,8 @@
 # Addendum, proposed 2026-12-25: X3 with the smaller vocabulary (Track 3)
 
 **Status: PROPOSED, waiting for the user's yes.** Until then, X3 as uploaded (commit 8860c47511535b06cfcb1d179bc0616999a67605) stays the Track 3 submission. Written before any test of this version was run.
+Changed on 2026-12-25 at 19:50, after the independent check of the package, still before the yes and before anybody opened a result: sections 2 and 4 (how X3 itself was scored; no dev score in the card). Section 3, the conditions, is
+unchanged.
 
 ## 1. What is proposed
 - The new Track 3 candidate x5cd failed its one look at the dev set on 2026-12-25 at 17:03 (S 0.4759 against X3's 0.4799). X3 stays, and no trained model of this round gets another look. This addendum does not change that.
@@ -11,7 +13,8 @@
   with other pieces may cost a little.
 
 ## 2. Why without a dev look
-Nothing is trained, tuned or chosen with this step, and the dev set is not scored again. X3 itself had its look on 2026-12-23. Without a dev score we also cannot show the gain on the dev set; the card must say so.
+Nothing is trained, tuned or chosen with this step, and the dev set is not scored again. X3 itself had its look on 2026-12-23, with its whole vocabulary of 248,320 rows; the uploaded package was then already cut to
+127,961 rows, also without another look. The candidate that failed its look had this same list of 67,067 rows. Without a dev score we also cannot show the gain on the dev set; the card must say so.
 
 ## 3. Conditions: X3 is replaced only if all of them are met
 1. All tensors except the two vocabulary tables are byte-identical to those of X3, and so are the rows that are kept.
@@ -25,8 +28,8 @@ Nothing is trained, tuned or chosen with this step, and the dev set is not score
 There is one try. If a condition is not met, X3 stays as uploaded, and no other list is tried. The test runs may start before the yes, to use free GPUs, but nobody opens their answers or scores before it.
 
 ## 4. Dev set
-It is not scored. The new package answers the three example items of MMBU_EVAL.md once, because the Submission Guide asks for the exact outputs of the submitted model. These outputs are not used for any choice. The card gives X3's dev score as
-X3's and says that the package with the smaller vocabulary was not scored on the dev set.
+It is not scored. The new package answers the three example items of MMBU_EVAL.md once, because the Submission Guide asks for the exact outputs of the submitted model. These outputs are not used for any choice. The card prints no dev
+score (docs/compliance.md, section 10). It says that X3 was scored on the dev set with its whole vocabulary, and that the package with the smaller vocabulary was not scored there.
 
 ## 5. Dates and upload
 Frozen and checked by Sun Dec 27 08:00 CET, then one private upload to jvv7/mithrl-mmbu-track3 by Sun Dec 27 12:00. Otherwise X3 stays as uploaded. After the upload, the final form names the new commit and the new parameter count.
