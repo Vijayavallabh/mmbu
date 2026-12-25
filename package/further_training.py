@@ -418,7 +418,8 @@ def choice(track: int, ctx: dict) -> list[str]:
     own, look = ctx["facts"]["own"], ctx["look"]
     lines = ["## " + M.HOW_CHOSEN, "",
              f"- Our own validation sets: since {own['since']}, when we found the gap in our training questions that is described under Training data, we "
-             f"scored {own['models_scored']:,} model versions of both tracks on our own validation sets, those that we only compared with included. These sets had "
+             f"scored {own['models_scored']:,} model versions of both tracks on our own validation sets, those that we only compared with included (counted on "
+             f"{own['counted_at'][:10]}). These sets had "
              f"been built by the same rule as the training questions, so they had hidden the gap. We therefore added {own['gap_items']:,} held-out "
              f"questions from {own['gap_entries']:,} dataset entries: about structures that the training questions had rarely or never asked about, and about "
              "structures that are easily confused with them. " +

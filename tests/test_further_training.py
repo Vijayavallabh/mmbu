@@ -115,7 +115,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
         before |= set(r)
     return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "shared_checked_entries": 6,
             "gap": {"cells": 546, "below": 100, "never": 259, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
-            "own": {"since": "2026-12-24", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
+            "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
             "new_entries": [{"id": d, "licence": "CC BY-NC-SA 4.0", "split": "official training split; holdout by patient", "rows": [r.get(d, 0) for r in rows],
                              "left_out": "1 training id left out"} for d in ("ds_custom", "ds_ncsa")]}
 
@@ -159,7 +159,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "  4. The multi-token-prediction head of the base checkpoint is not included." in card
     assert ("Checked tensor by tensor against the base checkpoint: all 11 tensors that were trained differ from it, and the 8 tensors that were not trained are byte-identical "
             "to it.") in card
-    assert "we scored 23 model versions of both tracks" in card and "added 4,619 held-out questions from 52 dataset entries" in card
+    assert "we scored 23 model versions of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26). These" in card and "added 4,619 held-out questions from 52 dataset entries" in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
