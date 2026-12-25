@@ -49,6 +49,17 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
      above, c = accuracy on the proxy without its two chance-level datasets, C_a = Pass 2 of MSV-ID, C_c = Pass 2 of the proxy, P = active parameters with the vocabulary the package will have. The weights say: half of
      the hidden sources are known to us, half are new. Track 2: the same without the size factor. Ties within 0.3% of E: the smaller change from the uploaded model.
 
+- **Second round (started 2026-12-25 02:58; written 03:05, no result of it exists):** x6_moe_p16 = x5 trained once on v9.8c; f10_9b_p16 = f9 trained once on v9.8c, started automatically only if f9 passes every bar. Same recipe.
+  v9.8c (W/sft/v98c, 609,679 rows, sha256 0224f913...): 285,131 rows of v9.6a that v9.7b had left out, all 201,106 rows of its small cells again, 38,379 gap rows of build/cov/rows.jsonl, and the 85,063 gap rows of
+  v9.7b again. Left out: 1,059 + 561 + 137 rows on patients, videos or images that a related dataset holds out or uses for validation, and 676 metadata rows without evidence on the slice (so none of the inferred values of
+  rule A or B is in it). Overlap check against covcheck_v1: no shared group, record or image.
+- **Measured before the second round, on our own sets (E as defined above):** X3 48.3; x5 54.0; x5 with the 67,067-row vocabulary 53.9 (a repeat run of x5 differs from x5 in as many replies: 74% identical texts); half
+  a step back 51.2; 85% 53.3; 10% and 20% of the original model mixed in 54.0 and 53.6; a step of 125% beyond X3 -> x5: 55.3 (a -0.7, b +2.5, c +3.1). The gain of the 125% step on c comes from two of eight datasets
+  (firat_lumbar_mri_anatomy, shiraz_petct_lung), so c alone does not decide between candidates that differ by less than 1.5 in E: then the mean of c over its eight datasets must agree in sign.
+- **Steps beyond 100% (added 03:05, after x5e125 was seen):** a step of up to 125% from a model's start is also allowed as a candidate, under the same bars and the same single look.
+- Not pursued after measurement: fewer text layers (each window of 4 layers costs 8 to 12 points on label questions before training), 3 or 2 experts per token (- 1.2 and - 5.8 points on trained label rows even with the
+  factor, for + 0.5% and + 1.0% of S), finer vision, using the original model's answer when ours is unsure (confidence does not separate right from wrong on unseen data).
+
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
