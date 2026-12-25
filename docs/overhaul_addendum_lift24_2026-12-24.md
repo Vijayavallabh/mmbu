@@ -71,6 +71,10 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 - **Third training for Track 3 (written before its start):** x5c_moe_p16 = X3 trained once on v9.8c with another data order (seed 48), a sibling of x5. Purpose: the average of siblings that start from the same trained model (half way
   between X3 and x5 the usual sets were at their best: a 77.05). Candidates from it: x5c itself and plain averages of x5, x6 and x5c. Same bars, same single look.
 
+- **Results 2026-12-25 05:55 (own sets):** Track 3: x5 54.0, x6 54.2; their average x5x6h 54.2 misses the counting bar (-3.17), 125% from x5 to x6 misses neighbour labels (-5.93) and counting (-4.61). Track 2: f9 49.7 (best);
+  125% from rc5 to f9 49.6; 15% of the original 9B mixed into f9 49.6; both pass every bar but are not better.
+- **Third training for Track 2 (written before its start):** f9c_9b_p16 = rc5 trained once on v9.8c with seed 48, a sibling of f9, on GPUs 3-6 after x5c; candidates from it: f9c itself and plain averages with f9 or f10.
+
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
