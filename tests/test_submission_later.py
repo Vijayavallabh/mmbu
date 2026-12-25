@@ -295,7 +295,7 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
             "combinations") in card
     assert ("for 642 combinations of dataset entry, question type and label, change 7's data held fewer than 20 examples although at least 100 training images could be used for them, and for 414 "
             "of them none (for example the aorta in one CT entry, which 11,749 images show)") in card
-    assert ("- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in the official validation part, or in our own holdout, "
+    assert ("- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, "
             "of the same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). In 2 of the 3 dataset "
             "entries we searched by id and by picture: 2 such examples are in the data of changes 1, 3, 4 and 7; 2 in the data of change 9 (1 of the same ones and 1 new ones); and 2 in the data of "
             "change 11 (all of them among the same ones). 3 of these 3 different examples are from `ds_by`. In the other 1 entries we searched by id only: 1 such examples are in the data of changes "
@@ -535,8 +535,8 @@ def test_the_means_of_several_runs_decided(x3):
     assert rep["moe"]["runs"]["each"] == 3 and card.index("- The choice: ") < card.index(line) < card.index("- Candidates and the public dev set")
 
 
-ALONE = " No other new model was compared in this way: the rule above, applied to one run of each new model, had chosen this one."
-BEFORE = " Which models to compare in this way was decided on one run of each new model."
+ALONE = " Which of the new models went into this comparison was decided before, by one run of each; this model was the only one."
+BEFORE = " Which of the new models went into this comparison was decided before, by one run of each."
 
 
 @pytest.mark.parametrize("change, end", [

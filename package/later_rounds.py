@@ -770,6 +770,9 @@ TIMES = {1: "once", 2: "twice", 3: "three times", 4: "four times", 5: "five time
 NUMBERS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 
 
+WENT = "Which of the new models went into this comparison was decided before, by one run of each"
+
+
 def _runs_words(r: dict) -> str:
     return f"{NUMBERS.get(r['each'], r['each'])} runs of every set, {NUMBERS.get(r['counting'], r['counting'])} of the counting questions"
 
@@ -1017,7 +1020,7 @@ def shared_line(moe: dict) -> str:
     n, rest = len(s["searched"]), s["of"] - len(s["searched"])
     by_id = [f"{ids['before']:,} such examples are in the data of changes 1, 3, 4 and 7"] + [f"{k + f:,} in the data of {x['used_in']}" for x, k, f in ids["later"] if k + f]
     late = [str(n) for n in s["late"]]
-    return (f"- {SHARED}: some training examples show a patient, video, slide, image or other unit that also appears in the official validation part, or in our own holdout, of the "
+    return (f"- {SHARED}: some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of the "
             "same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). "
             f"In {n:,} of the {s['of']:,} dataset entries we searched by id and by picture: {_list(held)}. {n_top:,} of these {sum(both['entries'].values()):,} different examples are "
             f"from `{top}`. In the other {rest:,} entries we searched by id only: {_list(by_id)}. These {sum(ids['entries'].values()):,} different examples are from {len(ids['entries']):,} "
@@ -1165,14 +1168,14 @@ def runs_line(r: dict | None) -> str:
     again = "" if not r["again"] else (f"; {r['again']:,} {'run that broke' if r['again'] == 1 else 'runs that broke'} off "
                                        f"{'was' if r['again'] == 1 else 'were'} made again as a whole")
     if not r["others"]:
-        which = " No other new model was compared in this way: the rule above, applied to one run of each new model, had chosen this one."
+        which = f" {WENT}; this model was the only one."
     else:
         n, were = some(r["others"])
         left = r["others"] - r["missed"]
         which = (f" {n} other new {were} compared in the same way" +
                  ("" if not r["missed"] else "; " + ("it" if r["others"] == 1 else "all of them" if not left else f"{r['missed']:,} of them") + " missed a limit") +
                  (", and the rule above, applied to the means of these runs, decided between " + ("them" if not r["missed"] else "the rest") if left else "") +
-                 ". Which models to compare in this way was decided on one run of each new model.")
+                 f". {WENT}.")
     if r["withdrawn"]:
         n, were = some(r["withdrawn"])
         which += f" {n} more new {were} begun in the same way and withdrawn for a reason outside {'its' if r['withdrawn'] == 1 else 'their'} results."
