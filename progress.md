@@ -4169,3 +4169,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Gate scripts for both tracks written (branch l24-gate, 12928a4); the independent check found 5 problems to fix first (files opened before the quarantine guard, a look under another run name not seen, one scoring file not
     pinned, the 1% rule missing, a failed check accepted). Repair and a new check run (wf_db19a6d6-451). No dev data was touched.
   - One of the agents deleted 30 temporary scripts of the other agents of the same job in /home/prachh/work/tmp (prefix l24_) by a too broad pattern and reported it itself; nothing of the user's was affected.
+- 2026-12-25 09:40 CET BEST TRACK 3 MODEL SO FAR: x5x5c, the plain average of two siblings (x5: X3 + v97b; x5c: X3 + v98c with another data order). Own sets against X3: MSV-ID +0.27, Pass 2 -0.31, ext5 +1.14, ext6 -0.09,
+  ext7 +1.22, proxy +5.68, boxes +0.94, missing labels 32.6 -> 88.0, neighbours -3.88, M1 -2.59 (bar -3.0). E 54.87 against X3's 47.8. For the first time the known sources are above X3 (mean over 144 datasets 77.25 against 76.84).
+  - Second rounds bring little: x6 (x5 + v98c) E 54.2. Out on a bar: x5c alone (neighbours -5.18), x6x5c (M1 -4.32), x5x6h (M1 -3.17), x6e125, x5e125.
+  - f9c (Track 2 sibling) failed to start at 08:34: only 296 GB free; restarted 09:26 on GPUs 3-6 after a cleanup (list: scratch/lift24/run97/CLEANUP.txt; every average was recalculated completely before its snapshots went).
+  - Plan: x5d (third Track 3 sibling, seed 49, v98c) on GPUs 1,2,7 after f10; f9d (third Track 2 sibling) on GPUs 3-6 after f9c; plain averages of three. GPU 0 for the gate's own-set scoring and dry runs.
+  - The agents stopped at 07:19 (usage limit); resumed 09:35 (wf_0e91a283-504): gate corrections and check, Track 3 package of x5x5c and check, Track 2 packaging check.
+  - 1% rule of the smaller vocabulary: 0.40 and 0.49% of the items (two calculations, each source left out in turn; vocab/onepct).
