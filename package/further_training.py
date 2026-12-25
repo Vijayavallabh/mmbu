@@ -465,9 +465,9 @@ def look_info(look: dict, track: int) -> dict:
 def runs_info(look: dict) -> dict:
     """look.py's count of the runs on our own validation sets that decided: sets run `each` times, runs of the set of `counting` questions, `replies` of
     this model in all of them and how many were `cut_off`, runs that broke off and were made `again` as a whole (this model's and the earlier model's),
-    `others`: new models compared in the same way, of which `missed` a limit."""
+    `others`: new models compared in the same way, of which `missed` a limit, and those `withdrawn` from the comparison before they had a result."""
     r = look.get("runs")
-    if not isinstance(r, dict) or any(type(r.get(k)) is not int or r[k] < 0 for k in ("sets", "each", "counting", "replies", "cut_off", "again", "others", "missed")) \
+    if not isinstance(r, dict) or any(type(r.get(k)) is not int or r[k] < 0 for k in ("sets", "each", "counting", "replies", "cut_off", "again", "others", "missed", "withdrawn")) \
             or min(r["sets"], r["each"], r["counting"], r["replies"]) < 1 or r["missed"] > r["others"]:
         raise SystemExit(f"--further-look: does not say in how many runs of our own validation sets this model was compared: {r!r}")
     return r
@@ -480,6 +480,8 @@ def deciding(r: dict, track: int) -> str:
     others = "" if not r["others"] else (
         f" {r['others']:,} other new {'model was' if r['others'] == 1 else 'models were'} compared in the same way" +
         ("." if not r["missed"] else "; " + ("it" if r["others"] == 1 else "all of them" if r["missed"] == r["others"] else f"{r['missed']:,} of them") + " missed a limit."))
+    if r["withdrawn"]:
+        others += f" {r['withdrawn']:,} other new {'model was' if r['withdrawn'] == 1 else 'models were'} taken out of this comparison before {'its' if r['withdrawn'] == 1 else 'their'} result was known."
     return ("- The deciding comparison: the same model does not answer every question the same way twice (`MMBU_EVAL.md`, known issues), so the mean of several runs decided and not a "
             f"single run. The package of this model and the package of our earlier Track {track} model were each run {times(r['each'])} on {NUMBERS.get(r['sets'], r['sets'])} of our own "
             f"validation sets and {times(r['counting'])} on the set of counting questions, with a new start of the engine for every run ({r['replies']:,} replies of this model in all). The "
@@ -598,7 +600,7 @@ def shared_line(ctx: dict) -> str:
     """The bullet on the examples on a patient, video, slide, image or other unit that also appears in a validation part or in our own holdout."""
     from package import model_card as M
     f, ts = ctx["facts"], ctx["facts"]["trainings"]
-    c, late = f["shared"], [i for i, (t, n) in enumerate(zip(ts, trainings(ctx["nodes"]))) if n["began"] > t["shared"]["known_since"]]
+    c, late = f["shared"], [i for i, (t, n) in enumerate(zip(ts, trainings(ctx["nodes"]))) if t["shared"]["both"] + t["shared"]["by_id"] and n["began"] > t["shared"]["known_since"]]
     each = lambda k: _said([f"{t['shared'][k]:,} examples of the {ORDINALS[i].lower()} training" for i, t in enumerate(ts) if t["shared"][k]]) or "none"  # noqa: E731
     part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
     names = M._and([ORDINALS[i].lower() for i in late]) if late else ""

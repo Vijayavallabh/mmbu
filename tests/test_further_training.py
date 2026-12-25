@@ -127,7 +127,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
                              "left_out": "1 training id left out"} for d in ("ds_custom", "ds_ncsa")]}
 
 
-RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "others": 0, "missed": 0}
+RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "others": 0, "missed": 0, "withdrawn": 0}
 LOOK = {"status": "PASSED", "track": 2, "dev_models": {"scored": 12, "two_versions": 1}, "runs": RUNS}
 
 
@@ -228,6 +228,8 @@ def test_a_third_training_and_the_text_only_rewrite(f9):
     ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole."), ({"again": 2, "others": 1}, "; 2 runs that broke off were made again as a whole. 1 other new model was compared in the same way."),
     ({"others": 1, "missed": 1}, "left out. 1 other new model was compared in the same way; it missed a limit."), ({"others": 3, "missed": 3}, "3 other new models were compared in the same way; all of them missed a limit."),
     ({"others": 3, "missed": 1}, "3 other new models were compared in the same way; 1 of them missed a limit."), ({"others": 2}, "2 other new models were compared in the same way."),
+    ({"withdrawn": 1}, "none was left out. 1 other new model was taken out of this comparison before its result was known."),
+    ({"others": 1, "withdrawn": 2}, "in the same way. 2 other new models were taken out of this comparison before their result was known."),
     ({"each": 2, "counting": 12, "sets": 11}, "each run twice on 11 of our own validation sets and 12 times on the set of counting questions")])
 def test_what_the_card_says_about_the_runs_that_decided(runs, said):
     assert said in F.deciding(F.runs_info({"runs": {**RUNS, **runs}}), 2)
