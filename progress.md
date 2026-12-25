@@ -4181,3 +4181,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   one try per model), was written before any official scoring; second yes 09:38:54 ("yes, approve the changed rules for both tracks"). The rules text must not change any more; results go into this file.
   - Measured noise between two runs of one model: 0.9 points on M1 (n 347), 0.8 on ext7, 0.2 to 0.35 elsewhere (1 SD).
   - The agents were restarted at 09:38 with this rule (wf_a41153eb-583). f9c trains at 2.7 s per step (end about 12:00).
+- 2026-12-25 09:48 CET SPACE ON HUGGING FACE FOR THE NEW MODELS: the weights of the superseded versions were deleted from the private repo jvv7/mithrl-mmbu-track3 (X2: five files; rc6 and rc5 of the 0.8B: one file each; 25.81 GB).
+  - Approval, the user, 09:45:07: "don't suggest, go ahead with the delete yourself for huggingface" (after the note that both new models need about 41 GB and about 17 are free). Nothing else was touched: no other repo, X3 stays.
+  - Checked before: the seven stored files equal the local copies in release/ and are used by no other commit. After: exactly these seven are gone, X3's 21 files equal FREEZE_FINAL_20261223_x3.json, the repo is private, 22.89 GB stored.
+  - The history was rewritten, so the numbers changed: X3 (head) f42ed0f5 -> 8860c47511535b06cfcb1d179bc0616999a67605; X2's emptied commit 60be9705, rc6's 73a5eeda, rc5's 1918da9f. Private storage of the account now about 57 of 100 GB; with both
+    new models about 98. Record: scratch/lift24/lfs2_{before,after}.json. For the packaging scripts: --parent 8860c47511535b06cfcb1d179bc0616999a67605.

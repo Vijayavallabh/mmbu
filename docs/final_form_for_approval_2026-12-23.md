@@ -16,7 +16,7 @@ Submit one form per track: https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 3: Efficient Inference |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 |
-| 5 | Full 40-character commit SHA * | f42ed0f553f671a5f239040491c30b6857397826 (X3, uploaded privately on 2026-12-24 at 20:22 and compared file by file; a later upload changes it) |
+| 5 | Full 40-character commit SHA * | 8860c47511535b06cfcb1d179bc0616999a67605 (X3, uploaded privately on 2026-12-24 at 20:22 and compared file by file; a later upload changes it) |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty; **you decide**) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 2,890,179,952 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,446,560,112 in total: 72 of 256 routed experts per layer, 4 per token, 1 shared expert (MMBU_EVAL.md)<br>If the box takes only a number: 2890179952 |
@@ -114,7 +114,7 @@ Two smaller points:
 
 X2 is then the Track 3 model. X3 passed its test on the dev set, so none of the X2 versions of this passage in `docs/final_form_proposal_2026-12-23.md` is true. Use the text below.
 
-- **Question 5, Track 3:** 233d31a4e9d4ffe62cc295ecab9ab583e5efa309. This holds only while that commit stays in the repo and X2's card is not changed.
+- **Question 5, Track 3:** (X2's weights were deleted from the repo on 2026-12-25 with the user's approval; a local copy exists in release/xp2_t3_q36moe72_x2_ascii and would have to be uploaded again). This holds only while that commit stays in the repo and X2's card is not changed.
 - **Question 8, Track 3:** the X2 column of table 1a in `docs/final_form_proposal_2026-12-23.md`. If the box takes only a number: 3393496432.
 - **Question 15, Track 3:** "Text A, X2" in the same file.
 - **Question 16, both forms:** Text C with these three replacements. The rest stays.

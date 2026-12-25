@@ -34,8 +34,8 @@
 
 W = /home/prachh/work/mmbu, L = W/scratch/lift24.
 
-**Uploaded candidates (private, not designated):** Track 3 = X3 (jvv7/mithrl-mmbu-track3 at f42ed0f553f671a5f239040491c30b6857397826; fallback X2 at 233d31a4e9d4ffe62cc295ecab9ab583e5efa309, the number changed when
-X's weight files were deleted with the user's approval). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f04c947d0d48874e74f9708802791078b). Both were reproduced from fresh downloads.
+**Uploaded candidates (private, not designated):** Track 3 = X3 (jvv7/mithrl-mmbu-track3 at 8860c47511535b06cfcb1d179bc0616999a67605; it was f42ed0f5 until
+2026-12-25 09:48, when the weights of X2 and of the two 0.8B versions were deleted with the user's approval: the history was rewritten, the files are the same; X2 exists only locally now). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f04c947d0d48874e74f9708802791078b). Both were reproduced from fresh downloads.
 
 **Running round "lift24":** rules docs/overhaul_addendum_lift24_2026-12-24.md (PROPOSED: ask the user for the yes; no dev look, no upload before it). Results so far: progress.md, entry of 2026-12-25 02:40.
 - Trainings (restartable, go on from the last checkpoint): `cd L/run97; nohup setsid ./run97.sh $PWD/<RUN>.run.env > <RUN>.outer.log 2>&1 < /dev/null &` with RUN = f9_9b_p16 (GPUs 0,1,2,7, ends about 05:55 on Dec 25), x6_moe_p16
