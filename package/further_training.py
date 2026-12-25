@@ -424,7 +424,8 @@ def choice(track: int, ctx: dict) -> list[str]:
              "structures that are easily confused with them. " +
              _not_in_training(ctx),
              "- The choice: the new models were compared with each other on our own validation sets only. We had written down limits before we knew the results "
-             "of any of them; the rule for choosing between models that meet the limits was changed once, after the first results of one of them."]
+             "of any of them. The rule for choosing between models that meet the limits, and the list of further models that we allowed ourselves to try, were "
+             "changed during this work, after results of some of the models were known."]
     if look:
         d = look_info(look, track)
         two = f", {d['two_versions']:,} of them on two versions of it" if d["two_versions"] else ""
