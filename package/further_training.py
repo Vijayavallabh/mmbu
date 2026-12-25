@@ -515,12 +515,12 @@ def example_step(x: dict | None, runs: dict, track: int) -> str:
 
 # the uses that no other item of the card names (docs/compliance.md, section 2 (a), (b) and the additions to (e); the published prompt format; progress.md, 2026-12-26 00:32): the scoring and the run for the examples
 # stand in the item on the public dev set, the comparison by hashes under 'Exclusions'. The Track 3 card (package/fewer_rows.py on branch l24-pkg3) has the same words where the same holds
-def other_uses(track: int) -> str:
+def other_uses() -> str:
     return ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples and some "
             "of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. How the aggregate scores had changed after two "
-            f"earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. An aggregate dev score of our earlier Track {track} model helped to set the weights of the "
-            "weighted mean that ranked the new models; none of them had been scored on the dev set then. We also checked the format of our replies on it. And many of our training prompts repeat, word for word, the prompt format "
-            "that is published on the dev set's card.")
+            "earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. The weighted mean with which we ranked the new models on our own validation sets gives half of "
+            "its weight to datasets that we never trained on, because we had estimated, with the help of an aggregate dev score, that about half of the benchmark comes from datasets that are new to our models; none of the new "
+            "models had been scored on the dev set then. We also checked the format of our replies on the dev set. And many of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.")
 
 
 # the gate's names of our limits -> what they are about, after "the limit on" (the same words as in the Track 3 card)
@@ -844,7 +844,7 @@ def choice(track: int, ctx: dict) -> list[str]:
     else:
         lines.append("- The public dev set: " + M.fill("that this model passed its one look at the public dev set, and how many models of this track were scored "
                                                       "on it in the whole project (--further-look, after the decision)"))
-    return lines + [other_uses(track), ""]
+    return lines + [other_uses(), ""]
 
 
 # --------------------------------------------------------------------------------------------- the training data, both texts

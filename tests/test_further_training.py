@@ -219,9 +219,10 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "Not in this comparison" not in card and rep["further"]["dev_step"] == {"items": 64, "types": 4, "each": 16, "shown": 3}
     assert ("dev-set item was used for training.\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set "
             "defaults for how our training examples and some of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. "
-            "How the aggregate scores had changed after two earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. An aggregate dev score of our earlier Track 2 "
-            "model helped to set the weights of the weighted mean that ranked the new models; none of them had been scored on the dev set then. We also checked the format of our replies on it. And many of our training prompts repeat, "
-            "word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
+            "How the aggregate scores had changed after two earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. The weighted mean with "
+            "which we ranked the new models on our own validation sets gives half of its weight to datasets that we never trained on, because we had estimated, with the help of an aggregate dev score, that about half of the benchmark "
+            "comes from datasets that are new to our models; none of the new models had been scored on the dev set then. We also checked the format of our replies on the dev set. And many of our training prompts repeat, word for "
+            "word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
