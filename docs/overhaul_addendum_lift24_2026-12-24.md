@@ -26,8 +26,9 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
   addendum, section 3.7.
 - Two independent checks of all new rows (provenance, official training split, exclusions, 19 reference sets, holdout groups, all our validation sets, truth of every label, box and mask): PASS after
   leaving out the rows they named.
-- 561 of the 56,551 rows (and 2,257 rows of v9.6a, trained since v9.4) come from patients, videos or images that are in the official TRAINING split of their own dataset and also in the official validation part or
-  our holdout of a related dataset (349 from cholecseg8k; none from an official test set). They stay in v9.7b; every further round uses the stricter file build/cov/rows.jsonl, which leaves them out.
+- 561 of the 56,551 rows come from patients, videos or images that a related dataset uses for its official validation or that are our holdout there; none is from an official test set. 349 of them are from cholecseg8k, which
+  has no official split of its own (the training videos of the upstream Cholec80 split are used); the others are in the official training split of their own dataset. In all, v9.7b holds 2,393 such rows and v9.6a 2,257, counted in
+  65 of the 464 entries (all but 821 of the 85,761 new gap rows come from these 65; the other entries were not compared). They stay in v9.7b; v9.8c leaves them out for the 65 entries. (Numbers corrected 2026-12-25 07:10.)
 - No text of a proprietary model, no new dataset, no dev information used for the choice of labels or amounts.
 
 ## L-2. Candidates
