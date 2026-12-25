@@ -1175,7 +1175,7 @@ def runs_line(r: dict | None) -> str:
         left = r["others"] - r["missed"]
         which = (f" {n} other new {were} compared in the same way" +
                  ("" if not r["missed"] else "; " + ("it" if r["others"] == 1 else "all of them" if not left else f"{r['missed']:,} of them") + " missed a limit") +
-                 (", and the rule above, applied to the means of these runs, decided between " + ("them" if not r["missed"] else "the rest") if left else "") +
+                 (", and the rule above, applied to the means of these runs, chose this model" if left else "") +
                  f". {WENT}.")
     if r["withdrawn"]:
         n, were = some(r["withdrawn"])

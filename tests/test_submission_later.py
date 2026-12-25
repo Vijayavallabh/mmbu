@@ -543,10 +543,10 @@ BEFORE = " Which of the new models went into this comparison was decided before,
     ({}, "and none was left out." + ALONE),
     ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole." + ALONE),
     ({"again": 2, "others": 1}, "none was left out; 2 runs that broke off were made again as a whole. 1 other new model was compared in the same way, and the rule above, applied to the means of these runs, "
-                                "decided between them." + BEFORE),
+                                "chose this model." + BEFORE),
     ({"others": 1, "missed": 1}, " 1 other new model was compared in the same way; it missed a limit." + BEFORE),
-    ({"others": 2}, " 2 other new models were compared in the same way, and the rule above, applied to the means of these runs, decided between them." + BEFORE),
-    ({"others": 3, "missed": 2}, " 3 other new models were compared in the same way; 2 of them missed a limit, and the rule above, applied to the means of these runs, decided between the rest." + BEFORE),
+    ({"others": 2}, " 2 other new models were compared in the same way, and the rule above, applied to the means of these runs, chose this model." + BEFORE),
+    ({"others": 3, "missed": 2}, " 3 other new models were compared in the same way; 2 of them missed a limit, and the rule above, applied to the means of these runs, chose this model." + BEFORE),
     ({"others": 2, "missed": 2}, " 2 other new models were compared in the same way; all of them missed a limit." + BEFORE),
     ({"withdrawn": 1}, ALONE + " 1 more new model was begun in the same way and withdrawn for a reason outside its results."),
     ({"others": 1, "withdrawn": 2}, BEFORE + " 2 more new models were begun in the same way and withdrawn for a reason outside their results.")])
