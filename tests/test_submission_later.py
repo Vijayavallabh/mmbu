@@ -43,7 +43,7 @@ V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]              
 ROUND = {"repair": {"cells": 642, "never": 414, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15, "new_below": 100},
          "own_sets": {"models": 24, "counted_on": "2026-12-25", "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
          "vocabulary": {"plain": 1000, "plain_removed": 473, "test": {"rows": 67067, "questions": 0.08, "answers": 0.3, "items": 0.35}, "more_strings": 21560},
-         "shared": {"new": 1, "old": 2, "by_id": 1, "entries": ["ds_by", "ds_ncsa"]}}
+         "shared": {"new": 1, "old": 2, "by_id": 1, "entries": ["ds_by", "ds_ncsa"], "val_entries": 69}}
 SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"], "by_id": ["ds_cc00"]}                 # the third entry, ds_cc0, was searched by id only
 
 
@@ -299,8 +299,8 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
             "of the same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). In 2 of the 3 dataset "
             "entries we searched by id and by picture: 2 such examples are in the data of changes 1, 3, 4 and 7; 2 in the data of change 9 (1 of the same ones and 1 new ones); and 2 in the data of "
             "change 11 (all of them among the same ones). 3 of these 3 different examples are from `ds_by`. In the other 1 entries we searched by id only: 1 such examples are in the data of changes "
-            "1, 3, 4 and 7; and 1 in the data of change 9. These 1 different examples are from 1 entries of Made-up CC. Official test sets, and validation parts that we never downloaded, were not "
-            "part of this search. We found these examples only after the trainings that used them had started.\n") in card and card.count("- Patients shared with validation parts: ") == 1
+            "1, 3, 4 and 7; and 1 in the data of change 9. These 1 different examples are from 1 entries of Made-up CC. This search covered our own holdout "
+            "and the validation parts of 69 dataset entries; other validation parts and official test sets were not part of it. We found these examples only after the trainings that used them had started.\n") in card and card.count("- Patients shared with validation parts: ") == 1
     assert ("The examples of the item 'Patients shared with validation parts', by dataset entry, in the 2 entries that we searched by id and by picture:\n\n- 2 in the data of changes 1, 3, 4 and 7: "
             "`ds_by` 2.\n- 2 in the data of change 9: `ds_by` 2.\n- 1 of these 2 are new ones: `ds_by` 1.\n- 2 in the data of change 11: `ds_by` 2.\n\nThe same in the other 1 entries, which we searched by id "
             "only:\n\n- 1 in the data of changes 1, 3, 4 and 7: `ds_cc0` 1.\n- 1 in the data of change 9: `ds_cc0` 1.\n\nThe 2 dataset entries that we searched by id and by picture (all but 1 of the 4 new "

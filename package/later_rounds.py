@@ -1024,7 +1024,8 @@ def shared_line(moe: dict) -> str:
             "same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). "
             f"In {n:,} of the {s['of']:,} dataset entries we searched by id and by picture: {_list(held)}. {n_top:,} of these {sum(both['entries'].values()):,} different examples are "
             f"from `{top}`. In the other {rest:,} entries we searched by id only: {_list(by_id)}. These {sum(ids['entries'].values()):,} different examples are from {len(ids['entries']):,} "
-            f"entries of {M._and(s['families'])}. Official test sets, and validation parts that we never downloaded, were not part of this search. " +
+            f"entries of {M._and(s['families'])}. This search covered our own holdout and the validation parts of {s['val_entries']:,} dataset entries; other validation parts and official "
+            "test sets were not part of it. " +
             ("We found these examples only after the trainings that used them had started." if not late else
              f"We found these examples only on 24 and 25 December 2026. Change{'s' if late[1:] else ''} {M._and(late)} started after that and used them too; the other trainings had started before."))
 
@@ -1033,8 +1034,8 @@ def shared_facts(moe: dict) -> dict:
     """What shared_line says. "both": in the "searched" dataset entries (by id and by picture); "by_id": in the others. Each holds "before", the examples in the data of
     changes 1, 3, 4 and 7 (the same ones in both files), "later", per later file (file, [of the same ones,] also in the data of an earlier later training, new ones),
     and "entries" {dataset entry: different examples}. "of": all dataset entries; "repair", "outside": the new examples for rarely asked labels, and those of them
-    from entries that were not searched by picture; "families": the datasets' names of the entries found by id; "late": the numbers of the trainings that began
-    when we knew the shared examples of their data."""
+    from entries that were not searched by picture; "families": the datasets' names of the entries found by id; "val_entries": of how many entries the search
+    covered the validation part; "late": the numbers of the trainings that began when we knew the shared examples of their data."""
     old, new = _files(moe)
     d, searched = moe["later"]["data"], set(moe["later"]["round"]["shared"]["entries"])
     count = lambda x, k, key="shared": sum(x[key].get(k, {}).values())  # noqa: E731
@@ -1054,7 +1055,7 @@ def shared_facts(moe: dict) -> dict:
     late = [s["step"] - 1 for s in moe["later"]["stages"] if s["kind"] == "train" and s["training"].get("began", "") > known.get(s["training"]["data"][0], "~")]
     return {"both": {"before": count(old[0], "old"), "later": [(x, count(x, "old"), count(x, "new") - first[x["name"]], first[x["name"]]) for x in new], "entries": entries["both"]},
             "by_id": {"before": count(old[0], "by_id"), "later": [(x, count(x, "by_id") - count(x, "by_id", "shared_first"), count(x, "by_id", "shared_first")) for x in new], "entries": entries["by_id"]},
-            "searched": sorted(searched), "of": len(d["per_entry"]), "repair": sum(repair.values()), "outside": repair[False],
+            "searched": sorted(searched), "val_entries": moe["later"]["round"]["shared"]["val_entries"], "of": len(d["per_entry"]), "repair": sum(repair.values()), "outside": repair[False],
             "families": [n for p, n in FAMILIES.items() if any(e.startswith(p) for e in entries["by_id"])], "late": late}
 
 
