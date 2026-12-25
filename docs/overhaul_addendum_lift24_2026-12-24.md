@@ -66,6 +66,11 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
     candidate's file names. If 67,067 rows do not meet it, the smallest list that does is used.
   - E of an uploaded model is computed with its own size (X3: 2,890,179,952 active, E 47.8).
 
+- **Results 2026-12-25 05:35 (own sets):** x5e125 misses three bars (MSV-ID Pass 1 -1.12, counting -3.46, neighbour labels -7.87) and is out, although its E is the highest. x6_moe_p16 passes every bar: E 54.2 (a 76.5, b 88.4, c 8.8),
+  MSV-ID -0.06, ext6 -1.48, neighbour labels -4.85 (bar -5.0), gap boxes 28.6 -> 60.5. f9_9b_p16 passes every bar against rc5: E 49.7 against 43.7.
+- **Third training for Track 3 (written before its start):** x5c_moe_p16 = X3 trained once on v9.8c with another data order (seed 48), a sibling of x5. Purpose: the average of siblings that start from the same trained model (half way
+  between X3 and x5 the usual sets were at their best: a 77.05). Candidates from it: x5c itself and plain averages of x5, x6 and x5c. Same bars, same single look.
+
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
