@@ -4300,3 +4300,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 22:55 CET TRACK 2: the card of f10cb passed its check (small points are being corrected in the code; the package stays untouched until after the look). The tool for the look with three runs is built (l24-look3 23aff8c, rehearsed
   with 32 of our own questions); its independent check is running. The look waits for that check and for the user's answer on the fourth model.
   - Correction to 22:03: f9s85 is the smallest change among the models that tie with f10cb. Two averages changed less (f9f9c 13.24, f10f9c 16.11), but f10cb is clearly ahead of both (E and the mean over the eight datasets).
+- 2026-12-25 23:05:45 CET THE USER ANSWERED BOTH OPEN QUESTIONS ("yes to both, keep the average of three and add WORD's licence"), after being told of the fourth model f9s85: f10cb stays Track 2's model for the look; WORD's GPL-3.0 licence goes
+  into the licence paragraph of both cards.
+  - The tool for the look passed its independent check (22:58; one sentence of its README corrected as asked; l24-look3 0bb8423). f10cb is pinned (l24-gate d7203a6, candidate file gate/l24_t2_f10cb_3.json d3012304...). The look with three runs of
+    f10cb and three of rc5 starts now (GPUs 0, 1, 2, 7; about 25 minutes). Nobody opens a run's log or score before the decision.
