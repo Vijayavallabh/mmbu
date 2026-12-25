@@ -4198,3 +4198,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   of a candidate and its reference are complete. The gate's independent check of the new part is still running (wf_a41153eb-583).
   - Another allowed average for Track 3, x5x6x5c (x5, x6 and x5c, a third each): E 54.96 against 54.87 for x5x5c, a tie under the rules; M1 -3.75 in its one run. x5x5c stays the choice until x5d is there.
   - The counting losses of the new Track 3 models are spread over 25 datasets by one or two questions each, without a pattern (m1look.py).
+- 2026-12-25 12:22 CET CHECKS OF THE PREPARATION (wf_a41153eb-583), both with corrections, no wrong number in weights, means or limits:
+  - Gate: one gap (a candidate whose runs are finished could be withdrawn before its report and scored again) and six smaller points; tested correction in scratch/lift24/gatefix/corrections4.diff, being checked by another agent
+    (wf_* lift24-corrections-3); it goes in only while no official job runs. Runs made with the present gate stay valid. X3's 27 reference runs are complete (11:57), rc5's are running.
+  - Track 3 package of x5x5c (release/x5x5c_t3_q36moe72_k4_v98c_v67): weights, size, tokenizer, config, licences right; ten corrections in the texts.
+  - CORRECTION OF FACTS stated in the approved rules (their text must not change any more): v9.7b holds 2,401 rows, not 2,393, on patients, videos or images that a related dataset uses for validation, and v9.8c holds 8 (dentex_enumeration 7,
+    dentex_quadrant 1; four dental X-rays that are official validation images of dentex_diagnosis), not none, counted in the 65 compared entries. In the other 399 entries, compared by id only, there are more (about 9,200 rows of v9.6a,
+    7,300 of v9.7b, 5,300 of v9.8c; 28 entries of 8 datasets, for example LIVECell, OCELOT, MoNuSAC). All of them are official training records of their own dataset, and none is in the validation sets that decide. "None from an official
+    test set" was not measured by that comparison. Cards and form use the corrected numbers.
