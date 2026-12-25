@@ -4277,3 +4277,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     of the corrected card, dev examples, freeze, independent check, upload.
 - 2026-12-25 20:20 CET THE USER WANTS SEVERAL RUNS AT THE DEV LOOK TOO ("i want several runs"). For Track 2, before its look: docs/addendum_track2_look_three_runs_2026-12-25.md (three runs of the new model and three of rc5, means decide, still
   one look), PROPOSED, the yes to the text is open. Track 3's look (one run, 17:03) is not repeated. The tool is being built and checked (branch l24-look3); nothing runs on the dev set before the yes.
+- 2026-12-25 20:34:37 CET THE USER APPROVED THE THREE-RUN RULE FOR TRACK 2'S LOOK ("yes, approve the three-run rule for Track 2"): docs/addendum_track2_look_three_runs_2026-12-25.md (5df41d9).
+- 2026-12-25 20:50 CET OFFICIAL RESULT, TRACK 2, THIRD CANDIDATE: l24_t2_f9 (rc5 after the first new training only) MEETS EVERY BAR ON OUR OWN SETS: MSV-ID +1.19, Pass 2 -0.23, ext5 +0.80, ext6 -0.19, proxy +2.34, M1 +4.84, boxes +3.69,
+  missing labels 29.3 -> 86.3, neighbours -1.08; E 49.60; mean of c over its eight datasets 6.19; both dry runs done. Record: eval_l24/gate/T2/l24_t2_f9/own_20261225T203832.json.
+  - THE THREE RESULTS FORM A CIRCLE UNDER L-2 (official means; E, mean of c, distance from rc5): f9 49.60, 6.191, 18.76; f10 50.41, 6.245, 25.05; f10cb 50.68, 6.066, 19.00. f10 is clearly ahead of f9 (both numbers); f9 and f10cb tie, and f9 is
+    the smaller change; f10 and f10cb tie, and f10cb is the smaller change. The rules do not say what holds then. The gate (fixed and checked before all these results) refuses f9, because another passing candidate is clearly higher; between
+    the two that are left the tie rule takes f10cb, which also has the highest E. Put to the user before the look; nothing is looked at before the answer.
