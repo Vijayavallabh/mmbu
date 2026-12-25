@@ -702,6 +702,7 @@ def shared_section(ctx: dict) -> list[str]:
     row = lambda what, k, n: f"| {what} | " + " | ".join(f"{t['shared'][k]:,}" for t in ts) + f" | {n:,} |"  # noqa: E731
     of = lambda xs, tick="`": _said([f"{tick}{name}{tick} ({n:,})" for name, n in xs])  # noqa: E731
     part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
+    empty = "".join(f"; the {n:,} of `{e}` are of one scan that has only an empty slice in common with a scan that we keep" for e, n in c["empty"])
     ids, pictures = _late(ctx, ("both", "by_id"), "known_since"), _late(ctx, ("copies",), "copies_since")
     when = _counted_when("these examples", "", []) if not ids + pictures else \
         _counted_when("the examples of the first two rows", COUNT_DAYS, ids) + " " + _counted_when("those of the third row", COPIES_DAY, pictures, "a part")
@@ -711,7 +712,7 @@ def shared_section(ctx: dict) -> list[str]:
             row(f"The other {rest:,} entries, by id", "by_id", c["by_id"]),
             row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "copies", copies["examples"]), "",
             f"- First row: the examples are from {of(c['both_from'])}. If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, video or "
-            f"scan are counted. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
+            f"scan are counted{empty}. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
             f"- Second row: the examples are from {c['by_id_entries']:,} entries of {of(c['by_id_from'], '')}.",
             f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted an "
             f"example if the two images, laid over each other, differ by less than {copies['levels']} of 255 grey levels on average. Other examples of the same patient or video are not counted here. "

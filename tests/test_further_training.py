@@ -121,7 +121,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
         before |= set(r)
     return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "neighbours": 1,
             "stain_says_more": [{"entry": "bbbc038_fluorescence", "value": "Hoechst 33342", "examples": 2}, {"entry": "cadica_stenosis_grade", "value": "iodinated contrast", "examples": 283}],
-            "shared": {"searched": 3, "val_entries": 69, "rare_rows": 1234, "outside": 21, "both": 3, "both_from": [["ds_by", 2], ["ds_cc0", 1]], "by_id": 1005, "by_id_entries": 2,
+            "shared": {"searched": 3, "val_entries": 69, "rare_rows": 1234, "outside": 21, "both": 3, "both_from": [["ds_by", 2], ["ds_cc0", 1]], "empty": [["ds_cc0", 1]], "by_id": 1005, "by_id_entries": 2,
                        "by_id_from": [["LIVECell", 1000], ["OCELOT", 5]], "copies": {"endoscopy": ["ds_custom", "ds_ncsa"], "levels": "3", "examples": 7, "from": [["ds_ncsa", 7]], "challenge": {
                            "name": "Medico, a task of MediaEval 2017", "of": 3958, "sample": 700, "found": 561, "in_training": 256}},
                        "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}},
@@ -231,7 +231,7 @@ def test_the_examples_shared_with_validation_parts(f9):
             "| 3 of the 4 dataset entries, by id and by picture | 2 | 2 | 3 |\n| The other 1 entries, by id | 3 | 4 | 1,005 |\n"
             "| The same 1 entries, by picture (examples that are not in the row above) | 4 | 3 | 7 |\n") in part
     assert ("- First row: the examples are from `ds_by` (2) and `ds_cc0` (1). If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, "
-            "video or scan are counted. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries.") in part
+            "video or scan are counted; the 1 of `ds_cc0` are of one scan that has only an empty slice in common with a scan that we keep. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries.") in part
     assert "- Second row: the examples are from 2 entries of LIVECell (1,000) and OCELOT (5)." in part
     assert ("so we compared every training image of these entries with every image that we keep for validation, and counted an example if the two images, laid over each other, differ by less than 3 of 255 "
             "grey levels on average. Other examples of the same patient or video are not counted here. `ds_custom` and `ds_ncsa` hold many of the same endoscopy images, partly cut in another way; only between these two did we also look for copies with another cut. The "
