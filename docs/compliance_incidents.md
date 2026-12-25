@@ -505,3 +505,12 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **User decision, 2026-12-22 19:59:07 CET:** "yes to all three, disclose ISIC 2017 and upload the texts". The overlap is accepted for the present
   models and disclosed in the model cards and in Texts A and B, as for ISIC 2016 (NU16 (a)). No row is removed and no model is retrained
   for it.
+
+## 2026-12-25 (found by the text checks): images of the test half of the 2017 Kvasir challenge in our training data (accepted by the user and disclosed)
+- **What:** kvasir_v2 is trained on only in its development half (= version 1); the test half was never downloaded. But the 1,000 images of kvasir_seg are, apart from a few, the polyp images of both halves, so about 500 of them are from the test
+  half, and all 1,000 are in hyperkvasir as well. We trained on 525 kvasir_seg images and on one of HyperKvasir's two folds. 372 different images without a partner in the development half were trained on through these two entries. For the other
+  classes the number cannot be counted; 666 of 700 sampled development images are in HyperKvasir, so there are probably many more test-half images in the fold that we train on.
+- **Why it happened:** the note in kvasir_v2.yaml asked to flag such images for a human decision; the comparison by picture was made only on 2026-12-25.
+- **Which models:** every model trained on these entries: rc5, rc6, X, X2, X3, the 27B, N2 and all models of the round lift24. No dev-set image is concerned.
+- **User decision, 2026-12-25 20:19:52 CET:** "yes to both, use the smaller-vocabulary X3 and disclose the images", to the question whether to keep the models and to disclose the images in both model cards and the form.
+
