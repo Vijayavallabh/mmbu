@@ -786,8 +786,8 @@ def never_trained(c: dict | None) -> str:
     x = c.get("proxy") or {}
     if (x.get("datasets"), x.get("counted")) != (10, 8) or type(x.get("met")) is not bool:
         raise SystemExit(f"--further-choice: the card has words for eight of ten datasets that we had never trained on, the record says {x}")
-    return (" (we have ten; the questions of two of them are left out here, in the weighted mean and in the limit on these datasets, because our models answer them no better than by guessing; over all ten, this model would have "
-            f"{'met that limit as well' if x['met'] else 'missed that limit'})")
+    return (" (we have ten; two of them are left out here, in the limit on these datasets and, except for the image metadata, in the weighted mean, because our models answer the questions about them no better than by guessing; "
+            f"over all ten, this model would have {'met that limit as well' if x['met'] else 'missed that limit'})")
 
 
 def _not_in_training(ctx: dict) -> str:

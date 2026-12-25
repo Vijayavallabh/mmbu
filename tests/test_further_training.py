@@ -201,8 +201,8 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert ("before we knew the results of any of them, and these limits did not change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the "
             "public dev set. But if two models tie, the one goes on that changed less from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
             "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on "
-            "(we have ten; the questions of two of them are left out here, in the weighted mean and in the limit on these datasets, because our models answer them no better than by guessing; over all ten, this model would have met "
-            "that limit as well). "
+            "(we have ten; two of them are left out here, in the limit on these datasets and, except for the image metadata, in the weighted mean, because our models answer the questions about them no better than by guessing; over "
+            "all ten, this model would have met that limit as well). "
             "We measure a change as the distance between the weights of a model and those of our earlier model (the square root of the summed squared differences). This rule, the list") in card and \
         "and the number of runs behind each number (see the deciding comparison) were changed during this work, after results of some of the models were known.\n- The deciding" in card
     assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
