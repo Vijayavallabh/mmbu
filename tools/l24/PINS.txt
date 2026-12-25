@@ -20,7 +20,7 @@ UPLOAD_BY=2026-12-27T12:00:00+01:00
 RULES_COMMIT=20adb36c5c40d6596cb79422746a21262c4ecae7
 INDEPENDENT_CHECK=PASS; independent check 5, 2026-12-25 12:55; GATE_SHA256=14e816fe548ca2519abd5d04c2bf9bfd55179799337abd2553a3a961dd21e41c SCORE_JOB_SHA256=6e40200f9b163a391930684670333b54ba5ac5241886a1adab07243bb39ad56d RULES_TEXT_SHA256=06201ba30d6b6c71f9aa4a0cc7805b669f6bb6fd811d7c99ea13d43e4b26ee2d
 T3_CANDIDATE=88262d33734ec3cd287d18e78672fc1efcf34f303a294c83d27a7ec16755cb48  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t3_x5cd.json
-T2_CANDIDATE=18af20c06d66100c0c741927b47487f4bc77f88339f33875c79a994ee9f51e8a  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t2_f9.json
+T2_CANDIDATE=d3012304059a5b883d657248df7bd6336b5c6fbb4406d14275f113f3b72f2aac  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t2_f10cb_3.json
 
 # --- our own questions, as eval.msv reads them (P1 = Pass 1, P2 = Pass 2)
 ITEMS_MSV_ID_P1=674df77387c55c7e543f4da5f9f96bf26d960c93cf4f7cbba7c9b29fc98335ea  /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl
