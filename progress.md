@@ -4283,3 +4283,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - THE THREE RESULTS FORM A CIRCLE UNDER L-2 (official means; E, mean of c, distance from rc5): f9 49.60, 6.191, 18.76; f10 50.41, 6.245, 25.05; f10cb 50.68, 6.066, 19.00. f10 is clearly ahead of f9 (both numbers); f9 and f10cb tie, and f9 is
     the smaller change; f10 and f10cb tie, and f10cb is the smaller change. The rules do not say what holds then. The gate (fixed and checked before all these results) refuses f9, because another passing candidate is clearly higher; between
     the two that are left the tie rule takes f10cb, which also has the highest E. Put to the user before the look; nothing is looked at before the answer.
+- 2026-12-25 20:55:59 CET THE USER CHOSE THE TRACK 2 MODEL FOR THE LOOK ("yes, approve the average of three for the look"), to the question "Do you approve the average of three as the Track 2 model that takes the dev-set look?", after the
+  table of the three official results, the circle and the recommendation had been shown. So l24_t2_f10cb takes Track 2's one look (three runs next to three runs of rc5). No dev result of f9, f10 or f10cb exists.
