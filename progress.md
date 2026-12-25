@@ -4304,3 +4304,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   into the licence paragraph of both cards.
   - The tool for the look passed its independent check (22:58; one sentence of its README corrected as asked; l24-look3 0bb8423). f10cb is pinned (l24-gate d7203a6, candidate file gate/l24_t2_f10cb_3.json d3012304...). The look with three runs of
     f10cb and three of rc5 starts now (GPUs 0, 1, 2, 7; about 25 minutes). Nobody opens a run's log or score before the decision.
+- 2026-12-25 23:29:43 CET TRACK 2 DECIDED: THE LOOK PASSED, l24_t2_f10cb REPLACES rc5 if it is frozen and checked by Sun 08:00 and uploaded by Sun 12:00. Means of three runs, new against rc5: T 0.39298 against 0.39255 (+0.0004), base 0.47027
+  against 0.47010 (+0.0002), base without counting 0.45733 against 0.45725 (+0.0001); no malformed reply; C 0.7795 against 0.7805. No run broke off. Record: eval_l24/gate/T2/l24_t2_f10cb/final.json.
+  - Read plainly: on the dev set the two models are equal. The margins are far smaller than the spread between runs of one model (SD of T 0.0003 and 0.0018, of base 0.0016 and 0.0026). Against rc5's single run of 2026-12-16 (T 0.3939) each of
+    the three runs of the new model (T 0.3930, 0.3933, 0.3927) would have missed the T limit; the three-run rule, asked for and approved by the user before the look, decided it. On our own sets the new model is clearly better (E 50.68 against 43.70).
