@@ -4206,3 +4206,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     dentex_quadrant 1; four dental X-rays that are official validation images of dentex_diagnosis), not none, counted in the 65 compared entries. In the other 399 entries, compared by id only, there are more (about 9,200 rows of v9.6a,
     7,300 of v9.7b, 5,300 of v9.8c; 28 entries of 8 datasets, for example LIVECell, OCELOT, MoNuSAC). All of them are official training records of their own dataset, and none is in the validation sets that decide. "None from an official
     test set" was not measured by that comparison. Cards and form use the corrected numbers.
+- 2026-12-25 12:25 CET TRACK 2, THE FIRST SIBLING (own sets, one run each, against rc5): f9c (rc5 + v98c) E 49.3, f9f9c 49.7, f10f9c 50.1; f10 stays first with 50.4. All four meet every bar.
+  - Written before its start: f10c_9b_p16 = f9c + one epoch of v97b (seed 50, GPUs 3-6, end about 16:00), the way of f10 the other way round, instead of the planned f9d; candidates from it: f10c and the plain average f10f10c.
