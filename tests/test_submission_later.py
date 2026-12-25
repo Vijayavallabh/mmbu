@@ -41,10 +41,10 @@ V97 = [("ds_by0", "ds_by", "v96a"), ("ds_by1", "ds_by", "v96a"), ("ds_cc00", "ds
 V98 = [("ds_by2", "ds_by", "rest"), ("ds_ncsa0", "ds_ncsa", "rest"), ("ds_by0", "ds_by", "small"), ("d0", "ds_cc0", "cov2")]
 V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]                          # and two of the new examples of v9.7b a second time
 ROUND = {"repair": {"cells": 642, "never": 414, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15, "new_below": 100},
-         "own_sets": {"scorings": 24, "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
+         "own_sets": {"models": 24, "counted_on": "2026-12-25", "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
          "vocabulary": {"plain": 1000, "plain_removed": 473, "test": {"rows": 67067, "questions": 0.08, "answers": 0.3, "items": 0.35}, "more_strings": 21560},
-         "shared": {"new": 1, "old": 2, "entries": ["ds_by", "ds_ncsa"]}}
-SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"]}
+         "shared": {"new": 1, "old": 2, "by_id": 1, "entries": ["ds_by", "ds_ncsa"]}}
+SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"], "by_id": ["ds_cc00"]}                 # the third entry, ds_cc0, was searched by id only
 
 
 def _wide_base() -> dict:
@@ -78,6 +78,7 @@ def x3(tmp_path, monkeypatch):
         monkeypatch.setattr(mod, "KEEP", KEEP)
     monkeypatch.setattr(toy, "_base_tensors", _wide_base)
     monkeypatch.setattr(toy_x3, "FACTORS", FACTORS)
+    monkeypatch.setattr(R, "FAMILIES", R.FAMILIES | {"ds_cc": "Made-up CC"})
     names = {"full": "v94", "more": "v96a"}
     monkeypatch.setattr(R, "data_name", lambda p: names.get(Path(p).stem, "") if Path(p).parent == tmp_path else Path(p).parent.name)
     case = _x3(tmp_path)
@@ -228,7 +229,7 @@ def _records(case: dict, later: Path) -> dict:
     w = json.loads(later.read_text())["package_weights"]
     gate = {"candidate": "x5", "phase": "prelook", "run": {"safetensors": w}, "_sha256": "cd" * 32, "bars": {"FORMAT": {"replies": 48000, "cut_off": {"total": 0},
                                                                                                                    "pass2_cut_off": {}}},
-            "runs": {"sets": 6, "each": 3, "counting": 9, "replies": 48000, "again": 0, "others": 0, "missed": 0}}
+            "runs": {"sets": 6, "each": 3, "counting": 9, "replies": 48000, "again": 0, "others": 0, "missed": 0, "withdrawn": 0}}
     look = {"candidate": "x5", "status": "PASSED", "prelook_sha256": gate["_sha256"], "before": ["F1", "X", "X2", "X3"], "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
             "dev_models": {"scored": 48, "two_versions": 9, "copies": 1}}
     return {"later": later, "kernel": case["moe"]["kernel"], "template_check": case["moe"]["template_check"], "gate_record": gate, "look_record": look}
@@ -281,25 +282,35 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     assert (d["different"], d["entries"]) == (11, 3) and [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v97b", 7, 4), ("v98a", 4, 1)]
     assert "- Fine-tuned on 11 different examples rendered from" in card
     assert " Not every training used all of them: 4 in changes 1, 3 and 4, 6 in change 7, 7 in change 9 and 4 in change 11." in card
-    assert ("Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels) and 1 new ones from records of the same dataset "
-            "entries that we had not used before (for some of them, another entry had used the same image). 4 fields of the image-metadata answers were corrected: 1 now name a more specific body "
-            "part, as the dataset's documents or the labels on the slice support (in 1 examples a label on a neighbouring slice, at most 15 slices away) and 3 name the stain or contrast agent "
-            "without remarks (for example on dose, route or timing) or in one spelling.") in card
-    assert ("Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, and 1 more new ones for labels that had been "
-            "asked too rarely. 1 fields of the image-metadata answers were corrected: 1 now name a more specific body part") in card
+    assert ("\n- Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels), and 1 new "
+            "ones from records of the same dataset entries that we had not used before (for some of them, another entry had used the same image).\n") in card
+    assert ("\n- Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's that change 9 had used too (from small groups: at most 100 examples of one dataset entry that "
+            "share the question type and, in most cases, the answer or the end of the question), and 1 more new ones for labels that had been asked too rarely.\n") in card
+    assert ("\n- Corrected answers: 4 answers in 1 image-metadata examples of change 9 (1 on the body part, 3 on the stain or contrast agent) and 1 answers in 1 image-metadata examples of change 11 (1 on the "
+            "body part) differ from our earlier data. The body part is now more specific, for example \"lung\" instead of \"chest\". The stain or contrast agent is now named in a shorter or uniform way, "
+            "for example \"intravenous contrast\" without the remark that the agent was not reported. Each new value follows from the documents of the dataset or from a label on the image; in 1 examples "
+            "of change 9 and 1 examples of change 11 it follows from a label on a neighbouring slice of the same scan, at most 15 slices away. Changes 1, 3, 4 and 7 used the earlier answers.\n") in card
+    assert ("- Repaired training data (change 9 and change 11): for questions about a marked box, a marked area or the place of an object, the program that picks our training questions had given an image "
+            "with several labelled structures only to the label that is rarest in its dataset. Labels that are on almost every image of a dataset were therefore almost never asked about: for 642 "
+            "combinations") in card
     assert ("for 642 combinations of dataset entry, question type and label, change 7's data held fewer than 20 examples although at least 100 training images could be used for them, and for 414 "
             "of them none (for example the aorta in one CT entry, which 11,749 images show)") in card
-    assert ("- Patients shared with validation parts: we compared the patients, videos and images of our examples with the validation parts of the same and of related datasets, but only in 2 "
-            "of the 3 dataset entries. All but 1 of the 4 new examples for labels asked too rarely come from these 2 entries; the other 1 entries were not compared. In the 2 entries, 2 examples in "
-            "the data of changes 1, 3, 4 and 7, 2 in the data of change 9 (1 of the same ones and 1 new ones), and 2 in the data of change 11 (all of them among the same ones), show patients, "
-            "videos or images that are training material in their own dataset (its official training split, or a dataset without an official split) and also belong to the official validation "
-            "part, or to our own holdout, of the same or a related dataset. 3 of these 3 different examples are from `ds_by`; none is from an official test set. We found this only after "
-            "change 9 had started.\n") in card and card.count("- Patients shared with validation parts: ") == 1
-    assert ("The examples on patients shared with validation parts, by dataset entry:\n\n- 2 in the data of changes 1, 3, 4 and 7: `ds_by` 2.\n- 2 in the data of change 9: `ds_by` 2.\n"
-            "- 1 of these 2 are new ones: `ds_by` 1.\n- 2 in the data of change 11: `ds_by` 2.\n\nThe 2 dataset entries that were compared: `ds_by`, `ds_ncsa`.\n") in data
+    assert ("- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in the official validation part, or in our own holdout, "
+            "of the same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). In 2 of the 3 dataset "
+            "entries we searched by id and by picture: 2 such examples are in the data of changes 1, 3, 4 and 7; 2 in the data of change 9 (1 of the same ones and 1 new ones); and 2 in the data of "
+            "change 11 (all of them among the same ones). 3 of these 3 different examples are from `ds_by`. In the other 1 entries we searched by id only: 1 such examples are in the data of changes "
+            "1, 3, 4 and 7; and 1 in the data of change 9. These 1 different examples are from 1 entries of Made-up CC. Official test sets, and validation parts that we never downloaded, were not "
+            "part of this search. We found these examples only after the trainings that used them had started.\n") in card and card.count("- Patients shared with validation parts: ") == 1
+    assert ("The examples of the item 'Patients shared with validation parts', by dataset entry, in the 2 entries that we searched by id and by picture:\n\n- 2 in the data of changes 1, 3, 4 and 7: "
+            "`ds_by` 2.\n- 2 in the data of change 9: `ds_by` 2.\n- 1 of these 2 are new ones: `ds_by` 1.\n- 2 in the data of change 11: `ds_by` 2.\n\nThe same in the other 1 entries, which we searched by id "
+            "only:\n\n- 1 in the data of changes 1, 3, 4 and 7: `ds_cc0` 1.\n- 1 in the data of change 9: `ds_cc0` 1.\n\nThe 2 dataset entries that we searched by id and by picture (all but 1 of the 4 new "
+            "examples for labels asked too rarely come from them): `ds_by`, `ds_ncsa`.\n") in data
     assert "## Repaired training data" in data and "## Examples per dataset entry and training" in data
-    assert ("- Our own validation sets: after we had found the error, we added a set of 4,619 questions about such labels to them. In the last round of our work we made 24 scorings of models on these "
-            "sets, for both tracks together; how this model was chosen on them: README.md, 'How this model was chosen'.\n") in data
+    assert "\n- How these examples were chosen: no dataset was added after change 7, and no text of a proprietary model was used. Which labels were asked about" in card
+    assert "The numbers per dataset entry are in the last section of this file.\n" in data and "The numbers per dataset entry are in [`TRAINING_DATA.md`](TRAINING_DATA.md).\n" in card
+    assert ("- Our own validation sets: after we had found the error, we added a set of 4,619 questions about labels that had been asked too rarely and labels that are easily confused with them. In the "
+            "last round of our work we scored 24 different models of both tracks on our own validation sets (counted on 2026-12-25). How this model was chosen: README.md, 'How this model was "
+            "chosen'.\n") in data
     table = data.split("## Examples per dataset entry and training", 1)[1]
     assert ("| Dataset entry | Changes 1, 3 and 4 | Change 7 | Change 9 | of these new, for labels asked too rarely | of these new, from unused records | Change 11 | "
             "of these new, for labels asked too rarely | Different examples |") in table
@@ -319,9 +330,10 @@ def test_new_examples_that_a_later_training_used_again_are_not_new_twice(x3):
     x = later["data"]["files"][-1]
     assert (x["name"], x["rows"], x["new"], x["again"], x["reuse"], x["corrected"], x["uncertain"]) == ("v98c", 6, 1, 5, {"new again": 2, "old again": 1, "old first": 2}, 2, 6)
     assert later["data"]["different"] == 11 and x["left_out"]["left out: cov"] == 1 and list(x["made_from"]) == [str(v98a), str(v97)]
-    assert ("Change 11 used 6 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, 2 of the new ones of change 9, "
-            "and 1 more new ones for labels that had been asked too rarely. 2 fields of the image-metadata answers were corrected: 1 now name") in card
-    assert "at most 15 slices away) and 1 name the stain or contrast agent without remarks (for example on dose, route or timing) or in one spelling; 6 image-metadata examples whose value we could not confirm were left out." in card
+    small = "1 of change 7's that change 9 had used too (from small groups: at most 100 examples of one dataset entry that share the question type and, in most cases, the answer or the end of the question)"
+    assert (f"Change 11 used 6 examples: 2 of change 7's that change 9 had not used, {small}, 2 of the new ones of change 9, and 1 more new ones for labels that had been asked too rarely.") in card
+    assert "and 2 answers in 1 image-metadata examples of change 11 (1 on the body part, 1 on the stain or contrast agent) differ from our earlier data." in card
+    assert " slices away. 6 image-metadata examples whose value we could not confirm were left out of change 11. Changes 1, 3, 4 and 7 used the earlier answers." in card
     assert "| `ds_ncsa` | 0 | 2 | 2 | 2 | 0 | 3 | 0 | 4 |" in data and "Change 11 used 5 examples of earlier trainings and 1 new ones" in data
 
 
@@ -338,14 +350,14 @@ def _second_data(x3) -> tuple[Path, Path]:
 def test_a_training_on_the_second_data_alone(x3):
     """X3 trained once on v9.8c, without v9.7b behind it: its new examples and the patients that it does not hold."""
     _, v98c = _second_data(x3)
-    _, _, (card, data, _), later = _package(x3, _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48), [v98c])
+    _, _, (card, data, _), later = _package(x3, _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48), [v98c], shared={"old": {"ds_by0", "ds_by2"}, "new": set(), "by_id": {"ds_cc00"}})
     d = later["data"]
     assert [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v98c", 6, 3)] and d["different"] == 9 and len(_changes(card)) == 11
     assert "- Repaired training data (change 9): " in card
-    assert "Change 9 used 6 examples: 3 of the 6 examples of change 7 and 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels). 2 fields of the image-metadata answers were corrected: " in card
-    assert ("All but 1 of the 3 new examples for labels asked too rarely come from these 2 entries; the other 1 entries were not compared. In the 2 entries, 2 examples in the data of changes 1, 3, 4 "
-            "and 7 show patients, videos or images that are training material in their own dataset") in card
-    assert ("2 of these 2 different examples are from `ds_by`; none is from an official test set. We found this after change 7 and before change 9. Change 9 used none of them.") in card
+    assert "Change 9 used 6 examples: 3 of the 6 examples of change 7, and 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels).\n" in card
+    assert ("In 2 of the 3 dataset entries we searched by id and by picture: 2 such examples are in the data of changes 1, 3, 4 and 7. 2 of these 2 different examples are from `ds_by`. In the other 1 entries we "
+            "searched by id only: 1 such examples are in the data of changes 1, 3, 4 and 7; and 1 in the data of change 9. These 1 different") in card
+    assert "(all but 1 of the 3 new examples for labels asked too rarely come from them): `ds_by`, `ds_ncsa`." in data
     assert "new ones: `" not in data and "- 2 in the data of changes 1, 3, 4 and 7: `ds_by` 2." in data and "Change 9 used 3 examples of earlier trainings and 3 new ones" in data
     assert "| `ds_ncsa` | 0 | 2 | 3 | 2 | 4 |" in data
 
@@ -361,24 +373,56 @@ def test_the_average_of_two_models_that_start_from_the_same_one(x3):
     assert "the model of step 8 was trained further" in ch[10] and " on 6 training examples" in ch[10] and "(seed 48)" in ch[10] and "without the model of step 8" in ch[11]
     words = "lain average of two of our models: in every weight in which they differ, the released weights are the mean of the model of step 10 and the model of step 12 (weight 1/2 each). Nothing was trained"
     assert words in ch[12] and words in md and card.count("the released weights are") == 1
-    assert ("Change 9 used 7 examples:" in card and "Change 11 used 6 examples: 1 of change 7's that change 9 had not used, 2 of change 7's on rare labels that change 9 had used too, 2 of the new ones of "
-            "change 9, and 1 more new ones for labels that had been asked too rarely.") in card
-    assert ("In the 2 entries, 2 examples in the data of changes 1, 3, 4 and 7, and 2 in the data of change 9 (1 of the same ones and 1 new ones), show patients" in card
-            and "Change 11 used none of them." in card)
+    assert "Change 9 used 7 examples:" in card and "Change 11 used 6 examples: 1 of change 7's that change 9 had not used, 2 of change 7's that change 9 had used too, 2 of the new ones of change 9, and 1 more" in card
+    assert ("by picture: 2 such examples are in the data of changes 1, 3, 4 and 7; and 2 in the data of change 9 (1 of the same ones and 1 new ones). 3 of these 3 different examples are from" in card
+            and "1 such examples are in the data of changes 1, 3, 4 and 7; 1 in the data of change 9; and 1 in the data of change 11. These 1 different examples" in card)
 
 
-def test_the_entries_that_were_not_compared_are_named_as_such(x3):
-    """Every new example for a rarely asked label from a compared entry; and a listed patient in an entry that was not compared stops the build."""
+def test_new_shared_examples_that_a_second_training_used_again(x3):
+    """As in v9.8c: its only examples on shared patients are new ones that change 9 had used already; both texts say so, and nobody counts them twice."""
+    v97, v98c = _second_data(x3)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97, begun="20261224-213206")
+    x5c = _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48, begun="20261225-055404")
+    ids = {"old": {"ds_by0", "ds_by2"}, "new": {"c0", "c1"}, "by_id": {"ds_cc00", "e0"}}
+    _, _, (card, data, _), later = _package(x3, _blend(x3, "x5x5c", x5c, x5, 0.5), [v97, v98c], shared=ids)
+    assert ("2 such examples are in the data of changes 1, 3, 4 and 7; 3 in the data of change 9 (1 of the same ones and 2 new ones); and 1 in the data of change 11 (all of them also in the data of change 9). 3 of "
+            "these 4 different examples are from `ds_by`.") in card
+    assert "1 such examples are in the data of changes 1, 3, 4 and 7; 2 in the data of change 9; and 1 in the data of change 11. These 2 different examples are from 1 entries of Made-up CC." in card
+    assert ("- 3 in the data of change 9: `ds_by` 2, `ds_ncsa` 1.\n- 2 of these 3 are new ones: `ds_by` 1, `ds_ncsa` 1.\n- 1 in the data of change 11: `ds_ncsa` 1.\n\nThe same in the other 1 entries") in data
+    assert card.endswith("\n") and "We found these examples only after the trainings that used them had started." in card
+    s = R.shared_facts({"later": later})
+    assert [x[1:] for x in s["both"]["later"]] == [(1, 0, 2), (0, 1, 0)] and sum(s["both"]["entries"].values()) == 4 and s["late"] == []
+    second = next(x for x in later["stages"] if x["step"] == 12)
+    assert second["training"]["began"] == "20261225-055404"
+    second["training"]["began"] = "20261225-130000"                                         # a training that began when we knew of these examples
+    assert R.shared_line({"later": later}).endswith("We found these examples only on 24 and 25 December 2026. Change 11 started after that and used them too; the other trainings had started before.")
+
+
+def test_a_list_of_shared_examples_that_the_files_do_not_hold_is_refused(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim = _trim(x3, x5, [v97])
+    with pytest.raises(SystemExit, match=r"the training files hold 1 of the 2 examples that the list \(new\) names"):
+        _read_later(x3, x5, trim, shared={"old": {"ds_by0", "ds_by2"}, "new": {"c0", "elsewhere"}, "by_id": set()})
+
+
+def test_which_entries_were_searched_how_is_named(x3):
+    """Every new example for a rarely asked label from an entry that was searched by picture; and a listed example in an entry of the other kind stops the build."""
     v97 = _data(x3, "v97b", V97, corrected=4)
     x5 = _train(x3, "x5", x3["x3"] / "export", v97)
     _, _, (card, data, _), later = _package(x3, x5, [v97])
-    assert "but only in 2 of the 3 dataset entries. All 3 new examples for labels asked too rarely come from these 2 entries; the other 1 entries were not compared." in card
-    assert "In the 2 entries, 2 examples in the data of changes 1, 3, 4 and 7, and 2 in the data of change 9 (1 of the same ones and 1 new ones), show patients" in card
-    for entries, needle in ((["ds_ncsa"], "one of them is in a dataset entry that was not compared"), (["ds_by", "elsewhere"], "a compared entry is not in the training data"), ([], "not compared")):
+    assert "The 2 dataset entries that we searched by id and by picture (all 3 new examples for labels asked too rarely come from them): `ds_by`, `ds_ncsa`." in data
+    assert "by picture: 2 such examples are in the data of changes 1, 3, 4 and 7; and 2 in the data of change 9 (1 of the same ones and 1 new ones). " in card
+    odd = "one of them is in a dataset entry that was not searched in that way, or a searched entry is not in the training data"
+    for entries in (["ds_ncsa"], ["ds_by", "elsewhere"], ["ds_by", "ds_ncsa", "ds_cc0"], []):
         later["round"]["shared"]["entries"] = entries
-        with pytest.raises(SystemExit, match=needle):
+        with pytest.raises(SystemExit, match=odd):
             R.repair_lines({"later": later})
     later["round"]["shared"]["entries"] = ["ds_by", "ds_ncsa"]
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(R, "FAMILIES", {})
+        with pytest.raises(SystemExit, match=r"no name for the dataset of \['ds_cc0'\]"):
+            R.repair_lines({"later": later})
     later["data"]["files"][1]["shared"]["old"] = {"ds_by": 1}
     with pytest.raises(SystemExit, match="the trainings before X3 hold different ones"):
         R.repair_lines({"later": later})
@@ -412,7 +456,7 @@ def test_the_average_of_three_siblings_of_which_two_used_the_same_file(x3):
              "model of step 15 + 2/3 x the average of step 13).")
     assert words in ch[15] and words in md and card.count("the released weights are") == 1
     assert "7 in change 9 and 6 in changes 11 and 14." in card and "- Repaired training data (change 9 and changes 11 and 14): " in card and "Changes 11 and 14 used 6 examples: 1 of change 7's" in card
-    assert "Changes 11 and 14 used none of them." in card and "| Changes 11 and 14 | of these new, for labels asked too rarely |" in data
+    assert "; and 1 in the data of changes 11 and 14. These 1 different examples" in card and "| Changes 11 and 14 | of these new, for labels asked too rarely |" in data
 
 
 def test_two_trainings_on_the_same_file(x3):
@@ -423,7 +467,7 @@ def test_two_trainings_on_the_same_file(x3):
     _, _, (card, data, _), later = _package(x3, _blend(x3, "x6x5c", x5c, x6, 0.5), [v97, v98c])
     assert [(s["kind"], s["step"], s["from"]) for s in later["stages"]] == [("train", 10, [8]), ("train", 12, [10]), ("train", 14, [8]), ("blend", 15, [14, 12])]
     assert "7 in change 9 and 6 in changes 11 and 13." in card and "- Repaired training data (change 9 and changes 11 and 13): " in card and "Changes 11 and 13 used 6 examples: " in card
-    assert "Changes 11 and 13 used none of them." in card and "| Changes 11 and 13 | of these new, for labels asked too rarely |" in data
+    assert "; and 1 in the data of changes 11 and 13. These 1 different examples" in card and "| Changes 11 and 13 | of these new, for labels asked too rarely |" in data
     assert "the mean of the model of step 12 and the model of step 14" in _changes(card)[14]
 
 
@@ -441,7 +485,7 @@ def test_a_correction_without_words_is_refused(x3):
     plain = _data(x3, "v97b", V97)
     x5 = _train(x3, "x5", x3["x3"] / "export", plain)
     _, _, (card, _, _), _ = _package(x3, x5, [plain])
-    assert "image-metadata answers were corrected" not in card
+    assert "Corrected answers" not in card and "earlier answers" not in card
     m = plain.parent / "MANIFEST.json"
     _edit(m, stats={"metadata field corrected, rule G": 3})
     with pytest.raises(SystemExit, match="the texts have no words for 'metadata field corrected, rule G'"):
@@ -458,18 +502,21 @@ def test_a_snapshot_that_was_scored_on_its_own_is_refused(x3):
         _read_later(x3, x5, trim, round_facts=ROUND | {"own_sets": own | {"snapshots_scored": [str(snap)]}})
 
 
-def test_the_way_to_the_choice_counts_scorings_and_dev_looks(x3):
+def test_the_way_to_the_choice_counts_models_and_dev_looks(x3):
     v97 = _data(x3, "v97b", V97)
     _, _, (card, data, md), _ = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])
     part = card.split("## How this model was chosen", 1)[1].split("\n## ", 1)[0]
-    assert part.count("\n- ") == 4 and "- Experts per token: 2 (without factors) and 1" in part
-    assert "from 24 December 2026) we made 24 scorings of models on them, for both tracks together: checkpoints, averages, blends, reference models and repeated runs (the runs of the deciding comparison below come on top)." in part
+    assert part.count("\n- ") == 5 and "- Experts per token: 2 (without factors) and 1" in part
+    assert ("from 24 December 2026) we scored 24 different models of both tracks on them, those that we only compared with included (counted on 2026-12-25; a model counts once, also if it was run again, "
+            "with a smaller vocabulary, or on further held-out questions for diagnosis).") in part
     assert "and before any model trained on the repaired data was scored, we added a set of 4,619 questions on 52 dataset entries (874 patients or other groups that were not trained on)" in part
-    assert "about labels that had been asked too rarely and labels that are easily confused with them. By then we had also written down the limits that a candidate had to keep" in part
+    assert "about labels that had been asked too rarely and labels that are easily confused with them.\n- The choice: among the new models that kept our limits on these sets" in part
     assert ("A lead of less than 0.3% counted as a tie, and so did a lead of less than 1.5 points that did not show in the mean over the datasets that we had never trained on; in a tie, the "
             "smaller change from our previous model was taken.") in part
-    assert ("We fixed the weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had been scored, we extended the "
-            "list of what may be a candidate.") in part
+    assert "We had written down the limits before any model trained on the repaired data was scored, and they did not change." in part
+    assert ("The rule for choosing between models that meet the limits, the list of further models that we allowed ourselves to try, and the number of runs behind each number (see the deciding "
+            "comparison) were changed during this work, after results of some of the models were known. We fixed the weights of the mean on 25 December 2026, when we knew the scores of the first model "
+            "trained on the repaired data and of models made without it, but of no other model made with it.\n") in part
     assert "over the whole project we scored 48 Track 3 models on the public MMBU dev set" in part and "this model was the fifth candidate scored in this way" in part
     assert "it had 1 of 14,204" in part and "written down before" not in part.split("- Our own validation sets", 1)[1]
 
@@ -480,21 +527,39 @@ def test_the_means_of_several_runs_decided(x3):
     x5 = _train(x3, "x5", x3["x3"] / "export", v97)
     _, rep, (card, _, md), _ = _package(x3, x5, [v97])
     line = next(x for x in card.splitlines() if x.startswith("- The deciding comparison: "))
-    assert ("so the mean of several runs decided and not a single run. The package of this model and the one of our previous model were each run three times on each of these sets, and nine "
-            "times on the one with counting questions, with a new start of the engine for every run (48,000 replies of this model in all).") in line
-    assert "are about the means over these runs; that replies are complete and can be read was required in every single run." in line
-    assert ("We decided this on 25 December 2026, before the first of these runs: in the single runs until then, the best candidate had kept the limit on counting questions by only one "
-            "question, and two runs of one model can differ by more than that. The limits themselves did not change. The number of runs was fixed in advance, and none was left out.") in line
-    assert line.endswith("none was left out.") and rep["moe"]["runs"]["each"] == 3 and card.index("- Our own validation sets: ") < card.index(line) < card.index("- Candidates and the public dev set")
-    r = {"sets": 6, "each": 3, "counting": 9, "replies": 48000, "again": 1, "others": 1, "missed": 0}
-    assert R.runs_line(r).endswith("none was left out; 1 run that broke off was made again as a whole. 1 other new model was compared with our previous model in the same way.")
-    assert R.runs_line(r | {"again": 2, "others": 3, "missed": 2}).endswith(
-        "none was left out; 2 runs that broke off were made again as a whole. 3 other new models were compared with our previous model in the same way, and 2 of them missed a limit.")
-    assert R.runs_line(r | {"again": 0, "missed": 1}).endswith(" 1 other new model was compared with our previous model in the same way, and it missed a limit.")
-    assert R.runs_line(r | {"others": 2, "missed": 2}).endswith(" 2 other new models were compared with our previous model in the same way, and all of them missed a limit.")
+    assert ("so the mean of several runs decided and not a single run. The package of this model and the package of our previous model were each run three times on six of our own validation sets and nine "
+            "times on the set of counting questions, with a new start of the engine for every run (48,000 replies of this model in all).") in line
+    assert ("The limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. We decided this on 25 December 2026, before "
+            "the first of these runs: in the single runs until then, the best new model had kept the limit on counting questions by only one question, and two runs of one model can differ by more than "
+            "that. The number of runs was fixed in advance, and none was left out.") in line and "weighted accuracy" not in line
+    assert rep["moe"]["runs"]["each"] == 3 and card.index("- The choice: ") < card.index(line) < card.index("- Candidates and the public dev set")
+
+
+ALONE = " No other new model was compared in this way: the rule above, applied to one run of each new model, had chosen this one."
+BEFORE = " Which models to compare in this way was decided on one run of each new model."
+
+
+@pytest.mark.parametrize("change, end", [
+    ({}, "and none was left out." + ALONE),
+    ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole." + ALONE),
+    ({"again": 2, "others": 1}, "none was left out; 2 runs that broke off were made again as a whole. 1 other new model was compared in the same way, and the rule above, applied to the means of these runs, "
+                                "decided between them." + BEFORE),
+    ({"others": 1, "missed": 1}, " 1 other new model was compared in the same way; it missed a limit." + BEFORE),
+    ({"others": 2}, " 2 other new models were compared in the same way, and the rule above, applied to the means of these runs, decided between them." + BEFORE),
+    ({"others": 3, "missed": 2}, " 3 other new models were compared in the same way; 2 of them missed a limit, and the rule above, applied to the means of these runs, decided between the rest." + BEFORE),
+    ({"others": 2, "missed": 2}, " 2 other new models were compared in the same way; all of them missed a limit." + BEFORE),
+    ({"withdrawn": 1}, ALONE + " 1 more new model was begun in the same way and withdrawn for a reason outside its results."),
+    ({"others": 1, "withdrawn": 2}, BEFORE + " 2 more new models were begun in the same way and withdrawn for a reason outside their results.")])
+def test_how_many_new_models_went_through_these_runs(change, end):
+    assert R.runs_line({"sets": 6, "each": 3, "counting": 9, "replies": 48000, "again": 0, "others": 0, "missed": 0, "withdrawn": 0} | change).endswith(end)
+
+
+def test_a_record_that_does_not_count_the_runs_is_refused():
+    r = {"sets": 6, "each": 3, "counting": 9, "replies": 48000, "again": 1, "others": 1, "missed": 0, "withdrawn": 0}
     gate = {"runs": r, "bars": {"FORMAT": {"replies": 48000}}}
     assert R.check_runs(gate) is r
-    for bad in (None, {}, r | {"each": 0}, r | {"counting": None}, r | {"counting": True}, r | {"others": -1}, r | {"missed": 2}, r | {"replies": 47999}, {k: v for k, v in r.items() if k != "again"}):
+    for bad in (None, {}, r | {"each": 0}, r | {"counting": None}, r | {"counting": True}, r | {"others": -1}, r | {"missed": 2}, r | {"replies": 47999},
+                *({k: v for k, v in r.items() if k != gone} for gone in ("again", "withdrawn"))):
         with pytest.raises(SystemExit, match="does not say in how many runs"):
             R.check_runs(gate | {"runs": bad})
 
