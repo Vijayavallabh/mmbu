@@ -969,9 +969,9 @@ def vocabulary_line(moe: dict, trim: dict) -> str:
     t = v["test"]
     return (f"- {VOCABULARY}: {trim['kept']:,} of the base's {trim['source_rows']:,} rows were kept. {_vocabulary_sources(v)}. {v['plain_removed']:,} of the base's {v['plain']:,} tokens "
             f"of plain English characters (ASCII) were removed, about {round(100 * v['plain_removed'] / v['plain'])}%. Any text can still be read and written, but a word whose "
-            f"token was removed is cut into smaller pieces. In a test with {t['rows']:,} rows that left out all texts of a dataset and of its relatives when the rows were ranked, "
-            f"{t['items']:g}% of its items needed a removed row in the question, the answer or both ({t['questions']:g}% of the question texts, {t['answers']:g}% of the answer texts; "
-            "means over our dataset entries).")
+            f"token was removed is cut into smaller pieces. In a test that left out all texts of a dataset and of its relatives when the rows were ranked, with lists of about "
+            f"{round(t['rows'], -3):,} rows, {t['items']:g}% of its items needed a removed row in the question, the answer or both ({t['questions']:g}% of the question texts, {t['answers']:g}% of the answer texts; "
+            "means over groups of related datasets, the higher result of two calculations).")
 
 
 def vocabulary_change(trim: dict, tokenizer_ids: int | None) -> str:
