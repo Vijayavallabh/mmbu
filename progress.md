@@ -4308,3 +4308,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   against 0.47010 (+0.0002), base without counting 0.45733 against 0.45725 (+0.0001); no malformed reply; C 0.7795 against 0.7805. No run broke off. Record: eval_l24/gate/T2/l24_t2_f10cb/final.json.
   - Read plainly: on the dev set the two models are equal. The margins are far smaller than the spread between runs of one model (SD of T 0.0003 and 0.0018, of base 0.0016 and 0.0026). Against rc5's single run of 2026-12-16 (T 0.3939) each of
     the three runs of the new model (T 0.3930, 0.3933, 0.3927) would have missed the T limit; the three-run rule, asked for and approved by the user before the look, decided it. On our own sets the new model is clearly better (E 50.68 against 43.70).
+- 2026-12-26 00:32 CET TWO INDIRECT USES OF AGGREGATE DEV SCORES THAT OUR TEXTS HAD NOT NAMED (asked by the check of the form, confirmed by me from my own records):
+  - The weights of E (L-2 of the round, half on datasets that we never trained on): their stated reason, "half of the hidden sources are known to us, half are new", is my estimate of Dec 24 ("only about 40-50% of the hidden items seem to come from
+    sources we trained on"). It rests on an analysis that split rc5's aggregate dev score into known and unseen sources (scratch/last_days/analysis_b_track2_other.md: 47% and 53%). So an aggregate dev score helped to set the number that ranked the
+    candidates of both tracks on our own sets. No candidate of the round had been scored on the dev set then.
+  - The size of the smaller vocabulary: the calculation that weighed lost accuracy against the size factor used an aggregate dev score of ours as its scale (vocab/measure/net.py and vocab/check/net.py, BASE 46.3), as for the 4 experts per token.
+    The rows themselves were never chosen by dev text.
+  - Both go into the cards ("Other uses of the public dev set") and into Text C of the form. Both are choices of our own measuring rules and sizes, not training on dev; the user is told.
+  - The technical test of 2026-11-26 (smoke_08b): our command record names its model, kd96_t3_08b_v6, one of the 48 counted Track 3 models; no read in the quarantine is needed.
