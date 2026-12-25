@@ -20,7 +20,7 @@ from fractions import Fraction as F
 from pathlib import Path
 
 import pytest
-from test_l24 import RUN, T, World, engine_log, g, mg, put, score_file, sha, v
+from test_l24 import RUN, T, World, engine_log, g, mg, put, rival, score_file, sha, v
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("look3_under_test", HERE / "look3.py")
@@ -274,6 +274,17 @@ def test_the_printed_form_is_the_accepted_one(world):
     assert code == 0 and look.approval()["words"] == "<the user's own words>" and "Only the user can approve" in err
 
 
+def test_an_addendum_that_cannot_be_read_is_no_yes(ready):
+    keep, ready.versions = ready.versions, []
+    refuses(ready, f":{look.ADDENDUM} failed", *START)
+    ready.versions = keep
+    git = mg.git
+    ready.mp.setattr(mg, "git", lambda *a, **q: (1, "") if a[0] == "log" and a[-1] == look.ADDENDUM else git(*a, **q))
+    refuses(ready, "the history of", *START)
+    ready.mp.setattr(mg, "git", git)
+    assert ready.quiet() and ready.begin_run()[0] == 0
+
+
 # --- the pins of look3 and of the gate ------------------------------------------------------------------------------------------------------------
 def test_the_files_must_be_the_pinned_and_committed_ones(ready):
     for change, why in ((dict(LOOK3_PY_SHA256="0" * 64), f"{look.PY_REL} is not the pinned file"), (dict(LOOK3_SH_SHA256="0" * 64), f"{look.SH_REL} is not the pinned file"), (dict(TEXT_SHA256="0" * 64), "TEXT_SHA256 must be"),
@@ -321,6 +332,27 @@ def test_the_gates_own_pins_and_approval_count_too(ready):
     refuses(ready, "the user's approval is not recorded", *START)
     ready.lines = keep
     assert ready.quiet() and ready.begin_run()[0] == 0
+
+
+def test_the_gate_must_be_the_one_that_this_tool_was_written_for(ready, monkeypatch):
+    for k in ("GATE_SHA256", "SCORE_JOB_SHA256"):
+        with monkeypatch.context() as mp:
+            mp.setattr(look, k, "0" * 64)                                    # a corrected gate has other sums than the constant
+            refuses(ready, "names another gate or another scoring job", *START)
+    with monkeypatch.context() as mp:
+        mp.setattr(look, "GATE_FILE", put(ready.w / "gate.py", "corrected"))
+        with pytest.raises(SystemExit, match="is not the gate that this file was written for"):
+            look._load_gate()
+    assert ready.quiet()
+
+
+def test_the_two_models_must_be_two(ready, monkeypatch):
+    ref = g.the_reference(g.TRACKS[2], ready.pins)[0]
+    for other in (g.Model(NEW, ref.package, ref.began), g.Model(ref.name, {**ref.package, "dir": str(ready.pkg)}, ref.began)):
+        with monkeypatch.context() as mp:
+            mp.setattr(g, "the_reference", lambda *a: (other, {}))
+            refuses(ready, "the same name or the same folder", *START)
+    assert ready.quiet()
 
 
 # --- before the first run --------------------------------------------------------------------------------------------------------------------------
@@ -389,6 +421,21 @@ def test_a_lock_file_that_is_gone_refuses(ready):
     ready.lock().unlink()
     refuses(ready, "is gone: stop and ask", *START)
     assert ready.decide()[0] == 3                                               # five runs are missing
+
+
+def test_the_gate_has_the_last_word_before_the_lock_file(ready):
+    """A better candidate was scored after the authorization: the gate's take-look refuses, and nothing begins."""
+    rival(ready, "l24_t2_better", cell=100)
+    ready.t = T("2026-12-26T12:00:00")
+    refuses(ready, "the gate did not give the look", *START)
+    assert "has a higher E" in ready.refused() and ready.quiet()
+
+
+def test_a_score_file_of_a_run_that_never_began_refuses(ready):
+    name, pkg = ready.begin_run()[1].split()
+    ready.write_score(name, pkg)
+    refuses(ready, "never began: stop and ask", "run-end", "--of", NEW, "--name", name, "--rc", 0)
+    assert ready.book().done == {}
 
 
 @pytest.mark.parametrize("trace", ["score file", "log", "line"])
@@ -480,6 +527,26 @@ def test_a_look_that_is_not_decided_in_time_reads_no_number(ready, monkeypatch):
     assert ready.decide()[0] == 10
     r = ready.rec("final")
     assert (r["status"], r["look_begun"]) == ("ABANDONED", True) and "not decided by 2026-12-27T08:00:00+01:00: rc5 stays" in r["why"] and "dev" not in r and "bars" not in r
+
+
+def test_a_first_run_after_the_limit_decides_nothing(ready, monkeypatch):
+    ready.t = T("2026-12-26T19:55:50")
+    ready.six()
+    monkeypatch.setattr(look, "BEGIN_BY", T("2026-12-26T19:55:52"))               # it began a second too late
+    code, _, err = ready.decide()
+    assert code == 2 and "the first run began at 2026-12-26T19:55:53+01:00, after 2026-12-26T19:55:52+01:00" in err and ready.rec("final") is None
+    monkeypatch.setattr(look, "BEGIN_BY", T("2026-12-26T19:55:53"))               # just in time
+    assert ready.decide()[0] == 0
+
+
+def test_a_decision_that_takes_too_long_is_none(ready, monkeypatch):
+    ready.six()
+    ready.t = T("2026-12-27T07:59:59")
+    real = g.look_numbers
+    monkeypatch.setattr(g, "look_numbers", lambda *a: setattr(ready, "t", T("2026-12-27T08:00:01")) or real(*a))
+    code, _, err = ready.decide()
+    assert code == 2 and "ask again, the look is then recorded as ABANDONED" in err and ready.rec("final") is None
+    assert ready.decide()[0] == 10 and ready.rec("final")["status"] == "ABANDONED"
 
 
 # --- the order of the runs, their GPUs and names -------------------------------------------------------------------------------------------------------
@@ -831,6 +898,14 @@ def test_a_broken_attempt_with_a_result_stops_the_decision(ready):
     ready.write_score(name, str(ready.pkg))                                      # it appears later
     code, _, err = ready.decide()
     assert code == 2 and "broke off, but it has a complete score file" in err
+
+
+def test_a_score_file_that_changes_while_it_is_read_decides_nothing(ready, monkeypatch):
+    ready.six()
+    real = g.look_numbers
+    monkeypatch.setattr(g, "look_numbers", lambda run, *a: {**real(run, *a), "aggregate_sha256": "0" * 64} if run == N3 else real(run, *a))
+    code, _, err = ready.decide()
+    assert code == 2 and f"the score file of {N3} changed while it was read" in err and ready.rec("final") is None
 
 
 def test_two_runs_at_once_on_a_gpu_are_not_two_runs(ready):
