@@ -4316,3 +4316,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     The rows themselves were never chosen by dev text.
   - Both go into the cards ("Other uses of the public dev set") and into Text C of the form. Both are choices of our own measuring rules and sizes, not training on dev; the user is told.
   - The technical test of 2026-11-26 (smoke_08b): our command record names its model, kd96_t3_08b_v6, one of the 48 counted Track 3 models; no read in the quarantine is needed.
+- 2026-12-26 00:38:08 CET THE USER APPROVED BOTH UPLOADS ONCE MORE ("disclose both points and upload both models once their checks pass"): Track 3 = X3 with the smaller vocabulary (jvv7/mithrl-mmbu-track3), Track 2 = the average of three f10cb
+  (jvv7/mithrl-mmbu-track2), each privately after its independent check; the two indirect uses of dev scores (entry of 00:32) are disclosed in the cards where they apply and in the form.
