@@ -335,7 +335,8 @@ def test_the_way_to_the_choice_counts_scorings_and_dev_looks(x3):
     assert "from 24 December 2026) we made 24 scorings of models on them, for both tracks together: checkpoints, averages, blends, reference models and repeated runs" in part
     assert "and before any model trained on the repaired data was scored, we added a set of 4,619 questions on 52 dataset entries (874 patients or other groups that were not trained on)" in part
     assert "about labels that had been asked too rarely and labels that are easily confused with them. By then we had also written down the limits that a candidate had to keep" in part
-    assert "(a lead of less than 0.3% counted as a tie, and then the smaller change from our previous model was taken)" in part
+    assert ("A lead of less than 0.3% counted as a tie, and so did a lead of less than 1.5 points that did not show in the mean over the datasets that we had never trained on; in a tie, the "
+            "smaller change from our previous model was taken.") in part
     assert ("We fixed the weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had been scored, we extended the "
             "list of what may be a candidate.") in part
     assert "over the whole project we scored 48 Track 3 models on the public MMBU dev set" in part and "this model was the fifth candidate scored in this way" in part

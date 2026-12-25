@@ -883,8 +883,10 @@ def repair_lines(moe: dict) -> list[str]:
                  "the slice support" + (f" (in {x['near_slice']:,} examples a label on a neighbouring slice, at most {r['near_slices']} slices away)" if x["near_slice"] else "") +
                  (f"; {x['uncertain']:,} image-metadata examples whose value we could not confirm were left out." if x["uncertain"] else "."))
         out[0] += " " + " ".join(s)
-    out[0] += (" No dataset was added after change 7, no text of a proprietary model was used, and no information from the public dev set was used to choose the labels or "
-               f"the amounts. The numbers per dataset entry are in [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}).")
+    out[0] += (" No dataset was added after change 7, and no text of a proprietary model was used. Which labels were asked about, and how often, was decided from our own training "
+               "data and our own validation sets, without looking at the public dev set; only the upper limits for new examples on some image types (light and fluorescence microscopy, "
+               "endoscopy, dermoscopy and other optical images) were those of an earlier round, which aggregate dev scores had helped to set. The numbers per dataset entry are in "
+               f"[`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}).")
     a, b = sum(new[0]["shared"]["new"].values()), sum(old[0]["shared"]["old"].values())
     used = [(sum(x["shared"]["old"].values()), x["used_in"]) for x in new]
     again = f" ({M._and([f'{n:,} of them also in {c}' for n, c in used if n])})" if any(n for n, _ in used) else ""
@@ -995,9 +997,10 @@ def choice_lines(moe: dict) -> list[str]:
                  f"('{REPAIR}' below). After we had found it, and before any model trained on the repaired data was scored, we added a set of {r['added_items']:,} questions on {r['added_datasets']:,} dataset "
                  f"entries ({r['added_groups']:,} patients or other groups that were not trained on) about labels that had been asked too rarely and labels that are easily confused with "
                  "them. By then we had also written down the limits that a candidate had to keep on these sets. Among the candidates within the limits, the one with the highest "
-                 "weighted mean accuracy, times the size factor of Track 3, was chosen (a lead of less than 0.3% counted as a tie, and then the smaller change from our previous "
-                 "model was taken). We fixed the weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had "
-                 "been scored, we extended the list of what may be a candidate.")
+                 "weighted mean accuracy, times the size factor of Track 3, was chosen. A lead of less than 0.3% counted as a tie, and so did a lead of less than 1.5 points that did not "
+                 "show in the mean over the datasets that we had never trained on; in a tie, the smaller change from our previous model was taken. We fixed the weights on 25 December "
+                 "2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had been scored, we extended the list of what may be a "
+                 "candidate.")
     if look:
         d = look["dev_models"]
         waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of {x['replies']:,}) after seeing that result and "
