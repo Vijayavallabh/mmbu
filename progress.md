@@ -4189,3 +4189,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 10:29:35 CET UPLOADS APPROVED IN ADVANCE, WITH A CONDITION. The user: "go ahead with both uploads yourself once they pass every check". It covers one private upload per track (jvv7/mithrl-mmbu-track3 and -track2) of the
   round's chosen model, and only when all of this is true for that track: every bar of L-3 in the official repeated runs, both dry runs, the one dev look (L-4), the package and text checks, the frozen package's independent check
   (by Sun Dec 27 08:00) and the upload script's own precheck. Deadline Sun Dec 27 12:00. If one of them fails, nothing is uploaded for that track and X3 or rc5 stays. Making the repos public and the forms stay with the user.
+- 2026-12-25 10:36 CET f10_9b_p16 (f9 + one epoch of v98c; 05:03 to 09:57) IS THE BEST TRACK 2 MODEL SO FAR: every bar met against rc5 in one run: MSV-ID +1.92, Pass 2 -0.06, ext5 +1.52, ext6 -0.65, ext7 24.0 -> 69.1, proxy +3.17
+  (full proxy -0.93), boxes +3.83, M1 +0.86, missing labels 29.3 -> 89.5 (regions) and 24.4 -> 62.3 (boxes), neighbours -2.27. E 50.4 (f9 49.7, rc5 43.7).
+  - Running: f9c (GPUs 3-6, end about 12:00), x5d (GPUs 1,2,7, 10:08 to about 14:40), the average of x5, x6 and x5c on GPU 0. Then f9d and the averages.
+  - Track 2 packaging, independent check: weights, data counts, licences and the upload lock right; 13 corrections in texts and helper scripts (wf_bc1c9a30-08f repairs and checks again). One of them also concerns the rules text L-1,
+    which must not change any more: of the 7,339 corrected metadata fields only 2,082 became more specific (body part); the other 5,257 are stain or contrast names shortened or spelled in one way. The public texts say it right.
