@@ -4211,3 +4211,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 13:03 CET THE GATE IS FINAL (l24-gate 7a9c987, GATE_SHA256 14e816fe..., job 6e40200f..., rules 06201ba3...; INDEPENDENT_CHECK=PASS, check 5, 12:55). All 27 reference runs of X3 (11:57) and of rc5 (13:00) are complete.
   - First official candidate: l24_t3_x5x5c (release/x5x5c_t3_q36moe72_k4_v98c_v67, 2,640,758,128 active, 11,197,138,288 total), 27 runs and two dry runs on GPU 0, started 13:02. Its numbers appear only when all runs are judged:
     logs/score_l24_prepare_T3.log, eval_l24/gate/T3/l24_t3_x5x5c. From now on this model has had its one try.
+- 2026-12-25 14:06 CET OFFICIAL RESULT, TRACK 3, FIRST CANDIDATE: l24_t3_x5x5c IS OUT, by 0.11 points on one bar: counting set M1 39.58 against X3's 42.68, -3.11 (bar -3.0; mean of nine runs each; 95% range -6.5 to +0.2). All other
+  bars met: MSV-ID +0.36, Pass 2 -0.40, ext5 +1.14, ext6 -0.06, ext7 +1.33, proxy +5.61, boxes +0.31, missing labels 32.5 -> 87.8, neighbours -3.63; E 54.83 against 47.83. No dry runs, no look, no second try.
+  Record: eval_l24/gate/T3/l24_t3_x5x5c/own_20261225T140616.json (27 runs of the candidate, 27 of X3, none broken off).
+  - X3's means over its runs: M1 42.68, neighbours 83.10 (its single run had 83.5), so single-run comparisons against the old numbers are a little too strict for neighbour labels.
+  - Next official candidates, each with its own try: x5c (E 54.8 in one run; package being built), then the average of three siblings x5cd (x5d ends about 14:45); x6 and x5 behind them.
