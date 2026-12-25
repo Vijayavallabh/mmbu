@@ -1,11 +1,13 @@
 """X3 itself, packed again with fewer rows of its vocabulary (package/fewer_rows.py; docs/addendum_x3_small_vocabulary_2026-12-25.md). Made-up records on the toy model of
 test_submission_later.py; CPU only, no dev data.
-- the texts are X3's own, except the vocabulary, the counts, the candidates after it, this package and the shared patients;
+- the texts are X3's own, except the vocabulary, the counts, the candidates after it, the use of the dev set, this package and the shared patients;
+- what the package was asked on the dev set for its three examples is read from the record of that step;
 - nothing may have been trained, no row may be new, no dev look may be claimed; a record that does not support a sentence stops the build."""
 from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -16,12 +18,17 @@ from package import later_rounds as R
 from package import model_card as M
 from package import submission as S
 from package.validate_submission import validate
+from tests.test_submission_final import _doc
 from tests.test_submission_later import KVASIR, ROUND, _copy, _trim, x3  # noqa: F401
 from tests.test_submission_moe import EMB, HEAD, REMAP, _build, _read, _write_st
 
 BEFORE = sorted({*REMAP, 9, 10})                                                            # the 14 of 16 rows that X3's package had; REMAP: the 12 that stay
 COURSE = {"dev_models": {"scored": 48, "two_versions": 9, "copies": 1}, "number": 4, "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
-          "after": {"run": "x", "trainings": 3, "rows": 12, "models": 4, "met_the_limits": 2}}
+          "after": {"run": "x", "trainings": 3, "rows": 12, "models": 4, "met_the_limits": 2}, "loosened": {"datasets": 9, "left_out": 2, "missed_over_all": True, "cut_off": [1, 2, 0]}}
+UNEVEN = {"first": {"entries": 475, "above": 7, "highest": ["ds_z", 84]}, "second": {"entries": 464, "above": 4, "highest": ["ds_z", 88]}, "only_validation": 11, "word": "bouton", "definitions": 4.5}
+ASKED = {"rule": "3. Probe: the first 16 pool items of each task type in that order; Pass 1 of all probes as one batch, then Pass 2 as one batch, then every request again one at a time. 4. Stable: the Pass-1 and the Pass-2 "
+                 "reply each byte-identical batched and one at a time.", "summary": "a rule summary.", "probe_per_type": 16, "probed": {"items": 64, "by_task_type": {k: 16 for k in "abcd"}},
+         "stable": {"items": 35, "by_task_type": {"a": 35}}, "batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "36/64"}}
 SHARED = {"new": set(), "old": {"ds_by0", "ds_by2"}, "by_id": {"ds_cc00"}, "by_picture": set()}
 
 
@@ -52,7 +59,7 @@ def _record(case: dict, trim: Path | None = None, course: dict = COURSE, **kw) -
     trim = trim or _small(case)
     before = _before(case) if not (case["root"] / "old_pkg").exists() else (case["root"] / "old_pkg", case["root"] / "old_trim")
     look = {"weights": json.loads(case["earlier"].read_text())["x3_weights"], "rows": 16, "active": R.geometry(before[0])["active"]}          # X3's look: its export, with the size of its package
-    facts = {"candidates": {"scored_on_dev": look} | course, "vocabulary": ROUND["vocabulary"], "shared": ROUND["shared"], "by_label": ROUND["by_label"]}
+    facts = {"candidates": {"scored_on_dev": look} | course, "vocabulary": ROUND["vocabulary"] | {"uneven": UNEVEN}, "shared": ROUND["shared"], "by_label": ROUND["by_label"]}
     doc = Q.read(case["x3"] / "export", trim, *before, case["earlier"], case["root"] / "union.meta.jsonl", **{"round_facts": facts, "shared": SHARED, **kw})
     (case["root"] / "fewer_rows.json").write_text(json.dumps(doc))
     return case["root"] / "fewer_rows.json"
@@ -65,9 +72,15 @@ def _tested(record: Path, **kw) -> dict:
             "runs": {"sets": 6, "each": 3, "counting": 9, "replies": 58872, "again": 0, "limits": [1, 5]}} | kw
 
 
-def _package(case: dict, record: Path, out: str = "pkg", gate: dict | None = None, **kw):
+def _examples(weights: dict, **selection) -> dict:
+    """The record of the example step (eval/harness_replica/sanity/dev_examples.py); selection: what it says otherwise."""
+    return _doc(weights, dict(S.YAML_DEFAULTS, team_name="Mithrl")) | {"selection": ASKED | selection}
+
+
+def _package(case: dict, record: Path, out: str = "pkg", gate: dict | None = None, card: dict | None = None, **kw):
     moe = {"later": record, "kernel": case["moe"]["kernel"], "template_check": case["moe"]["template_check"]} | ({"gate_record": gate} if gate else {})
-    where, rep = _build(case["root"], dict(case, exp=case["root"] / "trim", moe=moe), card=dict(case["card"], meta=[case["root"] / "union.meta.jsonl"]), out=case["root"] / out, **kw)
+    kw = {"dev_examples": _examples(S.weights_sha256(case["root"] / "trim"))} | kw
+    where, rep = _build(case["root"], dict(case, exp=case["root"] / "trim", moe=moe), card=dict(case["card"], meta=[case["root"] / "union.meta.jsonl"]) | (card or {}), out=case["root"] / out, **kw)
     assert rep["ok"], rep["errors"]
     return where, rep, tuple((where / n).read_text() for n in S.TEXT_FILES)
 
@@ -79,7 +92,8 @@ def test_only_the_lines_that_must_differ_from_the_card_of_x3(x3):  # noqa: F811
     out, rep, (card, data, md) = _package(x3, record, gate=_tested(record))
     assert validate(out, final=True)["ok"] and "<<" not in card + data + md
     lines = lambda n: [x for x in (out / n).read_text().split("\n") if x not in (was / n).read_text().split("\n")]  # noqa: E731
-    begin = ("  9. The multi-token-prediction head", "- Vocabulary: 12 of the base's 16 rows were kept. ", "- Candidates and the public dev set: ", "- The smaller vocabulary: ", "- Patients shared with validation parts: ")
+    begin = ("  6. Fewer experts per token: ", "  9. The multi-token-prediction head", "- Vocabulary: 12 of the base's 16 rows were kept. ", "- Candidates and the public dev set: ", "- Limits that we loosened for this model: ",
+             "- The smaller vocabulary: ", "- Other uses of the public dev set, ", "- Patients shared with validation parts: ")
     assert [next((b for b in begin if x.startswith(b)), x[:80]) for x in lines("README.md")] == list(begin)                                 # both toy packages have 12 rows: the counts are the same
     assert lines("TRAINING_DATA.md")[0].startswith("## Patients shared with validation parts") and data.startswith((was / "TRAINING_DATA.md").read_text().rstrip("\n"))
     other = [x for x in lines("MMBU_EVAL.md") if not x.startswith("- Vocabulary: reduced from 16 to 12 rows")]
@@ -118,10 +132,22 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
             f"vocabulary of 16 rows, and we used the {was['active']:,} active parameters of its package of that time, which kept 14 rows. No dev-set item was used for training.\n") in card
     assert (f"- The smaller vocabulary: after that we packed this model again with 12 instead of 14 rows of the vocabulary (change 9), for fewer active parameters ({g['active']:,} instead of {was['active']:,}). Nothing "
             "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and neither was the one with 14 rows, so we cannot show what the smaller vocabulary "
-            "changes there. This package only answered the three example items of `MMBU_EVAL.md`") in card
+            "changes there. The only run of this package on the dev set was for the three example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered 64 items (the first 16 of each of four task types in a "
+            "fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. No reply was scored, and none was used to choose a model or a setting. The list of rows had been "
+            "fixed before the fifth candidate was scored on the dev set. Before any test of this package") in card
+    assert ("\n- Limits that we loosened for this model: before its last training (change 7) we changed two of the limits on our own validation sets. The limit for datasets that we never trained on had covered nine datasets; "
+            "from then on it left out two of them, because our models answered these two no better than by guessing. Over all nine, this model would have missed the earlier limit. The other limit allowed two cut-off replies "
+            "instead of one; this model had none then. When we made these changes, we knew the results of the model before this one, its dev score included.\n- The smaller vocabulary: ") in card
+    assert ("\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples are made, among them the image size, the JPEG quality and the look of the "
+            "boxes and masks drawn on images. And part of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
     assert ("This package and the one with 14 rows were each run three times on six of our own validation sets and nine times on a set of counting questions (58,872 replies of this package in all). The mean accuracy "
             "could be at most 1 to 5 points lower, depending on the set and the kind of question;") in card and "This package met all of them." in card
-    assert "On the public dev set we scored this model before any row was removed, with all 16 rows (see 'How this model was chosen')." in card and "scored on the public dev set kept" not in card
+    assert ("the higher result of two calculations). This share has two limits. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs "
+            "removed rows more often, for example 4.5% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only 7 of 475 dataset entries (the 475 "
+            "include 11 that we use only for validation), in the other for 4 of 464, but for one entry, `ds_z`, it was 84% and 88%, because of the word 'bouton'. On the public dev set we scored this model before any row was removed, "
+            "with all 16 rows (see 'How this model was chosen').") in card
+    assert "scored on the public dev set kept" not in card and all("No text of an item of the public dev set was used." in x and "No text of the public dev set" not in x for x in (card, md))
+    assert "How 1 was chosen: see 'How this model was chosen' below." in card and "in README.md." not in card and "How 1 was chosen: see 'How this model was chosen' in README.md; (7)" in md
     assert "every text of this model's training files, the prompts," in md
 
 
@@ -144,6 +170,88 @@ def test_who_was_scored_with_which_vocabulary_is_not_taken_on_trust(x3, course):
         _record(x3, trim, course=COURSE | {"scored_on_dev": look | course.get("scored_on_dev", {}), "after": COURSE["after"] | course.get("after", {})})
 
 
+def test_what_the_example_step_asked_comes_from_its_record(x3):  # noqa: F811
+    """The card had said that the package answered only the three items that MMBU_EVAL.md shows. The numbers are read from the record of the step now; without it the place stays open."""
+    record = _record(x3)
+    weights = S.weights_sha256(x3["root"] / "trim")
+    fewer = _examples(weights, probe_per_type=8, probed={"items": 24, "by_task_type": {k: 8 for k in "abc"}}, batched_equals_one_at_a_time={"pass1": "20/24", "pass2": "9/24"}, rule=ASKED["rule"].replace("16", "8"))
+    _, rep, (card, _, _) = _package(x3, record, gate=_tested(record), dev_examples=fewer)
+    assert "it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three" in card
+    assert rep["moe"]["dev_step"] == {"items": 24, "types": 3, "each": 8, "shown": 3}
+    out, _, (card, _, _) = _package(x3, record, out="open", gate=_tested(record), dev_examples=None)
+    assert "changes there. <<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)>>. The list of rows had been fixed" in card
+    assert not validate(out, final=True)["ok"]
+
+
+@pytest.mark.parametrize("change", [{"probed": {"items": 65, "by_task_type": {k: 16 for k in "abcd"}}}, {"probed": {"items": 64, "by_task_type": {"a": 20, "b": 12, "c": 16, "d": 16}}}, {"probe_per_type": 15},
+                                    {"stable": {"items": 2}}, {"batched_equals_one_at_a_time": {"pass1": "60/64"}}, {"batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "2/3"}},
+                                    {"rule": ASKED["rule"].replace("then every request again one at a time", "")}, {"rule": ASKED["rule"].replace("16", "20")}])
+def test_another_example_step_than_the_card_describes_is_refused(x3, change):  # noqa: F811
+    record = _record(x3)
+    with pytest.raises(SystemExit, match="the example step: the card says that it asked the same number"):
+        _package(x3, record, gate=_tested(record), dev_examples=_examples(S.weights_sha256(x3["root"] / "trim"), **change))
+    bare = _doc(S.weights_sha256(x3["root"] / "trim"), dict(S.YAML_DEFAULTS, team_name="Mithrl"))
+    with pytest.raises(SystemExit, match="does not say what it asked on the dev set"):
+        _package(x3, record, out="bare", gate=_tested(record), dev_examples=bare)
+
+
+@pytest.mark.parametrize("x", [{"cut_off": [1, 2, 1]}, {"cut_off": [0, 2, 0]}, {"missed_over_all": False}, {"left_out": 0}, {"left_out": 9}])
+def test_other_limits_than_the_card_describes_are_refused(x3, x):  # noqa: F811
+    record = _record(x3, course=COURSE | {"loosened": COURSE["loosened"] | x})
+    with pytest.raises(SystemExit, match="the limits that were loosened"):
+        _package(x3, record, gate=_tested(record))
+
+
+@pytest.mark.parametrize("x", [{"definitions": 0.4}, {"first": {"entries": 475, "above": 70, "highest": ["ds_z", 84]}}, {"second": {"entries": 464, "above": 4, "highest": ["ds_y", 88]}},
+                               {"second": {"entries": 464, "above": 4, "highest": ["ds_z", 8]}}])
+def test_the_limits_of_the_share_fit_the_calculation(x):
+    with pytest.raises(SystemExit, match="the share of removed rows"):
+        Q.share_limits(UNEVEN | x)
+
+
+def test_word_only_with_the_words_of_the_user(x3, monkeypatch):  # noqa: F811
+    """WORD's page names GPL-3.0 and limits the data to research: the card names it next to the GPL data only with the user's recorded decision."""
+    monkeypatch.setattr(M, "WORD", "ds_by")                                               # an entry of the toy data stands for it
+    record, yes = _record(x3), {"approved": True, "at": "2026-12-25T21:00:00+01:00", "words": "yes, name it"}
+    _, _, (without, data, _) = _package(x3, record, gate=_tested(record))
+    _, _, (card, same, _) = _package(x3, record, out="word", gate=_tested(record), card={"word_licence": yes})
+    line, before = (next((x for x in c.split("\n") if "were used for training. If model weights were considered" in x), "") for c in (card, without))
+    assert "one dataset whose page names GPL-3.0 and also limits the data to research (`word_organs`) were used for training. " in line and "copyleft" in line.split(":")[0].lower() and "GPL licence" in line
+    assert "word_organs" not in without + data + same and "GPL" not in before and same == data
+    assert [x for x in card.split("\n") if x not in without.split("\n")] == [line]
+    for wrong in ({}, yes | {"approved": "yes"}, yes | {"at": "2026-12-25T21:00:00"}, yes | {"at": "2099-01-01T00:00:00+01:00"}, yes | {"words": " "}):
+        with pytest.raises(SystemExit, match="--word-licence needs approved: true"):
+            M.word_decision(wrong)
+
+
+def test_corrections_for_readers_replace_whole_texts_only(x3):  # noqa: F811
+    """package.submission --reader-fixes: names, split phrases and attributions of the data list, and a section for its end; the records keep their texts, the card does not change."""
+    record = _record(x3)
+    _, _, (before, data, _) = _package(x3, record, gate=_tested(record))
+    row = next(x for x in data.split("\n") if x.startswith("| ") and " (`ds_by`) | " in x).split(" | ")
+    credit = next(x for x in data.split("\n") if x.startswith("- `ds_by`: ")).removeprefix("- `ds_by`: ")
+    name, split = row[0].removeprefix("| ").removesuffix(" (`ds_by`)"), row[3]
+    doc = {"entries": {"ds_by": {"name": {"old": name, "new": "A clearer name"}, "split": {"old": split, "new": "official training split; holdout by slide"}, "attribution": {"old": credit, "new": "A credit"}}},
+           "sections": ["## Pages of the images\n\n000001 000002\n"]}
+    _, _, (card, fixed, _) = _package(x3, record, out="fixed", gate=_tested(record), card={"reader_fixes": doc})
+    assert card == before and fixed.endswith("\n\n## Pages of the images\n\n000001 000002\n")
+    want = data.replace(f"| {name} (`ds_by`)", "| A clearer name (`ds_by`)").replace(" | ".join(row[1:4]), " | ".join([*row[1:3], "official training split; holdout by slide"]), 1).replace(f"- `ds_by`: {credit}", "- `ds_by`: A credit")
+    assert fixed == want + "\n## Pages of the images\n\n000001 000002\n"
+    disc = {"datasets": [{"dataset_id": "ds_by", "name": "A clearer name", "split": "official training split; holdout by slide", "attribution": "A credit"}]}
+    assert M.reader_fixes(disc, doc)["datasets"] == disc["datasets"]                                            # a second time changes nothing
+    e = doc["entries"]["ds_by"]
+    for wrong, why in (({"ds_by": e | {"name": {"old": "another", "new": "x"}}}, "its name is not the text"), ({"ds_by": {"licence": {"old": "a", "new": "b"}}}, "licence is not a text of the list that may be corrected"), ({"ds_none": e}, "not in the training data"),
+                       ({"ds_by": {"attribution": {"old": credit, "new": " "}}}, "its attribution is not the text"), ({"ds_by": {"attribution": {"old": credit, "new": "two\nlines"}}}, "its attribution is not the text")):
+        with pytest.raises(SystemExit, match=why):
+            _package(x3, record, out="wrong", gate=_tested(record), card={"reader_fixes": {"entries": wrong, "sections": []}})
+        shutil.rmtree(x3["root"] / "wrong", ignore_errors=True)
+    with pytest.raises(SystemExit, match="a section without a heading"):
+        _package(x3, record, out="wrong", gate=_tested(record), card={"reader_fixes": {"entries": {}, "sections": ["no heading"]}})
+    shutil.rmtree(x3["root"] / "wrong", ignore_errors=True)
+    with pytest.raises(ValueError, match="private reference"):
+        _package(x3, record, out="wrong", gate=_tested(record), card={"reader_fixes": {"entries": {"ds_by": {"attribution": {"old": credit, "new": "see /home/x/y"}}}}})
+
+
 def test_the_shared_examples_in_one_column(x3):  # noqa: F811
     record = _record(x3)
     _, _, (card, data, _) = _package(x3, record, gate=_tested(record))
@@ -159,8 +267,8 @@ def test_the_shared_examples_in_one_column(x3):  # noqa: F811
 
 def test_open_markers_until_the_runs_are_there(x3):  # noqa: F811
     record = _record(x3)
-    out, _, (card, _, md) = _package(x3, record)
-    assert card.count("<<FILL IN AT PACKAGING: ") == 1 and "<<FILL IN AT PACKAGING: what the runs of this package on our own validation sets gave" in card and "met all of them" not in card
+    out, _, (card, _, md) = _package(x3, record, dev_examples=None)
+    assert card.count("<<FILL IN AT PACKAGING: ") == 2 and "<<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package" in card and "<<FILL IN AT PACKAGING: what the runs of this package on our own validation sets gave" in card and "met all of them" not in card
     assert "<<FILL IN AT PACKAGING: replies of this model that reached the token limit" in md and not validate(out, final=True)["ok"]
 
 

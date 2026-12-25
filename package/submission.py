@@ -2063,6 +2063,10 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
         if moe and moe.get("low"):
             disc = M.reader_texts(disc)
+        if card.get("reader_fixes") is not None:
+            disc = M.reader_fixes(disc, card["reader_fixes"])
+        if card.get("word_licence") is not None:
+            disc["word_licence"] = M.word_decision(card["word_licence"])
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
                                                                   M.moe_data_note(moe) if moe else None, M._later(moe, "data_sections")))
     elif (out / M.DATA_LIST_NAME).exists():
@@ -2160,6 +2164,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     if later:
         from package import later_rounds
         later_rounds.check_meta(later, (card or {}).get("meta"))
+        moe_in["dev_examples"] = dev_examples          # the card of package.fewer_rows says what the example step asked
     check_continued_data({"data": low["again"]["data"] if low["again"] else low["continued"]["data"]} if low else
                          moe_in.get("continued"), (card or {}).get("meta"))
     if trainable not in TRAINABLE_CHOICES:
@@ -2265,7 +2270,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
             report["moe"].update(continued=moe_in["continued"], length=moe_in["length"])
         if later:
             report["moe"].update(later=str(Path((moe or {})["later"])), stages=[{k: s[k] for k in ("kind", "step", "from", "check")} for s in later["stages"]],
-                                 geometry=later["geometry"], length=moe_in["length"], runs=moe_in["runs"], look=moe_in["look"])
+                                 geometry=later["geometry"], length=moe_in["length"], runs=moe_in["runs"], look=moe_in["look"], dev_step=moe_ctx.get("dev_step"))
         if low:
             report["moe"].update({k: low[k] for k in ("k", "from_k", "form", "n_cal", "compared", "first", "continued", "again", "growth")},
                                  candidate="X3" if low["again"] else "U", length=moe_in["length"], look=moe_in["look"])
@@ -2312,6 +2317,12 @@ def main(argv=None) -> int:
                     help="the shard build the training JSONL was assembled from (e.g. <work>/v9/shards): the data list "
                          "states per dataset whether that build applied its evaluation-overlap exclusion list, as the "
                          "training-data inventory does; needed when a trained dataset has one")
+    ap.add_argument("--reader-fixes", type=Path, default=None,
+                    help="corrections of names, split phrases and attributions for the readers of TRAINING_DATA.md, and sections for its end "
+                         "(model_card.reader_fixes); the ledger, the inventory and the registry keep their texts")
+    ap.add_argument("--word-licence", type=Path, default=None,
+                    help="the user's recorded decision to name WORD (word_organs) in the card's item on ShareAlike and copyleft licences: "
+                         "{\"approved\": true, \"at\": time, \"words\": the user's words}")
     ap.add_argument("--trainable", choices=TRAINABLE_CHOICES, default="all",
                     help="the weights the training recipe trained (train/sft.sh TRAINABLE). mlp_gate_up: README.md and "
                          "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
@@ -2381,7 +2392,9 @@ def main(argv=None) -> int:
             ap.error(f"--dev-examples {a.dev_examples}: {e}")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
-            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
+            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards,
+            "word_licence": json.loads(a.word_licence.read_text()) if a.word_licence else None,
+            "reader_fixes": json.loads(a.reader_fixes.read_text()) if a.reader_fixes else None}
     moe = {k: (json.loads(p.read_text()) if p is not None else None)
            for k, p in (("keep", a.moe_keep), ("select", a.moe_select_report), ("kernel", a.moe_kernel_json),
                         ("template_check", a.moe_template_check))}

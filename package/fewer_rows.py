@@ -4,7 +4,8 @@ input embedding and the output projection keeps its bytes, and so does every row
 fewer_rows.json is made once (python -m package.fewer_rows read ...) and then checked by sha256: the new weights compared tensor by tensor with X3's export and with X3's package of
 before, the counts of both, and the examples of X3's trainings that show a patient, video, image or other unit of a validation part. package.submission --moe-later takes it like the
 record of a model that was developed further (package/later_rounds.py); package.model_card.later_words tells the two apart by "kind". The functions at the end word it: X3's own words
-for changes 1 to 8 and for the data, new ones for the vocabulary, the choice of this package and the shared patients. No dev score is printed (docs/compliance.md, section 10)."""
+for changes 1 to 8 and for the data, new ones for the vocabulary, the choice of this package, the use of the dev set and the shared patients. No dev score is printed (docs/compliance.md, section 10).
+What this package was asked on the dev set is read from the record of the example step (dev_step), never typed in."""
 from __future__ import annotations
 
 import argparse
@@ -104,7 +105,7 @@ def context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, inputs: d
     from package.submission import VOCAB_TENSORS
     ctx = L.context(repo, cfg, c, base, base_dir, inputs)
     checks = ctx["earlier"]["checks"] | {"again": ctx["earlier"]["checks"]["again"] | {"rows": sorted(VOCAB_TENSORS)}}
-    return ctx | {"checks": checks, "earlier": ctx["earlier"] | {"superseded": False, "checks": checks}}
+    return ctx | {"checks": checks, "earlier": ctx["earlier"] | {"superseded": False, "checks": checks}, "dev_step": dev_step(inputs.get("dev_examples"))}
 
 
 # ------------------------------------------------------------------------------------------------------------------ the words
@@ -133,18 +134,34 @@ def data_note(moe: dict) -> str:
     return M.moe_data_note(moe["earlier"])
 
 
+NO_ITEM = ("No text of the public dev set was used", "No text of an item of the public dev set was used")                      # our prompts repeat the prompt format of the dev set's card, and the list holds their rows (other_uses)
+
+
 def vocabulary_line(moe: dict, trim: dict) -> str:
     from package import model_card as M
-    return L.vocabulary_line(moe, trim) + f" On the public dev set we scored this model before any row was removed, with all {moe['later']['whole_rows']:,} rows (see '{M.HOW_CHOSEN}')."
+    return (L.vocabulary_line(moe, trim).replace(*NO_ITEM) + f" {share_limits(moe['later']['round']['vocabulary']['uneven'])} On the public dev set we scored this model before any row was removed, with "
+            f"all {moe['later']['whole_rows']:,} rows (see '{M.HOW_CHOSEN}').")
+
+
+def share_limits(u: dict) -> str:
+    """What the share of items that need a removed row does not say. u: "first" and "second", the two calculations: the dataset entries in the test, those above 1%, the entry with the highest share and that share in
+    percent; "only_validation": entries of the first one that no training used; "word": the word behind the highest share; "definitions": percent of the definitions that need a removed row."""
+    a, b = u["first"], u["second"]
+    if a["highest"][0] != b["highest"][0] or not a["above"] <= a["entries"] // 50 or not b["above"] <= b["entries"] // 50 or min(a["highest"][1], b["highest"][1]) < 50 or not u["definitions"] > 0.5:
+        refuse("the share of removed rows", f"the card's words on its limits do not fit {u}")
+    return ("This share has two limits. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs removed rows more often, for "
+            f"example {u['definitions']:g}% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only {a['above']:,} of {a['entries']:,} dataset "
+            f"entries (the {a['entries']:,} include {u['only_validation']:,} that we use only for validation), in the other for {b['above']:,} of {b['entries']:,}, but for one entry, `{a['highest'][0]}`, it was {a['highest'][1]:g}% and "
+            f"{b['highest'][1]:g}%, because of the word '{u['word']}'.")
 
 
 def vocabulary_note(moe: dict, trim: dict) -> str:
-    return L.vocabulary_note(moe, trim).replace("(every text of our training files, the prompts,", "(every text of this model's training files, the prompts,")
+    return L.vocabulary_note(moe, trim).replace("(every text of our training files, the prompts,", "(every text of this model's training files, the prompts,").replace(*NO_ITEM)
 
 
 def choice_lines(moe: dict) -> list[str]:
-    """The card's section on the choice: X3's own item on the experts per token, the candidates and the dev set up to today, and the smaller vocabulary. It tells who was scored on the dev set with
-    which vocabulary, and no score."""
+    """The card's section on the choice: X3's own item on the experts per token, the candidates and the dev set up to today, the limits that were loosened for this model, the smaller vocabulary, and the other uses
+    of the dev set. It tells who was scored on the dev set with which vocabulary, what this package was asked there, and no score."""
     from package import model_card as M
     c, g, was, whole, words = moe["later"]["round"]["candidates"], moe["later"]["geometry"], moe["later"]["previous_geometry"], moe["later"]["whole_rows"], M.ORDINALS
     d, fifth = c["dev_models"], c["after"]
@@ -168,10 +185,53 @@ def choice_lines(moe: dict) -> list[str]:
                  f"{was['rows']:,} rows. No dev-set item was used for training.")
     fewer = (f"- The smaller vocabulary: after that we packed this model again with {g['rows']:,} instead of {was['rows']:,} rows of the vocabulary (change 9), for fewer active parameters "
              f"({g['active']:,} instead of {was['active']:,}). Nothing was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and "
-             f"neither was the one with {was['rows']:,} rows, so we cannot show what the smaller vocabulary changes there. This package only answered the three example items of `MMBU_EVAL.md`, because "
-             "the Submission Guide asks for the exact outputs of the submitted model, and these answers were not used for any choice. The list of rows had been fixed before the "
+             f"neither was the one with {was['rows']:,} rows, so we cannot show what the smaller vocabulary changes there. {example_step(moe.get('dev_step'))} The list of rows had been fixed before the "
              f"{words[c['number'] + 1]} candidate was scored on the dev set. ")
-    return lines + [fewer + runs_words(moe.get("runs"), was), ""]
+    return lines + [loosened_line(c["loosened"]), fewer + runs_words(moe.get("runs"), was), OTHER_USES, ""]
+
+
+# two uses that no other item of the card names (docs/compliance.md, section 2 (a), and the published prompt format); the scoring stands in the item on the candidates, the comparison by hashes under 'Exclusions'
+OTHER_USES = ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training "
+              "examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And part of our training prompts repeat, word for word, the prompt format that is "
+              "published on the dev set's card.")
+
+
+def loosened_line(x: dict) -> str:
+    """The limits on our own validation sets that we changed for this model, before its last training. x: "datasets", "left_out": those in the limit on datasets that we never trained on, and how many it lost;
+    "missed_over_all": that the model would have missed the limit over all of them; "cut_off": [allowed before, allowed then, the model's own]."""
+    from package import model_card as M
+    before, then, own = x["cut_off"]
+    if (before, then, own) != (1, 2, 0) or x["missed_over_all"] is not True or not 0 < x["left_out"] < x["datasets"]:
+        refuse("the limits that were loosened", f"the card has words for one cut-off reply before, two then and none of this model, and for a limit that it would have missed: {x}")
+    return (f"- Limits that we loosened for this model: before its last training (change {M.LAST_TRAINING}) we changed two of the limits on our own validation sets. The limit for datasets that we never trained on had "
+            f"covered {L.NUMBERS[x['datasets']]} datasets; from then on it left out {L.NUMBERS[x['left_out']]} of them, because our models answered these {L.NUMBERS[x['left_out']]} no better than by guessing. Over all "
+            f"{L.NUMBERS[x['datasets']]}, this model would have missed the earlier limit. The other limit allowed two cut-off replies instead of one; this model had none then. When we made these changes, we knew the "
+            "results of the model before this one, its dev score included.")
+
+
+def dev_step(doc: dict | None) -> dict | None:
+    """What the package was asked on the dev set for the three examples of MMBU_EVAL.md, from the record of that step (eval/harness_replica/sanity/dev_examples.py, "selection"): {"items", "types", "each", "shown"}.
+    Every request was sent once in a batch and once alone. A record that the card's sentence does not fit is refused."""
+    if doc is None:
+        return None
+    s = doc["selection"]
+    if missing := sorted({"probed", "stable", "probe_per_type", "batched_equals_one_at_a_time", "rule"} - set(s)):
+        refuse("the example step", f"its record does not say what it asked on the dev set: {missing}")
+    n, kinds, each = s["probed"]["items"], s["probed"]["by_task_type"], s["probe_per_type"]
+    if sum(kinds.values()) != n or set(kinds.values()) != {each} or len(kinds) not in L.NUMBERS or len(doc["examples"]) != 3 or s["stable"]["items"] < 3 \
+            or any(x.split("/")[1] != str(n) for x in s["batched_equals_one_at_a_time"].values()) or set(s["batched_equals_one_at_a_time"]) != {"pass1", "pass2"} \
+            or f"the first {each} pool items of each task type" not in s["rule"] or "then every request again one at a time" not in s["rule"] or "each byte-identical batched and one at a time" not in s["rule"]:
+        refuse("the example step", "the card says that it asked the same number of items of every task type, every request twice, and that a rule picked three; its record says something else")
+    return {"items": n, "types": len(kinds), "each": each, "shown": len(doc["examples"])}
+
+
+def example_step(x: dict | None) -> str:
+    from package import model_card as M
+    if x is None:
+        return M.fill("what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)") + "."
+    return (f"The only run of this package on the dev set was for the {L.NUMBERS[x['shown']]} example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered {x['items']:,} items (the first {x['each']:,} of "
+            f"each of {L.NUMBERS[x['types']]} task types in a fixed order), each request twice, and a rule fixed in code picked {L.NUMBERS[x['shown']]} whose replies were the same both times. No reply was scored, and none was "
+            "used to choose a model or a setting.")
 
 
 def runs_words(r: dict | None, was: dict) -> str:
