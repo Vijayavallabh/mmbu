@@ -202,7 +202,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
         assert "`ds_ncsa` (CC BY-NC-SA 4.0; official training split; holdout by patient; 2 training examples in the second training; 1 training id left out)" in t[n]
     assert ("the 2 image-metadata examples of the first training and the 1 of the second take their answers from each dataset's documented properties (modality, submodality, specimen, body part, stain, "
             "medical domain) or, for some corrected answers, from a label on the image, using the MMBU paper's") in card
-    assert 'derived from Cholec80. More cases are listed in [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared' in card or "derived from Cholec80" not in card
+    assert "More cases are listed" not in card                                                  # the toy data has none of the approved examples before it
     assert "- New since the first training: 2 dataset entries, from datasets that we had approved before 24 December 2026: `ds_custom`" in card
     assert ("After we had found it on 2026-12-24, we added 4,619 held-out questions from 52 dataset entries to them. Since that day we scored 23 different models of both tracks on our own "
             'validation sets (counted on 2026-12-26). How this model was chosen: README.md, section "How this model was chosen".') in t["TRAINING_DATA.md"]
@@ -253,7 +253,7 @@ def test_the_place_that_names_more_shared_images():
     assert said.endswith("we trained on some of those: Cholec80 training videos that are validation videos of other datasets derived from Cholec80.")
     assert M.never_trained_sentence(disc, "X", F.MORE_CASES) == said + ' More cases are listed under "Patients shared with validation parts".'
     assert M.never_trained_sentence({**disc, "datasets": []}, "X", F.MORE_CASES) == M.never_trained_sentence({**disc, "datasets": []}, "X")
-    assert F.more_cases_card() == 'More cases are listed in [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared with validation parts".'      # README.md lists none itself
+    assert F.more_cases_card() == 'More cases are listed in TRAINING_DATA.md, section "Patients shared with validation parts".'      # README.md lists none itself
 
 
 @pytest.mark.parametrize("near,stain,said", [

@@ -674,7 +674,7 @@ SHARED_WHAT = ("Some training examples show a patient, video, slide, image or ot
 def more_cases_card() -> str:
     """The same for README.md, which does not list them itself."""
     from package import model_card as M
-    return f'More cases are listed in [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}), section "{SHARED}".'
+    return f'More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".'
 
 
 def _scope_of_search(ctx: dict) -> str:
