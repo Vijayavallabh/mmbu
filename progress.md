@@ -4297,3 +4297,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   stands there now and the user is told.
   - The card is corrected together with eight smaller points that should be right before the repo becomes public (attributions of eight entries, the limit changed before X3's last training, two more uses of the dev set, the limits of the
     vocabulary estimate); then final texts, checks, a new freeze and another check. The first freeze record is kept as superseded. Weights, runs and example answers stay valid.
+- 2026-12-25 22:55 CET TRACK 2: the card of f10cb passed its check (small points are being corrected in the code; the package stays untouched until after the look). The tool for the look with three runs is built (l24-look3 23aff8c, rehearsed
+  with 32 of our own questions); its independent check is running. The look waits for that check and for the user's answer on the fourth model.
+  - Correction to 22:03: f9s85 is the smallest change among the models that tie with f10cb. Two averages changed less (f9f9c 13.24, f10f9c 16.11), but f10cb is clearly ahead of both (E and the mean over the eight datasets).
