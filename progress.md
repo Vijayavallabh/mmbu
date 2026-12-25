@@ -4258,3 +4258,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   the judge stage are complete and unopened; both dry runs pass (0.51 and 0.52 s per question). scratch/lift24/x3v67/compare.py refuses until the approval line stands in the addendum.
 - Correction to the entry of 17:00: a fuller comparison finds 666 (not 561) of the 700 sampled Kvasir images in HyperKvasir, and 98 (not 56) of the 6,702 MSV-ID questions and 4 (not 3) of the 347 counting questions on a picture that training
   data of rc5 and X3 shows under another name (counted by patient, video or image).
+- 2026-12-25 19:35 CET TRACK 2, THE TIE RULE (found by the independent check of the card; no official number of f9 or f10cb is known yet): by L-2 (clarified 05:10) two candidates less than 1.5 points of E apart count as a tie if the mean of c
+  over its eight datasets points the other way; then the smaller change goes on. In one run each: f9 E 49.67, mean 6.88; f10cb 50.72, 6.23; f10 50.41, 6.38. So f9 ties with both, and it is the smallest change (weights 18.76 away from
+  rc5; f10cb 19.00; f10 25.05; one training). I had not applied this rule to f9 when f10 went first.
+  - What is done: f9 and f10cb both go through their official runs (three runs of every set, nine of M1); the rule is then read with the official means. If they still tie, f9 takes the look, unless the user approves f10cb as an exception
+    before the look; the card then says so.
+  - Track 3 checked in the same way: x5cd (E 55.35, mean 10.22) tied only with x6 (54.22, 10.44; every bar met), and x5cd is the much smaller change (16.2 against 35.2 away from X3). Its look followed the rule.
+- 2026-12-25 19:35 CET CORRECTION (Kvasir, the 2017 challenge): it is certain, not only probable, that images of the challenge's test half are in our training data. The 1,000 images of kvasir_seg are the polyp class of both halves, so about 500
+  are test-half images; all are in HyperKvasir too, and we trained on part of them (kvasir_seg 525 images; one of HyperKvasir's two folds). For the other classes we cannot count them, because we never downloaded the test half. This holds for
+  all our models with these datasets, also the uploaded X3 and rc5. kvasir_v2.yaml asks for a human decision in this case: put to the user.
