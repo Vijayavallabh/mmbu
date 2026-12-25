@@ -19,7 +19,7 @@ UPLOAD_BY=2026-12-27T12:00:00+01:00
 # 'PASS; <who and when>; GATE_SHA256=<64 hex> SCORE_JOB_SHA256=<64 hex> RULES_TEXT_SHA256=<64 hex>'; the candidate files
 RULES_COMMIT=20adb36c5c40d6596cb79422746a21262c4ecae7
 INDEPENDENT_CHECK=PASS; independent check 5, 2026-12-25 12:55; GATE_SHA256=14e816fe548ca2519abd5d04c2bf9bfd55179799337abd2553a3a961dd21e41c SCORE_JOB_SHA256=6e40200f9b163a391930684670333b54ba5ac5241886a1adab07243bb39ad56d RULES_TEXT_SHA256=06201ba30d6b6c71f9aa4a0cc7805b669f6bb6fd811d7c99ea13d43e4b26ee2d
-T3_CANDIDATE=12d9f0ae58d650c3396afca63e161882761f44d358892d9f6b603b715388bdc7  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t3_x5c.json
+T3_CANDIDATE=287c61e0a537ef86c7655d0f628649df1c29e7c7fbf9ff09aa585a42727263b7  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t3_x5c90.json
 T2_CANDIDATE=055c3d60aed25f7a22a7184a4cab4753d4e0d1d40abcf4ce44860b94b9d50762  /home/prachh/work/mmbu/scratch/lift24/gate/l24_t2_f10.json
 
 # --- our own questions, as eval.msv reads them (P1 = Pass 1, P2 = Pass 2)
