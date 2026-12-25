@@ -657,7 +657,7 @@ def result(ctx: dict, c: dict, track: int) -> str:
 def set_aside(ctx: dict, c: dict) -> list[str]:
     """The new models that were not in the comparison, although by their single run and our rule they could have been."""
     return [f"- Not in this comparison: one more new model was set aside early, because it was not better than {_step_name(ctx, x['made']['of'])}: {made_words(ctx, c, {**x, 'this': False})}. In its single run it met "
-            f"the limits and tied with the best model there, and it changed even less (distance {x['distance']:.2f}). So we do not know whether it would have gone on by our rule." for x in c["others"]]
+            f"the limits and tied with the best model there, and it changed less than all models above (distance {x['distance']:.2f}). So we do not know whether it would have gone on by our rule." for x in c["others"]]
 
 
 def _not_in_training(ctx: dict) -> str:
@@ -685,7 +685,7 @@ def choice(track: int, ctx: dict) -> list[str]:
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
              "change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the public dev set. But if two models tie, the one goes on that "
              f"changed less from our earlier Track {track} model ({_step_name(ctx, ctx['nodes'][0]['export'])}). Two models tie if their weighted means differ by less than 0.3%, or if they differ by less than 1.5 "
-             "percentage points and the model that is ahead is not also ahead in the plain mean over the eight datasets that we had never trained on. We measure a change as the distance between the weights of the two "
+             "percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on. We measure a change as the distance between the weights of the two "
              "models (the square root of the summed squared differences). This rule, the list of further models that we allowed ourselves to try, and the number of runs behind each number (see the deciding "
              "comparison) were changed during this work, after results of some of the models were known."]
     c = choice_info(ctx)

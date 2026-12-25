@@ -187,7 +187,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
     assert ("before we knew the results of any of them, and these limits did not change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the "
             "public dev set. But if two models tie, the one goes on that changed less from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
-            "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over the eight datasets that we had never trained on. "
+            "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on. "
             "We measure a change as the distance between the weights of the two models (the square root of the summed squared differences). This rule, the list") in card and \
         "and the number of runs behind each number (see the deciding comparison) were changed during this work, after results of some of the models were known.\n- The deciding" in card
     assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
@@ -361,7 +361,7 @@ def test_this_model_goes_on_because_it_ties_and_changed_least(three):
             "ahead in the mean over the eight datasets. Of these three, this model changed least from our earlier model: its distance is 18.76, against 25.05 for the first model and 19.00 for the second model. "
             "So by our rule this model goes on.\n"
             "- Not in this comparison: one more new model was set aside early, because it was not better than this model: a blend of 85% of this model and 15% of the base model. In its single run it met the limits "
-            "and tied with the best model there, and it changed even less (distance 16.53). So we do not know whether it would have gone on by our rule.\n"
+            "and tied with the best model there, and it changed less than all models above (distance 16.53). So we do not know whether it would have gone on by our rule.\n"
             "- The public dev set: this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December "
             "2026, before this look. One run that broke off was made again as a whole. None of the other new Track 2 models was scored on it. It replaced our earlier Track 2 model because") in said
 
