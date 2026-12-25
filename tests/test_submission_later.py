@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from package import fewer_experts as F
+from package import fewer_rows as Q
 from package import later_rounds as R
 from package import model_card as M
 from package import submission as S
@@ -43,8 +44,9 @@ V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]              
 ROUND = {"repair": {"cells": 642, "never": 414, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15, "new_below": 100},
          "own_sets": {"models": 24, "counted_on": "2026-12-25", "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
          "vocabulary": {"plain": 1000, "plain_removed": 473, "test": {"rows": 67067, "questions": 0.08, "answers": 0.3, "items": 0.35}, "more_strings": 21560},
-         "shared": {"new": 1, "old": 2, "by_id": 1, "by_picture": 1, "entries": ["ds_by", "ds_ncsa"], "val_entries": 69, "copies": ["ds_cc0"],
-                    "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}}}
+         "by_label": {"body_part": 20, "other": 10},
+         "shared": {"new": 1, "old": 2, "by_id": 1, "by_picture": 1, "entries": ["ds_by", "ds_ncsa"], "val_entries": 69, "copies": ["ds_cc0"], "levels": 3, "empty": {"ds_by": 1},
+                    "kvasir": {"images": 1000, "used": 525}, "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}}}
 SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"], "by_id": ["ds_cc00"], "by_picture": ["e0"]}         # the third entry, ds_cc0, is not among those of the first search
 
 
@@ -81,6 +83,7 @@ def x3(tmp_path, monkeypatch):
     monkeypatch.setattr(toy_x3, "FACTORS", FACTORS)
     monkeypatch.setattr(R, "FAMILIES", R.FAMILIES | {"ds_cc": "Made-up CC"})
     monkeypatch.setattr(R, "ARCADE", {"ds_by", "ds_cc0"})
+    monkeypatch.setattr(R, "KVASIR", {"ds_cc0"})
     names = {"full": "v94", "more": "v96a"}
     monkeypatch.setattr(R, "data_name", lambda p: names.get(Path(p).stem, "") if Path(p).parent == tmp_path else Path(p).parent.name)
     case = _x3(tmp_path)
@@ -275,6 +278,12 @@ def test_a_training_and_its_average_continue_the_list_of_changes(x3):
     assert "; (8) the model of this step is the uniform average" in weights and "; (9) further training on repaired data" in weights and "; (10) the released weights are" in weights
 
 
+KVASIR = ("\n- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017), and most of them are also in HyperKvasir. Our training data also hold images of the test half "
+          "of that challenge: the 1,000 images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about 500 of them are from the test half, and all 1,000 are in HyperKvasir as well, half of "
+          "them in the fold that we train on. We trained on 525 images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the rest of the test half, so we cannot count its images in "
+          "HyperKvasir; there are probably many, also in the fold that we train on.\n")
+
+
 def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     v97 = _data(x3, "v97b", V97, corrected=4)
     x5 = _train(x3, "x5", x3["x3"] / "export", v97)
@@ -293,6 +302,7 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
             "for example \"intravenous contrast\" without the remark that the agent was not reported. Each new value follows from the documents of the dataset or from a label on the image, with one exception: "
             "in 1 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away. Changes 1, 3, 4 and 7 used the earlier answers.\n") in card
     assert R.answers_note({"later": later}) == " or, for some corrected answers, from a label on the image"                    # goes into the card's item 'Answers'
+    assert R.by_label_note({"later": later}) == "; in 20 entries the body part, and in 10 entries another of these properties, follows from the dataset's own labels of the image"           # into the same item
     assert ("- Repaired training data (change 9 and change 11): for questions about a marked box, a marked area or the place of an object, the program that picks our training questions had given an image "
             "with several labelled structures only to the label that is rarest in its dataset. Labels that are on almost every image of a dataset were therefore almost never asked about: for 642 "
             "combinations") in card
@@ -308,9 +318,16 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     part = data.split("\n## Patients shared with validation parts\n\n", 1)[1].split("\n## ", 1)[0]
     assert part.startswith(f"S{what}\n\n| Where and how we searched | Changes 1, 3, 4 and 7 | Change 9 | Change 11 | Different examples |\n|---|---:|---:|---:|---:|\n"
                            "| 2 of the 3 dataset entries, by id and by picture | 2 | 2 | 2 | 3 |\n| The other 1 entries, by id | 1 | 1 | 0 | 1 |\n"
-                           "| The same 1 entries, by picture (examples that are not in the row above) | 0 | 1 | 0 | 1 |\n\n- First row: the examples are from `ds_by` (3). All but 1 of the 4 new examples "
-                           "for labels asked too rarely come from these 2 entries.\n- Second row: the examples are from 1 entries of Made-up CC (1).\n")
-    assert "with identical pixels" in part and "The examples are from `ds_cc0` (1)." in part and f"\n- {scope}\n" in part
+                           "| The same 1 entries, by picture (examples that are not in the row above) | 0 | 1 | 0 | 1 |\n\n- First row: the examples are from `ds_by` (3). If one image of a patient, video "
+                           "or scan is the same picture as one that we keep for validation, all examples of this patient, video or scan are counted; the 1 of `ds_by` are of one scan that has only a nearly "
+                           "empty slice in common with a scan that we keep. All but 1 of the 4 new examples for labels asked too rarely come from these 2 entries.\n- Second row: the examples are from 1 "
+                           "entries of Made-up CC (1).\n")
+    assert ("\n- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted an "
+            "example if the two images, laid over each other, differ by less than 3 of 255 grey levels on average (black borders and the green position picture of some endoscopes left out). Other examples of "
+            "the same patient or video are not counted here. `ds_cc0` hold many of the same endoscopy images, partly cut in another way; only between these one did we also look for copies with another cut. "
+            "The examples are from `ds_cc0` (1). HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation. Some copies "
+            "may still be missing.\n") in part and f"\n- {scope}\n" in part
+    assert KVASIR in part
     assert ("\n- ARCADE is not in the table: 71 of the 1,000 images in the official training split of `arcade_stenosis` are also in the official validation split of `arcade_syntax`, and 18 the other way "
             "round. We did not leave them out.") in part
     assert part.count("We counted these examples only after the trainings that used them had started.") == 1 and part.endswith("The 2 dataset entries that we searched by id and by picture: `ds_by`, `ds_ncsa`.\n")
@@ -435,6 +452,14 @@ def test_which_entries_were_searched_how_is_named(x3):
     for key, value in (("copies", ["ds_by"]), ("copies", ["elsewhere"])):                    # a set of endoscopy images that is not among the other entries
         with pytest.raises(SystemExit, match="the Kvasir sets or ARCADE are not in the training data as the texts say"):
             R.repair_lines({"later": later | {"round": later["round"] | {"shared": later["round"]["shared"] | {key: value}}}})
+    for key, value in (("empty", {"ds_by": 4}), ("empty", {"ds_ncsa": 1}), ("empty", {"ds_by": 0}), ("kvasir", {"images": 1000, "used": 1001}), ("kvasir", {"images": 1000, "used": 0}),
+                       ("kvasir", {"images": 990, "used": 5})):
+        with pytest.raises(SystemExit, match="do not fit"):
+            R.repair_lines({"later": later | {"round": later["round"] | {"shared": later["round"]["shared"] | {key: value}}}})
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(R, "KVASIR", {"ds_cc0", "kvasir_seg"})
+        with pytest.raises(SystemExit, match="the Kvasir sets or ARCADE are not in the training data as the texts say"):
+            R.repair_lines({"later": later})
     later["data"]["files"][1]["shared"]["old"] = {"ds_by": 1}
     with pytest.raises(SystemExit, match="the trainings before X3 hold different ones"):
         R.repair_lines({"later": later})
@@ -610,7 +635,9 @@ def test_the_examples_of_shared_images_point_to_the_other_cases():
     d = {"datasets": [{"dataset_id": "cholec80_tool"}]}
     assert M.never_trained_sentence(d, "x", R.MORE_CASES) == M.never_trained_sentence(d, "x") + ' More cases are listed under "Patients shared with validation parts".'
     assert M.never_trained_sentence({"datasets": []}, "x", R.MORE_CASES) == M.never_trained_sentence({"datasets": []}, "x")
-    assert R.more_cases({}) == 'More cases are listed in TRAINING_DATA.md, section "Patients shared with validation parts".'                  # README.md's item of this name lists none
+    assert R.more_cases({}) == ('Images of the test half of an endoscopy challenge of 2017 are in our training data as well, through two other public datasets (`kvasir_seg` and `hyperkvasir`; details in '
+                                'TRAINING_DATA.md). More cases are listed in TRAINING_DATA.md, section "Patients shared with validation parts".')                  # README.md's item of this name lists none
+    assert Q.more_cases is R.more_cases and M.never_trained_sentence(d, "x", R.more_cases({})).endswith(f"derived from Cholec80. {R.more_cases({})}")
 
 
 def test_replies_that_were_cut_off_are_counted_over_all_runs(x3):

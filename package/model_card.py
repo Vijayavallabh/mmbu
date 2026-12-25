@@ -1556,6 +1556,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         lines.append("- Answers: the datasets' own labels" +
                      (f", except that the {n_meta:,} image-metadata examples take their answers from each dataset's "
                       f"documented properties ({META_FIELDS}){''.join(_later(moe, 'answers_note'))}, using the MMBU paper's metadata terms where it has one"
+                      f"{''.join(_later(moe, 'by_label_note'))}"
                       if n_meta else "") + "; rationales are fixed template sentences." +
                      (" " + disc["label_makers"] if disc.get("label_makers") else ""))
     if disc.get("images"):

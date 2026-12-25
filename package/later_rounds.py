@@ -930,6 +930,7 @@ def layers_clause(moe: dict) -> str:
 REPAIR = "Repaired training data"
 SHARED = "Patients shared with validation parts"
 ARCADE = {"arcade_stenosis", "arcade_syntax"}                       # two entries of one dataset that share images across their official splits
+KVASIR = {"kvasir_v2", "kvasir_seg", "hyperkvasir"}                 # the training half of a challenge of 2017, and the two datasets that also hold images of its test half
 MORE_CASES = f'More cases are listed under "{SHARED}".'            # after the examples in TRAINING_DATA.md's first paragraph (package.model_card.never_trained_sentence); the card: more_cases
 SHARED_WHAT = ("Some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of the same or a related "
                "dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or data without an official "
@@ -1022,14 +1023,22 @@ def corrected_line(moe: dict) -> list[str]:
 
 
 def more_cases(moe: dict) -> str:
-    """The card's own words for MORE_CASES: its item on these examples lists none."""
+    """The card's own words for MORE_CASES (its item on these examples lists none), after the one case that such an item must name itself: images of a test half. The numbers: _kvasir_line."""
     from package import model_card as M
-    return f'More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".'
+    return ("Images of the test half of an endoscopy challenge of 2017 are in our training data as well, through two other public datasets (`kvasir_seg` and `hyperkvasir`; details in "
+            f'{M.DATA_LIST_NAME}). More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".')
 
 
 def answers_note(moe: dict) -> str:
     """After the card's words on where the answers of the image-metadata examples come from: some corrected ones come from the image's own labels."""
     return " or, for some corrected answers, from a label on the image" if any((x.get("corrected_by") or {}).get("body_part") for x in _files(moe)[1]) else ""
+
+
+def by_label_note(moe: dict) -> str:
+    """After the card's words on the documented properties: in some dataset entries a property differs from image to image. It then follows from the dataset's own labels of the image, by the
+    registry's list of values per label. The counts: facts.py, from the answers of the training files."""
+    n = moe["later"]["round"]["by_label"]
+    return f"; in {n['body_part']:,} entries the body part, and in {n['other']:,} entries another of these properties, follows from the dataset's own labels of the image"
 
 
 def _scope_of_search(s: dict) -> str:
@@ -1068,8 +1077,8 @@ def shared_section(moe: dict) -> list[str]:
             "| Where and how we searched | Changes 1, 3, 4 and 7 | " + " | ".join(_cap(x["used_in"]) for x in _files(moe)[1]) + " | Different examples |", "|---|" + "---:|" * (len(s["both"]["files"]) + 1),
             row(f"{n:,} of the {s['of']:,} dataset entries, by id and by picture", "both"), row(f"The other {rest:,} entries, by id", "by_id"),
             row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "by_picture"), "",
-            f"- First row: the examples are from {_ranked(s['both']['entries'])}. {f'All but {s['outside']:,} of the {s['repair']:,}' if s['outside'] else f'All {s['repair']:,}'} new examples for labels asked "
-            f"too rarely come from these {n:,} entries.",
+            f"- First row: the examples are from {_ranked(s['both']['entries'])}. {_whole_units(s)} {f'All but {s['outside']:,} of the {s['repair']:,}' if s['outside'] else f'All {s['repair']:,}'} new "
+            f"examples for labels asked too rarely come from these {n:,} entries.",
             *_rows_and_cases(s), f"- {_scope_of_search(s)}", f"- {_counted_when(s['late'])} {KNOWN_BEFORE}", "", _searched_entries(s)]
 
 
@@ -1078,17 +1087,32 @@ def _ranked(c: dict, tick: str = "`") -> str:
     return M._and([f"{tick}{e}{tick} ({k:,})" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))])
 
 
+def _whole_units(s: dict) -> str:
+    """What the first row counts when one picture is shared, and the scans whose shared picture shows next to nothing."""
+    return ("If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, video or scan are counted" +
+            "".join(f"; the {n:,} of `{e}` are of one scan that has only a nearly empty slice in common with a scan that we keep" for e, n in sorted(s["empty"].items())) + ".")
+
+
+def _kvasir_line(s: dict) -> str:
+    """The images of a challenge's test half that are in the training data through two other datasets."""
+    k = s["kvasir"]
+    return ("- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017), and most of them are also in HyperKvasir. Our training data also hold images of the "
+            f"test half of that challenge: the {k['images']:,} images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about {k['images'] // 2:,} of them are from the test half, and all "
+            f"{k['images']:,} are in HyperKvasir as well, half of them in the fold that we train on. We trained on {k['used']:,} images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the "
+            "rest of the test half, so we cannot count its images in HyperKvasir; there are probably many, also in the fold that we train on.")
+
+
 def _rows_and_cases(s: dict) -> list[str]:
     """What the second and the third row of the table count, and the cases that it does not count."""
     from package import model_card as M
-    a = s["arcade"]
+    a, sets = s["arcade"], s["copies"]
     return [f"- Second row: the examples are from {len(s['by_id']['entries']):,} entries of {_ranked(s['families'], '')}.",
-            f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted "
-            f"those with identical pixels. {M._and([f'`{e}`' for e in s['copies']])} hold many of the same endoscopy images, partly cut in another way; between these {NUMBERS.get(len(s['copies']), len(s['copies']))} we also looked for "
-            f"such copies.{f' The examples are from {_ranked(s['by_picture']['entries'])}.' if s['by_picture']['entries'] else ''} HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep "
-            "the other one for validation. Some copies may still be missing.",
-            "- Most of our Kvasir images (`kvasir_v2`), which are the training half of a challenge of 2017, are also in HyperKvasir. We never downloaded the test half of that challenge, but many of its images are "
-            "probably in HyperKvasir as well, also in the fold that we train on.",
+            f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted an "
+            f"example if the two images, laid over each other, differ by less than {s['levels']:,} of 255 grey levels on average (black borders and the green position picture of some endoscopes left out). "
+            f"Other examples of the same patient or video are not counted here. {M._and([f'`{e}`' for e in sets])} hold many of the same endoscopy images, partly cut in another way; only between these "
+            f"{NUMBERS.get(len(sets), len(sets))} did we also look for copies with another cut.{f' The examples are from {_ranked(s['by_picture']['entries'])}.' if s['by_picture']['entries'] else ''} HyperKvasir "
+            "has no official validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation. Some copies may still be missing.",
+            _kvasir_line(s),
             f"- ARCADE is not in the table: {a['stenosis_in_syntax']:,} of the {a['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation split of "
             f"`arcade_syntax`, and {a['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples that show them."]
 
@@ -1106,8 +1130,10 @@ def shared_facts(moe: dict) -> dict:
     """What shared_line and shared_section say. "both": in the "searched" dataset entries, by id and by picture; "by_id" and "by_picture" (found only so): in the others. Each holds
     "files", the examples in the data of changes 1, 3, 4 and 7 (the same ones in both files) and of every later file, and "entries" {dataset entry: different examples}. "of": all
     dataset entries; "repair", "outside": the new examples for rarely asked labels, and those of them from entries that are not among the "searched"; "families": {dataset: different
-    examples} of those found by id; "copies": the entries that were also searched for copies cut in another way; "arcade": the images that its two entries share across their splits;
-    "val_entries": of how many entries the search covered the validation part; "late": the numbers of the trainings that began when we had counted the shared examples of their data."""
+    examples} of those found by id; "copies": the entries that were also searched for copies cut in another way; "levels": two images are the same picture if they differ by less on average;
+    "empty": {dataset entry: examples of a scan that shares only a nearly empty slice with a kept one}; "kvasir": how many images `kvasir_seg` has and how many of them were trained on;
+    "arcade": the images that its two entries share across their splits; "val_entries": of how many entries the search covered the validation part; "late": the numbers of the trainings that
+    began when we had counted the shared examples of their data."""
     old, new = _files(moe)
     d, known = moe["later"]["data"], moe["later"]["round"]["shared"]
     searched = set(known["entries"])
@@ -1120,8 +1146,10 @@ def shared_facts(moe: dict) -> dict:
     others = set(out["by_id"]["entries"]) | set(out["by_picture"]["entries"])
     if not searched or not set(out["both"]["entries"]) <= searched <= set(d["per_entry"]) or searched & others:
         refuse("the shared patients", "one of them is in a dataset entry that was not searched in that way, or a searched entry is not in the training data")
-    if not set(known["copies"]) <= set(d["per_entry"]) - searched or not ARCADE <= set(d["per_entry"]):
+    if not set(known["copies"]) <= set(d["per_entry"]) - searched or not ARCADE | KVASIR <= set(d["per_entry"]):
         refuse("the shared patients", "the Kvasir sets or ARCADE are not in the training data as the texts say")
+    if any(not 0 < n <= out["both"]["entries"][e] for e, n in known["empty"].items()) or not 0 < known["kvasir"]["used"] <= known["kvasir"]["images"] or known["kvasir"]["images"] % 100:
+        refuse("the shared patients", f"the counts of the scans with an empty slice or of `kvasir_seg` do not fit: {known['empty']}, {known['kvasir']}")
     families: Counter = Counter()
     for e, n in out["by_id"]["entries"].items():
         families[next((name for p, name in FAMILIES.items() if e.startswith(p)), None) or refuse("the shared patients", f"the texts have no name for the dataset of {e}")] += n
@@ -1131,7 +1159,7 @@ def shared_facts(moe: dict) -> dict:
     since = {x["file"]: FIRST_SEARCH if x["shared"].get("old") else SECOND_SEARCH for x in new if any(x["shared"].values())}
     late = [st["step"] - 1 for st in moe["later"]["stages"] if st["kind"] == "train" and st["training"].get("began", "") > since.get(st["training"]["data"][0], "~")]
     return out | {"searched": sorted(searched), "val_entries": known["val_entries"], "of": len(d["per_entry"]), "repair": sum(repair.values()), "outside": repair[False], "families": families,
-                  "copies": known["copies"], "arcade": known["arcade"], "late": late}
+                  "copies": known["copies"], "levels": known["levels"], "empty": known["empty"], "kvasir": known["kvasir"], "arcade": known["arcade"], "late": late}
 
 
 def examples_word(moe: dict) -> str:

@@ -4,7 +4,7 @@ input embedding and the output projection keeps its bytes, and so does every row
 fewer_rows.json is made once (python -m package.fewer_rows read ...) and then checked by sha256: the new weights compared tensor by tensor with X3's export and with X3's package of
 before, the counts of both, and the examples of X3's trainings that show a patient, video, image or other unit of a validation part. package.submission --moe-later takes it like the
 record of a model that was developed further (package/later_rounds.py); package.model_card.later_words tells the two apart by "kind". The functions at the end word it: X3's own words
-for changes 1 to 8 and for the data, new ones for the vocabulary, the choice of this package and the shared patients."""
+for changes 1 to 8 and for the data, new ones for the vocabulary, the choice of this package and the shared patients. No dev score is printed (docs/compliance.md, section 10)."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,7 @@ from package import fewer_experts as F
 from package import later_rounds as L
 
 KIND = "mmbu_fewer_rows"
-load, more_cases, vocabulary_change = L.load, L.more_cases, L.vocabulary_change
+load, more_cases, by_label_note, vocabulary_change = L.load, L.more_cases, L.by_label_note, L.vocabulary_change
 
 
 def refuse(what, why: str):
@@ -48,11 +48,14 @@ def read(export: Path, trim: Path, previous: Path, previous_trim: Path, earlier:
     whole, before = F.same_check(Path(trim), Path(export), keep), F.same_check(Path(trim), Path(previous), [at[r] for r in keep])
     if whole["problems"] or before["problems"]:
         refuse(trim, "; ".join(whole["problems"] + before["problems"]))
-    g, was = L.geometry(trim), L.geometry(previous)
+    g, was, source = L.geometry(trim), L.geometry(previous), L.geometry(export)
     if g["rows"] != len(keep) or was["rows"] != len(old) or any(g[k] != was[k] for k in ("layers", "linear", "full", "experts", "top_k")) or not g["active"] < was["active"]:
         refuse(trim, f"it has {g}, X3's package {was}")
+    course = (round_facts or {}).get("candidates") or {}
+    if course and (course["scored_on_dev"] != {"weights": e["x3_weights"], "rows": source["rows"], "active": was["active"]} or course["after"]["rows"] != g["rows"]):
+        refuse(export, "the texts say that X3 was scored on the dev set with its whole vocabulary and the active parameters of its package of before, and the candidate after it with this list of rows")
     return L._plain({"kind": KIND, "export": str(Path(export).resolve()), "trim": str(Path(trim).resolve()), "previous": str(Path(previous).resolve()), "earlier": str(earlier),
-                     "earlier_sha256": F.sha256(earlier), "stages": [], "steps": L.ROOT_X3, "geometry": g, "previous_geometry": was, "package_weights": F.weights_sha(Path(trim)),
+                     "earlier_sha256": F.sha256(earlier), "stages": [], "steps": L.ROOT_X3, "geometry": g, "previous_geometry": was, "whole_rows": source["rows"], "package_weights": F.weights_sha(Path(trim)),
                      "previous_weights": F.weights_sha(Path(previous)), "vocabulary_check": {k: whole[k] for k in ("tensors", "identical")},
                      "previous_check": {k: before[k] for k in ("tensors", "identical")}, "data": data, "round": round_facts or {}})
 
@@ -132,7 +135,7 @@ def data_note(moe: dict) -> str:
 
 def vocabulary_line(moe: dict, trim: dict) -> str:
     from package import model_card as M
-    return (L.vocabulary_line(moe, trim) + f" The package of this model that we scored on the public dev set kept {moe['later']['previous_geometry']['rows']:,} rows (see '{M.HOW_CHOSEN}').")
+    return L.vocabulary_line(moe, trim) + f" On the public dev set we scored this model before any row was removed, with all {moe['later']['whole_rows']:,} rows (see '{M.HOW_CHOSEN}')."
 
 
 def vocabulary_note(moe: dict, trim: dict) -> str:
@@ -140,30 +143,34 @@ def vocabulary_note(moe: dict, trim: dict) -> str:
 
 
 def choice_lines(moe: dict) -> list[str]:
-    """The card's section on the choice: X3's own item on the experts per token, the candidates and the dev set up to today, and the smaller vocabulary."""
+    """The card's section on the choice: X3's own item on the experts per token, the candidates and the dev set up to today, and the smaller vocabulary. It tells who was scored on the dev set with
+    which vocabulary, and no score."""
     from package import model_card as M
-    c, g, was, words = moe["later"]["round"]["candidates"], moe["later"]["geometry"], moe["later"]["previous_geometry"], M.ORDINALS
+    c, g, was, whole, words = moe["later"]["round"]["candidates"], moe["later"]["geometry"], moe["later"]["previous_geometry"], moe["later"]["whole_rows"], M.ORDINALS
     d, fifth = c["dev_models"], c["after"]
-    S = lambda x: f"{x:.4f}"  # noqa: E731
-    told = c.get("dev_scores", True)                              # False: no dev score in the card
-    lost = "the Track 3 score that we calculated from the dev set, each model with its own number of active parameters, was " + (
-        f"{S(fifth['S'])} for it and {S(c['S'])} for this model with {was['rows']:,} rows" if told else f"lower for it than for this model with {was['rows']:,} rows")
+    if "S" in c or "S" in fifth or not 2 <= fifth["met_the_limits"] <= fifth["models"]:
+        refuse("the candidates", f"a dev score, or other counts than the card has words for: {c}")
     waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of {x['replies']:,}) after seeing that result and "
                      "before its dev score" for x in c["waived"])
     lines = M.moe_choice(dict(moe["earlier"], look=None))[:3]     # heading and the item on the experts per token
     lines.append(f"- Candidates and the public dev set: over the whole project we scored {d['scored']:,} Track 3 models on the public MMBU dev set (checkpoints and averages, this model with "
-                 f"{was['rows']:,} rows of the vocabulary included, and {d['copies']:,} {'copy' if d['copies'] == 1 else 'copies'} of a checkpoint with a reduced vocabulary), {d['two_versions']:,} "
+                 f"its whole vocabulary included, and {d['copies']:,} {'copy' if d['copies'] == 1 else 'copies'} of a checkpoint with a reduced vocabulary), {d['two_versions']:,} "
                  "of them on two versions of it and some of them before any test on our own validation sets. We used the aggregate scores to choose between them and to help decide which datasets "
                  f"to add; for the datasets added for the last training (change {M.LAST_TRAINING}) we also looked at how many dev items there are per modality and medical domain. In the last rounds "
-                 f"of our work each candidate was first tested on our own validation sets, and one that met our own limits there was then scored once on the dev set{waived}. Aggregate dev scores "
+                 f"of our work each candidate was first tested on our own validation sets, and one that met our own limits there was then scored once on the dev set (in the last round "
+                 f"{L.NUMBERS[fifth['models']]} models went through the deciding runs on our own sets, {L.NUMBERS[fifth['met_the_limits']]} of them met the limits, and only the "
+                 f"{'better' if fifth['met_the_limits'] == 2 else 'best'} one was scored){waived}. Aggregate dev scores "
                  f"decided whether a candidate replaced the one before it: this model was the {words[c['number']]} candidate scored in this way, and it replaced the one before. The "
                  f"{words[c['number'] + 1]} was the best model of a further round among those that met our limits on our own validation sets: a plain average of {L.NUMBERS[fifth['trainings']]} models that we had "
-                 f"trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: {lost}. No dev-set item was used for training.")
+                 "trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the dev "
+                 f"set, each model with the active parameters of its package, was lower for it than for this model. The {words[c['number'] + 1]} candidate had answered with the vocabulary of "
+                 f"{fifth['rows']:,} rows. This model had answered with its whole vocabulary of {whole:,} rows, and we used the {was['active']:,} active parameters of its package, which kept "
+                 f"{was['rows']:,} rows. No dev-set item was used for training.")
     fewer = (f"- The smaller vocabulary: after that we packed this model again with {g['rows']:,} instead of {was['rows']:,} rows of the vocabulary (change 9), for fewer active parameters "
-             f"({g['active']:,} instead of {was['active']:,}). Nothing was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, so we "
-             f"cannot show what the smaller vocabulary changes there" + (f"; the score of {S(c['S'])} belongs to the package with {was['rows']:,} rows" if told else "") +
-             ". It only answered the three example items of `MMBU_EVAL.md`, because the Submission Guide asks for the exact outputs of the submitted model, and these answers were not used for any "
-             f"choice. The list of rows had been fixed before the {words[c['number'] + 1]} candidate was scored on the dev set. ")
+             f"({g['active']:,} instead of {was['active']:,}). Nothing was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and "
+             f"neither was the one with {was['rows']:,} rows, so we cannot show what the smaller vocabulary changes there. This package only answered the three example items of `MMBU_EVAL.md`, because "
+             "the Submission Guide asks for the exact outputs of the submitted model, and these answers were not used for any choice. The list of rows had been fixed before the "
+             f"{words[c['number'] + 1]} candidate was scored on the dev set. ")
     return lines + [fewer + runs_words(moe.get("runs"), was), ""]
 
 
@@ -205,7 +212,8 @@ def data_sections(moe: dict) -> list[str]:
     row = lambda what, k: f"| {what} | {sum(s[k]['entries'].values()):,} |"  # noqa: E731
     return ["", f"## {L.SHARED}", "", L.SHARED_WHAT, "", "| Where and how we searched | Training examples |", "|---|---:|", row(f"{n:,} of the {s['of']:,} dataset entries, by id and by picture", "both"),
             row(f"The other {rest:,} entries, by id", "by_id"), row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "by_picture"), "",
-            "- All these examples are in the data of every training of this model (changes 1, 3, 4 and 7).", f"- First row: the examples are from {L._ranked(s['both']['entries'])}.",
+            "- All these examples are in the data of every training of this model (changes 1, 3, 4 and 7).",
+            f"- First row: the examples are from {L._ranked(s['both']['entries'])}. {L._whole_units(s)}",
             *L._rows_and_cases(s), f"- {L._scope_of_search(s)}", f"- {COUNTED} {L.KNOWN_BEFORE}", "", L._searched_entries(s)]
 
 

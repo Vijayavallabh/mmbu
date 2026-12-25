@@ -16,12 +16,12 @@ from package import later_rounds as R
 from package import model_card as M
 from package import submission as S
 from package.validate_submission import validate
-from tests.test_submission_later import ROUND, _copy, _trim, x3  # noqa: F401
+from tests.test_submission_later import KVASIR, ROUND, _copy, _trim, x3  # noqa: F401
 from tests.test_submission_moe import EMB, HEAD, REMAP, _build, _read, _write_st
 
 BEFORE = sorted({*REMAP, 9, 10})                                                            # the 14 of 16 rows that X3's package had; REMAP: the 12 that stay
-COURSE = {"dev_models": {"scored": 48, "two_versions": 9, "copies": 1}, "number": 4, "waived": [{"name": "X", "cut_off": 1, "replies": 14204}], "S": 0.479885, "after": {"run": "x", "S": 0.475874, "trainings": 3},
-          "dev_scores": True}
+COURSE = {"dev_models": {"scored": 48, "two_versions": 9, "copies": 1}, "number": 4, "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
+          "after": {"run": "x", "trainings": 3, "rows": 12, "models": 4, "met_the_limits": 2}}
 SHARED = {"new": set(), "old": {"ds_by0", "ds_by2"}, "by_id": {"ds_cc00"}, "by_picture": set()}
 
 
@@ -51,7 +51,8 @@ def _small(case: dict) -> Path:
 def _record(case: dict, trim: Path | None = None, course: dict = COURSE, **kw) -> Path:
     trim = trim or _small(case)
     before = _before(case) if not (case["root"] / "old_pkg").exists() else (case["root"] / "old_pkg", case["root"] / "old_trim")
-    facts = {"candidates": course, "vocabulary": ROUND["vocabulary"], "shared": ROUND["shared"]}
+    look = {"weights": json.loads(case["earlier"].read_text())["x3_weights"], "rows": 16, "active": R.geometry(before[0])["active"]}          # X3's look: its export, with the size of its package
+    facts = {"candidates": {"scored_on_dev": look} | course, "vocabulary": ROUND["vocabulary"], "shared": ROUND["shared"], "by_label": ROUND["by_label"]}
     doc = Q.read(case["x3"] / "export", trim, *before, case["earlier"], case["root"] / "union.meta.jsonl", **{"round_facts": facts, "shared": SHARED, **kw})
     (case["root"] / "fewer_rows.json").write_text(json.dumps(doc))
     return case["root"] / "fewer_rows.json"
@@ -90,30 +91,57 @@ def test_only_the_lines_that_must_differ_from_the_card_of_x3(x3):  # noqa: F811
     assert rep["moe"]["stages"] == [] and rep["moe"]["look"] is None
 
 
+def test_where_the_answers_on_image_metadata_come_from(x3):  # noqa: F811
+    for n in ("full", "more"):                                                             # the toy data has no such examples: the first one of both files becomes one
+        p = x3["root"] / f"{n}.meta.jsonl"
+        rows = [json.loads(x) for x in p.read_text().splitlines()]
+        p.write_text("".join(json.dumps(r | ({"task": "metadata"} if r["sample_id"] == "ds_by0" else {})) + "\n" for r in rows))
+    record = _record(x3)
+    _, _, (card, _, _) = _package(x3, record, gate=_tested(record))
+    assert ("- Answers: the datasets' own labels, except that the 1 image-metadata examples take their answers from each dataset's documented properties (modality, submodality, specimen, body part, stain, medical "
+            "domain), using the MMBU paper's metadata terms where it has one; in 20 entries the body part, and in 10 entries another of these properties, follows from the dataset's own labels of the image; "
+            "rationales are fixed template sentences.") in card
+
+
 def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
     record = _record(x3)
     _, _, (card, _, md) = _package(x3, record, gate=_tested(record))
     g, was = (json.loads(record.read_text())[k] for k in ("geometry", "previous_geometry"))
     assert (was["rows"], g["rows"]) == (14, 12) and was["active"] - g["active"] == 2 * 2 * 4
-    assert ("over the whole project we scored 48 Track 3 models on the public MMBU dev set (checkpoints and averages, this model with 14 rows of the vocabulary included, and 1 copy of a checkpoint with a reduced "
+    assert ("over the whole project we scored 48 Track 3 models on the public MMBU dev set (checkpoints and averages, this model with its whole vocabulary included, and 1 copy of a checkpoint with a reduced "
             "vocabulary), 9 of them on two versions of it") in card
+    assert ("one that met our own limits there was then scored once on the dev set (in the last round four models went through the deciding runs on our own sets, two of them met the limits, and only the better one "
+            "was scored); for one earlier candidate we waived one of these limits (no cut-off reply; it had 1 of 14,204) after seeing that result and before its dev score.") in card
     assert ("this model was the fourth candidate scored in this way, and it replaced the one before. The fifth was the best model of a further round among those that met our limits on our own validation sets: a plain "
             "average of three models that we had trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the "
-            "dev set, each model with its own number of active parameters, was 0.4759 for it and 0.4799 for this model with 14 rows. No dev-set item was used for training.\n") in card
+            "dev set, each model with the active parameters of its package, was lower for it than for this model. The fifth candidate had answered with the vocabulary of 12 rows. This model had answered with its whole "
+            f"vocabulary of 16 rows, and we used the {was['active']:,} active parameters of its package, which kept 14 rows. No dev-set item was used for training.\n") in card
     assert (f"- The smaller vocabulary: after that we packed this model again with 12 instead of 14 rows of the vocabulary (change 9), for fewer active parameters ({g['active']:,} instead of {was['active']:,}). Nothing "
-            "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, so we cannot show what the smaller vocabulary changes there; the score of 0.4799 "
-            "belongs to the package with 14 rows. It only answered the three example items of `MMBU_EVAL.md`") in card
+            "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and neither was the one with 14 rows, so we cannot show what the smaller vocabulary "
+            "changes there. This package only answered the three example items of `MMBU_EVAL.md`") in card
     assert ("This package and the one with 14 rows were each run three times on six of our own validation sets and nine times on a set of counting questions (58,872 replies of this package in all). The mean accuracy "
             "could be at most 1 to 5 points lower, depending on the set and the kind of question;") in card and "This package met all of them." in card
-    assert "The package of this model that we scored on the public dev set kept 14 rows (see 'How this model was chosen')." in card
+    assert "On the public dev set we scored this model before any row was removed, with all 16 rows (see 'How this model was chosen')." in card and "scored on the public dev set kept" not in card
     assert "every text of this model's training files, the prompts," in md
 
 
-def test_the_card_without_the_dev_scores(x3):  # noqa: F811
-    record = _record(x3, course=COURSE | {"dev_scores": False})
-    _, _, (card, _, _) = _package(x3, record, gate=_tested(record))
-    assert "each model with its own number of active parameters, was lower for it than for this model with 14 rows. No dev-set item" in card
-    assert "so we cannot show what the smaller vocabulary changes there. It only answered the three example items" in card and "0.47" not in card
+@pytest.mark.parametrize("course", [{"S": 0.479885}, {"after": COURSE["after"] | {"S": 0.475874}}, {"after": COURSE["after"] | {"met_the_limits": 1}}, {"after": COURSE["after"] | {"models": 1}}])
+def test_a_dev_score_has_no_place_in_the_card(x3, course):  # noqa: F811
+    """docs/compliance.md, section 10: a record that brings a score of the public dev set stops the build, and so does one whose counts the sentence on the last round does not fit."""
+    record = _record(x3, course=COURSE | course)
+    with pytest.raises(SystemExit, match="a dev score, or other counts than the card has words for"):
+        _package(x3, record, gate=_tested(record))
+
+
+@pytest.mark.parametrize("course", [{"scored_on_dev": {"rows": 14}}, {"scored_on_dev": {"weights": {"model.safetensors": "00"}}}, {"scored_on_dev": {"active": 1}}, {"after": {"rows": 14}}])
+def test_who_was_scored_with_which_vocabulary_is_not_taken_on_trust(x3, course):  # noqa: F811
+    """X3's look used its export with every row, and the size of its package of before; the candidate after it had the new list."""
+    trim = _small(x3)
+    before = _before(x3)
+    look = {"weights": json.loads(x3["earlier"].read_text())["x3_weights"], "rows": 16, "active": R.geometry(before[0])["active"]}
+    _record(x3, trim)
+    with pytest.raises(SystemExit, match="scored on the dev set with its whole vocabulary"):
+        _record(x3, trim, course=COURSE | {"scored_on_dev": look | course.get("scored_on_dev", {}), "after": COURSE["after"] | course.get("after", {})})
 
 
 def test_the_shared_examples_in_one_column(x3):  # noqa: F811
@@ -123,8 +151,10 @@ def test_the_shared_examples_in_one_column(x3):  # noqa: F811
             "still be missing.") in card and "We counted these examples only on 24 and 25 December 2026, after the trainings of this model." in card
     part = data.split("\n## Patients shared with validation parts\n", 1)[1]
     assert ("| Where and how we searched | Training examples |\n|---|---:|\n| 2 of the 3 dataset entries, by id and by picture | 2 |\n| The other 1 entries, by id | 1 |\n| The same 1 entries, by picture (examples that are "
-            "not in the row above) | 0 |\n\n- All these examples are in the data of every training of this model (changes 1, 3, 4 and 7).\n- First row: the examples are from `ds_by` (2).\n") in part
-    assert "Most of our Kvasir images (`kvasir_v2`), which are the training half of a challenge of 2017" in part and "asked too rarely" not in part and "Change 9" not in data
+            "not in the row above) | 0 |\n\n- All these examples are in the data of every training of this model (changes 1, 3, 4 and 7).\n- First row: the examples are from `ds_by` (2). If one image of a patient, "
+            "video or scan is the same picture as one that we keep for validation, all examples of this patient, video or scan are counted; the 1 of `ds_by` are of one scan that has only a nearly empty slice in common "
+            "with a scan that we keep.\n") in part
+    assert KVASIR in part and "asked too rarely" not in part and "Change 9" not in data and "differ by less than 3 of 255 grey levels on average (black borders and the green position picture" in part
 
 
 def test_open_markers_until_the_runs_are_there(x3):  # noqa: F811
