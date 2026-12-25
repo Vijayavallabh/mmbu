@@ -593,15 +593,16 @@ def test_a_record_that_does_not_count_the_runs_is_refused():
 
 
 def test_corrected_answers_that_do_not_follow_from_the_image_itself_are_named(x3):
-    """A label on a neighbouring slice, and a stain that the release names only for part of its images: both counted once, also if two trainings used them."""
+    """A label on a neighbouring slice, and two values that say more than the documents of the dataset: each counted once, also if two trainings used them."""
     x3["corr"] = [{"sample_id": i, "dataset": d, "new": n, "rule": "S stain wording", "evidence": "same source sentence"} for i, d, n in (
-        ("ds_by1", *R.NOT_NAMED), ("ds_cc00", R.NOT_NAMED[0], "Hoechst"), ("ds_ncsa1", *R.NOT_NAMED))]                          # the last one was in no later training
+        ("ds_by1", *R.SAYS_MORE[0][:2]), ("ds_cc00", R.SAYS_MORE[0][0], "Hoechst"), ("ds_ncsa1", *R.SAYS_MORE[0][:2]), ("ds_by2", *R.SAYS_MORE[1][:2]))]     # ds_ncsa1 was in no later training
     v97 = _data(x3, "v97b", V97, corrected=4)
     v98 = _data(x3, "v98a", V98, corrected=1)
     _, _, (card, _, _), later = _package(x3, _train(x3, "x6", _train(x3, "x5", x3["x3"] / "export", v97), v98, seed=47), [v97, v98])
-    assert (later["data"]["near_different"], later["data"]["not_named"]) == (1, 1)
-    assert (" or from a label on the image, with two exceptions: in 1 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away; 1 different examples of "
-            "`bbbc038_fluorescence` now say Hoechst 33342, although the release names this stain only for part of its images. Changes 1, 3, 4 and 7 used the earlier answers.\n") in card
+    assert (later["data"]["near_different"], later["data"]["says_more"]) == (1, {"bbbc038_fluorescence": 1, "cadica_stenosis_grade": 1})
+    assert (" or from a label on the image, with three exceptions: in 1 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away; 1 different examples of "
+            "`bbbc038_fluorescence` now say Hoechst 33342, although the release names this stain only for part of its images; 1 different examples of `cadica_stenosis_grade` now say iodinated contrast, although "
+            "our notes on its paper only say radiocontrast. Changes 1, 3, 4 and 7 used the earlier answers.\n") in card
 
 
 def test_the_examples_of_shared_images_point_to_the_other_cases():
@@ -609,6 +610,7 @@ def test_the_examples_of_shared_images_point_to_the_other_cases():
     d = {"datasets": [{"dataset_id": "cholec80_tool"}]}
     assert M.never_trained_sentence(d, "x", R.MORE_CASES) == M.never_trained_sentence(d, "x") + ' More cases are listed under "Patients shared with validation parts".'
     assert M.never_trained_sentence({"datasets": []}, "x", R.MORE_CASES) == M.never_trained_sentence({"datasets": []}, "x")
+    assert R.more_cases({}) == 'More cases are listed in TRAINING_DATA.md, section "Patients shared with validation parts".'                  # README.md's item of this name lists none
 
 
 def test_replies_that_were_cut_off_are_counted_over_all_runs(x3):

@@ -424,7 +424,9 @@ def meta_of(data: str) -> Path:
 
 UNCERTAIN = ("left out: broad body part without evidence", "left out: metadata value not certain")      # mix98.py's names for these metadata rows
 CORRECTED = {"A": "body_part", "B": "body_part", "C": "body_part", "D": "body_part", "F": "body_part", "S": "stain"}       # rule of the list of corrections -> the field it corrects
-NOT_NAMED = ("bbbc038_fluorescence", "Hoechst 33342")             # the release names this stain for some of its image sets only, never per image (registry, metadata.provenance)
+# corrected values that say more than the documents of the dataset: (entry, value, what the documents say)
+SAYS_MORE = (("bbbc038_fluorescence", "Hoechst 33342", "the release names this stain only for part of its images"),
+             ("cadica_stenosis_grade", "iodinated contrast", "our notes on its paper only say radiocontrast"))
 
 
 def data_name(path: str) -> str:
@@ -437,14 +439,14 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
     {"files": [{name, file, rows, new, parts, manifest facts}], "different", "entries", "per_entry": {entry: {file name: rows, ...}}}.
     shared: {"old": ids, "new": ids, "by_id": ids, "by_picture": ids} of examples on patients, videos, images or other units that also belong to a validation part or to our
     holdout, counted per file and entry (facts.py: which entries were searched how).
-    corrections: the list of corrected metadata fields (how many examples of a file have one; "near_different" and "not_named": in how many different examples of the later
-    trainings the value follows from a neighbouring slice, or names a stain that the release gives only for part of its images)."""
+    corrections: the list of corrected metadata fields (how many examples of a file have one; "near_different" and "says_more": in how many different examples of the later
+    trainings the value follows from a neighbouring slice, or says more than the documents of the dataset, per entry of SAYS_MORE)."""
     seen: dict[str, str] = {}
     again: set[str] = set()                                       # the examples of the trainings after X3's
     per: dict[str, Counter] = {}
     out, first_entries = [], None
-    near, mended, vague = set(), set(), set()
-    exceptions: dict[str, set[str]] = {"near": set(), "vague": set()}                      # of these, the ones that a later training used
+    near, mended, more = set(), set(), {}
+    exceptions: dict[str, set[str]] = {}                                                   # of these, the ones that a later training used
     held: dict[str, set[str]] = {k: set() for k in shared or {}}
     if corrections is not None:
         for line in open(corrections):
@@ -454,8 +456,8 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
                 mended.add(c["sample_id"])
             if rule in ("A", "B") and "within" in c["evidence"]:
                 near.add(c["sample_id"])
-            if rule == "S" and (c["dataset"], c["new"]) == NOT_NAMED:
-                vague.add(c["sample_id"])
+            if rule == "S" and (c["dataset"], c["new"]) in {x[:2] for x in SAYS_MORE}:
+                more.setdefault(c["dataset"], set()).add(c["sample_id"])
     with open(union, "w") as u:
         for path, used_in in files.items():
             name, meta = data_name(path), meta_of(path)
@@ -494,8 +496,8 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
                     reuse["new again" if seen[i] not in OLD_DATA else "old again" if i in again else "old first"] += 1
             if name not in OLD_DATA:
                 again |= ids
-                exceptions["near"] |= near & ids
-                exceptions["vague"] |= vague & ids
+                for k, found in {"": near, **more}.items():
+                    exceptions.setdefault(k, set()).update(found & ids)
             if name == "v96a":
                 first_entries = set(entries)
             doc = {"name": name, "file": str(path), "used_in": used_in, "rows": len(ids), "new": sum(new.values()), "entries": len(entries),
@@ -527,8 +529,8 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
     for k, s in (shared or {}).items():
         if len(held[k]) != len(s):
             refuse("the shared patients", f"the training files hold {len(held[k])} of the {len(s)} examples that the list ({k}) names")
-    return {"files": out, "different": len(seen), "entries": len(per), "per_entry": {e: dict(c) for e, c in sorted(per.items())}, "near_different": len(exceptions["near"]),
-            "not_named": len(exceptions["vague"]), "union": str(union), "union_sha256": F.sha256(union)}
+    return {"files": out, "different": len(seen), "entries": len(per), "per_entry": {e: dict(c) for e, c in sorted(per.items())}, "near_different": len(exceptions.pop("", ())),
+            "says_more": {e: len(x) for e, x in exceptions.items() if x}, "union": str(union), "union_sha256": F.sha256(union)}
 
 
 # -------------------------------------------------------------------------------------------------- how the layers were chosen
@@ -928,7 +930,7 @@ def layers_clause(moe: dict) -> str:
 REPAIR = "Repaired training data"
 SHARED = "Patients shared with validation parts"
 ARCADE = {"arcade_stenosis", "arcade_syntax"}                       # two entries of one dataset that share images across their official splits
-MORE_CASES = f'More cases are listed under "{SHARED}".'            # after the examples in 'Splits' (package.model_card.never_trained_sentence)
+MORE_CASES = f'More cases are listed under "{SHARED}".'            # after the examples in TRAINING_DATA.md's first paragraph (package.model_card.never_trained_sentence); the card: more_cases
 SHARED_WHAT = ("Some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of the same or a related "
                "dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or data without an official "
                "split).")
@@ -1009,19 +1011,20 @@ def corrected_line(moe: dict) -> list[str]:
     each_file = [f"{x['corrected']:,} answers in {x['corrected_examples']:,} image-metadata examples of {x['used_in']} (" +
                  ", ".join(f"{x['corrected_by'][k]:,} {w}" for k, w in words if x["corrected_by"].get(k)) + ")" for x in fixed]
     but = [f"in {d['near_different']:,} different examples it follows from a label on a neighbouring slice of the same scan, at most {r['near_slices']} slices away"] if d["near_different"] else []
-    if d["not_named"]:
-        but.append(f"{d['not_named']:,} different examples of `{NOT_NAMED[0]}` now say {NOT_NAMED[1]}, although the release names this stain only for part of its images")
+    but += [f"{d['says_more'][e]:,} different examples of `{e}` now say {value}, although {source}" for e, value, source in SAYS_MORE if d["says_more"].get(e)]
     left = [f"{x['uncertain']:,} image-metadata examples whose value we could not confirm were left out of {x['used_in']}." for x in new if x["uncertain"]]
     return [f"- Corrected answers: {M._and(each_file)} differ from our earlier data." +
             (" The body part is now more specific, for example \"lung\" instead of \"chest\"." if by["body_part"] else "") +
             (" The stain or contrast agent is now named in a shorter or uniform way, for example \"intravenous contrast\" without the remark that the agent was not reported." if by["stain"] else "") +
             " Each new value follows from the documents of the dataset or from a label on the image" +
-            (f", with {'one exception' if len(but) == 1 else 'two exceptions'}: {'; '.join(but)}" if but else "") +
+            (f", with {NUMBERS[len(but)]} exception{'' if len(but) == 1 else 's'}: {'; '.join(but)}" if but else "") +
             ". " + " ".join([*left, "Changes 1, 3, 4 and 7 used the earlier answers."])]
 
 
 def more_cases(moe: dict) -> str:
-    return MORE_CASES
+    """The card's own words for MORE_CASES: its item on these examples lists none."""
+    from package import model_card as M
+    return f'More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".'
 
 
 def answers_note(moe: dict) -> str:
@@ -1073,6 +1076,8 @@ def shared_section(moe: dict) -> list[str]:
             f"those with identical pixels. {M._and([f'`{e}`' for e in s['copies']])} hold many of the same endoscopy images, partly cut in another way; between these {NUMBERS.get(len(s['copies']), len(s['copies']))} we also looked for "
             f"such copies.{f' The examples are from {of(s['by_picture']['entries'])}.' if s['by_picture']['entries'] else ''} HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep "
             "the other one for validation. Some copies may still be missing.",
+            "- Most of our Kvasir images (`kvasir_v2`), which are the training half of a challenge of 2017, are also in HyperKvasir. We never downloaded the test half of that challenge, but many of its images are "
+            "probably in HyperKvasir as well, also in the fold that we train on.",
             f"- ARCADE is not in the table: {a['stenosis_in_syntax']:,} of the {a['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation split of "
             f"`arcade_syntax`, and {a['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples that show them.",
             f"- {_scope_of_search(s)}",
