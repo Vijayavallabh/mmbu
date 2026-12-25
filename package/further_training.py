@@ -576,7 +576,7 @@ def weights_line(trained: dict, mtp: str, ctx: dict) -> str:
     from package import model_card as M
     s, scope, runs = M.TRAINABLE_SCOPES["mlp_gate_up"], ctx["checks"]["scope"], trainings(ctx["nodes"])
     eyes = {k: sum(scope.get(g, {}).get(k, 0) for g in ("vision", "projector")) for k in ("tensors", "params")}
-    n = {1: "one training", 2: "two trainings", 3: "three trainings"}.get(len(runs), f"{len(runs)} trainings")
+    n = {1: "one training", 2: "two trainings", 3: "three trainings", 4: "four trainings", 5: "five trainings"}.get(len(runs), f"{len(runs)} trainings")
     when = [ORDINALS[i].lower() for i, r in enumerate(runs) if r["scope"] == "mlp_gate_up_vision"]
     more = (f" and, in the {M._and(when)} training{'' if len(when) == 1 else 's'}, the vision encoder and the projector (`model.visual.*`: {eyes['tensors']:,} tensors, "
             f"{eyes['params']:,} parameters)") if when else ""
