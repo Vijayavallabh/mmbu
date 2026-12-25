@@ -4194,3 +4194,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Running: f9c (GPUs 3-6, end about 12:00), x5d (GPUs 1,2,7, 10:08 to about 14:40), the average of x5, x6 and x5c on GPU 0. Then f9d and the averages.
   - Track 2 packaging, independent check: weights, data counts, licences and the upload lock right; 13 corrections in texts and helper scripts (wf_bc1c9a30-08f repairs and checks again). One of them also concerns the rules text L-1,
     which must not change any more: of the 7,339 corrected metadata fields only 2,082 became more specific (body part); the other 5,257 are stain or contrast names shortened or spelled in one way. The public texts say it right.
+- 2026-12-25 10:56 CET OFFICIAL RUNS HAVE BEGUN: the reference runs of X3 (three of every set, nine of M1) with its uploaded package, on GPU 0 (l24-gate 80243d5, RULES_COMMIT 20adb36c); then rc5's. No number is shown before all runs
+  of a candidate and its reference are complete. The gate's independent check of the new part is still running (wf_a41153eb-583).
+  - Another allowed average for Track 3, x5x6x5c (x5, x6 and x5c, a third each): E 54.96 against 54.87 for x5x5c, a tie under the rules; M1 -3.75 in its one run. x5x5c stays the choice until x5d is there.
+  - The counting losses of the new Track 3 models are spread over 25 datasets by one or two questions each, without a pattern (m1look.py).
