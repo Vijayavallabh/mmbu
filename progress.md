@@ -4289,3 +4289,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   ones of the second, which passed; l24-pkg3 49cba89), example answers made at 21:19 (the only dev access of this package, nothing scored), final texts and all package checks ALL-DONE at 21:41, changed lines read by the main session.
   The independent check of the frozen package is running; then the private upload (parent commit 8860c475).
 - 2026-12-25 21:15 CET the user, on Track 2's look: "go ahead with the look once the tool passes its check".
+- 2026-12-25 22:03 CET TRACK 2, A FOURTH MODEL THAT THE USER HAD NOT BEEN SHOWN WHEN THEY CHOSE (found by the packaging agent and by the check of the form texts): f9s85 = 85% of f9 and 15% of the original 9B (05:51, one run: every bar met,
+  E 49.56, mean of c over the eight datasets 6.74, weights 16.53 away from rc5). In single runs it ties with f9, f10 and f10cb under L-2 and is the smallest change of all, so by the letter of the rule it could have gone first. I had set it aside
+  at 05:55 as not better than f9 and did not name it in the entries of 19:21, 19:35 and 20:50. It has no official runs. The user is told before the look and asked whether the choice of f10cb stands; the look does not start before the answer.
