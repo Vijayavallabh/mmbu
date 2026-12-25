@@ -2244,7 +2244,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     report["cast_fp32_tensors"] = len(cast_names)
     report["trained"] = trained
     if further_ctx:
-        report["further"] = {k: further_ctx[k] for k in ("nodes", "checks", "records", "trial")} | {"look": bool(further_ctx["look"])}
+        report["further"] = {k: further_ctx[k] for k in ("nodes", "checks", "records", "trial")} | {"look": bool(further_ctx["look"]), "choice": (further_ctx["choice"] or {}).get("case")}
     if is_moe:
         report["moe"] = {"recipe": trainable, "soup_n": moe_in.get("soup_n"),
                          "checks": {k: {x: y for x, y in v.items() if x != "problems"} if isinstance(v, dict) else v
@@ -2349,8 +2349,10 @@ def main(argv=None) -> int:
                          "packaging); how it was trained is read from the export's average_report.json or MIX.txt and the runs' records")
     ap.add_argument("--further-records", type=Path, default=None,
                     help="with --further-facts: folder with copies of those records at their full paths, made when the model was chosen")
+    ap.add_argument("--further-choice", type=Path, default=None,
+                    help="with --further-facts: the record of the comparison on our own validation sets that decided which of the new models goes on")
     ap.add_argument("--further-look", type=Path, default=None,
-                    help="with --further-facts: the record that the model passed its dev look (no dev number)")
+                    help="with --further-facts and --further-choice: the record that the model passed its dev look (no dev number)")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
@@ -2388,11 +2390,11 @@ def main(argv=None) -> int:
         if a.moe_kernel_json is not None or runtime is None:
             ap.error("--moe-kernel-log needs the --dry-run-json of the same run, and replaces --moe-kernel-json")
         moe["kernel"] = kernel_record_from_log(a.moe_kernel_log.read_text(errors="replace"), runtime)
-    if a.further_facts is None and (a.further_records or a.further_look):
-        ap.error("--further-records and --further-look need --further-facts")
+    if a.further_facts is None and (a.further_records or a.further_choice or a.further_look):
+        ap.error("--further-records, --further-choice and --further-look need --further-facts")
     further = None if a.further_facts is None else {
         "facts": json.loads(a.further_facts.read_text()), "records": a.further_records,
-        "look": json.loads(a.further_look.read_text()) if a.further_look else None}
+        "choice": json.loads(a.further_choice.read_text()) if a.further_choice else None, "look": json.loads(a.further_look.read_text()) if a.further_look else None}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
               [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable, dev,
