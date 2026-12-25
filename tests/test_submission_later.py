@@ -280,7 +280,7 @@ def test_a_training_and_its_average_continue_the_list_of_changes(x3):
 
 KVASIR = ("\n- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017), and most of them are also in HyperKvasir. Our training data also hold images of the test half "
           "of that challenge: the 1,000 images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about 500 of them are from the test half, and all 1,000 are in HyperKvasir as well, half of "
-          "them in the fold that we train on. We trained on 525 images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the rest of the test half, so we cannot count its images in "
+          "them in the fold that we train on. We trained on 525 images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the test half itself, so we cannot count its other images in "
           "HyperKvasir; there are probably many, also in the fold that we train on.\n")
 
 

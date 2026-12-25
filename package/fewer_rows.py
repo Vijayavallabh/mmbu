@@ -164,7 +164,7 @@ def choice_lines(moe: dict) -> list[str]:
                  f"{words[c['number'] + 1]} was the best model of a further round among those that met our limits on our own validation sets: a plain average of {L.NUMBERS[fifth['trainings']]} models that we had "
                  "trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the dev "
                  f"set, each model with the active parameters of its package, was lower for it than for this model. The {words[c['number'] + 1]} candidate had answered with the vocabulary of "
-                 f"{fifth['rows']:,} rows. This model had answered with its whole vocabulary of {whole:,} rows, and we used the {was['active']:,} active parameters of its package, which kept "
+                 f"{fifth['rows']:,} rows. This model had answered with its whole vocabulary of {whole:,} rows, and we used the {was['active']:,} active parameters of its package of that time, which kept "
                  f"{was['rows']:,} rows. No dev-set item was used for training.")
     fewer = (f"- The smaller vocabulary: after that we packed this model again with {g['rows']:,} instead of {was['rows']:,} rows of the vocabulary (change 9), for fewer active parameters "
              f"({g['active']:,} instead of {was['active']:,}). Nothing was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and "

@@ -115,7 +115,7 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
     assert ("this model was the fourth candidate scored in this way, and it replaced the one before. The fifth was the best model of a further round among those that met our limits on our own validation sets: a plain "
             "average of three models that we had trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the "
             "dev set, each model with the active parameters of its package, was lower for it than for this model. The fifth candidate had answered with the vocabulary of 12 rows. This model had answered with its whole "
-            f"vocabulary of 16 rows, and we used the {was['active']:,} active parameters of its package, which kept 14 rows. No dev-set item was used for training.\n") in card
+            f"vocabulary of 16 rows, and we used the {was['active']:,} active parameters of its package of that time, which kept 14 rows. No dev-set item was used for training.\n") in card
     assert (f"- The smaller vocabulary: after that we packed this model again with 12 instead of 14 rows of the vocabulary (change 9), for fewer active parameters ({g['active']:,} instead of {was['active']:,}). Nothing "
             "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and neither was the one with 14 rows, so we cannot show what the smaller vocabulary "
             "changes there. This package only answered the three example items of `MMBU_EVAL.md`") in card

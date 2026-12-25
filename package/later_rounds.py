@@ -1087,10 +1087,13 @@ def _ranked(c: dict, tick: str = "`") -> str:
     return M._and([f"{tick}{e}{tick} ({k:,})" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))])
 
 
+LOOKS_LIKE = " Some examples of `ddr_lesions` and `ead2020_artefacts` are counted only because one of their images looks much like one that we keep; they may show another patient."
+
+
 def _whole_units(s: dict) -> str:
-    """What the first row counts when one picture is shared, and the scans whose shared picture shows next to nothing."""
+    """What the first row counts when one picture is shared, the scans whose shared picture shows next to nothing, and the entries with pairs that only the looser first search found."""
     return ("If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, video or scan are counted" +
-            "".join(f"; the {n:,} of `{e}` are of one scan that has only a nearly empty slice in common with a scan that we keep" for e, n in sorted(s["empty"].items())) + ".")
+            "".join(f"; the {n:,} of `{e}` are of one scan that has only a nearly empty slice in common with a scan that we keep" for e, n in sorted(s["empty"].items())) + "." + (LOOKS_LIKE if {"ddr_lesions", "ead2020_artefacts"} <= set(s["both"]["entries"]) else ""))
 
 
 def _kvasir_line(s: dict) -> str:
@@ -1099,7 +1102,7 @@ def _kvasir_line(s: dict) -> str:
     return ("- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017), and most of them are also in HyperKvasir. Our training data also hold images of the "
             f"test half of that challenge: the {k['images']:,} images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about {k['images'] // 2:,} of them are from the test half, and all "
             f"{k['images']:,} are in HyperKvasir as well, half of them in the fold that we train on. We trained on {k['used']:,} images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the "
-            "rest of the test half, so we cannot count its images in HyperKvasir; there are probably many, also in the fold that we train on.")
+            "test half itself, so we cannot count its other images in HyperKvasir; there are probably many, also in the fold that we train on.")
 
 
 def _rows_and_cases(s: dict) -> list[str]:
