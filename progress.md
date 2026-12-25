@@ -4248,3 +4248,13 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   its limit); 3 malformed replies; Pass 1 without counting 0.3600 against 0.3731, C 0.7703 against 0.7646. Record: eval_l24/gate/T3/l24_t3_x5cd/final.json. No second look; x5c90 and the other candidates of this round are not used.
   - Lesson: the gains on our own sets (E +7.4: rare labels, unseen datasets) did not carry over to the dev set. The same data trained Track 2's candidates, so Track 2's look can fail as well; then rc5 stays.
   - The text job of the Track 3 card was stopped (wf_4da9d022-92d) after its corrections were committed (l24-pkg3 a3d6116); they hold for X3's own trainings too and are the base of any new Track 3 card.
+- 2026-12-25 19:25 CET TRACK 2: f10b (f9 + v98c, seed 51) E 50.38; f10cb = the plain average of the three siblings f10, f10c and f10b: E 50.72 (f10 50.41, f10f10c 50.43; one run each), every bar met: known sources 77.23 (f10 75.99),
+  MSV-ID +2.67, ext5 +3.30, ext6 +1.02, proxy +3.10, M1 +1.44, boxes +5.50, cells +60.1, neighbours -0.97 against rc5. Its mean of c over the eight datasets is 6.23 (f10: 6.38).
+  - Written BEFORE f10cb's official runs, because the rules call it a tie when E and that mean disagree and then let "the smaller change from the uploaded model" go on, without saying how to measure it: it is measured as the distance of the
+    weights from rc5 (root of the summed squared differences over all tensors; scratch/lift24/dist.py). f10 25.05 (2.22% of the norm of the changed tensors), f10c 24.97, f10b 25.04, f10f10c 19.46, f10cb 19.00 (1.69%). So in a tie between
+    f10 and f10cb, f10cb goes on. (An earlier remark of the day had called f10 the smaller change without a measurement; that was wrong.)
+  - f10cb goes through its official runs now (official2.sh, GPUs 0, 1, 2, 7).
+- 2026-12-25 19:25 CET X3 WITH THE SMALLER VOCABULARY (docs/addendum_x3_small_vocabulary_2026-12-25.md, NOT approved yet): package release/x3v67_t3_q36moe72_k4_v96a_v67 built, all other tensors byte-identical to X3; its 27 runs (17:28 to 17:48) and
+  the judge stage are complete and unopened; both dry runs pass (0.51 and 0.52 s per question). scratch/lift24/x3v67/compare.py refuses until the approval line stands in the addendum.
+- Correction to the entry of 17:00: a fuller comparison finds 666 (not 561) of the 700 sampled Kvasir images in HyperKvasir, and 98 (not 56) of the 6,702 MSV-ID questions and 4 (not 3) of the 347 counting questions on a picture that training
+  data of rc5 and X3 shows under another name (counted by patient, video or image).
