@@ -42,7 +42,7 @@ V98 = [("ds_by2", "ds_by", "rest"), ("ds_ncsa0", "ds_ncsa", "rest"), ("ds_by0", 
 V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]                          # and two of the new examples of v9.7b a second time
 ROUND = {"repair": {"cells": 676, "never": 421, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15},
          "own_sets": {"scorings": 24, "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
-         "vocabulary": {"plain": 1000, "plain_removed": 473, "tested_rows": 64000, "question_share": 0.74, "answer_share": 0.34, "more_strings": 21560},
+         "vocabulary": {"plain": 1000, "plain_removed": 473, "test": {"rows": 64000, "questions": 0.74, "answers": 0.34, "items": 1.2}, "more_strings": 21560},
          "shared": {"new": 1, "old": 2, "entries_checked": 65}}
 SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"]}
 
@@ -358,7 +358,8 @@ def test_the_smaller_vocabulary_is_named_with_its_list_and_what_it_costs(x3):
     _, _, (card, data, md), _ = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])
     line = next(x for x in card.splitlines() if x.startswith("- Vocabulary: "))
     assert line.startswith(f"- Vocabulary: {V} of the base's {V0} rows were kept.") and "473 of the base's 1,000 tokens of plain English characters (ASCII) were removed, about 47%" in line
-    assert "0.74% of its question texts and 0.34% of its answer texts needed a removed row" in line and "the words of the public MMBU paper. No text of the public dev set was used" in line
+    assert ("In a test with 64,000 rows that left out all texts of a dataset and of its relatives when the rows were ranked, 1.2% of its items needed a removed row in the question, the answer or "
+            "both (0.74% of the question texts, 0.34% of the answer texts; means over our dataset entries).") in line and "the words of the public MMBU paper. No text of the public dev set was used" in line
     note = next(x for x in md.splitlines() if x.startswith("- Vocabulary: "))
     assert "2,081,561 different strings" in note and "the 21,560 strings of those three sets give the same tokens" in note and "WordNet" in note
 
@@ -374,6 +375,18 @@ def test_a_blend_of_two_models_is_computed_again(x3, lam, needle):
     ch = _changes(card)
     assert len(ch) == 12 and needle.lower() in ch[10].lower() and "the factor was chosen on our own validation sets" in ch[10]
     assert "The model of this step is the uniform average" in ch[9] and later["stages"][-1]["check"]["mixed"] == SCOPE + 2
+
+
+@pytest.mark.parametrize("lam, needle", [(1.25, "the released weights are the model of step 10 + 1.25 x (the model of step 12 - the model of step 10), so further in the direction of the training"),
+                                         (0.5, "the released weights are 0.5 x the model of step 12 + 0.5 x the model of step 10")])
+def test_a_blend_that_starts_from_a_later_model_than_x3(x3, lam, needle):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    v98 = _data(x3, "v98a", V98)
+    _, _, (card, _, md), later = _package(x3, _blend(x3, "x6b", x5, _train(x3, "x6", x5, v98, seed=47), lam), [v97, v98])
+    ch = _changes(card)
+    assert len(ch) == 14 and needle in ch[12].replace("The released", "the released") and needle in md.replace("The released", "the released")
+    assert [(x["kind"], x["step"], x["from"]) for x in later["stages"]] == [("train", 10, [8]), ("train", 12, [10]), ("blend", 13, [10, 12])]
 
 
 def test_a_blend_with_the_start_folder_and_a_step_back_to_the_base(x3):
