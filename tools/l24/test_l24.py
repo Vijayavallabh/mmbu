@@ -1295,7 +1295,7 @@ REAL = [(3, "x5_moe_p16", {"X3": None}, ["v97b"], A), (3, "x5e125", {"X3": -0.25
         (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16"]), (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v98c"], ["f10_9b_p16"]),
         (2, C9, {"rc5": None}, ["v98c"], [C9]), (2, "f9f9c", {"f9_9b_p16": 0.5, C9: 0.5}, ["v97b", "v98c"], ["f9_9b_p16", C9]),
         (2, "f10f9c", {"f10_9b_p16": 0.5, C9: 0.5}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16", C9]),
-        (3, D5, {"X3": None}, ["v98c"], [D5]), (3, "x5cd", {"x5x5c": TWO3, D5: THIRD}, ["v97b", "v98c"], [*A, C5, D5]),
+        (3, "x5x6x5c", {"x5x5c": TWO3, "x6_moe_p16": THIRD}, ["v97b", "v98c"], [*B, C5]), (3, D5, {"X3": None}, ["v98c"], [D5]), (3, "x5cd", {"x5x5c": TWO3, D5: THIRD}, ["v97b", "v98c"], [*A, C5, D5]),
         (2, D9, {"rc5": None}, ["v98c"], [D9]), (2, "f9cd", {"f9f9c": TWO3, D9: THIRD}, ["v97b", "v98c"], ["f9_9b_p16", C9, D9])]
 
 
@@ -2016,7 +2016,8 @@ def test_unequal_averages_of_the_real_siblings_refuse(tmp_path, no, a, b):
 
 # the averages of this round by their names: track, {model: weight} as mixg.py is called (base first), what each training started from and its data; other: also with other weights
 NAMED = {"x5x5c": (3, {C5: 0.5, "x5_moe_p16": 0.5}, 0), "x6x5c": (3, {C5: 0.5, "x6_moe_p16": 0.5}, 0), "x5x6h": (3, {"x5_moe_p16": 0.5, "x6_moe_p16": 0.5}, 1), "f9f9c": (2, {C9: 0.5, "f9_9b_p16": 0.5}, 0),
-         "f10f9c": (2, {C9: 0.5, "f10_9b_p16": 0.5}, 0), "x5cd": (3, {"x5x5c": TWO3, D5: THIRD}, 0), "f9cd": (2, {"f9f9c": TWO3, D9: THIRD}, 0)}
+         "f10f9c": (2, {C9: 0.5, "f10_9b_p16": 0.5}, 0), "x5cd": (3, {"x5x5c": TWO3, D5: THIRD}, 0), "f9cd": (2, {"f9f9c": TWO3, D9: THIRD}, 0),
+         "x5x6x5c": (3, {"x5x5c": TWO3, "x6_moe_p16": THIRD}, 0)}
 BORN = {"x5_moe_p16": ("X3", "v97b"), C5: ("X3", "v98c"), D5: ("X3", "v98c"), "x6_moe_p16": ("x5_moe_p16", "v98c"), "f9_9b_p16": ("rc5", "v97b"), C9: ("rc5", "v98c"), D9: ("rc5", "v98c"), "f10_9b_p16": ("f9_9b_p16", "v98c")}
 
 
@@ -2050,7 +2051,7 @@ def test_the_averages_of_this_round_by_name(tmp_path, name):
                                              "data": [{"file": f, "sha256": DATA_SHA[k], "rows": 1} for k, f in data.items()], "training": [{"log": x} for x in logs.values()]})
     said = {}
     o = attempt(name, parts)
-    want = 1 / 3 if name in ("x5cd", "f9cd") else 0.5
+    want = 0.5 if 0.5 in parts.values() else 1 / 3
     assert len(o["weights"]) == (3 if want < 0.5 else 2) and all(abs(float(x) - want) < 1e-12 for x in o["weights"].values()) and o["data_and_logs_checked"]
     a, b = parts
     for x in (0.7, 0.3, 1.25, -0.25, 0.34 if want < 0.5 else 0.51):
