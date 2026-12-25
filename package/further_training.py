@@ -463,33 +463,59 @@ def look_info(look: dict, track: int) -> dict:
     return dev
 
 
+# the gate's names of our limits -> what they are about, after "the limit on" (the same words as in the Track 3 card)
+LIMITS = {"MSV_ID_P1": "our main set of held-out questions", "MSV_ID_P2": "image metadata", "EXT5": "the first of two sets of questions from datasets that we had added late",
+          "EXT6": "the second of two sets of questions from datasets that we had added late", "PROXY": "datasets that we had never trained on", "COUNTING": "counting questions", "BOXES": "boxes",
+          "CELL": "structures that had been asked about too rarely", "NEIGHBOUR": "structures that are easily confused with the rarely asked ones", "FORMAT": "replies that cannot be read or are cut off"}
+
+
 def runs_info(look: dict) -> dict:
     """look.py's count of the runs on our own validation sets that decided: sets run `each` times, runs of the set of `counting` questions, `replies` of
     this model in all of them and how many were `cut_off`, runs that broke off and were made `again` as a whole (this model's and the earlier model's),
-    `others`: new models compared in the same way, of which `missed` a limit, and those `withdrawn` from the comparison before they had a result."""
+    `course`: every new model that went through these runs, in the order in which they began ({"this": is it this model, "missed": the limits that it missed}; each of them
+    began after the result of the one before it was known), and how many were `withdrawn` from the comparison before they had a result."""
     r = look.get("runs")
-    if not isinstance(r, dict) or any(type(r.get(k)) is not int or r[k] < 0 for k in ("sets", "each", "counting", "replies", "cut_off", "again", "others", "missed", "withdrawn")) \
-            or min(r["sets"], r["each"], r["counting"], r["replies"]) < 1 or r["missed"] > r["others"]:
+    if not isinstance(r, dict) or any(type(r.get(k)) is not int or r[k] < 0 for k in ("sets", "each", "counting", "replies", "cut_off", "again", "withdrawn")) \
+            or min(r["sets"], r["each"], r["counting"], r["replies"]) < 1:
         raise SystemExit(f"--further-look: does not say in how many runs of our own validation sets this model was compared: {r!r}")
+    c = r.get("course")
+    if not isinstance(c, list) or [x.get("missed") for x in c if x.get("this")] != [[]] or {k for x in c for k in x["missed"]} - set(LIMITS) or len(c) > len(ORDINALS):
+        raise SystemExit(f"--further-look: does not say how the new models went through these runs, or this model missed a limit: {c!r}")
     return r
+
+
+def course(c: list[dict]) -> str:
+    """How the new models came into the deciding comparison, one after the other, and which limits they missed."""
+    from package import model_card as M
+    if len(c) == 1:
+        return "This model was the only new one that went through these runs; one run of each new model had decided which one."
+    verdict = lambda x: "met all limits" if not x["missed"] else f"missed the limit{'s' if x['missed'][1:] else ''} on {M._and([LIMITS[k] for k in x['missed']])}"  # noqa: E731
+    first, later = c[0], c[1:]
+    out = [f"{M._cap(NUMBERS[len(c)])} new models went through these runs, one after the other. One run of each new model had decided which one came first.",
+           f"The first is this model; it {verdict(first)}." if first["this"] else f"The first {verdict(first)}."]
+    if len(later) == 1:
+        x = later[0]
+        out.append(f"The second{', this model,' if x['this'] else ''} was chosen when the results of the first were known; it {verdict(x)}{' as well' if x['missed'] == first['missed'] else ''}.")
+    else:
+        out.append("Each of the others was chosen when the results of those before it were known.")
+        out += [f"The {ORDINALS[i].lower()} is this model; it {verdict(x)}." if x["this"] else f"The {ORDINALS[i].lower()} {verdict(x)}." for i, x in enumerate(later, 1)]
+    if sum(not x["missed"] for x in c) > 1:
+        out.append("The rule above, applied to the means of these runs, chose this model.")
+    return " ".join(out)
 
 
 def deciding(r: dict, track: int) -> str:
     """README.md's paragraph on the comparison that decided on our own validation sets: the means of several runs (addendum L-3)."""
     times = lambda n: TIMES.get(n, f"{n} times")  # noqa: E731
     again = f"; {r['again']:,} {'run that broke off was' if r['again'] == 1 else 'runs that broke off were'} made again as a whole" if r["again"] else ""
-    others = "" if not r["others"] else (
-        f" {r['others']:,} other new {'model was' if r['others'] == 1 else 'models were'} compared in the same way" +
-        ("." if not r["missed"] else "; " + ("it" if r["others"] == 1 else "all of them" if r["missed"] == r["others"] else f"{r['missed']:,} of them") + " missed a limit."))
-    if r["withdrawn"]:
-        others += f" {r['withdrawn']:,} other new {'model was' if r['withdrawn'] == 1 else 'models were'} taken out of this comparison before {'its' if r['withdrawn'] == 1 else 'their'} result was known."
+    others = "" if not r["withdrawn"] else \
+        f" {r['withdrawn']:,} other new {'model was' if r['withdrawn'] == 1 else 'models were'} taken out of this comparison before {'its' if r['withdrawn'] == 1 else 'their'} result was known."
     return ("- The deciding comparison: the same model does not answer every question the same way twice (`MMBU_EVAL.md`, known issues), so the mean of several runs decided and not a "
             f"single run. The package of this model and the package of our earlier Track {track} model were each run {times(r['each'])} on {NUMBERS.get(r['sets'], r['sets'])} of our own "
             f"validation sets and {times(r['counting'])} on the set of counting questions, with a new start of the engine for every run ({r['replies']:,} replies of this model in all). The "
-            "limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. Which of the new models went into "
-            "this comparison was decided before, by one run of each. We decided on several runs on 25 December "
+            "limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. We decided on several runs on 25 December "
             "2026, after the single runs of several of the new models were known and before the first of these runs. The number of runs was fixed in advance, and none was left out"
-            f"{again}.{others}")
+            f"{again}. {course(r['course'])}{others}")
 
 
 def _not_in_training(ctx: dict) -> str:
@@ -515,8 +541,10 @@ def choice(track: int, ctx: dict) -> list[str]:
              _not_in_training(ctx),
              "- The choice: the new models, that is the models trained on the new questions described under Training data and the averages and blends made with them, "
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
-             "change. The rule for choosing between models that meet the limits, the list of further models that we allowed ourselves to try, and the number of runs behind "
-             "each number (see the deciding comparison) were changed during this work, after results of some of the models were known."]
+             "change. Among the models that met the limits, the one with the highest weighted mean accuracy on these sets was chosen. A lead of less than 0.3% counted as a tie, and so did a lead "
+             "of less than 1.5 points that did not show in the mean over the datasets that we had never trained on; in a tie, the smaller change from our earlier model was taken. This rule, the "
+             "list of further models that we allowed ourselves to try, and the number of runs behind each number (see the deciding comparison) were changed during this work, after results of some "
+             "of the models were known."]
     if look:
         d = look_info(look, track)
         lines.append(deciding(runs_info(look), track))
@@ -587,6 +615,10 @@ def round_lines(ctx: dict) -> list[str]:
     return lines
 
 
+# corrected answers on the stain or contrast agent that say more than our records of the dataset's documents (registry, metadata.provenance): what these say
+SAYS_LESS = {"bbbc038_fluorescence": "the release names this stain only for part of its images", "cadica_stenosis_grade": "our notes on its paper only say radiocontrast"}
+
+
 def corrected_line(ctx: dict) -> str:
     """The bullet on the corrected image-metadata answers. Trainings on the same data file are named together."""
     f, files = ctx["facts"], {}
@@ -597,14 +629,18 @@ def corrected_line(ctx: dict) -> str:
         raise SystemExit("facts: corrected answers on something else than the body part and the stain or contrast agent")
     said = _said([f"{c['fields']:,} answers in {c['rows']:,} image-metadata examples of the {_the(which)} ({c['body_part']:,} on the body part, {c['stain']:,} on the stain or contrast agent)"
                   for c, which in files.values()])
-    near, stain = f["neighbours"], f["stain_not_named"]
+    near = f["neighbours"]
     but = [f"in {near:,} different examples it follows from a label on a neighbouring slice of the same scan, at most {f['neighbour_slices']} slices away"] if near else []
-    if stain["examples"]:
-        but.append(f"{stain['examples']:,} different examples of `{stain['entry']}` now say {stain['value']}, although the release names this stain only for part of its images")
+    but += [f"{x['examples']:,} different examples of `{x['entry']}` now say {x['value']}, although {SAYS_LESS[x['entry']]}" for x in f["stain_says_more"] if x["examples"]]
     return (f"- Corrected answers: {said} differ from our earlier data. The body part is now more specific, for example \"lung\" instead of \"chest\". The stain or contrast agent "
             "is now named in a shorter or uniform way, for example \"intravenous contrast\" without the remark that the agent was not reported. "
             "Each new value follows from the documents of the dataset or from a label on the image" +
-            (f", with {'one exception' if len(but) == 1 else 'two exceptions'}: {'; '.join(but)}" if but else "") + ". The first training used the earlier answers.")
+            (f", with {NUMBERS[len(but)]} exception{'' if len(but) == 1 else 's'}: {'; '.join(but)}" if but else "") + ". The first training used the earlier answers.")
+
+
+def answers_note(ctx: dict) -> str:
+    """After README.md's words on where the answers of the image-metadata examples come from: some corrected ones come from the image's own labels."""
+    return " or, for some corrected answers, from a label on the image" if any(t["corrected"]["body_part"] for t in ctx["facts"]["trainings"]) else ""
 
 
 def _the(which: list[int]) -> str:
@@ -617,17 +653,28 @@ def _late(ctx: dict, kinds: tuple[str, ...], since: str) -> list[int]:
     return [i for i, (t, n) in enumerate(zip(ctx["facts"]["trainings"], trainings(ctx["nodes"]))) if any(t["shared"][k] for k in kinds) and n["began"] > t["shared"][since]]
 
 
-def _counted_when(what: str, days: str, late: list[int]) -> str:
-    return f"We counted {what} only after the trainings that used them had started." if not late else \
-        f"We counted {what} only on {days}; the {_the(late)} started after that and used them too."
+def _counted_when(what: str, days: str, late: list[int], share: str = "") -> str:
+    """share: how much of it we had counted before the late ones of these trainings began, if not all ("most", "a part")."""
+    if not late:
+        return f"We counted {what} only after the trainings that used them had started."
+    if not share:
+        return f"We counted {what} only on {days}; the {_the(late)} started after that and used them too."
+    return f"We counted {what} only on {days}, {share} of them before the {_the(late)} started; {'it' if len(late) == 1 else 'these trainings'} used them too."
 
 
 SHARED = "Patients shared with validation parts"
-MORE_CASES = f'More cases are listed under "{SHARED}".'                                      # after the examples in "Splits" (model_card.never_trained_sentence)
+# after the examples in the first paragraph of TRAINING_DATA.md (model_card.never_trained_sentence); README.md's "Splits": more_cases_card
+MORE_CASES = f'More cases are listed under "{SHARED}".'
 COUNT_DAYS, COPIES_DAY = "24 and 25 December 2026", "25 December 2026"                       # when we counted the examples found by id or in the searched entries, and the copies
 SHARED_WHAT = ("Some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of the same or a related "
-               "dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or a dataset without an official "
+               "dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or data without an official "
                "split).")
+
+
+def more_cases_card() -> str:
+    """The same for README.md, which does not list them itself."""
+    from package import model_card as M
+    return f'More cases are listed in [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}), section "{SHARED}".'
 
 
 def _scope_of_search(ctx: dict) -> str:
@@ -637,43 +684,49 @@ def _scope_of_search(ctx: dict) -> str:
 
 def shared_line(ctx: dict) -> str:
     """README.md's bullet on the examples on a patient, video, slide, image or other unit that also appears in a validation part or in our own holdout; the numbers per training, the
-    datasets and what a search by id cannot find stand in TRAINING_DATA.md (shared_section)."""
+    datasets and what we had known before stand in TRAINING_DATA.md (shared_section)."""
     from package import model_card as M
     f = ctx["facts"]
-    c, rest = f["shared"], f["entries"] - f["shared"]["searched"]
+    c, rest, late = f["shared"], f["entries"] - f["shared"]["searched"], _late(ctx, ("both", "by_id"), "known_since")
     return (f"- {SHARED}: {SHARED_WHAT[0].lower()}{SHARED_WHAT[1:]} In {c['searched']:,} of the {f['entries']:,} dataset entries we searched by id and by picture and found {c['both']:,} different examples. In the other "
-            f"{rest:,} entries we searched by id only and found {c['by_id']:,} different examples. {_scope_of_search(ctx)} " +
-            _counted_when("these examples", COUNT_DAYS, _late(ctx, ("both", "by_id"), "known_since")) + " Some of the overlaps we had known before the first training. The numbers for each training, "
-            f"the datasets, what we had known before, and copies of images that a search by id cannot find: [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}), section \"{SHARED}\".")
+            f"{rest:,} entries we searched by id and found {c['by_id']:,} different examples; a comparison by picture found {c['copies']['examples']:,} more. Some cases may still be missing. {_scope_of_search(ctx)} " +
+            _counted_when("these examples", COUNT_DAYS, late, "most") + " Some of the overlaps we had known before the first training. The numbers for each training, "
+            f"the datasets and what we had known before: [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}), section \"{SHARED}\".")
 
 
 def shared_section(ctx: dict) -> list[str]:
     """TRAINING_DATA.md's section on the same, in full."""
     f, ts = ctx["facts"], ctx["facts"]["trainings"]
     c, rest = f["shared"], f["entries"] - f["shared"]["searched"]
-    copies, arcade = c["copies"], c["arcade"]
+    copies, arcade, half = c["copies"], c["arcade"], c["copies"]["challenge"]
     row = lambda what, k, n: f"| {what} | " + " | ".join(f"{t['shared'][k]:,}" for t in ts) + f" | {n:,} |"  # noqa: E731
     of = lambda xs, tick="`": _said([f"{tick}{name}{tick} ({n:,})" for name, n in xs])  # noqa: E731
     part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
     ids, pictures = _late(ctx, ("both", "by_id"), "known_since"), _late(ctx, ("copies",), "copies_since")
     when = _counted_when("these examples", "", []) if not ids + pictures else \
-        _counted_when("the examples of the first two rows", COUNT_DAYS, ids) + " " + _counted_when("those of the third row", COPIES_DAY, pictures)
+        _counted_when("the examples of the first two rows", COUNT_DAYS, ids) + " " + _counted_when("those of the third row", COPIES_DAY, pictures, "a part")
     return [f"## {SHARED}", "", SHARED_WHAT, "",
             "| Where and how we searched | " + " | ".join(f"{ORDINALS[i]} training" for i in range(len(ts))) + " | Different examples |", "|---|" + "---|" * (len(ts) + 1),
             row(f"{c['searched']:,} of the {f['entries']:,} dataset entries, by id and by picture", "both", c["both"]),
-            row(f"The other {rest:,} entries, by id only", "by_id", c["by_id"]),
-            row(f"{len(copies['compared']):,} of these {rest:,} entries, by picture (examples that are not in the row above)", "copies", copies["examples"]), "",
-            f"- First row: the examples are from {of(c['both_from'])}. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
+            row(f"The other {rest:,} entries, by id", "by_id", c["by_id"]),
+            row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "copies", copies["examples"]), "",
+            f"- First row: the examples are from {of(c['both_from'])}. If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, video or "
+            f"scan are counted. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
             f"- Second row: the examples are from {c['by_id_entries']:,} entries of {of(c['by_id_from'], '')}.",
-            f"- Third row: a search by id cannot find the same image under another name. {_said([f'`{x}`' for x in copies['compared']])} hold many of the same endoscopy images, partly cut in "
-            f"another way, so we compared these entries with each other by picture. The examples are from {of(copies['from'])}. Some copies may still be missing. HyperKvasir has no official "
-            "validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation.",
+            f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted an "
+            f"example if the two images, laid over each other, differ by less than {copies['levels']} of 255 grey levels on average. Other examples of the same patient or video are not counted here. "
+            f"{_said([f'`{x}`' for x in copies['endoscopy']])} hold many of the same "
+            f"endoscopy images, partly cut in another way; only between these {NUMBERS[len(copies['endoscopy'])]} did we also look for copies with another cut. The examples are from {of(copies['from'])}. Some "
+            "copies may still be missing. HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation.",
+            f"- Our images of `kvasir_v2` are the training half of a challenge of 2017 ({half['name']}). Of {half['sample']:,} of them drawn at random, {half['found']:,} are also in HyperKvasir, "
+            f"{half['in_training']:,} of these in the fold that we train on. We never downloaded the test half of that challenge, so we do not know how many of its images are in HyperKvasir. Both halves come "
+            "from the same collection, so there are probably many, also in the fold that we train on.",
             f"- ARCADE is not in the table: {arcade['stenosis_in_syntax']:,} of the {arcade['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation "
             f"split of `arcade_syntax`, and {arcade['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples "
             "that show them.",
             f"- {_scope_of_search(ctx)}",
-            f"- {when} Some of the overlaps we had known before the first training. LIVECell's official split is by image, so its training and validation images come from the same culture wells. "
-            "Several dataset entries use the same Cholec80 videos. All images of `kvasir_seg` are copies of HyperKvasir images. The shared images of ARCADE were known as well.", ""]
+            f"- {when} Some of the overlaps we had known before the first training. LIVECell's official training and validation images come from the same culture wells. Several dataset entries use the "
+            "same Cholec80 videos. All images of `kvasir_seg` are copies of HyperKvasir images. The X-rays of ChestX-Det are from NIH ChestX-ray14. The shared images of ARCADE were known as well.", ""]
 
 
 def _said(items: list[str]) -> str:
@@ -761,7 +814,7 @@ def weights_line(trained: dict, mtp: str, ctx: dict) -> str:
     from package import model_card as M
     s, scope, runs = M.TRAINABLE_SCOPES["mlp_gate_up"], ctx["checks"]["scope"], trainings(ctx["nodes"])
     eyes = {k: sum(scope.get(g, {}).get(k, 0) for g in ("vision", "projector")) for k in ("tensors", "params")}
-    n = {1: "one training", 2: "two trainings", 3: "three trainings", 4: "four trainings", 5: "five trainings"}.get(len(runs), f"{len(runs)} trainings")
+    n = f"{NUMBERS.get(len(runs), len(runs))} training{'' if len(runs) == 1 else 's'}"
     when = [ORDINALS[i].lower() for i, r in enumerate(runs) if r["scope"] == "mlp_gate_up_vision"]
     more = (f" and, in the {M._and(when)} training{'' if len(when) == 1 else 's'}, the vision encoder and the projector (`model.visual.*`: {eyes['tensors']:,} tensors, "
             f"{eyes['params']:,} parameters)") if when else ""

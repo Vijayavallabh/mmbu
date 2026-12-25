@@ -51,7 +51,7 @@ def _args(model, data, **kw) -> dict:
             "freeze_vit": True, "freeze_aligner": True, "trainable_parameters_regex": M.TRAINABLE_SCOPES["mlp_gate_up"]["pattern"].pattern, **kw}
 
 
-BEGAN = {"first": "20261216-100052", "v2": "20261224-213207", "v3": "20261225-050357", "v4": "20261225-092651", "v5": "20261225-123000"}
+BEGAN = {"first": "20261216-100052", "v2": "20261224-213207", "v3": "20261225-050357", "v4": "20261225-092651", "v5": "20261225-123000", "v6": "20261225-161900"}
 
 
 def _first(tmp: Path) -> dict:
@@ -120,9 +120,10 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
                    "shared": {"both": 2 * (i < 2), "by_id": 3 + i, "copies": 4 - i, "known_since": "20261224-213900" if i < 2 else "20261225-120200", "copies_since": "20261225-153000"}})
         before |= set(r)
     return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "neighbours": 1,
-            "stain_not_named": {"entry": "ds_cc0", "value": "Hoechst 33342", "examples": 2},
+            "stain_says_more": [{"entry": "bbbc038_fluorescence", "value": "Hoechst 33342", "examples": 2}, {"entry": "cadica_stenosis_grade", "value": "iodinated contrast", "examples": 283}],
             "shared": {"searched": 3, "val_entries": 69, "rare_rows": 1234, "outside": 21, "both": 3, "both_from": [["ds_by", 2], ["ds_cc0", 1]], "by_id": 1005, "by_id_entries": 2,
-                       "by_id_from": [["LIVECell", 1000], ["OCELOT", 5]], "copies": {"compared": ["ds_custom", "ds_ncsa"], "examples": 7, "from": [["ds_ncsa", 7]]},
+                       "by_id_from": [["LIVECell", 1000], ["OCELOT", 5]], "copies": {"endoscopy": ["ds_custom", "ds_ncsa"], "levels": "3", "examples": 7, "from": [["ds_ncsa", 7]], "challenge": {
+                           "name": "Medico, a task of MediaEval 2017", "of": 3958, "sample": 700, "found": 561, "in_training": 256}},
                        "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}},
             "gap": {"cells": 648, "covered": 546, "below": 100, "never": 284, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
             "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
@@ -130,7 +131,8 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
                              "left_out": "1 training id left out"} for d in ("ds_custom", "ds_ncsa")]}
 
 
-RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "others": 0, "missed": 0, "withdrawn": 0}
+THIS, MET, MISSED = {"this": True, "missed": []}, {"this": False, "missed": []}, {"this": False, "missed": ["COUNTING"]}
+RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "course": [THIS], "withdrawn": 0}
 LOOK = {"status": "PASSED", "track": 2, "dev_models": {"scored": 12, "two_versions": 1}, "runs": RUNS}
 
 
@@ -174,11 +176,14 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert ("Checked tensor by tensor against the base checkpoint: all 11 tensors that were trained differ from it, and the 8 tensors that were not trained are byte-identical "
             "to it.") in card
     assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
-    assert "before we knew the results of any of them, and these limits did not change. The rule for choosing" in card and "and the number of runs behind each number (see the deciding comparison) were changed" in card
+    assert ("before we knew the results of any of them, and these limits did not change. Among the models that met the limits, the one with the highest weighted mean accuracy on these sets was chosen. "
+            "A lead of less than 0.3% counted as a tie, and so did a lead of less than 1.5 points that did not show in the mean over the datasets that we had never trained on; in a tie, the smaller change "
+            "from our earlier model was taken. This rule, the list") in card and "and the number of runs behind each number (see the deciding comparison) were changed" in card
     assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
             "again or with a smaller vocabulary). These") in card and "added 4,619 held-out questions from 52 dataset entries" in card
     assert ("The package of this model and the package of our earlier Track 2 model were each run three times on six of our own validation sets and nine times on the set of counting questions, "
-            "with a new start of the engine for every run (60,954 replies of this model in all).") in card and "in advance, and none was left out.\n- The public dev set: this model met our" in card
+            "with a new start of the engine for every run (60,954 replies of this model in all).") in card and ("in advance, and none was left out. This model was the only new one that went through these runs; one run of each new "
+                                                                                                                          "model had decided which one.\n- The public dev set: this model met our") in card
     assert "met our limits in that comparison and was then scored once, in a single run, on the public MMBU dev set. It replaced our earlier Track 2 model" in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
@@ -191,10 +196,13 @@ def test_a_second_training_with_the_vision_encoder(f9):
         assert "the second training data has 461" in t[n] and "had asked about rarely or never in the same type of question" in t[n]
         assert SCOPE in t[n] and "We counted these examples only after the trainings that used them had started. Some of the overlaps we had known before the first training. " in t[n]
         assert "3 answers in 2 image-metadata examples of the second training (1 on the body part, 2 on the stain or contrast agent) differ from our earlier data. The body" in t[n]
-        assert ("or from a label on the image, with two exceptions: in 1 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away; 2 different "
-                "examples of `ds_cc0` now say Hoechst 33342, although the release names this stain only for part of its images. The first training used the earlier answers.") in t[n]
+        assert ("or from a label on the image, with three exceptions: in 1 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away; 2 different "
+                "examples of `bbbc038_fluorescence` now say Hoechst 33342, although the release names this stain only for part of its images; 283 different examples of `cadica_stenosis_grade` now say "
+                "iodinated contrast, although our notes on its paper only say radiocontrast. The first training used the earlier answers.") in t[n]
         assert "`ds_ncsa` (CC BY-NC-SA 4.0; official training split; holdout by patient; 2 training examples in the second training; 1 training id left out)" in t[n]
-    assert "the 2 image-metadata examples of the first training and the 1 of the second take their answers" in card
+    assert ("the 2 image-metadata examples of the first training and the 1 of the second take their answers from each dataset's documented properties (modality, submodality, specimen, body part, stain, "
+            "medical domain) or, for some corrected answers, from a label on the image, using the MMBU paper's") in card
+    assert 'derived from Cholec80. More cases are listed in [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared' in card or "derived from Cholec80" not in card
     assert "- New since the first training: 2 dataset entries, from datasets that we had approved before 24 December 2026: `ds_custom`" in card
     assert ("After we had found it on 2026-12-24, we added 4,619 held-out questions from 52 dataset entries to them. Since that day we scored 23 different models of both tracks on our own "
             'validation sets (counted on 2026-12-26). How this model was chosen: README.md, section "How this model was chosen".') in t["TRAINING_DATA.md"]
@@ -212,22 +220,28 @@ def test_the_examples_shared_with_validation_parts(f9):
     line = next(x for x in t["README.md"].splitlines() if x.startswith("- Patients shared"))
     assert line == (
         "- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of "
-        "the same or a related dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or a dataset without an "
-        "official split). In 3 of the 4 dataset entries we searched by id and by picture and found 3 different examples. In the other 1 entries we searched by id only and found 1,005 different examples. " + SCOPE + " We counted these examples only "
-        "after the trainings that used them had started. Some of the overlaps we had known before the first training. The numbers for each training, the datasets, what we had known before, and copies "
-        'of images that a search by id cannot find: [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared with validation parts".')
+        "the same or a related dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or data without an "
+        "official split). In 3 of the 4 dataset entries we searched by id and by picture and found 3 different examples. In the other 1 entries we searched by id and found 1,005 different examples; a "
+        "comparison by picture found 7 more. Some cases may still be missing. " + SCOPE + " We counted these examples only after the trainings that used them had started. Some of the overlaps we had known "
+        'before the first training. The numbers for each training, the datasets and what we had known before: [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared with validation parts".')
     data = t["TRAINING_DATA.md"]
     part = data.split("\n## Patients shared with validation parts\n")[1].split("\n## The dataset entries\n\nHow to read the table:")[0]
     assert part.startswith("\nSome training examples show a patient, video, slide")
     assert ("| Where and how we searched | First training | Second training | Different examples |\n|---|---|---|---|\n"
-            "| 3 of the 4 dataset entries, by id and by picture | 2 | 2 | 3 |\n| The other 1 entries, by id only | 3 | 4 | 1,005 |\n"
-            "| 2 of these 1 entries, by picture (examples that are not in the row above) | 4 | 3 | 7 |\n") in part
-    assert "- First row: the examples are from `ds_by` (2) and `ds_cc0` (1). All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries." in part
+            "| 3 of the 4 dataset entries, by id and by picture | 2 | 2 | 3 |\n| The other 1 entries, by id | 3 | 4 | 1,005 |\n"
+            "| The same 1 entries, by picture (examples that are not in the row above) | 4 | 3 | 7 |\n") in part
+    assert ("- First row: the examples are from `ds_by` (2) and `ds_cc0` (1). If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, "
+            "video or scan are counted. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries.") in part
     assert "- Second row: the examples are from 2 entries of LIVECell (1,000) and OCELOT (5)." in part
-    assert "`ds_custom` and `ds_ncsa` hold many of the same endoscopy images" in part and "The examples are from `ds_ncsa` (7). Some copies may still be missing. HyperKvasir has no" in part
+    assert ("so we compared every training image of these entries with every image that we keep for validation, and counted an example if the two images, laid over each other, differ by less than 3 of 255 "
+            "grey levels on average. Other examples of the same patient or video are not counted here. `ds_custom` and `ds_ncsa` hold many of the same endoscopy images, partly cut in another way; only between these two did we also look for copies with another cut. The "
+            "examples are from `ds_ncsa` (7). Some copies may still be missing. HyperKvasir has no") in part
+    assert ("- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017). Of 700 of them drawn at random, 561 are also in HyperKvasir, 256 of these in the fold "
+            "that we train on. We never downloaded the test half of that challenge, so we do not know how many of its images are in HyperKvasir.") in part
     assert ("71 of the 1,000 images in the official training split of `arcade_stenosis` are also in the official validation split of `arcade_syntax`, and 18 the other way round. We did not leave them "
             "out.") in part and "the first two rows" not in part
-    assert "LIVECell's official split is by image, so its training and validation images come from the same culture wells." in part
+    assert ("LIVECell's official training and validation images come from the same culture wells. Several dataset entries use the same Cholec80 videos. All images of `kvasir_seg` are copies of HyperKvasir "
+            "images. The X-rays of ChestX-Det are from NIH ChestX-ray14. The shared images of ARCADE were known as well.") in part
     assert '- Our own validation sets had been built by the same program rule as the training questions (see "Why the new questions"), so they had hidden the gap.' in data
     assert data.index("Why the new questions: for a question") < data.index("- Our own validation sets had been built")
 
@@ -239,15 +253,17 @@ def test_the_place_that_names_more_shared_images():
     assert said.endswith("we trained on some of those: Cholec80 training videos that are validation videos of other datasets derived from Cholec80.")
     assert M.never_trained_sentence(disc, "X", F.MORE_CASES) == said + ' More cases are listed under "Patients shared with validation parts".'
     assert M.never_trained_sentence({**disc, "datasets": []}, "X", F.MORE_CASES) == M.never_trained_sentence({**disc, "datasets": []}, "X")
+    assert F.more_cases_card() == 'More cases are listed in [`TRAINING_DATA.md`](TRAINING_DATA.md), section "Patients shared with validation parts".'      # README.md lists none itself
 
 
 @pytest.mark.parametrize("near,stain,said", [
-    (0, 51, "label on the image, with one exception: 51 different examples of `ds_cc0` now say Hoechst 33342, although the release names this stain only for part of its images. The first training"),
+    (0, 51, "label on the image, with one exception: 51 different examples of `bbbc038_fluorescence` now say Hoechst 33342, although the release names this stain only for part of its images. The first"),
+    (232, 51, "label on the image, with two exceptions: in 232 different"),
     (232, 0, "label on the image, with one exception: in 232 different examples it follows from a label on a neighbouring slice of the same scan, at most 15 slices away. The first training"),
     (0, 0, "label on the image. The first training")])
 def test_what_the_corrected_answers_do_not_follow_from(f9, near, stain, said):
     facts = _facts(f9, [FIRST, SECOND])
-    facts["neighbours"], facts["stain_not_named"]["examples"] = near, stain
+    facts["neighbours"], facts["stain_says_more"][0]["examples"], facts["stain_says_more"][1]["examples"] = near, stain, 0
     assert said in F.corrected_line({"facts": facts})
 
 
@@ -275,20 +291,52 @@ def test_a_third_training_and_the_text_only_rewrite(f9):
 
 
 @pytest.mark.parametrize("runs,said", [
-    ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole."), ({"again": 2, "others": 1}, "; 2 runs that broke off were made again as a whole. 1 other new model was compared in the same way."),
-    ({"others": 1, "missed": 1}, "left out. 1 other new model was compared in the same way; it missed a limit."), ({"others": 3, "missed": 3}, "3 other new models were compared in the same way; all of them missed a limit."),
-    ({"others": 3, "missed": 1}, "3 other new models were compared in the same way; 1 of them missed a limit."), ({"others": 2}, "2 other new models were compared in the same way."),
-    ({"withdrawn": 1}, "none was left out. 1 other new model was taken out of this comparison before its result was known."),
-    ({"others": 1, "withdrawn": 2}, "in the same way. 2 other new models were taken out of this comparison before their result was known."),
+    ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole. This model was the only new one"), ({"again": 2}, "; 2 runs that broke off were made again as a whole. This"),
+    ({"withdrawn": 1}, "had decided which one. 1 other new model was taken out of this comparison before its result was known."),
+    ({"course": [MISSED, THIS], "withdrawn": 2}, "it met all limits. 2 other new models were taken out of this comparison before their result was known."),
     ({"each": 2, "counting": 12, "sets": 11}, "each run twice on 11 of our own validation sets and 12 times on the set of counting questions")])
 def test_what_the_card_says_about_the_runs_that_decided(runs, said):
     assert said in F.deciding(F.runs_info({"runs": {**RUNS, **runs}}), 2)
 
 
-@pytest.mark.parametrize("runs", [None, {**RUNS, "replies": 0}, {**RUNS, "others": 1, "missed": 2}, {**RUNS, "again": None}, {k: v for k, v in RUNS.items() if k != "missed"}, {**RUNS, "each": 3.0}])
+@pytest.mark.parametrize("went,said", [
+    ([THIS], "This model was the only new one that went through these runs; one run of each new model had decided which one."),
+    ([MET, THIS], "Two new models went through these runs, one after the other. One run of each new model had decided which one came first. The first met all limits. The second, this model, was chosen when "
+                  "the results of the first were known; it met all limits as well. The rule above, applied to the means of these runs, chose this model."),
+    ([MISSED, THIS], "The first missed the limit on counting questions. The second, this model, was chosen when the results of the first were known; it met all limits."),
+    ([THIS, MET], "The first is this model; it met all limits. The second was chosen when the results of the first were known; it met all limits as well. The rule above, applied to the means of these runs, "
+                  "chose this model."),
+    ([THIS, {"this": False, "missed": ["EXT6", "NEIGHBOUR"]}], "it missed the limits on the second of two sets of questions from datasets that we had added late and structures that are easily confused with "
+                                                               "the rarely asked ones."),
+    ([MET, MISSED, THIS], "Three new models went through these runs, one after the other. One run of each new model had decided which one came first. The first met all limits. Each of the others was chosen "
+                          "when the results of those before it were known. The second missed the limit on counting questions. The third is this model; it met all limits. The rule above, applied to the means "
+                          "of these runs, chose this model.")])
+def test_the_course_of_the_deciding_runs(went, said):
+    """One new model after the other went through the runs, each chosen when the results before it were known (look.py checks that): f10, and then an average of it with others."""
+    assert F.course(went).endswith(said) or said in F.course(went)
+    assert (" The rule above" in F.course(went)) is (sum(not x["missed"] for x in went) > 1)
+
+
+@pytest.mark.parametrize("runs", [None, {**RUNS, "replies": 0}, {**RUNS, "again": None}, {k: v for k, v in RUNS.items() if k != "withdrawn"}, {**RUNS, "each": 3.0}])
 def test_a_look_record_without_the_runs_stops_the_build(f9, runs):
     with pytest.raises(SystemExit, match="does not say in how many runs"):
         _build(f9, _facts(f9, [FIRST, SECOND]), look={**LOOK, "runs": runs})
+
+
+@pytest.mark.parametrize("went", [None, [], [MET], [{"this": True, "missed": ["COUNTING"]}], [{"this": False, "missed": ["COUNTS"]}, THIS], [THIS, THIS]])
+def test_a_look_record_whose_course_has_no_words_stops_the_build(went):
+    with pytest.raises(SystemExit, match="does not say how the new models went"):
+        F.runs_info({"runs": {**RUNS, "course": went}})
+
+
+def test_trainings_that_began_when_a_part_was_counted():
+    """README.md speaks of all examples, TRAINING_DATA.md of the rows of its table."""
+    say = F._counted_when
+    assert say("these examples", "24 and 25 December 2026", [4, 5], "most") == ("We counted these examples only on 24 and 25 December 2026, most of them before the fifth and sixth trainings started; "
+                                                                                "these trainings used them too.")
+    assert say("those of the third row", "25 December 2026", [5], "a part") == "We counted those of the third row only on 25 December 2026, a part of them before the sixth training started; it used them too."
+    assert say("the examples of the first two rows", "24 and 25 December 2026", [4]) == ("We counted the examples of the first two rows only on 24 and 25 December 2026; the fifth training started after that "
+                                                                                         "and used them too.")
 
 
 def test_images_that_another_entry_had_used_and_lists_without_an_entry(f9):
@@ -378,10 +426,37 @@ def test_the_way_of_f10_the_other_way_round(f9):
     for n in ("README.md", "TRAINING_DATA.md"):
         assert "- Fourth training data, by origin: the same 2 examples as in the third training." in t[n] and "- Fifth training data, by origin: the same 11 examples as in the second training." in t[n]
         assert "7 answers in 5 image-metadata examples of the second and fifth trainings (3 on the body part, 4 on the stain or contrast agent) and 2 answers in 1 image-metadata examples of the third and fourth trainings (" in t[n]
-    assert "We counted these examples only on 24 and 25 December 2026; the fifth training started after that and used them too. Some of the" in card
+    assert "We counted these examples only on 24 and 25 December 2026, most of them before the fifth training started; it used them too. Some of the" in card
     assert ("- We counted the examples of the first two rows only on 24 and 25 December 2026; the fifth training started after that and used them too. We counted those of the third row only after the "
             "trainings that used them had started. Some of the") in t["TRAINING_DATA.md"]
     assert "in five trainings (`README.md`, changes 1 to 10)" in t["MMBU_EVAL.md"]
+
+
+def test_the_average_of_f10_and_its_two_siblings(f9):
+    """As f10cb: f10 (from f9), f10c (from f9c) and f10b (from f9 again), a third each, mixed in two steps; f10 went through the deciding runs before it and met every limit."""
+    f10 = _again(f9, "v3", THIRD, start=f9["export"])
+    f9c = _again(f10, "v4", THIRD, start=f9["start"], data=f10["data"][-1])
+    f10c = _again(f9c, "v5", SECOND, start=f9c["export"], data=f9["data"][-1])
+    two = _mix(f10c, f10["export"], f10c["export"], 0.5, name="f10f10c")
+    f10b = _again(two, "v6", THIRD, start=f9["export"], data=f10["data"][-1])
+    case = _mix(f10b, f10b["export"], two["export"], 1 / 3, name="f10cb", by=0.125)
+    facts = _facts(case, [FIRST, SECOND, THIRD, THIRD, SECOND, THIRD])
+    for i in (4, 5):
+        facts["trainings"][i]["shared"].update(both=1, known_since="20261225-120200", copies=1, copies_since="20261225-152800")
+    look = {**LOOK, "runs": {**RUNS, "course": [MET, THIS]}}
+    out, rep = _build(case, facts, look=look, meta=[p.with_suffix(".meta.jsonl") for p in case["data"][:3]])
+    t = _texts(out)
+    card, data = t["README.md"], t["TRAINING_DATA.md"]
+    assert rep["ok"] and "  11. Sixth training: the model of step 3 was trained further on 2 examples" in card
+    assert "  10. The weights of this step are the plain average of the model of step 5 and the model of step 9 (weight 1/2 each); these two models were trained separately, neither from the other." in card
+    assert ("  13. The released weights are the plain average of the models of steps 5, 9 and 12 (weight 1/3 each), calculated in two steps: first the average of step 10, then one third of the way from it "
+            "to the model of step 12; these three models were trained separately, none from another one.") in card
+    assert "- Sixth training data, by origin: the same 2 examples as in the third training." in data and "in six trainings (`README.md`, changes 1 to 13)" in t["MMBU_EVAL.md"]
+    assert "We counted these examples only on 24 and 25 December 2026, most of them before the fifth and sixth trainings started; these trainings used them too. Some of the" in card
+    assert ("We counted the examples of the first two rows only on 24 and 25 December 2026; the fifth and sixth trainings started after that and used them too. We counted those of the third row only on 25 "
+            "December 2026, a part of them before the sixth training started; it used them too. Some of the") in data
+    assert ("Two new models went through these runs, one after the other. One run of each new model had decided which one came first. The first met all limits. The second, this model, was chosen when the "
+            "results of the first were known; it met all limits as well. The rule above, applied to the means of these runs, chose this model.\n- The public dev set:") in card
 
 
 def test_four_trainings_of_which_two_from_the_same_start(f9):
@@ -392,7 +467,7 @@ def test_four_trainings_of_which_two_from_the_same_start(f9):
     card = t["README.md"]
     assert "  4. Third training: the model of step 3 was trained further on 2 examples" in card and "  6. Fourth training: the model of step 1 was trained further on 2 examples" in card
     assert "  8. The released weights are the plain average of the model of step 5 and the model of step 7 (weight 1/2 each); these two models were trained separately, neither from the other." in card
-    assert "| The other 1 entries, by id only | 3 | 4 | 5 | 6 | 1,005 |" in t["TRAINING_DATA.md"]
+    assert "| The other 1 entries, by id | 3 | 4 | 5 | 6 | 1,005 |" in t["TRAINING_DATA.md"]
     assert "in the data of the second, third and fourth trainings." in card and "only after the trainings that used them had started." in card
     assert "in four trainings (`README.md`, changes 1 to 8)" in t["MMBU_EVAL.md"] and "in the second, third and fourth trainings, the vision" in t["MMBU_EVAL.md"]
 
