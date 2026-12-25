@@ -4145,3 +4145,19 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Small and free: 85% of the training changes (plan D6's alpha). rc5: MSV-ID +0.10, proxy +0.88, seven new sets +1.56; X3 toward its pruned base: +0.18, proxy +0.58.
   - Under test: finer vision, patch size 8 instead of 16 (one tensor resampled exactly, two config values, no custom code). Reason: detection 47/58% (rc5/X3) at 16-32 px against 80-89% above 64 px.
     Pilots f1p8_a, f1p16_a (control), rc5p8_a, x3p8_a. Workflows: fine-vision-prep (serving, packaging, chains), failure-hunt (eight kinds of failure, own sets).
+- 2026-12-25 02:40 CET THE CAUSE OF MANY FAILURES FOUND AND REPAIRED (improvement round lift24; own validation sets only, no dev look; rules PROPOSED in docs/overhaul_addendum_lift24_2026-12-24.md, the user has
+  not answered yet).
+  - Cause: data_engine/build_shards.py (class_key) gives an image with several boxes or masks only to its RAREST label. 676 to 850 common (entry, task, label) cells (aorta, liver, spinal canal, hand bones ...) had
+    almost no rows, and msv/build_msv.py uses the same rule, so our sets hid it. On held-out items about such labels X3 had 31 to 33% of the region questions right, rc5 28 to 29%; well trained labels about 90%.
+  - Data: sft/v97b (835,672 rows, sha256 f8989c08...): 60% of v9.6a (small cells whole, 7,339 metadata fields corrected), 85,761 rows for the missing labels, 73,770 rows from unused records. No new dataset.
+  - New check set msv/covcheck_v1 (4,619 items, 52 datasets, 874 groups), registered through the normal gate on Dec 24 22:35 before any result; none of the other 40 sets changed.
+  - **x5_moe_p16** (Track 3: X3 + one epoch of v97b, vision tower and merger trained too, 4,448 steps on GPUs 3-6, 21:31 to 01:46, average of five snapshots) against X3: missing labels 32.6 -> 86.4 (regions) and
+    28.6 -> 55.4 (boxes); MSV-ID -0.28, ext5 +1.52, ext6 +0.46, ext7 0.00, proxy +4.34, M1 -2.59, neighbour labels -3.13. Every bar of L-3 is met. Track 2's f9_9b_p16 (same data, rc5) ends about 06:00.
+  - Smaller vocabulary for Track 3: 67,067 rows instead of 127,961, chosen by our texts and open word lists; two independent calculations: about +0.76% of S (0.56 to 0.85). Built for x5 (scratch/lift24/trim/x5_v67):
+    P 2,640,758,128 active (2,890,179,952 before), 2.18 million texts written exactly as before. Needs the user's yes (addendum L-4, size).
+  - Tested and rejected: finer vision (8-px patches: small boxes +1 to +3 points, whole-image questions -3); fewer text layers (each window of 4 layers costs 8 to 12 points on label questions before training);
+    more images of known datasets (the 30 dataset-task pairs that got at least 50% fresh images: -0.9 [-4.0, +2.4]); half steps between X3 and x5 (85%: E 53.3, 50%: 51.2, x5 itself 54.0).
+  - Next data: sft/v98a (524,616 rows, sha256 8a2c6d52...): what x5 and f9 have not seen in this round, the stricter gap rows build/cov/rows.jsonl, small cells again; 1,059 + 676 rows left out (patients that a
+    related dataset uses for validation; metadata without evidence). Checked against covcheck_v1: no shared group, record or image.
+  - Prepared in parallel (wf_8640b601-958): gate scripts and packaging for both tracks, each with an independent check. No dev access before the user's yes.
+  - Space: 640 GB freed on Dec 24 (optimizer files and snapshots of finished runs, my pilots); 705 GB free. Power with both trainings: mean 3.06 kW, peak 3.66 kW.
