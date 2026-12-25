@@ -1,0 +1,11 @@
+# Pins of Track 2's look with three runs of each model (look3.py, look3.sh; rule: docs/addendum_track2_look_three_runs_2026-12-25.md, sections 1 to 3).
+# Read only as committed on branch l24-look3. Values: look3.py print-pins. The gate's own pins are in PINS.txt and stay as committed on l24-gate.
+# INDEPENDENT_CHECK is filled by the main session after somebody who did not write these files has checked them, in exactly this form, on one line:
+# PASS; <who and when>; LOOK3_PY_SHA256=<64 hex> LOOK3_SH_SHA256=<64 hex> TEXT_SHA256=<64 hex>
+PINS_FORMAT=l24-look3-pins-1
+LOOK3_PY_SHA256=5a5ea5f379b21845e4f2a536a03ee799602bd38f5ed17ea8b4b43e98736d4aad
+LOOK3_SH_SHA256=512943fbfdd603bd1358aedf7f82dfd71d4f8073868075eba33a418d96a2dcc3
+GATE_SHA256=14e816fe548ca2519abd5d04c2bf9bfd55179799337abd2553a3a961dd21e41c
+SCORE_JOB_SHA256=6e40200f9b163a391930684670333b54ba5ac5241886a1adab07243bb39ad56d
+TEXT_SHA256=b03b1e0b4c6fffd4b2b3706cc6893d2cdfaa27edb85a716cccbddef216bf4641
+INDEPENDENT_CHECK=TO_FILL

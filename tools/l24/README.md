@@ -8,7 +8,8 @@ Rules: `docs/overhaul_addendum_lift24_2026-12-24.md` on `registry-v1`, parts L-1
   means over the runs decide every bar and E. The form of the replies (bar 5) must be right in every single run. The runs of X3 and of rc5 are made once per
   track and count for every candidate. Their older stored answers no longer count.
 - No number about results exists before all runs of both models are finished and judged. The number of runs is fixed: none more, none left out.
-- One look at the dev set per track, only after the user's yes, and never a second one. The look is one run.
+- One look at the dev set per track, only after the user's yes, and never a second one. Track 3's look was one run (Dec 25, 17:03). **Track 2's look has three runs of
+  each model** (addendum of 2026-12-25, 20:34) and its own job: see "Track 2's look" below. Never start `score_l24.sh decide --track 2`.
 - Everything is measured with the package that would be uploaded, never with the export.
 
 | File | What it is |
@@ -18,6 +19,8 @@ Rules: `docs/overhaul_addendum_lift24_2026-12-24.md` on `registry-v1`, parts L-1
 | `PINS.txt` | every file and commit that counts. Read only as committed on branch `l24-gate` |
 | `rehearse.py` | the gate on stored answers of real models, compared with `scratch/lift24/own.py` and `est.py` |
 | `test_l24.py`, `test_score_l24.py` | tests on made-up data |
+| `look3.py`, `look3.sh`, `LOOK3_PINS.txt` | Track 2's look with three runs of each model: records and decision, the job, its pins (branch `l24-look3`) |
+| `test_look3.py`, `test_look3_job.py`, `rehearse_look3.py` | their tests on made-up data; the whole job with the real models on a stand-in set |
 
 Dev numbers: no script here opens a dev score file, except the gate in the last step for the one look. The stored dev numbers of X3 and rc5, which the look
 is compared with, are read from the final records of their own gates: by `decide`, and also by the tests and by `rehearse.py chain`.
@@ -224,6 +227,79 @@ some but not all were and its package was another one. After a report the gate s
 
 `GATE withdraw --run l24_t3_... --why "..."` takes a scored candidate out for another reason, for example an error in its data. It cannot be undone, and
 the record of the look names it, with the number of its finished runs if it had no report yet. E of X3 was 47.8 in its old single run, with X3's own size.
+
+## Track 2's look: three runs of each model (branch l24-look3)
+
+Rule: `docs/addendum_track2_look_three_runs_2026-12-25.md` on `registry-v1`, sections 1 to 3, approved by the user on 2026-12-25 at 20:34:37. How the code reads it
+where it leaves a choice: `READING` in `look3.py`. The gate, its job and `PINS.txt` are unchanged and do everything else.
+
+- Three runs of the pinned Track 2 candidate and three of rc5, each with a new start of the engine, on the snapshot cf3445eb, with the same four commands as at the
+  earlier looks. The means decide: T, base and base without counting each at least rc5's mean, exactly; at most 5 malformed replies in every run of the new model.
+- Still one look: the first run makes the gate's lock file `eval_l24/gate/T2/LOOK`. After the decision nothing runs any more.
+- Run k of both models is made on the same GPU, one after the other, and the starts alternate between the models.
+
+**Never start `score_l24.sh decide --track 2`.** It would take the one look by the old rule, with a single run.
+
+Run in this checkout, `/home/prachh/v/mmbu/.claude/worktrees/l24-look3` (written `LOOK3` below: `GATE` from above with `look3.py` in place of `l24_gate.py ...`):
+
+1. The chosen candidate is pinned: `T2_CANDIDATE=...` in `PINS.txt`, committed on `l24-gate`. Then bring that commit here, so that both files are the same:
+
+       git -C /home/prachh/v/mmbu/.claude/worktrees/l24-look3 merge --no-edit l24-gate
+
+2. Somebody who did not write these files checks `look3.py`, `look3.sh` and the text of the rule. If all is well, the line goes into `LOOK3_PINS.txt`, in exactly this
+   form (`LOOK3 print-pins` prints the sums), and is committed on `l24-look3`:
+
+       INDEPENDENT_CHECK=PASS; <who and when>; LOOK3_PY_SHA256=<64 hex> LOOK3_SH_SHA256=<64 hex> TEXT_SHA256=<64 hex>
+
+3. What is still missing? This names every open point at once, writes nothing and never touches dev (half a minute):
+
+       bash tools/l24/look3.sh check
+
+4. The look. It must begin by Sat Dec 26 19:58, so start it by 19:45 at the latest:
+
+       cd /home/prachh/v/mmbu/.claude/worktrees/l24-look3
+       GPUS="0 1 2" DEADLINE=2026-12-27T07:30 nohup setsid bash tools/l24/look3.sh go \
+         > /home/prachh/work/mmbu/logs/look3_T2.outer.log 2>&1 < /dev/null &
+
+   It asks for the gate's own `prelook` (every bar of L-3), makes the six runs and decides. `GPUS`: one to four of 0, 1, 2 and 7. Time: about 25 minutes with three
+   GPUs, 65 minutes with one (one run of a 9B model takes 9 to 10 minutes; a run that breaks off adds up to 10).
+
+- **Log:** `logs/look3_T2.log`. It says which runs were made and at the end only `Track 2 DECIDED for <run>: PASSED` or `NOT_PASSED`. The numbers are in
+  `eval_l24/gate/T2/<run>/final.txt` (one page) and `final.json`, not before all six runs are finished. Nobody opens `logs/eval_dev_*_look3_*` or
+  `logs/dev_scores/*_look3_*` before that.
+- **From the first run to the decision nothing may change:** no commit that changes `PINS.txt` on `l24-gate` or `look3.py`, `look3.sh`, `LOOK3_PINS.txt` here, no change of a
+  package, of `eval/` or of the addendum. Commits of `progress.md` on `registry-v1` are fine.
+- **Names:** `<run>_look3_run<k>`, so `l24_t2_..._look3_run1` to `3`, and for rc5 `reference_t2_rc5_look3_run1` to `3`. Each has one START and one END line in
+  `logs/dev_access.log` (caller `tools/l24/look3.sh`), a log `logs/eval_dev_<name>@cf3445ebef35.log` and a score file `logs/dev_scores/<name>@cf3445ebef35.json`.
+- **A run that breaks off** (exit code, 45 minutes without an end, a crash) is recorded in `eval_l24/gate/T2/<run>/look3/broken/` and made again as a whole under a new name
+  (`..._try2`). A run whose score file is there and complete counts and is never made again. What a dead engine leaves on the GPU (its worker process) is ended by the
+  job: only processes whose output is the log of that run. Two broken runs in a row on one GPU stop the work on it; look at the log of the run (it holds no
+  score), then start the same line again.
+- **To go on after a crash or a reboot:** the same line again. Finished runs stay. **To stop it:** `kill <pid>` (in the log's start line); the runs that are going are finished
+  first, then nothing new begins.
+- `LOOK3 status` says how far it is, without a number.
+- If the look has not begun by Sat 19:58, or is not decided by Sun Dec 27 08:00, the same line records `ABANDONED` without reading a number, and rc5 stays. No run begins
+  after Sun 07:40.
+
+What the scripts of the packaging (`scratch/lift24/pkg2`) read, and where it is in `final.json`:
+
+| Field | What it holds here |
+|---|---|
+| `status`, `X`, `track`, `written_at`, `prelook_sha256`, `candidate.package.dir`, `.files` | as in the gate's own record |
+| `look.start`, `look.end` | time and line of the first run's START and of the last run's END (with `prelook_sha256=`, ` rc=0 `, `aggregate_sha256=`) |
+| `look.runs` | the six runs in the order of their starts: name, model (`new` or `rc5`), run, attempt, GPU, start, end, minutes, exit code, package, numbers with the sha256 of the score file |
+| `look.broke_off_and_made_again` | the attempts that broke off, with the reason |
+| `bars` | T, BASE, BASE_WITHOUT_COUNTING: the two means, also as exact fractions, and their difference; MALFORMED: each run of the new model |
+| `dev.candidate`, `dev.rc5` | the means under the names that the gate uses for one run; `malformed` is the highest of the three runs |
+| `spread_between_runs`, `single_run_of_2026_12_16` | standard deviation between the runs; rc5's old single run. Reported only |
+| `approval_of_three_runs`, `rule_of_three_runs`, `reading_of_three_runs` | the user's yes, the text of the rule, the reading |
+
+To count the models that were scored on dev from `logs/dev_access.log`, take `_look3_run<k>` and `_try<n>` off the names: `re.sub(r"_look3_run\d(_try\d+)?$", "", name)`.
+The look then adds one model, the new one; `reference_t2_rc5` is rc5, which was counted before as `sft_t2_9b_v94_mlp`.
+
+Tests: `test_look3.py` (6 minutes), `test_look3_job.py` (4 minutes). `rehearse_look3.py` makes the whole job with the real packages, engine, judge and scorer on 32 of our own
+questions, in a stand-in tree on two of GPUs 3 to 6; it never touches the dev set. Done on 2026-12-25, 21:17 to 21:34, on GPUs 3 and 4 with f10cb's package, with one engine
+killed in the middle of a run and the job stopped and started again: every check OK.
 
 ## When it refuses
 
