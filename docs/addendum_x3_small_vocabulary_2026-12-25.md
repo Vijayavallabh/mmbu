@@ -1,6 +1,6 @@
 # Addendum, proposed 2026-12-25: X3 with the smaller vocabulary (Track 3)
 
-**Status: PROPOSED, waiting for the user's yes.** Until then, X3 as uploaded (commit 8860c47511535b06cfcb1d179bc0616999a67605) stays the Track 3 submission. Written before any test of this version was run.
+**Status: APPROVED by the user on 2026-12-25 at 20:19:52 CET.** Until every condition of section 3 is met and the package is uploaded, X3 as uploaded (commit 8860c47511535b06cfcb1d179bc0616999a67605) stays the Track 3 submission. Written before any test of this version was run.
 Changed on 2026-12-25 at 19:37, after the independent check of the package, still before the yes and before anybody opened a result: sections 2 and 4 (how X3 itself was scored; no dev score in the card). Section 3, the conditions, is
 unchanged.
 
@@ -38,4 +38,8 @@ Frozen and checked by Sun Dec 27 08:00 CET, then one private upload to jvv7/mith
 Model card and form text say that the later candidate failed its look, that X3 was then submitted with a smaller vocabulary and without a further look, how the list was chosen, and which share of texts is written with other word pieces.
 
 ## Approval
-- (open)
+- X3V67: {"approved": true, "at": "2026-12-25T20:19:52+01:00", "words": "yes to both, use the smaller-vocabulary X3 and disclose the images"}
+
+The user answered two questions. First: "Do you approve replacing X3 in Track 3 with the same model with the smaller vocabulary, under the written conditions, including one private upload to our Track 3 repo once every check passes?"
+Second: "Do you agree to keep the models despite the images from the 2017 endoscopy challenge's test half, and to disclose them in both model cards and the form?" This is also the human decision that the notes in
+data_engine/registry/datasets/kvasir_v2.yaml ask for.
