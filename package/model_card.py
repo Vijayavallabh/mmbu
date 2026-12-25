@@ -1312,8 +1312,7 @@ def moe_data_note(moe: dict) -> str | None:
     """TRAINING_DATA.md's sentence on the further training of moe['continued'], or on the stages of moe['low'] (None for any
     other model)."""
     if moe.get("later"):
-        from package import later_rounds
-        return later_rounds.data_note(moe)
+        return later_words(moe).data_note(moe)
     w = moe.get("low")
     if w and w["again"]:
         g = w["growth"]
@@ -1347,8 +1346,7 @@ def moe_changes(moe: dict, trim: dict | None, tokenizer_ids: int | None, mtp: bo
     """The card's numbered 'Changes': run 1, then for the pruned model the pruning and the heal, the average of the
     runs (or the further training and its average: moe_final_stages), and the packaging (MTP head, vocabulary)."""
     if moe.get("later"):
-        from package import later_rounds as L
-        e = moe["earlier"]
+        L, e = later_words(moe), moe["earlier"]
         items = [_stage_run1(e), _stage_prune(e), _stage_heal(e), *_low_stages(e), *L.stages(moe)]
         last = ([] if mtp else ["the multi-token-prediction head of the base checkpoint is not included"]) + [L.vocabulary_change(trim, tokenizer_ids)] * bool(trim)
         return [_cap(x.rstrip(".")) + "." for x in [*items, *(["; ".join(last)] if last else [])]]
@@ -1377,12 +1375,18 @@ def moe_card_head(*, base: str, track: int, team_name: str, params: dict, trim: 
                 _later(moe, "choice_lines") if moe.get("later") else moe_choice(moe) if moe.get("low") else [])
 
 
+def later_words(moe: dict):
+    """The module that words what came after X3: package.later_rounds for a model that was developed further, package.fewer_rows for X3 itself, packed again with fewer rows of the
+    vocabulary. Both have the same functions."""
+    from package import fewer_rows, later_rounds
+    return fewer_rows if moe["later"].get("kind") == fewer_rows.KIND else later_rounds
+
+
 def _later(moe: dict | None, what: str, *a) -> list[str]:
-    """The lines of package.later_rounds.<what> for a model that was developed further after X3, else none."""
+    """The lines of later_words(moe).<what> for a package that came after X3's, else none."""
     if not (moe and moe.get("later")) or None in a:
         return []
-    from package import later_rounds
-    got = getattr(later_rounds, what)(moe, *a)
+    got = getattr(later_words(moe), what)(moe, *a)
     return got if isinstance(got, list) else [got]
 
 
@@ -1540,7 +1544,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     entries = entries_phrase(disc)
     note = f" ({ENTRIES_NOTE}; this card and {DATA_LIST_NAME} count entries as datasets)" if "entries" in entries else ""
     lines += ["", "## Training data", "",
-              f"- Fine-tuned on {disc['n_rows']:,} {'different ' if moe and moe.get('later') else ''}examples rendered from the labels and documentation of {entries}"
+              f"- Fine-tuned on {disc['n_rows']:,} {''.join(_later(moe, 'examples_word'))}examples rendered from the labels and documentation of {entries}"
               f"{note}." + "".join(_later(moe, "sizes_sentence"))]
     lines += _later(moe, "repair_lines")
     ov = disc.get("mmbu_overlap")

@@ -913,8 +913,7 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
     from package import model_card as M
     more = []
     if moe.get("later"):                                   # changes 1 to 8 as X3's record has them, then the later ones
-        from package import later_rounds as L
-        more, moe = L.stages(moe), moe["earlier"]
+        more, moe = M.later_words(moe).stages(moe), moe["earlier"]
     s = moe["stage1"]
     run1 = f"fine-tuned from the base with its routed experts frozen ({s['trainable']:,} trainable parameters)"
     if moe.get("low"):
@@ -1071,7 +1070,7 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
                  f"(`text_config.num_experts_per_tok`: {top:,}; {moe['base_top_k']:,} in the base)")
     as_base = f"{moe['base_top_k']:,} in the base; see step 6 below" if moe.get("low") else "as in the base"
     if moe.get("later"):
-        from package import later_rounds as L
+        L = M.later_words(moe)
         steps = [6] + [s["step"] for s in moe["later"]["stages"] if s["kind"] == "fewer"]
         as_base = as_base.replace("step 6 below", f"step{'s' if len(steps) > 1 else ''} {M._and([str(x) for x in steps])} below")
         if L.layers_clause(moe):
@@ -1990,8 +1989,8 @@ def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in
     if base_dir is None:
         raise SystemExit(f"--trainable {trainable} needs --base-dir: the stages are checked against the base checkpoint")
     if moe_in.get("later") is not None:
-        from package import later_rounds
-        return later_rounds.check_inputs(moe_in, given, trainable, src, YAML_DEFAULTS["max_new_tokens"])
+        from package import later_rounds, model_card as M
+        return M.later_words({"later": later_rounds.load(moe_in["later"])}).check_inputs(moe_in, given, trainable, src, YAML_DEFAULTS["max_new_tokens"])
     if trainable == "moe_heal" and (moe_in.get("keep") is None or moe_in.get("heal_start") is None):
         raise SystemExit("--trainable moe_heal needs --moe-keep (keep_experts.json) and --moe-heal-start (the pruned "
                          "model the heals started from)")
@@ -2220,7 +2219,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     same = compare_with_base(out, base_dir)
     moe_ctx = checks = None
     if later:
-        moe_ctx, checks, trained = later_rounds.context(out, cfg, c, base, base_dir, moe_in), {}, None
+        from package import model_card as M
+        moe_ctx, checks, trained = M.later_words({"later": later}).context(out, cfg, c, base, base_dir, moe_in), {}, None
     elif is_moe:
         remap = (json.loads((export / "vocab_remap.json").read_text()).get("keep")
                  if (export / "vocab_remap.json").is_file() else None)
@@ -2360,7 +2360,8 @@ def main(argv=None) -> int:
                     help="MoE, with --moe-start-verify and --moe-gate-record: look.json, that the one dev look passed (no dev number)")
     ap.add_argument("--moe-later", type=Path, default=None,
                     help="MoE, a model that was developed further after X3: later.json of package.later_rounds read, which holds every stage "
-                         "with its checks; only the dry runs, the template check, the own-set record and the look go with it")
+                         "with its checks; only the dry runs, the template check, the own-set record and the look go with it. For X3 itself, "
+                         "packed again with fewer rows of its vocabulary: the record of package.fewer_rows read (without a look)")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "

@@ -1062,29 +1062,44 @@ def shared_section(moe: dict) -> list[str]:
     """TRAINING_DATA.md's section on the same, in full."""
     from package import model_card as M
     s = shared_facts(moe)
-    n, rest, a = len(s["searched"]), s["of"] - len(s["searched"]), s["arcade"]
-    of = lambda c, tick="`": M._and([f"{tick}{e}{tick} ({k:,})" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))])  # noqa: E731
+    n, rest = len(s["searched"]), s["of"] - len(s["searched"])
     row = lambda what, k: f"| {what} | " + " | ".join(f"{x:,}" for x in s[k]["files"]) + f" | {sum(s[k]['entries'].values()):,} |"  # noqa: E731
     return ["", f"## {SHARED}", "", SHARED_WHAT, "",
             "| Where and how we searched | Changes 1, 3, 4 and 7 | " + " | ".join(_cap(x["used_in"]) for x in _files(moe)[1]) + " | Different examples |", "|---|" + "---:|" * (len(s["both"]["files"]) + 1),
             row(f"{n:,} of the {s['of']:,} dataset entries, by id and by picture", "both"), row(f"The other {rest:,} entries, by id", "by_id"),
             row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "by_picture"), "",
-            f"- First row: the examples are from {of(s['both']['entries'])}. {f'All but {s['outside']:,} of the {s['repair']:,}' if s['outside'] else f'All {s['repair']:,}'} new examples for labels asked "
+            f"- First row: the examples are from {_ranked(s['both']['entries'])}. {f'All but {s['outside']:,} of the {s['repair']:,}' if s['outside'] else f'All {s['repair']:,}'} new examples for labels asked "
             f"too rarely come from these {n:,} entries.",
-            f"- Second row: the examples are from {len(s['by_id']['entries']):,} entries of {of(s['families'], '')}.",
+            *_rows_and_cases(s), f"- {_scope_of_search(s)}", f"- {_counted_when(s['late'])} {KNOWN_BEFORE}", "", _searched_entries(s)]
+
+
+def _ranked(c: dict, tick: str = "`") -> str:
+    from package import model_card as M
+    return M._and([f"{tick}{e}{tick} ({k:,})" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))])
+
+
+def _rows_and_cases(s: dict) -> list[str]:
+    """What the second and the third row of the table count, and the cases that it does not count."""
+    from package import model_card as M
+    a = s["arcade"]
+    return [f"- Second row: the examples are from {len(s['by_id']['entries']):,} entries of {_ranked(s['families'], '')}.",
             f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted "
             f"those with identical pixels. {M._and([f'`{e}`' for e in s['copies']])} hold many of the same endoscopy images, partly cut in another way; between these {NUMBERS.get(len(s['copies']), len(s['copies']))} we also looked for "
-            f"such copies.{f' The examples are from {of(s['by_picture']['entries'])}.' if s['by_picture']['entries'] else ''} HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep "
+            f"such copies.{f' The examples are from {_ranked(s['by_picture']['entries'])}.' if s['by_picture']['entries'] else ''} HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep "
             "the other one for validation. Some copies may still be missing.",
             "- Most of our Kvasir images (`kvasir_v2`), which are the training half of a challenge of 2017, are also in HyperKvasir. We never downloaded the test half of that challenge, but many of its images are "
             "probably in HyperKvasir as well, also in the fold that we train on.",
             f"- ARCADE is not in the table: {a['stenosis_in_syntax']:,} of the {a['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation split of "
-            f"`arcade_syntax`, and {a['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples that show them.",
-            f"- {_scope_of_search(s)}",
-            f"- {_counted_when(s['late'])} Some of the overlaps we had known before the first training. Two of them we had accepted: LIVECell's official training and validation images come from the same "
-            "culture wells, and several dataset entries use the same Cholec80 videos, so that a training video of one can be a validation video of another. We had also known that all images of `kvasir_seg` "
-            "are copies of HyperKvasir images, that the X-rays of ChestX-Det are from NIH ChestX-ray14, and that the two ARCADE entries share images.",
-            "", f"The {n:,} dataset entries that we searched by id and by picture: " + ", ".join(f"`{e}`" for e in s["searched"]) + "."]
+            f"`arcade_syntax`, and {a['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples that show them."]
+
+
+KNOWN_BEFORE = ("Some of the overlaps we had known before the first training. Two of them we had accepted: LIVECell's official training and validation images come from the same culture wells, and several "
+                "dataset entries use the same Cholec80 videos, so that a training video of one can be a validation video of another. We had also known that all images of `kvasir_seg` are copies of "
+                "HyperKvasir images, that the X-rays of ChestX-Det are from NIH ChestX-ray14, and that the two ARCADE entries share images.")
+
+
+def _searched_entries(s: dict) -> str:
+    return f"The {len(s['searched']):,} dataset entries that we searched by id and by picture: " + ", ".join(f"`{e}`" for e in s["searched"]) + "."
 
 
 def shared_facts(moe: dict) -> dict:
@@ -1117,6 +1132,11 @@ def shared_facts(moe: dict) -> dict:
     late = [st["step"] - 1 for st in moe["later"]["stages"] if st["kind"] == "train" and st["training"].get("began", "") > since.get(st["training"]["data"][0], "~")]
     return out | {"searched": sorted(searched), "val_entries": known["val_entries"], "of": len(d["per_entry"]), "repair": sum(repair.values()), "outside": repair[False], "families": families,
                   "copies": known["copies"], "arcade": known["arcade"], "late": late}
+
+
+def examples_word(moe: dict) -> str:
+    """Before 'examples' in the card's first sentence on the data: every example of the trainings is counted once."""
+    return "different "
 
 
 def sizes_sentence(moe: dict) -> str:
