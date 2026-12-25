@@ -41,6 +41,14 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
   (all reference files, closure, leak check: 0 dropped, 0 leaks, the other 40 sets unchanged) and is read without a flag; its role "cell" counts for the choice. No exception is needed any more.
   `hunt/labels/hole_eval` (1,023 items) is only compared with the numbers measured on 2026-12-24, because 166 of its 189 patient groups are also in covcheck_v1: the two do not confirm each other.
 
+- **Added 2026-12-25 02:10** (x5's first scores are known: it passes every bar of L-3; no score of any other candidate of this round has been read):
+  1. **Fewer layers (Track 3).** A version of our own model with 4, 8 or 12 of its 40 text layers left out may be a candidate. Only windows of 4 neighbouring layers go (they keep the pattern linear, linear, linear,
+     full attention); which ones is decided by the loss on rows of v9.6a that v9.7b did not use; the smaller model is then trained on approved rows like every other candidate. Reason: the size factor of S.
+     8 layers fewer are 384M active parameters, + 1.6% of S at equal accuracy. Stock classes and a config with fewer layers, no custom code; P is recounted on the package.
+  2. **The number that decides** among the candidates that pass every bar (instead of the mean of (a) and (b) above): E = [0.8 (0.4 a + 0.1 b + 0.5 c) + 0.2 (0.5 C_a + 0.5 C_c)] x (4.66e9 / P)^0.1, with a and b as
+     above, c = accuracy on the proxy without its two chance-level datasets, C_a = Pass 2 of MSV-ID, C_c = Pass 2 of the proxy, P = active parameters with the vocabulary the package will have. The weights say: half of
+     the hidden sources are known to us, half are new. Track 2: the same without the size factor. Ties within 0.3% of E: the smaller change from the uploaded model.
+
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
