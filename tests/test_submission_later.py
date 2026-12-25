@@ -287,8 +287,10 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
             "asked too rarely. In 1 fields") in card
     assert "and we looked for it only in the 65 dataset entries with labels that had been asked too rarely." in card
     assert "676 combinations of dataset entry, question type and label" in card and "for 421 of them none" in card and "which 11,749 images show" in card
-    assert ("Patients shared by related datasets: 1 of the new examples of change 9, and 2 examples that had been in our data since change 1 (1 of them also in change 9 and 2 of "
-            "them also in change 11), show patients" in card)
+    assert ("Patients shared with validation parts: 1 of the new examples of change 9, and 2 examples that had been in our data since change 1 (1 of them also in change 9 and 2 of "
+            "them also in change 11), show patients, videos or images that are training material in their own dataset (its official training split, or a dataset without an official "
+            "split) and also belong to the official validation part, or to our own holdout, of the same or a related dataset." in card)
+    assert "The examples on patients shared with validation parts, by dataset entry:" in data
     assert "3 of these 3 examples are from `ds_by`; none is from an official test set" in card and "Change 11 used none of them." not in card
     assert "## Repaired training data" in data and "## Examples per dataset entry and training" in data
     table = data.split("## Examples per dataset entry and training", 1)[1]
@@ -332,7 +334,10 @@ def test_the_way_to_the_choice_counts_scorings_and_dev_looks(x3):
     assert part.count("\n- ") == 3 and "- Experts per token: 2 (without factors) and 1" in part
     assert "from 24 December 2026) we made 24 scorings of models on them, for both tracks together: checkpoints, averages, blends, reference models and repeated runs" in part
     assert "and before any model trained on the repaired data was scored, we added a set of 4,619 questions on 52 dataset entries (874 patients or other groups that were not trained on)" in part
-    assert "We fixed these weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's." in part
+    assert "about labels that had been asked too rarely and labels that are easily confused with them. By then we had also written down the limits that a candidate had to keep" in part
+    assert "(a lead of less than 0.3% counted as a tie, and then the smaller change from our previous model was taken)" in part
+    assert ("We fixed the weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had been scored, we extended the "
+            "list of what may be a candidate.") in part
     assert "over the whole project we scored 48 Track 3 models on the public MMBU dev set" in part and "this model was the fifth candidate scored in this way" in part
     assert "it had 1 of 14,204" in part and "written down before" not in part.split("- Our own validation sets", 1)[1]
 

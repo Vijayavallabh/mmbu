@@ -421,7 +421,7 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
     """files: {training data file: the changes that used it, as the card names them}, in the order of the trainings. Counts every example
     of every file from its .meta.jsonl (one id each), writes `union` (each different example once, as it first appears) and returns
     {"files": [{name, file, rows, new, parts, manifest facts}], "different", "entries", "per_entry": {entry: {file name: rows, ...}}}.
-    shared: {"new": ids, "old": ids} of examples on patients that a related dataset uses for validation, counted per file and entry.
+    shared: {"new": ids, "old": ids} of examples on patients that the same or a related dataset uses for validation, counted per file and entry.
     corrections: the list of corrected metadata fields (counts of values that follow from a neighbouring slice)."""
     seen: dict[str, str] = {}
     again: set[str] = set()                                       # the examples of the trainings after X3's
@@ -858,7 +858,7 @@ def _kinds(x: dict, key: str) -> dict:
 
 
 def repair_lines(moe: dict) -> list[str]:
-    """The card's bullets on what was wrong in the data, what was added, and which examples show patients of a related dataset."""
+    """The card's bullets on what was wrong in the data, what was added, and which examples show patients of a validation part."""
     from package import model_card as M
     old, new = _files(moe)
     r = moe["later"]["round"]["repair"]
@@ -891,9 +891,9 @@ def repair_lines(moe: dict) -> list[str]:
     most = Counter(new[0]["shared"]["new"]) + Counter(old[0]["shared"]["old"])
     top, n_top = most.most_common(1)[0]
     clean = [x["used_in"] for x in new if not sum(x["shared"]["new"].values()) + sum(x["shared"]["old"].values())]
-    out.append(f"- Patients shared by related datasets: {a:,} of the new examples of {new[0]['used_in']}, and {b:,} examples that had been in our data since change 1{again}, show patients, "
-               "videos or images that belong to the official training part of their own dataset, but also to the official validation part of a related dataset or to the units "
-               f"that we had held out of a related dataset. {n_top:,} of these {a + b:,} examples are from `{top}`; none is from an official test set. We found this only "
+    out.append(f"- Patients shared with validation parts: {a:,} of the new examples of {new[0]['used_in']}, and {b:,} examples that had been in our data since change 1{again}, show patients, "
+               "videos or images that are training material in their own dataset (its official training split, or a dataset without an official split) and also belong to the official "
+               f"validation part, or to our own holdout, of the same or a related dataset. {n_top:,} of these {a + b:,} examples are from `{top}`; none is from an official test set. We found this only "
                f"after {new[0]['used_in']} had started, and we looked for it only in the {moe['later']['round']['shared']['entries_checked']:,} dataset entries with labels that had been "
                "asked too rarely." + (f" {_cap(M._and(clean))} used none of them." if clean else ""))
     return out
@@ -921,7 +921,7 @@ def data_sections(moe: dict) -> list[str]:
     from package import model_card as M
     old, new = _files(moe)
     d = moe["later"]["data"]
-    lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + ["", "The examples on patients shared by related datasets, by dataset entry:", ""]
+    lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + ["", "The examples on patients shared with validation parts, by dataset entry:", ""]
     lines += [f"- {n:,} {what}: " + ", ".join(f"`{e}` {k:,}" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))) + "." for n, what, c in (
         (sum(new[0]["shared"]["new"].values()), f"among the new examples of {new[0]['used_in']}", new[0]["shared"]["new"]),
         (sum(old[0]["shared"]["old"].values()), "in our data since change 1", old[0]["shared"]["old"]))]
@@ -993,9 +993,11 @@ def choice_lines(moe: dict) -> list[str]:
     lines.append(f"- Our own validation sets: in the last round of our work (from 24 December 2026) we made {r['scorings']:,} scorings of models on them, for both tracks together: "
                  "checkpoints, averages, blends, reference models and repeated runs. These sets had the same gap as the training data "
                  f"('{REPAIR}' below). After we had found it, and before any model trained on the repaired data was scored, we added a set of {r['added_items']:,} questions on {r['added_datasets']:,} dataset "
-                 f"entries ({r['added_groups']:,} patients or other groups that were not trained on) about labels that had been asked too rarely. Among the candidates that stayed within "
-                 "our limits on these sets, the one with the highest weighted mean accuracy, times the size factor of Track 3, was chosen. We fixed these weights on 25 December "
-                 "2026, when we knew the first candidate's own scores and no other candidate's.")
+                 f"entries ({r['added_groups']:,} patients or other groups that were not trained on) about labels that had been asked too rarely and labels that are easily confused with "
+                 "them. By then we had also written down the limits that a candidate had to keep on these sets. Among the candidates within the limits, the one with the highest "
+                 "weighted mean accuracy, times the size factor of Track 3, was chosen (a lead of less than 0.3% counted as a tie, and then the smaller change from our previous "
+                 "model was taken). We fixed the weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's; later, when some candidates had "
+                 "been scored, we extended the list of what may be a candidate.")
     if look:
         d = look["dev_models"]
         waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of {x['replies']:,}) after seeing that result and "
