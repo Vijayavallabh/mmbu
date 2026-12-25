@@ -550,9 +550,12 @@ def resource_lines(runtime: dict | None, extra_runs: list[dict]) -> list[str]:
     return lines
 
 
-def weights_line(trained: dict | None, mtp: str) -> str:
+def weights_line(trained: dict | None, mtp: str, further: dict | None = None) -> str:
     """MMBU_EVAL.md's Weights bullet. For a recipe that trains only some weights (trained: trained_scope) it names them
-    and states what the tensor-by-tensor comparison with the base checkpoint found."""
+    and states what the tensor-by-tensor comparison with the base checkpoint found. further: package.further_training's."""
+    if further:
+        from package import further_training as F
+        return F.weights_line(trained, mtp, further)
     if not trained:
         return f"- Weights: fine-tuned from the base. {mtp}"
     from package import model_card as M
@@ -782,9 +785,9 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
               extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
               licence: str | None = None, trained: dict | None = None, dev_examples: dict | None = None,
-              moe: dict | None = None) -> str:
+              moe: dict | None = None, further: dict | None = None) -> str:
     """moe: moe_context of a mixture-of-experts model, whose notes are _render_md_moe's; None for a dense model, whose
-    notes are unchanged."""
+    notes are unchanged. further: package.further_training's context (weights_line)."""
     if moe is not None:
         return _render_md_moe(cfg, yaml_cfg, params, base, trim, runtime, fp32_cast, n_fp32, same, cfg_dev=cfg_dev,
                               extra_runs=extra_runs, image_issue=image_issue, repo=repo, licence=licence,
@@ -799,7 +802,11 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     mtp = ("The multi-token-prediction (MTP) head of the base checkpoint is not included (the harness never uses it)."
            if not comp.get("mtp") else
            f"The multi-token-prediction (MTP) head ({comp['mtp']:,} parameters) is included but never used.")
-    lines = ["# MMBU_EVAL", "",
+    trial = []
+    if further:
+        from package import further_training as F
+        trial = F.trial_line(further)
+    lines = ["# MMBU_EVAL", "", *trial,
              "Evaluation notes for the MMBU organizers (read when debugging). Settings live in `mmbu_eval.yaml`.", "",
              "## Architecture summary and relation to the base model", "",
              f"- Base model: `{base}` (Apache-2.0). Same architecture, `{a['architecture']}` (`model_type: "
@@ -808,7 +815,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
              f"{a['full_attention_layers']} gated full-attention), hidden size {a['hidden_size']}, MLP "
              f"{a['intermediate_size']}; vision encoder: {a['vision_depth']}-layer ViT (hidden {a['vision_hidden']}, "
              f"patch {a['patch']}, spatial merge {a['merge']}). {embeddings}",
-             weights_line(trained, mtp)]
+             weights_line(trained, mtp, further)]
     if trim:
         lines.append(vocab_line(trim))
     parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
@@ -1203,7 +1210,7 @@ def tokenizer_id_count(repo: Path) -> int | None:
     return len(ids)
 
 
-TRAINABLE_CHOICES = ("all", "mlp_gate_up", "moe_nonrouted", "moe_heal")   # train/sft.sh TRAINABLE (trainable_args.sh)
+TRAINABLE_CHOICES = ("all", "mlp_gate_up", "mlp_gate_up_vision", "moe_nonrouted", "moe_heal")   # train/sft.sh TRAINABLE; run97.sh
 _LAYER = re.compile(r"^model\.language_model\.layers\.([0-9]+)\.")
 
 
@@ -2023,11 +2030,11 @@ def write_licences(out: Path, base_licence: bytes) -> None:
 
 def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
                      trim: dict | None, base_licence: bytes, card: dict | None,
-                     trained: dict | None = None, moe: dict | None = None) -> dict | None:
+                     trained: dict | None = None, moe: dict | None = None, further: dict | None = None) -> dict | None:
     """README.md (model card) and, with training metadata (card["meta"]: .meta.jsonl files), TRAINING_DATA.md; without
     it a TRAINING_DATA.md left from an earlier build is removed. trained: trained_scope (None: all weights trained).
-    moe: moe_context of a mixture-of-experts model (None: dense). Returns the data disclosure (None without
-    metadata)."""
+    moe: moe_context of a mixture-of-experts model (None: dense). further: package.further_training's context, whose card also
+    gets the wording for readers outside the team. Returns the data disclosure (None without metadata)."""
     from package import model_card as M
     card = card or {}
     disc = None
@@ -2036,17 +2043,17 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
                             Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"), card.get("shards"))
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
-        if moe and moe.get("low"):
+        if (moe and moe.get("low")) or further:
             disc = M.reader_texts(disc)
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
-                                                                  M.moe_data_note(moe) if moe else None))
+                                                                  M.moe_data_note(moe) if moe else None, further))
     elif (out / M.DATA_LIST_NAME).exists():
         (out / M.DATA_LIST_NAME).unlink()
     (out / M.CARD_NAME).write_text(M.render_card(
         base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
         teacher=card.get("teacher"), generators=list(card.get("generators") or []),
         base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out),
-        trained=trained, moe=moe))
+        trained=trained, moe=moe, further=further))
     return disc
 
 
@@ -2098,7 +2105,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
           extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False,
-          trainable: str = "all", dev_examples: dict | None = None, moe: dict | None = None) -> dict:
+          trainable: str = "all", dev_examples: dict | None = None, moe: dict | None = None, further: dict | None = None) -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
@@ -2122,7 +2129,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     report, "gate_record" and "length_note": length_record, only for an average with the snapshots of a further training
     (continued_training decides that from the soup's report)}; an MoE folder also needs trainable moe_nonrouted or
     moe_heal and base_dir, and its texts state each stage
-    after moe_trained_scope."""
+    after moe_trained_scope. further: for a dense model that was trained further from an earlier one of ours (package.further_training):
+    {"facts": the packaging's facts on its training data, "records": folder with copies of the runs' records or None, "look": the record
+    of its dev look or None}; an export with such records (average_report.json, MIX.txt) is refused without it."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -2139,6 +2148,12 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     if trainable != "all" and base_dir is None:      # before anything is written
         raise SystemExit(f"--trainable {trainable} needs --base-dir: the texts' statement that only these weights were "
                          "fine-tuned is checked tensor by tensor against the base snapshot")
+    from package import further_training as F
+    if further is None and not is_moe and any((export / n).is_file() for n in (F.REPORT, F.MIX)):
+        raise SystemExit(f"{export} holds {F.REPORT} or {F.MIX}: its texts must say how it was trained further (--further-facts)")
+    if further is not None and (is_moe or cast_fp32 or trainable == "all"):
+        raise SystemExit("--further-facts is for a dense model with --trainable (not all) and without --cast-fp32")
+    further_ctx = F.context(export, base, base_dir, trainable, (card or {}).get("meta"), further) if further is not None else None
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
     check_runs([("--dry-run-json", runtime)] + [(f"--extra-dry-run-json #{i}", r) for i, r in
                                                 enumerate(extra_runs or [], 1)], ycfg)   # before anything is written
@@ -2208,9 +2223,11 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         trained = None
     else:
         trained = trained_scope(out, base_dir, trainable)
+        if further_ctx:
+            further_ctx["checks"] = F.checks(out, trained, further_ctx)
     write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
                      tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card,
-                     trained=trained, moe=moe_ctx)
+                     trained=trained, moe=moe_ctx, further=further_ctx)
     base_lic = Path(base_dir) / "LICENSE" if base_dir is not None else None
     lic_same = base_lic.read_bytes() == base_licence if base_lic is not None and base_lic.is_file() else None
     if known_issues:
@@ -2222,10 +2239,12 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
         extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg), runtime), repo=out,
-        licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples, moe=moe_ctx))
+        licence=licence_line(out, lic_same), trained=trained, dev_examples=dev_examples, moe=moe_ctx, further=further_ctx))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
     report["trained"] = trained
+    if further_ctx:
+        report["further"] = {k: further_ctx[k] for k in ("nodes", "checks", "records", "trial")} | {"look": bool(further_ctx["look"])}
     if is_moe:
         report["moe"] = {"recipe": trainable, "soup_n": moe_in.get("soup_n"),
                          "checks": {k: {x: y for x, y in v.items() if x != "problems"} if isinstance(v, dict) else v
@@ -2282,7 +2301,8 @@ def main(argv=None) -> int:
                     help="the weights the training recipe trained (train/sft.sh TRAINABLE). mlp_gate_up: README.md and "
                          "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
                          "fine-tuned, after a tensor-by-tensor check against --base-dir (required) that no other tensor "
-                         "differs from the base. A mixture-of-experts folder needs moe_nonrouted (run 1 alone: the "
+                         "differs from the base. mlp_gate_up_vision: these and the vision encoder with its projector (with "
+                         "--further-facts). A mixture-of-experts folder needs moe_nonrouted (run 1 alone: the "
                          "routed experts checked equal to the base's) or moe_heal (run 1, expert pruning, heal: with "
                          "--moe-keep and --moe-heal-start)")
     ap.add_argument("--moe-keep", type=Path, default=None,
@@ -2324,6 +2344,13 @@ def main(argv=None) -> int:
                     help="MoE, with --moe-start-verify: the log of the calibration of the factors (its number of training rows)")
     ap.add_argument("--moe-look-record", type=Path, default=None,
                     help="MoE, with --moe-start-verify and --moe-gate-record: look.json, that the one dev look passed (no dev number)")
+    ap.add_argument("--further-facts", type=Path, default=None,
+                    help="a dense model trained further from an earlier one of ours: the facts on the data of its trainings (facts.py of its "
+                         "packaging); how it was trained is read from the export's average_report.json or MIX.txt and the runs' records")
+    ap.add_argument("--further-records", type=Path, default=None,
+                    help="with --further-facts: folder with copies of those records at their full paths, made when the model was chosen")
+    ap.add_argument("--further-look", type=Path, default=None,
+                    help="with --further-facts: the record that the model passed its dev look (no dev number)")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
@@ -2361,10 +2388,15 @@ def main(argv=None) -> int:
         if a.moe_kernel_json is not None or runtime is None:
             ap.error("--moe-kernel-log needs the --dry-run-json of the same run, and replaces --moe-kernel-json")
         moe["kernel"] = kernel_record_from_log(a.moe_kernel_log.read_text(errors="replace"), runtime)
+    if a.further_facts is None and (a.further_records or a.further_look):
+        ap.error("--further-records and --further-look need --further-facts")
+    further = None if a.further_facts is None else {
+        "facts": json.loads(a.further_facts.read_text()), "records": a.further_records,
+        "look": json.loads(a.further_look.read_text()) if a.further_look else None}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
               [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only, a.trainable, dev,
-              {k: v for k, v in moe.items() if v is not None} or None)
+              {k: v for k, v in moe.items() if v is not None} or None, further)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

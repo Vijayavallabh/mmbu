@@ -800,21 +800,28 @@ def own_split_sentence(disc: dict, where: str) -> str:
             f"{where}).")
 
 
-def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
-    """note: a paragraph on how the training stages used the examples (moe_data_note)."""
+def render_dataset_list(disc: dict, title: str, note: str | None = None, further: dict | None = None) -> str:
+    """note: a paragraph on how the training stages used the examples (moe_data_note). further: package.further_training's context: the
+    examples are then counted per training, in the head and in the table, and the later data is described."""
+    if further:
+        from package import further_training as F
     tiers = [t for t in TIERS if t in disc["by_tier"]]
     splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
     n, s = disc["n_datasets"], disc.get("n_sources") or disc["n_datasets"]
     head = (f"{n} dataset entries from about {s} distinct datasets ({ENTRIES_NOTE}; the table lists entries)"
             if s < n else f"{n} datasets")
-    lines = [f"# Training data of {title}", "",
-             f"{head}, {disc['n_rows']:,} training examples. {never_trained_sentence(disc, 'the table below')}", ""]
+    if not further:
+        head += f", {disc['n_rows']:,} training examples"
+    lines = [f"# Training data of {title}", "", *(F.trial_line(further) if further else []),
+             f"{head}. {never_trained_sentence(disc, 'the table below')}", ""]
     ov = disc.get("mmbu_overlap")
     if ov:
         lines += [f"By our own mapping, {ov['n']:,} of these entries are or may be source datasets of MMBU"
                   f"{overlap_clause(ov)}; {OVERLAP_TAIL}.", ""]
     if note:
         lines += [note, ""]
+    if further:
+        lines += F.data_list_head(further)
     lines += [
              "How to read the table:",
              "- Tier: " + "; ".join(f"{t} = {TIERS[t]}" for t in tiers) + ".",
@@ -837,11 +844,16 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
     lines.append(f"- For every dataset, {DEDUP_TEXT}.")
     if disc.get("images"):
         lines.append(f"- Images: {disc['images']}.")
-    lines += ["", "| Dataset | Licence | Tier | Split used | Source |", "|---|---|---|---|---|"]
+    more, cells = F.table(disc, further) if further else ([], {})
+    if further:
+        lines.append("- Examples: the training examples of the entry in each training; in parentheses, how many of them no training before had used.")
+    lines += ["", "| Dataset | Licence | Tier | Split used | Source |" + "".join(f" {c} |" for c in more), "|---|---|---|---|---|" + "---|" * len(more)]
     for r in disc["datasets"]:
         licence = f"[{r['licence']}]({r['licence_url']})" if r["licence_url"] else r["licence"]
         lines.append(f"| {_cell(r['name'])} (`{r['dataset_id']}`) | {_cell(licence)} | {r['tier']} | "
-                     f"{_cell(r['split'])} | {_cell(r['source'])} |")
+                     f"{_cell(r['split'])} | {_cell(r['source'])} |" + (f" {cells[r['dataset_id']]} |" if further else ""))
+    if further:
+        lines += F.data_list_new_entries(further)
     permitted = [r for r in disc["datasets"] if r["tier"] == "C"]
     if permitted:
         lines += ["", TIER_C_HEADING, ""]
@@ -883,6 +895,13 @@ TRAINABLE_SCOPES = {
         "what": "the language model's MLP gate and up projections",
         "weights": "`gate_proj` and `up_proj` weights",
         "tensors": "`mlp.gate_proj.weight` and `mlp.up_proj.weight`",
+    },
+    # a further training that also trains the vision encoder and the projector (run97.sh); package.further_training words it
+    "mlp_gate_up_vision": {
+        "pattern": re.compile(r"^model\.(visual\.|language_model\.layers\.[0-9]+\.mlp\.(gate_proj|up_proj)\.weight$)"),
+        "what": "the language model's MLP gate and up projections, the vision encoder and the projector",
+        "weights": "`gate_proj` and `up_proj` weights",
+        "tensors": "`mlp.gate_proj.weight`, `mlp.up_proj.weight` and `model.visual.*`",
     },
 }
 
@@ -1438,14 +1457,21 @@ def _splits_line(disc: dict) -> str:
 
 def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,
                 disc: dict | None, teacher: str | None, generators: list[str], base_license: str,
-                tokenizer_ids: int | None = None, trained: dict | None = None, moe: dict | None = None) -> str:
+                tokenizer_ids: int | None = None, trained: dict | None = None, moe: dict | None = None,
+                further: dict | None = None) -> str:
     """trained: package.submission.trained_scope for a recipe that trains only some weights (None: all weights).
+    further: package.further_training's context of a dense model that was trained further from an earlier one of ours: its trainings,
+    how it was chosen and what the later data adds.
     moe: package.submission.moe_context of a mixture-of-experts model, whose card from its title to its Parameters
     section is moe_card_head (its stages, the tensor checks, the active count first); None for a dense model, whose
     card is unchanged."""
     if moe is not None and (trained is not None or teacher):
         raise ValueError("a mixture-of-experts card states its own stages (moe): no dense trained scope or "
                          "distillation teacher")
+    if further is not None:
+        if moe is not None or teacher or not trained:
+            raise ValueError("a further training (further) is described for a dense model with a checked trained scope, without a teacher")
+        from package import further_training as F
     comp = params["by_component"]
     total = params["total"]
     parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
@@ -1468,6 +1494,10 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if moe is not None:
         head = moe_card_head(base=base, track=track, team_name=team_name, params=params, trim=trim, moe=moe,
                              tokenizer_ids=tokenizer_ids)
+    elif further is not None:
+        head = F.card_head(base=base, track=track, team_name=team_name, mtp=bool(comp.get("mtp")), trained=trained, further=further,
+                           trim_text=vocabulary_change(trim, tokenizer_ids) if trim else None,
+                           params_line=f"- {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.")
     else:
         head = [
             f"# MMBU Challenge Track {track} model (team {team_name})", "",
@@ -1509,22 +1539,25 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                (f"; {_n(n_no)} {'has' if n_no == 1 else 'have'} no holdout." if n_no else "."))
     entries = entries_phrase(disc)
     note = f" ({ENTRIES_NOTE}; this card and {DATA_LIST_NAME} count entries as datasets)" if "entries" in entries else ""
-    lines += ["", "## Training data", "",
+    lines += ["", "## Training data", ""] + (F.card_data(disc, further, note) if further else [
               f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels and documentation of {entries}"
-              f"{note}."]
+              f"{note}."])
     ov = disc.get("mmbu_overlap")
     if ov:
         lines.append(f"- Overlap with MMBU: by our own mapping, {ov['n']:,} of the {disc['n_datasets']:,} dataset "
                      f"entries are or may be source datasets of MMBU{overlap_clause(ov)}; {OVERLAP_TAIL}.")
     n_meta = (disc.get("rows_per_task") or {}).get("metadata", 0)
     if disc.get("rows_per_task") is not None:
+        meta_rows = F.metadata_phrase(further) if further else f"{n_meta:,} image-metadata examples"
         lines.append("- Answers: the datasets' own labels" +
-                     (f", except that the {n_meta:,} image-metadata examples take their answers from each dataset's "
+                     (f", except that the {meta_rows} take their answers from each dataset's "
                       f"documented properties ({META_FIELDS}), using the MMBU paper's metadata terms where it has one"
                       if n_meta else "") + "; rationales are fixed template sentences." +
                      (" " + disc["label_makers"] if disc.get("label_makers") else ""))
     if disc.get("images"):
         lines.append(f"- Images: {disc['images']}.")
+    if further:
+        lines += F.card_new_entries(further)
     lines += [_splits_line(disc), holdout]
     see = "; see Splits" if cross_use_sentence(disc) else ""
     excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"] \
