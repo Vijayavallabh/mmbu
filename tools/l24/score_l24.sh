@@ -98,7 +98,7 @@ l24_load() {   # mode: the pinned job's functions, with the places of track $L24
   }
   dl_of() { echo "${DL0:-0}"; }
   l24_placeholder() {   # the process id of our placeholder on the lent GPUs, or nothing
-    local r; r=$(tr -dc 0-9 < "$L24_W/scratch/lift24/loan/loan/reservation.pid" 2>/dev/null)
+    local r; r=$({ tr -dc 0-9 < "$L24_W/scratch/lift24/loan/loan/reservation.pid"; } 2>/dev/null)
     [ -n "$r" ] && tr '\0' '\n' < "/proc/$r/cmdline" 2>/dev/null | grep -qx -- --mmbu-27b-reservation && echo "$r"
   }
   L24_WHOLE=""                                             # 1 = the next GPU steps need a whole GPU
