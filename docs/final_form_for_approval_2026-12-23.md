@@ -30,7 +30,7 @@ Submit one form per track: https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq
 | 16 | How was the public MMBU set used? * | Text C |
 | 17 | I attest I have follow all rules for the MMBU Challenge to the best of my knowledge * | **[you: your own attestation]** |
 
-Do not use 233d31a4... in question 5: that commit holds X2, the model before X3. Until 2026-12-24 X2's commit was 0bba6d00...; it changed when the first MoE version's weights were deleted from the repo with the user's approval.
+Use only the head of the repo in question 5. The commit numbers changed on 2026-12-24 and 2026-12-25, when superseded weights were deleted with the user's approval: 0bba6d00, 233d31a4 and f42ed0f5 no longer exist, and the emptied commits of the older versions hold no weights.
 
 ### Text A: question 15, Track 3
 
