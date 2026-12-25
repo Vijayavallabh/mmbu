@@ -13,6 +13,7 @@ must be about exactly the data files of these trainings. What the records do not
 model_card and submission call this module only when they are given a `further` context, so the texts of every other model stay as they are."""
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import math
@@ -563,7 +564,7 @@ def examples_sentence(ctx: dict) -> str:
 
 
 def round_lines(ctx: dict) -> list[str]:
-    """What the further trainings' data are made of and why, the corrected answers, and the patients shared with validation parts."""
+    """What the further trainings' data are made of and why, and the corrected answers."""
     from package import model_card as M
     f, lines = ctx["facts"], []
     ts, gap = f["trainings"], f["gap"]
@@ -581,37 +582,98 @@ def round_lines(ctx: dict) -> list[str]:
         f"second training data has {x['about_second']:,}. Which structures were asked about, and how often, was decided from our own training data and our own "
         "validation sets, without looking at the public dev set; only the upper limits for new questions on some image types (light and fluorescence microscopy, "
         "endoscopy, dermoscopy and other optical images) were those of an earlier round, which aggregate dev scores had helped to set.")
-    fixed = [(i, t["corrected"]) for i, t in enumerate(ts) if t["corrected"]["fields"]]
-    if fixed:
-        if any(c["body_part"] + c["stain"] != c["fields"] for _, c in fixed):
-            raise SystemExit("facts: corrected answers on something else than the body part and the stain or contrast agent")
-        said = _said([f"{c['fields']:,} answers in {c['rows']:,} image-metadata examples of the {ORDINALS[i].lower()} training ({c['body_part']:,} on the body part, {c['stain']:,} on "
-                      "the stain or contrast agent)" for i, c in fixed])
-        near = sum(c["neighbour_slice"] for _, c in fixed)
-        lines.append(f"- Corrected answers: {said} differ from our earlier data. The body part is now more specific, for example \"lung\" instead of \"chest\". The stain or contrast agent "
-                     "is now named in a shorter or uniform way, for example \"intravenous contrast\" without the remark that the agent was not reported. "
-                     "Each new value follows from the documents of the dataset or from a label on the image" +
-                     (f"; in {near:,} of these examples it follows from a label on a neighbouring slice of the same scan, at most {f['neighbour_slices']} slices away"
-                      if near else "") + ". The first training used the earlier answers.")
-    return lines + [shared_line(ctx)]
+    if any(t["corrected"]["fields"] for t in ts):
+        lines.append(corrected_line(ctx))
+    return lines
+
+
+def corrected_line(ctx: dict) -> str:
+    """The bullet on the corrected image-metadata answers. Trainings on the same data file are named together."""
+    f, files = ctx["facts"], {}
+    for i, t in enumerate(f["trainings"]):
+        if t["corrected"]["fields"]:
+            files.setdefault(t["data"], (t["corrected"], []))[1].append(i)
+    if any(c["body_part"] + c["stain"] != c["fields"] for c, _ in files.values()):
+        raise SystemExit("facts: corrected answers on something else than the body part and the stain or contrast agent")
+    said = _said([f"{c['fields']:,} answers in {c['rows']:,} image-metadata examples of the {_the(which)} ({c['body_part']:,} on the body part, {c['stain']:,} on the stain or contrast agent)"
+                  for c, which in files.values()])
+    near, stain = f["neighbours"], f["stain_not_named"]
+    but = [f"in {near:,} different examples it follows from a label on a neighbouring slice of the same scan, at most {f['neighbour_slices']} slices away"] if near else []
+    if stain["examples"]:
+        but.append(f"{stain['examples']:,} different examples of `{stain['entry']}` now say {stain['value']}, although the release names this stain only for part of its images")
+    return (f"- Corrected answers: {said} differ from our earlier data. The body part is now more specific, for example \"lung\" instead of \"chest\". The stain or contrast agent "
+            "is now named in a shorter or uniform way, for example \"intravenous contrast\" without the remark that the agent was not reported. "
+            "Each new value follows from the documents of the dataset or from a label on the image" +
+            (f", with {'one exception' if len(but) == 1 else 'two exceptions'}: {'; '.join(but)}" if but else "") + ". The first training used the earlier answers.")
+
+
+def _the(which: list[int]) -> str:
+    """'second training', 'second and fifth trainings'."""
+    return f"{_said([ORDINALS[i].lower() for i in which])} training{'' if len(which) == 1 else 's'}"
+
+
+def _late(ctx: dict, kinds: tuple[str, ...], since: str) -> list[int]:
+    """The trainings that began when we had counted the shared examples of these kinds in their data already."""
+    return [i for i, (t, n) in enumerate(zip(ctx["facts"]["trainings"], trainings(ctx["nodes"]))) if any(t["shared"][k] for k in kinds) and n["began"] > t["shared"][since]]
+
+
+def _counted_when(what: str, days: str, late: list[int]) -> str:
+    return f"We counted {what} only after the trainings that used them had started." if not late else \
+        f"We counted {what} only on {days}; the {_the(late)} started after that and used them too."
+
+
+SHARED = "Patients shared with validation parts"
+MORE_CASES = f'More cases are listed under "{SHARED}".'                                      # after the examples in "Splits" (model_card.never_trained_sentence)
+COUNT_DAYS, COPIES_DAY = "24 and 25 December 2026", "25 December 2026"                       # when we counted the examples found by id or in the searched entries, and the copies
+SHARED_WHAT = ("Some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own holdout, of the same or a related "
+               "dataset. In their own dataset all of them are training material (its official training split, an official cross-validation fold that we train on, or a dataset without an official "
+               "split).")
+
+
+def _scope_of_search(ctx: dict) -> str:
+    return (f"This search covered our own holdout and the validation parts of {ctx['facts']['shared']['val_entries']:,} dataset entries; other validation parts and official test sets were not "
+            "part of it.")
 
 
 def shared_line(ctx: dict) -> str:
-    """The bullet on the examples on a patient, video, slide, image or other unit that also appears in a validation part or in our own holdout."""
+    """README.md's bullet on the examples on a patient, video, slide, image or other unit that also appears in a validation part or in our own holdout; the numbers per training, the
+    datasets and what a search by id cannot find stand in TRAINING_DATA.md (shared_section)."""
     from package import model_card as M
+    f = ctx["facts"]
+    c, rest = f["shared"], f["entries"] - f["shared"]["searched"]
+    return (f"- {SHARED}: {SHARED_WHAT[0].lower()}{SHARED_WHAT[1:]} In {c['searched']:,} of the {f['entries']:,} dataset entries we searched by id and by picture and found {c['both']:,} different examples. In the other "
+            f"{rest:,} entries we searched by id only and found {c['by_id']:,} different examples. {_scope_of_search(ctx)} " +
+            _counted_when("these examples", COUNT_DAYS, _late(ctx, ("both", "by_id"), "known_since")) + " Some of the overlaps we had known before the first training. The numbers for each training, "
+            f"the datasets, what we had known before, and copies of images that a search by id cannot find: [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}), section \"{SHARED}\".")
+
+
+def shared_section(ctx: dict) -> list[str]:
+    """TRAINING_DATA.md's section on the same, in full."""
     f, ts = ctx["facts"], ctx["facts"]["trainings"]
-    c, late = f["shared"], [i for i, (t, n) in enumerate(zip(ts, trainings(ctx["nodes"]))) if t["shared"]["both"] + t["shared"]["by_id"] and n["began"] > t["shared"]["known_since"]]
-    each = lambda k: _said([f"{t['shared'][k]:,} examples of the {ORDINALS[i].lower()} training" for i, t in enumerate(ts) if t["shared"][k]]) or "none"  # noqa: E731
+    c, rest = f["shared"], f["entries"] - f["shared"]["searched"]
+    copies, arcade = c["copies"], c["arcade"]
+    row = lambda what, k, n: f"| {what} | " + " | ".join(f"{t['shared'][k]:,}" for t in ts) + f" | {n:,} |"  # noqa: E731
+    of = lambda xs, tick="`": _said([f"{tick}{name}{tick} ({n:,})" for name, n in xs])  # noqa: E731
     part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
-    names = M._and([ORDINALS[i].lower() for i in late]) if late else ""
-    return ("- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own "
-            "holdout, of the same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). "
-            f"In {c['searched']:,} of the {f['entries']:,} dataset entries we searched by id and by picture, and found {each('both')}: {c['both']:,} different examples, {c['most']['examples']:,} of them "
-            f"from `{c['most']['entry']}`. {part} new questions about rarely asked structures come from these {c['searched']:,} entries. In the other {f['entries'] - c['searched']:,} entries we searched "
-            f"by id only, and found {each('by_id')}: {c['by_id']:,} different examples from {c['by_id_entries']:,} entries of {M._and(c['by_id_datasets'])}. Official test sets, and validation parts "
-            "that we never downloaded, were not part of this search. " +
-            ("We found these examples only after the trainings that used them had started." if not late else
-             f"We found these examples only on 24 and 25 December 2026; the {names} training{'' if len(late) == 1 else 's'} started after that and used them too."))
+    ids, pictures = _late(ctx, ("both", "by_id"), "known_since"), _late(ctx, ("copies",), "copies_since")
+    when = _counted_when("these examples", "", []) if not ids + pictures else \
+        _counted_when("the examples of the first two rows", COUNT_DAYS, ids) + " " + _counted_when("those of the third row", COPIES_DAY, pictures)
+    return [f"## {SHARED}", "", SHARED_WHAT, "",
+            "| Where and how we searched | " + " | ".join(f"{ORDINALS[i]} training" for i in range(len(ts))) + " | Different examples |", "|---|" + "---|" * (len(ts) + 1),
+            row(f"{c['searched']:,} of the {f['entries']:,} dataset entries, by id and by picture", "both", c["both"]),
+            row(f"The other {rest:,} entries, by id only", "by_id", c["by_id"]),
+            row(f"{len(copies['compared']):,} of these {rest:,} entries, by picture (examples that are not in the row above)", "copies", copies["examples"]), "",
+            f"- First row: the examples are from {of(c['both_from'])}. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
+            f"- Second row: the examples are from {c['by_id_entries']:,} entries of {of(c['by_id_from'], '')}.",
+            f"- Third row: a search by id cannot find the same image under another name. {_said([f'`{x}`' for x in copies['compared']])} hold many of the same endoscopy images, partly cut in "
+            f"another way, so we compared these entries with each other by picture. The examples are from {of(copies['from'])}. Some copies may still be missing. HyperKvasir has no official "
+            "validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation.",
+            f"- ARCADE is not in the table: {arcade['stenosis_in_syntax']:,} of the {arcade['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation "
+            f"split of `arcade_syntax`, and {arcade['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples "
+            "that show them.",
+            f"- {_scope_of_search(ctx)}",
+            f"- {when} Some of the overlaps we had known before the first training. LIVECell's official split is by image, so its training and validation images come from the same culture wells. "
+            "Several dataset entries use the same Cholec80 videos. All images of `kvasir_seg` are copies of HyperKvasir images. The shared images of ARCADE were known as well.", ""]
 
 
 def _said(items: list[str]) -> str:
@@ -622,7 +684,7 @@ def _said(items: list[str]) -> str:
 def card_data(disc: dict, further: dict, note: str) -> list[str]:
     """The first bullets of README.md's section on the training data, up to where the answers come from."""
     from package import model_card as M
-    return [f"- Fine-tuned on examples rendered from the labels and documentation of {M.entries_phrase(disc)}{note}. {examples_sentence(further)}"] + round_lines(further)
+    return [f"- Fine-tuned on examples rendered from the labels and documentation of {M.entries_phrase(disc)}{note}. {examples_sentence(further)}", *round_lines(further), shared_line(further)]
 
 
 def metadata_phrase(ctx: dict) -> str:
@@ -644,7 +706,13 @@ def new_entries(ctx: dict) -> list[str]:
 def card_new_entries(ctx: dict) -> list[str]:
     e = new_entries(ctx)
     n = f"{len(e)} dataset {'entry' if len(e) == 1 else 'entries'}"
-    return [f"- New since the first training: {n}, from datasets that we had approved before this round: " + "; ".join(e) + "."] if e else []
+    return [f"- New since the first training: {n}, from datasets that we had approved before {_day(ctx['facts']['own']['since'])}: " + "; ".join(e) + "."] if e else []
+
+
+def _day(iso: str) -> str:
+    """'2026-12-24' -> '24 December 2026'."""
+    d = datetime.date.fromisoformat(iso)
+    return f"{d.day} {d:%B %Y}"
 
 
 def table(disc: dict, ctx: dict) -> tuple[list[str], dict[str, str]]:
@@ -668,11 +736,11 @@ def table(disc: dict, ctx: dict) -> tuple[list[str], dict[str, str]]:
 def data_list_head(ctx: dict) -> list[str]:
     from package import model_card as M
     own = ctx["facts"]["own"]
-    sets = (f"- Our own validation sets had been built by the same rule, so they had hidden the gap in the training questions. After we had found it on {own['since']}, we added "
+    sets = (f"- Our own validation sets had been built by the same program rule as the training questions (see \"Why the new questions\"), so they had hidden the gap. After we had found it on {own['since']}, we added "
             f"{own['gap_items']:,} held-out questions from {own['gap_entries']:,} dataset entries to them. Since that day we scored {own['models_scored']:,} different models of both tracks on our "
             f"own validation sets (counted on {own['counted_at'][:10]}). How this model was chosen: {M.CARD_NAME}, section \"{M.HOW_CHOSEN}\".")
     return [examples_sentence(ctx) + f" What each training did: {M.CARD_NAME}, changes 1 to {_last_step(ctx)}.", "",
-            "## What the later training data adds", ""] + round_lines(ctx) + [sets, ""]
+            "## What the later training data adds", "", *round_lines(ctx), sets, "", *shared_section(ctx), "## The dataset entries", ""]
 
 
 def empty_lists(disc: dict) -> str:

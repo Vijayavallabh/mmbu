@@ -772,9 +772,11 @@ def cross_use_sentence(disc: dict) -> str:
             f"some of those: {named}.")
 
 
-def never_trained_sentence(disc: dict, where: str) -> str:
-    """The sentences on official validation and test splits: own_split_sentence, then cross_use_sentence."""
-    return " ".join(filter(None, (own_split_sentence(disc, where), cross_use_sentence(disc))))
+def never_trained_sentence(disc: dict, where: str, more: str = "") -> str:
+    """The sentences on official validation and test splits: own_split_sentence, then cross_use_sentence. more: a sentence after the
+    latter, for a text that names more such cases in another place (package.further_training)."""
+    cross = cross_use_sentence(disc)
+    return " ".join(filter(None, (own_split_sentence(disc, where), cross, more if cross else "")))
 
 
 def own_split_sentence(disc: dict, where: str) -> str:
@@ -813,7 +815,7 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None, further
     if not further:
         head += f", {disc['n_rows']:,} training examples"
     lines = [f"# Training data of {title}", "", *(F.trial_line(further) if further else []),
-             f"{head}. {never_trained_sentence(disc, 'the table below')}", ""]
+             f"{head}. {never_trained_sentence(disc, 'the table below', F.MORE_CASES if further else '')}", ""]
     ov = disc.get("mmbu_overlap")
     if ov:
         lines += [f"By our own mapping, {ov['n']:,} of these entries are or may be source datasets of MMBU"
@@ -1430,9 +1432,9 @@ def _sharealike_line(disc: dict) -> str | None:
     return f"- {label}: " + " ".join(sentences)
 
 
-def _splits_line(disc: dict) -> str:
+def _splits_line(disc: dict, more: str = "") -> str:
     """The card's split summary. A dataset with images outside its published split (split.disclosure.outside_official)
-    is counted in its own clause only, whatever the reading of its split."""
+    is counted in its own clause only, whatever the reading of its split. more: never_trained_sentence's."""
     outside = set(disc.get("outside") or [])
     s = Counter(r["source_split"] for r in disc["datasets"] if r["dataset_id"] not in outside)
     n_off, n_none, n_cv = s["official"], s["none"] + s["unpublished"], s["cv_ours"]
@@ -1452,7 +1454,7 @@ def _splits_line(disc: dict) -> str:
     if outside:
         clauses.append(f"for {_n(len(outside))} the source's published split leaves some labelled images out, and "
                        f"those images were trained on as data without an official split (counts in {DATA_LIST_NAME})")
-    return "- Splits: " + "; ".join(clauses) + ". " + never_trained_sentence(disc, DATA_LIST_NAME)
+    return "- Splits: " + "; ".join(clauses) + ". " + never_trained_sentence(disc, DATA_LIST_NAME, more)
 
 
 def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bool, trim: dict | None,
@@ -1558,7 +1560,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         lines.append(f"- Images: {disc['images']}.")
     if further:
         lines += F.card_new_entries(further)
-    lines += [_splits_line(disc), holdout]
+    lines += [_splits_line(disc, F.MORE_CASES if further else ""), holdout]
     see = "; see Splits" if cross_use_sentence(disc) else ""
     excl = [f"for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT} (the lists do not cover every overlap{see})"] \
         if disc["n_excluded"] else []
