@@ -424,7 +424,7 @@ def choice(track: int, ctx: dict) -> list[str]:
              f"questions from {own['gap_entries']:,} dataset entries: about structures that the training questions had rarely or never asked about, and about "
              "structures that are easily confused with them. " +
              _not_in_training(ctx),
-             "- The choice: the new models, that is the models trained on the new questions described under Training data and blends of them with earlier models, "
+             "- The choice: the new models, that is the models trained on the new questions described under Training data and the averages and blends made with them, "
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them. The rule "
              "for choosing between models that meet the limits, and the list of further models that we allowed ourselves to try, were changed during this "
              "work, after results of some of the models were known."]

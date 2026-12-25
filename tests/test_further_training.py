@@ -159,7 +159,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "  4. The multi-token-prediction head of the base checkpoint is not included." in card
     assert ("Checked tensor by tensor against the base checkpoint: all 11 tensors that were trained differ from it, and the 8 tensors that were not trained are byte-identical "
             "to it.") in card
-    assert "the models trained on the new questions described under Training data and blends of them with earlier models, were compared with each other on our own validation sets only. We had" in card
+    assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
     assert "we scored 23 model versions of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26). These" in card and "added 4,619 held-out questions from 52 dataset entries" in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
