@@ -340,7 +340,8 @@ def check_pins(stage: str, t: Track, early: bool = False) -> tuple[dict, list[st
         if want != TO_FILL and (not g.is_file() or v.sha256_file(g) != want or c is None or hashlib.sha256(c).hexdigest() != want):
             p.append(f"{rel} is not the pinned file, here and as committed on {GATE_REF}")
     seen = pins.get("INDEPENDENT_CHECK", TO_FILL)
-    if seen != TO_FILL and (not re.search(r"\bPASS\b", seen) or re.search(r"\bFAIL|\b(?i:no|not)(?: yet| a)? PASS\b", seen)):
+    m = re.fullmatch(r"PASS; ([^;]+); GATE_SHA256=[0-9a-f]{64} SCORE_JOB_SHA256=[0-9a-f]{64} RULES_TEXT_SHA256=[0-9a-f]{64}", seen)
+    if seen != TO_FILL and (not m or re.search(r"(?i)\b(pass|fail\w*|false|not|no|never|open|pending|without|withheld|problems?)\b", m[1])):
         p.append("INDEPENDENT_CHECK does not say PASS, or it says FAIL or no PASS: the check did not end well")
     if seen != TO_FILL and not all(str(pins.get(k)) in seen for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256")):
         p.append("INDEPENDENT_CHECK does not name the pinned GATE_SHA256, SCORE_JOB_SHA256 and RULES_TEXT_SHA256: the check was of something else")
@@ -689,6 +690,12 @@ def origin_check(t: Track, c: dict) -> dict:
     parts = made_of(steps, exp)
     if not all(WEIGHTS[0] <= w <= WEIGHTS[1] for w in parts.values()):
         bad.append("worked out it is " + " + ".join(f"{float(w):g} x {steps[d]['name']}" for d, w in parts.items()) + ", and no weight may lie outside -0.25 to 1.25 (L-2: a step of at most 125%)")
+
+    def before(d):                                                           # the models that d was trained from, step by step
+        return {x for y in steps[d]["from"] for x in (y, *before(y))} if steps[d]["kind"] == "training" else set()
+    far = [steps[d]["name"] for d, w in parts.items() if w < 0 and not any(y > 0 and d in before(k) for k, y in parts.items())]
+    if far:
+        bad.append(f"it goes away from {', '.join(far)}, which is not the start of a training in it (L-2: a step of up to 125% from a model's start)")
     # the last training alone, or every training of the round behind the model; a mix has more than one source, so all of them
     if made and not any((set(known), logs) == ({s["data"] for s in m}, {s["log"] for s in m}) for m in ([made, [last]] if last["kind"] == "training" else [made])):
         bad.append("other data files or logs than " + ", ".join(x for s in made for x in (s["data"], s["log"])))
@@ -1269,6 +1276,23 @@ def unreported(t: Track, run: str) -> list[str]:
             not any((d / f"{x}.json").is_file() for x in ("prelook", "withdrawn"))] if top.is_dir() else []
 
 
+def tried_before(t: Track, c: dict) -> list[str]:
+    """Runs of this track with the same trained weights (the export's, whatever the vocabulary) that missed a bar."""
+    def key(x):
+        return sorted(h for n, h in x["export"]["files"].items() if n.endswith(".safetensors"))
+    out, top = [], ROOT / "gate" / t.name
+    for d in sorted(x for x in top.iterdir() if x.is_dir() and x.name != c["run"]) if top.is_dir() else []:
+        if (d / "scoring.json").is_file() and key(json.loads((d / "scoring.json").read_text())["candidate"]) == key(c):
+            seen = [json.loads(f.read_text()) for f in (*d.glob("own_*.json"), d / "prelook.json") if f.is_file()]
+            out += [d.name] if any(r.get("own_sets_passed") is False or r.get("status") == "NOT_PASSED" for r in seen) else []
+    return out
+
+
+def only_one_try(t: Track, c: dict) -> None:
+    if x := tried_before(t, c):
+        raise Refused(f"the same trained weights missed a bar as {', '.join(x)}: a second scoring would be a second try; stop and ask")
+
+
 def highest(t: Track, run: str, mine: dict) -> list[dict]:
     if u := unreported(t, run):
         raise Refused(f"begun and neither reported nor withdrawn: {', '.join(u)} (L-2: the highest E goes to the look, and theirs is not known)")
@@ -1297,7 +1321,7 @@ def name_rx(t: Track) -> re.Pattern:
 def other_looks() -> list[str]:
     """Lines of logs/dev_access.log since this round began that belong to a dev look of a run without our prefixes: the scorer's lines on a run's folder and
     any job's DEV-LOOK lines. The scorer's lines on images and tables name no run."""
-    out = []
+    out, held = [], {json.loads(lock_file(t).read_text()).get("X") for t in TRACKS.values() if lock_file(t).exists()}
     if v.DEV_ACCESS_LOG.is_file():
         with open(v.DEV_ACCESS_LOG, errors="replace") as f:
             for line in f:
@@ -1306,7 +1330,7 @@ def other_looks() -> list[str]:
                     old = mg.parse_time(c[0]) < ROUND_START
                 except ValueError:
                     old = False
-                if not old and ("DEV-LOOK" in line or (DEV_SCORER in line and "/runs/" in line)) and not any(name_rx(t).search(line) for t in TRACKS.values()):
+                if not old and ("DEV-LOOK" in line or (DEV_SCORER in line and "/runs/" in line)) and not (0 < len(names := {n for t in TRACKS.values() for n in name_rx(t).findall(line)}) and names <= held):
                     out.append(line.strip()[:160])
     return out
 
@@ -1369,8 +1393,14 @@ def prelook(t: Track, pins: dict, appr: dict, c: dict, sha: str, recs: dict) -> 
     if p:
         raise Refused("changed since the scoring began: " + "; ".join(p) + ". Use a new run name for another candidate")
     still_allowed(t)
+    only_one_try(t, c)
     reference_on_dev(t, pins)                                                # refuses here, not after the one look
     checked, own = candidate_check(t, c, deep=False), own_results(t, pins, c, s)
+    for f in sorted(rec_dir(t, run).glob("own_*.json")):
+        r = json.loads(f.read_text())
+        if r["predictions"]["candidate"] != own["predictions"]["candidate"] or \
+                (r["gate"]["sha256"] == gate_id()["sha256"] and r["bars"] != json.loads(json.dumps(plain(own["bars"])))):
+            raise Refused(f"the predictions or the bars are not those of the report {f.name}: other answers or verdicts for the same model are a second try; stop and ask")
     own["bars"]["DRY_RUNS"] = dry_runs(t, c)
     failed = [k for k, b in own["bars"].items() if not b["passed"]]
     rec.update(own, package={**checked["facts"], "dir": c["package"]["dir"], "texts_changed_since": checked["package_texts_changed"], **s["checked"]},
@@ -1396,6 +1426,7 @@ def standing(t: Track, pins: dict, c: dict, sha: str, recs: dict) -> dict:
     if p:
         raise Refused("changed since the look was authorized: " + "; ".join(p))
     still_allowed(t)
+    only_one_try(t, c)
     candidate_check(t, c, deep=False)
     return pre
 
@@ -1620,6 +1651,7 @@ def cmd_begin(a, t: Track) -> int:
         old = [str(f) for s in SETS for f in pred_files(ROOT / c["run"], s) if f is not None and f.exists()]
         if old:
             raise Refused(f"predictions exist before the scoring began: {old[0]}")
+        only_one_try(t, c)
         checked = candidate_check(t, c, deep=True)
         rec = {"track": t.no, "X": c["run"], "written_at": now(), "pins": pins, "approval": appr, "candidate_file_sha256": sha, "candidate": c, "gate": gate_id(),
                "checked": {k: x for k, x in checked.items() if k in ("finished_at", "origin", "same_model")}, "facts": checked["facts"], "judge_pairs": v.Cache(history_pairs()).files}
