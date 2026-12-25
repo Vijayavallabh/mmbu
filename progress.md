@@ -4227,3 +4227,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-25 15:39 CET OFFICIAL RESULT, TRACK 3, SECOND CANDIDATE: l24_t3_x5c IS OUT: neighbour labels 77.63 against X3's 83.10, -5.47 (bar -5.0). All other bars met (M1 -1.92, MSV-ID -0.14, Pass 2 -0.52, ext5 +1.06, ext6 -0.12,
   ext7 -0.81, proxy +5.88, boxes -0.47, missing labels +55.8); E 54.89. Record: eval_l24/gate/T3/l24_t3_x5c/own_20261225T153904.json.
   - Next, in the order written at 14:33: x5c90 (official runs from 15:41 on GPUs 0,1,2,7), then x5cd (package ready about 16:02).
+- 2026-12-25 16:03 CET OFFICIAL RESULT, TRACK 3, THIRD CANDIDATE: l24_t3_x5c90 (X3 + 90% of the step to x5c) MEETS EVERY BAR ON OUR OWN SETS: MSV-ID +0.13, Pass 2 -0.46, ext5 +1.01, ext6 -0.43, ext7 -0.17, proxy +5.31, M1 -1.41,
+  boxes -0.16, missing labels 32.5 -> 87.5, neighbours -3.67; E 54.64 against 47.83. Dry runs are running. Record: eval_l24/gate/T3/l24_t3_x5c90/own_20261225T160328.json.
+  - f10's two dry runs are done (15:32, 15:39). f10c is trained (12:25 to 15:55); its scoring and the average with f10 follow.
+  - The fourth Track 3 candidate, x5cd, starts its official runs when x5c90's dry runs are done.
