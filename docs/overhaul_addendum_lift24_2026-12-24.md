@@ -1,6 +1,8 @@
 # Improvement round of December 24 to 26 (both tracks): PROPOSED 2026-12-24 21:40 CET, clarified 22:10 CET before any result
 
-**Status: PROPOSED, waiting for the user. Drafted by the assistant. The two trainings started at 21:31:51 on 2026-12-24; no result of either exists yet, and no dev look is taken without the user's yes.**
+**Status: PROPOSED, changed after a first yes, waiting for the user's yes to the changed text.** Drafted by the assistant.
+History of the approval: the user approved the text of commit 58f5237 on 2026-12-25 09:34:08 CET ("yes, approve the rules for both tracks"). Minutes later, before any official scoring, the user forwarded a note that the best new
+Track 3 model passes the counting bar by one question and that one unlucky run could rule it out, and wrote: "handle it different". The part "Several runs instead of one" in L-3 is the answer to that and the only change.
 W = /home/prachh/work/mmbu. Own validation sets only; dev is looked at once per track, at the end.
 
 **Why.** The user, 2026-12-24: "Proceed with drastically improving our solution" (18:10) and "continuously improvee oursolutions for both tracks by hunting on what datasets they fail, how theey
@@ -77,6 +79,14 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 - **Third training for Track 2 (written before its start):** f9c_9b_p16 = rc5 trained once on v9.8c with seed 48, a sibling of f9, on GPUs 3-6 after x5c; candidates from it: f9c itself and plain averages with f9 or f10.
 
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
+**Several runs instead of one (added 2026-12-25 09:45 at the user's wish, before any official scoring; the limits below do not change).** The same model does not answer every question the same way twice: between two runs of x5
+the numbers shift by 0.9 points on the counting set, 0.8 on ext7 and 0.2 to 0.35 on the other sets (1 SD). One run must not decide a close call. Therefore:
+- The official numbers are made with the package in **three runs of every set and nine runs of the counting set M1**, each a new start of the engine; in the same way for the track's reference, the uploaded package of X3 or rc5.
+- Every bar and E use the **mean over the runs** of the candidate minus the mean over the runs of the reference. Bar 5 (readable, complete, not cut off) must hold in every single run.
+- The number of runs is fixed. No number is looked at before all runs of the candidate and of the reference are complete; none is left out or replaced (a run that breaks off for a technical reason is made again as a whole, and
+  this is recorded); there is no further run afterwards. All runs are kept and reported.
+- Every model still has one try: a model that misses a bar in the mean is out, also under another name or with another vocabulary list. This holds for every candidate of both tracks. The dev look stays a single look with one run.
+
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.
 3. Counting set M1 at least - 3.0. Boxes on MSV-ID at least - 2.0.
