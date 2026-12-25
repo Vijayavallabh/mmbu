@@ -1845,38 +1845,79 @@ def test_weights_that_missed_a_bar_get_no_second_try_under_another_name(world, h
     world.run = f"l24_t{world.no}_again"
     world.edit_candidate(run=world.run)
     world.t = T("2026-12-26T10:30")
-    refuses(world, f"the same trained weights missed a bar as {first}: a second scoring would be a second try", "begin")
+    refuses(world, f"was begun already as {first}, where it missed a bar: every model has one try", "begin")
     if world.no == 3:                                                        # nor with another list of vocabulary rows and another package
         other, vocab = world.w / "pkg_more", world.pieces("more", 67_068)
         model(3, other, 67_068, 40, T("2026-12-25T21:00"))
         f = world.w / "cand_more.json"
         assert world.make(f, package=other, **{"vocab-check": vocab}) == 0
         world.commit(T3_CANDIDATE=f"{sha(f)}  {f}")
-        refuses(world, f"the same trained weights missed a bar as {first}", "begin")
+        refuses(world, f"was begun already as {first}, where it missed a bar", "begin")
     world.another(f"l24_t{world.no}_other")                                   # other weights may
     assert world.prelook() == 0, world.refused()
 
 
-def test_a_miss_that_comes_after_the_start_or_the_authorization_counts_too(world):
+def test_a_model_that_passed_gets_no_second_scoring_either(world):
+    """There is no further run afterwards: a second scoring could only be a second draw for a higher E."""
     first, second = world.run, f"l24_t{world.no}_again"
     world.score()
-    keep = world.pins[f"T{world.no}_CANDIDATE"]
     world.run = second
     world.edit_candidate(run=second)
-    mine = world.pins[f"T{world.no}_CANDIDATE"]
-    world.score()                                                            # the same weights twice, both begun, neither reported
-    world.run = first
-    world.commit(**{f"T{world.no}_CANDIDATE": keep})
-    assert world.cmd("report") == 0 and world.cmd("decide", "--phase", "prelook") == 2                  # the second one is open
-    world.run = second
-    world.commit(**{f"T{world.no}_CANDIDATE": mine})
-    assert world.cmd("report") == 0 and world.cmd("decide", "--phase", "prelook") == 0, world.refused()
-    f = max(world.dir(first).glob("own_*.json"))
-    os.chmod(f, 0o600)
-    f.write_text(json.dumps({**json.loads(f.read_text()), "own_sets_passed": False}))                    # as if the first had missed a bar
+    for step in ("open", "reported", "withdrawn after its report"):
+        if step != "open":
+            keep = world.pins[f"T{world.no}_CANDIDATE"]
+            world.run = first
+            world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(world.cand)}  {world.cand}"})
+            assert world.cmd("report") == 0 if step == "reported" else world.cmd("withdraw", "--run", first, "--why", "x") == 0
+            world.run = second
+            world.commit(**{f"T{world.no}_CANDIDATE": keep})
+        refuses(world, f"was begun already as {first}: every model has one try, and there is no further run afterwards", "begin")
+    assert not (g.ROOT / second).exists()
+
+
+def test_a_scoring_that_was_withdrawn_before_its_report_may_begin_again(world):
+    first = world.run
+    world.score()
+    assert world.cmd("withdraw", "--run", first, "--why", "its package lacked a file") == 0
+    world.run = f"l24_t{world.no}_again"
+    world.edit_candidate(run=world.run)
+    assert world.prelook() == 0, world.refused()
+
+
+def test_the_same_average_calculated_another_way_is_the_same_model(world):
+    """mixg.py with its two models the other way round: other bytes, the same model."""
+    more = put(world.w / "data/more.jsonl", "{}\n")
+    x5c = world.training("x5c", world.start, more)
+    logs, data, half = [world.log, world.w / "x5c/log"], [world.data, more], []
+    for name, a, b in (("one", x5c, world.exp), ("two", world.exp, x5c)):
+        d, f = world.mix(name, a, b, 0.5), world.w / f"cand_{name}.json"
+        world.run = f"l24_t{world.no}_{name}"
+        assert world.make_mix(f, d, {a: 0.5, b: 0.5}, logs, data=data) == 0
+        world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(f)}  {f}"})
+        half.append(sha(d / W0))
+        if name == "one":
+            world.score()
+            assert world.cmd("report") == 0
+    assert half[0] != half[1]
+    refuses(world, f"was begun already as l24_t{world.no}_one: every model has one try", "begin")
+    third = world.mix("other", world.start, world.exp, 0.85)                  # another mix is another model
+    f = world.w / "cand_other.json"
+    world.run = f"l24_t{world.no}_three"
+    assert world.make_mix(f, third, {world.start: 0.15, world.exp: 0.85}) == 0
+    world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(f)}  {f}"})
+    assert world.cmd("begin") == 0, world.refused()
+
+
+def test_a_second_scoring_of_the_same_model_found_later_stops_the_look(world):
+    """Begun by an older version of the gate, or by hand: seen before the authorization and before the look."""
+    assert world.prelook() == 0
+    other = world.dir(f"l24_t{world.no}_byhand")
+    put(other / "scoring.json", {**world.rec("scoring"), "X": other.name})
     world.t = T("2026-12-26T10:40")
-    refuses(world, f"the same trained weights missed a bar as {first}", "take-look")
+    refuses(world, f"was begun already as {other.name}", "take-look")
     assert not g.lock_file(world.tr).exists()
+    (other / "scoring.json").unlink(), other.rmdir()
+    assert world.cmd("take-look") == 0
 
 
 def test_a_report_cannot_be_followed_by_other_answers(world):
@@ -1971,6 +2012,53 @@ def test_unequal_averages_of_the_real_siblings_refuse(tmp_path, no, a, b):
         else:
             with pytest.raises(g.Refused, match="none of the mixes of reading 11"):
                 g.origin_check(g.TRACKS[no], s)
+
+
+# the averages of this round by their names: track, {model: weight} as mixg.py is called (base first), what each training started from and its data; other: also with other weights
+NAMED = {"x5x5c": (3, {C5: 0.5, "x5_moe_p16": 0.5}, 0), "x6x5c": (3, {C5: 0.5, "x6_moe_p16": 0.5}, 0), "x5x6h": (3, {"x5_moe_p16": 0.5, "x6_moe_p16": 0.5}, 1), "f9f9c": (2, {C9: 0.5, "f9_9b_p16": 0.5}, 0),
+         "f10f9c": (2, {C9: 0.5, "f10_9b_p16": 0.5}, 0), "x5cd": (3, {"x5x5c": TWO3, D5: THIRD}, 0), "f9cd": (2, {"f9f9c": TWO3, D9: THIRD}, 0)}
+BORN = {"x5_moe_p16": ("X3", "v97b"), C5: ("X3", "v98c"), D5: ("X3", "v98c"), "x6_moe_p16": ("x5_moe_p16", "v98c"), "f9_9b_p16": ("rc5", "v97b"), C9: ("rc5", "v98c"), D9: ("rc5", "v98c"), "f10_9b_p16": ("f9_9b_p16", "v98c")}
+
+
+@pytest.mark.parametrize("name", NAMED)
+def test_the_averages_of_this_round_by_name(tmp_path, name):
+    """The real records of the trainings where they exist; for the others (still training, or deleted) the records that run97.sh and avg97.py leave, made up. No weights are read."""
+    no, parts, line = NAMED[name]
+    logs, data = {}, {}
+
+    def training(m):
+        start, d = BORN[m]
+        start = training(start) if start in BORN else real(start)
+        file, run = f"/home/prachh/work/mmbu/sft/{d}/full.jsonl", L24 / "run97" / m
+        if not all((run / x).exists() for x in ("export/average_report.json", "env.first", "log")):
+            run = tmp_path / m
+            put(run / "env.first", f"RUN={m}\nSTART={start}\nDATA={file}\nDATA_SHA={DATA_SHA[d]}\nSTEPS=1\n"), put(run / "log", "2026-12-25T18:46:23+01:00 swift exit 0\n")
+            put(run / "ckpt/v0/args.json", {"model": str(start), "dataset": [file], "max_steps": 8, "resume_from_checkpoint": None})
+            put(run / "export/average_report.json", {"start": str(start), "snapshots": [str(run / f"snap/checkpoint-{k}") for k in (4, 5, 6, 7, 8)]})
+        logs[m], data[d] = str(run / "log"), file
+        return run / "export"
+
+    def mix(m, w):
+        a, b = (mix(x, NAMED[x][1]) if x in NAMED else training(x) for x in w)
+        put(tmp_path / "models" / m / "MIX.txt", f"{m} = {a} + {list(w.values())[1]} * ({b} - {a})\n{{}}\n")
+        said[m] = {str(a): list(w.values())[0], str(b): list(w.values())[1]}
+        return tmp_path / "models" / m
+
+    def attempt(m, w):
+        d = mix(m, w)
+        return g.origin_check(g.TRACKS[no], {"kind": "blend", "export": {"dir": str(d)}, "start": [{"name": x, "dir": x, "weight": y} for x, y in said[m].items()],
+                                             "data": [{"file": f, "sha256": DATA_SHA[k], "rows": 1} for k, f in data.items()], "training": [{"log": x} for x in logs.values()]})
+    said = {}
+    o = attempt(name, parts)
+    want = 1 / 3 if name in ("x5cd", "f9cd") else 0.5
+    assert len(o["weights"]) == (3 if want < 0.5 else 2) and all(abs(float(x) - want) < 1e-12 for x in o["weights"].values()) and o["data_and_logs_checked"]
+    a, b = parts
+    for x in (0.7, 0.3, 1.25, -0.25, 0.34 if want < 0.5 else 0.51):
+        if line and 0 <= x <= 1.25:                                          # x6 was trained from x5: any step from 0 to 125% is one along the line
+            attempt(name, {a: float(1 - F(str(x))), b: x})
+        else:
+            with pytest.raises(g.Refused, match="none of the mixes of reading 11"):
+                attempt(name, {a: float(1 - F(str(x))), b: x})
 
 
 def test_the_copies_of_the_vocabulary_calculation_are_the_real_one():

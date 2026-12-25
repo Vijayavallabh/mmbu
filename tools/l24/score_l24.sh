@@ -11,14 +11,14 @@
 #   sets       what is missing of the reference's runs; the gate's begin; the candidate's runs in the same way; one judge stage for all runs of both; then the
 #              gate's report. No number about results appears before every run of both models is finished and judged
 #   dryrun     the two dry runs of the package (vLLM 0.32.0, memory setting 0.92 and 0.90)
-#   prepare    sets, then dryrun
+#   prepare    sets, then dryrun, unless the report says that a bar is missed
 #   decide     the gate's prelook; the ONE dev look of the track, only if the gate authorized it; the gate's final
 #   GPUS="0 1 2 3 4 5 6 7" DEADLINE=<ISO time> nohup setsid bash tools/l24/score_l24.sh <mode> --track 3|2 [--before-approval] \
 #       > /home/prachh/work/mmbu/logs/score_l24_<mode>_T<track>.outer.log 2>&1 < /dev/null &
 # --before-approval: reference, sets, dryrun and prepare may run before the user approved the rules (they never touch dev). Never with decide.
 # A run is one set (both passes) after a new start of the engine, on one GPU, at the memory setting 0.85. Each GPU of GPUS makes one run after the other until none
 # is left; one model takes about 65 GPU minutes, so about 10 minutes on 8 GPUs. Every run has a record (eval_l24/<model>/<r1 to r3, m1 to m9>/<set>.json).
-# A run that breaks off is put aside (eval_l24/<model>/broken) and made again as a whole; a finished run is never made again.
+# A run that breaks off, or that hangs for 45 minutes, is put aside (eval_l24/<model>/broken) and made again as a whole; a finished run is never made again.
 # GPUS (required): from 0 to 7. A GPU is used only with all its locks held and after it was empty (< 1,000 MiB, no process) on 3 checks a minute apart. On the
 # lent GPUs 3 to 6 our own placeholder (scratch/lift24/loan, about 1.55 GB) may stay, alone and with < 2,048 MiB: there is room for the runs, the judge and
 # Track 2's look (0.85). The dry runs and Track 3's look (0.92) need a whole GPU: X3 took 79,995 of 81,559 MiB there, and a look that runs out of memory
@@ -41,6 +41,7 @@ L24_JOB_SHA=ec9c237e4e6028494fb5b1414d98fbad771335acf6e6bc10ef4bbf05ea6830ac
 L24_ROOT=$L24_W/eval_l24
 L24_PINS=$L24_REPO/tools/l24/PINS.txt
 L24_RUN_MEM=0.85                                            # of every run, for both models and tracks; the gate checks it (RUN_MEM)
+L24_RUN_MAX=${L24_RUN_MAX:-2700}                            # seconds; an engine that hangs is ended then (the longest run takes about 7 minutes)
 
 l24_die() { echo "score_l24.sh: REFUSED: $*"; [ -z "${CL:-}" ] || log "REFUSED: $*"; exit 2; }
 l24_pin() { sed -n "s/^$1=//p" "$L24_PINS" 2>/dev/null | head -1; }
@@ -178,10 +179,11 @@ l24_load() {   # mode: the pinned job's functions, with the places of track $L24
     for k in {1..36}; do m=$(used "$1"); [ "${m:-99999}" -ge $max ] || return 0; sleep 5; done; return 1
   }
   l24_one() {   # of run set: one run on $GPU, with its record. 0 = finished, 1 = broke off, 2 = nothing may run
-    local of=$1 r=$2 S=$3 me=$BASHPID pkg rc
+    local of=$1 r=$2 S=$3 me=$BASHPID pkg rc DL0=$DL0 end
     code_ok "run $r of $S" || return 2
     pkg=$(l24_try run-start --of "$of" --unit "$r/$S" --gpu "$GPU" --gpu-mem "$L24_RUN_MEM" --pid "$me" 2>> "$CL") || { log "ABORT: the gate did not let run $r of $S begin (see $CL)"; return 2; }
     if [ -n "$L24_STOP" ]; then L24_RC=143; else
+      end=$(( $(date +%s) + L24_RUN_MAX + MARGIN )); [ "$DL0" -le "$end" ] || DL0=$end        # gpu_run ends it MARGIN before DL0
       L24_RC=125                                            # predict sets it: the engine's exit code
       predict "$r" "$pkg" "$L24_RUN_MEM" "$S"
     fi
@@ -242,6 +244,10 @@ l24_sets() {
   log "our own sets are complete; the table stands above"
 }
 l24_dryrun() { L24_WHOLE=1; mode_dryrun XP "$L24_PKG"; }   # asks for its pins itself
+l24_missed() {   # the last report says that the candidate has missed a bar
+  local f; f=$(ls "$GD/$L24_RUN"/own_*.json 2>/dev/null | tail -1)
+  [ -n "$f" ] && [ "$(jq -r .own_sets_passed "$f" 2>/dev/null)" = false ]
+}
 l24_never_whole() {   # mode: it needs a whole GPU and none of GPUS can be one, because our placeholder takes part of 3 to 6
   local g
   case $L24_T$1 in *sets|*reference|T2decide) return 1 ;; esac
@@ -300,7 +306,7 @@ l24_main() {
     reference) wait_pins; l24_reference; log "end" ;;
     sets) wait_pins; l24_sets; log "end" ;;
     dryrun) l24_dryrun ;;
-    prepare) wait_pins; l24_sets; l24_dryrun ;;
+    prepare) wait_pins; l24_sets; if l24_missed; then log "a bar is missed: no dry runs"; log "end"; else l24_dryrun; fi ;;
     decide) l24_decide ;;
   esac
 }

@@ -281,6 +281,21 @@ def test_no_run_starts_shortly_before_the_deadline(job):
     assert r.returncode == 0 or "no run starts less than 900s before the deadline" in job.log("reference")
 
 
+def test_an_engine_that_hangs_is_ended_and_its_run_made_again(job):
+    put(job.w / "slow", "300"), put(job.w / "bin/uv", (job.w / "bin/uv").read_text().replace("/bin/sleep $(cat $W/slow)", "{ s=$(cat $W/slow); echo 0 > $W/slow; exec /bin/sleep $s; }"))       # only the first one
+    t0 = time.time()
+    assert job.run("reference", L24_RUN_MAX="62").returncode == 0, job.log("reference")                     # gpu_run starts nothing with 60 seconds or less
+    assert 60 < time.time() - t0 < 120 and job.made(REF[3]) == UNITS and [(x / "rc").read_text() for x in (job.w / "eval_l24" / REF[3] / "broken").iterdir()] == ["124\n"]
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_a_model_that_missed_a_bar_gets_no_dry_runs(job, passed):
+    f = job.w / f"eval_l24/gate/T3/{RUN[3]}"
+    put(f / "own_20261226T090000.json", '{"own_sets_passed": false}' if passed else '{"own_sets_passed": true}')            # an older report does not count
+    put(f / "own_20261226T100000.json", {"own_sets_passed": passed})
+    assert job.run("prepare").returncode == 0 and job.calls().count("dry") == (2 if passed else 0) and ("a bar is missed: no dry runs" in job.log("prepare")) != passed
+
+
 def test_the_judges_own_count_of_right_answers_is_not_kept(job):
     assert job.run("sets").returncode == 0
     text = next((job.w / "eval_l24/judge/T3").glob("S_*/judge.log")).read_text()

@@ -64,6 +64,8 @@ uploaded package does not have. `tokenizer_config.json` may differ in `added_tok
 - `--out` must lie below `scratch/lift24`: the job reads a candidate file only from there.
 - The export, the start models, the data files, the logs and the records of every training behind the model must stay in place, unchanged, until the scoring has
   begun; the package until the upload. The snapshots may be deleted.
+- The judge's answers of all rounds (the folders `judge/S_*` of the earlier rounds and of `scratch/lift24`) must stay until the last look is decided: their list is
+  fixed when the reference's runs begin, and the gate refuses if one of them is gone or changed.
 - The file of `--vocab-check` and the list that it names are read again at every step until `final`. So the commands here name copies that no script writes
   again: `scratch/lift24/gate/vocab_check_67067.json` and `keep_67067.json` (read-only, 67,067 rows, 0.49% of the items).
 
@@ -110,7 +112,7 @@ track runs. A line for the other track may change at any time: a run that meets 
       > /home/prachh/work/mmbu/logs/score_l24_prepare_T3.outer.log 2>&1 < /dev/null &
 
 `prepare` is `sets` (what is missing of the reference's runs, the candidate's 27 runs, one judge stage for all, the table of all bars) and then `dryrun` (both memory
-settings, about 12 minutes). Without `--before-approval` once `RULES_COMMIT` is filled in. The table is in `logs/score_l24_prepare_T3.log`, with every
+settings, about 12 minutes; not if a bar is missed). Without `--before-approval` once `RULES_COMMIT` is filled in. The table is in `logs/score_l24_prepare_T3.log`, with every
 single run of both models. After a stop, start the same line again: finished runs are kept.
 
 - Runs, judge and Track 2's look fit on every GPU, also beside our placeholder on GPUs 3 to 6 (memory setting 0.85). The dry runs and Track 3's look need a
@@ -161,6 +163,7 @@ check, and the user's yes to the upload by Sun Dec 27 12:00.
 - `GATE status` says how many runs are finished. It shows no result.
 - **To stop the job** (not in `decide`): `kill <pid>`; the number stands in the log's start line. Runs that are going end at once, with a record; a judge
   stage or a dry run finishes first.
+- An engine that hangs is ended after 45 minutes; the longest run takes about 7.
 - Two runs in a row that broke off stop the work on that GPU. If runs are left after two rounds, the job ends and says so. Look at the log in
   `broken/`, then start the same line again.
 
@@ -205,8 +208,9 @@ has scored has a higher E. Ties, where the candidate file must say why this one 
 It also refuses as long as another candidate was begun and has no report (`GATE report`) and no withdrawal: its E is not known. Candidates that only the
 helper scripts scored are unknown to the gate: name them, with the reason, in `--choice`.
 
-**One try per model.** Weights that missed a bar are out, also under another run name or with another vocabulary list. The gate knows them by the sha256 of the
-export's weight files.
+**One try per model.** A model is scored once. The gate refuses the same trained weights under another run name, with another package or with another vocabulary list,
+whether they missed a bar or not: there is no further run afterwards. It also knows the same average if it was calculated another way. Only a candidate that was
+withdrawn before its report may be scored under a new name, for example because its package had an error.
 
 `GATE withdraw --run l24_t3_... --why "..."` takes a scored candidate out for another reason, for example an error in its data. It cannot be undone, and
 the record of the look names it. E of X3 was 47.8 in its old single run, with X3's own size.
@@ -219,7 +223,7 @@ the record of the look names it. E of X3 was 47.8 in its old single run, with X3
 - `asked too early`: start `sets` (or `reference`) again; it makes the runs that are missing.
 - `the runs are not those of the rules`: a run was copied, changed, made with another package or made twice. Stop and ask; never correct a record.
 - `changed since the scoring began`: the candidate or a pinned file is another one now. A new candidate needs a new run name.
-- `the same trained weights missed a bar`: this model had its one try.
+- `was begun already as ...: every model has one try`: this model had its try, or it is being scored under another name.
 - `none of the mixes of reading 11`: such an average is not allowed (see step 2).
 - `the records of ... do not fit`, `no record says how ...`: the statement about the model or the record beside it is wrong. Correct the call; never a record.
 - `names another dev look of this round`: since Dec 24 18:10 somebody looked at dev under a name that no track's lock file (`LOOK`) holds. That stops both

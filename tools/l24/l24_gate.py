@@ -240,9 +240,10 @@ third sibling or of a mix with one of them, or a dev number of this round.
 17. The user's yes is the line L24-GATE in the rules file. The runs, verdicts, dry runs and the report may be made before it (they never touch
    dev, and the option --before-approval says so in the record); the authorization, the look and the final decision may not. The status line of the
    rules must also have its one approved form, with nothing more in it.
-18. One try per model. Weights that missed a bar, in the mean on our own sets, in the form of a single run or in the dry runs, are not scored again under
-   another name or with another vocabulary; the gate knows them by the sha256 of the export's weight files. After a report the answers and verdicts stay:
-   the authorization refuses if a report of the candidate was about other answers, or if this version of the gate then found other bars.
+18. One try per model. A model is scored once: not again under another name, with another package or with another vocabulary list, whether it missed a bar or
+   not, because there is no further run afterwards. The gate knows a model by the sha256 of the export's weight files and by the trained models in it with
+   their parts. Only a scoring that was withdrawn before its report may begin again under a new name. After a report the answers and verdicts stay: the
+   authorization refuses if a report of the candidate was about other answers, or if this version of the gate then found other bars.
 19. Runs. One run is one set, both passes, answered with the package after a new start of the engine, on any of our GPUs with the memory setting 0.85, for
    candidate and reference alike (the dev look keeps X3's 0.92 in Track 3). Every run has a record: sha256 of the package, GPU, start, end, exit code,
    sha256 of the answers and of the engine's log, which must show exactly one start with this package. A run broke off if its exit code is not 0, if its
@@ -1083,7 +1084,7 @@ def broke_off(name: str, r: str, s: str, run: dict, code: int | None, why: str) 
 def not_whole(m: Model, pins: dict, r: str, s: str, code: int) -> str:
     """Why a run that ended is no finished run, or nothing. No text here may say anything about how good the answers are."""
     if code:
-        return f"exit code {code}" + (": it was stopped, by the job's deadline or by hand" if code in (124, 130, 137, 143) else "")
+        return f"exit code {code}" + (": it was stopped, by a time limit or by hand" if code in (124, 130, 137, 143) else "")
     d = ROOT / m.name / r
     for i, f in enumerate(pred_files(d, s), 1):
         if f is None:
@@ -1631,21 +1632,27 @@ def unreported(t: Track, run: str) -> list[str]:
             not any((d / f"{x}.json").is_file() for x in ("prelook", "withdrawn"))] if top.is_dir() else []
 
 
-def tried_before(t: Track, c: dict) -> list[str]:
-    """Runs of this track with the same trained weights (the export's, whatever the vocabulary) that missed a bar."""
+def tried_before(t: Track, c: dict, made: dict) -> list[str]:
+    """Other candidates of this track that are the same model: the same weight files (the export's, whatever the package and its vocabulary), or the same trained
+    models in the same parts, calculated another way (made: origin_check's weights). Without those that were withdrawn before anybody saw a number."""
     def key(x):
         return sorted(h for n, h in x["export"]["files"].items() if n.endswith(".safetensors"))
     out, top = [], ROOT / "gate" / t.name
-    for d in sorted(x for x in top.iterdir() if x.is_dir() and x.name != c["run"]) if top.is_dir() else []:
-        if (d / "scoring.json").is_file() and key(json.loads((d / "scoring.json").read_text())["candidate"]) == key(c):
+    for d in sorted(x for x in top.iterdir() if x.is_dir() and x.name != c["run"] and (x / "scoring.json").is_file()) if top.is_dir() else []:
+        s = json.loads((d / "scoring.json").read_text())
+        parts = s["checked"]["origin"]["weights"]
+        if key(s["candidate"]) == key(c) or made and set(parts) == set(made) and all(abs(float(made[k]) - parts[k]) < 1e-9 for k in parts):
             seen = [json.loads(f.read_text()) for f in (*d.glob("own_*.json"), d / "prelook.json") if f.is_file()]
-            out += [d.name] if any(r.get("own_sets_passed") is False or r.get("status") == "NOT_PASSED" for r in seen) else []
+            if any(r.get("own_sets_passed") is False or r.get("status") == "NOT_PASSED" for r in seen):
+                out.append(f"{d.name}, where it missed a bar")
+            elif seen or not (d / "withdrawn.json").is_file():
+                out.append(d.name)
     return out
 
 
-def only_one_try(t: Track, c: dict) -> None:
-    if x := tried_before(t, c):
-        raise Refused(f"the same trained weights missed a bar as {', '.join(x)}: a second scoring would be a second try; stop and ask")
+def only_one_try(t: Track, c: dict, made: dict) -> None:
+    if x := tried_before(t, c, made):
+        raise Refused(f"this model, with the same trained weights, was begun already as {'; '.join(x)}: every model has one try, and there is no further run afterwards (L-3); stop and ask")
 
 
 def highest(t: Track, run: str, mine: dict) -> list[dict]:
@@ -1748,7 +1755,7 @@ def prelook(t: Track, pins: dict, appr: dict, c: dict, sha: str, recs: dict) -> 
     if p:
         raise Refused("changed since the scoring began: " + "; ".join(p) + ". Use a new run name for another candidate")
     still_allowed(t)
-    only_one_try(t, c)
+    only_one_try(t, c, s["checked"]["origin"]["weights"])
     reference_on_dev(t, pins)                                                # refuses here, not after the one look
     checked, own = candidate_check(t, c, deep=False), own_results(t, pins, c, s)
     for f in sorted(rec_dir(t, run).glob("own_*.json")):
@@ -1780,7 +1787,7 @@ def standing(t: Track, pins: dict, c: dict, sha: str, recs: dict) -> dict:
     if p:
         raise Refused("changed since the look was authorized: " + "; ".join(p))
     still_allowed(t)
-    only_one_try(t, c)
+    only_one_try(t, c, recs["scoring"]["checked"]["origin"]["weights"])
     candidate_check(t, c, deep=False)
     return pre
 
@@ -2130,10 +2137,11 @@ def cmd_begin(a, t: Track) -> int:
         if now() > LOOK_BY:
             raise Refused(f"it is after {mg.iso(LOOK_BY)}: no candidate can take a look any more")
         no_answers(c["run"])
-        only_one_try(t, c)
+        only_one_try(t, c, {})                                               # before the large files are read
         pkg = Path(c["package"]["dir"])
         before = touched(pkg, [n for n in model_files(c["package"]) if (pkg / n).is_file()])
         checked = candidate_check(t, c, deep=True)
+        only_one_try(t, c, checked["origin"]["weights"])
         rec = {"track": t.no, "X": c["run"], "written_at": now(), "pins": pins, "approval": appr, "candidate_file_sha256": sha, "candidate": c, "gate": gate_id(),
                "checked": {k: x for k, x in checked.items() if k in ("finished_at", "origin", "same_model")}, "facts": checked["facts"], "runs": {s: runs_of(s) for s in SETS}, "gpu_memory_setting": RUN_MEM}
         package_now(the_candidate(c, rec), before)
