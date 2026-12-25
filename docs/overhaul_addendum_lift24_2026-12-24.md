@@ -60,6 +60,12 @@ fail, on what tasks they fail, etc..." (20:12). Eight analyses of all answers of
 - Not pursued after measurement: fewer text layers (each window of 4 layers costs 8 to 12 points on label questions before training), 3 or 2 experts per token (- 1.2 and - 5.8 points on trained label rows even with the
   factor, for + 0.5% and + 1.0% of S), finer vision, using the original model's answer when ours is unsure (confidence does not separate right from wrong on unseen data).
 
+- **Clarified 2026-12-25 05:10** (after the independent check of the gate scripts; f9's scores are known, those of x6 and f10 are not):
+  - If two candidates differ by less than 1.5 in E and the mean of c over its eight datasets does not agree in sign, they count as a tie: the smaller change from the uploaded model goes on.
+  - The 1% rule for the smaller vocabulary (L-4, size) is read strictly: at most 1% of the ITEMS (question or answer or both) may be written with other word pieces, each source left out in turn, in the calculation that the
+    candidate's file names. If 67,067 rows do not meet it, the smallest list that does is used.
+  - E of an uploaded model is computed with its own size (X3: 2,890,179,952 active, E 47.8).
+
 ## L-3. Bars on our own sets (reference: X3 for Track 3, rc5 for Track 2; the same items; point estimates decide, 95% ranges are reported)
 1. MSV-ID Pass 1 and Pass 2 each at least the reference - 1.0; MSV-new (ext5 and ext6) Pass 1 at least - 2.0; Track 3 also ext7 at least - 3.0.
 2. Proxy unseen_v92 without the two chance-level datasets at least - 1.0 (Track 3) and - 1.5 (Track 2); the full proxy is reported.

@@ -4161,3 +4161,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     related dataset uses for validation; metadata without evidence). Checked against covcheck_v1: no shared group, record or image.
   - Prepared in parallel (wf_8640b601-958): gate scripts and packaging for both tracks, each with an independent check. No dev access before the user's yes.
   - Space: 640 GB freed on Dec 24 (optimizer files and snapshots of finished runs, my pilots); 705 GB free. Power with both trainings: mean 3.06 kW, peak 3.66 kW.
+- 2026-12-25 05:10 CET TRACK 2: f9_9b_p16 (rc5 + one epoch of v97b, vision tower and merger trained too; 21:31 to 04:52, average of five snapshots) passes every bar of L-3 against rc5: MSV-ID +1.24, boxes +3.49, ext5 +0.25,
+  ext6 -0.09, proxy without the two chance-level sets +2.44 (full proxy -0.34), M1 +3.75, missing labels 29.3 -> 86.3 (regions), 24.4 -> 57.9 (boxes), neighbours -1.19; the seven new datasets of ext7 24.0 -> 69.1. E 49.7 against
+  43.7. Its second round f10_9b_p16 on v98c started by itself at 05:03 (GPUs 0,1,2,7, end about 10:30).
+  - Tested in the night and dropped: 3 or 2 experts per token, using the original model's answer when ours is unsure, extra data for "the model ignores the question" (it does not: 0 to 12%). Notes: scratch/lift24/lwf/NOTES.md, layers/.
+  - x5 with the 67,067-row vocabulary: E 53.9 against 54.0 (two runs of x5 itself agree in 74% of the texts, x5 and x5 trimmed in 78%). A step of 125% from X3 to x5: E 55.3.
+  - Gate scripts for both tracks written (branch l24-gate, 12928a4); the independent check found 5 problems to fix first (files opened before the quarantine guard, a look under another run name not seen, one scoring file not
+    pinned, the 1% rule missing, a failed check accepted). Repair and a new check run (wf_db19a6d6-451). No dev data was touched.
+  - One of the agents deleted 30 temporary scripts of the other agents of the same job in /home/prachh/work/tmp (prefix l24_) by a too broad pattern and reported it itself; nothing of the user's was affected.
