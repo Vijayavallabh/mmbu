@@ -1,0 +1,1044 @@
+"""A Track 3 model that was developed further after X3 (docs/overhaul_addendum_lift24_2026-12-24.md): trained again on other examples of the
+same dataset entries, averaged, blended with another model of ours, or cut to fewer text layers or fewer experts per token, in any order.
+
+Two records, each made once and then checked by sha256, so that the texts can be written again within a minute:
+  earlier.json   changes 1 to 8 of the model card: package.submission.moe_context of X3, after package.fewer_experts compared every
+                 stage tensor by tensor (python -m package.later_rounds earlier ...)
+  later.json     everything after change 8: read() walks back from the candidate's folder through the records that the tools of the round
+                 left in the folders (average_report.json, MIX.txt, CUT.txt) until it reaches X3 (change 8) or its start folder (change
+                 6), compares every stage tensor by tensor and counts the training data (python -m package.later_rounds read ...)
+package.submission --moe-later later.json checks that the package's weights are the compared ones; the functions at the end of this file
+word the result for package.model_card and package.submission. Nothing about the candidate is an option: the number of layers and experts,
+the counts, the stages and the data come from the folders. What the records do not support stops the build."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from package import fewer_experts as F
+
+ROOT_X3, ROOT_START = 8, 6                       # the changes of the model card after which X3 and its start folder exist
+VISION = re.compile(r"^model\.visual\.")
+LAYER = re.compile(r"^(model\.language_model\.layers\.)(\d+)(\..*)$")
+NUM = r"[0-9]+(?:\.[0-9]+)?"
+MIX_OWN = re.compile(rf"^(?P<name>\S+) = (?P<base>/\S+) \+ (?P<lam>{NUM}) \* \((?P<ft>/\S+) - (?P<again>/\S+)\)$")
+MIX_BACK = re.compile(rf"^(?P<name>\S+) = (?P<lam>{NUM}) \* \((?P<ft>/\S+)\) \+ {NUM} \* (?P<base>\S+) \(same experts\) on the trained tensors$")
+MIX_FEWER = re.compile(rf"^(?P<ft>/\S+) with (?P<k>\d+) instead of (?P<from_k>\d+) experts per token, factors (?P<lo>{NUM}) to (?P<hi>{NUM})$")
+CUT = re.compile(r"^(?P<ft>/\S+) without text layers \[(?P<gone>\d+(?:, \d+)*)\]: (?P<left>\d+) layers left$")
+SNAPSHOT = re.compile(r"checkpoint-([1-9][0-9]*)")
+RUN_ARGS = ("model", "dataset", "learning_rate", "vit_lr", "aligner_lr", "lr_scheduler_type", "lr_scheduler_kwargs", "warmup_ratio", "seed",
+            "data_seed", "global_world_size", "freeze_parameters_ratio", "trainable_parameters_regex")
+OLD_DATA = {"v94": "changes 1, 3 and 4", "v96a": "change 7"}       # the data folders of the trainings before X3
+# the parts that the builders of the round's data files name in their .meta.jsonl; an unknown one stops the build, because it needs words
+PARTS = {"v96a": "again", "rest": "again", "small": "again", "neighbour": "again", "cov": "repair", "fill": "repair", "cov2": "repair",
+         "ext": "extra"}
+
+
+def refuse(what, why: str):
+    raise SystemExit(f"later rounds: {what}: {why}")
+
+
+def load(p: Path) -> dict:
+    try:
+        doc = json.loads(Path(p).read_text())
+    except (OSError, ValueError) as e:
+        refuse(p, f"this record is needed to describe the model: {e}")
+    return doc if isinstance(doc, dict) else refuse(p, "no JSON object")
+
+
+def trained_pattern(vision: bool) -> re.Pattern:
+    """The tensors, as the folders store them, that a training of the heal's parameters changes; with vision also the vision
+    encoder and the projector (which is stored as model.visual.merger)."""
+    from package import model_card as M
+    heal = M.MOE_SCOPES["moe_heal"]["pattern"].pattern
+    return re.compile(heal + r"|^model\.visual\." if vision else heal)
+
+
+def trained_regexes() -> dict[str, bool]:
+    """ms-swift's trainable_parameters_regex of the two recipes -> whether the vision encoder and the projector train too."""
+    from package import model_card as M
+    heal = M.MOE_SCOPES["moe_heal"]["train_regex"]
+    assert heal.startswith(r"^model\.")
+    return {heal: False, r"^model\.(visual\.|" + heal[len(r"^model\."):-1] + "$)": True, heal[:-1] + "$": False}
+
+
+# ------------------------------------------------------------------------------------------------- one folder's origin
+def _first(p: Path) -> str:
+    return p.read_text().splitlines()[0].strip()
+
+
+def origin(d: Path) -> dict:
+    """How the folder was made, from the one record that its last tool left there: {"kind": "train" (a training and the average of its
+    snapshots) | "blend" | "back" (a step back toward the base) | "cut" (fewer text layers) | "fewer" (experts per token), "parents", ...}.
+    The tools copy or link the other small files of their source, also an older MIX.txt or CUT.txt; average_report.json is never copied."""
+    d = Path(d)
+    if (d / "average_report.json").is_file():
+        rep = load(d / "average_report.json")
+        snaps = [Path(x) for x in rep.get("snapshots") or []]
+        if not isinstance(rep.get("start"), str) or len(snaps) < 2:
+            refuse(d / "average_report.json", "it names no start model or fewer than 2 snapshots")
+        start = Path(rep["start"])
+        for n in ("MIX.txt", "CUT.txt"):         # an average keeps its start model's small files
+            if (d / n).is_file() and (not (start / n).is_file() or (d / n).read_bytes() != (start / n).read_bytes()):
+                refuse(d / n, f"it is not the one of the start model {start}")
+        return {"kind": "train", "parents": [start], "snapshots": snaps, "tensors": rep.get("tensors")}
+    got = {}
+    if (d / "CUT.txt").is_file():
+        m = CUT.match(_first(d / "CUT.txt")) or refuse(d / "CUT.txt", "not the first line that layers/cut.py writes")
+        got["CUT.txt"] = {"kind": "cut", "parents": [Path(m["ft"])], "gone": [int(x) for x in m["gone"].split(", ")], "left": int(m["left"])}
+    if (d / "MIX.txt").is_file():
+        line = _first(d / "MIX.txt")
+        if m := MIX_OWN.match(line):
+            if m["base"] != m["again"]:
+                refuse(d / "MIX.txt", "it names two base models")
+            got["MIX.txt"] = {"kind": "blend", "name": m["name"], "parents": [Path(m["base"]), Path(m["ft"])], "lam": float(m["lam"])}
+        elif m := MIX_BACK.match(line):
+            got["MIX.txt"] = {"kind": "back", "name": m["name"], "parents": [Path(m["ft"])], "lam": float(m["lam"]), "base": m["base"]}
+        elif m := MIX_FEWER.match(line):
+            got["MIX.txt"] = {"kind": "fewer", "parents": [Path(m["ft"])], "k": int(m["k"]), "from_k": int(m["from_k"]), "ends": [m["lo"], m["hi"]]}
+        else:
+            refuse(d / "MIX.txt", f"its first line is none of the three known forms: {line[:160]!r}")
+    if not got:
+        refuse(d, "it holds none of average_report.json, MIX.txt and CUT.txt, and it is neither X3 nor its start folder")
+    last = next(iter(got))
+    if len(got) == 2:                            # one of them came with the source folder: that one is the source's own file, unchanged
+        def came_along(name: str, other: str) -> bool:
+            f = got[other]["parents"][-1] / name
+            return f.is_file() and f.read_bytes() == (d / name).read_bytes()
+        both = [n for n, o in (("MIX.txt", "CUT.txt"), ("CUT.txt", "MIX.txt")) if came_along(o, n)]
+        if len(both) != 1:
+            refuse(d, "it is not clear whether MIX.txt or CUT.txt was written last")
+        last = both[0]
+    o = got[last]
+    if o.pop("name", d.name) != d.name:          # mixg.py and mixs.py write through a link to the source's MIX.txt: this may be a later blend's
+        refuse(d / last, f"it describes another folder: {_first(d / last)[:160]!r}")
+    return o
+
+
+def walk(folder: Path, roots: dict[Path, int], nodes: dict | None = None) -> dict[Path, dict]:
+    """Every folder behind `folder`, parents first, back to the roots {folder: number of the change after which it exists}."""
+    nodes = {} if nodes is None else nodes
+    d = Path(folder).resolve()
+    if d in nodes:
+        return nodes
+    if len(nodes) > 40:
+        refuse(folder, "more than 40 folders behind it")
+    if d in roots:
+        nodes[d] = {"kind": "root", "step": roots[d], "parents": []}
+        return nodes
+    o = origin(d)
+    o["parents"] = [p.resolve() for p in o["parents"]]
+    if d in o["parents"]:
+        refuse(folder, "it names itself as its source")
+    for p in o["parents"]:
+        walk(p, roots, nodes)
+    nodes[d] = o
+    return nodes
+
+
+def number(nodes: dict[Path, dict], after: int = ROOT_X3) -> None:
+    """node["step"]: the number of the change after which the folder exists; a training and its average are two changes."""
+    n = after
+    for o in nodes.values():
+        if o["kind"] != "root":
+            n += 2 if o["kind"] == "train" else 1
+            o["step"] = n
+
+
+# --------------------------------------------------------------------------------------------------- tensors of a folder
+class Folder:
+    """The tensors of a folder: names, types, shapes and bytes (read with pread, so threads can share the open files)."""
+
+    def __init__(self, d: Path):
+        from package.submission import iter_tensors_of
+        self.dir, self.fd = Path(d), {}
+        self.t = {n: (dt, list(sh), str(fp), s, e) for n, dt, sh, fp, s, e in iter_tensors_of(d) if not n.startswith("mtp.")}
+        if not self.t:
+            refuse(d, "no tensors there")
+        for x in {v[2] for v in self.t.values()}:
+            self.fd[x] = os.open(x, os.O_RDONLY)
+
+    def raw(self, n: str) -> bytes:
+        _, _, fp, s, e = self.t[n]
+        out = bytearray()
+        while len(out) < e - s:
+            b = os.pread(self.fd[fp], min(1 << 30, e - s - len(out)), s + len(out))
+            if not b:
+                refuse(fp, f"{n}: the file ends too early")
+            out += b
+        return bytes(out)
+
+    def close(self) -> None:
+        for f in self.fd.values():
+            os.close(f)
+
+
+def wide(raw: bytes, dtype: str):
+    """The stored values as float64."""
+    import numpy as np
+    if dtype == "BF16":
+        return (np.frombuffer(raw, "<u2").astype("<u4") << 16).view("<f4").astype("<f8")
+    if dtype in ("F32", "F16"):
+        return np.frombuffer(raw, "<f4" if dtype == "F32" else "<f2").astype("<f8")
+    raise SystemExit(f"later rounds: a tensor in {dtype}")
+
+
+def narrow(x, dtype: str) -> bytes:
+    """float64 rounded to the stored type as torch's .to() does it: first to float32, then to the nearest, ties to even."""
+    y = x.astype("<f4")
+    if dtype == "F32":
+        return y.tobytes()
+    if dtype == "F16":
+        return y.astype("<f2").tobytes()
+    u = y.view("<u4")
+    return ((u + 0x7FFF + ((u >> 16) & 1)) >> 16).astype("<u2").tobytes()
+
+
+def each(names, one, workers: int = 12) -> list:
+    with ThreadPoolExecutor(workers) as ex:
+        return list(zip(names, ex.map(one, names)))
+
+
+def _shapes(a: Folder, b: Folder, what: str) -> None:
+    if {n: t[:2] for n, t in a.t.items()} != {n: t[:2] for n, t in b.t.items()}:
+        odd = sorted(n for n in set(a.t) | set(b.t) if a.t.get(n, (0,))[:2] != b.t.get(n, (0,))[:2])
+        refuse(a.dir, f"{what}: other tensors, types or shapes than {b.dir}, e.g. {odd[:3]}")
+
+
+def _bad(a: Folder, rows: list, what: str) -> None:
+    bad = [n for n, r in rows if r is False]
+    if bad:
+        refuse(a.dir, f"{len(bad)} tensor(s) are not {what}, e.g. {sorted(bad)[:3]}")
+
+
+def check_trained(new: Folder, start: Folder, snaps: list[Folder] | None, vision: bool) -> dict:
+    """The average against the training's start: only tensors that the recipe trains differ; while the snapshots are there, every tensor is
+    also computed again (a tensor that no snapshot changed is the start's, another one the mean of the snapshots in float64)."""
+    import numpy as np
+    _shapes(new, start, "the average")
+    pattern = trained_pattern(vision)
+    for s in snaps or []:
+        if {n: t[1] for n, t in s.t.items()} != {n: t[1] for n, t in start.t.items()}:
+            refuse(s.dir, f"other tensors or shapes than {start.dir}")
+
+    def one(n: str):
+        a, b, dt = new.raw(n), start.raw(n), start.t[n][0]
+        if snaps:
+            parts = [s.raw(n) for s in snaps]
+            base = [b if s.t[n][0] == dt else narrow(wide(b, dt), s.t[n][0]) for s in snaps]
+            if all(p == q for p, q in zip(parts, base)):
+                want = b
+            else:
+                total = np.zeros(1)
+                for s, p in zip(snaps, parts):
+                    total = total + wide(p, s.t[n][0])
+                want = narrow(total / len(snaps), dt)
+            if a != want:
+                return False
+        return "same" if a == b else "changed" if pattern.match(n) else False
+    rows = each(sorted(new.t), one)
+    _bad(new, rows, "the average of the snapshots of a training of only the stated weights")
+    c = Counter(r for _, r in rows)
+    scope = [n for n in new.t if pattern.match(n)]
+    if not c["changed"]:
+        refuse(new.dir, "no tensor differs from the start of the training")
+    return {"tensors": len(rows), "scope": len(scope), "changed": c["changed"], "identical": c["same"], "recomputed": bool(snaps),
+            "trainable": sum(math.prod(new.t[n][1]) for n in scope), "stored": sum(math.prod(t[1]) for t in new.t.values())}
+
+
+def check_blend(new: Folder, base: Folder, ft: Folder, lam: float) -> dict:
+    """base + lam x (ft - base) in float64 on every tensor in which the two differ, computed again."""
+    _shapes(new, ft, "the blend")
+    _shapes(base, ft, "the blend's base")
+
+    def one(n: str):
+        a, b, x = new.raw(n), base.raw(n), ft.raw(n)
+        if b == x:
+            return "same" if a == x else False
+        s, y = wide(b, base.t[n][0]), wide(x, ft.t[n][0])
+        return "mixed" if a == narrow(s + lam * (y - s), ft.t[n][0]) else False
+    rows = each(sorted(new.t), one)
+    _bad(new, rows, f"the blend with the factor {lam}")
+    c = Counter(r for _, r in rows)
+    return {"tensors": len(rows), "mixed": c["mixed"], "same": c["same"]}
+
+
+def check_back(new: Folder, ft: Folder, lam: float, base_dir: Path, keep: list[list[int]], vision: bool = True) -> dict:
+    """lam x ft + (1 - lam) x the base model's own tensor (its kept experts and router rows) on the tensors that our trainings after the
+    pruning changed; everything else stays ft's."""
+    from package.submission import _EXPERT
+    base, pattern = Folder(base_dir), trained_pattern(vision)
+    _shapes(new, ft, "the step back")
+    if {int(m[2]) for m in map(LAYER.match, ft.t) if m} != set(range(len(keep))):
+        refuse(new.dir, f"a step back toward the base after layers were left out: {ft.dir} numbers its layers otherwise than the base")
+    cache: dict = {}
+
+    def original(n: str) -> tuple[bytes, str]:
+        m = _EXPERT.match(n)
+        if m:
+            f = f"model.language_model.layers.{m['l']}.mlp.experts.gate_up_proj"
+            dt, sh, fp, s, e = base.t[f]
+            per = (e - s) // sh[0]
+            at = s + keep[int(m["l"])][int(m["e"])] * per + (0 if m["proj"] == "gate_proj" else per // 2)
+            return os.pread(base.fd[fp], per // 2, at), dt
+        if n.endswith(".mlp.gate.weight"):
+            rows = keep[int(LAYER.match(n)[2])]
+            raw = cache.setdefault(n, base.raw(n))
+            per = len(raw) // base.t[n][1][0]
+            return b"".join(raw[r * per:(r + 1) * per] for r in rows), base.t[n][0]
+        return base.raw(n), base.t[n][0]
+
+    def one(n: str):
+        a, x = new.raw(n), ft.raw(n)
+        if not pattern.match(n):
+            return "kept" if a == x else False
+        s, dt = original(n)
+        if s == x and dt == ft.t[n][0]:
+            return "same" if a == x else False
+        y, z = wide(x, ft.t[n][0]), wide(s, dt)
+        return "mixed" if a == narrow(z + lam * (y - z), ft.t[n][0]) else False
+    rows = each(sorted(new.t), one)
+    base.close()
+    _bad(new, rows, f"the step back toward the base with the factor {lam}")
+    c = Counter(r for _, r in rows)
+    return {"tensors": len(rows), "mixed": c["mixed"], "same": c["same"], "kept": c["kept"]}
+
+
+def check_cut(new: Folder, ft: Folder, gone: list[int]) -> dict:
+    """Fewer text layers: every tensor of a layer that stays is there, renumbered and byte-identical; nothing else changed."""
+    layers = sorted({int(m[2]) for m in map(LAYER.match, ft.t) if m})
+    stay = [j for j in layers if j not in gone]
+    if layers != list(range(len(layers))) or not set(gone) < set(layers):
+        refuse(new.dir, f"the layers {gone} are not layers of {ft.dir}")
+    now = {j: i for i, j in enumerate(stay)}
+    want, lost = {}, []
+    for n in ft.t:
+        m = LAYER.match(n)
+        if m and int(m[2]) in gone:
+            lost.append(n)
+        else:
+            want[f"{m[1]}{now[int(m[2])]}{m[3]}" if m else n] = n
+    if set(want) != set(new.t):
+        refuse(new.dir, "other tensors than its source without the removed layers")
+    rows = each(sorted(want), lambda n: "same" if new.t[n][:2] == ft.t[want[n]][:2] and new.raw(n) == ft.raw(want[n]) else False)
+    _bad(new, rows, "those of its source")
+    return {"tensors": len(rows), "removed_tensors": len(lost), "removed_parameters": sum(math.prod(ft.t[n][1]) for n in lost)}
+
+
+def check_fewer(new: Folder, ft: Folder, factors: list[float]) -> dict:
+    """Fewer experts per token: every expert's down projection times its layer's factor, everything else byte-identical."""
+    _shapes(new, ft, "the change of the number of experts per token")
+
+    def one(n: str):
+        m, a, x = F.DOWN.match(n), new.raw(n), ft.raw(n)
+        return ("scaled" if a == F.scaled(x, ft.t[n][0], factors[int(m.group(1))]) else False) if m else "same" if a == x else False
+    rows = each(sorted(new.t), one)
+    _bad(new, rows, "those of its source times the layer's factor")
+    c = Counter(r for _, r in rows)
+    return {"tensors": len(rows), "scaled": c["scaled"], "same": c["same"]}
+
+
+# --------------------------------------------------------------------------------------------------------- the trainings
+def training(avg: Path, start: Path, snaps: list[Path]) -> dict:
+    """The facts of one training from its own records: <run>/ckpt/v*/args.json, the trainer's state in every snapshot, and env.first (the
+    plan with the data's sha256). Refused unless the snapshots are all saves from the first of them to the last step, the run started from
+    `start` with a known set of trained weights and no teacher, all planned steps are done, and the logged rate is on its curve."""
+    run, bad = Path(avg).parent, []
+    at = [int(m.group(1)) if (m := SNAPSHOT.fullmatch(s.name)) else 0 for s in snaps]
+    if at != sorted(set(at)) or not all(at) or {s.parent for s in snaps} != {run / "snap"}:
+        refuse(avg, f"not the snapshots of one run under {run}/snap: {[str(s) for s in snaps]}")
+    records, resumed = [], []
+    for f in sorted(run.glob("ckpt/v*/args.json")):
+        a = load(f)
+        if isinstance(a.get("lr_scheduler_kwargs"), str):
+            a["lr_scheduler_kwargs"] = json.loads(a["lr_scheduler_kwargs"])
+        records.append({k: a.get(k) for k in RUN_ARGS})
+        resumed += [str(a["resume_from_checkpoint"])] if a.get("resume_from_checkpoint") else []
+        teacher = sorted(k for k, v in a.items() if v and ("teacher" in k or k == "rlhf_type"))
+        if teacher:
+            bad.append(f"{f} names a distillation teacher or another loss: {teacher}")
+    if not records or any(r != records[-1] for r in records) or len(resumed) != len(records) - 1:
+        refuse(run, f"{len(records)} args.json with {len({json.dumps(r) for r in records})} recipes, resumed {len(resumed)} times: not one training")
+    a = records[-1]
+    state = {}
+    for s, n in zip(snaps, at):
+        state = load(s / "trainer_state.json")
+        if state.get("global_step") != n:
+            bad.append(f"{s} holds step {state.get('global_step')}")
+    every, last = state.get("save_steps"), at[-1]
+    if not isinstance(every, int) or every < 1 or at != list(range(at[0], last + 1, every)) or state.get("max_steps") != last:
+        bad.append(f"the snapshots {at} are not every save from the first of them on (one every {every} steps, {state.get('max_steps')} planned)")
+    if not F._same(a["model"], start):
+        bad.append(f"the run started from {a['model']}, not from {start}")
+    vision = trained_regexes().get(a["trainable_parameters_regex"])
+    if a["freeze_parameters_ratio"] != 1 or vision is None:
+        bad.append(f"unknown set of trained weights: {a['trainable_parameters_regex']}")
+    kw = a["lr_scheduler_kwargs"]
+    numbers = all(isinstance(a[k], (int, float)) and not isinstance(a[k], bool) for k in ("learning_rate", "warmup_ratio", "seed", "data_seed", "global_world_size"))
+    if not numbers or a["lr_scheduler_type"] != "warmup_stable_decay" or not isinstance(kw, dict) or set(kw) != {"num_stable_steps", "num_decay_steps", "min_lr_ratio"} \
+            or kw["num_stable_steps"] or (vision and not a["vit_lr"]):
+        refuse(run, "; ".join([*bad, "no learning rate with a warm-up and a decay to a constant value in args.json"]))
+    warm, top = math.ceil(last * a["warmup_ratio"]), a["vit_lr"] if vision else a["learning_rate"]        # ms-swift logs its first group's rate
+    logged = [h for h in state.get("log_history") or [] if "learning_rate" in h]
+    if not logged or any(abs(h["learning_rate"] - F.rate(h["step"], top, warm, kw)) > 1e-6 * top for h in logged):
+        bad.append("the logged learning rate is not on its curve")
+    if not isinstance(state.get("epoch"), (int, float)):
+        bad.append("trainer_state.json counts no epochs")
+    plan = dict(x.split("=", 1) for x in (run / "env.first").read_text().splitlines() if "=" in x and not x.startswith("#")) if (run / "env.first").is_file() else {}
+    data = [Path(x) for x in a["dataset"]]
+    if len(data) != 1 or not F._same(plan.get("DATA"), data[0]) or F.sha256(data[0]) != plan.get("DATA_SHA"):
+        bad.append(f"the data file {a['dataset']} is not the one of the plan (env.first), or it changed")
+    if plan.get("P") != "16":
+        bad.append(f"the plan's image patch size is {plan.get('P')}, not the base model's 16")
+    if bad:
+        refuse(run, "; ".join(bad))
+    return {"run": str(run), "data": [str(x) for x in data], "data_sha256": plan["DATA_SHA"], "vision": vision, "n": len(at), "at": at, "every": every, "steps": last,
+            "epochs": round(state["epoch"], 1), "gpus": a["global_world_size"], "learning_rate": a["learning_rate"], "low_rate": a["learning_rate"] * kw["min_lr_ratio"],
+            "low_from": warm + kw["num_decay_steps"], "vit_lr": a["vit_lr"] if vision else None, "aligner_lr": a["aligner_lr"] if vision else None,
+            "warmup_ratio": a["warmup_ratio"], "seed": a["seed"], "data_seed": a["data_seed"],
+            "resumed_from": sorted(int(SNAPSHOT.fullmatch(Path(r).name)[1]) for r in resumed)}
+
+
+# ------------------------------------------------------------------------------------------------------------- the data
+def meta_of(data: str) -> Path:
+    return Path(data).with_suffix(".meta.jsonl")
+
+
+UNCERTAIN = ("left out: broad body part without evidence", "left out: metadata value not certain")      # mix98.py's names for these metadata rows
+
+
+def data_name(path: str) -> str:
+    return Path(path).parent.name
+
+
+def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, corrections: Path | None = None) -> dict:
+    """files: {training data file: the changes that used it, as the card names them}, in the order of the trainings. Counts every example
+    of every file from its .meta.jsonl (one id each), writes `union` (each different example once, as it first appears) and returns
+    {"files": [{name, file, rows, new, parts, manifest facts}], "different", "entries", "per_entry": {entry: {file name: rows, ...}}}.
+    shared: {"new": ids, "old": ids} of examples on patients that a related dataset uses for validation, counted per file and entry.
+    corrections: the list of corrected metadata fields (counts of values that follow from a neighbouring slice)."""
+    seen: dict[str, str] = {}
+    again: set[str] = set()                                       # the examples of the trainings after X3's
+    per: dict[str, Counter] = {}
+    out, first_entries = [], None
+    near = set()
+    if corrections is not None:
+        for line in open(corrections):
+            c = json.loads(line)
+            if c["rule"].split()[0] in ("A", "B") and "within" in c["evidence"]:
+                near.add(c["sample_id"])
+    with open(union, "w") as u:
+        for path, used_in in files.items():
+            name, meta = data_name(path), meta_of(path)
+            ids, parts, new, entries, tasks = set(), Counter(), Counter(), Counter(), Counter()
+            hit = {k: Counter() for k in shared or {}}
+            reuse = Counter()                                     # of a later file: rows of X3's data used for the first time since then or again, new rows used again
+            n_near = 0
+            for line in open(meta):
+                r = json.loads(line)
+                i, e, part = r["sample_id"], r["dataset_id"], r.get("part")
+                if i in ids:
+                    refuse(meta, f"the example {i} is in it twice")
+                ids.add(i)
+                parts[part] += 1
+                entries[e] += 1
+                tasks[r["task"]] += 1
+                n_near += i in near
+                for k, s in (shared or {}).items():
+                    hit[k][e] += i in s
+                per.setdefault(e, Counter())[name] += 1
+                if i not in seen:
+                    seen[i] = name
+                    new[part] += 1
+                    per[e]["different"] += 1
+                    if name not in OLD_DATA:
+                        kind = PARTS.get(part) or refuse(meta, f"the part {part!r} is not known: the texts have no words for it")
+                        per[e][f"{name} {kind}"] += 1
+                    u.write(json.dumps({k: r.get(k) for k in ("sample_id", "dataset_id", "task")}) + "\n")
+                elif name not in OLD_DATA:
+                    if (seen[i] in OLD_DATA) != (PARTS.get(part) == "again"):
+                        refuse(meta, f"the example {i} of part {part!r} was in {seen[i]} already")
+                    reuse["new again" if seen[i] not in OLD_DATA else "old again" if i in again else "old first"] += 1
+            if name not in OLD_DATA:
+                again |= ids
+            if name == "v96a":
+                first_entries = set(entries)
+            doc = {"name": name, "file": str(path), "used_in": used_in, "rows": len(ids), "new": sum(new.values()), "entries": len(entries),
+                   "meta": str(meta), "meta_sha256": F.sha256(meta), "metadata_rows": tasks["metadata"], "near_slice": n_near,
+                   "shared": {k: dict(sorted((+c).items())) for k, c in hit.items()}}
+            if name not in OLD_DATA:
+                man = load(Path(path).parent / "MANIFEST.json")
+                if man.get("rows") != len(ids) or man.get("full.meta.jsonl") != doc["meta_sha256"]:
+                    refuse(path, "its MANIFEST.json counts other rows or names another .meta.jsonl")
+                back, left = man, Counter()
+                while True:                                       # v9.7b = v9.7a and more rows, v9.8c = v9.8a and rows of v9.7b
+                    left.update({k: v for k, v in back["stats"].items() if k.startswith("left out")})
+                    if "from" not in back or any("corrected" in k for k in back["stats"]):
+                        break
+                    back = load(Path(next(iter(back["from"]))).parent / "MANIFEST.json")
+                doc.update(sha256=man["full.jsonl"], parts=dict(sorted(parts.items())), new_parts=dict(sorted(new.items())), again=len(ids) - sum(new.values()),
+                           corrected=sum(v for k, v in back["stats"].items() if k.startswith("metadata field corrected")),
+                           left_out=dict(sorted(left.items())), uncertain=sum(left[k] for k in UNCERTAIN), reuse=dict(sorted((+reuse).items())),
+                           made_from=dict(man.get("from") or {}))
+                if any("did not fit" in k for k in back["stats"]):
+                    refuse(path, "some corrections did not fit (MANIFEST.json)")
+                if first_entries is None or not set(entries) <= first_entries:
+                    refuse(path, f"it holds dataset entries that v9.6a does not have: {sorted(set(entries) - (first_entries or set()))[:5]}")
+            out.append(doc)
+    if shared:
+        new = next(x for x in out if x["name"] not in OLD_DATA)
+        for where, k in ((new, "new"), (out[0], "old")):
+            if sum(where["shared"][k].values()) != len(shared[k]):
+                refuse(where["file"], f"it holds {sum(where['shared'][k].values())} of the {len(shared[k])} examples that the list of shared patients ({k}) names")
+    return {"files": out, "different": len(seen), "entries": len(per), "per_entry": {e: dict(c) for e, c in sorted(per.items())},
+            "union": str(union), "union_sha256": F.sha256(union)}
+
+
+# -------------------------------------------------------------------------------------------------- how the layers were chosen
+def screening(out: Path, rows: Path, gone: list[int], unused_by: Path) -> dict:
+    """layers/screen.py's records: how many windows of 4 neighbouring layers were compared, on how many of our own training examples (none
+    of them in the data of the first later training), and the rank of each removed window in its stage (1 = the smallest loss)."""
+    doc = json.loads(Path(rows).read_text())
+    used = {json.loads(x)["sample_id"] for x in open(unused_by)}
+    ids = [r.get("sample_id") for r in doc]
+    if any(i in used for i in ids if i):
+        refuse(rows, "some of the examples were used in the training")
+    blocks = [gone[i:i + 4] for i in range(0, len(gone), 4)]
+    ranks, compared = [], 0
+    stages = {}
+    for f in Path(out).glob("s*_w*.json"):
+        m = re.fullmatch(r"s(\d+)_w(\d+)-(\d+)\.json", f.name)
+        if m:
+            stages.setdefault(int(m[1]), {})[int(m[2]), int(m[3])] = json.loads(f.read_text())["score"]
+    for b in blocks:
+        got = [(s, sorted(w.values()).index(w[b[0], b[-1]]) + 1, len(w)) for s, w in stages.items() if (b[0], b[-1]) in w]
+        if not got:
+            refuse(out, f"no result for the window {b[0]} to {b[-1]}")
+        s, r, n = min(got, key=lambda x: x[1])
+        ranks.append({"window": [b[0], b[-1]], "stage": s, "rank": r, "of": n})
+        compared = max(compared, n)
+    return {"examples": len(doc), "windows": compared, "ranks": ranks}
+
+
+def factors_of(folder: Path, k: int, layers: int, ends: list[str], alphas: Path) -> dict:
+    """The factors that layers/bakek.py multiplied in: the calibration's record for this model and number."""
+    hits = [(f, d) for f in sorted(Path(alphas).glob("alpha_*.json")) if (d := load(f)).get("k") == k and F._same(d.get("model"), folder)]
+    hits = [(f, d) for f, d in hits if len(d["alpha"]) == layers and [f"{min(d['alpha']):.3f}", f"{max(d['alpha']):.3f}"] == ends]
+    if len(hits) != 1:
+        refuse(alphas, f"{len(hits)} calibration records fit {folder} with {k} experts per token and factors {ends}")
+    return {"file": str(hits[0][0]), "alpha": hits[0][1]["alpha"]}
+
+
+# ------------------------------------------------------------------------------------------------------------ the two records
+LOW_KEYS = ("k", "from_k", "form", "factors", "n_cal", "compared", "first", "continued", "again", "growth", "weights")
+
+
+def _plain(x):
+    return json.loads(json.dumps(x, default=str))
+
+
+def make_earlier(export: Path, base_dir: Path, base: str, keep: dict, select: dict, heal_start: Path, start_verify: Path, k_chosen: Path,
+                 calib_log: Path) -> dict:
+    """Changes 1 to 8, checked on X3's untrimmed export exactly as for X3's own package."""
+    from package import submission as S
+    from package.param_count import census
+    keep_doc = S.check_keep(keep)
+    low = F.lineage(start_verify, k_chosen, calib_log, export, heal_start)
+    if not low["again"]:
+        refuse(export, "not X3: no training after the change of the number of experts per token")
+    checks = F.checks(export, base_dir, keep_doc["keep"], heal_start, None, low)
+    cfg = json.loads((Path(export) / "config.json").read_text())
+    ctx = S.moe_context(Path(export), cfg, census(export), base, base_dir, "moe_heal", keep=keep_doc, select=S.select_info(select, keep_doc),
+                        heal_start=heal_start, checks=checks, low=low)
+    ctx["low"] = {k: low[k] for k in LOW_KEYS}
+    return _plain({"kind": "mmbu_changes_1_to_8", "base": base, "x3": str(Path(export).resolve()), "x3_weights": low["weights"],
+                   "start": str(Path(low["start"]).resolve()), "start_weights": low["start_weights"], "keep": keep_doc["keep"], "context": ctx})
+
+
+def load_earlier(p: Path) -> dict:
+    doc = load(p)
+    if doc.get("kind") != "mmbu_changes_1_to_8":
+        refuse(p, "not the record of changes 1 to 8")
+    low = doc["context"]["low"]
+    low["compared"] = {int(k): v for k, v in low["compared"].items()}
+    return doc
+
+
+def geometry(folder: Path) -> dict:
+    """Layers, experts and counts of a folder, from its config.json and its tensors."""
+    from package.param_count import census
+    cfg = json.loads((Path(folder) / "config.json").read_text())
+    c, t = census(folder), cfg["text_config"]
+    m, lt = c["moe"], t.get("layer_types") or []
+    n = t["num_hidden_layers"]
+    if m["problems"] or m["layers"] != n or len(lt) != n or any((x == "full_attention") != (i % 4 == 3) for i, x in enumerate(lt)):
+        refuse(folder, f"{n} layers, {m['layers']} of them with experts, {m['problems']}: not the base's repeating pattern of layers")
+    return {"layers": n, "linear": lt.count("linear_attention"), "full": lt.count("full_attention"), "experts": m["num_experts"], "top_k": m["top_k"],
+            "total": c["total"], "active": c["active"], "rows": next((s[0] for x, s in _vocab_shapes(folder)), None)}
+
+
+def _vocab_shapes(folder: Path):
+    from package.submission import VOCAB_TENSORS, iter_tensors_of
+    return [(n, sh) for n, dt, sh, *_ in iter_tensors_of(folder) if n in VOCAB_TENSORS]
+
+
+def check_added_set(data: dict, round_facts: dict) -> None:
+    """The questions that were added to our own validation sets share no group or record with any later training file: the check named the file
+    itself, or every file that it was put together from."""
+    known = round_facts["own_sets"]["leak_checked"]
+    for x in data["files"]:
+        if x["name"] not in OLD_DATA and x["sha256"] not in known and not (x["made_from"] and all(h in known for h in x["made_from"].values())):
+            refuse(x["file"], "no check of this file, or of the files it was made from, against the questions that were added to our own validation sets")
+
+
+def read(export: Path, trim: Path, earlier: Path, union: Path, base_dir: Path, *, layers_out: Path | None = None, round_facts: dict | None = None,
+         shared: dict | None = None, corrections: Path | None = None) -> dict:
+    """later.json for the candidate `export` and its vocabulary trim."""
+    e = load_earlier(earlier)
+    roots = {Path(e["x3"]): ROOT_X3, Path(e["start"]): ROOT_START}
+    nodes = walk(export, roots)
+    if Path(e["x3"]) not in nodes or len(nodes) < 2:
+        refuse(export, "X3 is not among the models it came from: changes 7 and 8 of the card would be wrong")
+    for d, want in ((e["x3"], e["x3_weights"]), (e["start"], e["start_weights"])):
+        if Path(d) in nodes and F.weights_sha(Path(d)) != want:
+            refuse(d, f"its weights are not those of {earlier}")
+    number(nodes)
+    stages, used, opened = [], {}, {}
+
+    def folder(d: Path) -> Folder:
+        return opened.setdefault(d, Folder(d))
+    for d, o in nodes.items():
+        if o["kind"] == "root":
+            continue
+        new, src = folder(d), folder(o["parents"][-1])
+        st = {"kind": o["kind"], "step": o["step"], "from": [nodes[p]["step"] for p in o["parents"]], "dir": str(d), "weights": F.weights_sha(d)}
+        if o["kind"] == "train":
+            t = training(d, o["parents"][0], o["snapshots"])
+            live = [s for s in o["snapshots"] if any(s.glob("*.safetensors"))]
+            if live and len(live) != len(o["snapshots"]):
+                refuse(d, "only some of its snapshots still have weights")
+            snaps = [Folder(s) for s in live]
+            st.update(training=t, check=check_trained(new, src, snaps, t["vision"]))
+            for s in snaps:
+                s.close()
+            for f in t["data"]:
+                used.setdefault(f, []).append(o["step"] - 1)
+        elif o["kind"] == "blend":
+            st.update(lam=o["lam"], check=check_blend(new, folder(o["parents"][0]), src, o["lam"]))
+        elif o["kind"] == "back":
+            st.update(lam=o["lam"], check=check_back(new, src, o["lam"], base_dir, e["keep"]))
+        elif o["kind"] == "cut":
+            g = geometry(o["parents"][-1])
+            st.update(gone=o["gone"], left=o["left"], of=g["layers"], check=check_cut(new, src, o["gone"]))
+            if g["layers"] - len(o["gone"]) != o["left"] or len(o["gone"]) % 4 or any(b != list(range(b[0], b[0] + 4)) for b in
+                                                                                     (o["gone"][i:i + 4] for i in range(0, len(o["gone"]), 4))):
+                refuse(d, f"the removed layers {o['gone']} are not groups of 4 neighbouring layers")
+        else:
+            g = geometry(o["parents"][-1])
+            a = factors_of(o["parents"][-1], o["k"], g["layers"], o["ends"], layers_out.parent if layers_out else Path("."))
+            if (g["top_k"], geometry(d)["top_k"]) != (o["from_k"], o["k"]):
+                refuse(d, "its config.json or its source's has another number of experts per token than MIX.txt says")
+            st.update(k=o["k"], from_k=o["from_k"], ends=o["ends"], factors=a["file"], check=check_fewer(new, src, a["alpha"]))
+        stages.append(st)
+    files = {d: "" for d in e["context"]["low"]["continued"]["data"] + e["context"]["low"]["again"]["data"]}
+    if [data_name(x) for x in files] != list(OLD_DATA):
+        refuse(earlier, f"the trainings before X3 used {list(files)}")
+    files = {f: OLD_DATA[data_name(f)] for f in files}
+    for f, steps in used.items():
+        if f in files:
+            refuse(f, "a later training used the data of an earlier one unchanged: the texts have no words for it")
+        files[f] = f"change{'s' * (len(steps) > 1)} " + " and ".join(str(s) for s in steps)
+    data = data_facts(files, union, shared, corrections)
+    if round_facts is not None:
+        check_added_set(data, round_facts)
+    for st in stages:
+        if st["kind"] == "train":
+            doc = next(x for x in data["files"] if x["file"] == st["training"]["data"][0])
+            if doc["sha256"] != st["training"]["data_sha256"]:
+                refuse(doc["file"], "its MANIFEST.json names another sha256 than the training's plan")
+            st["training"]["rows"] = doc["rows"]
+        if st["kind"] == "cut":
+            first = next((x for x in data["files"] if x["name"] not in OLD_DATA), None)
+            if layers_out is None or first is None:
+                refuse(st["dir"], "no records of how the layers were chosen")
+            st["chosen"] = screening(layers_out, layers_out.parent / "rows.json", st["gone"], Path(first["meta"])) | {"unused_by": first["used_in"]}
+    for f in opened.values():
+        f.close()
+    trim, tr = Path(trim), load(Path(trim) / "trim_report.json")
+    keep = load(trim / "vocab_remap.json")["keep"]
+    if not F._same(tr.get("source"), export) or (tr.get("proofs") or {}).get("ok") is not True or tr.get("kept") != len(keep):
+        refuse(trim, f"not the proven trim of {export}")
+    want = {str(Path(x["file"])): x.get("sha256") for x in data["files"]}
+    scanned = {x["path"]: x["sha256"] for x in (tr["corpus"].get("sft_files") or [])}
+    missing = sorted(f for f, h in want.items() if f not in scanned or (h and scanned[f] != h))
+    if missing:
+        refuse(trim, f"its proofs did not read the training files {missing}")
+    same = F.same_check(trim, Path(export), keep)
+    if same["problems"]:
+        refuse(trim, "; ".join(same["problems"]))
+    g = geometry(trim)
+    if g["rows"] != len(keep) or {k: v for k, v in g.items() if k in ("layers", "experts", "top_k")} != {k: v for k, v in geometry(export).items() if k in ("layers", "experts", "top_k")}:
+        refuse(trim, "its config.json does not fit the export")
+    return _plain({"kind": "mmbu_later_rounds", "export": str(Path(export).resolve()), "trim": str(trim.resolve()), "earlier": str(earlier),
+                   "earlier_sha256": F.sha256(earlier), "stages": stages, "steps": max(o["step"] for o in nodes.values()), "geometry": g,
+                   "package_weights": F.weights_sha(trim), "vocabulary_check": {k: same[k] for k in ("tensors", "identical")}, "data": data,
+                   "round": round_facts or {}})
+
+
+# --------------------------------------------------------------------------------------------------- package.submission's side
+def check_inputs(moe_in: dict, given: list[str], trainable: str, src: Path, limit: int) -> dict:
+    """The MoE inputs of a package with --moe-later: later.json with its earlier.json, and only what the dry runs, the template check, the
+    own-set record and the look add. {"later", "earlier", "kernel", "template_check", "length", "look"}."""
+    from package import submission as S
+    other = sorted(set(given) - {"later", "kernel", "template_check", "gate_record", "look_record"})
+    if trainable != "moe_heal" or other:
+        raise SystemExit(f"--moe-later goes with --trainable moe_heal and holds the stages itself: not with {other or trainable}")
+    doc = load(moe_in["later"])
+    if doc.get("kind") != "mmbu_later_rounds" or F.sha256(Path(doc["earlier"])) != doc["earlier_sha256"]:
+        raise SystemExit("--moe-later: not the record that package.later_rounds read wrote, or its earlier.json changed")
+    if F.weights_sha(src) != doc["package_weights"]:
+        raise SystemExit(f"--moe-later: the weights in {src} are not those that were compared")
+    gate, length, look = moe_in.get("gate_record"), None, None
+    if gate is not None:
+        w = (gate.get("run") or {}).get("safetensors")
+        if gate.get("phase") != "prelook" or w not in (doc["stages"][-1]["weights"], doc["package_weights"]):
+            raise SystemExit(f"--moe-gate-record: not the own-set record (phase {gate.get('phase')!r}) of this candidate's weights")
+        length = {"truncated": gate["bars"]["FORMAT"]["cut_off"]["total"], "note": F.cut_replies(gate, limit)}
+        if length["note"] and w == doc["package_weights"]:
+            length["note"] = length["note"].replace(" (before the vocabulary reduction)", "")
+    if moe_in.get("look_record") is not None:
+        look = F.look_info(moe_in["look_record"], gate)
+    return {"later": doc, "earlier": load_earlier(Path(doc["earlier"]))["context"],
+            "kernel": S.kernel_record(moe_in["kernel"]) if moe_in.get("kernel") is not None else None,
+            "template_check": S.template_check_record(moe_in["template_check"], src) if moe_in.get("template_check") is not None else None,
+            "length": length, "look": look}
+
+
+def check_meta(doc: dict, meta) -> None:
+    """The model card's data list is made from the examples of all trainings, each once."""
+    if [str(m) for m in meta or []] != [doc["data"]["union"]] or F.sha256(Path(doc["data"]["union"])) != doc["data"]["union_sha256"]:
+        raise SystemExit(f"--training-meta must be {doc['data']['union']}, the examples of all trainings, unchanged")
+
+
+def context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, inputs: dict) -> dict:
+    """package.submission.moe_context of a later model: the geometry and the counts of the package itself, the changes 1 to 8 as they were
+    checked ("earlier"), and the later ones ("later")."""
+    from package import submission as S
+    doc, before = inputs["later"], inputs["earlier"]
+    g = geometry(repo)
+    if g != doc["geometry"]:
+        raise SystemExit(f"--moe-later: the package has {g}, the record {doc['geometry']}")
+    ctx = S.moe_geometry(repo, cfg, c, base, base_dir)
+    ctx.update(recipe="moe_heal", soup_n=None, checks=before["checks"], planned=None, kernel=inputs["kernel"], template_check=inputs["template_check"],
+               continued=None, length=inputs["length"], look=inputs["look"], stage1=before["stage1"], prune=before["prune"], heal=before["heal"],
+               low=before["low"], earlier=dict(before, superseded=True), later=doc)
+    if ctx["experts"] != before["experts"] or ctx["base_experts"] != before["base_experts"] or ctx["base_top_k"] != before["base_top_k"]:
+        raise SystemExit(f"--moe-later: {ctx['experts']} experts per layer, change 2 kept {before['experts']}")
+    fewer = [s["k"] for s in doc["stages"] if s["kind"] == "fewer"]
+    if ctx["top_k"] != ([before["low"]["k"]] + fewer)[-1] or ctx["layers"] != ctx["base_layers"] - sum(len(s["gone"]) for s in doc["stages"] if s["kind"] == "cut"):
+        raise SystemExit(f"--moe-later: {ctx['top_k']} experts per token and {ctx['layers']} text layers do not follow from the changes")
+    return ctx
+
+
+# ------------------------------------------------------------------------------------------------------------------ the words
+def _pct(x: float) -> str:
+    return f"{x:g}"
+
+
+def _seeds(t: dict) -> str:
+    return f"seed {t['seed']}" + ("" if t["data_seed"] == t["seed"] else f", data-order seed {t['data_seed']}")
+
+
+def _train_words(s: dict, moe: dict) -> str:
+    from package import model_card as M
+    t, c = s["training"], s["check"]
+    lr = M._rate(t["learning_rate"])
+    own = [f"{M._rate(t[k])} for the {w}" for k, w in (("vit_lr", "vision encoder"), ("aligner_lr", "projector")) if t[k] and t[k] != t["learning_rate"]]
+    resumed = "".join(f"; after an interruption it was resumed from its checkpoint at step {n:,}" for n in t["resumed_from"])
+    what = ("the same parameters as in step 3 were trained, and now also the vision encoder and the projector" if t["vision"] else
+            "the same parameters as in step 3 were trained")
+    return (f"further training on repaired data: the model of step {s['from'][0]} was trained further, supervised as before and without a distillation teacher, on "
+            f"{t['rows']:,} training examples ({M.CARD_NAME}, '{REPAIR}'); {what}: {c['trainable']:,} of the model's {c['stored']:,} parameters. {t['steps']:,} steps (about "
+            f"{t['epochs']:g} {'epoch' if t['epochs'] == 1 else 'epochs'}) on {M._n(t['gpus'], 'GPU')}; the learning rate rose to {lr}"
+            f"{' (' + ', '.join(own) + ')' if own else ''} in a {100 * t['warmup_ratio']:g}% warm-up, fell along a half cosine to {_pct(100 * t['low_rate'] / t['learning_rate'])}% "
+            f"of that at step {t['low_from']:,} and then stayed there ({_seeds(t)}){resumed}. Snapshots of the weights were kept every {t['every']:,} steps from step "
+            f"{t['at'][0]:,} on, {t['n']:,} in all")
+
+
+def _average_words(s: dict, last: bool) -> str:
+    t, c = s["training"], s["check"]
+    who = "the released weights are" if last else "the model of this step is"
+    again = "; the average was computed again from the snapshots, with the same bytes" if c["recomputed"] else ""
+    return (f"{who} the uniform average of these {t['n']:,} snapshots (weight 1/{t['n']} each), without the model of step {s['from'][0]}; no snapshot was scored, chosen or "
+            f"left out (checked tensor by tensor against the model of step {s['from'][0]}: {c['changed']:,} of the {c['scope']:,} trained tensors differ, and the other "
+            f"{c['identical']:,} tensors are byte-identical to it{again})")
+
+
+def _layers_words(gone: list[int]) -> str:
+    from package import model_card as M
+    return M._and([f"{gone[i]} to {gone[i + 3]}" for i in range(0, len(gone), 4)])
+
+
+def _stage_words(s: dict, moe: dict, last: bool) -> list[str]:
+    """One or, for a training with its average, two items of the card's list of changes."""
+    from package import model_card as M
+    if s["kind"] == "train":
+        return [_train_words(s, moe), _average_words(s, last)]
+    who, c = "the released weights are" if last else "the model of this step is", s["check"]
+    if s["kind"] == "blend":
+        a, b = s["from"]
+        lam, rest = s["lam"], round(1 - s["lam"], 6)
+        if lam <= 1:
+            what = f"blend of two of our models: in every weight in which they differ, {who} {_pct(lam)} x the model of step {b} + {_pct(rest)} x the model of step {a}"
+        else:
+            what = (f"longer step: in every weight in which they differ, {who} the model of step {a} + {_pct(lam)} x (the model of step {b} - the model of step {a}), "
+                    "so further in the direction of the training than the training itself went")
+        return [f"{what}. Nothing was trained in this step; the factor was chosen on our own validation sets (checked: computed again, all {c['tensors']:,} tensors have the "
+                f"same bytes; {c['mixed']:,} of them differ between the two models)"]
+    if s["kind"] == "back":
+        return [f"step back toward the base model: in the weights that our trainings after the pruning changed (the experts' gate and up projections, the routers, the shared "
+                f"experts' gate and up projections, the vision encoder and the projector), {who} {_pct(s['lam'])} x the model of step {s['from'][0]} + {_pct(round(1 - s['lam'], 6))} x "
+                f"the base model, with the same kept experts; every other weight is that of step {s['from'][0]}. Nothing was trained in this step; the factor was chosen on our "
+                f"own validation sets (checked: computed again, all {c['tensors']:,} tensors have the same bytes)"]
+    if s["kind"] == "cut":
+        h, n = s["chosen"], len(s["gone"])
+        return [f"fewer text layers: {n} of the {s['of']} text layers were left out, numbers {_layers_words(s['gone'])} (counted from 0), and {s['left']} remain; nothing was "
+                f"trained in this step, and every other weight stayed as it was (checked: all {c['tensors']:,} tensors are byte-identical, only the layer numbers changed; "
+                f"{c['removed_parameters']:,} parameters went). Only groups of 4 neighbouring layers can go, because the order of 3 linear-attention layers and 1 "
+                f"full-attention layer repeats. The group{'s were' if n > 4 else ' was'} chosen by how little the loss of the right answers rose without "
+                f"{'them' if n > 4 else 'it'}, measured for {h['windows']} such groups on {h['examples']:,} of our own training examples that {h['unused_by']} did not use. No "
+                "evaluation data was used"]
+    lo, hi = s["ends"]
+    return [f"fewer experts per token again: the router now sends each token to {s['k']} experts instead of {s['from_k']} (`num_experts_per_tok`: {s['k']}); nothing was trained in "
+            f"this step. As in step 6, the down projections of all kept experts were multiplied by one factor per layer ({lo} to {hi}), measured on at most 240 rows of our own "
+            f"training data; no new parameter and no custom code (checked: all {c['scaled']:,} down-projection tensors are those of step {s['from'][0]} times their layer's "
+            f"factor, and the other {c['same']:,} tensors are byte-identical)"]
+
+
+def stages(moe: dict) -> list[str]:
+    every = moe["later"]["stages"]
+    return [x for i, s in enumerate(every) for x in _stage_words(s, moe, i == len(every) - 1)]
+
+
+def layers_clause(moe: dict) -> str:
+    """'' or the words for a model with fewer text layers than the base."""
+    return "" if moe["layers"] == moe["base_layers"] else f"{moe['layers']} of the base's {moe['base_layers']} text layers"
+
+
+REPAIR = "Repaired training data"
+VOCABULARY = "Vocabulary"
+
+
+def _files(moe: dict) -> tuple[list[dict], list[dict]]:
+    f = moe["later"]["data"]["files"]
+    return [x for x in f if x["name"] in OLD_DATA], [x for x in f if x["name"] not in OLD_DATA]
+
+
+def _cap(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def data_sizes(moe: dict) -> str:
+    """'950,900 in changes 1, 3 and 4, ... and 835,672 in change 9'."""
+    from package import model_card as M
+    return M._and([f"{x['rows']:,} in {x['used_in']}" for x in moe["later"]["data"]["files"]])
+
+
+def _kinds(x: dict, key: str) -> dict:
+    c: Counter = Counter()
+    for p, n in x[key].items():
+        c[PARTS[p]] += n
+    return c
+
+
+def repair_lines(moe: dict) -> list[str]:
+    """The card's bullets on what was wrong in the data, what was added, and which examples show patients of a related dataset."""
+    from package import model_card as M
+    old, new = _files(moe)
+    r = moe["later"]["round"]["repair"]
+    out = [f"- {REPAIR} ({M._and([x['used_in'] for x in new])}): our data builder had balanced an image with several marked objects (boxes or masks) by the rarest label on it "
+           f"only. Labels that are on almost every image of a dataset were therefore almost never asked: for {r['cells']:,} combinations of dataset entry, question type and "
+           f"label, change 7's data held fewer than {r['rows_below']} examples although at least {r['images_min']} training images show the label, and for {r['never']:,} of "
+           f"them none (for example the aorta in one CT entry, which {r['aorta_images']:,} images show). Our own validation sets were drawn by the same rule and did not "
+           "show the error."]
+    for i, x in enumerate(new):
+        k, n = _kinds(x, "parts"), _kinds(x, "new_parts")
+        s = [f"{_cap(x['used_in'])} used {x['rows']:,} examples:"]
+        if not i:
+            s.append(f"{k['again']:,} of the {old[-1]['rows']:,} examples of change 7, {k['repair']:,} new ones for such labels (from the datasets' own labels)" +
+                     (f" and {k['extra']:,} new ones from records of the same dataset entries that we had not used before." if k["extra"] else "."))
+        else:
+            u, before = x["reuse"], M._and([y["used_in"] for y in new[:i]])
+            which = [f"{m:,} {w}" for m, w in ((u.get("old first"), f"of change 7's that {before} had not used"), (u.get("old again"), "of change 7's on rare labels a second time"),
+                                               (u.get("new again"), f"of the new ones of {before} a second time"),
+                                               (n["repair"], "more new ones for labels that had been asked too rarely")) if m]
+            s.append(", ".join(which[:-1] + ["and " + which[-1]] if which[1:] else which) + ".")
+        s.append(f"In {x['corrected']:,} fields of the image-metadata answers a general value was replaced by the more specific one that the dataset's documents or the labels on "
+                 "the slice support" + (f" (in {x['near_slice']:,} examples a label on a neighbouring slice, at most {r['near_slices']} slices away)" if x["near_slice"] else "") +
+                 (f"; {x['uncertain']:,} image-metadata examples whose value we could not confirm were left out." if x["uncertain"] else "."))
+        out[0] += " " + " ".join(s)
+    out[0] += (" No dataset was added after change 7, no text of a proprietary model was used, and no information from the public dev set was used to choose the labels or "
+               f"the amounts. The numbers per dataset entry are in [`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}).")
+    a, b = sum(new[0]["shared"]["new"].values()), sum(old[0]["shared"]["old"].values())
+    used = [(sum(x["shared"]["old"].values()), x["used_in"]) for x in new]
+    again = f" ({M._and([f'{n:,} of them also in {c}' for n, c in used if n])})" if any(n for n, _ in used) else ""
+    most = Counter(new[0]["shared"]["new"]) + Counter(old[0]["shared"]["old"])
+    top, n_top = most.most_common(1)[0]
+    clean = [x["used_in"] for x in new if not sum(x["shared"]["new"].values()) + sum(x["shared"]["old"].values())]
+    out.append(f"- Patients shared by related datasets: {a:,} of the new examples of {new[0]['used_in']}, and {b:,} examples that had been in our data since change 1{again}, show patients, "
+               "videos or images that belong to the official training part of their own dataset, but also to the official validation part of a related dataset or to the units "
+               f"that we had held out of a related dataset. {n_top:,} of these {a + b:,} examples are from `{top}`; none is from an official test set. We found this only "
+               f"after {new[0]['used_in']} had started, and we looked for it only in the {moe['later']['round']['shared']['entries_checked']:,} dataset entries with labels that had been "
+               "asked too rarely." + (f" {_cap(M._and(clean))} used none of them." if clean else ""))
+    return out
+
+
+def sizes_sentence(moe: dict) -> str:
+    """The card's sentence after the number of different examples."""
+    return f" Not every training used all of them: {data_sizes(moe)}."
+
+
+def data_note(moe: dict) -> str:
+    """TRAINING_DATA.md's paragraph on the trainings."""
+    from package import model_card as M
+    old, new = _files(moe)
+    d = moe["later"]["data"]
+    s = [f"These are all examples of all trainings, each counted once: {data_sizes(moe)} ({M.CARD_NAME}).",
+         f"Change 7 used all examples of changes 1, 3 and 4 and {old[1]['new']:,} more."]
+    for x in new:
+        s.append(f"{_cap(x['used_in'])} used {x['again']:,} examples of the trainings before it and {x['new']:,} new ones, all from the same {d['entries']:,} dataset entries.")
+    return " ".join(s) + " No distillation teacher was used."
+
+
+def data_sections(moe: dict) -> list[str]:
+    """TRAINING_DATA.md's sections on the repair and on the number of examples per dataset entry and training."""
+    from package import model_card as M
+    old, new = _files(moe)
+    d = moe["later"]["data"]
+    lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + ["", "The examples on patients shared by related datasets, by dataset entry:", ""]
+    lines += [f"- {n:,} {what}: " + ", ".join(f"`{e}` {k:,}" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))) + "." for n, what, c in (
+        (sum(new[0]["shared"]["new"].values()), f"among the new examples of {new[0]['used_in']}", new[0]["shared"]["new"]),
+        (sum(old[0]["shared"]["old"].values()), "in our data since change 1", old[0]["shared"]["old"]))]
+    names = {x["name"]: x["used_in"] for x in d["files"]}
+    cols = []
+    for x in d["files"]:
+        cols.append((_cap(names[x["name"]]), x["name"]))
+        if x["name"] not in OLD_DATA:
+            cols += [("of these new, for labels asked too rarely", f"{x['name']} repair")]
+            cols += [("of these new, from unused records", f"{x['name']} extra")] if _kinds(x, "new_parts")["extra"] else []
+    cols.append(("Different examples", "different"))
+    lines += ["", "## Examples per dataset entry and training", "",
+              f"The changes are numbered as in {M.CARD_NAME}. An example that several trainings used counts once in the last column.", "",
+              "| Dataset entry | " + " | ".join(c for c, _ in cols) + " |", "|---|" + "---:|" * len(cols)]
+    total = Counter()
+    for e, c in d["per_entry"].items():
+        total.update({k: c.get(k, 0) for _, k in cols})
+        lines.append(f"| `{e}` | " + " | ".join(f"{c.get(k, 0):,}" for _, k in cols) + " |")
+    lines.append("| All | " + " | ".join(f"{total[k]:,}" for _, k in cols) + " |")
+    return lines
+
+
+def _vocabulary_sources(v: dict) -> str:
+    return ("Always kept are the special tokens, the 256 byte tokens and every row that our training examples, prompts, label names and own validation sets need. "
+            "The label names include those of public datasets that we had only considered. The other rows come from a fixed list: plain lower-case words among the base tokenizer's first 25,000 merges, then the rows that a small model ranked as most likely "
+            "to be needed by a biomedical dataset that we do not have, the words of public lists (WordNet nouns on the body, diseases and other states, substances, animals, "
+            "plants and actions; the DICOM and SNOMED terms in the Python package pydicom), common punctuation, and the words of the public MMBU paper. No text of the public "
+            "dev set was used")
+
+
+def vocabulary_line(moe: dict, trim: dict) -> str:
+    """The card's bullet on the reduced vocabulary (only a trim with a fixed list)."""
+    v = moe["later"]["round"]["vocabulary"]
+    return (f"- {VOCABULARY}: {trim['kept']:,} of the base's {trim['source_rows']:,} rows were kept. {_vocabulary_sources(v)}. {v['plain_removed']:,} of the base's {v['plain']:,} tokens "
+            f"of plain English characters (ASCII) were removed, about {round(100 * v['plain_removed'] / v['plain'])}%. Any text can still be read and written, but a word whose "
+            f"token was removed is cut into smaller pieces. In a test of the ranking with {v['tested_rows']:,} rows that left out all texts of a dataset and of its relatives, "
+            f"{v['question_share']:g}% of its question texts and {v['answer_share']:g}% of its answer texts needed a removed row (means over our dataset entries).")
+
+
+def vocabulary_change(trim: dict, tokenizer_ids: int | None) -> str:
+    """The last change of the card."""
+    ids = f"the vocabulary was reduced from {trim['source_tokens']:,} to {tokenizer_ids:,} token ids and " if trim.get("source_tokens") and tokenizer_ids else ""
+    return (f"{ids}the input embedding and the output projection were each reduced from {trim['source_rows']:,} to {trim['kept']:,} rows (how the rows were chosen: see "
+            f"'{VOCABULARY}' under Parameters); the tokenizer was rebuilt, and no kept row was changed")
+
+
+def vocabulary_note(moe: dict, trim: dict) -> str:
+    """MMBU_EVAL.md's bullet on the reduced vocabulary."""
+    v = moe["later"]["round"]["vocabulary"]
+    n = trim["proofs"]["corpus"]
+    return (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} rows of the input embedding and of the output projection; the tokenizer (vocab, merges, added "
+            "tokens), `config.json` and `generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template is unchanged by this step. All special "
+            f"tokens and the 256 byte-level tokens are kept, so any text still tokenizes. {_vocabulary_sources(v)}. Checked: {n['strings']:,} different strings (every text of "
+            f"our training files, the prompts, and our own validation sets but three) and the {v['more_strings']:,} strings of those three sets give the same tokens as with the "
+            "base tokenizer. Other text may be split into smaller tokens than the base tokenizer would use, down to byte-level tokens; `README.md` says how often.")
+
+
+def choice_lines(moe: dict) -> list[str]:
+    """The card's section on the choice of the number of experts, the layers and the model itself."""
+    from package import model_card as M
+    r, look, doc = moe["later"]["round"]["own_sets"], moe.get("look"), moe["later"]
+    lines = M.moe_choice(dict(moe["earlier"], look=None))[:3]                      # heading and the bullet on the experts per token
+    for s in doc["stages"]:
+        if s["kind"] == "fewer":
+            lines.append(f"- The later change to {s['k']} experts per token (step {s['step']}) was decided on our own validation sets in the same way as the candidates below.")
+        if s["kind"] == "cut":
+            lines.append(f"- Number of text layers: {len(s['gone'])} of {s['of']} were left out (step {s['step']}), for fewer active parameters. The models with fewer and with all "
+                         "layers were compared like all other candidates, on our own validation sets.")
+    lines.append(f"- Our own validation sets: in the last round of our work (from 24 December 2026) we made {r['scorings']:,} scorings of models on them, for both tracks together: "
+                 "checkpoints, averages, blends, reference models and repeated runs. These sets had the same gap as the training data "
+                 f"('{REPAIR}' below). After we had found it, and before any model trained on the repaired data was scored, we added a set of {r['added_items']:,} questions on {r['added_datasets']:,} dataset "
+                 f"entries ({r['added_groups']:,} patients or other groups that were not trained on) about labels that had been asked too rarely. Among the candidates that stayed within "
+                 "our limits on these sets, the one with the highest weighted mean accuracy, times the size factor of Track 3, was chosen. We fixed these weights on 25 December "
+                 "2026, when we knew the first candidate's own scores and no other candidate's.")
+    if look:
+        d = look["dev_models"]
+        waived = "".join(f"; for one earlier candidate we waived one of these limits (no cut-off reply; it had {x['cut_off']:,} of {x['replies']:,}) after seeing that result and "
+                         "before its dev score" for x in look["waived"])
+        lines.append(f"- Candidates and the public dev set: over the whole project we scored {d['scored']:,} Track 3 models on the public MMBU dev set (checkpoints and averages, this "
+                     f"model included, and {d['copies']:,} {'copy' if d['copies'] == 1 else 'copies'} of a checkpoint with a reduced vocabulary), {d['two_versions']:,} of them on two "
+                     "versions of it and some of them before any test on our own validation sets. We used the aggregate scores to choose between them and to help decide which "
+                     f"datasets to add; for the datasets added for change {M.LAST_TRAINING} we also looked at how many dev items there are per modality and medical domain. In the last "
+                     f"rounds of our work each candidate was first tested on our own validation sets, and one that met our own limits there was then "
+                     f"scored once on the dev set{waived}. Aggregate dev scores decided whether a candidate replaced the one before it: this model was the {M.ORDINALS[look['number']]} "
+                     "candidate scored in this way, and it replaced the one before. No dev-set item was used for training.")
+    else:
+        lines.append("- Candidates and the public dev set: " + M.fill("how many candidates were scored on the public dev set and that this one passed (--moe-look-record, after the "
+                                                                     "gate's decision)"))
+    return lines + [""]
+
+
+# -------------------------------------------------------------------------------------------------------------- command line
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("earlier", help="changes 1 to 8, checked on X3's export")
+    for k in ("export", "base-dir", "keep", "select-report", "heal-start", "start-verify", "k-chosen", "calib-log", "out"):
+        a.add_argument(f"--{k}", type=Path, required=True)
+    a.add_argument("--base", required=True)
+    b = sub.add_parser("read", help="everything after change 8, for one candidate and its vocabulary trim")
+    for k in ("export", "trim", "earlier", "union", "base-dir", "round-facts", "shared", "corrections", "out"):
+        b.add_argument(f"--{k}", type=Path, required=True)
+    b.add_argument("--layers-out", type=Path, help="layers/out: the records of the layer screening (only for a model with fewer layers or experts)")
+    p = ap.parse_args(argv)
+    if p.cmd == "earlier":
+        doc = make_earlier(p.export, p.base_dir, p.base, json.loads(p.keep.read_text()), json.loads(p.select_report.read_text()), p.heal_start, p.start_verify,
+                           p.k_chosen, p.calib_log)
+    else:
+        doc = read(p.export, p.trim, p.earlier, p.union, p.base_dir, layers_out=p.layers_out, round_facts=json.loads(p.round_facts.read_text()),
+                   shared={k: set(v) for k, v in json.loads(p.shared.read_text()).items()}, corrections=p.corrections)
+    tmp = p.out.with_name(p.out.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=1) + "\n")
+    tmp.replace(p.out)
+    print(json.dumps({"written": str(p.out), **({"steps": doc["steps"], "stages": [(s["kind"], s["step"], s["check"]) for s in doc["stages"]], "geometry": doc["geometry"]}
+                                               if p.cmd == "read" else {})}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

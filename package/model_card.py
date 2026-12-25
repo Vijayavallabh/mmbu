@@ -800,8 +800,8 @@ def own_split_sentence(disc: dict, where: str) -> str:
             f"{where}).")
 
 
-def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
-    """note: a paragraph on how the training stages used the examples (moe_data_note)."""
+def render_dataset_list(disc: dict, title: str, note: str | None = None, sections: list[str] | None = None) -> str:
+    """note: a paragraph on how the training stages used the examples (moe_data_note). sections: lines for the end (package.later_rounds)."""
     tiers = [t for t in TIERS if t in disc["by_tier"]]
     splits = [k for k in SPLIT_TEXT if k in disc["by_split"]]
     n, s = disc["n_datasets"], disc.get("n_sources") or disc["n_datasets"]
@@ -850,6 +850,7 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None) -> str:
     if attributed:
         lines += ["", "## Attribution", ""]
         lines += [f"- `{r['dataset_id']}`: {_cell(r['attribution'])}" for r in attributed]
+    lines += sections or []
     return "\n".join(lines) + "\n"
 
 
@@ -1000,6 +1001,8 @@ def moe_intro(base: str, track: int, moe: dict) -> str:
     kept = (f", keeping {moe['experts']:,} of its {moe['base_experts']:,} routed experts per layer" +
             (f" and sending each token to {moe['top_k']:,} of them instead of {moe['base_top_k']:,}" if moe.get("low") else "") + ","
             if moe_pruned(moe) else "")
+    if moe.get("later") and moe["layers"] != moe["base_layers"]:
+        kept = kept.rstrip(",") + f", and with {moe['layers']} of its {moe['base_layers']} text layers,"
     return (f"A vision-language model for biomedical image understanding, fine-tuned from [{base}]"
             f"(https://huggingface.co/{base}){kept} for the MMBU Challenge, Track {track}.")
 
@@ -1009,6 +1012,8 @@ def moe_base_line(base: str, moe: dict) -> str:
             f"{moe['base_experts']:,} routed experts" if moe_pruned(moe) else "same architecture")
     if moe.get("low"):
         same += f" and that the router sends each token to {moe['top_k']:,} experts instead of {moe['base_top_k']:,}"
+    if moe.get("later") and moe["layers"] != moe["base_layers"]:
+        same += f", and that the language model has {moe['layers']} of the base's {moe['base_layers']} text layers"
     return f"- Base: `{base}` (Apache-2.0), a mixture-of-experts model; {same}."
 
 
@@ -1231,7 +1236,8 @@ def _stage_average_again(moe: dict) -> str:
              f"tensors differ, and the other {c['identical']:,} tensors are byte-identical to it" +
              (", the input embedding and the output projection compared on the rows that the vocabulary reduction kept" if c["rows"]
               else "") + ")")
-    return (f"the released weights are the uniform average of these {a['n']:,} snapshots (weight 1/{a['n']} each), without the model "
+    who = "the model of this step is" if moe.get("superseded") else "the released weights are"
+    return (f"{who} the uniform average of these {a['n']:,} snapshots (weight 1/{a['n']} each), without the model "
             f"of step 6; no snapshot was scored, chosen or left out{check}")
 
 
@@ -1300,6 +1306,9 @@ def moe_final_stages(moe: dict) -> list[str]:
 def moe_data_note(moe: dict) -> str | None:
     """TRAINING_DATA.md's sentence on the further training of moe['continued'], or on the stages of moe['low'] (None for any
     other model)."""
+    if moe.get("later"):
+        from package import later_rounds
+        return later_rounds.data_note(moe)
     w = moe.get("low")
     if w and w["again"]:
         g = w["growth"]
@@ -1332,6 +1341,12 @@ def moe_vocabulary_change(trim: dict, tokenizer_ids: int | None, tied: bool) -> 
 def moe_changes(moe: dict, trim: dict | None, tokenizer_ids: int | None, mtp: bool) -> list[str]:
     """The card's numbered 'Changes': run 1, then for the pruned model the pruning and the heal, the average of the
     runs (or the further training and its average: moe_final_stages), and the packaging (MTP head, vocabulary)."""
+    if moe.get("later"):
+        from package import later_rounds as L
+        e = moe["earlier"]
+        items = [_stage_run1(e), _stage_prune(e), _stage_heal(e), *_low_stages(e), *L.stages(moe)]
+        last = ([] if mtp else ["the multi-token-prediction head of the base checkpoint is not included"]) + [L.vocabulary_change(trim, tokenizer_ids)] * bool(trim)
+        return [_cap(x.rstrip(".")) + "." for x in [*items, *(["; ".join(last)] if last else [])]]
     items = [_stage_run1(moe)]
     if moe["recipe"] == "moe_heal":
         items += [_stage_prune(moe), _stage_heal(moe)]
@@ -1353,7 +1368,17 @@ def moe_card_head(*, base: str, track: int, team_name: str, params: dict, trim: 
             "## Base model", "",
             moe_base_line(base, moe),
             "- Changes, in order:"] + [f"  {i}. {x}" for i, x in enumerate(changes, 1)] + [
-            "", "## Parameters", ""] + moe_card_params(params, moe) + [""] + (moe_choice(moe) if moe.get("low") else [])
+            "", "## Parameters", ""] + moe_card_params(params, moe) + _later(moe, "vocabulary_line", trim) + [""] + (
+                _later(moe, "choice_lines") if moe.get("later") else moe_choice(moe) if moe.get("low") else [])
+
+
+def _later(moe: dict | None, what: str, *a) -> list[str]:
+    """The lines of package.later_rounds.<what> for a model that was developed further after X3, else none."""
+    if not (moe and moe.get("later")) or None in a:
+        return []
+    from package import later_rounds
+    got = getattr(later_rounds, what)(moe, *a)
+    return got if isinstance(got, list) else [got]
 
 
 def _sharealike_line(disc: dict) -> str | None:
@@ -1510,8 +1535,9 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     entries = entries_phrase(disc)
     note = f" ({ENTRIES_NOTE}; this card and {DATA_LIST_NAME} count entries as datasets)" if "entries" in entries else ""
     lines += ["", "## Training data", "",
-              f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels and documentation of {entries}"
-              f"{note}."]
+              f"- Fine-tuned on {disc['n_rows']:,} {'different ' if moe and moe.get('later') else ''}examples rendered from the labels and documentation of {entries}"
+              f"{note}." + "".join(_later(moe, "sizes_sentence"))]
+    lines += _later(moe, "repair_lines")
     ov = disc.get("mmbu_overlap")
     if ov:
         lines.append(f"- Overlap with MMBU: by our own mapping, {ov['n']:,} of the {disc['n_datasets']:,} dataset "

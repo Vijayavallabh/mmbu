@@ -1,0 +1,551 @@
+"""The texts of a Track 3 model that was developed further after X3 (package/later_rounds.py; docs/overhaul_addendum_lift24_2026-12-24.md).
+Made-up records on the toy model of test_submission_moe.py, widened to 8 text layers in the base's order, laid out as the tools of the round
+write them (run97's average_report.json, mixg.py's, mixs.py's and bakek.py's MIX.txt, cut.py's CUT.txt); CPU only, no dev data.
+- how the candidate was made comes from its folder and is compared tensor by tensor; no option selects it;
+- 40, 36 or 32 layers, the counts, the data and the vocabulary come from the package and the files;
+- a record that does not support a sentence stops the reading, a package with other weights stops the build."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from package import fewer_experts as F
+from package import later_rounds as R
+from package import model_card as M
+from package import submission as S
+from package.validate_submission import validate
+from tests import test_submission_moe as toy
+from tests import test_submission_x2 as toy_x2
+from tests import test_submission_x3 as toy_x3
+from tests.test_submission_moe import BASE_ID, EMB, HEAD, REMAP, V0, V, _build, _folder, _read, _write_st
+from tests.test_submission_x3 import _changes, _x3
+
+LAYERS = 8
+PATTERN = (["linear_attention"] * 3 + ["full_attention"]) * 2
+KEEP = [[0, 2, 3], [1, 2, 3]] * 4
+FACTORS = [0.75, 0.625, 0.7, 0.71, 0.72, 0.73, 0.74, 0.69]
+SNAPS = (40, 50, 60, 70, 80)
+KW = {"num_stable_steps": 0, "num_decay_steps": 37, "min_lr_ratio": 0.5}                    # 3 warm-up steps of 80, low from step 40
+HEAL = M.MOE_SCOPES["moe_heal"]["train_regex"]
+BOTH = r"^model\.(visual\.|language_model\.layers\.[0-9]+\.mlp\.(experts\.gate_up_proj|gate\.weight|shared_expert\.(gate_proj|up_proj)\.weight)$)"
+SCOPE = 8 * (3 * 2 + 1 + 2)                                                                 # gate and up of 3 experts, the router, the shared expert's two
+OLD = [("ds_by0", "ds_by"), ("ds_by1", "ds_by"), ("ds_by2", "ds_by"), ("ds_cc00", "ds_cc0"), ("ds_ncsa0", "ds_ncsa"), ("ds_ncsa1", "ds_ncsa")]       # _x3's data
+V97 = [("ds_by0", "ds_by", "v96a"), ("ds_by1", "ds_by", "v96a"), ("ds_cc00", "ds_cc0", "v96a"), ("c0", "ds_by", "cov"), ("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill"),
+       ("e0", "ds_cc0", "ext")]
+V98 = [("ds_by2", "ds_by", "rest"), ("ds_ncsa0", "ds_ncsa", "rest"), ("ds_by0", "ds_by", "small"), ("d0", "ds_cc0", "cov2")]
+V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]                          # and two of the new examples of v9.7b a second time
+ROUND = {"repair": {"cells": 676, "never": 421, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15},
+         "own_sets": {"scorings": 24, "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
+         "vocabulary": {"plain": 1000, "plain_removed": 473, "tested_rows": 64000, "question_share": 0.74, "answer_share": 0.34, "more_strings": 21560},
+         "shared": {"new": 1, "old": 2, "entries_checked": 65}}
+SHARED = {"new": ["c0"], "old": ["ds_by0", "ds_by2"]}
+
+
+def _wide_base() -> dict:
+    rng, h, i, e0 = np.random.default_rng(0), toy.H, toy.I, toy.E0
+    f = lambda *shape: rng.standard_normal(shape).astype(np.float16)                       # noqa: E731
+    t = {}
+    for j in range(LAYERS):
+        p = toy.L.format(j)
+        t |= {p + "mlp.experts.gate_up_proj": f(e0, 2 * i, h), p + "mlp.experts.down_proj": f(e0, h, i), p + "mlp.gate.weight": f(e0, h),
+              p + "mlp.shared_expert.gate_proj.weight": f(i, h), p + "mlp.shared_expert.up_proj.weight": f(i, h), p + "mlp.shared_expert.down_proj.weight": f(h, i),
+              p + "mlp.shared_expert_gate.weight": f(1, h), p + "input_layernorm.weight": f(h)}
+        t[p + ("self_attn.q_proj.weight" if j % 4 == 3 else "linear_attn.A_log")] = f(h, h)
+    return t | {EMB: f(V0, h), HEAD: f(V0, h), "model.visual.patch_embed.proj.weight": f(2, 2), "model.visual.merger.linear_fc1.weight": f(2, h),
+                "mtp.fc.weight": f(2, 2)}
+
+
+_narrow_cfg = toy._cfg
+
+
+def _cfg(n_experts: int, vocab: int, k: int | None = None, layers: int = LAYERS) -> dict:
+    c = _narrow_cfg(n_experts, vocab)
+    c["text_config"] |= {"num_hidden_layers": layers, "layer_types": PATTERN[:layers]} | ({"num_experts_per_tok": k} if k else {})
+    return c
+
+
+@pytest.fixture
+def x3(tmp_path, monkeypatch):
+    """X3's records with 8 layers, and earlier.json made from them; the data folders' names stand for v94 and v96a."""
+    for mod in (toy, toy_x2, toy_x3):
+        monkeypatch.setattr(mod, "_cfg", _cfg)
+        monkeypatch.setattr(mod, "KEEP", KEEP)
+    monkeypatch.setattr(toy, "_base_tensors", _wide_base)
+    monkeypatch.setattr(toy_x3, "FACTORS", FACTORS)
+    names = {"full": "v94", "more": "v96a"}
+    monkeypatch.setattr(R, "data_name", lambda p: names.get(Path(p).stem, "") if Path(p).parent == tmp_path else Path(p).parent.name)
+    case = _x3(tmp_path)
+    case["moe"]["keep"]["num_layers"] = LAYERS
+    m = case["moe"]
+    doc = R.make_earlier(case["x3"] / "export", case["base"], BASE_ID, m["keep"], m["select"], case["start"], m["start_verify"], m["k_chosen"], m["calib_log"])
+    case["earlier"] = tmp_path / "earlier.json"
+    case["earlier"].write_text(json.dumps(doc))
+    case["root"] = tmp_path
+    return case
+
+
+def _data(case: dict, name: str, rows: list, corrected: int = 0, made_from: list = (), left: dict | None = None) -> Path:
+    """A training file with its .meta.jsonl and MANIFEST.json. made_from: the files it was put together from; without them it was checked itself
+    against the questions that were added to our own validation sets."""
+    d = case["root"] / name
+    d.mkdir()
+    (d / "full.jsonl").write_text(f"{name}\n" * len(rows))
+    (d / "full.meta.jsonl").write_text("".join(json.dumps({"sample_id": i, "dataset_id": e, "task": "metadata" if i == "ds_by0" else "detection", "part": p}) + "\n"
+                                               for i, e, p in rows))
+    stats = (left or {}) | ({} if made_from else {"metadata field corrected, rule A": corrected})
+    (d / "MANIFEST.json").write_text(json.dumps({"rows": len(rows), "stats": stats, "full.jsonl": F.sha256(d / "full.jsonl"), "full.meta.jsonl": F.sha256(d / "full.meta.jsonl")}
+                                                | ({"from": {str(f): F.sha256(f) for f in made_from}} if made_from else {})))
+    if not made_from:
+        case.setdefault("checked", {})[F.sha256(d / "full.jsonl")] = "check.json"
+    return d / "full.jsonl"
+
+
+def _mean(ts: list) -> np.ndarray:
+    return (sum(t.astype(np.float64) for t in ts) / len(ts)).astype(np.float32).astype(np.float16)
+
+
+def _train(case: dict, name: str, start: Path, data: Path, vision: bool = True, seed: int = 46) -> Path:
+    """One training of the round and the average of its snapshots, as run97.sh and avg97.py leave them."""
+    run, t = case["root"] / "run97" / name, _read(start)
+    cfg, scope = json.loads((start / "config.json").read_text()), R.trained_pattern(vision)
+    (run / "ckpt" / "v0-1").mkdir(parents=True)
+    args = {"model": str(start), "dataset": [str(data)], "learning_rate": 1e-5, "vit_lr": 2e-6 if vision else None, "aligner_lr": 1e-5 if vision else None,
+            "lr_scheduler_type": "warmup_stable_decay", "lr_scheduler_kwargs": json.dumps(KW), "warmup_ratio": 0.03, "seed": seed, "data_seed": seed, "global_world_size": 4,
+            "freeze_parameters_ratio": 1.0, "trainable_parameters_regex": BOTH if vision else HEAL, "resume_from_checkpoint": None, "router_aux_loss_coef": 0.001}
+    (run / "ckpt" / "v0-1" / "args.json").write_text(json.dumps(args))
+    (run / "env.first").write_text(f"RUN={name}\nP=16\nDATA={data}\nDATA_SHA={F.sha256(data)}\n")
+    top, snaps = 2e-6 if vision else 1e-5, []
+    for i, n in enumerate(SNAPS):
+        s = run / "snap" / f"checkpoint-{n}"
+        _folder(s, {k: ((a + 0.25 * (i + 1)).astype(np.float16) if scope.match(k) else a) for k, a in t.items()}, cfg)
+        (s / "trainer_state.json").write_text(json.dumps({"global_step": n, "max_steps": 80, "save_steps": 10, "epoch": n / 78.5, "log_history": [
+            {"step": k, "learning_rate": F.rate(k, top, 3, KW)} for k in (1, *range(10, n + 1, 10))]}))
+        snaps.append(s)
+    ts = [_read(s) for s in snaps]
+    out = run / "export"
+    _copy(start, out, lambda f: "report" not in f.name)
+    _write_st(out / "model.safetensors", {k: (_mean([x[k] for x in ts]) if scope.match(k) else a) for k, a in t.items()})
+    (out / "average_report.json").write_text(json.dumps({"start": str(start), "snapshots": [str(s) for s in snaps], "tensors": {}}))
+    return out
+
+
+def _copy(src: Path, out: Path, keep=lambda f: True) -> None:
+    out.mkdir(parents=True)
+    for f in src.iterdir():
+        if f.is_file() and f.suffix != ".safetensors" and keep(f):
+            shutil.copyfile(f, out / f.name)
+
+
+def _blend(case: dict, name: str, base: Path, ft: Path, lam: float) -> Path:
+    """mixg.py."""
+    a, b, out = _read(base), _read(ft), case["root"] / "models" / name
+    _copy(ft, out, lambda f: "report" not in f.name and f.name != "MIX.txt")
+    _write_st(out / "model.safetensors", {n: x if (x == a[n]).all() else (a[n].astype(np.float64) + lam * (x.astype(np.float64) - a[n].astype(np.float64))).astype(
+        np.float32).astype(np.float16) for n, x in b.items()})
+    (out / "MIX.txt").write_text(f"{name} = {base} + {lam} * ({ft} - {base})\n{{}}\n")
+    return out
+
+
+def _back(case: dict, name: str, ft: Path, lam: float) -> Path:
+    """mixs.py: part of the way back to the base model, on what our trainings after the pruning changed."""
+    own, x = toy._per_expert(case["base_t"], KEEP), _read(ft)
+    out, scope = case["root"] / "models" / name, R.trained_pattern(True)
+    _copy(ft, out, lambda f: "report" not in f.name and f.name != "MIX.txt")
+    _write_st(out / "model.safetensors", {n: (own[n].astype(np.float64) + lam * (a.astype(np.float64) - own[n].astype(np.float64))).astype(np.float32).astype(np.float16)
+                                          if scope.match(n) else a for n, a in x.items()})
+    (out / "MIX.txt").write_text(f"{name} = {lam} * ({ft}) + {1 - lam:.2f} * Qwen3.6-35B-A3B (same experts) on the trained tensors\n{{}}\n")
+    return out
+
+
+def _cut(case: dict, name: str, ft: Path, gone: list[int]) -> Path:
+    """cut.py."""
+    out, t = case["root"] / "models" / name, _read(ft)
+    n = json.loads((ft / "config.json").read_text())["text_config"]["num_hidden_layers"]
+    now = {j: i for i, j in enumerate(x for x in range(n) if x not in gone)}
+    _copy(ft, out, lambda f: "report" not in f.name)
+    new = {}
+    for k, a in t.items():
+        m = R.LAYER.match(k)
+        if not m:
+            new[k] = a
+        elif int(m[2]) in now:
+            new[f"{m[1]}{now[int(m[2])]}{m[3]}"] = a
+    _write_st(out / "model.safetensors", new)
+    k = json.loads((ft / "config.json").read_text())
+    (out / "config.json").write_text(json.dumps(_cfg(3, k["text_config"]["vocab_size"], k["text_config"]["num_experts_per_tok"], len(now))))
+    (out / "CUT.txt").write_text(f"{ft} without text layers {gone}: {len(now)} layers left\n{{}}\n")
+    return out
+
+
+def _layer_records(case: dict) -> Path:
+    """layers/rows.json and out/s*_w*.json: 3 windows measured in the first stage; layers 0 to 3 lose the least."""
+    d = case["root"] / "layers"
+    (d / "out").mkdir(parents=True)
+    (d / "rows.json").write_text(json.dumps([{"sample_id": "ds_by2"}, {"sample_id": "ds_ncsa1"}]))
+    for a, score in ((0, 0.01), (1, 0.05), (4, 0.03)):
+        (d / "out" / f"s1_w{a:02d}-{a + 3:02d}.json").write_text(json.dumps({"score": score}))
+    return d / "out"
+
+
+def _trim(case: dict, export: Path, data: list[Path], name: str = "trim") -> Path:
+    """train/trim_vocab.py with the list margin."""
+    out, t = case["root"] / name, _read(export)
+    _copy(case["exp"], out)
+    t[EMB], t[HEAD] = t[EMB][REMAP], t[HEAD][REMAP]
+    _write_st(out / "model.safetensors", t)
+    cfg = json.loads((export / "config.json").read_text())
+    cfg["text_config"]["vocab_size"] = V
+    (out / "config.json").write_text(json.dumps(cfg))
+    files = [case["root"] / "full.jsonl", case["root"] / "more.jsonl", *data]
+    rep = json.loads((case["exp"] / "trim_report.json").read_text())
+    rep.pop("margin_ranges")
+    (out / "trim_report.json").write_text(json.dumps(rep | {
+        "source": str(export), "margin": "list", "keep_list": {"path": "/x/keep.json", "sha256": "ab", "ids": V, "rows_beyond_the_list": 0},
+        "corpus": {"sft_files": [{"path": str(p), "sha256": F.sha256(p) if p.is_file() else "-"} for p in files]},
+        "proofs": {"ok": True, "corpus": {"strings": 2081561, "encode_mismatch": 0}}}))
+    return out
+
+
+def _read_later(case: dict, export: Path, trim: Path, **kw) -> Path:
+    corr = case["root"] / "corrections.jsonl"
+    corr.write_text(json.dumps({"sample_id": "ds_by0", "rule": "A chest", "evidence": "label within 15 slices"}) + "\n")
+    facts = ROUND | {"own_sets": ROUND["own_sets"] | {"leak_checked": case.get("checked", {})}}
+    doc = R.read(export, trim, case["earlier"], case["root"] / "union.meta.jsonl", case["base"], **{"round_facts": facts, "shared": {k: set(v) for k, v in SHARED.items()},
+                                                                                             "corrections": corr, **kw})
+    out = case["root"] / "later.json"
+    out.write_text(json.dumps(doc))
+    return out
+
+
+def _records(case: dict, later: Path) -> dict:
+    """The MoE inputs of the build: later.json, and what the dry runs, the gate and the look added."""
+    w = json.loads(later.read_text())["package_weights"]
+    gate = {"candidate": "x5", "phase": "prelook", "run": {"safetensors": w}, "_sha256": "cd" * 32, "bars": {"FORMAT": {"replies": 19624, "cut_off": {"total": 0},
+                                                                                                                   "pass2_cut_off": {}}}}
+    look = {"candidate": "x5", "status": "PASSED", "prelook_sha256": gate["_sha256"], "before": ["F1", "X", "X2", "X3"], "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
+            "dev_models": {"scored": 48, "two_versions": 9, "copies": 1}}
+    return {"later": later, "kernel": case["moe"]["kernel"], "template_check": case["moe"]["template_check"], "gate_record": gate, "look_record": look}
+
+
+def _package(case: dict, export: Path, data: list[Path], out: str = "pkg", **kw):
+    trim = _trim(case, export, data, f"trim_{out}")
+    later = _read_later(case, export, trim, **kw)
+    built = dict(case, exp=trim, moe=_records(case, later))
+    where, rep = _build(case["root"], built, card=dict(case["card"], meta=[case["root"] / "union.meta.jsonl"]), out=case["root"] / out)
+    assert rep["ok"], rep["errors"]
+    texts = tuple((where / n).read_text() for n in S.TEXT_FILES)
+    for t in texts:
+        assert "<<" not in t and str(case["root"]) not in t and not re.search(r"auxiliary|load[- ]balanc|aux_loss", t, re.I)
+    assert validate(where, final=True)["ok"]
+    return where, rep, texts, json.loads(later.read_text())
+
+
+NINE = (f"  9. Further training on repaired data: the model of step 8 was trained further, supervised as before and without a distillation teacher, on 7 training examples "
+        "(README.md, 'Repaired training data'); the same parameters as in step 3 were trained, and now also the vision encoder and the projector: ")
+RATE = (" 80 steps (about 1 epoch) on 4 GPUs; the learning rate rose to 1e-5 (2e-6 for the vision encoder) in a 3% warm-up, fell along a half cosine to 50% of that at step 40 and "
+        "then stayed there (seed 46). Snapshots of the weights were kept every 10 steps from step 40 on, 5 in all.")
+
+
+def test_a_training_and_its_average_continue_the_list_of_changes(x3):
+    v97 = _data(x3, "v97b", V97, corrected=4)
+    out, rep, (card, data, md), later = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])
+    ch = _changes(card)
+    assert len(ch) == 11 and [int(c.split(".")[0]) for c in ch] == list(range(1, 12))
+    assert ch[7].startswith("  8. The model of this step is the uniform average of these 5 snapshots (weight 1/5 each), without the model of step 6;")
+    assert ch[8].startswith(NINE) and ch[8].endswith(RATE)
+    assert ch[9] == (f"  10. The released weights are the uniform average of these 5 snapshots (weight 1/5 each), without the model of step 8; no snapshot was scored, chosen or left "
+                     f"out (checked tensor by tensor against the model of step 8: {SCOPE + 2} of the {SCOPE + 2} trained tensors differ, and the other "
+                     f"{later['stages'][0]['check']['identical']} tensors are byte-identical to it; the average was computed again from the snapshots, with the same bytes).")
+    assert ch[10].startswith("  11. The multi-token-prediction head of the base checkpoint is not included; the vocabulary was reduced from 15 to ")
+    assert "how the rows were chosen: see 'Vocabulary' under Parameters" in ch[10] and "printable" not in card + md
+    assert card.count("the released weights are") + card.count("The released weights are") == 1
+    s = later["stages"][0]
+    assert s["check"]["recomputed"] and (s["check"]["scope"], s["check"]["changed"]) == (SCOPE + 2, SCOPE + 2) and rep["moe"]["stages"][0]["step"] == 10
+    weights = next(x for x in md.splitlines() if x.startswith("- Weights:"))
+    assert "; (8) the model of this step is the uniform average" in weights and "; (9) further training on repaired data" in weights and "; (10) the released weights are" in weights
+
+
+def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
+    v97 = _data(x3, "v97b", V97, corrected=4)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    v98 = _data(x3, "v98a", V98, corrected=1)
+    out, rep, (card, data, md), later = _package(x3, _train(x3, "x6", x5, v98, seed=47), [v97, v98])
+    d = later["data"]
+    assert (d["different"], d["entries"]) == (11, 3) and [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v97b", 7, 4), ("v98a", 4, 1)]
+    assert "- Fine-tuned on 11 different examples rendered from" in card
+    assert " Not every training used all of them: 4 in changes 1, 3 and 4, 6 in change 7, 7 in change 9 and 4 in change 11." in card
+    assert ("Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for such labels (from the datasets' own labels) and 1 new ones from records of the same dataset "
+            "entries that we had not used before. In 4 fields of the image-metadata answers") in card
+    assert "(in 1 examples a label on a neighbouring slice, at most 15 slices away)" in card
+    assert ("Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels a second time, and 1 more new ones for labels that had been "
+            "asked too rarely. In 1 fields") in card
+    assert "and we looked for it only in the 65 dataset entries with labels that had been asked too rarely." in card
+    assert "676 combinations of dataset entry, question type and label" in card and "for 421 of them none" in card and "which 11,749 images show" in card
+    assert ("Patients shared by related datasets: 1 of the new examples of change 9, and 2 examples that had been in our data since change 1 (1 of them also in change 9 and 2 of "
+            "them also in change 11), show patients" in card)
+    assert "3 of these 3 examples are from `ds_by`; none is from an official test set" in card and "Change 11 used none of them." not in card
+    assert "## Repaired training data" in data and "## Examples per dataset entry and training" in data
+    table = data.split("## Examples per dataset entry and training", 1)[1]
+    assert ("| Dataset entry | Changes 1, 3 and 4 | Change 7 | Change 9 | of these new, for labels asked too rarely | of these new, from unused records | Change 11 | "
+            "of these new, for labels asked too rarely | Different examples |") in table
+    assert "| `ds_by` | 3 | 3 | 3 | 1 | 0 | 2 | 0 | 4 |" in table and "| All | 4 | 6 | 7 | 3 | 1 | 4 | 1 | 11 |" in table
+    assert "These are all examples of all trainings, each counted once" in data and "Change 11 used 3 examples of the trainings before it and 1 new ones" in data
+    assert len(_changes(card)) == 13 and "the model of step 10 was trained further" in card and "without the model of step 10" in card
+
+
+def test_new_examples_that_a_later_training_used_again_are_not_new_twice(x3):
+    """v9.8c is v9.8a and rows of v9.7b: the corrections and the rows left out come from the manifests of the files it was made from."""
+    v97 = _data(x3, "v97b", V97, corrected=4)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    v98a = _data(x3, "v98a", V98, corrected=2, left={"left out: broad body part without evidence": 5, "left out: metadata value not certain": 1})
+    v98c = _data(x3, "v98c", V98C, made_from=[v98a, v97], left={"left out: cov": 1})
+    x6 = _train(x3, "x6", x5, v98c, seed=47)
+    _, _, (card, data, _), later = _package(x3, x6, [v97, v98c])
+    x = later["data"]["files"][-1]
+    assert (x["name"], x["rows"], x["new"], x["again"], x["reuse"], x["corrected"], x["uncertain"]) == ("v98c", 6, 1, 5, {"new again": 2, "old again": 1, "old first": 2}, 2, 6)
+    assert later["data"]["different"] == 11 and x["left_out"]["left out: cov"] == 1 and list(x["made_from"]) == [str(v98a), str(v97)]
+    assert ("Change 11 used 6 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels a second time, 2 of the new ones of change 9 a second time, "
+            "and 1 more new ones for labels that had been asked too rarely. In 2 fields of the image-metadata answers") in card
+    assert "at most 15 slices away); 6 image-metadata examples whose value we could not confirm were left out." in card
+    assert "| `ds_ncsa` | 0 | 2 | 2 | 2 | 0 | 3 | 0 | 4 |" in data and "Change 11 used 5 examples of the trainings before it and 1 new ones" in data
+
+
+def test_a_file_that_was_not_checked_against_the_added_questions_is_refused(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim = _trim(x3, x5, [v97])
+    x3["checked"].clear()
+    with pytest.raises(SystemExit, match="no check of this file, or of the files it was made from"):
+        _read_later(x3, x5, trim)
+
+
+def test_the_way_to_the_choice_counts_scorings_and_dev_looks(x3):
+    v97 = _data(x3, "v97b", V97)
+    _, _, (card, data, md), _ = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])
+    part = card.split("## How this model was chosen", 1)[1].split("\n## ", 1)[0]
+    assert part.count("\n- ") == 3 and "- Experts per token: 2 (without factors) and 1" in part
+    assert "from 24 December 2026) we made 24 scorings of models on them, for both tracks together: checkpoints, averages, blends, reference models and repeated runs" in part
+    assert "and before any model trained on the repaired data was scored, we added a set of 4,619 questions on 52 dataset entries (874 patients or other groups that were not trained on)" in part
+    assert "We fixed these weights on 25 December 2026, when we knew the first candidate's own scores and no other candidate's." in part
+    assert "over the whole project we scored 48 Track 3 models on the public MMBU dev set" in part and "this model was the fifth candidate scored in this way" in part
+    assert "it had 1 of 14,204" in part and "written down before" not in part.split("- Our own validation sets", 1)[1]
+
+
+def test_the_smaller_vocabulary_is_named_with_its_list_and_what_it_costs(x3):
+    v97 = _data(x3, "v97b", V97)
+    _, _, (card, data, md), _ = _package(x3, _train(x3, "x5", x3["x3"] / "export", v97), [v97])
+    line = next(x for x in card.splitlines() if x.startswith("- Vocabulary: "))
+    assert line.startswith(f"- Vocabulary: {V} of the base's {V0} rows were kept.") and "473 of the base's 1,000 tokens of plain English characters (ASCII) were removed, about 47%" in line
+    assert "0.74% of its question texts and 0.34% of its answer texts needed a removed row" in line and "the words of the public MMBU paper. No text of the public dev set was used" in line
+    note = next(x for x in md.splitlines() if x.startswith("- Vocabulary: "))
+    assert "2,081,561 different strings" in note and "the 21,560 strings of those three sets give the same tokens" in note and "WordNet" in note
+
+
+@pytest.mark.parametrize("lam, needle", [
+    (0.5, "blend of two of our models: in every weight in which they differ, the released weights are 0.5 x the model of step 10 + 0.5 x the model of step 8."),
+    (1.25, "longer step: in every weight in which they differ, the released weights are the model of step 8 + 1.25 x (the model of step 10 - the model of step 8), so further")])
+def test_a_blend_of_two_models_is_computed_again(x3, lam, needle):
+    v97 = _data(x3, "v97b", V97)
+    x3x = x3["x3"] / "export"
+    x5 = _train(x3, "x5", x3x, v97)
+    _, _, (card, _, md), later = _package(x3, _blend(x3, "x5h", x3x, x5, lam), [v97])
+    ch = _changes(card)
+    assert len(ch) == 12 and needle.lower() in ch[10].lower() and "the factor was chosen on our own validation sets" in ch[10]
+    assert "The model of this step is the uniform average" in ch[9] and later["stages"][-1]["check"]["mixed"] == SCOPE + 2
+
+
+def test_a_blend_with_the_start_folder_and_a_step_back_to_the_base(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    b = _blend(x3, "x5w85", x3["k1"], x5, 0.85)
+    _, _, (card, _, _), later = _package(x3, _back(x3, "x5s90", b, 0.9), [v97])
+    ch = _changes(card)
+    assert "0.85 x the model of step 10 + 0.15 x the model of step 6" in ch[10] and later["stages"][-1]["kind"] == "back"
+    assert "0.9 x the model of step 11 + 0.1 x the base model, with the same kept experts" in ch[11] and "The released weights are 0.9" not in ch[11]
+
+
+def test_a_step_back_after_layers_were_left_out_is_refused(x3):
+    """The base model numbers its layers otherwise: the wrong tensors would be compared."""
+    v97 = _data(x3, "v97b", V97)
+    cut = _cut(x3, "x5l4", _train(x3, "x5", x3["x3"] / "export", v97), [0, 1, 2, 3])
+    x = x3["root"] / "models" / "x5l4s90"
+    _copy(cut, x, lambda f: f.name != "CUT.txt")
+    shutil.copyfile(cut / "model.safetensors", x / "model.safetensors")
+    (x / "MIX.txt").write_text(f"x5l4s90 = 0.9 * ({cut}) + 0.10 * Qwen3.6-35B-A3B (same experts) on the trained tensors\n{{}}\n")
+    trim = _trim(x3, x, [v97])
+    with pytest.raises(SystemExit, match="a step back toward the base after layers were left out"):
+        _read_later(x3, x, trim, layers_out=_layer_records(x3))
+
+
+def test_fewer_layers_change_every_number_that_the_texts_state(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    out4 = _cut(x3, "x5l4", x5, [0, 1, 2, 3])
+    v98 = _data(x3, "v98a", V98)
+    x6 = _train(x3, "x6", out4, v98, seed=47)
+    _, rep, (card, data, md), later = _package(x3, x6, [v97, v98], layers_out=_layer_records(x3))
+    assert (later["geometry"]["layers"], later["geometry"]["linear"], later["geometry"]["full"]) == (4, 3, 1)
+    ch = _changes(card)
+    assert ch[10].startswith("  11. Fewer text layers: 4 of the 8 text layers were left out, numbers 0 to 3 (counted from 0), and 4 remain; nothing was trained in this step")
+    assert "measured for 3 such groups on 2 of our own training examples that change 9 did not use" in ch[10]
+    assert "the model of step 11 was trained further" in ch[11] and len(ch) == 14
+    assert "and with 4 of its 8 text layers, for the MMBU Challenge, Track 3." in card and "the language model has 4 of the base's 8 text layers" in card
+    assert "The language model has 4 of the base's 8 text layers" in md or "that the language model has 4 of the base's 8 text layers" in md
+    assert "- Number of text layers: 4 of 8 were left out (step 11), for fewer active parameters." in card
+    assert "`text_config.layer_types` 8 -> 4 entries (the first entries of the same repeating pattern)" in md
+
+
+def test_fewer_experts_per_token_again(x3):
+    """layers/bakek.py's folder: only the reader of MIX.txt and the words are tested, because the toy model has one expert per token already."""
+    d = x3["root"] / "k"
+    d.mkdir()
+    (d / "MIX.txt").write_text("/x/x5 with 3 instead of 4 experts per token, factors 0.812 to 0.951\n{}\n")
+    o = R.origin(d)
+    assert (o["kind"], o["k"], o["from_k"], o["ends"], o["parents"]) == ("fewer", 3, 4, ["0.812", "0.951"], [Path("/x/x5")])
+    s = {"kind": "fewer", "k": 3, "from_k": 4, "ends": ["0.812", "0.951"], "from": [10], "step": 11, "check": {"scaled": 2880, "same": 6706}}
+    text = R._stage_words(s, {}, True)[0]
+    assert text.startswith("fewer experts per token again: the router now sends each token to 3 experts instead of 4 (`num_experts_per_tok`: 3); nothing was trained")
+    assert "all 2,880 down-projection tensors are those of step 10 times their layer's factor, and the other 6,706 tensors are byte-identical" in text
+
+
+def _touch(d: Path, name: str, by: float = 1) -> None:
+    t = _read(d)
+    t[name] = (t[name] + by).astype(np.float16)
+    _write_st(d / "model.safetensors", t)
+
+
+FROZEN = "model.language_model.layers.1.mlp.shared_expert.down_proj.weight"
+TRAINED = "model.language_model.layers.1.mlp.experts.0.gate_proj.weight"
+
+
+def _edit(p: Path, **kw) -> None:
+    p.write_text(json.dumps({**json.loads(p.read_text()), **kw}))
+
+
+@pytest.mark.parametrize("change, needle", [
+    (lambda c, x5: _touch(x5, TRAINED), "not the average of the snapshots"),
+    (lambda c, x5: _touch(x5, FROZEN), "not the average of the snapshots"),
+    (lambda c, x5: _touch(x5.parent / "snap" / "checkpoint-60", TRAINED), "not the average of the snapshots"),
+    (lambda c, x5: [_touch(x5.parent / "snap" / f"checkpoint-{n}", FROZEN) for n in SNAPS] + [_touch(x5, FROZEN)], "of only the stated weights"),
+    (lambda c, x5: _edit(x5 / "average_report.json", snapshots=json.loads((x5 / "average_report.json").read_text())["snapshots"][1:3]), "not every save"),
+    (lambda c, x5: _edit(x5.parent / "ckpt" / "v0-1" / "args.json", model="/elsewhere"), "the run started from /elsewhere"),
+    (lambda c, x5: _edit(x5.parent / "ckpt" / "v0-1" / "args.json", teacher_model="some/teacher"), "names a distillation teacher"),
+    (lambda c, x5: _edit(x5.parent / "ckpt" / "v0-1" / "args.json", trainable_parameters_regex="^model"), "unknown set of trained weights"),
+    (lambda c, x5: _edit(x5.parent / "ckpt" / "v0-1" / "args.json", vit_lr=1e-6), "not on its curve"),
+    (lambda c, x5: _edit(x5.parent / "snap" / "checkpoint-80" / "trainer_state.json", max_steps=90), "90 planned"),
+    (lambda c, x5: (c["root"] / "v97b" / "full.jsonl").write_text("other"), "is not the one of the plan"),
+    (lambda c, x5: _edit(c["root"] / "v97b" / "MANIFEST.json", rows=8), "counts other rows"),
+    (lambda c, x5: _touch(c["x3"] / "export", TRAINED), "its weights are not those of"),
+], ids=["average", "frozen weight", "snapshot", "frozen weight trained", "left out snapshots", "start", "teacher", "scope", "rate", "unfinished", "data", "manifest", "x3"])
+def test_records_that_do_not_support_the_training_stop_the_reading(x3, change, needle):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim = _trim(x3, x5, [v97])
+    change(x3, x5)
+    with pytest.raises(SystemExit, match=needle):
+        _read_later(x3, x5, trim)
+
+
+def test_the_trim_must_have_read_the_training_files_and_hold_the_models_weights(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    with pytest.raises(SystemExit, match="its proofs did not read the training files"):
+        _read_later(x3, x5, _trim(x3, x5, [], "a"))
+    t = _trim(x3, x5, [v97], "b")
+    _touch(t, TRAINED)
+    with pytest.raises(SystemExit, match="another type or shape, or not what it should be"):
+        _read_later(x3, x5, t)
+    with pytest.raises(SystemExit, match="not the proven trim of"):
+        _read_later(x3, x5, _trim(x3, x3["x3"] / "export", [v97], "c"))
+
+
+def test_marker_files_that_came_with_the_source_are_told_from_the_last_tools_own(x3):
+    v97 = _data(x3, "v97b", V97)
+    x3x = x3["x3"] / "export"
+    x5 = _train(x3, "x5", x3x, v97)
+    cut = _cut(x3, "l4", _blend(x3, "x5h", x3x, x5, 0.5), [4, 5, 6, 7])
+    assert (cut / "MIX.txt").is_file() and R.origin(cut)["kind"] == "cut"
+    v98 = _data(x3, "v98a", V98)
+    x6 = _train(x3, "x6", cut, v98)
+    assert (x6 / "CUT.txt").is_file() and R.origin(x6)["kind"] == "train"
+    kinds = [o["kind"] for o in R.walk(x6, {x3x.resolve(): 8, x3["k1"].resolve(): 6}).values()]
+    assert kinds == ["root", "train", "blend", "cut", "train"]
+    (cut / "CUT.txt").write_text((cut / "CUT.txt").read_text() + "changed\n")
+    with pytest.raises(SystemExit, match="it is not the one of the start model"):
+        R.origin(x6)
+
+
+def test_a_mix_record_that_another_blend_overwrote_is_refused(x3):
+    """mixg.py links the small files of FT and then writes MIX.txt through the link: a blend of a blend destroys the first one's record."""
+    v97 = _data(x3, "v97b", V97)
+    x3x = x3["x3"] / "export"
+    x5 = _train(x3, "x5", x3x, v97)
+    a = _blend(x3, "a", x3x, x5, 0.5)
+    b = _blend(x3, "b", x3x, a, 0.5)
+    (a / "MIX.txt").write_text((b / "MIX.txt").read_text())
+    with pytest.raises(SystemExit, match="it describes another folder"):
+        R.walk(b, {x3x.resolve(): 8})
+
+
+def test_a_model_without_x3_behind_it_and_a_wrong_factor_are_refused(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    lone = _train(x3, "lone", x3["k1"], v97)
+    with pytest.raises(SystemExit, match="X3 is not among the models it came from"):
+        _read_later(x3, lone, _trim(x3, lone, [v97]))
+    b = _blend(x3, "b", x3["x3"] / "export", x5, 0.5)
+    (b / "MIX.txt").write_text((b / "MIX.txt").read_text().replace(" 0.5 *", " 0.6 *"))
+    with pytest.raises(SystemExit, match="not the blend with the factor 0.6"):
+        _read_later(x3, b, _trim(x3, b, [v97], "t2"))
+    with pytest.raises(SystemExit, match="none of average_report.json"):
+        R.origin(x3["exp"])
+
+
+def test_the_build_takes_only_the_compared_weights_and_the_union_of_the_data(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim = _trim(x3, x5, [v97])
+    later = _read_later(x3, x5, trim)
+    built = dict(x3, exp=trim, moe=_records(x3, later))
+    card = dict(x3["card"], meta=[x3["root"] / "union.meta.jsonl"])
+    for moe, needle in ((dict(built["moe"], keep=x3["moe"]["keep"]), "holds the stages itself"),
+                        (dict(built["moe"], gate_record=dict(built["moe"]["gate_record"], run={"safetensors": {"a": "b"}})), "not the own-set record"),
+                        (dict(built["moe"], look_record=dict(built["moe"]["look_record"], status="FAILED")), "not the passed look")):
+        with pytest.raises(SystemExit, match=needle):
+            _build(x3["root"], dict(built, moe=moe), card=card, out=x3["root"] / "bad")
+    with pytest.raises(SystemExit, match="--training-meta must be"):
+        _build(x3["root"], built, card=x3["card"], out=x3["root"] / "bad")
+    _touch(trim, TRAINED)
+    with pytest.raises(SystemExit, match="are not those that were compared"):
+        _build(x3["root"], built, card=card, out=x3["root"] / "bad")
+    assert not (x3["root"] / "bad").exists()
+    x3["earlier"].write_text(x3["earlier"].read_text() + "\n")
+    with pytest.raises(SystemExit, match="its earlier.json changed"):
+        _build(x3["root"], built, card=card, out=x3["root"] / "bad")
+
+
+def test_before_the_gate_the_texts_keep_only_markers_for_what_the_gate_adds(x3):
+    v97 = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97)
+    trim = _trim(x3, x5, [v97])
+    moe = {"later": _read_later(x3, x5, trim)}
+    out, _ = _build(x3["root"], dict(x3, exp=trim, moe=moe), card=dict(x3["card"], meta=[x3["root"] / "union.meta.jsonl"]), out=x3["root"] / "p", runtime=None, dev_examples=None)
+    card, data, md = ((out / n).read_text() for n in S.TEXT_FILES)
+    assert card.count("<<FILL IN AT PACKAGING:") == 1 and "how many candidates were scored on the public dev set" in card and "<<" not in data
+    assert not validate(out, final=True)["ok"] and md.count("<<FILL IN AT PACKAGING:") >= 4
+
+
+def test_rounding_is_torchs():
+    """float64 -> float32 -> the stored type, ties to even; against exact values around ties of BF16."""
+    x = np.array([1.0, 1.00390625, 1.01171875, -1.00390625, 0.1, 3.3e-39, 65504.0, 1e-30], np.float64)
+    assert np.frombuffer(R.narrow(x, "BF16"), "<u2").tolist() == [0x3F80, 0x3F80, 0x3F82, 0xBF80, 0x3DCD, int(np.array([3.3e-39], np.float32).view(np.uint32)[0] + 0x7FFF >> 16),
+                                                              0x4780, int(np.array([1e-30], np.float32).view(np.uint32)[0] + 0x7FFF >> 16)]
+    raw = np.array([0x3F81, 0xBF80], "<u2").tobytes()
+    assert R.wide(raw, "BF16").tolist() == [1.0078125, -1.0] and R.narrow(R.wide(raw, "BF16"), "BF16") == raw
+    assert hashlib.sha256(R.narrow(np.array([0.1]), "F16")).hexdigest() == hashlib.sha256(np.array([0.1], np.float16).tobytes()).hexdigest()

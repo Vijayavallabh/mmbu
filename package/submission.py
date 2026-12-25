@@ -345,6 +345,10 @@ def _val(v) -> str:
 
 
 def _change(c: dict) -> str:
+    if c["key"].endswith("layer_types") and isinstance(c["base"], list) and isinstance(c["ours"], list):      # a model with fewer layers
+        a, b = c["base"], c["ours"]
+        same = "the first entries of the same repeating pattern" if b == a[:len(b)] else "another pattern"
+        return f"`{c['key']}` {len(a):,} -> {len(b):,} entries ({same})"
     if c["base"] == ABSENT:
         return f"`{c['key']}` added ({_val(c['ours'])})"
     if c["ours"] == ABSENT:
@@ -907,6 +911,10 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
     """MMBU_EVAL.md's Weights bullet of an MoE model: the stages (model_card.moe_changes words them in full in README.md)
     and the tensor-by-tensor checks (moe_trained_scope), or fill markers while they cannot be stated."""
     from package import model_card as M
+    more = []
+    if moe.get("later"):                                   # changes 1 to 8 as X3's record has them, then the later ones
+        from package import later_rounds as L
+        more, moe = L.stages(moe), moe["earlier"]
     s = moe["stage1"]
     run1 = f"fine-tuned from the base with its routed experts frozen ({s['trainable']:,} trainable parameters)"
     if moe.get("low"):
@@ -927,7 +935,7 @@ def moe_weights_line(moe: dict, mtp: str) -> str:
               "healed: only the kept experts' gate and up projections, the routers and the shared experts' gate and "
               f"up projections trained ({h['trainable']:,} parameters)" +
               (": " + M.run_words(moe["low"]["first"]["heal"]) if moe.get("low") else ""),
-              *M.moe_final_stages(moe)]
+              *M.moe_final_stages(moe), *more]
     checks = [M.moe_check_text(moe, "start", M.start_check_words, "the tensor-by-tensor check of the pruned model's "
                                "experts against the base checkpoint (--moe-heal-start, --moe-keep, --base-dir)"),
               M.moe_heal_check(moe, "the tensor-by-tensor check of the final weights against the pruned model "
@@ -1062,6 +1070,12 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
         kept += (f", and that each token goes to {top:,} experts instead of {moe['base_top_k']:,} "
                  f"(`text_config.num_experts_per_tok`: {top:,}; {moe['base_top_k']:,} in the base)")
     as_base = f"{moe['base_top_k']:,} in the base; see step 6 below" if moe.get("low") else "as in the base"
+    if moe.get("later"):
+        from package import later_rounds as L
+        steps = [6] + [s["step"] for s in moe["later"]["stages"] if s["kind"] == "fewer"]
+        as_base = as_base.replace("step 6 below", f"step{'s' if len(steps) > 1 else ''} {M._and([str(x) for x in steps])} below")
+        if L.layers_clause(moe):
+            kept += (f", and that the language model has {L.layers_clause(moe)} (`text_config.num_hidden_layers`: {moe['layers']}; {moe['base_layers']} in the base)")
     v = moe["vision"]
     lines = ["# MMBU_EVAL", "",
              "Evaluation notes for the MMBU organizers (read when debugging). Settings live in `mmbu_eval.yaml`.", "",
@@ -1076,7 +1090,9 @@ def _render_md_moe(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dic
              f"{moe['shared_width']}) processes every token. Vision encoder: {v['depth']}-layer ViT (hidden "
              f"{v['hidden']}, patch {v['patch']}, spatial merge {v['merge']}). {embeddings}",
              moe_weights_line(moe, mtp)]
-    if trim:
+    if trim and moe.get("later"):
+        lines.append(L.vocabulary_note(moe, trim))
+    elif trim:
         lines.append(vocab_line(trim, template="is unchanged by this step",
                                 rows="embedding rows" if tied else "rows of the input embedding and of the output "
                                                                     "projection")
@@ -1619,30 +1635,16 @@ def template_check_record(doc: dict, repo: Path) -> dict:
     return {"n": n, "strata": len(doc.get("strata_sampled") or {})}
 
 
-def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, trainable: str, *, keep: dict | None = None,
-                select: dict | None = None, heal_start: Path | None = None, soup_n: int | None = None,
-                kernel: dict | None = None, template_check: dict | None = None, checks: dict | None = None,
-                planned: str | None = None, continued: dict | None = None, length: dict | None = None,
-                low: dict | None = None, look: dict | None = None) -> dict:
-    """What README.md and MMBU_EVAL.md state about a mixture-of-experts model (model_card.moe_card_head,
-    _render_md_moe): the expert geometry (config.json, the census c), the base's expert count and run 1's trainable
-    count (the base snapshot, MTP head excluded), the pruning (keep: check_keep; select: select_info), the heal's
-    trainable count (the tensors model_card.MOE_SCOPES['moe_heal'] matches) and the pruned model's total, the number of
-    runs averaged (soup_n), the MoE kernel of the dry run, the template check, the tensor checks (moe_trained_scope) and,
-    for a draft, `planned` (a fill marker saying that the counts are planned). continued: continued_training of an
-    average of the healed model and the snapshots of its further training (None: any other model), with length, its
-    gate record's truncated replies (length_record). low: package.fewer_experts.lineage of a model that sends each token to
-    fewer experts than the base (X3, U), with look, its one dev look (fewer_experts.look_info). Without low the number must be
-    the base's, since the texts say so."""
+def moe_geometry(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path) -> dict:
+    """The part of moe_context that is read from the folder, its census c and the base snapshot alone: the expert geometry, the layers,
+    the counts, run 1's trainable count ("stage1") and the number of the heal's parameters ("heal_params")."""
     from package import model_card as M
-    from package.param_count import census
     from package.safetensors_io import numel
     tc = cfg.get("text_config") or cfg
     bcfg = json.loads((Path(base_dir) / "config.json").read_text())
     btc = bcfg.get("text_config") or bcfg
     lt = tc.get("layer_types") or []
     m = c["moe"]
-    layers = tc.get("num_hidden_layers")
     shared_layers, shared_params, per_expert, heal = set(), 0, False, 0
     for n, dt, shape, *_ in iter_tensors_of(repo):
         if n.startswith("mtp."):
@@ -1665,21 +1667,42 @@ def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, train
             base_routed += numel(shape)
     vc = cfg.get("vision_config") or {}
     fam = re.search(r"Qwen\d+(?:\.\d+)?", base)
-    ctx = {"recipe": trainable, "family": fam.group(0) if fam else "base",
-           "architecture": (cfg.get("architectures") or ["?"])[0], "model_type": cfg.get("model_type"),
-           "experts": m["num_experts"], "base_experts": btc.get("num_experts"), "top_k": m["top_k"],
-           "layers": layers, "linear": lt.count("linear_attention"), "full": lt.count("full_attention"),
-           "hidden": tc.get("hidden_size"), "expert_width": tc.get("moe_intermediate_size"), "shared": 1,
-           "shared_width": tc.get("shared_expert_intermediate_size"),
-           "vision": {"depth": vc.get("depth"), "hidden": vc.get("hidden_size"), "patch": vc.get("patch_size"),
-                      "merge": vc.get("spatial_merge_size")},
-           "layout": "per_expert" if per_expert else "fused", "tied": bool(c.get("tie_word_embeddings")),
-           "routed": m["routed"], "routed_active": m["routed"] - m["routed_inactive"], "router": m["router"],
-           "shared_params": shared_params,
-           "stage1": {"trainable": base_total - base_routed, "base_total": base_total},
-           "prune": None, "heal": None, "soup_n": soup_n, "checks": checks, "planned": planned, "kernel": kernel,
-           "template_check": template_check, "continued": continued, "length": length, "base_top_k": btc.get("num_experts_per_tok"),
-           "low": low, "look": look}
+    return {"family": fam.group(0) if fam else "base",
+            "architecture": (cfg.get("architectures") or ["?"])[0], "model_type": cfg.get("model_type"),
+            "experts": m["num_experts"], "base_experts": btc.get("num_experts"), "top_k": m["top_k"],
+            "layers": tc.get("num_hidden_layers"), "base_layers": btc.get("num_hidden_layers"),
+            "linear": lt.count("linear_attention"), "full": lt.count("full_attention"),
+            "hidden": tc.get("hidden_size"), "expert_width": tc.get("moe_intermediate_size"), "shared": 1,
+            "shared_width": tc.get("shared_expert_intermediate_size"),
+            "vision": {"depth": vc.get("depth"), "hidden": vc.get("hidden_size"), "patch": vc.get("patch_size"),
+                       "merge": vc.get("spatial_merge_size")},
+            "layout": "per_expert" if per_expert else "fused", "tied": bool(c.get("tie_word_embeddings")),
+            "routed": m["routed"], "routed_active": m["routed"] - m["routed_inactive"], "router": m["router"],
+            "shared_params": shared_params, "stage1": {"trainable": base_total - base_routed, "base_total": base_total},
+            "base_top_k": btc.get("num_experts_per_tok"), "heal_params": heal}
+
+
+def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, trainable: str, *, keep: dict | None = None,
+                select: dict | None = None, heal_start: Path | None = None, soup_n: int | None = None,
+                kernel: dict | None = None, template_check: dict | None = None, checks: dict | None = None,
+                planned: str | None = None, continued: dict | None = None, length: dict | None = None,
+                low: dict | None = None, look: dict | None = None) -> dict:
+    """What README.md and MMBU_EVAL.md state about a mixture-of-experts model (model_card.moe_card_head,
+    _render_md_moe): the expert geometry (config.json, the census c), the base's expert count and run 1's trainable
+    count (the base snapshot, MTP head excluded), the pruning (keep: check_keep; select: select_info), the heal's
+    trainable count (the tensors model_card.MOE_SCOPES['moe_heal'] matches) and the pruned model's total, the number of
+    runs averaged (soup_n), the MoE kernel of the dry run, the template check, the tensor checks (moe_trained_scope) and,
+    for a draft, `planned` (a fill marker saying that the counts are planned). continued: continued_training of an
+    average of the healed model and the snapshots of its further training (None: any other model), with length, its
+    gate record's truncated replies (length_record). low: package.fewer_experts.lineage of a model that sends each token to
+    fewer experts than the base (X3, U), with look, its one dev look (fewer_experts.look_info). Without low the number must be
+    the base's, since the texts say so."""
+    from package import model_card as M
+    from package.param_count import census
+    ctx = {"recipe": trainable, **moe_geometry(repo, cfg, c, base, base_dir), "prune": None, "heal": None, "soup_n": soup_n, "checks": checks,
+           "planned": planned, "kernel": kernel, "template_check": template_check, "continued": continued, "length": length, "low": low,
+           "look": look}
+    heal, layers = ctx.pop("heal_params"), ctx["layers"]
     if (low["k"], low["from_k"]) != (ctx["top_k"], ctx["base_top_k"]) if low else ctx["top_k"] != ctx["base_top_k"]:
         raise SystemExit(f"{repo}: {ctx['top_k']} experts per token, the base has {ctx['base_top_k']}: " + (
             f"--moe-start-verify describes a change from {low['from_k']} to {low['k']}" if low else
@@ -1703,7 +1726,7 @@ def moe_context(repo: Path, cfg: dict, c: dict, base: str, base_dir: Path, train
 
 
 MOE_INPUTS = ("keep", "select", "heal_start", "soup_n", "soup_report", "kernel", "template_check", "gate_record",
-              "length_note", "start_verify", "k_chosen", "calib_log", "look_record")
+              "length_note", "start_verify", "k_chosen", "calib_log", "look_record", "later")
 
 
 def weights_source(export: Path) -> Path | None:
@@ -1966,6 +1989,9 @@ def check_moe_inputs(is_moe: bool, trainable: str, base_dir: Path | None, moe_in
                          "from), and count active parameters first")
     if base_dir is None:
         raise SystemExit(f"--trainable {trainable} needs --base-dir: the stages are checked against the base checkpoint")
+    if moe_in.get("later") is not None:
+        from package import later_rounds
+        return later_rounds.check_inputs(moe_in, given, trainable, src, YAML_DEFAULTS["max_new_tokens"])
     if trainable == "moe_heal" and (moe_in.get("keep") is None or moe_in.get("heal_start") is None):
         raise SystemExit("--trainable moe_heal needs --moe-keep (keep_experts.json) and --moe-heal-start (the pruned "
                          "model the heals started from)")
@@ -2039,7 +2065,7 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         if moe and moe.get("low"):
             disc = M.reader_texts(disc)
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
-                                                                  M.moe_data_note(moe) if moe else None))
+                                                                  M.moe_data_note(moe) if moe else None, M._later(moe, "data_sections")))
     elif (out / M.DATA_LIST_NAME).exists():
         (out / M.DATA_LIST_NAME).unlink()
     (out / M.CARD_NAME).write_text(M.render_card(
@@ -2131,7 +2157,10 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     src = out if text_only else export                     # before anything is written; a folder without weights
     is_moe = any(src.glob("*.safetensors")) and bool(census(src).get("moe"))   # is left to the checks below
     moe_in = check_moe_inputs(is_moe, trainable, base_dir, dict(moe or {}), src, export=export)
-    low = moe_in.get("low")
+    low, later = moe_in.get("low"), moe_in.get("later")
+    if later:
+        from package import later_rounds
+        later_rounds.check_meta(later, (card or {}).get("meta"))
     check_continued_data({"data": low["again"]["data"] if low["again"] else low["continued"]["data"]} if low else
                          moe_in.get("continued"), (card or {}).get("meta"))
     if trainable not in TRAINABLE_CHOICES:
@@ -2190,7 +2219,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
     same = compare_with_base(out, base_dir)
     moe_ctx = checks = None
-    if is_moe:
+    if later:
+        moe_ctx, checks, trained = later_rounds.context(out, cfg, c, base, base_dir, moe_in), {}, None
+    elif is_moe:
         remap = (json.loads((export / "vocab_remap.json").read_text()).get("keep")
                  if (export / "vocab_remap.json").is_file() else None)
         keep_doc = moe_in.get("keep")
@@ -2232,6 +2263,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
                                     for k, v in checks.items()}}
         if moe_in.get("continued"):
             report["moe"].update(continued=moe_in["continued"], length=moe_in["length"])
+        if later:
+            report["moe"].update(later=str(Path((moe or {})["later"])), stages=[{k: s[k] for k in ("kind", "step", "from", "check")} for s in later["stages"]],
+                                 geometry=later["geometry"], length=moe_in["length"], look=moe_in["look"])
         if low:
             report["moe"].update({k: low[k] for k in ("k", "from_k", "form", "n_cal", "compared", "first", "continued", "again", "growth")},
                                  candidate="X3" if low["again"] else "U", length=moe_in["length"], look=moe_in["look"])
@@ -2324,6 +2358,9 @@ def main(argv=None) -> int:
                     help="MoE, with --moe-start-verify: the log of the calibration of the factors (its number of training rows)")
     ap.add_argument("--moe-look-record", type=Path, default=None,
                     help="MoE, with --moe-start-verify and --moe-gate-record: look.json, that the one dev look passed (no dev number)")
+    ap.add_argument("--moe-later", type=Path, default=None,
+                    help="MoE, a model that was developed further after X3: later.json of package.later_rounds read, which holds every stage "
+                         "with its checks; only the dry runs, the template check, the own-set record and the look go with it")
     ap.add_argument("--dev-examples", type=Path, default=None,
                     help="the JSON eval/harness_replica/sanity/dev_examples.py wrote for this package: fills "
                          "MMBU_EVAL.md's three dev-set examples (refused when its weights' sha256 or generation "
@@ -2351,10 +2388,10 @@ def main(argv=None) -> int:
         if a.moe_gate_record.name != "prelook.json":     # before it is read: final.json holds dev numbers
             ap.error("--moe-gate-record takes the gate's prelook.json only")
         raw = a.moe_gate_record.read_bytes()
-        moe["gate_record"] = json.loads(raw) | ({"_sha256": hashlib.sha256(raw).hexdigest()} if a.moe_start_verify else {})
+        moe["gate_record"] = json.loads(raw) | ({"_sha256": hashlib.sha256(raw).hexdigest()} if a.moe_start_verify or a.moe_later else {})
     if a.moe_look_record is not None:
         moe["look_record"] = json.loads(a.moe_look_record.read_text())
-    moe.update(start_verify=a.moe_start_verify, k_chosen=a.moe_k_chosen, calib_log=a.moe_calib_log)
+    moe.update(start_verify=a.moe_start_verify, k_chosen=a.moe_k_chosen, calib_log=a.moe_calib_log, later=a.moe_later)
     moe["length_note"] = a.moe_length_note
     moe.update(heal_start=a.moe_heal_start, soup_n=a.moe_soup_n, soup_report=a.moe_soup_report)
     if a.moe_kernel_log is not None:
