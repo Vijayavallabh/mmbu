@@ -4285,3 +4285,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     the two that are left the tie rule takes f10cb, which also has the highest E. Put to the user before the look; nothing is looked at before the answer.
 - 2026-12-25 20:55:59 CET THE USER CHOSE THE TRACK 2 MODEL FOR THE LOOK ("yes, approve the average of three for the look"), to the question "Do you approve the average of three as the Track 2 model that takes the dev-set look?", after the
   table of the three official results, the circle and the recommendation had been shown. So l24_t2_f10cb takes Track 2's one look (three runs next to three runs of rc5). No dev result of f9, f10 or f10cb exists.
+- 2026-12-25 21:44 CET TRACK 3: X3 WITH THE SMALLER VOCABULARY IS FROZEN: release/FREEZE_FINAL_20261225_x3v67.json (sha256 482d28ea...), package release/x3v67_t3_q36moe72_k4_v96a_v67. Card corrected (eight points of the first check, four smaller
+  ones of the second, which passed; l24-pkg3 49cba89), example answers made at 21:19 (the only dev access of this package, nothing scored), final texts and all package checks ALL-DONE at 21:41, changed lines read by the main session.
+  The independent check of the frozen package is running; then the private upload (parent commit 8860c475).
+- 2026-12-25 21:15 CET the user, on Track 2's look: "go ahead with the look once the tool passes its check".
