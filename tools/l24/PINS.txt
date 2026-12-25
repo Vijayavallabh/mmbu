@@ -17,7 +17,7 @@ UPLOAD_BY=2026-12-27T12:00:00+01:00
 
 # --- filled by the main session: the commit on registry-v1 with the user's yes; the check of gate, job and rules by somebody else, in exactly the form
 # 'PASS; <who and when>; GATE_SHA256=<64 hex> SCORE_JOB_SHA256=<64 hex> RULES_TEXT_SHA256=<64 hex>'; the candidate files
-RULES_COMMIT=TO_FILL
+RULES_COMMIT=20adb36c5c40d6596cb79422746a21262c4ecae7
 INDEPENDENT_CHECK=TO_FILL
 T3_CANDIDATE=TO_FILL
 T2_CANDIDATE=TO_FILL
