@@ -2265,7 +2265,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
             report["moe"].update(continued=moe_in["continued"], length=moe_in["length"])
         if later:
             report["moe"].update(later=str(Path((moe or {})["later"])), stages=[{k: s[k] for k in ("kind", "step", "from", "check")} for s in later["stages"]],
-                                 geometry=later["geometry"], length=moe_in["length"], look=moe_in["look"])
+                                 geometry=later["geometry"], length=moe_in["length"], runs=moe_in["runs"], look=moe_in["look"])
         if low:
             report["moe"].update({k: low[k] for k in ("k", "from_k", "form", "n_cal", "compared", "first", "continued", "again", "growth")},
                                  candidate="X3" if low["again"] else "U", length=moe_in["length"], look=moe_in["look"])
