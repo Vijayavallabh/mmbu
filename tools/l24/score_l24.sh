@@ -79,7 +79,7 @@ l24_load() {   # mode: the pinned job's functions, with the places of track $L24
     log "pins OK for $s"
   }
   l24_take() {   # the last step before the look: the gate checks once more and makes the lock file, once per track
-    gate take-look >> "$CL" 2>&1 && return 0
+    gate take-look --run "$L24_RUN" >> "$CL" 2>&1 && return 0
     log "ABORT: $L24_T: the gate did not give the look (see $CL and $GD/$L24_RUN/refused_*): no look was started; stop and ask"; return 1
   }
   gpus_ok() {
@@ -192,6 +192,7 @@ l24_main() {
   GPUS=${GPUS:-}; DEADLINE=${DEADLINE:-}
   [ -n "${GPUS// /}" ] && [ -n "$DEADLINE" ] || { echo "score_l24.sh: GPUS and DEADLINE are required"; return 2; }
   f=$(l24_pin "${L24_T}_CANDIDATE" | sed -n 's/^[0-9a-f]\{64\}  \(\/.*\)$/\1/p')
+  case $(readlink -f -- "$f") in "$(readlink -f "$L24_W/scratch/lift24")"/*) ;; *) f="" ;; esac       # jq reads it before the gate's guard has seen it: only from this folder
   L24_RUN=$(jq -r '.run // empty' "$f" 2>/dev/null); L24_PKG=$(jq -r '.package.dir // empty' "$f" 2>/dev/null)     # check-pins checks the file's sha256
   [[ "$L24_RUN" =~ ^l24_t$3_[a-z0-9_]+$ ]] && [ -n "$L24_PKG" ] || { echo "score_l24.sh: REFUSED: ${L24_T}_CANDIDATE in PINS.txt names no candidate file of Track $3"; return 2; }
   l24_load "$mode"

@@ -1,19 +1,18 @@
 """Rehearsal of l24_gate.py on stored data. CPU only; reads no dev number, decides nothing, writes only into a temporary folder.
 
-  own [TAG]     a scored model of scratch/lift24/eval (default x5) against X3. Every single answer must be judged as scratch/lift24/sc.py judges it, and every
-                number that own.py and est.py print must come out of the gate with the same digits. --active N: the parameters for E
+  own [TAG]     a scored model of scratch/lift24/eval against the uploaded one: x.. against X3 (default x5), f.. against rc5. Every single answer must be judged as
+                scratch/lift24/sc.py judges it, and every number that own.py and est.py print must come out of the gate with the same digits. --active N: the
+                parameters for E
   same 3|2      X3 against X3, rc5 against rc5: every difference must be exactly 0, so only the bar 'at least + 20 points' may fail
-  chain [TAG]   the whole way with a real package and the predictions of TAG (default x5v67): candidate file, begin, report, prelook, take-look, final. Made up
-                are the approval, the dry runs and the look (log lines and score file, in the temporary folder). --package DIR (default
-                scratch/lift24/trim/x5_v67), --export DIR
-  chain rc5     the same for Track 2 with rc5's own package, export and predictions as the new model; only here the limit of the gap test is 0, not + 20
+  chain 3|2     the whole way with a real model of this round, its records and its predictions: candidate file, begin, report, prelook, take-look, final. Track 3: x5
+                with 67,067 vocabulary rows (scratch/lift24/trim/x5_v67); Track 2: f9. Made up are the approval, the dry runs and the look (log lines and score
+                file, in the temporary folder)
 The folders logs/dev_scores and logs/eval_dev_* are never opened or listed: every path to them points into the temporary folder.
 
   cd <this checkout> && env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \\
       uv run --project /home/prachh/v/mmbu-moe --no-sync python tools/l24/rehearse.py own
 """
 import argparse
-import dataclasses
 import datetime as dt
 import importlib.util
 import json
@@ -29,7 +28,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import l24_gate as g  # noqa: E402
 
 MAIN = Path("/home/prachh/v/mmbu")
-v, mg = g.v, g.mg
+v, mg, LIFT = g.v, g.mg, g.LIFT
+# track -> the training, the tag of its predictions, the folder that becomes the package
+CHAIN = {3: ("x5_moe_p16", "x5v67", LIFT / "trim" / "x5_v67"), 2: ("f9_9b_p16", "f9", LIFT / "run97" / "f9_9b_p16" / "export")}
+VOCAB = LIFT / "vocab" / "onepct" / "vocab_check.json"         # the calculation for the 67,067 rows
 OK = True
 
 
@@ -41,7 +43,7 @@ def check(what: str, good: bool, more: str = "") -> None:
 
 def sandbox(tmp: Path) -> None:
     """Every place the gate writes to, and every dev path, inside tmp."""
-    g.ROOT = tmp / "eval_l24"
+    g.ROOT, g.LIFT = tmp / "eval_l24", tmp
     v.LOGS, v.DEV_SCORES, v.DEV_ACCESS_LOG = tmp / "logs", tmp / "logs" / "dev_scores", tmp / "logs" / "dev_access.log"
     v.DEV_SCORES.mkdir(parents=True)
     v.DEV_ACCESS_LOG.write_text("")
@@ -70,7 +72,7 @@ def results(t, run: str, active: int) -> dict:
 
 def helper(script: str, *args) -> str:
     """The output of one of the main session's helper scripts, in its own environment."""
-    r = subprocess.run(["uv", "run", "--quiet", "--no-sync", "python", str(g.LIFT / script), *args], cwd=MAIN, capture_output=True, text=True,
+    r = subprocess.run(["uv", "run", "--quiet", "--no-sync", "python", str(LIFT / script), *args], cwd=MAIN, capture_output=True, text=True,
                        env={k: x for k, x in os.environ.items() if k != "VIRTUAL_ENV"} | {"CUDA_VISIBLE_DEVICES": "", "PYTHONDONTWRITEBYTECODE": "1"})
     if r.returncode:
         raise SystemExit(f"{script} failed: {r.stderr[-500:]}")
@@ -78,18 +80,19 @@ def helper(script: str, *args) -> str:
 
 
 def own(tag: str, active: int) -> None:
-    t, run = g.TRACKS[3], "l24_t3_rehearsal"
-    link(g.LIFT / "eval" / tag, run)
+    t = g.TRACKS[2 if tag.startswith("f") else 3]
+    run, active = f"{t.prefix}rehearsal", active or (2_640_758_128 if t.no == 3 else g.reference_size(t))
+    link(LIFT / "eval" / tag, run)
     r = results(t, run, active)
     print("\n".join(g.own_text(t, r) + g.more_text(t, r)))
     print("answer by answer against scratch/lift24/sc.py")
-    spec = importlib.util.spec_from_file_location("sc", g.LIFT / "sc.py")
+    spec = importlib.util.spec_from_file_location("sc", LIFT / "sc.py")
     sc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sc)
     check("the same judge pairs in the same order", [tuple(map(str, p)) for p in sc.JP] == [tuple(map(str, p)) for p in g.history_pairs()], f"{len(sc.JP)} pairs")
     items = g.load_items(pins_now())
     cache = v.Cache(g.history_pairs())
-    for name, files in ((tag, {s: g.pred_files(g.ROOT / run, s) for s in g.SETS}), ("X3", {s: g.pred_files(g.REF_ROOT[3][s], s) for s in g.SETS})):
+    for name, files in ((tag, {s: g.pred_files(g.ROOT / run, s) for s in g.SETS}), (t.ref, {s: g.pred_files(g.REF_ROOT[t.no][s], s) for s in g.SETS})):
         side = g.score_side(name, files, items, cache)
         for s in ("msv_id", "new_v9_ext5", "new_v9_ext6", "new_v9_ext7", "unseen_v92"):
             a, miss = sc.p1(name, s)
@@ -97,14 +100,16 @@ def own(tag: str, active: int) -> None:
             b = sc.p2(name, s)
             check(f"{name} {s}, Pass 2", {i: list(x.values()) for i, x in b.items()} == {i: [float(y) for y in x] for i, x in side[s]["p2"].items()}, f"{len(b)} questions")
     print("against the numbers that own.py prints")
-    text, B, m = helper("own.py", tag, tag, "X3"), r["bars"], r["reported_only"]
+    text, B, m = helper("own.py", tag, tag, t.ref), r["bars"], r["reported_only"]
     for k, rx in {"MSV_ID_P1": r"1 MSV-ID Pass 1: (\S+)", "MSV_ID_P2": r"1 MSV-ID Pass 2: (\S+)", "EXT5": r"1 ext5: (\S+)", "EXT6": r"1 ext6: (\S+)", "EXT7": r"1 ext7: (\S+)",
                   "PROXY": r"2 proxy without the two chance-level sets: (\S+)", "BOXES": r"3 boxes on MSV-ID: (\S+)", "CELL": r"4 gap test regions, cell \([^)]*\): (\S+)",
                   "NEIGHBOUR": r"4 gap test regions, neighbour \([^)]*\): (\S+)", "COUNTING": r"3 counting M1: (\S+)"}.items():
+        if k not in B:
+            continue
         said, mine = re.search(rx, text).group(1), f"{float(B[k]['diff'] * 100):+.2f}"
         check(g.LABEL[k], said == mine, f"own.py {said}, gate {mine}")
     e = r["E"]
-    for n, k in ((tag, "candidate"), ("X3", "X3")):
+    for n, k in ((tag, "candidate"), (t.ref, t.ref)):
         said = re.search(rf"(?m)^{re.escape(n)} +\(a\) .*? datasets (\S+) +\(b\) .*? datasets (\S+) ", text).groups()
         mine = tuple(f"{float(e[k][x] * 100):.2f}" for x in ("a", "b"))
         check(f"{n}: a and b", said == mine, f"own.py {said}, gate {mine}")
@@ -117,8 +122,8 @@ def own(tag: str, active: int) -> None:
     mine = (str(round(float(m["full proxy, Pass 1"]["diff"] * 100), 2)), *(str(round(float(m["full proxy, Pass 2"][x] * 100), 1)) for x in ("candidate", "reference")))
     check("full proxy", said == mine, f"own.py {said}, gate {mine}")
     print("against the numbers that est.py prints")
-    text = helper("est.py", f"X3:{g.P_X3 / 1e6}", f"{tag}:{active / 1e6}")
-    for n, k in ((tag, "candidate"), ("X3", "X3")):
+    text = helper("est.py", "--track", str(t.no), f"{t.ref}:{g.reference_size(t) / 1e6}", f"{tag}:{active / 1e6}")
+    for n, k in ((tag, "candidate"), (t.ref, t.ref)):
         x = e[k]
         said = re.search(rf"(?m)^{re.escape(n)} +a +(\S+) +b +(\S+) +c +(\S+) +C +(\S+) +(\S+) \| T +(\S+) +factor (\S+) +E +(\S+) +missing verdicts (\d+)", text).groups()
         mine = (*(f"{float(x[y] * 100):.2f}" for y in ("a", "b", "c", "C_a", "C_c", "T")), f"{float(x['size_factor']):.4f}", f"{float(x['E'] * 100):.3f}", "0")
@@ -140,11 +145,8 @@ def same(no: int) -> None:
     print("\n".join(g.own_text(t, r)[-2:]))
 
 
-def chain(tag: str, package: Path, export: Path, tmp: Path) -> None:
-    no = 2 if tag == "rc5" else 3
-    if no == 2:
-        g.TRACKS[2] = dataclasses.replace(g.TRACKS[2], limits={**g.TRACKS[2].limits, "CELL": 0})
-        package, export = g.TRACKS[2].ref_package, mg.CKPT / g.TRACKS[2].ref_run / "export"
+def chain(no: int, tmp: Path) -> None:
+    training, tag, package = CHAIN[no]
     t, run, track = g.TRACKS[no], f"l24_t{no}_rehearsal", ["--track", str(no)]
     g.use(t)
     pkg = tmp / "package"                               # the trimmed folder as a finished package: no working files, and mmbu_eval.yaml
@@ -153,20 +155,26 @@ def chain(tag: str, package: Path, export: Path, tmp: Path) -> None:
         if g.SHARD_RX.fullmatch(f.name) or ((t.ref_package / f.name).is_file() and f.name != "mmbu_eval.yaml"):
             (pkg / f.name).symlink_to(f)
     (pkg / "mmbu_eval.yaml").symlink_to(t.ref_package / "mmbu_eval.yaml")               # links only: nothing here may write into a real package
-    log = tmp / "train.log"
-    log.write_text("2026-12-25T01:46:23+01:00 swift exit 0\n")
     out = tmp / "candidate.json"
     clock = [dt.datetime(2026, 12, 25, 9, 0, tzinfo=g.CET)]
     g.now = lambda: clock[0]
     g.model_time = lambda d: dt.datetime(2026, 12, 25, 1, 0, tzinfo=g.CET)
-    rc = g.main([*track, "make-candidate", "--run", run, "--what", "rehearsal with stored files", "--choice", "rehearsal", "--start", f"X3={g.CKPT_X3}",
-                 "--data", str(g.LIFT / "own.py"), "--log", str(log), "--export", str(export), "--package", str(pkg), "--out", str(out)])
-    check("make-candidate", rc == 0)
+
+    def make(to=tmp / "x.json", **kw):
+        a = {"run": run, "what": "rehearsal with stored files", "choice": "rehearsal", "start": f"{t.ref}={mg.CKPT / t.ref_run / 'export'}", "data": g.W / "sft" / "v97b" / "full.jsonl",
+             "log": LIFT / "run97" / training / "log", "export": LIFT / "run97" / training / "export", "package": pkg, "out": to, **({"vocab-check": VOCAB} if no == 3 else {}), **kw}
+        return g.main([*track, "make-candidate", *(str(y) for k, x in a.items() if x is not None for y in (f"--{k}", x))])
+    check("the log of another training is refused", make(log=LIFT / "run97" / CHAIN[5 - no][0] / "log") == 2)
+    check("another start model is refused", make(start=f"x={mg.CKPT / g.TRACKS[5 - no].ref_run / 'export'}") == 2)
+    check("other training data are refused", make(data=g.W / "sft" / "v96a" / "full.jsonl") == 2)
+    if no == 3:
+        check("fewer vocabulary rows without a calculation are refused", make(**{"vocab-check": None}) == 2)
+    check("make-candidate", make(out) == 0)
     pins = {**pins_now(), f"{t.name}_CANDIDATE": f"{v.sha256_file(out)}  {out}", "INDEPENDENT_CHECK": "rehearsal"}
     appr = {"approved": list(g.ITEMS), "tracks": [3, 2], "at": "2026-12-25T08:00:00+01:00", "words": "made up for the rehearsal", "commit": g.MAIN_REF, "committed_at": clock[0]}
     g.require = lambda stage, tr, early=False: (dict(pins), None if early else appr)
     check("begin before the approval", g.main([*track, "--before-approval", "begin"]) == 0)
-    link(g.REF_ROOT[2] if no == 2 else g.LIFT / "eval" / tag, run)
+    link(LIFT / "eval" / tag, run)
     real = v.file_time
     v.file_time = lambda p: clock[0] if str(p).startswith(str(g.ROOT / run)) else real(p)       # as if the predictions had been made now
     check("pending", g.main([*track, "--before-approval", "pending", "--runs", run, "--out", str(tmp / "pending.jsonl")]) == 0)
@@ -181,8 +189,9 @@ def chain(tag: str, package: Path, export: Path, tmp: Path) -> None:
     check("final before the look is refused", g.main([*track, "decide", "--phase", "final"]) == 2)
     check("prelook", g.main([*track, "decide", "--phase", "prelook"]) == 0)
     check("a second prelook is refused", g.main([*track, "decide", "--phase", "prelook"]) == 2)
-    check("take-look", g.main([*track, "take-look"]) == 0)
-    check("a second look is refused", g.main([*track, "take-look"]) == 2)
+    check("a look for another run is refused", g.main([*track, "take-look", "--run", f"{run}2"]) == 2)
+    check("take-look", g.main([*track, "take-look", "--run", run]) == 0)
+    check("a second look is refused", g.main([*track, "take-look", "--run", run]) == 2)
     pre = v.sha256_file(g.rec_dir(t, run) / "prelook.json")
     agg = v.DEV_SCORES / f"{run}{v.DEV_TAG}.json"
     end = clock[0] + dt.timedelta(minutes=9)
@@ -210,16 +219,11 @@ def made_up_score(run: str, package: str, at: dt.datetime) -> dict:
             "pass2": {"judge": {"field_credit_strict": 0.79, "missing_verdicts": 0, "hedged_scored_0": {"strict": 0}}}}
 
 
-g.CKPT_X3 = mg.CKPT / g.TRACKS[3].ref_run / "export"
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=("own", "same", "chain"))
     ap.add_argument("tag", nargs="?")
-    ap.add_argument("--active", type=int, default=2_640_758_128)
-    ap.add_argument("--package", type=Path, default=g.LIFT / "trim" / "x5_v67")
-    ap.add_argument("--export", type=Path, default=g.LIFT / "run97" / "x5_moe_p16" / "export")
+    ap.add_argument("--active", type=int)
     a = ap.parse_args()
     os.chdir(g.REPO)
     os.umask(0o077)
@@ -230,7 +234,7 @@ def main() -> int:
         elif a.what == "same":
             same(int(a.tag or 3))
         else:
-            chain(a.tag or "x5v67", a.package, a.export, Path(d))
+            chain(int(a.tag or 3), Path(d))
     print("REHEARSAL", "OK" if OK else "FAILED")
     return 0 if OK else 1
 

@@ -19,7 +19,7 @@ and of the pinned harness in eval/. CPU only: it runs no model and takes no dev 
   report*                   the bars of L-3 on our own sets and the number E of L-2, printed and written to own_<time>.json; decides nothing
   decide* --phase prelook   every bar of L-3, with package and dry runs. Exit 0: LOOK_AUTHORIZED; 10: NOT_PASSED or ABANDONED
   verify*                   the authorization still stands and no dev access exists
-  take-look*                verify, then create the lock file LOOK: it can be made once per track, so there can be no second look
+  take-look* --run R        verify for the run R of the job, then create the lock file LOOK: it can be made once per track, so there can be no second look
   withdraw* --run R --why TEXT   takes a scored candidate out of the choice for a reason other than its numbers; recorded, never undone
   decide* --phase final     the bars of L-4 on the one look. Exit 0: PASSED; 10: NOT_PASSED or ABANDONED
   status                    what is recorded (no number)
@@ -78,6 +78,7 @@ OLD_PINS_REL = "tools/moe/PINS.txt"      # the earlier gates' pins of the harnes
 OLD_PINS_SHA256 = "a6624793af7e2849c1e2f76ff30f06e02584964f5c14576809acd7de5c149b9b"
 JOB_CALLER = JOB_REL                     # the caller field of the look's lines in logs/dev_access.log
 DEV_SCORER = x2.DEV_SCORER
+HUB = Path("/home/prachh/work/cache/huggingface/hub")
 
 # --- the rules -----------------------------------------------------------------------------------------------------------
 RULES_DOC = "docs/overhaul_addendum_lift24_2026-12-24.md"
@@ -92,8 +93,10 @@ CHANCE = ("firat_lumbar_mri_stenosis_grade", "garden_femoral_neck_ct")
 MAX_CUT, MAX_MALFORMED, MAX_S_PER_Q = 5, 5, 10
 S_NC_MARGIN = mg.X8B_MARGIN              # 0.0157
 TIE = Fraction(3, 1000)                  # 0.3% of E
-CLOSE = Fraction(15, 1000)               # 1.5 points of E: below that a higher c must also hold as the mean over the proxy's datasets
+CLOSE = Fraction(15, 1000)               # 1.5 points of E: below that the mean of c over the proxy's datasets must point the same way as E
 WEIGHTS = (Fraction(-1, 4), Fraction(5, 4))                 # of a model in a blend: a step goes at most to 125% from its start
+VOCAB_LIMIT = Fraction(1, 100)           # L-4, Size: of the items (question or answer or both) that would be written with other word pieces
+EIGHTHS = (4, 5, 6, 7, 8)                # of a training: the five snapshots whose plain average is the model
 
 PCT = Fraction(1, 100)
 LIMITS = {"MSV_ID_P1": -1, "MSV_ID_P2": -1, "EXT5": -2, "EXT6": -2, "COUNTING": -3, "BOXES": -2, "CELL": 20, "NEIGHBOUR": -5}      # points
@@ -110,6 +113,7 @@ class Track:
     ref_package: Path
     limits: dict = field(hash=False)
     layers: tuple = ()                   # allowed numbers of text layers
+    original: tuple = ()                 # the folders that hold the base model as its makers published it
 
     @property
     def name(self) -> str:
@@ -121,8 +125,9 @@ class Track:
 
 
 TRACKS = {3: Track(3, "X3", "sft_t3_q36moe72_v96a_k4_x3", W / "release" / "x3_t3_q36moe72_k4_v96a_ascii",
-                   {**LIMITS, "EXT7": -3, "PROXY": -1}, (40, 36, 32, 28)),
-          2: Track(2, "rc5", "sft_t2_9b_v94_mlp", W / "release" / "rc5_t2_9b_v94_mlp", {**LIMITS, "PROXY": Fraction(-3, 2)}, (32,))}
+                   {**LIMITS, "EXT7": -3, "PROXY": -1}, (40, 36, 32, 28), (HUB / "models--Qwen--Qwen3.6-35B-A3B/snapshots/345d467b117d1fd5eda9b879a5988de9ae5f47a7",)),
+          2: Track(2, "rc5", "sft_t2_9b_v94_mlp", W / "release" / "rc5_t2_9b_v94_mlp", {**LIMITS, "PROXY": Fraction(-3, 2)}, (32,),
+                   (HUB / "models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a", W / "eval_v95/m8_models/stock_qwen35_9b_nothink"))}
 
 # --- the sets ------------------------------------------------------------------------------------------------------------
 MSV = v.MSV_ROOT
@@ -156,9 +161,10 @@ PAIR_ROOTS = ("eval_v95/judge", "eval_v96/judge", "scratch/larger_models/judge27
               "scratch/larger_models/zero_shot/judge", "scratch/lift24/judge")
 
 READING = """\
-How this gate reads the rules where they leave a choice (written on 2026-12-25, for the rules as committed at 03:01. Known were the own-set numbers
-that the rules themselves name: x5, x5 with the smaller vocabulary, and partial, mixed and longer steps from X3 to x5. Not known: any number of the
-second round, any Track 2 number of this round, any dev number of this round):
+How this gate reads the rules where they leave a choice (written on 2026-12-25 for the rules of 03:01, changed after an independent check of the scripts for
+the rules that PINS.txt names by sha256. The writer knew the own-set numbers of x5, of its variants that the rules name, and of f9. What the rules say
+about x6 since 05:36 was read when these readings stood; only the sentence on the average of three models in 11 is younger. No number of f10, of x5c or
+of a mix with x6, f10 or x5c was known, and no dev number of this round):
 1. Package. Our own sets, the dry runs and the dev look all use the package folder that would be uploaded; X3's look used the export before its
    vocabulary was cut. With the smaller vocabulary x5 gives the same text for about three of four questions, as many as when x5 itself is run twice;
    its Pass 1 on MSV-ID changed by 0.2 points.
@@ -167,7 +173,8 @@ second round, any Track 2 number of this round, any dev number of this round):
 4. Pass 2 is the share of correct metadata fields over all fields. One metadata question of MSV-ID has two rows with the same id and is counted
    once. Earlier gates took the mean over questions; that number is reported.
 5. Proxy: all 2,053 questions of unseen_v92 without the two datasets at chance level, 1,355 questions. Earlier gates also left out 123 questions
-   of leon_ncct_stroke (1,232 left); that number is reported.
+   of leon_ncct_stroke (1,232 left); that number is reported. On MSV-ID they left out what a cross-check with the training data named (their ruling
+   3). This gate no longer asks for that check: it left out no question for X3, and it does not depend on the candidate.
 6. Counting set M1: the official parser and an exact match with the right number, without a judge. Earlier gates read the number out of the reply
    with a more tolerant rule; that number is reported.
 7. Boxes are the questions whose task begins with 'object', region questions are all others. The bar on neighbour labels is about region
@@ -175,22 +182,34 @@ second round, any Track 2 number of this round, any dev number of this round):
 8. Bar 5 counts all seven sets, both passes: Pass 1 parsed at 0.997 or more on MSV-ID alone and over all sets; every Pass-2 reply that was not
    cut off parses (as in X3's gate); at most 5 replies cut off; no text directed at a grader (both of our lists).
 9. A question that needs a verdict and has none stops the gate. A verdict that the judge gave but that cannot be read counts as wrong.
-10. E uses the parameters counted on the package. The candidate with the highest E goes to the look: the gate refuses a candidate if another one
-   that it has scored passes every bar on our own sets and has a higher E. Two kinds of pairs are ties: within 0.3% of E; and less than 1.5 points of E
-   apart if the higher E comes with a higher c that does not hold as the mean over the proxy's eight datasets ('c alone does not decide'). In a
-   tie the candidate file says why this one is the smaller change from the uploaded model. A candidate can be withdrawn for a reason other than its
-   numbers; the record names it and the reason. Candidates that only the helper scripts scored are named in the candidate file.
-11. 'Training ends by Sat Dec 26 12:00' is read from the training's own log; the plain average of its snapshots may be written after that. Every
-   other model made from models (a partial step, a step beyond 100%, a mix of two) is one of the 'further rounds' and must itself be written by
-   then. Its weights add up to 1 and lie between -0.25 and 1.25 (a step of at most 125%).
-12. One look per track, on the snapshot cf3445ebef35. The lock file and the line in logs/dev_access.log each forbid a second one, also after a
-   look that broke off. The look must begin by Sat Dec 26 20:00; the final record is due by Sun Dec 27 08:00, when everything must be frozen.
-13. References on dev come from the final records of the gates that decided X3 and rc5, never from the score files. Track 3: S = base x
+10. E uses the parameters counted on the package, for an uploaded model its own. The candidate with the highest E goes to the look: the gate refuses a
+   candidate if another one that it has scored passes every bar on our own sets and has a higher E, and as long as another one was begun and has
+   neither a report nor a withdrawal. Two kinds of pairs are ties: within 0.3% of E; and less than 1.5 points of E apart if the mean of c over the
+   proxy's eight datasets does not point the same way as E (no difference in it is a tie too). In a tie the smaller change from the uploaded model
+   goes on. The gate cannot measure that: the candidate file's 'choice' names the other candidate and says why this one is the smaller change. It
+   also names the candidates that only the helper scripts scored, which this gate does not know. A candidate can be withdrawn for a reason other
+   than its numbers; the record names it and the reason.
+11. A candidate is the plain average of the five snapshots of one training, a mix of two of our models, or a mix of one of them with the original model.
+   The plain average of three models is made in two such mixes: two of them half and half, then the third with one third.
+   A training may start from any model of ours, also from an average or a mix of this round. The start models, weights, data files and logs in the
+   candidate file must be those of the records that the scripts of the round left beside the weights (args.json, env.first, log,
+   average_report.json, MIX.txt), followed back to models from before this round or to the original. This gate believes these records: the packaging,
+   not the gate, calculates the tensors again. The two weights of a mix add up to 1 and lie between -0.25 and 1.25 (a step of at most 125%). A mix of
+   mixes is worked out to the trained models first; only a step from the start of a model's own training counts as it stands.
+12. 'Training ends by Sat Dec 26 12:00' is read from the training's own log; the plain average of its snapshots may be written after that. Every mix
+   is one of the 'further rounds' and must itself be written by then.
+13. Size. Track 2 keeps the vocabulary rows of rc5. Track 3 may have fewer than X3's 127,961 if the candidate file names a calculation for them in which at
+   most 1% of the items would be written with other word pieces, each source left out in turn. An item counts if its question, its answer or both
+   would be. The shares of the questions alone and of the answers alone are reported. Every row of the calculation's list must be in the package.
+14. One look per track, on the snapshot cf3445ebef35. The lock file and the line in logs/dev_access.log each forbid a second one, also after a
+   look that broke off. A dev look of this round under any name that is not a candidate's stops both tracks. The look must begin by Sat Dec 26 20:00,
+   and the gate gives it only until two minutes before; the final record is due by Sun Dec 27 08:00, when everything must be frozen.
+15. References on dev come from the final records of the gates that decided X3 and rc5, never from the score files. Track 3: S = base x
    (4.66e9 / active parameters)^0.1, each model with its own count, compared exactly on the four-decimal base, as for X3. Track 2: no size
    factor; T is compared as a count of right answers.
-14. The older gates' pin check is not called, because it reads an old dev score file. The pins that matter here (harness, scoring code, judge,
+16. The older gates' pin check is not called, because it reads an old dev score file. The pins that matter here (harness, scoring code, judge,
    question files) are read from the same file and checked here.
-15. The user's yes is the line L24-GATE in the rules file. Predictions, verdicts, dry runs and the report may be made before it (they never touch
+17. The user's yes is the line L24-GATE in the rules file. Predictions, verdicts, dry runs and the report may be made before it (they never touch
    dev, and the option --before-approval says so in the record); the authorization, the look and the final decision may not."""
 
 
@@ -282,7 +301,7 @@ def code_problems() -> list[str]:
     if rc != 0 or out.strip():
         p.append(f"{REPO} has uncommitted changes in eval/")
     for key, val in old.items():
-        if key.startswith("CODE_"):
+        if key.startswith("CODE_") or key == "V95_GATE_BLOB":
             p += mg.blob_problems(key, val, (MAIN_REF, "HEAD"))
     if not (Path(old["JUDGE_SNAPSHOT"]) / "config.json").is_file():
         p.append(f"the judge model {old['JUDGE_SNAPSHOT']} is not there")
@@ -313,6 +332,7 @@ def check_pins(stage: str, t: Track, early: bool = False) -> tuple[dict, list[st
             p.append(f"PINS: {key}={val[:90]}: {bad}")
         elif kind in ("file", "vfile") and who in (None, t.no):
             g = pin_file(pins, key)
+            guard_files([g])
             if not g.is_file() or v.sha256_file(g) != v.FILE_PIN.fullmatch(val).group(1):
                 p.append(f"PINS: {key}: {g} is missing or not the pinned file")
     for key, rel in (("GATE_SHA256", GATE_REL), ("SCORE_JOB_SHA256", JOB_REL)):
@@ -320,6 +340,8 @@ def check_pins(stage: str, t: Track, early: bool = False) -> tuple[dict, list[st
         if want != TO_FILL and (not g.is_file() or v.sha256_file(g) != want or c is None or hashlib.sha256(c).hexdigest() != want):
             p.append(f"{rel} is not the pinned file, here and as committed on {GATE_REF}")
     seen = pins.get("INDEPENDENT_CHECK", TO_FILL)
+    if seen != TO_FILL and (not re.search(r"\bPASS\b", seen) or re.search(r"\bFAIL|\b(?i:no|not)(?: yet| a)? PASS\b", seen)):
+        p.append("INDEPENDENT_CHECK does not say PASS, or it says FAIL or no PASS: the check did not end well")
     if seen != TO_FILL and not all(str(pins.get(k)) in seen for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256")):
         p.append("INDEPENDENT_CHECK does not name the pinned GATE_SHA256, SCORE_JOB_SHA256 and RULES_TEXT_SHA256: the check was of something else")
     if v.sha256_text(rule_text(MAIN_REF)) != pins.get("RULES_TEXT_SHA256"):
@@ -417,7 +439,8 @@ def approval(rev: str, text_sha: str, t: Track) -> dict:
 
 # --- the candidate file ------------------------------------------------------------------------------------------------------
 CAND_FORMAT = "l24-candidate-1"
-CAND_KEYS = {"format", "track", "run", "what", "kind", "choice", "start", "data", "training", "export", "package", "layers", "vocab_rows", "P", "written_at"}
+CAND_KEYS = {"format", "track", "run", "what", "kind", "choice", "start", "data", "training", "export", "package", "layers", "vocab_rows", "vocab_check", "P", "written_at"}
+SHARES = ("questions", "answers", "items")               # of a vocabulary check: shares from 0 to 1; the items decide
 KINDS = ("training", "blend")
 CAND_WORDS = ("what", "choice", "written_at")            # may still change until the authorization, for example to say why a tie went this way
 READER_TEXTS = ("README.md", "MMBU_EVAL.md", "TRAINING_DATA.md", "LICENSE", "LICENSE.base-model")      # may still change after the scoring: no model reads them
@@ -455,9 +478,9 @@ def cand_problems(t: Track, c) -> list[str]:
     if c["kind"] not in KINDS:
         p.append(f"kind {c['kind']!r} is not one of {', '.join(KINDS)}")
     one = c["kind"] == "training"
-    if not table(c["start"], {"name", "dir", "digest"} | (set() if one else {"weight"}), 1 if one else 2) or (one and len(c["start"]) != 1) or \
+    if not table(c["start"], {"name", "dir", "digest"} | (set() if one else {"weight"}), 1) or len(c["start"]) != (1 if one else 2) or \
             not all(text(x["name"]) and text(x["dir"]) and sha(x["digest"]) for x in c["start"]):
-        p.append("start needs name, dir and digest (kind training: of the one start model; blend: of every model in it, two or more, each with its weight)")
+        p.append("start needs name, dir and digest (kind training: of the one start model; blend: of the two models in it, each with its weight)")
     elif not one:
         w = [v.dec(x["weight"]) if isinstance(x["weight"], (int, float)) and not isinstance(x["weight"], bool) else None for x in c["start"]]
         if None in w or sum(w) != 1 or not all(WEIGHTS[0] <= x <= WEIGHTS[1] for x in w):
@@ -469,6 +492,10 @@ def cand_problems(t: Track, c) -> list[str]:
         p.append("training needs log, sha256 and ended (the log's line, with its time, that says the training is over)")
     p += [f"{k} needs dir and files, with config.json and safetensors" for k in ("export", "package") if not folder(c[k])]
     p += [f"{k} is not a count" for k in ("layers", "vocab_rows") if not count(c[k])]
+    k = c["vocab_check"]
+    if k is not None and not (isinstance(k, dict) and set(k) == {"file", "sha256", "rows", *SHARES} and text(k["file"]) and sha(k["sha256"]) and count(k["rows"]) and
+                              all(isinstance(k[x], (int, float)) and not isinstance(k[x], bool) and 0 <= k[x] <= 1 for x in SHARES)):
+        p.append("vocab_check needs file, sha256, rows and the shares questions, answers and items from 0 to 1, or null if the package keeps every row")
     if not isinstance(c["P"], dict) or set(c["P"]) != {"active", "total"} or not all(count(x) for x in c["P"].values()):
         p.append("P needs active and total")
     return p
@@ -478,12 +505,14 @@ def candidate(t: Track, pins: dict) -> tuple[dict, str]:
     """(the candidate file's content, its sha256), as pinned."""
     key = f"{t.name}_CANDIDATE"
     sha, f = v.FILE_PIN.fullmatch(pins[key]).groups()
+    guard_files([f])
     if not Path(f).is_file() or v.sha256_file(Path(f)) != sha:
         raise Refused(f"{key}: {f} is missing or not the pinned file")
     c = v.load_json(Path(f), "the candidate file")
     p = cand_problems(t, c)
     if p:
         raise Refused(f"the candidate file {f}: " + "; ".join(p))
+    guard_paths(c)
     return c, sha
 
 
@@ -497,8 +526,16 @@ def model_time(d: Path) -> dt.datetime:
     return max(v.file_time(f) for f in Path(d).iterdir() if f.is_file() and f.name not in READER_TEXTS)
 
 
+def no_folders(pkg: Path) -> list[str]:
+    """A package holds files only: code in a subfolder would be uploaded with it."""
+    more = sorted(f.name for f in pkg.iterdir() if not f.is_file()) if pkg.is_dir() else []
+    return [f"entries that are not files: {', '.join(more[:5])}"] if more else []
+
+
 def folder_check(x: dict, what: str) -> dict[str, str]:
     """Every file of a folder has the sha256 of the candidate file; the texts for readers may differ. Returns those that do."""
+    if what == "package" and (more := no_folders(Path(x["dir"]))):
+        raise Refused(f"wrong {what} {x['dir']}: {more[0]}")
     have = file_hashes(Path(x["dir"]))
     diff = sorted(n for n in {*have, *x["files"]} if have.get(n) != x["files"].get(n))
     bad = [n for n in diff if n not in READER_TEXTS]
@@ -507,11 +544,22 @@ def folder_check(x: dict, what: str) -> dict[str, str]:
     return {n: have.get(n, "gone") for n in diff}
 
 
-def guard_paths(c: dict) -> None:
+def guard_files(paths) -> None:
+    """Refused, before anything is opened, if a path or an entry of a folder leads into a quarantined folder."""
     v.mods()                             # puts this checkout on sys.path
-    from data_engine.guard import assert_not_quarantined
-    for p in [c["export"]["dir"], c["package"]["dir"], *(x["dir"] for x in c["start"]), *(x["file"] for x in c["data"]), *(x["log"] for x in c["training"])]:
-        assert_not_quarantined(p)
+    from data_engine.guard import ComplianceError, assert_not_quarantined
+    try:
+        for p in map(Path, paths):
+            assert_not_quarantined(p)
+            for f in p.iterdir() if p.is_dir() else ():
+                assert_not_quarantined(f)
+    except ComplianceError as e:
+        raise Refused(str(e)) from None
+
+
+def guard_paths(c: dict) -> None:
+    guard_files([c["export"]["dir"], c["package"]["dir"], *(x["dir"] for x in c["start"]), *(x["file"] for x in c["data"]), *(x["log"] for x in c["training"]),
+                 *([c["vocab_check"]["file"]] if c["vocab_check"] else [])])
 
 
 def training_check(c: dict) -> str:
@@ -521,14 +569,146 @@ def training_check(c: dict) -> str:
         f = Path(x["log"])
         if not f.is_file() or v.sha256_file(f) != x["sha256"]:
             raise Refused(f"the training log {f} is missing or not the pinned file")
-        if x["ended"] not in f.read_text(errors="replace").splitlines():
-            raise Refused(f"the training log {f} does not hold the line {x['ended'][:90]!r}")
+        if x["ended"] != last_line(f):
+            raise Refused(f"{x['ended'][:90]!r} is not the line of the training log {f} that says the training ended")
         ends.append(mg.parse_time(TIME_RX.match(x["ended"]).group(1)))
     if c["kind"] == "blend":
         ends.append(max(v.file_time(f) for f in Path(c["export"]["dir"]).glob("*.safetensors")))
     if max(ends) > TRAINED_BY:
         raise Refused(f"{c['run']} was finished at {mg.iso(max(ends))}, after {mg.iso(TRAINED_BY)}: it cannot be a candidate (L-4)")
     return mg.iso(max(ends))
+
+
+def last_line(log: Path) -> str:
+    """The line of a training log that says the training ended, with its time: the last 'swift exit' line, and it says 0."""
+    if not log.is_file():
+        raise Refused(f"the training log {log} is missing")
+    got = [x for x in log.read_text(errors="replace").splitlines() if TIME_RX.match(x) and x.split(" ", 1)[1].startswith("swift exit ")]
+    if not got or got[-1].split(" ", 1)[1] != "swift exit 0":
+        raise Refused(f"{log} holds no line '<time> swift exit 0' as its last 'swift exit' line: the training did not end, or it failed")
+    return got[-1]
+
+
+# --- how the weights were made -------------------------------------------------------------------------------------------------
+NUM = r"-?\d+(?:\.\d+)?"
+MIX_TWO = re.compile(rf"\S+ = (/\S+) \+ ({NUM}) \* \((/\S+) - (/\S+)\)")                                      # mixg.py: base + factor x (other - base)
+MIX_BACK = re.compile(rf"\S+ = ({NUM}) \* \((/\S+)\) \+ {NUM} \* Qwen3\.6-35B-A3B \(same experts\) on the trained tensors")     # mixs.py: with the original
+CUT = re.compile(r"(/\S+) without text layers \[[0-9, ]+\]: \d+ layers left")                                       # cut.py: fewer text layers
+
+
+def origin_step(t: Track, d: Path, known: dict) -> dict:
+    """How the model in folder d was made, from the records that the round's scripts left there (run97.sh, avg97.py, mixg.py, mixs.py, cut.py):
+    {model, name, kind, from: {folder: weight}, records: {file: sha256}, ...}. known: {data file: sha256}. Nothing is opened before the guard."""
+    guard_files([d])
+    out = {"model": str(d), "name": d.parent.name if d.name == "export" else d.name, "from": {}, "records": {}}
+
+    def read(f: Path) -> str:
+        guard_files([f])
+        if not f.is_file():
+            raise Refused(f"no record says how {d} was made: {f} is missing")
+        out["records"][str(f)] = v.sha256_file(f)
+        return f.read_text(errors="replace")
+    if d in [x.resolve() for x in t.original]:
+        return {**out, "kind": "original", "name": "the original model"}
+    if d.is_relative_to(mg.CKPT.resolve()):
+        return {**out, "kind": "earlier", "name": t.ref if d == (mg.CKPT / t.ref_run / "export").resolve() else out["name"]}
+    if not (d / "average_report.json").exists():                            # the average keeps its start's small files, also an old MIX.txt
+        mix = read(d / "MIX.txt").split("\n")[0] if (d / "MIX.txt").exists() else ""
+        if mix.startswith(f"{d.name} = "):                                   # else the file came with a source folder, or a later mix wrote through a link
+            if (m := MIX_TWO.fullmatch(mix)) and Path(m[1]).resolve() == Path(m[4]).resolve() != Path(m[3]).resolve():
+                return {**out, "kind": "mix", "from": {str(Path(m[1]).resolve()): 1 - Fraction(m[2]), str(Path(m[3]).resolve()): Fraction(m[2])}}
+            if (m := MIX_BACK.fullmatch(mix)) and t.no == 3:
+                return {**out, "kind": "mix", "from": {str(t.original[0].resolve()): 1 - Fraction(m[1]), str(Path(m[2]).resolve()): Fraction(m[1])}}
+        elif (d / "CUT.txt").exists() and (m := CUT.fullmatch(read(d / "CUT.txt").split("\n")[0])):
+            return {**out, "kind": "cut", "from": {str(Path(m[1]).resolve()): Fraction(1)}}
+        raise Refused(f"no record says how {d} was made: it holds no average_report.json, and " + (f"its MIX.txt says {mix[:150]!r}" if mix else "no MIX.txt"))
+    run, bad = d.parent, []
+    guard_files([run, run / "ckpt"])
+    rep, args = json.loads(read(d / "average_report.json")), [json.loads(read(f)) for f in sorted(run.glob("ckpt/v*/args.json"))]
+    plan = dict(x.split("=", 1) for x in read(run / "env.first").splitlines() if "=" in x and not x.startswith("#"))
+    if not args:
+        raise Refused(f"no record says how {d} was made: {run}/ckpt/v*/args.json is missing")
+    start, data, steps = Path(rep["start"]).resolve(), Path(plan["DATA"]).resolve(), args[0]["max_steps"]
+    if any(Path(x).resolve() != start for x in (plan["START"], *(a["model"] for a in args))):
+        bad.append("they name more than one start model")
+    if any([Path(x).resolve() for x in a["dataset"]] != [data] or a["max_steps"] != steps for a in args):
+        bad.append("they name more than one data file or number of steps")
+    if any(a.get("resume_from_checkpoint") and run / "ckpt" not in Path(a["resume_from_checkpoint"]).resolve().parents for a in args):
+        bad.append("it went on from a checkpoint of another training")
+    if steps % 8 or sorted(Path(x).resolve() for x in rep["snapshots"]) != sorted((run / "snap" / f"checkpoint-{steps * k // 8}").resolve() for k in EIGHTHS):
+        bad.append("it is not the average of this training's five snapshots at 50, 62.5, 75, 87.5 and 100%")
+    guard_files([data])
+    if not data.is_file() or (known.get(str(data)) or v.sha256_file(data)) != plan["DATA_SHA"]:
+        bad.append(f"the data file {data} is missing or not the one that it was trained on")
+    read(run / "log")
+    ended = last_line(run / "log")
+    if mg.parse_time(TIME_RX.match(ended).group(1)) > TRAINED_BY:
+        bad.append(f"the training ended after {mg.iso(TRAINED_BY)}")
+    if bad:
+        raise Refused(f"the records of {d} do not fit: " + "; ".join(bad))
+    return {**out, "kind": "training", "name": run.name, "from": {str(start): Fraction(1)}, "data": str(data), "data_sha256": plan["DATA_SHA"], "steps": steps, "log": str(run / "log"), "ended": ended}
+
+
+def made_of(steps: dict, d: str) -> dict:
+    """{trained or earlier model: its weight in d}. Mixes of mixes are worked out; a step from the start of a model's own training counts as it stands (L-2)."""
+    s, out = steps[d], collections.Counter()
+    if s["kind"] not in ("mix", "cut"):
+        return {d: Fraction(1)}
+    if any(steps[x]["kind"] == "training" and {*steps[x]["from"], x} == {*s["from"]} for x in s["from"]):
+        return dict(s["from"])
+    for x, w in s["from"].items():
+        for k, y in made_of(steps, x).items():
+            out[k] += w * y
+    return dict(out)
+
+
+def origin_check(t: Track, c: dict) -> dict:
+    """The candidate file's start models, weights, data files and logs are those of the records beside the export, followed back to models from before this
+    round (reading 11). c: kind, start, data, training and export of the file. Returns the steps, sources first, and the weights worked out."""
+    exp, steps = str(Path(c["export"]["dir"]).resolve()), {}
+    known, logs = {str(Path(x["file"]).resolve()): x["sha256"] for x in c["data"]}, {str(Path(x["log"]).resolve()) for x in c["training"]}
+
+    def follow(d: str, via: tuple) -> None:
+        if d in via or len(via) > 20:
+            raise Refused(f"the records of {d} lead back to itself")
+        if d not in steps:
+            try:
+                s = origin_step(t, Path(d), known)
+            except (ValueError, KeyError, TypeError, AttributeError, OSError) as e:
+                raise Refused(f"the records of {d} cannot be read ({type(e).__name__}: {e})") from None
+            for x in s["from"]:
+                follow(x, (*via, d))
+            steps[d] = s
+    follow(exp, ())
+    last, bad, made = steps[exp], [], [s for s in steps.values() if s["kind"] == "training"]
+    said = {str(Path(x["dir"]).resolve()): v.dec(x.get("weight", 1)) for x in c["start"]}
+    if last["kind"] != {"training": "training", "blend": "mix"}[c["kind"]] or said != last["from"] or len(said) != len(c["start"]):
+        bad.append("another start, other weights or another kind")
+    if any(steps[x]["kind"] == "original" for s in made for x in s["from"]):
+        bad.append("a training that starts from the original model, not from one of ours")
+    parts = made_of(steps, exp)
+    if not all(WEIGHTS[0] <= w <= WEIGHTS[1] for w in parts.values()):
+        bad.append("worked out it is " + " + ".join(f"{float(w):g} x {steps[d]['name']}" for d, w in parts.items()) + ", and no weight may lie outside -0.25 to 1.25 (L-2: a step of at most 125%)")
+    # the last training alone, or every training of the round behind the model; a mix has more than one source, so all of them
+    if made and not any((set(known), logs) == ({s["data"] for s in m}, {s["log"] for s in m}) for m in ([made, [last]] if last["kind"] == "training" else [made])):
+        bad.append("other data files or logs than " + ", ".join(x for s in made for x in (s["data"], s["log"])))
+    if logs and not made:
+        bad.append("training logs, but no training of this round is behind the model")
+    out = {"steps": list(steps.values()), "weights": parts, "data_and_logs_checked": bool(made)}
+    if bad:
+        raise Refused(f"the candidate file does not say what the records of {exp} say: {'; '.join(bad)}. The records: {origin_text(out)}")
+    return out
+
+
+def origin_text(o: dict) -> str:
+    name, L = {s["model"]: s["name"] for s in o["steps"]}, []
+    for s in o["steps"]:
+        src = " + ".join(f"{float(w):g} x {name[d]}" for d, w in s["from"].items())
+        if s["kind"] == "training":
+            L.append(f"{s['name']} = {name[next(iter(s['from']))]} trained for {s['steps']:,} steps on {Path(s['data']).parent.name}/{Path(s['data']).name} until {s['ended'].split(' ')[0]}, average of 5 snapshots")
+        elif s["from"]:
+            L.append(f"{s['name']} = {src}" + (" with fewer text layers" if s["kind"] == "cut" else ""))
+    return "; ".join(L or ["no step of this round"]) + ("" if o["data_and_logs_checked"] else "; no training of this round is behind it, so its data files are only what the candidate file says")
 
 
 # --- the package --------------------------------------------------------------------------------------------------------------
@@ -548,6 +728,7 @@ def package_facts(t: Track, pkg: Path) -> tuple[dict, list[str]]:
     weights, and possibly fewer vocabulary rows and (Track 3) fewer text layers: same tensors, types and shapes, same settings, no other files."""
     p, ref = [], t.ref_package
     names = {f.name for f in pkg.iterdir() if f.is_file()} if pkg.is_dir() else set()
+    p += no_folders(pkg)
     more = sorted(n for n in names if not SHARD_RX.fullmatch(n) and n not in READER_TEXTS and not (ref / n).is_file())
     if more:
         p.append(f"files that {t.ref}'s package does not have (code or working files): {', '.join(more[:5])}")
@@ -566,6 +747,8 @@ def package_facts(t: Track, pkg: Path) -> tuple[dict, list[str]]:
     diff = config_diff(cfg, rcfg, lambda k: token_key(k) or k in ("num_hidden_layers", "layer_types", "vocab_size"))
     if "generation_config.json" in names:
         diff += [f"generation_config: {x}" for x in config_diff(*(json.loads((d / "generation_config.json").read_text()) for d in (pkg, ref)), token_key)]
+    if "tokenizer_config.json" in names:
+        diff += [f"tokenizer_config: {x}" for x in config_diff(*(v.load_json(d / "tokenizer_config.json", f"tokenizer settings of {d}") for d in (pkg, ref)), lambda k: k == "added_tokens_decoder")]
     if diff:
         p.append(f"settings that differ from {t.ref}'s package: {', '.join(diff[:6])}")
     T, R = mg.tensors(pkg), mg.tensors(ref)
@@ -593,10 +776,49 @@ def package_facts(t: Track, pkg: Path) -> tuple[dict, list[str]]:
     return {"layers": n, "vocab_rows": max(rows, default=0), "active": active, "total": total}, p
 
 
+def vocab_check(f: Path) -> tuple[dict, list[int]]:
+    """({file, sha256, rows and the shares}, the rows of the export that the list keeps) of a calculation for a smaller vocabulary (L-4, Size). The file is JSON with
+    rows, list_file, list_sha256 and the shares share_questions, share_answers and share_items from 0 to 1 (also accepted: without 'share_'; README.md)."""
+    guard_files([f])
+    k = v.load_json(f, "the check of the word pieces")
+    said = {x: [k[y] for y in (f"share_{x}", x) if y in k] for x in SHARES} if isinstance(k, dict) else {}
+    if not said or not {"rows", "list_file", "list_sha256"} <= set(k) or any(not y or y != y[:1] * len(y) for y in said.values()):
+        raise Refused(f"{f} needs rows, list_file, list_sha256, share_questions, share_answers and share_items, each with one value")
+    lst = Path(str(k["list_file"]))
+    guard_files([lst])
+    if not lst.is_file() or v.sha256_file(lst) != k["list_sha256"]:
+        raise Refused(f"the list of rows {lst} is missing or not the one that {f} is about")
+    keep = json.loads(lst.read_text())
+    if not isinstance(keep, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in keep) or len(set(keep)) != k["rows"]:
+        raise Refused(f"{lst} is not a list of {k['rows']} rows")
+    return {"file": str(f), "sha256": v.sha256_file(f), "rows": k["rows"], **{x: y[0] for x, y in said.items()}}, sorted(set(keep))
+
+
+def vocab_problems(t: Track, rows: int, k: dict | None) -> list[str]:
+    """L-4, Size: only Track 3 may keep fewer vocabulary rows than the uploaded package, and only with a calculation that says how many items that touches."""
+    R = mg.tensors(t.ref_package)
+    full = max(R[x]["shape"][0] for x in mg.VOCAB_TENSORS if x in R)
+    if t.no == 2:
+        return [] if rows == full else [f"{rows:,} vocabulary rows; Track 2 keeps the {full:,} of {t.ref} (L-4 allows fewer only for Track 3)"]
+    if rows >= full:
+        return []
+    if k is None:
+        return [f"{rows:,} vocabulary rows are fewer than the {full:,} of {t.ref}, and no check of the word pieces is named (L-4, Size; --vocab-check)"]
+    p = []
+    if vocab_check(Path(k["file"]))[0] != k:
+        p.append(f"the check of the word pieces {k['file']} is not as the candidate file says")
+    if k["rows"] > rows:                                                    # the trim may keep a few rows more than the list, for our own texts
+        p.append(f"the check of the word pieces is about {k['rows']:,} rows, the package has only {rows:,}")
+    if v.dec(k["items"]) > VOCAB_LIMIT:
+        p.append(f"{100 * k['items']:.2f}% of the items would be written with other word pieces (L-4: at most 1%)")
+    return p
+
+
 def package_check(t: Track, c: dict) -> dict:
     """The package's facts, equal to the candidate file's."""
     facts, p = package_facts(t, Path(c["package"]["dir"]))
     said = {"layers": c["layers"], "vocab_rows": c["vocab_rows"], **c["P"]}
+    p += vocab_problems(t, facts["vocab_rows"], c["vocab_check"])
     if facts != said:
         p.append(f"counted {facts}, the candidate file says {said}")
     if p:
@@ -604,8 +826,9 @@ def package_check(t: Track, c: dict) -> dict:
     return facts
 
 
-def same_model(pkg: Path, exp: Path) -> dict:
-    """The package holds the export's weights byte for byte; every row of its vocabulary tables is one row of the export's, the same in both tables."""
+def same_model(pkg: Path, exp: Path, keep: list[int] | None = None) -> dict:
+    """The package holds the export's weights byte for byte; every row of its vocabulary tables is one row of the export's, the same in both tables. keep: the
+    export's rows that the checked list keeps; all of them must be there."""
     s = mg.same_weights(pkg, exp)
     if not s["ok"]:
         raise Refused(f"the package is not the export apart from the vocabulary: {s['why']}")
@@ -620,22 +843,26 @@ def same_model(pkg: Path, exp: Path) -> dict:
             raw = f.read(x["end"] - x["start"])
         w = len(raw) // x["shape"][0]
         return [hashlib.blake2b(raw[i:i + w], digest_size=16).digest() for i in range(0, len(raw), w)]
-    have = set(zip(*(rows(B[k]) for k in names)))
-    got = list(zip(*(rows(A[k]) for k in names)))
-    bad = sum(x not in have for x in got)
+    have, got = (list(zip(*(rows(x[k]) for k in names))) for x in (B, A))
+    every = set(have)
+    bad = sum(x not in every for x in got)
     if bad:
         raise Refused(f"{bad} vocabulary rows of the package are not rows of the export")
-    return {"tensors_equal": s["tensors_compared"], "vocabulary_rows_found_in_export": len(got)}
+    here = set(got)
+    lost = sum(not 0 <= i < len(have) or have[i] not in here for i in keep or [])
+    if lost:
+        raise Refused(f"{lost} of the {len(keep):,} vocabulary rows that the check of the word pieces is about are not in the package")
+    return {"tensors_equal": s["tensors_compared"], "vocabulary_rows_found_in_export": len(got), "rows_of_the_checked_list": len(keep or [])}
 
 
 def candidate_check(t: Track, c: dict, deep: bool) -> dict:
     """The candidate as its file describes it. deep: also the start models, the export, the data and the logs (once, before the scoring)."""
     out = {"package_texts_changed": folder_check(c["package"], "package"), "facts": package_check(t, c)}
     if deep:
-        guard_paths(c)
         out["finished_at"] = training_check(c)
+        out["origin"] = origin_check(t, c)
         folder_check(c["export"], "export")
-        out["same_model"] = same_model(Path(c["package"]["dir"]), Path(c["export"]["dir"]))
+        out["same_model"] = same_model(Path(c["package"]["dir"]), Path(c["export"]["dir"]), vocab_check(Path(c["vocab_check"]["file"]))[1] if c["vocab_check"] else None)
         for x in c["start"]:
             if digest_of(file_hashes(Path(x["dir"]))) != x["digest"]:
                 raise Refused(f"wrong start model {x['dir']}: its files are not those of the candidate file")
@@ -1007,12 +1234,13 @@ def pins_kept(pins: dict, recs: dict, name: str) -> list[str]:
 
 
 def against(mine: dict, other: dict) -> str:
-    """Another candidate's place against this one by L-2: 'higher', 'lower', or a tie: 'tie' (within 0.3% of E) or 'tie: c' (reading 10)."""
-    (e, c, d), (E, C, D) = ([v.dec(float(x[k])) for k in ("E", "c", "c_mean_over_datasets")] for x in (mine, other))
+    """Another candidate's place against this one by L-2: 'higher', 'lower', or a tie: 'tie' (within 0.3% of E) or 'tie: c' (less than 1.5 points apart, and the
+    mean of c over the datasets does not point the same way)."""
+    (e, d), (E, D) = ([v.dec(float(x[k])) for k in ("E", "c_mean_over_datasets")] for x in (mine, other))
     if E <= e * (1 + TIE) and e <= E * (1 + TIE):
         return "tie"
     up = 1 if E > e else -1
-    if abs(E - e) < CLOSE and (C - c) * up > 0 and (D - d) * up <= 0:
+    if abs(E - e) < CLOSE and (D - d) * up <= 0:
         return "tie: c"
     return "higher" if up == 1 else "lower"
 
@@ -1034,7 +1262,16 @@ def rivals(t: Track, run: str, mine: dict) -> list[dict]:
     return out
 
 
+def unreported(t: Track, run: str) -> list[str]:
+    """Candidates whose scoring began and that have neither a report nor a withdrawal: their E is not known."""
+    top = ROOT / "gate" / t.name
+    return [d.name for d in sorted(top.iterdir()) if d.is_dir() and d.name != run and (d / "scoring.json").is_file() and not list(d.glob("own_*.json")) and
+            not any((d / f"{x}.json").is_file() for x in ("prelook", "withdrawn"))] if top.is_dir() else []
+
+
 def highest(t: Track, run: str, mine: dict) -> list[dict]:
+    if u := unreported(t, run):
+        raise Refused(f"begun and neither reported nor withdrawn: {', '.join(u)} (L-2: the highest E goes to the look, and theirs is not known)")
     r = rivals(t, run, mine)
     if any(x["place"] == "higher" for x in r):
         raise Refused(f"another candidate has a higher E and passes our own sets: {', '.join(x['run'] for x in r if x['place'] == 'higher')} (L-2: the highest E goes to the look)")
@@ -1057,6 +1294,23 @@ def name_rx(t: Track) -> re.Pattern:
     return re.compile(rf"(?<![A-Za-z0-9_]){t.prefix}[a-z0-9_]+")
 
 
+def other_looks() -> list[str]:
+    """Lines of logs/dev_access.log since this round began that belong to a dev look of a run without our prefixes: the scorer's lines on a run's folder and
+    any job's DEV-LOOK lines. The scorer's lines on images and tables name no run."""
+    out = []
+    if v.DEV_ACCESS_LOG.is_file():
+        with open(v.DEV_ACCESS_LOG, errors="replace") as f:
+            for line in f:
+                c = line.rstrip("\n").split("\t")
+                try:
+                    old = mg.parse_time(c[0]) < ROUND_START
+                except ValueError:
+                    old = False
+                if not old and ("DEV-LOOK" in line or (DEV_SCORER in line and "/runs/" in line)) and not any(name_rx(t).search(line) for t in TRACKS.values()):
+                    out.append(line.strip()[:160])
+    return out
+
+
 def dev_traces(t: Track, run: str) -> list[str]:
     """Any trace of a dev access of a candidate of this track: the lock, score and log files of the run, lines of the access log."""
     out = [str(lock_file(t))] if lock_file(t).exists() else []
@@ -1064,7 +1318,7 @@ def dev_traces(t: Track, run: str) -> list[str]:
     if v.DEV_ACCESS_LOG.is_file():
         with open(v.DEV_ACCESS_LOG, errors="replace") as f:
             out += [line.strip()[:160] for line in f if name_rx(t).search(line)][:3]
-    return out
+    return out + other_looks()[:3]
 
 
 def no_dev_trace(t: Track, run: str) -> None:
@@ -1075,6 +1329,8 @@ def no_dev_trace(t: Track, run: str) -> None:
 
 def accesses_in_look(t: Track, run: str, start: dt.datetime, end: dt.datetime) -> dict:
     """Every line of logs/dev_access.log that names a candidate of this track belongs to the one look. Also counts the other lines of this round."""
+    if x := other_looks():
+        raise Refused(f"logs/dev_access.log names another dev look of this round ({x[0]}): L-4 allows one per track; stop and ask")
     other = collections.Counter()
     with open(v.DEV_ACCESS_LOG, errors="replace") as f:
         for line in f:
@@ -1084,7 +1340,7 @@ def accesses_in_look(t: Track, run: str, start: dt.datetime, end: dt.datetime) -
             except ValueError:
                 at = None
             if not names:
-                if at and at >= ROUND_START and len(c) > 1:
+                if at and at >= ROUND_START and not start <= at <= end and len(c) > 1:
                     other[c[1][:80]] += 1
                 continue
             if not (names == {run} and len(c) == 3 and c[1] in (JOB_CALLER, DEV_SCORER) and at and start <= at <= end):
@@ -1153,6 +1409,8 @@ def look_numbers(run: str, pkg: str, f: Path) -> dict:
     p1, judge = a.get("pass1") or {}, (a.get("pass2") or {}).get("judge") or {}
     if p1.get("unjudged", 1) != 0:
         bad.append("answers without a verdict")
+    if a.get(o.DUMMY):
+        bad.append("a dry run's dummy")
     if "field_credit_strict" not in judge or "base_score_0.8T_0.2C" not in a:
         bad.append("no Pass-2 score")
     if bad:
@@ -1254,7 +1512,7 @@ def own_text(t: Track, r: dict) -> list[str]:
 
 
 def rival_text(x: dict) -> str:
-    why = {"tie: c": "a tie: less than 1.5 apart, and its order in c does not hold by dataset"}.get(x["place"], x["place"])
+    why = {"tie: c": "a tie: less than 1.5 apart in E, and c by dataset does not point the same way"}.get(x["place"], x["place"])
     return f"{x['run']} E {100 * x['E']:.3f}, c {100 * x['c']:.2f}, by dataset {100 * x['c_mean_over_datasets']:.2f} ({why})"
 
 
@@ -1273,6 +1531,9 @@ def head_text(t: Track, rec: dict) -> list[str]:
          f"  why this one: {c['choice']}", f"  package {c['package']['dir']}"]
     if k:
         L.append(f"  {k['layers']} text layers, {k['vocab_rows']:,} vocabulary rows, {k['active']:,} active and {k['total']:,} total parameters")
+        L.append(f"  its records say: {origin_text(k['origin'])}")
+    if n := c["vocab_check"]:
+        L.append(f"  other word pieces with {n['rows']:,} rows: {100 * n['items']:.2f}% of the items (at most 1%), {100 * n['questions']:.2f}% of the questions, {100 * n['answers']:.2f}% of the answers")
     return L + [f"Rules approved by the user at {a['at']}: \"{a['words']}\" (commit {a['commit'][:12]})", ""]
 
 
@@ -1308,6 +1569,7 @@ def final_text(t: Track, rec: dict) -> str:
         if t.no == 3:
             L.append(f"  active parameters {rec['package']['active']:,} against {r['P']:,}")
         L.append(f"  score file sha256 {n['aggregate_sha256']}")
+        L.append("  other entries in logs/dev_access.log since the round began: " + (", ".join(f"{k} {x}" for k, x in rec["other_dev_accesses_of_this_round"].items()) or "none"))
     L += ["", f"Next: freeze and check the package by {mg.iso(FROZEN_BY)}; ask the user for the upload, by {mg.iso(UPLOAD_BY)}." if rec["status"] == "PASSED"
           else f"Next: nothing. {t.ref} stays the model of Track {t.no}. No second look."]
     return "\n".join(L) + "\n"
@@ -1360,7 +1622,7 @@ def cmd_begin(a, t: Track) -> int:
             raise Refused(f"predictions exist before the scoring began: {old[0]}")
         checked = candidate_check(t, c, deep=True)
         rec = {"track": t.no, "X": c["run"], "written_at": now(), "pins": pins, "approval": appr, "candidate_file_sha256": sha, "candidate": c, "gate": gate_id(),
-               "checked": {k: x for k, x in checked.items() if k in ("finished_at", "same_model")}, "facts": checked["facts"], "judge_pairs": v.Cache(history_pairs()).files}
+               "checked": {k: x for k, x in checked.items() if k in ("finished_at", "origin", "same_model")}, "facts": checked["facts"], "judge_pairs": v.Cache(history_pairs()).files}
         write_once(rec_dir(t, c["run"]) / "scoring.json", json.dumps(plain(rec), indent=1) + "\n")
         print(f"Track {t.no}: {c['run']} may be scored on our own sets" + ("" if appr else " (before the user's approval: no step that touches dev may follow yet)"))
         return 0
@@ -1380,6 +1642,7 @@ def cmd_pending(a, t: Track) -> int:
     pins, c, _, recs = begun(a, t)
     if a.runs != [c["run"]]:
         raise Refused(f"only {c['run']} is scored here, not {a.runs}")
+    guard_files([a.out])
     items, cache, M, ask = load_items(pins), verdicts(t, recs["scoring"]), v.mods(), {}
     for root in ({s: ROOT / c["run"] for s in SETS}, REF_ROOT[t.no]):
         for s in SETS:
@@ -1428,12 +1691,14 @@ def cmd_report(a, t: Track) -> int:
 def cmd_verify(a, t: Track) -> int:
     pins, _ = require("decide", t)
     c, sha = candidate(t, pins)
+    if a.cmd == "take-look" and a.run != c["run"]:
+        raise Refused(f"the job wants the look for {a.run}, PINS.txt now names {c['run']}: no look; stop and ask")
     recs = records(t, c["run"])
     if "final" in recs:
         raise Refused(f"{c['run']} is decided already")
     pre = standing(t, pins, c, sha, recs)
-    if now() > LOOK_BY:
-        raise Refused(f"it is after {mg.iso(LOOK_BY)}: no look may begin any more")
+    if now() > LOOK_BY - dt.timedelta(minutes=2 if a.cmd == "take-look" else 0):
+        raise Refused(f"it is after {mg.iso(LOOK_BY)} or less than two minutes before it: no look may begin any more")
     highest(t, c["run"], pre["E"]["candidate"])
     no_dev_trace(t, c["run"])
     if a.cmd == "take-look":
@@ -1495,42 +1760,42 @@ def cmd_status(a, t) -> int:
     return 0
 
 
-def last_line(log: Path) -> str:
-    """The last line of a training log that says the training ended, with its time."""
-    got = [x for x in log.read_text(errors="replace").splitlines() if TIME_RX.match(x) and x.split(" ", 1)[1].startswith("swift exit 0")]
-    if not got:
-        raise Refused(f"{log} holds no line '<time> swift exit 0'; write the candidate file's field 'ended' by hand with the line that says the training is over")
-    return got[-1]
-
-
 def cmd_make_candidate(a, t: Track) -> int:
-    if a.out.exists():
-        raise Refused(f"{a.out} exists: a candidate file is written once; use a new name")
-    exp, pkg = a.export.resolve(), a.package.resolve()
     start = [re.fullmatch(r"([^=:]+)(?::(-?[0-9.]+))?=(/.+)", x) for x in a.start]
     if not all(start) or any((m[2] is None) != (a.kind == "training") for m in start):
-        raise Refused("--start needs NAME=FOLDER (kind training) or NAME:WEIGHT=FOLDER for every model of a blend, with absolute folders")
+        raise Refused("--start needs NAME=FOLDER (kind training) or NAME:WEIGHT=FOLDER for both models of a blend, with absolute folders")
     start = [{"name": m[1], "dir": m[3], **({"weight": float(m[2])} if m[2] else {})} for m in start]
+    guard_files([a.export, a.package, a.out, *(x["dir"] for x in start), *a.data, *a.log, *([a.vocab_check] if a.vocab_check else [])])
+    if a.out.exists():
+        raise Refused(f"{a.out} exists: a candidate file is written once; use a new name")
+    if not a.out.resolve().is_relative_to(LIFT.resolve()):
+        raise Refused(f"{a.out} is not below {LIFT}: the scoring job reads a candidate file only from there")
+    exp, pkg = a.export.resolve(), a.package.resolve()
+    if gone := [str(f) for f in (*a.data, *a.log) if not f.is_file()]:
+        raise Refused(f"data files or logs that are missing: {', '.join(gone)}")
 
     def data(f: Path) -> dict:
         with open(f, "rb") as h:
             return {"file": str(f), "sha256": v.sha256_file(f), "rows": sum(b.count(b"\n") for b in iter(lambda: h.read(1 << 24), b""))}
+    vocab, keep = vocab_check(a.vocab_check.resolve()) if a.vocab_check else (None, None)
     facts, p = package_facts(t, pkg)
+    p += vocab_problems(t, facts["vocab_rows"], vocab)
     if p:
         raise Refused(f"the package {pkg}: " + "; ".join(p))
-    c = {"format": CAND_FORMAT, "track": t.no, "run": a.run, "what": a.what, "kind": a.kind, "choice": a.choice,
-         "start": [{**x, "digest": digest_of(file_hashes(Path(x["dir"])))} for x in start], "data": [data(f.resolve()) for f in a.data],
-         "training": [{"log": str(f.resolve()), "sha256": v.sha256_file(f), "ended": last_line(f)} for f in a.log],
-         "export": {"dir": str(exp), "files": file_hashes(exp)}, "package": {"dir": str(pkg), "files": file_hashes(pkg)},
-         "layers": facts["layers"], "vocab_rows": facts["vocab_rows"], "P": {"active": facts["active"], "total": facts["total"]}, "written_at": mg.iso(now())}
+    c = {"format": CAND_FORMAT, "track": t.no, "run": a.run, "what": a.what, "kind": a.kind, "choice": a.choice, "start": start, "data": [data(f.resolve()) for f in a.data],
+         "training": [{"log": str(f.resolve()), "sha256": v.sha256_file(f), "ended": last_line(f)} for f in a.log], "export": {"dir": str(exp)}}
+    made = origin_check(t, c)                                                # before the large files are read
+    c.update(start=[{**x, "digest": digest_of(file_hashes(Path(x["dir"])))} for x in start], export={"dir": str(exp), "files": file_hashes(exp)},
+             package={"dir": str(pkg), "files": file_hashes(pkg)}, layers=facts["layers"], vocab_rows=facts["vocab_rows"], vocab_check=vocab,
+             P={"active": facts["active"], "total": facts["total"]}, written_at=mg.iso(now()))
     p = cand_problems(t, c)
     if p:
         raise Refused("; ".join(p))
-    guard_paths(c)
     training_check(c)
-    same_model(pkg, exp)
+    same_model(pkg, exp, keep)
     write_once(a.out, json.dumps(c, indent=1) + "\n")
     print(f"{c['run']}: {facts['layers']} layers, {facts['vocab_rows']:,} vocabulary rows, {facts['active']:,} active and {facts['total']:,} total parameters")
+    print(f"its records say: {origin_text(made)}")
     print("pin line for tools/l24/PINS.txt (commit it on l24-gate):")
     print(f"{t.name}_CANDIDATE={v.sha256_file(a.out)}  {a.out.resolve()}")
     return 0
@@ -1585,6 +1850,9 @@ def main(argv: list[str] | None = None) -> int:
                 p.add_argument(f"--{k}", type=Path, required=True)
             p.add_argument("--data", type=Path, action="append", required=True)
             p.add_argument("--log", type=Path, action="append", default=[])
+            p.add_argument("--vocab-check", type=Path)
+        elif n == "take-look":
+            p.add_argument("--run", required=True)
     a = ap.parse_args(argv)
     if a.track is None and a.cmd not in NO_TRACK:
         ap.error(f"{a.cmd} needs --track 3 or --track 2 before it")

@@ -139,7 +139,8 @@ def model(no, d, vocab, layers, at, texts=True, **config):
     put(d / "generation_config.json", {"eos_token_id": [vocab - 1], "max_new_tokens": 4096})
     for n in ("mmbu_eval.yaml", "preprocessor_config.json", "video_preprocessor_config.json", "chat_template.jinja"):
         put(d / n, n)
-    for n in ("tokenizer.json", "tokenizer_config.json", "model.safetensors.index.json", *(("README.md", "LICENSE") if texts else ())):
+    put(d / "tokenizer_config.json", {"model_max_length": 262144, "added_tokens_decoder": {str(vocab - 1): 1}})
+    for n in ("tokenizer.json", "model.safetensors.index.json", *(("README.md", "LICENSE") if texts else ())):
         put(d / n, f"{n} {vocab}")
     for f in d.iterdir():
         os.utime(f, (at.timestamp(),) * 2)
@@ -159,15 +160,15 @@ def score_file(no, run=None, package="?", base=None, other=None, counting=None, 
 
 
 class World:
-    """An uploaded model and a new one with its export, start model, data and log; every place of the gate points into tmp."""
+    """An uploaded model and a new one, trained from it, with the records of its training; every place of the gate points into tmp."""
 
     def __init__(self, mp, w, no):
         self.mp, self.w, self.no, self.t, self.run = mp, w, no, T("2026-12-26T08:00"), RUN[no]
         self.tr = g.TRACKS[no] = dataclasses.replace(g.TRACKS[no], ref_package=w / "release" / g.TRACKS[no].ref)
-        for m, kv in ((g, dict(ROOT=w / "eval_l24", PINS_REL=str(w / "PINS.txt"), now=lambda: self.t, code_problems=lambda: [], history_pairs=lambda: [self.pair],
-                               REF_ROOT={**g.REF_ROOT, no: {s: w / "old" for s in g.SETS}}, same_model=lambda p, e: {"tensors_equal": 9},
+        for m, kv in ((g, dict(ROOT=w / "eval_l24", LIFT=w, PINS_REL=str(w / "PINS.txt"), now=lambda: self.t, code_problems=lambda: [], history_pairs=lambda: [self.pair],
+                               REF_ROOT={**g.REF_ROOT, no: {s: w / "old" for s in g.SETS}}, same_model=lambda p, e, keep=None: {"tensors_equal": 9},
                                load_items=lambda pins: {s: tuple(v.jsonl(g.pin_file(pins, k)) if (k := f"ITEMS_{s.upper()}_P{i}") in pins else None for i in (1, 2)) for s in g.SETS})),
-                      (mg, dict(MOE=mg.MOE, GATE_DIR=mg.GATE_DIR, JUDGE_DIR=mg.JUDGE_DIR)),
+                      (mg, dict(MOE=mg.MOE, GATE_DIR=mg.GATE_DIR, JUDGE_DIR=mg.JUDGE_DIR, CKPT=w / "ckpt")),
                       (v, dict(LOGS=w / "logs", DEV_SCORES=w / "logs/dev_scores", DEV_ACCESS_LOG=w / "logs/dev_access.log", BOOT=50,
                                proxy_ids=lambda *a: ([r["id"] for r in rows_of("unseen_v92", 1)[10:]], [], {})))):        # the real one reads 25 s of files
             for n, x in kv.items():
@@ -183,20 +184,41 @@ class World:
         q = v.mods()["judge_prompt"](region("x", "x"), v.mods()["parse_pass1"](reply(region, False), v.mods()["key"], False))
         self.pair = put(w / "judge/pending.jsonl", json.dumps({"id": "1", "prompt": q}) + "\n"), put(w / "judge/verdicts.jsonl", '{"id": "1", "verdict": 0}\n')
         # the new model
-        self.pkg, self.exp, self.start = w / "pkg", w / "export", w / "start"
+        self.pkg, self.start, self.data = w / "pkg", w / "ckpt" / self.tr.ref_run / "export", put(w / "data/full.jsonl", "{}\n" * 3)
         model(no, self.pkg, 67_067 if no == 3 else 248_320, SHAPE[no][1], T("2026-12-25T20:00"))
-        for d in (self.exp, self.start):
-            model(no, d, 248_320, SHAPE[no][1], T("2026-12-25T19:00"), texts=False)
-        self.data = put(w / "data/full.jsonl", "{}\n" * 3)
-        self.log = put(w / "train/log", "2026-12-25T01:00:00+01:00 start\n2026-12-25T18:46:23+01:00 swift exit 0\n2026-12-25T18:50:00+01:00 DONE\n")
+        model(no, self.start, 248_320, SHAPE[no][1], T("2026-12-23T18:00"), texts=False)
+        self.exp, self.log, self.vocab = self.training("new", self.start), w / "new/log", self.pieces() if no == 3 else None
         self.git()
         self.pins = {**{k: g.TO_FILL for k in g.SPECS}, **g.fixed_values(), **{k: f"{sha(f)}  {f}" for k, f in g.FIXED_FILES.items() if g._who(k) in (None, no)},
                      "RULES_TEXT_SHA256": v.sha256_text(g.rule_text(g.MAIN_REF)), "RULES_COMMIT": APPROVAL, "GATE_SHA256": sha(g.REPO / g.GATE_REL), "SCORE_JOB_SHA256": sha(g.REPO / g.JOB_REL)}
-        self.pins["INDEPENDENT_CHECK"] = "made up, of " + " ".join(self.pins[k] for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256"))
+        self.pins["INDEPENDENT_CHECK"] = "made up, PASS, of " + " ".join(self.pins[k] for k in ("GATE_SHA256", "SCORE_JOB_SHA256", "RULES_TEXT_SHA256"))
         self.commit()
         self.cand = w / "cand.json"
         assert self.make(self.cand) == 0
         self.commit(**{f"T{no}_CANDIDATE": f"{sha(self.cand)}  {self.cand}"})
+
+    # --- models and the records beside them
+    def training(self, name, start, data=None, ended="2026-12-25T18:46:23+01:00", **kw):
+        """A training of 8 steps as run97.sh and avg97.py leave it; returns its export, the average of checkpoints 4 to 8. kw: other values for args.json."""
+        run, data = self.w / name, data or self.data
+        put(run / "env.first", f"# made up\nRUN={name}\nSTART={start}\nDATA={data}\nDATA_SHA={sha(data)}\nSTEPS=9\n")
+        put(run / "ckpt/v0/args.json", {"model": str(start), "dataset": [str(data)], "max_steps": 8, "resume_from_checkpoint": None, **kw})
+        put(run / "log", f"2026-12-25T01:00:00+01:00 start\n{ended} swift exit 0\n2026-12-25T18:50:00+01:00 DONE\n")
+        model(self.no, run / "export", 248_320, SHAPE[self.no][1], T("2026-12-25T19:00"), texts=False)
+        put(run / "export/average_report.json", {"start": str(start), "snapshots": [str(run / f"snap/checkpoint-{k}") for k in (4, 5, 6, 7, 8)]}, T("2026-12-25T19:00"))
+        return run / "export"
+
+    def mix(self, name, base, other, factor, at="2026-12-25T19:00"):
+        """base + factor x (other - base), as mixg.py leaves it."""
+        d = self.w / "models" / name
+        model(self.no, d, 248_320, SHAPE[self.no][1], T(at), texts=False)
+        put(d / "MIX.txt", f"{name} = {base} + {factor} * ({other} - {base})\n{{'same': 1}}\n", T(at))
+        return d
+
+    def pieces(self, name="vocab", rows=67_067, listed=None, **kw):
+        """The calculation for a vocabulary of the first rows of the export."""
+        f = put(self.w / f"{name}_list.json", list(range(rows if listed is None else listed)))
+        return put(self.w / f"{name}_check.json", {"rows": rows, "share_questions": 0.0008, "share_answers": 0.0029, "share_items": 0.003, "list_file": str(f), "list_sha256": sha(f), **kw})
 
     # --- commits
     def git(self):
@@ -238,11 +260,17 @@ class World:
 
     # --- the commands
     def cmd(self, *a, early=False):
+        a = (*a, "--run", self.run) if a == ("take-look",) else a
         return g.main(["--track", str(self.no), *(["--before-approval"] if early else []), *map(str, a)])
 
     def make(self, out, **kw):
-        a = {"run": self.run, "what": "a test model", "choice": "the only one", "start": f"old={self.start}", "data": self.data, "log": self.log, "export": self.exp, "package": self.pkg, "out": out, **kw}
+        a = {"run": self.run, "what": "a test model", "choice": "the only one", "start": f"old={self.start}", "data": self.data, "log": self.log, "export": self.exp, "package": self.pkg, "out": out,
+             "vocab-check": self.vocab, **kw}
         return self.cmd("make-candidate", *(y for k, x in a.items() if x is not None for z in (x if isinstance(x, list) else [x]) for y in (f"--{k}", z)))
+
+    def make_mix(self, out, d, parts, logs=None, **kw):
+        """make-candidate for the mix in folder d. parts: {folder: weight}."""
+        return self.make(out, kind="blend", start=[f"m{i}:{x}={p}" for i, (p, x) in enumerate(parts.items())], export=d, log=[self.log] if logs is None else logs, **kw)
 
     def edit_candidate(self, f=None, **kw):
         """The candidate file with other values, pinned."""
@@ -353,14 +381,17 @@ def test_the_numbers_in_the_code_are_those_of_the_committed_rules():
                   "at least rc5's (0.3939, 0.4696), at most 5 malformed replies", "E = [0.8 (0.4 a + 0.1 b + 0.5 c) + 0.2 (0.5 C_a + 0.5 C_c)] x (4.66e9 / P)^0.1",
                   "Track 2: the same without the size factor. Ties within 0.3% of E: the smaller change from the uploaded model",
                   "c alone does not decide between candidates that differ by less than 1.5 in E: then the mean of c over its eight datasets must agree in sign",
+                  "If two candidates differ by less than 1.5 in E and the mean of c over its eight datasets does not agree in sign, they count as a tie: the smaller change from the uploaded model goes on",
+                  "read strictly: at most 1% of the ITEMS (question or answer or both) may be written with other word pieces, each source left out in turn, in the calculation that the candidate's file names",
+                  "E of an uploaded model is computed with its own size (X3: 2,890,179,952 active", "Size (Track 3, added 22:10):** the final package may keep fewer vocabulary rows than X3's 127,961",
                   "a step of up to 125% from a model's start is also allowed as a candidate, under the same bars and the same single look",
                   "Further rounds** are allowed until Sat Dec 26 12:00: other training rows from approved datasets, another start among our own models, or an average or partial step (85%)", "training ends Sat Dec 26 12:00; looks by Sat Dec 26 20:00; frozen and independently checked by Sun "
                   "Dec 27 08:00; private upload by Sun Dec 27 12:00", "No second look"):
         assert words in t, words
     both = {"MSV_ID_P1": -1, "MSV_ID_P2": -1, "EXT5": -2, "EXT6": -2, "COUNTING": -3, "BOXES": -2, "CELL": 20, "NEIGHBOUR": -5}
     assert g.TRACKS[3].limits == {**both, "EXT7": -3, "PROXY": -1} and g.TRACKS[2].limits == {**both, "PROXY": F(-3, 2)}
-    assert (str(g.S_NC_MARGIN), g.MAX_CUT, g.MAX_MALFORMED, g.MAX_S_PER_Q, mg.X7_MAX_S_PER_Q, mg.X7_VLLM, g.TIE, g.CLOSE, g.WEIGHTS) == \
-        ("0.0157", 5, 5, 10, 10, "0.32.0", F(3, 1000), F(3, 200), (F(-1, 4), F(5, 4)))
+    assert (str(g.S_NC_MARGIN), g.MAX_CUT, g.MAX_MALFORMED, g.MAX_S_PER_Q, mg.X7_MAX_S_PER_Q, mg.X7_VLLM, g.TIE, g.CLOSE, g.WEIGHTS, g.VOCAB_LIMIT, g.reference_size(g.TRACKS[3])) == \
+        ("0.0157", 5, 5, 10, 10, "0.32.0", F(3, 1000), F(3, 200), (F(-1, 4), F(5, 4)), F(1, 100), 2_890_179_952)
     assert (mg.MOE_CAP_ACTIVE, mg.MOE_CAP_TOTAL, g.TRACKS[3].layers, g.TRACKS[2].layers) == (4_000_000_000, 12_000_000_000, (40, 36, 32, 28), (32,))
     assert [mg.iso(x) for x in (g.TRAINED_BY, g.LOOK_BY, g.FROZEN_BY, g.UPLOAD_BY)] == [f"2026-12-{x}:00:00+01:00" for x in ("26T12", "26T20", "27T08", "27T12")]
     assert g.CHANCE == ("firat_lumbar_mri_stenosis_grade", "garden_femoral_neck_ct")
@@ -389,7 +420,8 @@ def test_harness_scoring_code_and_judge_are_the_pinned_ones(monkeypatch, tmp_pat
     assert g.code_problems() == []                                           # this checkout and registry-v1, as they are
     real = mg.git
     for a, b, why in ((("rev-parse", "HEAD:eval"), (0, "1" * 40), "HEAD:eval is tree"), (("status", "--porcelain", "--untracked-files=no", "--", "eval/"), (0, " M eval/x.py"), "uncommitted changes in eval/"),
-                      (("rev-parse", "registry-v1:train/rewards.py"), (0, "1" * 40), "train/rewards.py is blob")):
+                      (("rev-parse", "registry-v1:train/rewards.py"), (0, "1" * 40), "train/rewards.py is blob"),
+                      (("rev-parse", "HEAD:tools/v95/v95_gate.py"), (0, "1" * 40), "tools/v95/v95_gate.py is blob"), (("rev-parse", "registry-v1:tools/v95/v95_gate.py"), (0, "1" * 40), "tools/v95/v95_gate.py is blob")):
         monkeypatch.setattr(mg, "git", lambda *x, **q: b if x == a else real(*x, **q))
         assert any(why in p for p in g.code_problems()), why
     monkeypatch.setattr(g, "OLD_PINS_SHA256", "0" * 64)
@@ -514,9 +546,10 @@ def test_a_better_candidate_that_comes_after_the_authorization_stops_the_look(wo
 
 
 # E, c and c by dataset of another candidate against one with 0.5, 0.4, 0.4
-PLACES = [((0.5015, 0.4, 0.4), "tie"), ((0.501501, 0.4, 0.4), "higher"), ((0.4985, 0.4, 0.4), "lower"), ((0.49851, 0.4, 0.4), "tie"),                  # 0.3% of E
+PLACES = [((0.5015, 0.4, 0.4), "tie"), ((0.501501, 0.4, 0.41), "higher"), ((0.4985, 0.4, 0.39), "lower"), ((0.49851, 0.4, 0.39), "tie"),               # 0.3% of E
+          ((0.501501, 0.4, 0.4), "tie: c"), ((0.4985, 0.4, 0.4), "tie: c"),                                                       # c by dataset equal: it does not agree
           ((0.5149, 0.43, 0.41), "higher"), ((0.5149, 0.43, 0.4), "tie: c"), ((0.5149, 0.43, 0.39), "tie: c"), ((0.515, 0.43, 0.39), "higher"),       # 1.5 points
-          ((0.5149, 0.4, 0.39), "higher"), ((0.5149, 0.39, 0.39), "higher"), ((0.5149, 0.39, 0.41), "higher"),                     # c is not what makes E higher
+          ((0.5149, 0.4, 0.39), "tie: c"), ((0.5149, 0.39, 0.39), "tie: c"), ((0.5149, 0.39, 0.41), "higher"),                     # c over all questions does not matter
           ((0.4851, 0.37, 0.41), "tie: c"), ((0.4851, 0.37, 0.39), "lower"), ((0.485, 0.37, 0.41), "lower"), ((0.4851, 0.41, 0.39), "lower"), ((0.5015, 0.43, 0.39), "tie")]
 
 
@@ -539,7 +572,29 @@ def test_c_alone_does_not_decide_between_close_candidates(world):
     r["E"]["candidate"]["c_mean_over_datasets"] -= 0.03                      # as if the gain came from one large dataset
     f.write_text(json.dumps(r))
     assert world.cmd("decide", "--phase", "prelook") == 0, world.refused()
-    assert world.rec("prelook")["others"][0]["place"] == "tie: c" and "its order in c does not hold by dataset" in (world.dir() / "prelook.txt").read_text()
+    assert world.rec("prelook")["others"][0]["place"] == "tie: c" and "c by dataset does not point the same way" in (world.dir() / "prelook.txt").read_text()
+
+
+def test_a_candidate_that_was_begun_and_not_reported_is_not_forgotten(world):
+    other, mine = f"l24_t{world.no}_other", world.run
+    keep = world.pins[f"T{world.no}_CANDIDATE"]
+    world.run = other
+    world.edit_candidate(run=other)
+    world.score({"cell": 100})                                               # predicted, never reported
+    world.run = mine
+    world.commit(**{f"T{world.no}_CANDIDATE": keep})
+    world.score()
+    refuses(world, f"begun and neither reported nor withdrawn: {other}", "decide", "--phase", "prelook")
+    assert world.cmd("withdraw", "--run", other, "--why", "its data were wrong") == 0 and world.cmd("decide", "--phase", "prelook") == 0, world.refused()
+    third = f"l24_t{world.no}_third"                                         # and one that comes after the authorization
+    world.run = third
+    world.edit_candidate(run=third)
+    world.score()
+    world.run = mine
+    world.commit(**{f"T{world.no}_CANDIDATE": keep})
+    world.t = T("2026-12-26T11:00")
+    refuses(world, f"begun and neither reported nor withdrawn: {third}", "take-look")
+    assert not g.lock_file(world.tr).exists()
 
 
 def test_a_withdrawn_candidate_is_out_with_its_reason(world):
@@ -819,6 +874,11 @@ def test_the_independent_check_must_name_gate_job_and_rules(world):
     world.commit(INDEPENDENT_CHECK="TO_FILL")
     world.score()                                                            # not needed for our own sets
     refuses(world, "INDEPENDENT_CHECK is TO_FILL", "decide", "--phase", "prelook")
+    for word in ("FAIL", "FAILED", "checked", "PASSED in part", "passed", "PASS, then FAIL", "not PASS", "Not yet PASS", "no PASS", "not a PASS", "BYPASS"):          # the result must be the word PASS alone
+        world.commit(INDEPENDENT_CHECK=text.replace("PASS", word))
+        refuses(world, "does not say PASS, or it says FAIL or no PASS", "decide", "--phase", "prelook")
+    world.commit(INDEPENDENT_CHECK=text)
+    assert world.cmd("decide", "--phase", "prelook") == 0, world.refused()
 
 
 def spoil(f, data=b" "):
@@ -831,7 +891,7 @@ def spoil(f, data=b" "):
 BEGIN_FAULTS = {
     "weights": (lambda w: spoil(w.pkg / W0), "wrong package"), "tokenizer": (lambda w: spoil(w.pkg / "tokenizer.json"), "tokenizer.json"), "a file more": (lambda w: put(w.pkg / "x.json", "{}"), "x.json"),
     "a file gone": (lambda w: (w.pkg / "tokenizer_config.json").unlink(), "tokenizer_config.json"), "export": (lambda w: spoil(w.exp / W0), "wrong export"),
-    "start model": (lambda w: spoil(w.start / W0), "wrong start model"), "data": (lambda w: spoil(w.data), "wrong data file"), "data gone": (lambda w: w.data.unlink(), "wrong data file"),
+    "start model": (lambda w: spoil(w.start / W0), "wrong start model"), "data": (lambda w: spoil(w.data), "wrong data file"), "data gone": (lambda w: w.data.unlink(), "is missing or not the one that it was trained on"),
     "log": (lambda w: spoil(w.log, b"\n2026-12-25T19:00:00+01:00 more\n"), "the training log")}
 
 
@@ -911,6 +971,22 @@ def test_another_candidate_needs_another_name(world):
     refuses(world, "give the new candidate a new run name", "begin")
 
 
+@pytest.mark.parametrize("log,said,ok", [
+    ("2026-12-25T18:46:23+01:00 swift exit 0\n", "2026-12-25T18:46:23+01:00 swift exit 0", True), ("2026-12-25T18:46:23+01:00 swift exit 0\n2026-12-26T12:30:00+01:00 swift exit 0\n", "2026-12-25T18:46:23+01:00 swift exit 0", False),
+    ("2026-12-25T18:46:23+01:00 swift exit 0\n2026-12-25T19:46:23+01:00 swift exit 1\n", "2026-12-25T18:46:23+01:00 swift exit 0", False),
+    ("2026-12-25T18:40:00+01:00 step 5\n2026-12-25T18:46:23+01:00 swift exit 0\n", "2026-12-25T18:40:00+01:00 step 5", False), ("2026-12-25T18:40:00+01:00 step 5\n", "2026-12-25T18:40:00+01:00 step 5", False)])
+def test_the_end_of_a_training_is_what_its_log_says_last(world, log, said, ok):
+    put(world.log, log)
+    world.edit_candidate(training=[{"log": str(world.log), "sha256": sha(world.log), "ended": said}])
+    assert world.cmd("begin") == (0 if ok else 2)
+    assert ok or any(x in world.refused() for x in ("is not the line of the training log", "holds no line"))
+
+
+def test_a_candidate_file_lies_where_the_job_reads_it(world, capsys):
+    out = world.w.parent / f"{world.w.name}_elsewhere.json"
+    assert world.make(out) == 2 and "the scoring job reads a candidate file only from there" in capsys.readouterr().err and not out.exists()
+
+
 def test_make_candidate_writes_what_the_gate_counts_and_never_overwrites(world, capsys):
     c = json.loads(world.cand.read_text())
     assert c["layers"] == SHAPE[world.no][1] and c["P"] == ({"active": 2_640_758_128, "total": 11_197_138_288} if world.no == 3 else {"active": 9_409_813_744, "total": 9_409_813_744})
@@ -925,38 +1001,338 @@ def test_make_candidate_writes_what_the_gate_counts_and_never_overwrites(world, 
 
 @pytest.mark.parametrize("at,ok", [("2026-12-26T12:00:00", True), ("2026-12-26T12:00:01", False)])
 def test_a_training_or_blend_after_the_cutoff_is_no_candidate(world, at, ok, capsys):
-    put(world.log, f"{at}+01:00 swift exit 0\n")
-    assert world.make(world.w / "b.json", log=world.log) == (0 if ok else 2)
-    put(world.log, "2026-12-25T18:46:23+01:00 swift exit 0\n")
+    late = world.training("late", world.start, ended=f"{at}+01:00")
+    assert world.make(world.w / "b.json", export=late, log=world.w / "late/log") == (0 if ok else 2)
     os.utime(world.exp / W0, (T(at).timestamp(),) * 2)                        # one training: its own average may be written later
     assert world.make(world.w / "c.json") == 0
     capsys.readouterr()
-    assert world.make(world.w / "d.json", kind="blend", start=[f"a:-0.25={world.start}", f"b:1.25={world.exp}"], log=None) == (0 if ok else 2)
+    d = world.mix("m", world.start, world.exp, 1.25, at=at)
+    assert world.make_mix(world.w / "d.json", d, {world.start: -0.25, world.exp: 1.25}) == (0 if ok else 2)
     assert ok or "it cannot be a candidate" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("weights,ok", [(("-0.25", "1.25"), True), (("0.15", "0.85"), True), (("0.5", "0.25", "0.25"), True), (("-0.26", "1.26"), False), (("0.15", "0.86"), False), (("0.5", "0.4"), False),
-                                        (("1",), False), (("1.2", "-0.1", "-0.1"), True), ((None, "1"), False)])
-def test_a_blend_names_every_model_and_its_weight(world, weights, ok, capsys):
-    start = [f"m{i}{':' + w if w else ''}={world.start}" for i, w in enumerate(weights)]
-    assert world.make(world.w / "b.json", kind="blend", start=start, log=None) == (0 if ok else 2)
+@pytest.mark.parametrize("weights,ok", [(("-0.25", "1.25"), True), (("0.15", "0.85"), True), (("-0.26", "1.26"), False), (("0.15", "0.86"), False), (("0.5", "0.4"), False), (("1",), False),
+                                        (("0.5", "0.25", "0.25"), False), (("1.2", "-0.1", "-0.1"), False), ((None, "1"), False)])
+def test_a_blend_names_its_two_models_and_their_weights(world, weights, ok, capsys, monkeypatch):
+    d, start = world.mix("m", world.start, world.exp, weights[-1]), [f"m{i}{':' + w if w else ''}={x}" for i, (w, x) in enumerate(zip(weights, (world.start, world.exp, world.exp)))]
+    with monkeypatch.context() as m:
+        m.setattr(g, "origin_check", lambda t, c: {"steps": [], "data_and_logs_checked": True})                     # the form alone is enough to refuse
+        assert world.make(world.w / "form.json", kind="blend", start=start, export=d) == (0 if ok else 2)
+    assert world.make(world.w / "b.json", kind="blend", start=start, export=d) == (0 if ok else 2)
     if ok:
-        assert [x["weight"] for x in json.loads((world.w / "b.json").read_text())["start"]] == [float(w) for w in weights]
-        world.edit_candidate(**{k: x for k, x in json.loads((world.w / "b.json").read_text()).items() if k in ("kind", "start", "training")})
-        assert world.prelook() == 0 and f"m0 x {float(weights[0]):g}, m1 x {float(weights[1]):g}" in (world.dir() / "prelook.txt").read_text()
+        c = json.loads((world.w / "b.json").read_text())
+        assert [x["weight"] for x in c["start"]] == [float(w) for w in weights]
+        world.edit_candidate(**{k: c[k] for k in ("kind", "start", "training", "export")})
+        assert world.prelook() == 0, world.refused()
+        text = (world.dir() / "prelook.txt").read_text()
+        assert f"m0 x {float(weights[0]):g}, m1 x {float(weights[1]):g}" in text and f"m = {float(weights[0]):g} x {world.tr.ref} + {float(weights[1]):g} x new" in text
     for bad in ([f"a={world.start}", f"b={world.start}"], [f"a:1={world.start}"], ["a"], [f"a={world.start.name}"]):       # one training has one start, without a weight
         assert world.make(world.w / "e.json", kind="training", start=bad) == 2
 
 
-def test_nothing_may_come_from_a_quarantined_folder(world):
+# --- where the weights come from -----------------------------------------------------------------------------------------------------------------------------------------------
+def steps_of(f):
+    return [s["name"] for s in g.origin_check(g.TRACKS[f["track"]], f)["steps"]]
+
+
+def test_what_a_candidate_may_be(world, capsys):
+    """One training; a second one that starts from the first one's average; steps, averages and mixes of two models of ours; a mix with the original model."""
+    w, both = world, [world.log, world.w / "second/log"]
+    more = put(w.w / "data/more.jsonl", "{}\n")
+    second = w.training("second", w.exp, more)
+    assert steps_of(json.loads(w.cand.read_text())) == [w.tr.ref, "new"]
+    assert w.make(w.w / "a.json", start=f"new={w.exp}", export=second, data=[w.data, more], log=both) == 0           # with every training behind it
+    assert w.make(w.w / "b.json", start=f"new={w.exp}", export=second, data=more, log=both[1]) == 0                      # or with its own data and log
+    assert w.make(w.w / "x.json", start=f"new={w.exp}", export=second, data=[w.data, more], log=both[1]) == 2
+    assert w.make(w.w / "x.json", start=f"new={w.exp}", export=second, data=w.data, log=both[0]) == 2
+    c = json.loads((w.w / "a.json").read_text())
+    assert steps_of(c) == [w.tr.ref, "new", "second"] and len(c["training"]) == 2
+    for name, base, other, x, data, logs, ok in (("step", w.start, w.exp, 1.25, w.data, both[:1], 1), ("half", w.exp, second, 0.5, [w.data, more], both, 1), ("on", w.exp, second, 1.25, [w.data, more], both, 1),
+                                                 ("far", w.start, second, 1.25, [w.data, more], both, 1), ("toofar", w.start, second, 1.26, [w.data, more], both, 0), ("only", w.exp, second, 0.5, more, both[1:], 0)):
+        d = w.mix(name, base, other, x)
+        assert w.make_mix(w.w / f"{name}.json", d, {base: float(1 - F(str(x))), other: x}, logs, data=data) == (0 if ok else 2), name
+    base = w.w / "original"
+    w.mp.setitem(g.TRACKS, w.no, dataclasses.replace(g.TRACKS[w.no], original=(base,)))
+    model(w.no, base, 248_320, SHAPE[w.no][1], T("2026-12-01T00:00"), texts=False)
+    back = w.mix("back", base, w.exp, 0.85)
+    if w.no == 3:                                                            # mixs.py writes another line
+        put(back / "MIX.txt", f"back = 0.85 * ({w.exp}) + 0.15 * Qwen3.6-35B-A3B (same experts) on the trained tensors\n", T("2026-12-25T19:00"))
+    assert w.make_mix(w.w / "back.json", back, {base: 0.15, w.exp: 0.85}) == 0
+    capsys.readouterr()
+    assert w.make_mix(w.w / "x.json", back, {base: 0.2, w.exp: 0.8}) == 2 and "another start, other weights or another kind" in capsys.readouterr().err
+    old = w.mix("old", base, w.start, 0.85)                                  # no training of this round: nothing to compare the data with, and the record says so
+    if w.no == 3:
+        put(old / "MIX.txt", f"old = 0.85 * ({w.start}) + 0.15 * Qwen3.6-35B-A3B (same experts) on the trained tensors\n", T("2026-12-25T19:00"))
+    assert w.make_mix(w.w / "x.json", old, {base: 0.15, w.start: 0.85}) == 2 and "no training of this round is behind the model" in capsys.readouterr().err
+    assert w.make_mix(w.w / "old.json", old, {base: 0.15, w.start: 0.85}, logs=[]) == 0 and "its data files are only what the candidate file says" in capsys.readouterr().out
+    raw = w.training("raw", base)
+    assert w.make(w.w / "x.json", start=f"o={base}", export=raw, log=w.w / "raw/log") == 2 and "starts from the original model" in capsys.readouterr().err
+
+
+def test_a_mix_of_mixes_is_worked_out_to_the_trained_models(world, capsys):
+    w = world
+    step = w.mix("step", w.start, w.exp, 1.25)                               # -0.25 and 1.25
+    for name, base, other, x, made in (("again", w.start, step, 0.8, {"start": 0.0, "new": 1.0}), ("more", w.start, step, 1.1, {"start": -0.375, "new": 1.375}), ("back", w.exp, step, -0.25, {"start": 0.0625, "new": 0.9375})):
+        d, ok = w.mix(name, base, other, x), max(made.values()) <= 1.25
+        assert w.make_mix(w.w / f"{name}.json", d, {base: float(1 - F(str(x))), other: x}) == (0 if ok else 2), name
+        err = capsys.readouterr().err
+        assert ok or (f"worked out it is {made['start']:g} x {w.tr.ref} + {made['new']:g} x new" in err and "no weight may lie outside -0.25 to 1.25" in err)
+    second = w.training("second", step, put(w.w / "data/more.jsonl", "{}\n"))        # a training may start from a mix; a step of 125% from its start counts as it stands
+    put(second / "MIX.txt", (step / "MIX.txt").read_text(), T("2026-12-25T19:00"))            # avg97.py copies the start's small files: the average's own record counts
+    d = w.mix("last", step, second, 1.25)
+    assert w.make_mix(w.w / "last.json", d, {step: -0.25, second: 1.25}, [w.log, w.w / "second/log"], data=[w.data, w.w / "data/more.jsonl"]) == 0, capsys.readouterr().err
+
+
+def test_plain_averages_of_sister_trainings(world, capsys):
+    """L-2, 05:35: x5c starts where x5 started and is trained on the data of x6. Averages of two of the three, and of all three in two steps."""
+    w, more = world, put(world.w / "data/more.jsonl", "{}\n")
+    x6, x5c = w.training("x6", w.exp, more), w.training("x5c", w.start, more)
+    log = {"new": w.log, "x6": w.w / "x6/log", "x5c": w.w / "x5c/log"}
+    data = [w.data, more]
+    assert w.make(w.w / "alone.json", start=f"old={w.start}", export=x5c, data=more, log=log["x5c"]) == 0
+    two, other = w.mix("two", x5c, w.exp, 0.5), w.mix("other", x5c, x6, 0.5)
+    assert w.make_mix(w.w / "two.json", two, {x5c: 0.5, w.exp: 0.5}, [log["new"], log["x5c"]], data=data) == 0, capsys.readouterr().err
+    assert "two = 0.5 x x5c + 0.5 x new" in capsys.readouterr().out
+    assert w.make_mix(w.w / "x.json", other, {x5c: 0.5, x6: 0.5}, [log["x6"], log["x5c"]], data=data) == 2 and str(log["new"]) in capsys.readouterr().err            # x6 started from x5
+    assert w.make_mix(w.w / "other.json", other, {x5c: 0.5, x6: 0.5}, [*log.values()], data=data) == 0, capsys.readouterr().err
+    three = w.mix("three", two, x6, 0.3333333333333333)
+    assert w.make_mix(w.w / "three.json", three, {two: 0.6666666666666667, x6: 0.3333333333333333}, [*log.values()], data=data) == 0, capsys.readouterr().err
+    made = g.origin_check(w.tr, json.loads((w.w / "three.json").read_text()))["weights"]
+    assert set(made) == {str(x.resolve()) for x in (w.exp, x6, x5c)} and sum(made.values()) == 1 and all(abs(x - F(1, 3)) < F(1, 10 ** 15) for x in made.values())
+    capsys.readouterr()
+    assert w.make_mix(w.w / "x.json", three, {two: 0.5, x6: 0.5}, [*log.values()], data=data) == 2 and "other weights" in capsys.readouterr().err
+    put(two / "MIX.txt", (three / "MIX.txt").read_text(), T("2026-12-25T19:00"))              # mixg.py with the mix as its first model writes over the mix's own record
+    assert w.make_mix(w.w / "x.json", three, {two: 0.6666666666666667, x6: 0.3333333333333333}, [*log.values()], data=data) == 2 and f"no record says how {two} was made" in capsys.readouterr().err
+
+
+WRONG = {"another start": (lambda w: dict(start=f"a={w.w / 'ckpt/other/export'}"), "another start"), "a mix instead of a training": (lambda w: dict(kind="blend", start=[f"a:-0.25={w.start}", f"b:1.25={w.exp}"]), "another kind"),
+         "other data": (lambda w: dict(data=put(w.w / "data/other.jsonl", "{}\n")), "other data files or logs"), "the log of another training": (lambda w: dict(log=w.w / "other/log"), "other data files or logs"),
+         "one log more": (lambda w: dict(log=[w.log, w.w / "other/log"]), "other data files or logs"), "one data file more": (lambda w: dict(data=[w.data, put(w.w / "data/other.jsonl", "{}\n")]), "other data files or logs")}
+
+
+@pytest.mark.parametrize("fn,why", WRONG.values(), ids=WRONG)
+def test_a_statement_that_the_records_do_not_bear_out_refuses(world, fn, why, capsys):
+    world.training("other", world.start)
+    model(world.no, world.w / "ckpt/other/export", 248_320, SHAPE[world.no][1], T("2026-12-23T18:00"), texts=False)
+    kw = fn(world)
+    assert world.make(world.w / "b.json", **kw) == 2 and why in capsys.readouterr().err and not (world.w / "b.json").exists()
+    # the same statement written by hand, for the scoring
+    c = json.loads(world.cand.read_text())
+    if "kind" in kw:
+        c.update(kind="blend", start=[{**c["start"][0], "weight": -0.25}, {"name": "b", "dir": str(world.exp), "digest": g.digest_of(g.file_hashes(world.exp)), "weight": 1.25}])
+    elif "start" in kw:
+        c["start"] = [{"name": "a", "dir": str(world.w / "ckpt/other/export"), "digest": g.digest_of(g.file_hashes(world.w / "ckpt/other/export"))}]
+    if "data" in kw:
+        c["data"] = [{"file": str(f), "sha256": sha(f), "rows": 1} for f in (kw["data"] if isinstance(kw["data"], list) else [kw["data"]])]
+    if "log" in kw:
+        c["training"] = [{"log": str(f), "sha256": sha(f), "ended": g.last_line(Path(f))} for f in (kw["log"] if isinstance(kw["log"], list) else [kw["log"]])]
+    world.edit_candidate(**c)
+    refuses(world, why, "begin")
+
+
+def edit(f, old, new):
+    text = Path(f).read_text()
+    assert old in text, (f, old)
+    return put(f, text.replace(old, new), T("2026-12-25T19:00"))
+
+
+RECORD_FAULTS = {
+    "no average report": (lambda w: (w.exp / "average_report.json").unlink(), "no record says how"), "not json": (lambda w: put(w.exp / "average_report.json", "x"), "cannot be read"),
+    "no settings": (lambda w: (w.w / "new/ckpt/v0/args.json").unlink(), "args.json is missing"), "no plan": (lambda w: (w.w / "new/env.first").unlink(), "env.first is missing"),
+    "a start in the report only": (lambda w: edit(w.exp / "average_report.json", str(w.start), "/other"), "more than one start model"), "a start in the settings only": (lambda w: edit(w.w / "new/ckpt/v0/args.json", str(w.start), "/other"), "more than one start model"),
+    "other data in the settings": (lambda w: edit(w.w / "new/ckpt/v0/args.json", str(w.data), "/other"), "more than one data file"),
+    "a second try with other data": (lambda w: put(w.w / "new/ckpt/v1/args.json", {"model": str(w.start), "dataset": ["/other"], "max_steps": 8}), "more than one data file"),
+    "a second try with other steps": (lambda w: put(w.w / "new/ckpt/v1/args.json", {"model": str(w.start), "dataset": [str(w.data)], "max_steps": 16}), "or number of steps"),
+    "a checkpoint of another training": (lambda w: put(w.w / "new/ckpt/v1/args.json", {"model": str(w.start), "dataset": [str(w.data)], "max_steps": 8, "resume_from_checkpoint": "/other/checkpoint-4"}), "a checkpoint of another training"),
+    "four snapshots": (lambda w: edit(w.exp / "average_report.json", f', "{w.w}/new/snap/checkpoint-8"', ""), "five snapshots"), "an early snapshot": (lambda w: edit(w.exp / "average_report.json", "checkpoint-4", "checkpoint-3"), "five snapshots"),
+    "snapshots of another training": (lambda w: edit(w.exp / "average_report.json", f"{w.w}/new/snap", f"{w.w}/other/snap"), "five snapshots"),
+    "data that changed since": (lambda w: edit(w.w / "new/env.first", sha(w.data), "0" * 64), "not the one that it was trained on"), "a failed end": (lambda w: put(w.log, "2026-12-25T18:46:23+01:00 swift exit 1\n"), "the training did not end"),
+    "no log": (lambda w: w.log.unlink(), "missing")}
+
+
+@pytest.mark.parametrize("fn,why", RECORD_FAULTS.values(), ids=RECORD_FAULTS)
+def test_records_that_do_not_fit_each_other_refuse(world, fn, why, capsys):
+    fn(world)
+    assert world.make(world.w / "b.json") == 2 and why in capsys.readouterr().err
+
+
+def test_a_second_try_of_the_same_training_is_one_training(world):
+    put(world.w / "new/ckpt/v1/args.json", {"model": str(world.start), "dataset": [str(world.data)], "max_steps": 8, "resume_from_checkpoint": str(world.w / "new/ckpt/v0/checkpoint-4")})
+    put(world.log, "2026-12-25T10:00:00+01:00 swift exit 1\n2026-12-25T18:46:23+01:00 swift exit 0\n")
+    assert world.make(world.w / "b.json") == 0
+
+
+@pytest.mark.parametrize("line,why", [("other = {a} + 1.25 * ({b} - {a})", "MIX.txt says"), ("m = {a} + 1.25 * ({b} - {b})", "MIX.txt says"), ("m = {a} + 1.25 * ({a} - {a})", "MIX.txt says"),
+                                      ("m = {b} + 1.25 * ({a} - {b})", "another start, other weights"), ("m = {a} + 1.15 * ({b} - {a})", "another start, other weights"), ("m = {a} + 1.25 * ({b} - {a}) and more", "MIX.txt says"),
+                                      ("m = {a} + 1.25 * ({m} - {a})", "lead back to itself"), ("m = 1.25 * ({b}) + -0.25 * another model", "MIX.txt says")])
+def test_only_the_mix_that_its_record_describes_is_accepted(world, line, why, capsys):
+    d = world.mix("m", world.start, world.exp, 1.25)
+    parts = {world.start: -0.25, world.exp: 1.25}
+    assert world.make_mix(world.w / "a.json", d, parts) == 0
+    put(d / "MIX.txt", line.format(a=world.start, b=world.exp, m=d) + "\n", T("2026-12-25T19:00"))
+    assert world.make_mix(world.w / "b.json", d, parts) == 2 and why in capsys.readouterr().err
+    (d / "MIX.txt").unlink()
+    assert world.make_mix(world.w / "b.json", d, parts) == 2 and "no MIX.txt" in capsys.readouterr().err
+
+
+def test_a_training_may_start_from_a_model_with_fewer_layers(world3, capsys):
+    w = world3
+    cut = w.w / "models/cut36"
+    model(3, cut, 248_320, 36, T("2026-12-25T12:00"), texts=False)
+    put(cut / "CUT.txt", f"{w.start} without text layers [8, 9, 10, 11]: 36 layers left\nmore\n")
+    short = w.training("short", cut)
+    assert w.make(w.w / "a.json", start=f"cut36={cut}", export=short, log=w.w / "short/log") == 0
+    assert "cut36 = 1 x X3 with fewer text layers; short = cut36 trained for 8 steps" in capsys.readouterr().out
+    assert w.make(w.w / "b.json", start=f"X3={w.start}", export=cut, log=None) == 2 and "another kind" in capsys.readouterr().err        # it was never trained
+
+
+L24 = Path("/home/prachh/work/mmbu/scratch/lift24")
+X3_EXPORT, RC5_EXPORT = (Path("/home/prachh/work/mmbu/ckpt") / x / "export" for x in ("sft_t3_q36moe72_v96a_k4_x3", "sft_t2_9b_v94_mlp"))
+DATA_SHA = {"v97b": "f8989c085565d4a0cd748a4a46f82390f336c719e05b3b201f1d4a13165465bf", "v98c": "0224f913d3fc9046a8da6cb6237a911cf5466bc9cd3f75bdd02b370490c96886"}
+BASE3, BASE2 = g.TRACKS[3].original[0], g.TRACKS[2].original[1]
+
+
+def real(name):
+    return RC5_EXPORT if name == "rc5" else X3_EXPORT if name == "X3" else {"base3": BASE3, "base2": BASE2}.get(name) or (L24 / "run97" / name / "export" if "_p16" in name else L24 / "models" / name)
+
+
+def statement(model, start, data, logs, kind=None):
+    """The part of a candidate file about the origin of a real model."""
+    return {"kind": kind or ("training" if None in start.values() else "blend"), "export": {"dir": str(real(model))}, "start": [{"name": n, "dir": str(real(n)), **({} if w is None else {"weight": w})} for n, w in start.items()],
+            "data": [{"file": f"/home/prachh/work/mmbu/sft/{d}/full.jsonl", "sha256": DATA_SHA[d], "rows": 1} for d in data], "training": [{"log": str(L24 / "run97" / r / "log")} for r in logs]}
+
+
+A, B, C5 = ["x5_moe_p16"], ["x5_moe_p16", "x6_moe_p16"], "x5c_moe_p16"
+REAL = [(3, "x5_moe_p16", {"X3": None}, ["v97b"], A), (3, "x5e125", {"X3": -0.25, "x5_moe_p16": 1.25}, ["v97b"], A), (3, "x5s90", {"base3": 0.1, "x5_moe_p16": 0.9}, ["v97b"], A),
+        (3, "x6_moe_p16", {"x5_moe_p16": None}, ["v97b", "v98c"], B), (3, "x6_moe_p16", {"x5_moe_p16": None}, ["v98c"], B[1:]), (3, "x6e125", {"x5_moe_p16": -0.25, "x6_moe_p16": 1.25}, ["v97b", "v98c"], B),
+        (3, "x5x6h", {"x5_moe_p16": 0.5, "x6_moe_p16": 0.5}, ["v97b", "v98c"], B), (3, C5, {"X3": None}, ["v98c"], [C5]),
+        (3, "x5x5c", {"x5_moe_p16": 0.5, C5: 0.5}, ["v97b", "v98c"], [*A, C5]), (3, "x6x5c", {"x6_moe_p16": 0.5, C5: 0.5}, ["v97b", "v98c"], [*B, C5]),
+        (2, "f9_9b_p16", {"rc5": None}, ["v97b"], ["f9_9b_p16"]), (2, "f9e125", {"rc5": -0.25, "f9_9b_p16": 1.25}, ["v97b"], ["f9_9b_p16"]), (2, "f9s85", {"base2": 0.15, "f9_9b_p16": 0.85}, ["v97b"], ["f9_9b_p16"]),
+        (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16"]), (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v98c"], ["f10_9b_p16"])]
+
+
+@pytest.mark.parametrize("no,model,start,data,logs", REAL, ids=[f"{x[1]} {len(x[4])}" for x in REAL])
+def test_the_real_models_of_this_round_have_the_origin_that_we_say(no, model, start, data, logs):
+    if not any((real(model) / x).exists() for x in ("average_report.json", "MIX.txt")):
+        pytest.skip("not finished yet, or gone")
+    o = g.origin_check(g.TRACKS[no], statement(model, start, data, logs))
+    assert o["data_and_logs_checked"] and o["steps"][-1]["name"] == model and sum(o["weights"].values()) == 1 and g.origin_text(o)
+
+
+FALSE = {"x5 from x5": ("x5_moe_p16", {"x5_moe_p16": None}, ["v97b"], A), "x5 on the second data": ("x5_moe_p16", {"X3": None}, ["v98c"], A), "x5 with x6's log": ("x5_moe_p16", {"X3": None}, ["v97b"], B[1:]),
+         "x5 as a step": ("x5_moe_p16", {"X3": -0.25, "x5_moe_p16": 1.25}, ["v97b"], A), "a step of 115%": ("x5e125", {"X3": -0.15, "x5_moe_p16": 1.15}, ["v97b"], A), "a step the wrong way": ("x5e125", {"X3": 1.25, "x5_moe_p16": -0.25}, ["v97b"], A),
+         "a step as a training": ("x5e125", {"X3": None}, ["v97b"], A), "80% instead of 90%": ("x5s90", {"base3": 0.2, "x5_moe_p16": 0.8}, ["v97b"], A), "a step without its log": ("x5e125", {"X3": -0.25, "x5_moe_p16": 1.25}, ["v97b"], []),
+         "the old model as a new one": ("X3", {"X3": None}, ["v97b"], []), "a mix without a record": ("w85", {"base2": 0.15, "rc5": 0.85}, ["v97b"], [])}
+
+
+@pytest.mark.parametrize("x", FALSE.values(), ids=FALSE)
+def test_a_wrong_statement_about_a_real_model_refuses(x):
+    if not (real("x5_moe_p16") / "average_report.json").exists():
+        pytest.skip("gone")
+    with pytest.raises(g.Refused):
+        g.origin_check(g.TRACKS[2 if x[0] == "w85" else 3], statement(*x))
+
+
+# --- quarantined folders --------------------------------------------------------------------------------------------------------------------------------------------------------
+WATCH, OPENED = [], []
+
+
+def _see(event, args):
+    """Every file that Python opens and every folder that it lists below the watched folder."""
+    if WATCH and event in ("open", "os.listdir", "os.scandir") and isinstance(args[0], (str, os.PathLike)) and (os.path.realpath(args[0]) + "/").startswith(WATCH[0] + "/"):
+        OPENED.append(str(args[0]))
+
+
+sys.addaudithook(_see)
+
+
+@pytest.fixture
+def closed(world, monkeypatch):
+    """A made-up quarantined folder beside the world."""
+    from data_engine import guard
+    d = world.w / "closed"
+    d.mkdir()
+    monkeypatch.setitem(guard.rules(), "quarantined_paths", [str(d)])
+    WATCH[:], OPENED[:] = [os.path.realpath(d)], []
+    yield d
+    WATCH.clear()
+
+
+def test_the_watch_sees_what_is_opened(world, closed):
+    put(closed / "a/b", "x"), OPENED.clear()
+    (closed / "a/b").read_text(), list((closed / "a").iterdir()), (world.w / "link").symlink_to(closed / "a/b"), (world.w / "link").read_text()
+    assert len(OPENED) == 3
+
+
+@pytest.mark.parametrize("what,how", [(x, y) for x in ("data", "log", "start", "export", "package", "vocab-check", "its list", "out") for y in ("the path itself", "a link", "a link inside the folder")
+                                      if y != "a link inside the folder" or x in ("start", "export", "package")])
+def test_make_candidate_opens_nothing_in_a_quarantined_folder(world, closed, what, how, capsys):
+    import shutil
+    if what in ("vocab-check", "its list") and world.no == 2:
+        world.vocab = world.pieces()                                         # Track 2 has none: the guard comes first all the same
+    src = {"data": world.data, "log": world.log, "start": world.start, "export": world.exp, "package": world.pkg, "vocab-check": world.vocab, "its list": world.w / "vocab_list.json", "out": put(world.w / "x", "")}[what]
+    dst = closed / "x"
+    shutil.copytree(src, dst) if src.is_dir() else shutil.copy(src, dst)
+    if how == "a link":
+        (world.w / "link").symlink_to(dst)
+        dst = world.w / "link"
+    elif how == "a link inside the folder":
+        (src / "config.json").unlink(), (src / "config.json").symlink_to(dst / "config.json")
+        dst = src
+    if what == "its list":
+        dst = put(world.w / "check2.json", {**json.loads(world.vocab.read_text()), "list_file": str(dst)})
+    OPENED.clear()
+    kw = {{"its list": "vocab-check"}.get(what, what): f"old={dst}" if what == "start" else dst}
+    assert world.make(kw.pop("out", world.w / "b.json"), **kw) == 2 and "is quarantined" in capsys.readouterr().err and OPENED == [] and not (world.w / "b.json").exists()
+
+
+def test_no_step_opens_a_quarantined_file_that_pins_or_candidate_name(world, closed):
+    import shutil
+    c, steps = json.loads(world.cand.read_text()), (("check-pins",), ("begin",), ("pending", "--runs", world.run, "--out", world.w / "p"), ("plan",), ("report",), ("decide", "--phase", "prelook"), ("verify",), ("take-look",),
+                                                    ("decide", "--phase", "final"))
+    f = closed / "cand.json"
+    shutil.copy(world.cand, f), shutil.copytree(world.pkg, closed / "pkg"), shutil.copy(world.data, closed / "data")
+    inside = [dict(package={**c["package"], "dir": str(closed / "pkg")}), dict(export={**c["export"], "dir": str(closed / "pkg")}), dict(start=[{**c["start"][0], "dir": str(closed / "pkg")}]),
+              dict(data=[{**c["data"][0], "file": str(closed / "data")}]), dict(training=[{**c["training"][0], "log": str(closed / "data")}])]
+    inside += [dict(vocab_check={**c["vocab_check"], "file": str(closed / "data")})] if world.no == 3 else []
+    OPENED.clear()
+    world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(world.cand)}  {f}"})
+    for a in steps:
+        assert world.cmd(*a) == (0 if a == ("plan",) else 2) and OPENED == [], a
+    for kw in inside:
+        world.edit_candidate(**kw)
+        for a in steps:
+            assert world.cmd(*a) == (0 if a == ("plan",) else 2) and OPENED == [], (a, kw)
+    world.commit(**{f"T{world.no}_CANDIDATE": f"{sha(world.cand)}  {world.cand}", "ITEMS_M1_P1": world.pins["ITEMS_M1_P1"]})
+    world.score()
+    assert world.cmd("pending", "--runs", world.run, "--out", closed / "p") == 2 and OPENED == [] and world.cmd("decide", "--phase", "prelook") == 0
+
+
+def test_the_records_of_a_training_are_not_followed_into_a_quarantined_folder(world, closed, capsys):
+    """The names in the records are paths as well."""
+    import shutil
+    d = shutil.copytree(world.exp, closed / "m")
+    shutil.copy(world.data, closed / "data"), OPENED.clear()
+    mix = world.mix("m", world.start, d, 1.25)
+    assert world.make_mix(world.w / "b.json", mix, {world.start: -0.25, world.exp: 1.25}) == 2 and "is quarantined" in capsys.readouterr().err
+    for f, old, new in ((world.w / "new/env.first", str(world.data), str(closed / "data")), (world.exp / "average_report.json", str(world.start), str(d))):
+        text = f.read_text()
+        put(f, text.replace(old, new))
+        assert world.make(world.w / "b.json") == 2 and OPENED == []
+        put(f, text)
+    (world.w / "new/ckpt/v0/args.json").unlink(), (world.w / "new/ckpt/v0/args.json").symlink_to(closed / "data")
+    assert world.make(world.w / "b.json") == 2 and "is quarantined" in capsys.readouterr().err and OPENED == []
+
+
+def test_the_real_quarantined_folder_is_refused_by_name(world):
     """The folder's name comes from the denylist and only the name is used: nothing is opened."""
     from data_engine import guard
     q = guard.rules()["quarantined_paths"][0] + "/x"
     c = json.loads(world.cand.read_text())
     g.guard_paths(c)
     for kw in (dict(data=[{"file": q, "sha256": "0" * 64, "rows": 1}]), dict(start=[{"name": "a", "dir": q, "digest": "0" * 64}]), dict(package={**c["package"], "dir": q}),
-               dict(export={**c["export"], "dir": q}), dict(training=[{**c["training"][0], "log": q}])):
-        with pytest.raises(guard.ComplianceError, match="is quarantined"):
+               dict(export={**c["export"], "dir": q}), dict(training=[{**c["training"][0], "log": q}]), dict(vocab_check={"file": q})):
+        with pytest.raises(g.Refused, match="is quarantined"):
             g.guard_paths({**c, **kw})
 
 
@@ -974,13 +1350,108 @@ PACKAGE_FAULTS = {
     "generation": (lambda w: edit_config(w.pkg / "generation_config.json", lambda c: c.update(max_new_tokens=9)), "generation_config: max_new_tokens"),
     "vocabulary": (lambda w: edit_config(w.pkg / "config.json", lambda c: c["text_config"].update(vocab_size=5)), "the config says 5"),
     "layer types": (lambda w: edit_config(w.pkg / "config.json", lambda c: c["text_config"].update(layer_types=["full"] * w.tr.layers[0])), "layer types"),
-    "no tokenizer": (lambda w: (w.pkg / "tokenizer.json").unlink(), "tokenizer.json is missing")}
+    "no tokenizer": (lambda w: (w.pkg / "tokenizer.json").unlink(), "tokenizer.json is missing"), "a folder with code": (lambda w: put(w.pkg / "sub/modeling.py", "x"), "entries that are not files: sub"),
+    "an empty folder": (lambda w: (w.pkg / "sub").mkdir(), "entries that are not files: sub"), "a link to a folder": (lambda w: (w.pkg / "sub").symlink_to(w.exp), "entries that are not files: sub"),
+    "a chat template in the tokenizer's settings": (lambda w: edit_config(w.pkg / "tokenizer_config.json", lambda c: c.update(chat_template="x")), "tokenizer_config: chat_template"),
+    "code for the tokenizer": (lambda w: edit_config(w.pkg / "tokenizer_config.json", lambda c: c.update(auto_map={"AutoTokenizer": "x.Y"})), "tokenizer_config: auto_map"),
+    "another length": (lambda w: edit_config(w.pkg / "tokenizer_config.json", lambda c: c.update(model_max_length=9)), "tokenizer_config: model_max_length")}
 
 
 @pytest.mark.parametrize("fn,why", PACKAGE_FAULTS.values(), ids=PACKAGE_FAULTS)
 def test_a_package_that_is_not_like_the_uploaded_one_is_no_candidate(world, fn, why, capsys):
     fn(world)
     assert world.make(world.w / "b.json") == 2 and why in capsys.readouterr().err and not (world.w / "b.json").exists()
+
+
+@pytest.mark.parametrize("how", ["folder", "link"])
+def test_a_folder_that_appears_in_the_package_later_refuses_at_every_step(world, how):
+    def add():
+        (world.pkg / "sub").symlink_to(world.exp) if how == "link" else (world.pkg / "sub").mkdir()
+
+    def remove():
+        (world.pkg / "sub").unlink() if how == "link" else (world.pkg / "sub").rmdir()
+    add()
+    refuses(world, "entries that are not files: sub", "begin")
+    remove(), world.score(), add()
+    refuses(world, "entries that are not files: sub", "decide", "--phase", "prelook")
+    remove()
+    assert world.cmd("decide", "--phase", "prelook") == 0
+    add()
+    refuses(world, "entries that are not files: sub", "take-look")
+    remove(), world.look(), add()
+    refuses(world, "entries that are not files: sub", "decide", "--phase", "final")
+
+
+# --- fewer vocabulary rows --------------------------------------------------------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("kw,ok", [(dict(items=0.01, questions=0.01, answers=0.002), True), (dict(items=0.010001), False), (dict(items=0.012, questions=0.0074, answers=0.0034), False), (dict(items=0), True), (dict(items=1), False),
+                                   (dict(items=0.3), False)])
+def test_at_most_1_percent_of_the_items_may_be_written_with_other_word_pieces(world3, kw, ok, capsys):
+    f = world3.pieces("other", **{f"share_{x}": y for x, y in kw.items()})
+    assert world3.make(world3.w / "b.json", **{"vocab-check": f}) == (0 if ok else 2)
+    k = json.loads(f.read_text())
+    if not ok:
+        assert f"{100 * k['share_items']:.2f}% of the items would be written with other word pieces" in capsys.readouterr().err
+        return
+    said = json.loads((world3.w / "b.json").read_text())["vocab_check"]
+    assert said == {"file": str(f), "sha256": sha(f), "rows": 67_067, **{x: k[f"share_{x}"] for x in ("questions", "answers", "items")}}
+    world3.edit_candidate(vocab_check=said)
+    assert world3.prelook() == 0, world3.refused()
+    line = f"other word pieces with 67,067 rows: {100 * said['items']:.2f}% of the items (at most 1%), {100 * said['questions']:.2f}% of the questions, {100 * said['answers']:.2f}% of the answers"
+    assert line in (world3.dir() / "prelook.txt").read_text() and world3.rec("prelook")["candidate"]["vocab_check"] == said
+
+
+def test_a_smaller_vocabulary_needs_a_calculation_about_its_own_rows(world3, capsys):
+    w = world3
+
+    def no(why, **kw):
+        assert w.make(w.w / "b.json", **kw) == 2 and why in capsys.readouterr().err and not (w.w / "b.json").exists()
+    no("no check of the word pieces is named", **{"vocab-check": None})
+    no("is about 67,068 rows, the package has only 67,067", **{"vocab-check": w.pieces("more", 67_068)})
+    no("is not a list of 67067 rows", **{"vocab-check": w.pieces("fewer", listed=67_066)})
+    no("is not a list of 3 rows", **{"vocab-check": w.pieces("twice", 3, list_file=str(put(w.w / "l.json", [1, 2, 2])), list_sha256=sha(w.w / "l.json"))})
+    no("is missing or not the one that", **{"vocab-check": w.pieces("changed", list_sha256="0" * 64)})
+    for k in ("rows", "share_items", "share_questions", "share_answers", "list_file", "list_sha256"):
+        x = json.loads(w.vocab.read_text())
+        del x[k]
+        no("each with one value", **{"vocab-check": put(w.w / "x.json", x)})
+    no("each with one value", **{"vocab-check": w.pieces("two", items=0.004)})                         # share_items says 0.003
+    for bad in (30, -0.1, True, "0.3%", None, [1]):                          # a percentage or no number is not a share
+        no("vocab_check needs file, sha256, rows and the shares", **{"vocab-check": w.pieces("bad", share_questions=bad)})
+    assert w.make(w.w / "both.json", **{"vocab-check": w.pieces("both", items=0.003, questions=0.0008, answers=0.0029)}) == 0           # the packaging's names beside ours
+    assert w.make(w.w / "a.json", **{"vocab-check": w.pieces("less", 60_000)}) == 0                    # the package may keep more rows than the calculation
+    for rows, ok in ((127_960, False), (127_961, True), (248_320, True)):                       # X3's own number of rows needs none
+        model(3, w.pkg, rows, 40, T("2026-12-25T20:00"))
+        assert w.make(w.w / f"r{rows}.json", **{"vocab-check": None}) == (0 if ok else 2)
+    assert json.loads((w.w / "r127961.json").read_text())["vocab_check"] is None
+
+
+def test_the_real_calculation_has_the_form_that_the_gate_reads():
+    f = L24 / "vocab/onepct/vocab_check.json"
+    if not f.is_file():
+        pytest.skip("gone")
+    k, keep = g.vocab_check(f)
+    assert k["rows"] == len(keep) and 0 < k["items"] <= 0.01 and k["items"] >= max(k["questions"], k["answers"])
+
+
+def test_the_calculation_must_stay_as_it_was(world3):
+    world3.score()
+    f, text = world3.vocab, world3.vocab.read_text()
+    put(f, text.replace("0.003,", "0.004,"))
+    refuses(world3, "is not as the candidate file says", "decide", "--phase", "prelook")
+    put(f, text)
+    keep = (world3.w / "vocab_list.json").read_text()
+    put(world3.w / "vocab_list.json", list(range(1, 67_068)))
+    refuses(world3, "is missing or not the one that", "decide", "--phase", "prelook")
+    put(world3.w / "vocab_list.json", keep)
+    world3.edit_candidate(vocab_check=None)
+    refuses(world3, "changed since the scoring began: the candidate file", "decide", "--phase", "prelook")
+
+
+@pytest.mark.parametrize("rows", [67_067, 127_961, 248_319, 248_321])
+def test_track_2_keeps_every_vocabulary_row(world2, rows, capsys):
+    model(2, world2.pkg, rows, 32, T("2026-12-25T20:00"))
+    for check in (None, world2.pieces(rows=min(rows, 67_067))):
+        assert world2.make(world2.w / "b.json", **{"vocab-check": check}) == 2 and "Track 2 keeps the 248,320 of rc5" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("layers,ok", [(40, True), (36, True), (32, True), (28, True), (24, False), (38, False)])
@@ -1025,8 +1496,8 @@ def small(path, vocab, body=b"\1\2\3\4", swap=False):
 
 
 def test_the_scoring_opens_only_for_a_package_with_the_exports_weights(world, monkeypatch):
-    def differ(p, e):
-        assert (p, e) == (world.pkg, world.exp)
+    def differ(p, e, keep):
+        assert (p, e) == (world.pkg, world.exp) and keep == (list(range(67_067)) if world.no == 3 else None)
         raise g.Refused("the package is not the export")
     monkeypatch.setattr(g, "same_model", differ)
     refuses(world, "the package is not the export", "begin")
@@ -1043,7 +1514,12 @@ def test_a_question_id_that_occurs_twice_refuses():
 def test_the_package_holds_the_exports_weights_and_only_rows_of_its_vocabulary(tmp_path):
     rows = [(bytes([i] * 4), bytes([i + 100] * 4)) for i in range(6)]
     e = small(tmp_path / "e", rows)
-    assert g.same_model(small(tmp_path / "p", [rows[4], rows[1]]), e) == {"tensors_equal": 1, "vocabulary_rows_found_in_export": 2}
+    p = small(tmp_path / "p", [rows[4], rows[1]])
+    assert g.same_model(p, e) == {"tensors_equal": 1, "vocabulary_rows_found_in_export": 2, "rows_of_the_checked_list": 0}
+    assert g.same_model(p, e, [1, 4])["rows_of_the_checked_list"] == 2 and g.same_model(p, e, [4])["rows_of_the_checked_list"] == 1         # the package may keep more
+    for keep, n in (([1, 3], 1), ([0, 1, 2], 2), ([1, 6], 1), ([-1, 4], 1)):                            # a listed row that the package dropped, or that the export never had
+        with pytest.raises(g.Refused, match=f"{n} of the {len(keep)} vocabulary rows that the check of the word pieces is about are not in the package"):
+            g.same_model(p, e, keep)
     for name, vocab, body, why in (("body", rows[:2], b"\1\2\3\5", "bytes differ"), ("row", [rows[0], (b"xxxx", rows[1][1])], b"\1\2\3\4", "1 vocabulary rows"), ("mixed", [(rows[0][0], rows[1][1])], b"\1\2\3\4", "1 vocabulary rows")):
         with pytest.raises(g.Refused, match=why):                             # mixed: a row of one table beside another word's row of the other
             g.same_model(small(tmp_path / name, vocab, body), e)
@@ -1102,6 +1578,55 @@ def test_any_trace_of_a_look_refuses_another(world, trace):
     refuses(world, "there is one look per track, never a second", "verify")
 
 
+def scorers(world, run, at):
+    """What the pinned scorer writes when it opens a run's folder."""
+    world.line(T(at), f"/made/up/runs/{run}{v.DEV_TAG}/p1.jsonl", g.DEV_SCORER)
+
+
+OTHER_LOOKS = {"the scorer opens another run": lambda w, at: scorers(w, "x5_moe_p16", at), "a job of an earlier round": lambda w, at: w.line(T(at), "MOE-DEV-LOOK-START cand=X3 run=x5_moe_p16 prelook_sha256=y", "tools/x3/score_x3.sh"),
+               "only an end": lambda w, at: w.line(T(at), "MOE-DEV-LOOK-END cand=X run=y rc=0", "somebody"), "a name that only holds ours": lambda w, at: scorers(w, f"xl24_t{w.no}_new", at)}
+
+
+@pytest.mark.parametrize("fn", OTHER_LOOKS.values(), ids=OTHER_LOOKS)
+def test_a_dev_look_of_this_round_under_any_other_name_stops_everything(world, fn):
+    fn(world, "2026-12-24T18:09:59")                                         # before the round began: X3's own look, for example
+    assert world.prelook() == 0, world.refused()
+    log = world.w / "logs/dev_access.log"
+    clean = log.read_text()
+    fn(world, "2026-12-26T10:30")
+    refuses(world, "there is one look per track, never a second", "verify")
+    refuses(world, "there is one look per track, never a second", "take-look")
+    assert not g.lock_file(world.tr).exists()
+    log.write_text(clean)
+    world.look()
+    clean = log.read_text()
+    for at in ("2026-12-26T12:00:20", "2026-12-26T12:03"):                    # inside the look's time and after it
+        fn(world, at)
+        refuses(world, "names another dev look of this round", "decide", "--phase", "final")
+        log.write_text(clean)
+    assert world.final() == 0, world.refused()
+
+
+def test_the_looks_own_lines_are_not_another_look(world):
+    assert world.prelook() == 0
+    scorers(world, f"l24_t{5 - world.no}_new", "2026-12-26T11:00")               # the other track's own look
+    world.look()
+    scorers(world, world.run, "2026-12-26T12:00:10")
+    world.line(T("2026-12-26T12:00:20"), "/made/up/images/1.png", g.DEV_SCORER)     # the scorer's lines on images name no run
+    assert world.final() == 0, world.refused()
+    text = (world.dir() / "final.txt").read_text()
+    assert world.rec("final")["other_dev_accesses_of_this_round"] == {g.DEV_SCORER: 1} and f"since the round began: {g.DEV_SCORER} 1\n" in text        # the other track's
+
+
+def test_the_look_belongs_to_the_candidate_of_the_job(world, capsys):
+    """Another candidate is pinned while the job waits for a GPU: the job's own run is not what PINS.txt names now."""
+    assert world.prelook() == 0
+    with pytest.raises(SystemExit):
+        g.main(["--track", str(world.no), "take-look"])                       # the job must say which run it wants to look at
+    assert g.main(["--track", str(world.no), "take-look", "--run", f"l24_t{world.no}_other"]) == 2 and f"PINS.txt now names {world.run}: no look" in capsys.readouterr().err
+    assert not g.lock_file(world.tr).exists() and world.cmd("take-look") == 0
+
+
 def test_the_other_tracks_look_is_not_this_ones(world):
     assert world.prelook() == 0
     world.line(T("2026-12-26T11:00"), f"MOE-DEV-LOOK-START cand=T{5 - world.no} run=l24_t{5 - world.no}_new prelook_sha256=y")
@@ -1146,9 +1671,9 @@ def broken(w, how):
         os.chmod(f, 0o600)
         f.write_text(f.read_text().replace(w.run, f"l24_t{w.no}_x"))
     elif how == "begun too late":
-        w.look(at="2026-12-26T19:59:59")
+        w.look(at="2026-12-26T19:57:59")
         f = w.w / "logs/dev_access.log"
-        f.write_text(f.read_text().replace("T19:59:59", "T20:00:01"))
+        f.write_text(f.read_text().replace("T19:57:59", "T20:00:01"))
 
 
 BROKEN = {"exit code": "do not name", "no end": "1 START and 0 END", "two starts": "2 START and 1 END", "another authorization": "do not name", "score file changed": "do not name", "score file older": "do not fit",
@@ -1168,7 +1693,7 @@ def test_the_scorers_own_lines_inside_the_look_are_its_own(world):
     world.line(T("2026-12-26T12:00:10"), f"infer run={world.run}{v.DEV_TAG}", g.DEV_SCORER)
     world.line(T("2026-12-26T12:03"), "something else", "tools/x")
     assert world.final() == 0, world.refused()
-    assert world.rec("final")["other_dev_accesses_of_this_round"] == {"tools/x": 1}
+    assert world.rec("final")["other_dev_accesses_of_this_round"] == {"tools/x": 1} and "other entries in logs/dev_access.log since the round began: tools/x 1\n" in (world.dir() / "final.txt").read_text()
 
 
 SCORE_FAULTS = {"another run": (dict(run="other"), "run"), "the export, not the package": (dict(package="/x/export"), "model"), "another snapshot": (dict(dev_snapshot="x"), "dev_snapshot"),
@@ -1180,6 +1705,12 @@ def test_a_score_file_of_something_else_refuses(world, kw, why):
     assert world.prelook() == 0
     world.look(**kw)
     refuses(world, f"not the one of this package and this harness: {why}", "decide", "--phase", "final")
+
+
+def test_the_dummy_score_file_of_a_dry_run_is_no_look(world):
+    assert world.prelook() == 0
+    world.look(**{v.og().DUMMY: True})
+    refuses(world, "a dry run's dummy", "decide", "--phase", "final")
 
 
 def test_answers_without_a_verdict_on_dev_refuse(world):
@@ -1198,6 +1729,21 @@ def test_the_cutoffs(world, monkeypatch):
     assert world.final() == 10
     r = world.rec("final")
     assert (r["status"], r["look_begun"]) == ("ABANDONED", False) and "dev" not in r and "bars" not in r
+
+
+@pytest.mark.parametrize("at,ok", [("2026-12-26T19:58:00", True), ("2026-12-26T19:58:01", False), ("2026-12-26T19:59:59", False)])
+def test_the_look_is_given_until_two_minutes_before_the_cutoff(world, at, ok):
+    """The job writes its START line after the lock, and final wants that line by 20:00."""
+    assert world.prelook() == 0
+    world.t = T(at)
+    if not ok:
+        refuses(world, "less than two minutes before it", "take-look")
+        assert not g.lock_file(world.tr).exists() and world.cmd("verify") == 0
+        return
+    world.look(at=at)
+    log = world.w / "logs/dev_access.log"
+    log.write_text(log.read_text().replace("T19:58:00", "T19:59:00"))            # a slow start is still in time
+    assert world.final() == 0, world.refused()
 
 
 def test_a_prelook_after_the_cutoff_is_abandoned(world):
@@ -1295,6 +1841,20 @@ def test_a_bar_that_the_older_reading_would_decide_differently_is_named(world):
     assert world.prelook({"ext5": 77, "ext6": 90}) == 10                      # ext5 alone misses its bar; both in one number would pass
     assert world.rec("prelook")["older_readings"]["ext5 and ext6 in one number"]["decides_the_same"] is False
     assert "DECIDES DIFFERENTLY" in (world.dir() / "prelook.txt").read_text()
+
+
+def test_the_record_says_how_the_model_was_made(world):
+    assert world.prelook() == 0
+    r, text = world.rec("prelook"), (world.dir() / "prelook.txt").read_text()
+    o = r["package"]["origin"]
+    assert [s["kind"] for s in o["steps"]] == ["earlier", "training"] and o["weights"] == {str(world.exp): 1.0} and o["data_and_logs_checked"] is True
+    assert f"its records say: new = {world.tr.ref} trained for 8 steps on data/full.jsonl until 2026-12-25T18:46:23+01:00, average of 5 snapshots\n" in text
+    seen = {Path(f).name: x for f, x in o["steps"][1]["records"].items()}
+    assert seen == {n: sha(world.w / "new" / f) for n, f in (("args.json", "ckpt/v0/args.json"), ("env.first", "env.first"), ("log", "log"), ("average_report.json", "export/average_report.json"))}
+    reading = " ".join(g.READING.split())
+    for words in ("at most 1% of the items", "(their ruling 3)", "neither a report nor a withdrawal", "two minutes before", "plain average of the five snapshots", "the smaller change from the uploaded model goes on",
+                  "only the helper scripts scored", "This gate believes these records", "a mix of two of our models, or a mix of one of them with the original model"):
+        assert words in reading, words
 
 
 def test_status_and_plan(world, capsys):

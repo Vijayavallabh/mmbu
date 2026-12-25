@@ -6,6 +6,7 @@ of the pinned score_moe.sh, with stubs for uv (every model and gate call), nvidi
 import fcntl
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -19,7 +20,7 @@ UV = r'''#!/bin/bash
 W=@W@; a="$*"; mode=$(cat $W/mode 2>/dev/null); t=$(sed -nE 's/.*--track ([32]) .*/\1/p' <<< "$a "); run=l24_t${t}_new; D=$W/eval_l24/gate/T$t/$run
 name=other
 case "$a" in
-  *l24_gate.py*) name=${a##*--track $t }; name=${name#--before-approval }; name=gate:${name// /_}; name=${name/_--runs*/} ;;
+  *l24_gate.py*) name=${a##*--track $t }; name=${name#--before-approval }; name=gate:${name// /_}; name=${name/_--run*/} ;;
   *run_official*) name=preds ;; *run_local_judge*) name=judge ;; *package.dry_run*) name=dry ;;
   *dev_score*) name=dev:$(sed -E 's/.*--snapshot [0-9a-f]{40} ([a-z-]+) .*/\1/' <<< "$a") ;;
 esac
@@ -80,7 +81,7 @@ class Job:
         assert text.count(mark) == 1
         old = put(jobs / "score_moe.sh", sub(text).replace(mark, "eval_frozen() { cat $W/frozen 2>/dev/null; true; }\n" + mark))   # git checks
         self.job = put(w / "l24/tools/l24/score_l24.sh", sub((HERE / "score_l24.sh").read_text()).replace(sha(real), sha(old)))
-        cand = {n: put(w / f"T{n}.json", {"run": RUN[n], "package": {"dir": f"{w}/pkg{n}"}}) for n in (3, 2)}
+        cand = {n: put(w / f"scratch/lift24/gate/T{n}.json", {"run": RUN[n], "package": {"dir": f"{w}/pkg{n}"}}) for n in (3, 2)}
         self.pins = put(w / "l24/tools/l24/PINS.txt", f"SCORE_JOB_SHA256={sha(self.job)}\nOLD_PINS_SHA256={sha(old_pins)}\n" + "".join(f"T{n}_CANDIDATE={sha(f)}  {f}\n" for n, f in cand.items()))
         for name, t in (("uv", UV), ("nvidia-smi", SMI), ("sleep", "#!/bin/bash\nexit 0\n")):
             put(w / "bin" / name, t.replace("@W@", str(w))).chmod(0o755)
@@ -160,11 +161,26 @@ def test_a_wrong_call_runs_nothing(job):
 
 
 def test_a_candidate_that_is_not_pinned_or_of_the_other_track_runs_nothing(job):
-    text = job.pins.read_text()
-    for bad in (re.sub(r"T3_CANDIDATE=.*", "T3_CANDIDATE=TO_FILL", text), text.replace(f"{job.w}/T3.json", f"{job.w}/T2.json"), text.replace(f"{job.w}/T3.json", f"{job.w}/none.json")):
+    text, d = job.pins.read_text(), f"{job.w}/scratch/lift24/gate"
+    for bad in (re.sub(r"T3_CANDIDATE=.*", "T3_CANDIDATE=TO_FILL", text), text.replace(f"{d}/T3.json", f"{d}/T2.json"), text.replace(f"{d}/T3.json", f"{d}/none.json")):
+        assert bad != text
         put(job.pins, bad)
         r = job.run("sets")
         assert r.returncode == 2 and "names no candidate file of Track 3" in r.stdout and job.calls(False) == []
+
+
+def test_the_job_opens_a_candidate_file_only_in_the_rounds_own_folder(job):
+    """It reads the file before the gate's quarantine guard has seen it. jq is replaced by one that notes what it is asked to open."""
+    text, d = job.pins.read_text(), job.w / "scratch/lift24/gate"
+    put(job.w / "bin/jq", f'#!/bin/bash\necho "$*" >> {job.w}/jq_calls\nexec {shutil.which("jq")} "$@"\n').chmod(0o755)
+    outside = put(job.w / "elsewhere/T3.json", (d / "T3.json").read_text())
+    (d / "link.json").symlink_to(outside), (d / "folder").symlink_to(outside.parent)
+    for f in (outside, d / "link.json", d / "folder/T3.json", d / "../../../elsewhere/T3.json"):
+        put(job.pins, text.replace(str(d / "T3.json"), str(f)))
+        r = job.run("sets")
+        assert r.returncode == 2 and "names no candidate file of Track 3" in r.stdout and job.calls(False) == [] and "elsewhere" not in (job.w / "jq_calls").read_text() and "link" not in (job.w / "jq_calls").read_text()
+    put(job.pins, text)
+    assert job.run("sets").returncode == 0 and str(d / "T3.json") in (job.w / "jq_calls").read_text()
 
 
 def test_job_runs_nothing_when_the_gate_or_a_pin_refuses(job):
@@ -206,6 +222,7 @@ def test_one_look_with_the_package_only_after_authorization_and_lock(job, no, me
     assert r.returncode == 0, job.log("decide", no)
     assert job.calls() == LOOK and job.look("START", no) == job.look("END", no) == 1 and job.look("START", 5 - no) == 0
     assert job.calls(False) == [*PRE, *LOOK, "gate:decide_--phase_final"]
+    assert [x.split(" take-look ")[1] for x in job.lines("gate:take-look")] == [f"--run {RUN[no]}"]        # the lock is for this job's own run
     assert f"infer --model {job.w}/pkg{no} --run {RUN[no]} --gpu-mem {mem}" in job.lines("dev:infer")[0]
     assert f"Track {no} DECIDED for {RUN[no]}: PASSED" in job.log("decide", no) and "DEVNUMBER" not in job.log("decide", no) + r.stdout + r.stderr
     assert job.run("decide", no=no).returncode == 0 and job.calls() == LOOK                     # decided: nothing again
@@ -218,7 +235,7 @@ def test_the_two_tracks_have_a_look_each(job):
 
 def test_no_second_look_for_another_candidate_of_the_track(job):
     assert job.run("decide").returncode == 0
-    f = put(job.w / "T3b.json", {"run": "l24_t3_b", "package": {"dir": f"{job.w}/pkg2"}})
+    f = put(job.w / "scratch/lift24/gate/T3b.json", {"run": "l24_t3_b", "package": {"dir": f"{job.w}/pkg2"}})
     put(job.pins, re.sub(r"T3_CANDIDATE=.*", f"T3_CANDIDATE={sha(f)}  {f}", job.pins.read_text()))
     (job.w / "bin/uv").write_text((job.w / "bin/uv").read_text().replace("run=l24_t${t}_new", "run=l24_t3_b"))
     job.run("decide")                                                                       # even if a gate authorized it, the job sees the first look's lines
