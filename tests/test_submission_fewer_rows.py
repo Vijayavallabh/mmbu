@@ -139,10 +139,10 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
             "from then on it left out two of them, because our models answered these two no better than by guessing. Over all nine, this model would have missed the earlier limit. The other limit allowed two cut-off replies "
             "instead of one; this model had none then. When we made these changes, we knew the results of the model before this one, its dev score included.\n- The smaller vocabulary: ") in card
     assert ("\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples are made, among them the image size, the JPEG quality and the look of the "
-            "boxes and masks drawn on images. And part of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
+            "boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
     assert ("This package and the one with 14 rows were each run three times on six of our own validation sets and nine times on a set of counting questions (58,872 replies of this package in all). The mean accuracy "
             "could be at most 1 to 5 points lower, depending on the set and the kind of question;") in card and "This package met all of them." in card
-    assert ("the higher result of two calculations). This share has two limits. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs "
+    assert ("the higher result of two calculations). This estimate has two weaknesses. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs "
             "removed rows more often, for example 4.5% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only 7 of 475 dataset entries (the 475 "
             "include 11 that we use only for validation), in the other for 4 of 464, but for one entry, `ds_z`, it was 84% and 88%, because of the word 'bouton'. On the public dev set we scored this model before any row was removed, "
             "with all 16 rows (see 'How this model was chosen').") in card

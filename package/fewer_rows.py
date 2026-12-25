@@ -149,7 +149,7 @@ def share_limits(u: dict) -> str:
     a, b = u["first"], u["second"]
     if a["highest"][0] != b["highest"][0] or not a["above"] <= a["entries"] // 50 or not b["above"] <= b["entries"] // 50 or min(a["highest"][1], b["highest"][1]) < 50 or not u["definitions"] > 0.5:
         refuse("the share of removed rows", f"the card's words on its limits do not fit {u}")
-    return ("This share has two limits. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs removed rows more often, for "
+    return ("This estimate has two weaknesses. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs removed rows more often, for "
             f"example {u['definitions']:g}% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only {a['above']:,} of {a['entries']:,} dataset "
             f"entries (the {a['entries']:,} include {u['only_validation']:,} that we use only for validation), in the other for {b['above']:,} of {b['entries']:,}, but for one entry, `{a['highest'][0]}`, it was {a['highest'][1]:g}% and "
             f"{b['highest'][1]:g}%, because of the word '{u['word']}'.")
@@ -192,7 +192,7 @@ def choice_lines(moe: dict) -> list[str]:
 
 # two uses that no other item of the card names (docs/compliance.md, section 2 (a), and the published prompt format); the scoring stands in the item on the candidates, the comparison by hashes under 'Exclusions'
 OTHER_USES = ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training "
-              "examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And part of our training prompts repeat, word for word, the prompt format that is "
+              "examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt format that is "
               "published on the dev set's card.")
 
 
