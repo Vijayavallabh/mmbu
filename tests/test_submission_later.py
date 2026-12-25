@@ -455,7 +455,7 @@ def test_the_average_of_three_siblings_of_which_two_used_the_same_file(x3):
     words = ("lain average of three of our models: in every weight in which they differ, the released weights are the mean of the models of steps 10, 12 and 15 (weight 1/3 each, calculated as 1/3 x the "
              "model of step 15 + 2/3 x the average of step 13).")
     assert words in ch[15] and words in md and card.count("the released weights are") == 1
-    assert "7 in change 9 and 6 in changes 11 and 14." in card and "- Repaired training data (change 9 and changes 11 and 14): " in card and "Changes 11 and 14 used 6 examples: 1 of change 7's" in card
+    assert "7 in change 9 and 6 in changes 11 and 14." in card and "- Repaired training data (change 9 and changes 11 and 14): " in card and "Changes 11 and 14 used the same 6 examples: 1 of change 7's" in card
     assert "; and 1 in the data of changes 11 and 14. These 1 different examples" in card and "| Changes 11 and 14 | of these new, for labels asked too rarely |" in data
 
 
@@ -466,7 +466,7 @@ def test_two_trainings_on_the_same_file(x3):
     x5c = _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48, begun="20261225-055404")
     _, _, (card, data, _), later = _package(x3, _blend(x3, "x6x5c", x5c, x6, 0.5), [v97, v98c])
     assert [(s["kind"], s["step"], s["from"]) for s in later["stages"]] == [("train", 10, [8]), ("train", 12, [10]), ("train", 14, [8]), ("blend", 15, [14, 12])]
-    assert "7 in change 9 and 6 in changes 11 and 13." in card and "- Repaired training data (change 9 and changes 11 and 13): " in card and "Changes 11 and 13 used 6 examples: " in card
+    assert "7 in change 9 and 6 in changes 11 and 13." in card and "- Repaired training data (change 9 and changes 11 and 13): " in card and "Changes 11 and 13 used the same 6 examples: " in card
     assert "; and 1 in the data of changes 11 and 13. These 1 different examples" in card and "| Changes 11 and 13 | of these new, for labels asked too rarely |" in data
     assert "the mean of the model of step 12 and the model of step 14" in _changes(card)[14]
 

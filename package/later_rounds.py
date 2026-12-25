@@ -969,7 +969,7 @@ def repair_lines(moe: dict, table: str | None = None) -> list[str]:
             which = [f"{m:,} {w}" for m, w in ((u.get("old first"), f"of change 7's that {before} had not used"), (u.get("old again"), f"of change 7's that {before} had used too{small}"),
                                                (u.get("new again"), f"of the new ones of {before}"),
                                                (n["repair"], "more new ones for labels that had been asked too rarely")) if m]
-        out.append(f"- {_cap(x['used_in'])} used {x['rows']:,} examples: " + (", ".join(which[:-1]) + ", and " if which[1:] else "") + which[-1] + ".")
+        out.append(f"- {_cap(x['used_in'])} used {'the same ' if x['used_in'].startswith('changes') else ''}{x['rows']:,} examples: " + (", ".join(which[:-1]) + ", and " if which[1:] else "") + which[-1] + ".")
     out += corrected_line(new, r)
     out.append("- How these examples were chosen: no dataset was added after change 7, and no text of a proprietary model was used. Which labels were asked about, and how often, was decided from our own training "
                "data and our own validation sets, without looking at the public dev set; only the upper limits for new examples on some image types (light and fluorescence microscopy, "
