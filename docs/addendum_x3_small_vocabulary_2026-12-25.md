@@ -1,7 +1,7 @@
 # Addendum, proposed 2026-12-25: X3 with the smaller vocabulary (Track 3)
 
 **Status: PROPOSED, waiting for the user's yes.** Until then, X3 as uploaded (commit 8860c47511535b06cfcb1d179bc0616999a67605) stays the Track 3 submission. Written before any test of this version was run.
-Changed on 2026-12-25 at 19:50, after the independent check of the package, still before the yes and before anybody opened a result: sections 2 and 4 (how X3 itself was scored; no dev score in the card). Section 3, the conditions, is
+Changed on 2026-12-25 at 19:37, after the independent check of the package, still before the yes and before anybody opened a result: sections 2 and 4 (how X3 itself was scored; no dev score in the card). Section 3, the conditions, is
 unchanged.
 
 ## 1. What is proposed
