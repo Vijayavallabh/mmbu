@@ -4208,3 +4208,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     test set" was not measured by that comparison. Cards and form use the corrected numbers.
 - 2026-12-25 12:25 CET TRACK 2, THE FIRST SIBLING (own sets, one run each, against rc5): f9c (rc5 + v98c) E 49.3, f9f9c 49.7, f10f9c 50.1; f10 stays first with 50.4. All four meet every bar.
   - Written before its start: f10c_9b_p16 = f9c + one epoch of v97b (seed 50, GPUs 3-6, end about 16:00), the way of f10 the other way round, instead of the planned f9d; candidates from it: f10c and the plain average f10f10c.
+- 2026-12-25 13:06 CET THE GATE IS FINAL (l24-gate 7a9c987, GATE_SHA256 14e816fe..., job 6e40200f..., rules 06201ba3...; INDEPENDENT_CHECK=PASS, check 5, 12:55). All 27 reference runs of X3 (11:57) and of rc5 (13:00) are complete.
+  - First official candidate: l24_t3_x5x5c (release/x5x5c_t3_q36moe72_k4_v98c_v67, 2,640,758,128 active, 11,197,138,288 total), 27 runs and two dry runs on GPU 0, started 13:05. Its numbers appear only when all runs are judged:
+    logs/score_l24_prepare_T3.log, eval_l24/gate/T3/l24_t3_x5x5c. From now on this model has had its one try.
