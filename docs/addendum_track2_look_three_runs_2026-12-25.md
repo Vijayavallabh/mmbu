@@ -18,7 +18,7 @@ else in docs/overhaul_addendum_lift24_2026-12-24.md stays as approved on 2026-12
 
 ## 3. Track 3 is not touched
 Its look was taken on 2026-12-25 at 17:03 with one run, before the user asked for several, and it failed. Repeating it now would be a second try after a known result. Luck in a single run does not explain the result either: X3 now has the
-same vocabulary list as the failed candidate, so the candidate would have to reach 0.4843 (calculated from X3's run) and had 0.4759. Between runs of one model, our combined number moves by about 0.1 points in 48.
+same vocabulary list as the failed candidate, so the candidate would have to reach 0.4842 (calculated from X3's run) and had 0.4759. Between runs of one model, our combined number moves by about 0.1 points in 48.
 
 ## 4. Use of the dev set
 This is more use of the dev set than planned: six scorings instead of one, of two models that were both fixed before. They decide only between these two models. Form text C names the number of runs; the model card says that the model was scored
