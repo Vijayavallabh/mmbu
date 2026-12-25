@@ -28,6 +28,10 @@ Kept token set K (ids of the source vocabulary):
      tokenizer's own training text. Guarantee (proof `closure`): the trimmed merge list starts with the source's
      first N merges, so any text whose source encoding applies only merges of rank < N encodes exactly as before;
      other text that is not in the corpus can encode differently (always into kept tokens: the bytes stay).
+     Alternative margin 'list' (`--keep-list FILE`): the source ids of a fixed JSON list, whose path, sha256 and size
+     go into the report. Guarantee (proof `closure`): the kept rows are closed under merge parents, so any text whose
+     source encoding uses only kept rows encodes exactly as before; other text is split into smaller kept pieces.
+     The corpus is still read and kept whole: a text of ours that needs a row outside the list adds that row.
   5. closure: both parents of every kept merged token, recursively (byte-level BPE builds each token by one merge).
 Merges are kept iff their result and both parents are kept, in the source order, so ranks keep their relative order.
 Ids are remapped contiguously in source order (base tokens first, then the added tokens); embedding rows past the
@@ -53,6 +57,9 @@ was a removed token (or kernel-level numerical noise from the smaller vocabulary
   # unseen_v92's 10), so that the proxy text stays unseen by the vocabulary choice
   ... python -m train.trim_vocab build --margin rank --rank-rows 65536 \\
       --msv-exclude ood_v1 ood_v2 v0_unseen unseen_v91 unseen_v92 ...
+  # a fixed list of rows (Track 3's 67,067): every training file of the model under --sft, so that the proofs cover it
+  ... python -m train.trim_vocab build --margin list --keep-list <ids.json> --sft <every training file> \\
+      --msv-exclude unseen_v91 unseen_v92 new_v9_ext7 ...
   # leave-out test: the same, with every SFT and MSV row of some MSV-ID datasets left out too (their items become
   # unseen text for the vocabulary choice; verify needs the same --exclude-datasets)
   ... python -m train.trim_vocab build --margin rank --rank-rows 32768 --msv-exclude ... --exclude-datasets <ids> ...
@@ -338,9 +345,10 @@ class TrimPlan:
 
 
 def plan_keep(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: set[int], refs: Iterable[int],
-              margin_ranges=MARGIN_RANGES, rank_merges: int | None = None) -> TrimPlan:
+              margin_ranges=MARGIN_RANGES, rank_merges: int | None = None, keep_list: Iterable[int] = ()) -> TrimPlan:
     """Kept ids for the corpus, referenced, byte and margin sets plus their merge closure. `rank_merges` = N adds the
-    results of the first N source merges (rank-prefix margin; combine with margin_ranges=() for the pure prefix)."""
+    results of the first N source merges (rank-prefix margin; combine with margin_ranges=() for the pure prefix).
+    `keep_list` adds source ids by name (list margin; combine with margin_ranges=()); added tokens in it are kept anyway."""
     vocab: dict[str, int] = tok_json["model"]["vocab"]
     merges = tok_json["model"]["merges"]
     if rank_merges is not None and not 0 <= rank_merges <= len(merges):
@@ -376,6 +384,12 @@ def plan_keep(tok_json: dict, added: dict[int, str], n_rows: int, corpus_ids: se
         if missing:
             raise ValueError(f"merge results outside the vocab: {missing[:5]}")
         add("rank_prefix", prefix)
+    keep_list = set(keep_list)
+    if keep_list:
+        bad = sorted(i for i in keep_list if i not in inv and i not in added)
+        if bad:
+            raise ValueError(f"keep-list ids outside the tokenizer: {bad[:5]}")
+        add("keep_list", (inv[i] for i in keep_list if i in inv))
     closed = merge_closure(keep_tokens, merges_by_result(merges))
     reasons["merge_closure"] = len(closed - keep_tokens)
     keep_tokens = closed
@@ -973,6 +987,27 @@ def _log(msg: str):
     print(f"[trim_vocab {time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
+def file_record(p: Path) -> dict:
+    """{"path", "sha256", "bytes", "lines"} of a file, read once."""
+    h, size, lines = hashlib.sha256(), 0, 0
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 24), b""):
+            h.update(b)
+            size += len(b)
+            lines += b.count(b"\n")
+    return {"path": str(Path(p).resolve()), "sha256": h.hexdigest(), "bytes": size, "lines": lines}
+
+
+def read_keep_list(p: Path) -> tuple[list[int], dict]:
+    """The ids of a keep list (a JSON list of different whole numbers) and its file_record with the number of ids."""
+    ids = json.loads(Path(p).read_text())
+    if not isinstance(ids, list) or not ids or any(not isinstance(i, int) or isinstance(i, bool) or i < 0 for i in ids) \
+            or len(set(ids)) != len(ids):
+        raise ValueError(f"{p} is not a JSON list of different token ids")
+    rec = file_record(p)
+    return ids, {"path": rec["path"], "sha256": rec["sha256"], "ids": len(ids)}
+
+
 def _corpus_for(src: Path, args) -> tuple[Callable, str]:
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(str(src))
@@ -1018,12 +1053,18 @@ def cmd_build(args) -> dict:
         _log(f"left out {sum(left_out['sft'].values())} sft rows and {sum(left_out['msv'].values())} msv rows of "
              f"{len(args.exclude_datasets)} datasets")
     refs = referenced_ids(src)
-    margin = {"full": MARGIN_RANGES, "ascii": ASCII_ONLY_RANGES, "none": (), "rank": ()}[args.margin]
+    margin = {"full": MARGIN_RANGES, "ascii": ASCII_ONLY_RANGES, "none": (), "rank": (), "list": ()}[args.margin]
+    keep_record = None
     if args.margin == "rank" and args.rank_merges is not None:
         plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), (), rank_merges=args.rank_merges)
     elif args.margin == "rank":
         plan = plan_for_rows(tok_json, added, n_rows, corpus_ids, refs.values(), args.rank_rows)
         _log(f"rank margin: N = {plan.rank_merges} merges keeps {len(plan.keep)} rows (<= {args.rank_rows})")
+    elif args.margin == "list":
+        ids, keep_record = read_keep_list(args.keep_list)
+        plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), (), keep_list=ids)
+        keep_record["rows_beyond_the_list"] = len(set(plan.keep) - set(ids))
+        _log(f"list margin: {len(ids)} ids of {args.keep_list}, {keep_record['rows_beyond_the_list']} more rows for our own texts")
     else:
         plan = plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), margin)
     # what the other margin choices would keep (reported only, so the trade-off is visible)
@@ -1031,14 +1072,14 @@ def cmd_build(args) -> dict:
     for name, rng in (("full", MARGIN_RANGES), ("ascii", ASCII_ONLY_RANGES), ("none", ())):
         alt = plan if name == args.margin else plan_keep(tok_json, added, n_rows, corpus_ids, refs.values(), rng)
         alternatives[name] = len(alt.keep)
-    if args.margin == "rank":
-        alternatives["rank"] = len(plan.keep)
+    if args.margin in ("rank", "list"):
+        alternatives[args.margin] = len(plan.keep)
     _log(f"plan: keep {len(plan.keep)} of {n_rows} rows; reasons {plan.reasons}; alternatives {alternatives}")
     report = write_trimmed(src, out, plan, extra_report={
         "margin": args.margin, "margin_ranges": [f"U+{lo:04X}-U+{hi:04X} {n}" for lo, hi, n in margin],
-        "rank_rows": args.rank_rows,
+        "rank_rows": args.rank_rows, "keep_list": keep_record,
         "corpus": {"by_source": {k: {"strings": v[0], "tokens": v[1]} for k, v in by_source.items()},
-                   "distinct_tokens": len(corpus_ids), "sft": [str(p) for p in args.sft],
+                   "distinct_tokens": len(corpus_ids), "sft": [str(p) for p in args.sft], "sft_files": [file_record(p) for p in args.sft],
                    "max_sft_rows": args.max_sft_rows, "msv_files": [str(p) for p in msv_files(args.msv, args.msv_exclude)],
                    "msv_exclude": list(args.msv_exclude), "exclude_datasets": sorted(args.exclude_datasets),
                    "excluded_rows": left_out},
@@ -1277,9 +1318,10 @@ def main(argv=None) -> int:
                        help="dataset_ids whose rows are left out of the corpus: every MSV row with that dataset_id and "
                             "every SFT row whose sidecar <file>.meta.jsonl names it (leave-out tests)")
         if name == "build":
-            p.add_argument("--margin", choices=["full", "ascii", "none", "rank"], default="full",
+            p.add_argument("--margin", choices=["full", "ascii", "none", "rank", "list"], default="full",
                            help="safety margin: full = MARGIN_RANGES (default), ascii = printable ASCII only, "
-                                "rank = the results of the first N merges by BPE rank")
+                                "rank = the results of the first N merges by BPE rank, list = the ids of --keep-list")
+            p.add_argument("--keep-list", type=Path, default=None, help="list margin: a JSON list of source token ids")
             p.add_argument("--rank-merges", type=int, default=None, help="rank margin: N")
             p.add_argument("--rank-rows", type=int, default=None,
                            help="rank margin: the largest N whose plan keeps at most this many rows")
@@ -1310,6 +1352,8 @@ def main(argv=None) -> int:
             ap.error("--margin rank needs exactly one of --rank-merges, --rank-rows")
         if args.margin != "rank" and (args.rank_merges is not None or args.rank_rows is not None):
             ap.error("--rank-merges and --rank-rows apply to --margin rank only")
+        if (args.margin == "list") != (args.keep_list is not None):
+            ap.error("--keep-list belongs to --margin list, which needs it")
     if args.cmd == "greedy":
         return cmd_greedy(args)
     if args.cmd == "compare" and args.tokens:

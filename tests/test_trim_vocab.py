@@ -779,3 +779,100 @@ def test_trimmed_untied_moe_passes_the_track3_export_verify(trimmed_untied):
     assert rep["ok"], rep["problems"]
     full = json.loads((out / "export_report.json").read_text())
     assert full["track3"]["basis"] == "active" and full["census"]["moe"]["num_experts"] == E_MOE
+
+
+# ---- the list margin (Track 3's fixed list of 67,067 rows, 2026-12-25) ---------------------------------------------
+def _list_ids(export: Path, words=("αβγ", " naïve", "normal")) -> list[int]:
+    """The closed source ids of a few words that CORPUS does not hold, and the added tokens."""
+    tok = json.loads((export / "tokenizer.json").read_text())
+    vocab = tok["model"]["vocab"]
+    names = T.merge_closure({t for w in words for t in T.bpe_encode_word(list(T.bytes_token(w.encode())), _ranks(tok))},
+                            T.merges_by_result(tok["model"]["merges"]))
+    return sorted({vocab[t] for t in names} | set(T.added_tokens(export)))
+
+
+def test_list_margin_keeps_the_list_the_corpus_and_the_bytes_and_nothing_else(export):
+    tok, args = _rank_args(export)
+    ids = _list_ids(export)
+    plan = T.plan_keep(*args, margin_ranges=(), keep_list=ids)
+    none = T.plan_keep(*args, margin_ranges=())
+    assert set(plan.keep) == set(none.keep) | set(ids) and len(plan.keep) > len(none.keep)
+    assert plan.reasons["keep_list"] > 0 and plan.reasons["merge_closure"] <= none.reasons["merge_closure"]     # the list is closed
+    assert plan.rank_merges is None and "keep_list" not in none.reasons
+    inv = {i: t for t, i in tok["model"]["vocab"].items()}
+    kept = {inv[i] for i in plan.keep if i in inv}
+    assert T.merge_closure(kept, T.merges_by_result(tok["model"]["merges"])) == kept
+    merged = next(i for i in sorted(inv, reverse=True) if len(T.token_bytes(inv[i])) > 2 and i not in none.keep)
+    opened = T.plan_keep(*args, margin_ranges=(), keep_list=[merged])          # a list without its parents is closed by the plan
+    assert opened.reasons["merge_closure"] > none.reasons["merge_closure"]
+    with pytest.raises(ValueError, match="keep-list ids outside the tokenizer"):
+        T.plan_keep(*args, margin_ranges=(), keep_list=[*ids, 10 ** 6])
+
+
+def test_list_margin_text_of_kept_rows_encodes_as_before_and_other_text_still_round_trips(export, tmp_path):
+    tok, args = _rank_args(export)
+    plan = T.plan_keep(*args, margin_ranges=(), keep_list=_list_ids(export))
+    T.write_trimmed(export, tmp_path / "list", plan)
+    new, keep, remap = json.loads((tmp_path / "list" / "tokenizer.json").read_text()), set(plan.keep), plan.remap
+    rng, same, other = random.Random(7), 0, 0
+    for s in CORPUS + ["αβγ", " naïve normal"] + [" ".join(rng.sample(list(WORDS), 3)) for _ in range(60)]:
+        o, m = _encode(tok, s), _encode(new, s)
+        assert _decode(new, m) == _decode(tok, o) == s
+        if keep >= set(o):
+            assert [remap[i] for i in o] == m, s
+            same += 1
+        else:
+            assert len(m) > len(o), s                                     # smaller pieces, never more of a word lost
+            other += 1
+    assert same and other
+    assert T.prove_closure(tok, new)["ok"]
+
+
+def _wordlevel_ready():
+    pytest.importorskip("tokenizers")
+    pytest.importorskip("transformers")
+
+
+def test_build_with_a_list_records_the_list_and_every_training_file_that_the_proofs_read(export, tmp_path, monkeypatch):
+    _wordlevel_ready()
+    msv, sft = _leave_out_corpus(tmp_path)
+    more = tmp_path / "sft" / "second.jsonl"
+    more.write_text(json.dumps({"images": ["/img/dset_c/s9.jpg"], "messages": [
+        {"role": "user", "content": "<image>Name it."}, {"role": "assistant", "content": "ocelot"}]}) + "\n")
+    ids = _list_ids(export)
+    (tmp_path / "ids.json").write_text(json.dumps(ids))
+    monkeypatch.setattr(T, "prove_hf", lambda *a, **k: {     # a toy export has no real processor; proofs 1, 2, 4 and 5 run
+        "autotokenizer_strings": 0, "autotokenizer_mismatch": 0, "len_new": 0, "special_ids": {}, "config_ids": {},
+        "chat_template_byte_identical": True, "chat_template_renders": {"n": 0, "identical_text_and_remapped_ids": 0,
+                                                                        "image_placeholder_positions_ok": 0}})
+    monkeypatch.setattr(T, "_export_report", lambda *a: {"ok": True, "problems": []})
+    out = tmp_path / "out"
+    T.main(["build", "--src", str(export), "--out", str(out), "--sft", str(sft), str(more), "--msv", str(msv), "--margin", "list",
+            "--keep-list", str(tmp_path / "ids.json")])
+    rep = json.loads((out / "trim_report.json").read_text())
+    assert rep["margin"] == "list" and rep["margin_ranges"] == [] and rep["kept_if_margin"]["list"] == rep["kept"]
+    k = rep["keep_list"]
+    assert (k["path"], k["ids"]) == (str(tmp_path / "ids.json"), len(ids)) and len(k["sha256"]) == 64
+    assert k["rows_beyond_the_list"] == rep["kept"] - len(ids) > 0                 # the corpus and the bytes
+    import hashlib
+    assert rep["corpus"]["sft_files"] == [{"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size,
+                                          "lines": n} for p, n in ((sft, 3), (more, 1))]
+    c = rep["proofs"]["corpus"]
+    assert c["encode_mismatch"] == c["decode_mismatch"] == 0 and rep["proofs"]["closure"]["ok"] and rep["proofs"]["vocab"]["token_string_mismatch"] == 0
+    old = json.loads((export / "tokenizer.json").read_text())
+    need = {i for i in _encode(old, "ocelot")}                                     # a word of the second file only
+    assert need <= set(json.loads((out / "vocab_remap.json").read_text())["keep"])
+
+
+@pytest.mark.parametrize("text", ["{}", "[]", "[1, 1]", "[1, -2]", "[true]", '["a"]'])
+def test_a_keep_list_must_be_a_list_of_different_ids(tmp_path, text):
+    (tmp_path / "ids.json").write_text(text)
+    with pytest.raises(ValueError, match="not a JSON list of different token ids"):
+        T.read_keep_list(tmp_path / "ids.json")
+
+
+@pytest.mark.parametrize("extra", [["--margin", "list"], ["--margin", "ascii", "--keep-list", "ids.json"], ["--keep-list", "ids.json"],
+                                   ["--margin", "list", "--keep-list", "ids.json", "--rank-rows", "9"]])
+def test_the_keep_list_belongs_to_the_list_margin(extra):
+    with pytest.raises(SystemExit):
+        T.main(["build", "--src", "a", "--out", "b", *extra])
