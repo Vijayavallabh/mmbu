@@ -30,7 +30,27 @@
 - The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; never on main).
 
-## State on 2026-12-23 11:42 (READ THIS FIRST; it replaces every older section)
+## State on 2026-12-25 03:10 (READ THIS FIRST; it replaces every older section)
+
+W = /home/prachh/work/mmbu, L = W/scratch/lift24.
+
+**Uploaded candidates (private, not designated):** Track 3 = X3 (jvv7/mithrl-mmbu-track3 at f42ed0f553f671a5f239040491c30b6857397826; fallback X2 at 233d31a4e9d4ffe62cc295ecab9ab583e5efa309, the number changed when
+X's weight files were deleted with the user's approval). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f04c947d0d48874e74f9708802791078b). Both were reproduced from fresh downloads.
+
+**Running round "lift24":** rules docs/overhaul_addendum_lift24_2026-12-24.md (PROPOSED: ask the user for the yes; no dev look, no upload before it). Results so far: progress.md, entry of 2026-12-25 02:40.
+- Trainings (restartable, go on from the last checkpoint): `cd L/run97; nohup setsid ./run97.sh $PWD/<RUN>.run.env > <RUN>.outer.log 2>&1 < /dev/null &` with RUN = f9_9b_p16 (GPUs 0,1,2,7, ends about 05:55 on Dec 25), x6_moe_p16
+  (GPUs 3-6, ends about 06:05). State: L/run97/<RUN>/log. Finished: x5_moe_p16 (export in L/run97/x5_moe_p16/export, sha256 in export.sha256).
+- Scoring on our own sets by itself: `L/after_run2.sh RUN NAME "g g g g" > L/logs/after_run_NAME.log` (started for f9, x6). `L/follow_f10b.sh` (log L/logs/follow_f10.log) starts f10_9b_p16 on W/sft/v98c when f9 passes every bar;
+  `touch L/run97/f10.NO` forbids it, `touch L/run97/f10.GO` starts it anyway.
+- Numbers: `L/own.py TAG NEW REF` (bars of L-3), `L/est.py NAME:P_MILLION ...` (deciding number E), `L/cmp.py`, `L/cmac.py` (unseen proxy per dataset); all run from the repo root with uv.
+- Vocabulary trim: `L/vocab/trim67.sh SRC OUT` (CPU, 20 min); tested on x5 (L/trim/x5_v67): same accuracy, P 2,640,758,128.
+- Agents (wf_8640b601-958) write the gate scripts (.claude/worktrees/l24-gate) and the packaging (l24-pkg3 with L/pkg3, l24-pkg2 with L/pkg2), each with an independent check.
+- GPUs 3-6 are lent until 2027-01-01 09:00 (L/loan; a watcher restarts the user's server then; after a reboot by hand).
+
+**Next steps:** read the results of x6 and f9; choose one model per track (addendum L-2, L-3); the user's yes; one dev look per track by Sat Dec 26 20:00; package, freeze by Sun Dec 27 08:00; upload by 12:00 with the user's yes
+(private storage: about 82.7 of 100 GB used, a new Track 3 model adds about 22 GB: PRO or deleting an old version first). Dec 29 repos public (user), Dec 30 forms (user), after the last upload the user replaces the HF token.
+
+## State on 2026-12-23 11:42 (older)
 
 **Candidates (private, not designated):** Track 3 = X2, the averaged MoE model (jvv7/mithrl-mmbu-track3 at 0bba6d00, package release/xp2_t3_q36moe72_x2_ascii,
 freeze release/FREEZE_FINAL_20261223_x2.json); before it X (f4d7caf1) and rc6 (3aa5735a). Track 2 = rc5 (jvv7/mithrl-mmbu-track2 at 7c56f18f). Upload cutoff for

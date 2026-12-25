@@ -512,6 +512,24 @@
       ],
       "status": "in-progress",
       "evidence": "2026-12-20 09:35 CET: addenda approved by the user ('approve all the decisions in the addendum'). Run 1 sft_t3_q36moe_v94_nr trained 10,124 steps (09:28), not exported or scored. GPUs 3-6 released 09:29; the user's server restarted 09:35; retaken about 3 h before the first MoE GPU job (E7)."
+    },
+    {
+      "id": "feat-032",
+      "name": "Improvement round lift24 (Dec 24 to 26, both tracks): find where our models fail, repair the data, train, measure",
+      "description": "User, 2026-12-24: 'Proceed with drastically improving our solution' and 'continuously improvee oursolutions for both tracks by hunting on what datasets they fail, how theey fail, on what tasks they fail'. Rules: docs/overhaul_addendum_lift24_2026-12-24.md (PROPOSED). Own validation sets only; one dev look per track after the user's yes.",
+      "owner": "agent+human",
+      "due": "2026-12-27",
+      "dependencies": [
+        "feat-031"
+      ],
+      "checks": [
+        "rules approved by the user before any dev look",
+        "new rows checked independently (provenance, official training split, exclusions, overlap with all our validation sets)",
+        "bars of L-3 on our own sets for the chosen model of each track",
+        "package dry runs with vLLM 0.32.0, texts checked independently, freeze by 2026-12-27 08:00"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-12-25 03:10 CET: cause found (labels that occur on most images were almost never asked), data v9.7b and v9.8c built and checked, gap test msv/covcheck_v1 registered (0 dropped, 0 leaks). x5_moe_p16 passes every bar of L-3 against X3 (missing labels 32.6 to 86.4, MSV-ID -0.28, proxy +4.34, M1 -2.59). 67,067-row vocabulary built for x5 (P 2,640,758,128, 2.18M texts proved, accuracy unchanged). f9 (Track 2) and x6 (Track 3, second round) in training. Details: progress.md 2026-12-25 02:40."
     }
   ]
 }
