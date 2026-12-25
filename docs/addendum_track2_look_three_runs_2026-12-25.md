@@ -1,6 +1,6 @@
 # Addendum, proposed 2026-12-25: three runs instead of one at Track 2's look at the dev set
 
-**Status: PROPOSED, waiting for the user's yes to this text.** The user asked for it on 2026-12-25 at 20:20 CET ("i want several runs"), before any look of this round at the dev set for Track 2. It changes only what is written here; everything
+**Status: APPROVED by the user on 2026-12-25 at 20:34:37 CET.** The user asked for it on 2026-12-25 at 20:20 CET ("i want several runs"), before any look of this round at the dev set for Track 2. It changes only what is written here; everything
 else in docs/overhaul_addendum_lift24_2026-12-24.md stays as approved on 2026-12-25 at 09:38:54.
 
 ## 1. What changes, for Track 2 only
@@ -25,4 +25,6 @@ This is more use of the dev set than planned: six scorings instead of one, of tw
 in three runs next to three runs of the earlier model, without any score.
 
 ## Approval
-- (open)
+- LOOK3: {"approved": true, "at": "2026-12-25T20:34:37+01:00", "words": "yes, approve the three-run rule for Track 2"}
+
+The user answered the question: "Do you approve this rule for Track 2's dev-set look: three runs of the new model and three of the uploaded one, the averages decide, and Track 3's look is not repeated?"
