@@ -1084,7 +1084,7 @@ def test_a_mix_of_mixes_is_worked_out_to_the_trained_models(world, capsys):
 
 
 def test_plain_averages_of_sister_trainings(world, capsys):
-    """L-2, 05:35: x5c starts where x5 started and is trained on the data of x6. Averages of two of the three, and of all three in two steps."""
+    """L-2, 05:35 and 05:55: x5c (f9c) starts where x5 (f9) started and is trained on the data of x6 (f10). Averages of two of the three, and of all three in two steps."""
     w, more = world, put(world.w / "data/more.jsonl", "{}\n")
     x6, x5c = w.training("x6", w.exp, more), w.training("x5c", w.start, more)
     log = {"new": w.log, "x6": w.w / "x6/log", "x5c": w.w / "x5c/log"}
@@ -1202,13 +1202,15 @@ def statement(model, start, data, logs, kind=None):
             "data": [{"file": f"/home/prachh/work/mmbu/sft/{d}/full.jsonl", "sha256": DATA_SHA[d], "rows": 1} for d in data], "training": [{"log": str(L24 / "run97" / r / "log")} for r in logs]}
 
 
-A, B, C5 = ["x5_moe_p16"], ["x5_moe_p16", "x6_moe_p16"], "x5c_moe_p16"
+A, B, C5, C9 = ["x5_moe_p16"], ["x5_moe_p16", "x6_moe_p16"], "x5c_moe_p16", "f9c_9b_p16"
 REAL = [(3, "x5_moe_p16", {"X3": None}, ["v97b"], A), (3, "x5e125", {"X3": -0.25, "x5_moe_p16": 1.25}, ["v97b"], A), (3, "x5s90", {"base3": 0.1, "x5_moe_p16": 0.9}, ["v97b"], A),
         (3, "x6_moe_p16", {"x5_moe_p16": None}, ["v97b", "v98c"], B), (3, "x6_moe_p16", {"x5_moe_p16": None}, ["v98c"], B[1:]), (3, "x6e125", {"x5_moe_p16": -0.25, "x6_moe_p16": 1.25}, ["v97b", "v98c"], B),
         (3, "x5x6h", {"x5_moe_p16": 0.5, "x6_moe_p16": 0.5}, ["v97b", "v98c"], B), (3, C5, {"X3": None}, ["v98c"], [C5]),
         (3, "x5x5c", {"x5_moe_p16": 0.5, C5: 0.5}, ["v97b", "v98c"], [*A, C5]), (3, "x6x5c", {"x6_moe_p16": 0.5, C5: 0.5}, ["v97b", "v98c"], [*B, C5]),
         (2, "f9_9b_p16", {"rc5": None}, ["v97b"], ["f9_9b_p16"]), (2, "f9e125", {"rc5": -0.25, "f9_9b_p16": 1.25}, ["v97b"], ["f9_9b_p16"]), (2, "f9s85", {"base2": 0.15, "f9_9b_p16": 0.85}, ["v97b"], ["f9_9b_p16"]),
-        (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16"]), (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v98c"], ["f10_9b_p16"])]
+        (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16"]), (2, "f10_9b_p16", {"f9_9b_p16": None}, ["v98c"], ["f10_9b_p16"]),
+        (2, C9, {"rc5": None}, ["v98c"], [C9]), (2, "f9f9c", {"f9_9b_p16": 0.5, C9: 0.5}, ["v97b", "v98c"], ["f9_9b_p16", C9]),
+        (2, "f10f9c", {"f10_9b_p16": 0.5, C9: 0.5}, ["v97b", "v98c"], ["f9_9b_p16", "f10_9b_p16", C9])]
 
 
 @pytest.mark.parametrize("no,model,start,data,logs", REAL, ids=[f"{x[1]} {len(x[4])}" for x in REAL])

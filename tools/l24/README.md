@@ -171,5 +171,5 @@ the record of the look names it. E of X3 is 47.8, with X3's own size.
     env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \
       uv run --project /home/prachh/v/mmbu-moe --no-sync python -m pytest -q -p no:cacheprovider tools/l24
 
-`test_l24.py` also reads the records of the real models of this round (x5, x6, f9, f10 and their mixes), as far as they exist.
+`test_l24.py` also reads the records of the real models of this round (x5, x6, x5c, f9, f10, f9c and their mixes), as far as they exist.
 The rehearsals take one to four minutes each: `rehearse.py own x5v67`, `own x5`, `own f9`, `same 3`, `same 2`, `chain 3`, `chain 2`.

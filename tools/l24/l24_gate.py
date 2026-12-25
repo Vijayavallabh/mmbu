@@ -162,9 +162,9 @@ PAIR_ROOTS = ("eval_v95/judge", "eval_v96/judge", "scratch/larger_models/judge27
 
 READING = """\
 How this gate reads the rules where they leave a choice (written on 2026-12-25 for the rules of 03:01, changed after an independent check of the scripts for
-the rules that PINS.txt names by sha256. The writer knew the own-set numbers of x5, of its variants that the rules name, and of f9. What the rules say
-about x6 since 05:36 was read when these readings stood; only the sentence on the average of three models in 11 is younger. No number of f10, of x5c or
-of a mix with x6, f10 or x5c was known, and no dev number of this round):
+the rules that PINS.txt names by sha256. The writer then knew the own-set numbers of x5, of its variants that the rules name, and of f9. The results that
+the rules name since 05:36 (x6, mixes with x6, variants of f9) were read when these readings stood; only this paragraph and the sentence on the average
+of three models in 11 are younger. The writer knows no number of f10, x5c, f9c or a mix with one of them, and no dev number of this round):
 1. Package. Our own sets, the dry runs and the dev look all use the package folder that would be uploaded; X3's look used the export before its
    vocabulary was cut. With the smaller vocabulary x5 gives the same text for about three of four questions, as many as when x5 itself is run twice;
    its Pass 1 on MSV-ID changed by 0.2 points.
