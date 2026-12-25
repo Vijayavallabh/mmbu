@@ -157,8 +157,8 @@ def choice_lines(moe: dict) -> list[str]:
                  f"to add; for the datasets added for the last training (change {M.LAST_TRAINING}) we also looked at how many dev items there are per modality and medical domain. In the last rounds "
                  f"of our work each candidate was first tested on our own validation sets, and one that met our own limits there was then scored once on the dev set{waived}. Aggregate dev scores "
                  f"decided whether a candidate replaced the one before it: this model was the {words[c['number']]} candidate scored in this way, and it replaced the one before. The "
-                 f"{words[c['number'] + 1]}, a plain average of {L.NUMBERS[fifth['trainings']]} models that we had trained further from this one, on examples of the same dataset entries of which a part "
-                 f"was new, did not replace it: {lost}. No dev-set item was used for training.")
+                 f"{words[c['number'] + 1]} was the best model of a further round among those that met our limits on our own validation sets: a plain average of {L.NUMBERS[fifth['trainings']]} models that we had "
+                 f"trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: {lost}. No dev-set item was used for training.")
     fewer = (f"- The smaller vocabulary: after that we packed this model again with {g['rows']:,} instead of {was['rows']:,} rows of the vocabulary (change 9), for fewer active parameters "
              f"({g['active']:,} instead of {was['active']:,}). Nothing was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, so we "
              f"cannot show what the smaller vocabulary changes there" + (f"; the score of {S(c['S'])} belongs to the package with {was['rows']:,} rows" if told else "") +

@@ -97,9 +97,9 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
     assert (was["rows"], g["rows"]) == (14, 12) and was["active"] - g["active"] == 2 * 2 * 4
     assert ("over the whole project we scored 48 Track 3 models on the public MMBU dev set (checkpoints and averages, this model with 14 rows of the vocabulary included, and 1 copy of a checkpoint with a reduced "
             "vocabulary), 9 of them on two versions of it") in card
-    assert ("this model was the fourth candidate scored in this way, and it replaced the one before. The fifth, a plain average of three models that we had trained further from this one, on examples of the same dataset "
-            "entries of which a part was new, did not replace it: the Track 3 score that we calculated from the dev set, each model with its own number of active parameters, was 0.4759 for it and 0.4799 for this model "
-            "with 14 rows. No dev-set item was used for training.\n") in card
+    assert ("this model was the fourth candidate scored in this way, and it replaced the one before. The fifth was the best model of a further round among those that met our limits on our own validation sets: a plain "
+            "average of three models that we had trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the "
+            "dev set, each model with its own number of active parameters, was 0.4759 for it and 0.4799 for this model with 14 rows. No dev-set item was used for training.\n") in card
     assert (f"- The smaller vocabulary: after that we packed this model again with 12 instead of 14 rows of the vocabulary (change 9), for fewer active parameters ({g['active']:,} instead of {was['active']:,}). Nothing "
             "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, so we cannot show what the smaller vocabulary changes there; the score of 0.4799 "
             "belongs to the package with 14 rows. It only answered the three example items of `MMBU_EVAL.md`") in card
