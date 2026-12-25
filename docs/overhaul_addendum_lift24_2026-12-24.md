@@ -1,6 +1,6 @@
-# Improvement round of December 24 to 26 (both tracks): PROPOSED 2026-12-24 21:40 CET, clarified 22:10 CET before any result
+# Improvement round of December 24 to 26 (both tracks): proposed 2026-12-24 21:40 CET, approved 2026-12-25 09:38 CET
 
-**Status: PROPOSED, changed after a first yes, waiting for the user's yes to the changed text.** Drafted by the assistant.
+**Status: APPROVED by the user on 2026-12-25 09:38 CET (see Approval).**
 History of the approval: the user approved the text of commit 58f5237 on 2026-12-25 09:34:08 CET ("yes, approve the rules for both tracks"). At 09:34:24, before any official scoring, the user forwarded a note that the best new
 Track 3 model passes the counting bar by one question and that one unlucky run could rule it out, and wrote: "handle it different". The part "Several runs instead of one" in L-3 is the answer to that and the only change.
 W = /home/prachh/work/mmbu. Own validation sets only; dev is looked at once per track, at the end.
@@ -101,3 +101,10 @@ the numbers shift by 0.9 points on the counting set, 0.8 on ext7 and 0.2 to 0.35
 - **Size (Track 3, added 22:10):** the final package may keep fewer vocabulary rows than X3's 127,961 if a check on our own texts, with each source left out in turn, shows that at most 1% of the questions and
   answers would be written with other word pieces. The rows are chosen by biomedical and general English text, never by dev text; the number is recounted on the package and named in the model card.
 - Disclosure: model card, TRAINING_DATA.md and Text C name the new rows, the sampling error they repair, the number of models scored, and that our own sets were extended after the error was found.
+
+## Approval
+- L24-GATE: {"approved": ["L-1", "L-2", "L-3", "L-4"], "tracks": [3, 2], "at": "2026-12-25T09:38:54+01:00", "words": "yes, approve the changed rules for both tracks"}
+
+The user answered the question "Do you approve the changed rules for both tracks: three runs per test and nine for counting, the average decides, and everything else stays as you approved it at 09:34?". The first yes, to the text
+before the part "Several runs instead of one", was given at 09:34:08 ("yes, approve the rules for both tracks") to the question that named the smaller vocabulary chosen with two open word lists, the 232 metadata entries taken from a
+neighbouring slice in part of the training data, and one more dev-set look per track by Saturday 20:00. An upload needs a separate yes.
