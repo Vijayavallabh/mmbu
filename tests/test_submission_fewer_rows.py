@@ -1,7 +1,7 @@
 """X3 itself, packed again with fewer rows of its vocabulary (package/fewer_rows.py; docs/addendum_x3_small_vocabulary_2026-12-25.md). Made-up records on the toy model of
 test_submission_later.py; CPU only, no dev data.
 - the texts are X3's own, except the vocabulary, the counts, the candidates after it, the use of the dev set, this package and the shared patients;
-- what the package was asked on the dev set for its three examples is read from the record of that step;
+- what the package was asked on the dev set for its three examples is read from the record of that step, and so is whether the package of before had answered the same items;
 - nothing may have been trained, no row may be new, no dev look may be claimed; a record that does not support a sentence stops the build."""
 from __future__ import annotations
 
@@ -18,17 +18,21 @@ from package import later_rounds as R
 from package import model_card as M
 from package import submission as S
 from package.validate_submission import validate
-from tests.test_submission_final import _doc
+from tests.test_submission_final import COMMIT, _doc
 from tests.test_submission_later import KVASIR, ROUND, _copy, _trim, x3  # noqa: F401
 from tests.test_submission_moe import EMB, HEAD, REMAP, _build, _read, _write_st
 
 BEFORE = sorted({*REMAP, 9, 10})                                                            # the 14 of 16 rows that X3's package had; REMAP: the 12 that stay
 COURSE = {"dev_models": {"scored": 48, "two_versions": 9, "copies": 1}, "number": 4, "waived": [{"name": "X", "cut_off": 1, "replies": 14204}],
-          "after": {"run": "x", "trainings": 3, "rows": 12, "models": 4, "met_the_limits": 2}, "loosened": {"datasets": 9, "left_out": 2, "missed_over_all": True, "cut_off": [1, 2, 0]}}
-UNEVEN = {"first": {"entries": 475, "above": 7, "highest": ["ds_z", 84]}, "second": {"entries": 464, "above": 4, "highest": ["ds_z", 88]}, "only_validation": 11, "word": "bouton", "definitions": 4.5}
+          "after": {"run": "x", "trainings": 3, "rows": 12, "models": 4, "met_the_limits": 2}, "loosened": {"datasets": 9, "left_out": 2, "missed_over_all": True, "cut_off": [1, 2, 0],
+                       "when": ["2026-12-23T09:21:58+01:00", "2026-12-23T10:22:03+01:00", "2026-12-23T11:38:10+01:00", "2026-12-23T11:55:00+01:00"]},
+          "other_uses": {"scale": ["experts per token", "vocabulary rows"], "never_trained": 0.5, "new_to_us": 0.53}}
+UNEVEN = {"first": {"entries": 475, "above": 7, "highest": ["ds_z", 84], "share": 0.4, "without": 1.07}, "second": {"entries": 464, "above": 4, "highest": ["ds_z", 88], "share": 0.49, "without": 0.9},
+          "lists_came_later": True, "only_validation": 11, "word": "bouton", "definitions": 5.1}
 ASKED = {"rule": "3. Probe: the first 16 pool items of each task type in that order; Pass 1 of all probes as one batch, then Pass 2 as one batch, then every request again one at a time. 4. Stable: the Pass-1 and the Pass-2 "
                  "reply each byte-identical batched and one at a time.", "summary": "a rule summary.", "probe_per_type": 16, "probed": {"items": 64, "by_task_type": {k: 16 for k in "abcd"}},
          "stable": {"items": 35, "by_task_type": {"a": 35}}, "batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "36/64"}}
+COURSE["asked_before"] = Q.asked({"selection": ASKED, "dev_snapshot": {"commit": COMMIT}})
 SHARED = {"new": set(), "old": {"ds_by0", "ds_by2"}, "by_id": {"ds_cc00"}, "by_picture": set()}
 
 
@@ -124,7 +128,7 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
     assert (was["rows"], g["rows"]) == (14, 12) and was["active"] - g["active"] == 2 * 2 * 4
     assert ("over the whole project we scored 48 Track 3 models on the public MMBU dev set (checkpoints and averages, this model with its whole vocabulary included, and 1 copy of a checkpoint with a reduced "
             "vocabulary), 9 of them on two versions of it") in card
-    assert ("one that met our own limits there was then scored once on the dev set (in the last round four models went through the deciding runs on our own sets, two of them met the limits, and only the better one "
+    assert ("In the last rounds of our work each Track 3 candidate was first tested on our own validation sets, and one that met our own limits there was then scored once on the dev set (in the last round four models went through the deciding runs on our own sets, two of them met the limits, and only the better one "
             "was scored); for one earlier candidate we waived one of these limits (no cut-off reply; it had 1 of 14,204) after seeing that result and before its dev score.") in card
     assert ("this model was the fourth candidate scored in this way, and it replaced the one before. The fifth was the best model of a further round among those that met our limits on our own validation sets: a plain "
             "average of three models that we had trained further from this one, on examples of the same dataset entries of which a part was new. It did not replace this model: the Track 3 score that we calculated from the "
@@ -133,17 +137,25 @@ def test_the_words_on_the_candidates_and_on_this_package(x3):  # noqa: F811
     assert (f"- The smaller vocabulary: after that we packed this model again with 12 instead of 14 rows of the vocabulary (change 9), for fewer active parameters ({g['active']:,} instead of {was['active']:,}). Nothing "
             "was trained, and every weight that is left is the same, byte for byte. This package was not scored on the public dev set, and neither was the one with 14 rows, so we cannot show what the smaller vocabulary "
             "changes there. The only run of this package on the dev set was for the three example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered 64 items (the first 16 of each of four task types in a "
-            "fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. No reply was scored, and none was used to choose a model or a setting. The list of rows had been "
+            "fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. The package with 14 rows had answered the same 64 items for its "
+            "own examples. No reply was scored, and none was used to choose a model or a setting. The list of rows had been "
             "fixed before the fifth candidate was scored on the dev set. Before any test of this package") in card
     assert ("\n- Limits that we loosened for this model: before its last training (change 7) we changed two of the limits on our own validation sets. The limit for datasets that we never trained on had covered nine datasets; "
             "from then on it left out two of them, because our models answered these two no better than by guessing. Over all nine, this model would have missed the earlier limit. The other limit allowed two cut-off replies "
-            "instead of one; this model had none then. When we made these changes, we knew the results of the model before this one, its dev score included.\n- The smaller vocabulary: ") in card
-    assert ("\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples are made, among them the image size, the JPEG quality and the look of the "
-            "boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
+            "instead of one; this model had none then. We proposed these changes when we knew the results of the model before this one, its dev score included. When we approved them, we also knew how this model did with 1 "
+            "experts per token on our own validation sets, before its last training.\n- The smaller vocabulary: ") in card                                                          # the toy model has 1 expert per token
+    assert ("\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples and "
+            "some of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. How the aggregate scores had changed "
+            "after two earlier additions of datasets informed how large each dataset added for the last training could be. Aggregate dev scores of our models also served as the scale when we decided how much accuracy we "
+            "could give up for a smaller size: for the number of experts per token and for the number of vocabulary rows (the rows themselves were not chosen by these scores). And the weighted mean with which we ranked "
+            "models on our own validation sets in the last round gives half of its weight to datasets that we never trained on, because we had estimated, with the help of an aggregate dev score, that about half of the "
+            "benchmark comes from datasets that are new to our models. We also checked the format of our replies on the dev set. And many of our training prompts repeat, word for word, the prompt format that is published on "
+            "the dev set's card.\n\n## Licence\n") in card
     assert ("This package and the one with 14 rows were each run three times on six of our own validation sets and nine times on a set of counting questions (58,872 replies of this package in all). The mean accuracy "
             "could be at most 1 to 5 points lower, depending on the set and the kind of question;") in card and "This package met all of them." in card
-    assert ("the higher result of two calculations). This estimate has two weaknesses. Our own questions share their wording, so the list still holds most question words of a dataset that is left out; text by other authors needs "
-            "removed rows more often, for example 4.5% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only 7 of 475 dataset entries (the 475 "
+    assert ("the higher result of two calculations). This estimate has three weaknesses. The public word lists were added after the first results of this test were known, so they may fit it too well; without the rows from these lists, "
+            "the punctuation and the words of the paper, the share was 1.07% in one calculation and 0.90% in the other. Our own questions share their wording, so the list still holds most question words of a dataset that is "
+            "left out; text by other authors needs removed rows more often, for example about 5% of WordNet's definitions of diseases and other states. And the share is very uneven: in one calculation it was above 1% for only 7 of 475 dataset entries (the 475 "
             "include 11 that we use only for validation), in the other for 4 of 464, but for one entry, `ds_z`, it was 84% and 88%, because of the word 'bouton'. On the public dev set we scored this model before any row was removed, "
             "with all 16 rows (see 'How this model was chosen').") in card
     assert "scored on the public dev set kept" not in card and all("No text of an item of the public dev set was used." in x and "No text of the public dev set" not in x for x in (card, md))
@@ -172,11 +184,12 @@ def test_who_was_scored_with_which_vocabulary_is_not_taken_on_trust(x3, course):
 
 def test_what_the_example_step_asked_comes_from_its_record(x3):  # noqa: F811
     """The card had said that the package answered only the three items that MMBU_EVAL.md shows. The numbers are read from the record of the step now; without it the place stays open."""
-    record = _record(x3)
-    weights = S.weights_sha256(x3["root"] / "trim")
+    trim = _small(x3)
+    weights = S.weights_sha256(trim)
     fewer = _examples(weights, probe_per_type=8, probed={"items": 24, "by_task_type": {k: 8 for k in "abc"}}, batched_equals_one_at_a_time={"pass1": "20/24", "pass2": "9/24"}, rule=ASKED["rule"].replace("16", "8"))
+    record = _record(x3, trim, course=COURSE | {"asked_before": Q.asked(fewer)})
     _, rep, (card, _, _) = _package(x3, record, gate=_tested(record), dev_examples=fewer)
-    assert "it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three" in card
+    assert "it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three" in card and "had answered the same 24 items for its own examples. No reply was scored" in card
     assert rep["moe"]["dev_step"] == {"items": 24, "types": 3, "each": 8, "shown": 3}
     out, _, (card, _, _) = _package(x3, record, out="open", gate=_tested(record), dev_examples=None)
     assert "changes there. <<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)>>. The list of rows had been fixed" in card
@@ -195,15 +208,33 @@ def test_another_example_step_than_the_card_describes_is_refused(x3, change):  #
         _package(x3, record, out="bare", gate=_tested(record), dev_examples=bare)
 
 
-@pytest.mark.parametrize("x", [{"cut_off": [1, 2, 1]}, {"cut_off": [0, 2, 0]}, {"missed_over_all": False}, {"left_out": 0}, {"left_out": 9}])
+@pytest.mark.parametrize("change", [{"order_salt": "another order"}, {"excluded_task_types": ["counting"]}, {"rule": ASKED["rule"] + " 5. Another step."}])
+def test_the_package_of_before_had_answered_the_same_items(x3, change):  # noqa: F811
+    """The card says so: both records must name the same rule, order, task types and version of the dev set."""
+    record = _record(x3)
+    with pytest.raises(SystemExit, match="the package of before had answered the same items"):
+        _package(x3, record, gate=_tested(record), dev_examples=_examples(S.weights_sha256(x3["root"] / "trim"), **change))
+    asked = Q.asked(_examples({}))
+    assert asked == COURSE["asked_before"] and asked != Q.asked(_examples({}) | {"dev_snapshot": {"commit": "0" * 40}}) and not {"examples", "dev_item_id"} & set(asked)
+
+
+@pytest.mark.parametrize("x", [{"cut_off": [1, 2, 1]}, {"cut_off": [0, 2, 0]}, {"missed_over_all": False}, {"left_out": 0}, {"left_out": 9}, {"when": COURSE["loosened"]["when"][:3]},
+                               {"when": [COURSE["loosened"]["when"][i] for i in (1, 0, 2, 3)]}, {"when": [COURSE["loosened"]["when"][i] for i in (0, 2, 1, 3)]}, {"when": [COURSE["loosened"]["when"][i] for i in (0, 1, 3, 2)]}])
 def test_other_limits_than_the_card_describes_are_refused(x3, x):  # noqa: F811
     record = _record(x3, course=COURSE | {"loosened": COURSE["loosened"] | x})
     with pytest.raises(SystemExit, match="the limits that were loosened"):
         _package(x3, record, gate=_tested(record))
 
 
-@pytest.mark.parametrize("x", [{"definitions": 0.4}, {"first": {"entries": 475, "above": 70, "highest": ["ds_z", 84]}}, {"second": {"entries": 464, "above": 4, "highest": ["ds_y", 88]}},
-                               {"second": {"entries": 464, "above": 4, "highest": ["ds_z", 8]}}])
+@pytest.mark.parametrize("x", [{"scale": ["experts per token"]}, {"scale": []}, {"never_trained": 0.4}, {"never_trained": 0.6}, {"new_to_us": 0.3}, {"new_to_us": 0.7}])
+def test_other_uses_than_the_records_show_are_refused(x):
+    with pytest.raises(SystemExit, match="the other uses of the dev set"):
+        Q.other_uses(COURSE["other_uses"] | x)
+    assert not re.search(r"0\.\d|\d%", Q.other_uses(COURSE["other_uses"]))                            # no score and no estimate is printed
+
+
+@pytest.mark.parametrize("x", [{"definitions": 0.4}, {"first": UNEVEN["first"] | {"above": 70}}, {"second": UNEVEN["second"] | {"highest": ["ds_y", 88]}}, {"second": UNEVEN["second"] | {"highest": ["ds_z", 8]}},
+                               {"lists_came_later": False}, {"first": UNEVEN["first"] | {"without": 0.4}}, {"second": UNEVEN["second"] | {"without": 0.3}}])
 def test_the_limits_of_the_share_fit_the_calculation(x):
     with pytest.raises(SystemExit, match="the share of removed rows"):
         Q.share_limits(UNEVEN | x)
