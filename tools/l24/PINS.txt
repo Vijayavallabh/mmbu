@@ -1,0 +1,72 @@
+# Pins of the gate and the scoring job of the improvement round lift24 (docs/overhaul_addendum_lift24_2026-12-24.md). Read only as committed on branch
+# l24-gate. KEY=VALUE; a file pin is '<sha256>  <absolute path>'. TO_FILL blocks the steps that need the key. Who fills what and when: README.md.
+# Values that can be computed: l24_gate.py print-pins. Check: l24_gate.py --track 3|2 check-pins --for now|score|decide
+
+# --- the gate, the job, the text of the rules (L-1 to L-4 on registry-v1), the cutoffs
+PINS_FORMAT=l24-pins-1
+GATE_SHA256=e9c29a4b8997130eb9482cbc607abc8f8f91033edb4bccba371a1427b7b2dc5b
+SCORE_JOB_SHA256=19188b5f195d0c78d833b2e42a6b153fad8dba71fe500775a0e8c6872d03c0cf
+RULES_TEXT_SHA256=d8f3681bd1598d6d2a2a6d28390b3b32d2f6e4baa8988393bc5d68f6b7061763
+X3_GATE_SHA256=c4fac9e8763e8bb443a8ca2f14741939aec0470a585c2d3e0a0ce2bbeb49e269
+OLD_PINS_SHA256=a6624793af7e2849c1e2f76ff30f06e02584964f5c14576809acd7de5c149b9b
+TRAINED_BY=2026-12-26T12:00:00+01:00
+LOOK_BY=2026-12-26T20:00:00+01:00
+FROZEN_BY=2026-12-27T08:00:00+01:00
+UPLOAD_BY=2026-12-27T12:00:00+01:00
+
+# --- filled by the main session: the commit on registry-v1 with the user's yes; who checked gate, job and rules (with their three sha256); the candidate files
+RULES_COMMIT=TO_FILL
+INDEPENDENT_CHECK=TO_FILL
+T3_CANDIDATE=TO_FILL
+T2_CANDIDATE=TO_FILL
+
+# --- our own questions, as eval.msv reads them (P1 = Pass 1, P2 = Pass 2)
+ITEMS_MSV_ID_P1=674df77387c55c7e543f4da5f9f96bf26d960c93cf4f7cbba7c9b29fc98335ea  /home/prachh/work/mmbu/msv/v1cu/items_f_f2.jsonl
+ITEMS_MSV_ID_P2=f90ceac3bf78c0f3af9b24cd48cd275b1936c3f516e64ddd2776fc454e9e5040  /home/prachh/work/mmbu/msv/v1cu/metadata_items_f2.jsonl
+ITEMS_NEW_V9_EXT5_P1=d6242987595c0d73cd787314bbb2d29fa6ab54e71e32dfba87054c9077290591  /home/prachh/work/mmbu/msv/new_v9_ext5/items_f2.jsonl
+ITEMS_NEW_V9_EXT5_P2=bb0f33a3d2371ad1cb8046b6481b225bdf026a478fdf4b479facc4aa913a500f  /home/prachh/work/mmbu/msv/new_v9_ext5/metadata_items_f2.jsonl
+ITEMS_NEW_V9_EXT6_P1=ab6f930ec35527ea69a0468f86023f6f66770368827a6e1b74263afcd71b7fb0  /home/prachh/work/mmbu/msv/new_v9_ext6/items_f2.jsonl
+ITEMS_NEW_V9_EXT6_P2=9364f64a1f2e20865c26c910cfdb3cfe12cc351bf5d7786873d8d0a76c430b4a  /home/prachh/work/mmbu/msv/new_v9_ext6/metadata_items_f2.jsonl
+ITEMS_NEW_V9_EXT7_P1=e728845ba269709daec57a26fe1b15f276f7381317cee5847943012b09f44988  /home/prachh/work/mmbu/msv/new_v9_ext7/items_f2.jsonl
+ITEMS_NEW_V9_EXT7_P2=834d1274db8f1fce96421df838bb9918936b27b7d3d4e64f0e6cbc4adaa6b92a  /home/prachh/work/mmbu/msv/new_v9_ext7/metadata_items_f2.jsonl
+ITEMS_UNSEEN_V92_P1=1c58d3ac9140d998de2da4bd3dd032927aaba44f5b053fcb76a5444261709125  /home/prachh/work/mmbu/msv/unseen_v92/items_f2.jsonl
+ITEMS_UNSEEN_V92_P2=c1ab1f4e909af6b4397cf9b3dd7f6e2740c625d670a01af47fca553293f03d41  /home/prachh/work/mmbu/msv/unseen_v92/metadata_items_f2.jsonl
+ITEMS_COVCHECK_V1_P1=3ef5a36432813857ae1d7065cbb7ea1af01827d021855bd4292a8ecc83dbd686  /home/prachh/work/mmbu/msv/covcheck_v1/items_f2.jsonl
+ITEMS_M1_P1=27fdc72316820a147d93b6fd11aeb76738083c6554fbc7663289ab973dfd79b6  /home/prachh/work/mmbu/msv/counting_m1_v1/items_f2.jsonl
+
+# --- the stored answers of X3 (Track 3) to these questions
+X3_MSV_ID_P1=48cd47d0a7732317c8a1b61f3bee954cfa98083be28ff02efd848a0c952875e6  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_v1cu_f/preds.jsonl
+X3_MSV_ID_P2=eba91703595ceee07686d7c694b9667406b1e5e34a39041a3697f3ddd351fa5e  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_v1cu_meta/preds.jsonl
+X3_NEW_V9_EXT5_P1=6dafaa84004e673f2b89b1c806d0914264cc9bc16e6353c44063101c34b7ea7f  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext5/preds.jsonl
+X3_NEW_V9_EXT5_P2=49d8da43f3c25b5697850876e8e4faf9f01ea1eee10c0967786a32a3cf7a7e4e  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext5_meta/preds.jsonl
+X3_NEW_V9_EXT6_P1=2d86bd0060d384cd0309ec96e65b9a8ec44f8010cc03c6f5897d20abab9d906e  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext6/preds.jsonl
+X3_NEW_V9_EXT6_P2=254b6bde174500156bda1bb6afebc6852a742ea0e4510c0eae8ab3204d5bd097  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext6_meta/preds.jsonl
+X3_NEW_V9_EXT7_P1=d92d42f12ac51bebb73a3dd8223052de32cc583f6c93894f369f17cdd326f959  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext7/preds.jsonl
+X3_NEW_V9_EXT7_P2=825db1eab9104bd11164a065c1ed341671ce0d4a7eab5511a2503c823f5eab15  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_new_v9_ext7_meta/preds.jsonl
+X3_UNSEEN_V92_P1=b1a28add5856cadb03e9f8ecf71430c7109fd72badb139facc8b2008e9cc2c51  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_unseen_v92/preds.jsonl
+X3_UNSEEN_V92_P2=ffeb545eae5a3156ff5201d82837670d922f3af543a2464a253dddb588e0b4fe  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_unseen_v92_meta/preds.jsonl
+X3_COVCHECK_V1_P1=550f045ad929b3ecabb939b9005993d0aa6d88ff1202bf4facd54eeef62a1993  /home/prachh/work/mmbu/scratch/lift24/eval/X3/official_covcheck_v1/preds.jsonl
+X3_M1_P1=4289d33dd192ebf390c0b9e70c20813cd3fc1afa8fc8cbb19f825ace47b615e8  /home/prachh/work/mmbu/eval_x3/sft_t3_q36moe72_v96a_k4_x3/official_counting_m1_v1/preds.jsonl
+
+# --- the stored answers of rc5 (Track 2) to these questions
+RC5_MSV_ID_P1=74db367471505418eab0f77431c5dd154452f4edadec5dbc5da65f1954940976  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_f/preds.jsonl
+RC5_MSV_ID_P2=b76224b76ca60a8a2b594823f51d17453d43fb442792260e8980303cfea4d25f  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_v1cu_meta/preds.jsonl
+RC5_NEW_V9_EXT5_P1=6b612860e9507dd0cbd43d3097f2d57323728d108e588b1287463a0c915077f4  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5/preds.jsonl
+RC5_NEW_V9_EXT5_P2=7ba43a38e2db898006256e291ec99d68a1fcafea6d95c7ea5572905a2f48fb47  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext5_meta/preds.jsonl
+RC5_NEW_V9_EXT6_P1=d566bd6261cd8ec043bea91caf63769a4bc139351ed866bcbedf2a323438f92c  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6/preds.jsonl
+RC5_NEW_V9_EXT6_P2=68ea763e2d7335204fa95294960984d7ea516829880e3889c547d4488ce80235  /home/prachh/work/mmbu/eval_v95/sft_t2_9b_v94_mlp/official_new_v9_ext6_meta/preds.jsonl
+RC5_NEW_V9_EXT7_P1=c8dd2161cf5600fbdb76d2d927eaaf732d7542413dbc1781caab8310e8888c58  /home/prachh/work/mmbu/eval_v96/sft_t2_9b_v94_mlp/official_new_v9_ext7/preds.jsonl
+RC5_NEW_V9_EXT7_P2=c6c5dda0d7dbd8e3681a4819a717a351d331cb683726e085a5bc20fad3a4dce1  /home/prachh/work/mmbu/eval_v96/sft_t2_9b_v94_mlp/official_new_v9_ext7_meta/preds.jsonl
+RC5_UNSEEN_V92_P1=1a060fd95af64039795493e1f75a564ecccb40cf25c5e37c788d70ea0a9fa588  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92/preds.jsonl
+RC5_UNSEEN_V92_P2=c5f4e2a3cb0a96aa33df3d9990f03d054d9a1bf570819d2eda176d71da63bbcc  /home/prachh/work/mmbu/eval/sft_t2_9b_v94_mlp/official_unseen_v92_meta/preds.jsonl
+RC5_COVCHECK_V1_P1=81823aa021e9998cd0703d66ac875b12e4af3e3fd7110acb59771407c81b96a9  /home/prachh/work/mmbu/scratch/lift24/eval/rc5/official_covcheck_v1/preds.jsonl
+RC5_M1_P1=277c3da6f6220b39c19cac2244da1214e0695e849e403f3f15beab95e12cdafe  /home/prachh/work/mmbu/scratch/lift24/eval/rc5/official_counting_m1_v1/preds.jsonl
+
+# --- the uploaded packages, which a candidate's package is compared with, and the records that hold their dev numbers
+X3_PACKAGE_CONFIG=bfb9871ab591bf4c14c8948c01daa9804a5f86c130343dae4ab2630cc768183a  /home/prachh/work/mmbu/release/x3_t3_q36moe72_k4_v96a_ascii/config.json
+X3_PACKAGE_EVAL_YAML=ac8befac0e188589e4715f0837c4f19d7371b379903f8f0e770e8d9af71ed861  /home/prachh/work/mmbu/release/x3_t3_q36moe72_k4_v96a_ascii/mmbu_eval.yaml
+RC5_PACKAGE_CONFIG=6c3571faa82d81cc9934c332cf7e6ea77d7bc3cbf4e7529d8a777ccd2ed0b987  /home/prachh/work/mmbu/release/rc5_t2_9b_v94_mlp/config.json
+RC5_PACKAGE_EVAL_YAML=9e24ff8a0ffde5860777ad4792e763dca5237d97d3bf36614bf2553708e680ea  /home/prachh/work/mmbu/release/rc5_t2_9b_v94_mlp/mmbu_eval.yaml
+X3_FINAL_RECORD=2d6650a94453bf340b6fffafaa3eb1d59f7155bd611ea0565de8755602a21009  /home/prachh/work/mmbu/eval_x3/gate/X3/final.json
+RC5_GATE_RECORD=ef2209e34322bf6898d92706841612b1d1b4a73d8bfd81718fd36b04ccecf953  /home/prachh/work/mmbu/scratch/coordinator/moonshot_v94/gate_v94_t2/gate.json
+RC5_AGAIN_RECORD=5ace389e3d3944105ed1f0f0542a447bc45174101a1117c766c663ca694548ac  /home/prachh/work/mmbu/eval_v96/gate/N2/final.json
