@@ -4176,3 +4176,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Plan: x5d (third Track 3 sibling, seed 49, v98c) on GPUs 1,2,7 after f10; f9d (third Track 2 sibling) on GPUs 3-6 after f9c; plain averages of three. GPU 0 for the gate's own-set scoring and dry runs.
   - The agents stopped at 07:19 (usage limit); resumed 09:35 (wf_0e91a283-504): gate corrections and check, Track 3 package of x5x5c and check, Track 2 packaging check.
   - 1% rule of the smaller vocabulary: 0.40 and 0.49% of the items (two calculations, each source left out in turn; vocab/onepct).
+- 2026-12-25 09:39 CET THE USER APPROVED THE RULES OF THE ROUND FOR BOTH TRACKS (docs/overhaul_addendum_lift24_2026-12-24.md, commit 20adb36c): first yes 09:34:08 ("yes, approve the rules for both tracks"); 09:34:24 the user
+  forwarded a note on close calls ("handle it different"); the answer, "Several runs instead of one" in L-3 (three runs of every set, nine of the counting set, candidate and reference alike, the mean decides, limits unchanged,
+  one try per model), was written before any official scoring; second yes 09:38:54 ("yes, approve the changed rules for both tracks"). The rules text must not change any more; results go into this file.
+  - Measured noise between two runs of one model: 0.9 points on M1 (n 347), 0.8 on ext7, 0.2 to 0.35 elsewhere (1 SD).
+  - The agents were restarted at 09:38 with this rule (wf_a41153eb-583). f9c trains at 2.7 s per step (end about 12:00).
