@@ -4231,3 +4231,8 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   boxes -0.16, missing labels 32.5 -> 87.5, neighbours -3.67; E 54.64 against 47.83. Dry runs are running. Record: eval_l24/gate/T3/l24_t3_x5c90/own_20261225T160328.json.
   - f10's two dry runs are done (15:32, 15:39). f10c is trained (12:25 to 15:55); its scoring and the average with f10 follow.
   - The fourth Track 3 candidate, x5cd, starts its official runs when x5c90's dry runs are done.
+- 2026-12-25 16:20 CET TRACK 2: f10c (f9c + v97b) E 49.97; its plain average with f10, f10f10c, E 50.425 against f10's 50.41 (one run each): a tie under the rules (0.3%), although the known sources are clearly better (76.93 against
+  75.99; MSV-ID +2.81, ext5 +3.30, ext6 +1.02 against rc5; M1 -0.29; every bar met).
+  - Written before its start: f10b_9b_p16 = f9 + one epoch of v98c with seed 51 (a second f10), on GPUs 3-6, end about 18:55; then the plain average of the three siblings f10, f10c and f10b (f10cb), and the official runs of the better
+    of the averages. f10 stays the authorized fallback; the one look of Track 2 waits for this.
+  - Track 3: x5c90's dry runs are done (16:10, 16:15), it is ready for the look. x5cd's official runs began 16:17 on GPUs 0,1,2,7.
