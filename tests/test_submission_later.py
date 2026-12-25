@@ -110,15 +110,15 @@ def _mean(ts: list) -> np.ndarray:
     return (sum(t.astype(np.float64) for t in ts) / len(ts)).astype(np.float32).astype(np.float16)
 
 
-def _train(case: dict, name: str, start: Path, data: Path, vision: bool = True, seed: int = 46) -> Path:
-    """One training of the round and the average of its snapshots, as run97.sh and avg97.py leave them."""
+def _train(case: dict, name: str, start: Path, data: Path, vision: bool = True, seed: int = 46, begun: str = "1") -> Path:
+    """One training of the round and the average of its snapshots, as run97.sh and avg97.py leave them. begun: <date>-<time> in the trainer folder's name."""
     run, t = case["root"] / "run97" / name, _read(start)
     cfg, scope = json.loads((start / "config.json").read_text()), R.trained_pattern(vision)
-    (run / "ckpt" / "v0-1").mkdir(parents=True)
+    (run / "ckpt" / f"v0-{begun}").mkdir(parents=True)
     args = {"model": str(start), "dataset": [str(data)], "learning_rate": 1e-5, "vit_lr": 2e-6 if vision else None, "aligner_lr": 1e-5 if vision else None,
             "lr_scheduler_type": "warmup_stable_decay", "lr_scheduler_kwargs": json.dumps(KW), "warmup_ratio": 0.03, "seed": seed, "data_seed": seed, "global_world_size": 4,
             "freeze_parameters_ratio": 1.0, "trainable_parameters_regex": BOTH if vision else HEAL, "resume_from_checkpoint": None, "router_aux_loss_coef": 0.001}
-    (run / "ckpt" / "v0-1" / "args.json").write_text(json.dumps(args))
+    (run / "ckpt" / f"v0-{begun}" / "args.json").write_text(json.dumps(args))
     (run / "env.first").write_text(f"RUN={name}\nP=16\nDATA={data}\nDATA_SHA={F.sha256(data)}\n")
     top, snaps = 2e-6 if vision else 1e-5, []
     for i, n in enumerate(SNAPS):
@@ -283,7 +283,7 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     assert ("Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for such labels (from the datasets' own labels) and 1 new ones from records of the same dataset "
             "entries that we had not used before. In 4 fields of the image-metadata answers") in card
     assert "(in 1 examples a label on a neighbouring slice, at most 15 slices away)" in card
-    assert ("Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels a second time, and 1 more new ones for labels that had been "
+    assert ("Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, and 1 more new ones for labels that had been "
             "asked too rarely. In 1 fields") in card
     assert "and we looked for it only in the 65 dataset entries with labels that had been asked too rarely." in card
     assert "676 combinations of dataset entry, question type and label" in card and "for 421 of them none" in card and "which 11,749 images show" in card
@@ -297,7 +297,7 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     assert ("| Dataset entry | Changes 1, 3 and 4 | Change 7 | Change 9 | of these new, for labels asked too rarely | of these new, from unused records | Change 11 | "
             "of these new, for labels asked too rarely | Different examples |") in table
     assert "| `ds_by` | 3 | 3 | 3 | 1 | 0 | 2 | 0 | 4 |" in table and "| All | 4 | 6 | 7 | 3 | 1 | 4 | 1 | 11 |" in table
-    assert "These are all examples of all trainings, each counted once" in data and "Change 11 used 3 examples of the trainings before it and 1 new ones" in data
+    assert "These are all examples of all trainings, each counted once" in data and "Change 11 used 3 examples of earlier trainings and 1 new ones" in data
     assert len(_changes(card)) == 13 and "the model of step 10 was trained further" in card and "without the model of step 10" in card
 
 
@@ -312,10 +312,77 @@ def test_new_examples_that_a_later_training_used_again_are_not_new_twice(x3):
     x = later["data"]["files"][-1]
     assert (x["name"], x["rows"], x["new"], x["again"], x["reuse"], x["corrected"], x["uncertain"]) == ("v98c", 6, 1, 5, {"new again": 2, "old again": 1, "old first": 2}, 2, 6)
     assert later["data"]["different"] == 11 and x["left_out"]["left out: cov"] == 1 and list(x["made_from"]) == [str(v98a), str(v97)]
-    assert ("Change 11 used 6 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels a second time, 2 of the new ones of change 9 a second time, "
+    assert ("Change 11 used 6 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, 2 of the new ones of change 9, "
             "and 1 more new ones for labels that had been asked too rarely. In 2 fields of the image-metadata answers") in card
     assert "at most 15 slices away); 6 image-metadata examples whose value we could not confirm were left out." in card
-    assert "| `ds_ncsa` | 0 | 2 | 2 | 2 | 0 | 3 | 0 | 4 |" in data and "Change 11 used 5 examples of the trainings before it and 1 new ones" in data
+    assert "| `ds_ncsa` | 0 | 2 | 2 | 2 | 0 | 3 | 0 | 4 |" in data and "Change 11 used 5 examples of earlier trainings and 1 new ones" in data
+
+
+SIBLING = [("ds_by1", "ds_by", "rest"), ("ds_ncsa0", "ds_ncsa", "rest"), ("ds_cc00", "ds_cc0", "small"), ("d0", "ds_cc0", "cov2"), ("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]
+
+
+def _second_data(x3) -> tuple[Path, Path]:
+    """(v9.7b, v9.8c): the second one without the examples on shared patients, as the real one."""
+    v97 = _data(x3, "v97b", V97, corrected=4)
+    v98a = _data(x3, "v98a", V98, corrected=2, left={"left out: metadata value not certain": 1})
+    return v97, _data(x3, "v98c", SIBLING, made_from=[v98a, v97])
+
+
+def test_a_training_on_the_second_data_alone(x3):
+    """X3 trained once on v9.8c, without v9.7b behind it: its new examples and the patients that it does not hold."""
+    _, v98c = _second_data(x3)
+    _, _, (card, data, _), later = _package(x3, _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48), [v98c])
+    d = later["data"]
+    assert [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v98c", 6, 3)] and d["different"] == 9 and len(_changes(card)) == 11
+    assert "- Repaired training data (change 9): " in card
+    assert "Change 9 used 6 examples: 3 of the 6 examples of change 7 and 3 new ones for such labels (from the datasets' own labels). In 2 fields" in card
+    assert ("- Patients shared with validation parts: 2 examples that had been in our data since change 1 show patients, videos or images that are training material in their own dataset") in card
+    assert ("2 of these 2 examples are from `ds_by`; none is from an official test set. We found this after change 7 and before change 9, and we looked for it only in the 65 dataset entries with "
+            "labels that had been asked too rarely. Change 9 used none of them.") in card
+    assert "among the new examples" not in data and "- 2 in our data since change 1: `ds_by` 2." in data and "Change 9 used 3 examples of earlier trainings and 3 new ones" in data
+    assert "| `ds_ncsa` | 0 | 2 | 3 | 2 | 4 |" in data
+
+
+def test_the_average_of_two_models_that_start_from_the_same_one(x3):
+    v97, v98c = _second_data(x3)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97, begun="20261224-213206")
+    x5c = _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48, begun="20261225-055404")
+    _, _, (card, data, md), later = _package(x3, _blend(x3, "x5x5c", x5c, x5, 0.5), [v97, v98c])
+    assert [(s["kind"], s["step"], s["from"]) for s in later["stages"]] == [("train", 10, [8]), ("train", 12, [8]), ("blend", 13, [12, 10])]
+    ch = _changes(card)
+    assert len(ch) == 14 and "the model of step 8 was trained further" in ch[8] and " on 7 training examples" in ch[8] and "(seed 46)" in ch[8]
+    assert "the model of step 8 was trained further" in ch[10] and " on 6 training examples" in ch[10] and "(seed 48)" in ch[10] and "without the model of step 8" in ch[11]
+    words = "lain average of two of our models: in every weight in which they differ, the released weights are the mean of the model of step 10 and the model of step 12 (weight 1/2 each). Nothing was trained"
+    assert words in ch[12] and words in md and card.count("the released weights are") == 1
+    assert ("Change 9 used 7 examples:" in card and "Change 11 used 6 examples: 1 of change 7's that change 9 had not used, 2 of change 7's on rare labels that change 9 had used too, 2 of the new ones of "
+            "change 9, and 1 more new ones for labels that had been asked too rarely.") in card
+    assert "1 of the new examples of change 9, and 2 examples that had been in our data since change 1 (1 of them also in change 9), show patients" in card and "Change 11 used none of them." in card
+
+
+def test_the_average_of_three_models_in_two_steps(x3):
+    v97, v98c = _second_data(x3)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97, begun="20261224-213206")
+    x6 = _train(x3, "x6", x5, v98c, seed=47, begun="20261225-025850")
+    x5c = _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48, begun="20261225-055404")
+    two = _blend(x3, "x5x5c", x5c, x5, 0.5)
+    _, _, (card, _, md), later = _package(x3, _blend(x3, "x5x6x5c", two, x6, 0.3333333333333333), [v97, v98c])
+    assert [(s["kind"], s["step"], s["from"]) for s in later["stages"]] == [("train", 10, [8]), ("train", 12, [10]), ("train", 14, [8]), ("blend", 15, [14, 10]), ("blend", 16, [15, 12])]
+    ch = _changes(card)
+    assert "Plain average of two of our models" in ch[14] and "the model of this step is the mean of the model of step 10 and the model of step 14 (weight 1/2 each)" in ch[14]
+    assert ("Plain average of three of our models: in every weight in which they differ, the released weights are the mean of the models of steps 10, 12 and 14 (weight 1/3 each, calculated as "
+            "1/3 x the model of step 12 + 2/3 x the average of step 15)") in ch[15] and len(ch) == 17 and "the mean of the models of steps 10, 12 and 14" in md
+
+
+def test_two_trainings_on_the_same_file(x3):
+    v97, v98c = _second_data(x3)
+    x5 = _train(x3, "x5", x3["x3"] / "export", v97, begun="20261224-213206")
+    x6 = _train(x3, "x6", x5, v98c, seed=47, begun="20261225-025850")
+    x5c = _train(x3, "x5c", x3["x3"] / "export", v98c, seed=48, begun="20261225-055404")
+    _, _, (card, data, _), later = _package(x3, _blend(x3, "x6x5c", x5c, x6, 0.5), [v97, v98c])
+    assert [(s["kind"], s["step"], s["from"]) for s in later["stages"]] == [("train", 10, [8]), ("train", 12, [10]), ("train", 14, [8]), ("blend", 15, [14, 12])]
+    assert "7 in change 9 and 6 in changes 11 and 13." in card and "- Repaired training data (change 9 and changes 11 and 13): " in card and "Changes 11 and 13 used 6 examples: " in card
+    assert "Changes 11 and 13 used none of them." in card and "| Changes 11 and 13 | of these new, for labels asked too rarely |" in data
+    assert "the mean of the model of step 12 and the model of step 14" in _changes(card)[14]
 
 
 def test_a_file_that_was_not_checked_against_the_added_questions_is_refused(x3):
@@ -378,7 +445,8 @@ def test_a_blend_of_two_models_is_computed_again(x3, lam, needle):
 
 
 @pytest.mark.parametrize("lam, needle", [(1.25, "the released weights are the model of step 10 + 1.25 x (the model of step 12 - the model of step 10), so further in the direction of the training"),
-                                         (0.5, "the released weights are 0.5 x the model of step 12 + 0.5 x the model of step 10")])
+                                         (0.4, "the released weights are 0.4 x the model of step 12 + 0.6 x the model of step 10"),
+                                         (0.5, "the released weights are the mean of the model of step 10 and the model of step 12 (weight 1/2 each)")])
 def test_a_blend_that_starts_from_a_later_model_than_x3(x3, lam, needle):
     v97 = _data(x3, "v97b", V97)
     x5 = _train(x3, "x5", x3["x3"] / "export", v97)

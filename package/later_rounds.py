@@ -19,6 +19,7 @@ import os
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 
 from package import fewer_experts as F
@@ -142,13 +143,24 @@ def walk(folder: Path, roots: dict[Path, int], nodes: dict | None = None) -> dic
     return nodes
 
 
-def number(nodes: dict[Path, dict], after: int = ROOT_X3) -> None:
-    """node["step"]: the number of the change after which the folder exists; a training and its average are two changes."""
-    n = after
-    for o in nodes.values():
+def started(avg: Path) -> str:
+    """When the training behind an average began: the date and time in the name of its first trainer folder (ckpt/v0-<date>-<time>); '' without one."""
+    return min((m[1] for p in Path(avg).parent.glob("ckpt/v*") if (m := re.fullmatch(r"v\d+-(\d{8}-\d{6})", p.name))), default="")
+
+
+def number(nodes: dict[Path, dict], after: int = ROOT_X3) -> dict[Path, dict]:
+    """The same folders in the order of the card's list: each after its sources, and of two trainings the one first that began first (two trainings
+    may start from the same model). node["step"]: the number of the change after which the folder exists; a training and its average are two changes."""
+    left, out, n = list(nodes), {}, after
+    while left:
+        ready = [d for d in left if all(p in out for p in nodes[d]["parents"])]
+        d = min(ready, key=lambda d: (("root", "blend", "back", "cut", "fewer", "train").index(nodes[d]["kind"]), started(d) if nodes[d]["kind"] == "train" else "", left.index(d)))
+        left.remove(d)
+        o = out[d] = nodes[d]
         if o["kind"] != "root":
             n += 2 if o["kind"] == "train" else 1
             o["step"] = n
+    return out
 
 
 # --------------------------------------------------------------------------------------------------- tensors of a folder
@@ -492,8 +504,8 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
                     refuse(path, f"it holds dataset entries that v9.6a does not have: {sorted(set(entries) - (first_entries or set()))[:5]}")
             out.append(doc)
     if shared:
-        new = next(x for x in out if x["name"] not in OLD_DATA)
-        for where, k in ((new, "new"), (out[0], "old")):
+        new = [x for x in out if x["name"] not in OLD_DATA and x["shared"]["new"]][:1]                      # the first later file that holds them, if any does
+        for where, k in (*((x, "new") for x in new), (out[0], "old")):
             if sum(where["shared"][k].values()) != len(shared[k]):
                 refuse(where["file"], f"it holds {sum(where['shared'][k].values())} of the {len(shared[k])} examples that the list of shared patients ({k}) names")
     return {"files": out, "different": len(seen), "entries": len(per), "per_entry": {e: dict(c) for e, c in sorted(per.items())},
@@ -616,7 +628,7 @@ def read(export: Path, trim: Path, earlier: Path, union: Path, base_dir: Path, *
     for d, want in ((e["x3"], e["x3_weights"]), (e["start"], e["start_weights"])):
         if Path(d) in nodes and F.weights_sha(Path(d)) != want:
             refuse(d, f"its weights are not those of {earlier}")
-    number(nodes)
+    nodes = number(nodes)
     stages, used, opened = [], {}, {}
 
     def folder(d: Path) -> Folder:
@@ -794,6 +806,18 @@ def _layers_words(gone: list[int]) -> str:
     return M._and([f"{gone[i]} to {gone[i + 3]}" for i in range(0, len(gone), 4)])
 
 
+def _shares(every: list[dict], step: int) -> dict[int, float]:
+    """How much each model that is not itself a blend counts in the model of `step`: {its step: weight}."""
+    s = next((x for x in every if x["step"] == step and x["kind"] == "blend"), None)
+    if s is None:
+        return {step: 1.0}
+    out: Counter = Counter()
+    for p, w in zip(s["from"], (1 - s["lam"], s["lam"])):
+        for k, v in _shares(every, p).items():
+            out[k] += w * v
+    return dict(out)
+
+
 def _stage_words(s: dict, moe: dict, last: bool) -> list[str]:
     """One or, for a training with its average, two items of the card's list of changes."""
     from package import model_card as M
@@ -803,6 +827,16 @@ def _stage_words(s: dict, moe: dict, last: bool) -> list[str]:
     if s["kind"] == "blend":
         a, b = s["from"]
         lam, rest = s["lam"], round(1 - s["lam"], 6)
+        w = _shares(moe["later"]["stages"], s["step"])
+        if len(w) > 1 and min(w) > ROOT_X3 and max(abs(x - 1 / len(w)) for x in w.values()) < 1e-9:            # every model counts the same
+            n, made = len(w), ""
+            if n > 2:                                                                                     # made from an earlier average, in one more step
+                part = [f"{Fraction(x).limit_denominator(100)} x the {'average' if len(_shares(moe['later']['stages'], y)) > 1 else 'model'} of step {y}" for x, y in ((lam, b), (rest, a))]
+                made = ", calculated as " + " + ".join(part)
+            which = f"the model of step {min(w)} and the model of step {max(w)}" if n == 2 else f"the models of steps {M._and([str(x) for x in sorted(w)])}"
+            return [f"plain average of {({2: 'two', 3: 'three', 4: 'four'}).get(n, str(n))} of our models: in every weight in which they differ, {who} the mean of {which} (weight 1/{n} each{made}). "
+                    "Nothing was trained in this step; which models to average, and whether to take the average, was decided on our own validation sets (checked: computed again, all "
+                    f"{c['tensors']:,} tensors have the same bytes; {c['mixed']:,} of them differ between the two folders that it was calculated from)"]
         if lam <= 1:
             what = f"blend of two of our models: in every weight in which they differ, {who} {_pct(lam)} x the model of step {b} + {_pct(rest)} x the model of step {a}"
         else:
@@ -880,12 +914,12 @@ def repair_lines(moe: dict) -> list[str]:
         k, n = _kinds(x, "parts"), _kinds(x, "new_parts")
         s = [f"{_cap(x['used_in'])} used {x['rows']:,} examples:"]
         if not i:
-            s.append(f"{k['again']:,} of the {old[-1]['rows']:,} examples of change 7, {k['repair']:,} new ones for such labels (from the datasets' own labels)" +
+            s.append(f"{k['again']:,} of the {old[-1]['rows']:,} examples of change 7{',' if k['extra'] else ' and'} {k['repair']:,} new ones for such labels (from the datasets' own labels)" +
                      (f" and {k['extra']:,} new ones from records of the same dataset entries that we had not used before." if k["extra"] else "."))
         else:
             u, before = x["reuse"], M._and([y["used_in"] for y in new[:i]])
-            which = [f"{m:,} {w}" for m, w in ((u.get("old first"), f"of change 7's that {before} had not used"), (u.get("old again"), "of change 7's on rare labels a second time"),
-                                               (u.get("new again"), f"of the new ones of {before} a second time"),
+            which = [f"{m:,} {w}" for m, w in ((u.get("old first"), f"of change 7's that {before} had not used"), (u.get("old again"), f"of change 7's on rare labels that {before} had used too"),
+                                               (u.get("new again"), f"of the new ones of {before}"),
                                                (n["repair"], "more new ones for labels that had been asked too rarely")) if m]
             s.append(", ".join(which[:-1] + ["and " + which[-1]] if which[1:] else which) + ".")
         s.append(f"In {x['corrected']:,} fields of the image-metadata answers a general value was replaced by the more specific one that the dataset's documents or the labels on "
@@ -896,16 +930,19 @@ def repair_lines(moe: dict) -> list[str]:
                "data and our own validation sets, without looking at the public dev set; only the upper limits for new examples on some image types (light and fluorescence microscopy, "
                "endoscopy, dermoscopy and other optical images) were those of an earlier round, which aggregate dev scores had helped to set. The numbers per dataset entry are in "
                f"[`{M.DATA_LIST_NAME}`]({M.DATA_LIST_NAME}).")
-    a, b = sum(new[0]["shared"]["new"].values()), sum(old[0]["shared"]["old"].values())
+    first = next((x for x in new if x["shared"]["new"]), None)                                   # the later training that used such new examples, if any did
+    a, b = sum(first["shared"]["new"].values()) if first else 0, sum(old[0]["shared"]["old"].values())
     used = [(sum(x["shared"]["old"].values()), x["used_in"]) for x in new]
     again = f" ({M._and([f'{n:,} of them also in {c}' for n, c in used if n])})" if any(n for n, _ in used) else ""
-    most = Counter(new[0]["shared"]["new"]) + Counter(old[0]["shared"]["old"])
+    most = Counter(first["shared"]["new"] if first else {}) + Counter(old[0]["shared"]["old"])
     top, n_top = most.most_common(1)[0]
     clean = [x["used_in"] for x in new if not sum(x["shared"]["new"].values()) + sum(x["shared"]["old"].values())]
-    out.append(f"- Patients shared with validation parts: {a:,} of the new examples of {new[0]['used_in']}, and {b:,} examples that had been in our data since change 1{again}, show patients, "
+    who = f"{a:,} of the new examples of {first['used_in']}, and " if first else ""
+    when = f"We found this only after {first['used_in']} had started" if first else f"We found this after change 7 and before {new[0]['used_in']}"
+    out.append(f"- Patients shared with validation parts: {who}{b:,} examples that had been in our data since change 1{again}{',' if first else ''} show patients, "
                "videos or images that are training material in their own dataset (its official training split, or a dataset without an official split) and also belong to the official "
-               f"validation part, or to our own holdout, of the same or a related dataset. {n_top:,} of these {a + b:,} examples are from `{top}`; none is from an official test set. We found this only "
-               f"after {new[0]['used_in']} had started, and we looked for it only in the {moe['later']['round']['shared']['entries_checked']:,} dataset entries with labels that had been "
+               f"validation part, or to our own holdout, of the same or a related dataset. {n_top:,} of these {a + b:,} examples are from `{top}`; none is from an official test set. {when}, "
+               f"and we looked for it only in the {moe['later']['round']['shared']['entries_checked']:,} dataset entries with labels that had been "
                "asked too rarely." + (f" {_cap(M._and(clean))} used none of them." if clean else ""))
     return out
 
@@ -923,7 +960,7 @@ def data_note(moe: dict) -> str:
     s = [f"These are all examples of all trainings, each counted once: {data_sizes(moe)} ({M.CARD_NAME}).",
          f"Change 7 used all examples of changes 1, 3 and 4 and {old[1]['new']:,} more."]
     for x in new:
-        s.append(f"{_cap(x['used_in'])} used {x['again']:,} examples of the trainings before it and {x['new']:,} new ones, all from the same {d['entries']:,} dataset entries.")
+        s.append(f"{_cap(x['used_in'])} used {x['again']:,} examples of earlier trainings and {x['new']:,} new ones, all from the same {d['entries']:,} dataset entries.")
     return " ".join(s) + " No distillation teacher was used."
 
 
@@ -934,7 +971,7 @@ def data_sections(moe: dict) -> list[str]:
     d = moe["later"]["data"]
     lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + ["", "The examples on patients shared with validation parts, by dataset entry:", ""]
     lines += [f"- {n:,} {what}: " + ", ".join(f"`{e}` {k:,}" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))) + "." for n, what, c in (
-        (sum(new[0]["shared"]["new"].values()), f"among the new examples of {new[0]['used_in']}", new[0]["shared"]["new"]),
+        *((sum(x["shared"]["new"].values()), f"among the new examples of {x['used_in']}", x["shared"]["new"]) for x in new if x["shared"]["new"]),
         (sum(old[0]["shared"]["old"].values()), "in our data since change 1", old[0]["shared"]["old"]))]
     names = {x["name"]: x["used_in"] for x in d["files"]}
     cols = []
