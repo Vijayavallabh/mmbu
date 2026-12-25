@@ -24,10 +24,13 @@ from package import fewer_experts as E
 
 REPORT, MIX = "average_report.json", "MIX.txt"
 SNAPSHOT = re.compile(r"checkpoint-(\d+)")
+BEGAN = re.compile(r"v\d+-(\d{8}-\d{6})")                                  # the folder of one try of a training, with the time when it began
 MIXED = re.compile(r"\S+ = (?P<b>/\S+) \+ (?P<lam>\d(?:\.\d+)?) \* \((?P<a>/\S+) - (?P<b2>/\S+)\)")
 RECIPE = ("model", "dataset", "learning_rate", "vit_lr", "aligner_lr", "lr_scheduler_type", "lr_scheduler_kwargs", "warmup_ratio", "max_steps", "seed",
           "data_seed", "global_world_size", "freeze_parameters_ratio", "trainable_parameters_regex", "freeze_vit", "freeze_aligner")
 ORDINALS = ("First", "Second", "Third", "Fourth", "Fifth", "Sixth")
+NUMBERS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+TIMES = {1: "once", 2: "twice", **{n: f"{NUMBERS[n]} times" for n in range(3, 10)}}
 PROJECTOR, VISION = re.compile(r"\.visual\.(?:deepstack_)?merger"), re.compile(r"\.visual\.")
 TRIAL = ("TRIAL, not a released model: the weights in this folder are those of our earlier model, and the records of the last training are "
          "made up. Do not publish this folder.")
@@ -98,13 +101,21 @@ def _first(export: Path, base: str) -> dict:
     scope = _scope(args, own[0])
     t = E.trained_once(export.parent, base, args.get("dataset") or [], {"trainable_parameters_regex": args["trainable_parameters_regex"],
                                                                       "freeze_parameters_ratio": 1})
-    return {"kind": "first", "export": str(export), "start": base, "scope": scope, "data": _one(args["dataset"], own[0]), "data_sha256": None, **t}
+    return {"kind": "first", "export": str(export), "start": base, "scope": scope, "data": _one(args["dataset"], own[0]), "data_sha256": None, "began": _began(own), **t}
 
 
 def _one(data, where) -> str:
     if not isinstance(data, list) or len(data) != 1:
         refuse(where, f"not one data file: {data}")
     return str(data[0])
+
+
+def _began(files: list[Path]) -> str:
+    """When a training began: the earliest time in the names of the folders that hold its args.json (one per try)."""
+    at = [BEGAN.fullmatch(p.parent.name) for p in files]
+    if not all(at):
+        refuse(files[0].parent, "the names of the training's folders do not say when it began (v<number>-<day>-<time>)")
+    return min(m[1] for m in at)
 
 
 def _number(x) -> bool:
@@ -166,7 +177,7 @@ def _again(export: Path, rec: Records) -> dict:
             "steps": at[-1], "epochs": round(last["epoch"], 1), "gpus": a["global_world_size"], "learning_rate": a["learning_rate"], "vit_lr": a.get("vit_lr"),
             "aligner_lr": a.get("aligner_lr"), "low_ratio": kw["min_lr_ratio"], "low_from": warm + kw["num_decay_steps"], "warmup_ratio": a["warmup_ratio"],
             "seed": a["seed"], "data_seed": a["data_seed"], "every": every, "at": at, "n": len(at), "resumed_from": sorted(set(back)), "run": str(run),
-            "snapshots": [str(s) for s in snaps], "tensors": rep.get("tensors"), "trial": bool(rep.get("trial"))}
+            "snapshots": [str(s) for s in snaps], "tensors": rep.get("tensors"), "began": _began(files), "trial": bool(rep.get("trial"))}
 
 
 def _mixed(export: Path, rec: Records) -> dict:
@@ -177,8 +188,8 @@ def _mixed(export: Path, rec: Records) -> dict:
 
 
 def trace(export: Path, base: str, base_dir: Path, rec: Records) -> list[dict]:
-    """How the weights in `export` were made: one record per training or weighted average, in order; the last one made `export` itself. The base
-    model has no record: it is named by its folder, base_dir."""
+    """How the weights in `export` were made: one record per training or weighted average, in the order of in_time; the last one made `export`
+    itself. The base model has no record: it is named by its folder, base_dir."""
     out: list[dict] = []
 
     def visit(p: Path) -> None:
@@ -194,6 +205,23 @@ def trace(export: Path, base: str, base_dir: Path, rec: Records) -> list[dict]:
                 visit(Path(n[k]))
         out.append(n)
     visit(export)
+    return in_time(out)
+
+
+def made_from(n: dict) -> list[str]:
+    """The folders of the models that a step was made from."""
+    return [n["b"], n["a"]] if n["kind"] == "mix" else [n["start"]]
+
+
+def in_time(nodes: list[dict]) -> list[dict]:
+    """The trainings in the order in which they began, and every average or blend of models directly after the last model that it needs."""
+    out, left = [], list(nodes)
+    while left:
+        waiting = {n["export"] for n in left}
+        ready = [n for n in left if not waiting & set(made_from(n))]
+        n = min(ready, key=lambda n: (n["kind"] != "mix", n.get("began", ""), n["export"]))
+        out.append(n)
+        left.remove(n)
     return out
 
 
@@ -342,12 +370,16 @@ def changes(ctx: dict, trained: dict) -> list[str]:
             seen = seen or more
         else:
             head, a, b, lam = "The released weights are" if final else "The weights of this step are", model(n["a"]), model(n["b"]), n["lam"]
-            grown = at[n["b"]] == 0 or _from(nodes, n["a"], n["b"])
+            grown = at[n["b"]] == 0 or n["b"] in _behind(nodes, n["a"])
+            even = _even(nodes, n)
             if grown and lam < 1:
                 items.append(f"{head} {100 * lam:g}% of the way from {b} to {a}: each weight is that of {b} plus {lam:g} times the change between the two")
-            elif lam == 0.5:
-                x, y = sorted((n["a"], n["b"]), key=at.get)
-                items.append(f"{head} the plain average of {model(x)} and {model(y)} (weight 1/2 each)")
+            elif len(even) == 2:
+                items.append(f"{head} the plain average of {model(even[0])} and {model(even[1])} (weight 1/2 each){_apart(nodes, even)}")
+            elif len(even) > 2 and _parts(nodes, n["a"]) == {n["a"]: 1}:       # the average of all but one of them comes first, then one part of the way to the last one
+                part = {3: "one third", 4: "one quarter"}.get(len(even), f"1/{len(even)}")
+                items.append(f"{head} the plain average of the models of steps {M._and([str(at[x]) for x in even])} (weight 1/{len(even)} each), calculated in two steps: first the "
+                             f"average of step {at[n['b']]}, then {part} of the way from it to {a}{_apart(nodes, even)}")
             elif lam < 1:
                 items.append(f"{head} a weighted average of {a} (weight {lam:g}) and {b} (weight {round(1 - lam, 6):g})")
             else:
@@ -355,14 +387,38 @@ def changes(ctx: dict, trained: dict) -> list[str]:
     return items
 
 
-def _from(nodes: list[dict], a: str, b: str) -> bool:
-    """Whether the model in folder a was trained from the model in folder b, directly or over other steps."""
-    by = {n["export"]: n for n in nodes}
-    while a in by and by[a]["kind"] == "again":
-        a = by[a]["start"]
-        if a == b:
-            return True
-    return False
+def _behind(nodes: list[dict], folder: str) -> set[str]:
+    """The folders of all models that the model in `folder` was trained or averaged from, directly or over other steps."""
+    n, out = next((n for n in nodes if n["export"] == folder), None), set()
+    for x in made_from(n) if n else []:
+        out |= {x} | _behind(nodes, x)
+    return out
+
+
+def _parts(nodes: list[dict], folder: str) -> Counter:
+    """{folder of a trained model: its weight in the model in `folder`}, with every average and blend on the way worked out."""
+    n, out = next((n for n in nodes if n["export"] == folder), None), Counter()
+    if n is None or n["kind"] != "mix":
+        return Counter({folder: 1.0})
+    for x, w in ((n["b"], 1 - n["lam"]), (n["a"], n["lam"])):
+        for k, v in _parts(nodes, x).items():
+            out[k] += w * v
+    return out
+
+
+def _even(nodes: list[dict], mix: dict) -> list[str]:
+    """The trained models of which this mix is the plain average, in the order of the steps; empty if their weights differ."""
+    w = _parts(nodes, mix["export"])
+    found = [n["export"] for n in nodes if n["export"] in w]
+    return found if len(found) == len(w) and all(abs(v - 1 / len(w)) < 1e-12 for v in w.values()) else []
+
+
+def _apart(nodes: list[dict], models: list[str]) -> str:
+    """The clause that says that none of these models was trained from another one of them; empty if one was."""
+    if any(a in _behind(nodes, b) for a in models for b in models):
+        return ""
+    return "; these two models were trained separately, neither from the other" if len(models) == 2 else \
+        f"; these {({3: 'three', 4: 'four'}).get(len(models), len(models))} models were trained separately, none from another one"
 
 
 def E_rate(x: float) -> str:
@@ -406,6 +462,32 @@ def look_info(look: dict, track: int) -> dict:
     return dev
 
 
+def runs_info(look: dict) -> dict:
+    """look.py's count of the runs on our own validation sets that decided: sets run `each` times, runs of the set of `counting` questions, `replies` of
+    this model in all of them and how many were `cut_off`, runs that broke off and were made `again` as a whole (this model's and the earlier model's),
+    `others`: new models compared in the same way, of which `missed` a limit."""
+    r = look.get("runs")
+    if not isinstance(r, dict) or any(type(r.get(k)) is not int or r[k] < 0 for k in ("sets", "each", "counting", "replies", "cut_off", "again", "others", "missed")) \
+            or min(r["sets"], r["each"], r["counting"], r["replies"]) < 1 or r["missed"] > r["others"]:
+        raise SystemExit(f"--further-look: does not say in how many runs of our own validation sets this model was compared: {r!r}")
+    return r
+
+
+def deciding(r: dict, track: int) -> str:
+    """README.md's paragraph on the comparison that decided on our own validation sets: the means of several runs (addendum L-3)."""
+    times = lambda n: TIMES.get(n, f"{n} times")  # noqa: E731
+    again = f"; {r['again']:,} {'run that broke off was' if r['again'] == 1 else 'runs that broke off were'} made again as a whole" if r["again"] else ""
+    others = "" if not r["others"] else (
+        f" {r['others']:,} other new {'model was' if r['others'] == 1 else 'models were'} compared in the same way" +
+        ("." if not r["missed"] else "; " + ("it" if r["others"] == 1 else "all of them" if r["missed"] == r["others"] else f"{r['missed']:,} of them") + " missed a limit."))
+    return ("- The deciding comparison: the same model does not answer every question the same way twice (`MMBU_EVAL.md`, known issues), so the mean of several runs decided and not a "
+            f"single run. The package of this model and the package of our earlier Track {track} model were each run {times(r['each'])} on {NUMBERS.get(r['sets'], r['sets'])} of our own "
+            f"validation sets and {times(r['counting'])} on the set of counting questions, with a new start of the engine for every run ({r['replies']:,} replies of this model in all). The "
+            "limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. We decided this on 25 December "
+            "2026, after the single runs of several of the new models were known and before the first of these runs. The number of runs was fixed in advance, and none was left out"
+            f"{again}.{others}")
+
+
 def _not_in_training(ctx: dict) -> str:
     """That no added question is on a patient, video or image of the later trainings' data: by the check that was run on each data file."""
     from package import model_card as M
@@ -421,45 +503,50 @@ def choice(track: int, ctx: dict) -> list[str]:
     own, look = ctx["facts"]["own"], ctx["look"]
     lines = ["## " + M.HOW_CHOSEN, "",
              f"- Our own validation sets: since {own['since']}, when we found the gap in our training questions that is described under Training data, we "
-             f"scored {own['models_scored']:,} model versions of both tracks on our own validation sets, those that we only compared with included (counted on "
-             f"{own['counted_at'][:10]}). These sets had "
+             f"scored {own['models_scored']:,} different models of both tracks on our own validation sets, those that we only compared with included (counted on "
+             f"{own['counted_at'][:10]}; a model counts once, also if it was run again or with a smaller vocabulary). These sets had "
              f"been built by the same rule as the training questions, so they had hidden the gap. We therefore added {own['gap_items']:,} held-out "
              f"questions from {own['gap_entries']:,} dataset entries: about structures that the training questions had rarely or never asked about, and about "
              "structures that are easily confused with them. " +
              _not_in_training(ctx),
              "- The choice: the new models, that is the models trained on the new questions described under Training data and the averages and blends made with them, "
-             "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them. The rule "
-             "for choosing between models that meet the limits, and the list of further models that we allowed ourselves to try, were changed during this "
-             "work, after results of some of the models were known."]
+             "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
+             "change. The rule for choosing between models that meet the limits, the list of further models that we allowed ourselves to try, and the number of runs behind "
+             "each number (see the deciding comparison) were changed during this work, after results of some of the models were known."]
     if look:
         d = look_info(look, track)
+        lines.append(deciding(runs_info(look), track))
         two = f", {d['two_versions']:,} of them on two versions of it" if d["two_versions"] else ""
         new = len(ctx["facts"]["new_entries"])
         counts = f"; for the {new} dataset entries that are new since the first training we also looked at how many dev items there are per modality and medical " \
                  "domain" if new else ""
-        lines.append(f"- The public dev set: this model met our limits and was then scored once on the public MMBU dev set. It replaced our earlier Track {track} "
+        lines.append(f"- The public dev set: this model met our limits in that comparison and was then scored once, in a single run, on the public MMBU dev set. It replaced our earlier Track {track} "
                      f"model because none of the aggregate dev scores that we compare was lower. Over the whole project we scored {d['scored']:,} Track {track} "
                      f"models on this set (checkpoints and averages, this model included){two}, and some of them before any test on our own validation sets. We "
                      "used the aggregate scores to choose between them, to decide that only the MLP projections were trained in the first training, and to help "
                      f"decide which datasets to add{counts}. No dev-set item was used for training.")
     else:
         lines.append("- The public dev set: " + M.fill("that this model passed its one look at the public dev set, and how many models of this track were scored "
-                                                      "on it in the whole project (--further-look, after the decision)"))
+                                                      "on it in the whole project (--further-look, after the decision; it also brings the runs of the deciding comparison)"))
     return lines + [""]
 
 
 # --------------------------------------------------------------------------------------------- the training data, both texts
-def _kinds(t: dict) -> list[str]:
-    """The rows of a further training by origin, as phrases; they add up to its rows."""
-    k = t["origin"]
+def _kinds(ts: list[dict], i: int) -> list[str]:
+    """The rows of the further training ts[i] by origin, as phrases; they add up to its rows."""
+    t, k = ts[i], ts[i]["origin"]
     if sum(k.values()) != t["rows"]:
         raise SystemExit(f"facts: the origins {k} do not add up to {t['rows']}")
-    second = t["number"] == 2
+    same = [ORDINALS[j].lower() for j in range(1, i) if ts[j]["data"] == t["data"]]
+    if same:
+        return [f"the same {t['rows']:,} examples as in the {same[0]} training"]
+    second = i == 1
     said = [(k["again"], f"examples that {'the first training' if second else 'a training before'} had used as well"),
             (k["new_entries"], f"examples of {t['new_entry_count']} dataset entries that the first training did not have (named below)" if second else
              "more examples of the dataset entries that are new since the first training"),
-            (k["rare"], f"{'' if second else 'more '}new questions about structures that the first training had asked about rarely or never"),
-            (k["unused"], "new questions on training images of the same datasets that had not been used before")]
+            (k["rare"], f"{'' if second else 'more '}new questions about structures that the first training had asked about rarely or never in the same type of question"),
+            (k["unused"], "new questions on training images that the same dataset entry had not used before" +
+             (f" (for at least {t['unused_seen']:,} of them, another entry had used the same source image)" if t["unused_seen"] else ""))]
     return [f"{n:,} {words}" for n, words in said if n]
 
 
@@ -476,8 +563,8 @@ def round_lines(ctx: dict) -> list[str]:
     from package import model_card as M
     f, lines = ctx["facts"], []
     ts, gap = f["trainings"], f["gap"]
-    for i, t in enumerate(ts[1:], 1):
-        lines.append(f"- {ORDINALS[i]} training data, by origin: " + "; ".join(_kinds(t)) + ".")
+    for i in range(1, len(ts)):
+        lines.append(f"- {ORDINALS[i]} training data, by origin: " + "; ".join(_kinds(ts, i)) + ".")
     lines.append(f"- No dataset beyond the {f['entries']:,} entries listed in {M.DATA_LIST_NAME} was used.")
     x = gap["example"]
     lines.append(
@@ -485,17 +572,21 @@ def round_lines(ctx: dict) -> list[str]:
         "given an image with several labelled structures only to the label that is rarest in its dataset. Structures that appear on most images were therefore "
         f"rarely or never asked about. In the first training data, {gap['cells']:,} combinations of dataset entry, question type (marked box or marked area) and "
         f"structure had fewer than {gap['below']:,} questions each, although at least {gap['images']:,} training images show the structure, and {gap['never']:,} of them "
-        "had none. "
+        f"had none; the {'second' if len(ts) == 2 else 'later'} training data has new questions about {gap['covered']:,} of the {gap['cells']:,}. "
         f"Example: of the {x['questions_first']:,} questions of these three types on the CT images of TotalSegmentator, none was about the {x['label']}; the "
         f"second training data has {x['about_second']:,}. Which structures were asked about, and how often, was decided from our own training data and our own "
         "validation sets, without looking at the public dev set; only the upper limits for new questions on some image types (light and fluorescence microscopy, "
         "endoscopy, dermoscopy and other optical images) were those of an earlier round, which aggregate dev scores had helped to set.")
     fixed = [(i, t["corrected"]) for i, t in enumerate(ts) if t["corrected"]["fields"]]
     if fixed:
-        said = _said([f"{c['fields']:,} answers in {c['rows']:,} image-metadata examples of the {ORDINALS[i].lower()} training" for i, c in fixed])
+        if any(c["body_part"] + c["stain"] != c["fields"] for _, c in fixed):
+            raise SystemExit("facts: corrected answers on something else than the body part and the stain or contrast agent")
+        said = _said([f"{c['fields']:,} answers in {c['rows']:,} image-metadata examples of the {ORDINALS[i].lower()} training ({c['body_part']:,} on the body part, {c['stain']:,} on "
+                      "the stain or contrast agent)" for i, c in fixed])
         near = sum(c["neighbour_slice"] for _, c in fixed)
-        lines.append(f"- Corrected answers: {said} are more specific than in our earlier data, for example \"lung\" instead of \"chest\", or a stain without added "
-                     "remarks. Each new value follows from the documents of the dataset or from a label on the image" +
+        lines.append(f"- Corrected answers: {said} differ from our earlier data. The body part is now more specific, for example \"lung\" instead of \"chest\". The stain or contrast agent "
+                     "is now named in a shorter or uniform way, for example \"intravenous contrast\" without the remark that the agent was not reported. "
+                     "Each new value follows from the documents of the dataset or from a label on the image" +
                      (f"; in {near:,} of these examples it follows from a label on a neighbouring slice of the same scan, at most {f['neighbour_slices']} slices away"
                       if near else "") + ". The first training used the earlier answers.")
     r = [(i, t["shared"]) for i, t in enumerate(ts) if t["shared"]["rows"]]
@@ -567,8 +658,20 @@ def table(disc: dict, ctx: dict) -> tuple[list[str], dict[str, str]]:
 
 def data_list_head(ctx: dict) -> list[str]:
     from package import model_card as M
+    own = ctx["facts"]["own"]
+    sets = (f"- Our own validation sets had been built by the same rule, so they had hidden the gap in the training questions. After we had found it on {own['since']}, we added "
+            f"{own['gap_items']:,} held-out questions from {own['gap_entries']:,} dataset entries to them. Since that day we scored {own['models_scored']:,} different models of both tracks on our "
+            f"own validation sets (counted on {own['counted_at'][:10]}). How this model was chosen: {M.CARD_NAME}, section \"{M.HOW_CHOSEN}\".")
     return [examples_sentence(ctx) + f" What each training did: {M.CARD_NAME}, changes 1 to {_last_step(ctx)}.", "",
-            "## What the later training data adds", ""] + round_lines(ctx) + [""]
+            "## What the later training data adds", ""] + round_lines(ctx) + [sets, ""]
+
+
+def empty_lists(disc: dict) -> str:
+    """The end of the legend's line on exclusion lists: the entries whose list names nothing. README.md does not count them among those from which
+    something was removed."""
+    from package import model_card as M
+    ids = [f"`{r['dataset_id']}`" for r in disc["datasets"] if M.EXCLUSION in r["split"] and not r["excluded"]]
+    return f" For {M._and(ids)} the list is empty, so nothing was removed." if ids else ""
 
 
 def data_list_new_entries(ctx: dict) -> list[str]:

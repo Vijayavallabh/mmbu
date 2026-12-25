@@ -51,6 +51,9 @@ def _args(model, data, **kw) -> dict:
             "freeze_vit": True, "freeze_aligner": True, "trainable_parameters_regex": M.TRAINABLE_SCOPES["mlp_gate_up"]["pattern"].pattern, **kw}
 
 
+BEGAN = {"first": "20261216-100052", "v2": "20261224-213207", "v3": "20261225-050357", "v4": "20261225-092651", "v5": "20261225-123000"}
+
+
 def _first(tmp: Path) -> dict:
     """The base model and a first training of its MLP gate and up projections, as rc5's."""
     kept = _export(tmp / "plain", extra_tensors={**_mlp_tensors(LAYERS), **{n: np.ones((2, 2), np.float16) for n in EYES}})
@@ -58,7 +61,7 @@ def _first(tmp: Path) -> dict:
     base = _base_for(kept, tmp / "base", [])
     run = tmp / "ckpt" / "first"
     _weights(kept, run / "export", _scope(LAYERS))
-    v, data = run / "v0-0", tmp / "v1" / "full.jsonl"
+    v, data = run / f"v0-{BEGAN['first']}", tmp / "v1" / "full.jsonl"
     v.mkdir()
     data.parent.mkdir()
     _meta(data.with_suffix(".meta.jsonl"), FIRST)
@@ -69,18 +72,20 @@ def _first(tmp: Path) -> dict:
     return {"base": base, "export": run / "export", "data": [data], "tmp": tmp}
 
 
-def _again(case: dict, name: str, rows: dict, start: Path | None = None, change=None, **args) -> dict:
-    """A further training from `start` with the vision encoder and the projector, and the average of its five snapshots."""
-    start, run, data = Path(start or case["export"]), case["tmp"] / "run97" / name, case["tmp"] / name / "full.jsonl"
-    data.parent.mkdir()
-    _meta(data.with_suffix(".meta.jsonl"), rows)
-    v = run / "ckpt" / "v0-0"
+def _again(case: dict, name: str, rows: dict, start: Path | None = None, change=None, data: Path | None = None, **args) -> dict:
+    """A further training from `start` with the vision encoder and the projector, and the average of its five snapshots. data: a file that exists already."""
+    start, run = Path(start or case["export"]), case["tmp"] / "run97" / name
+    if data is None:
+        data = case["tmp"] / name / "full.jsonl"
+        data.parent.mkdir()
+        _meta(data.with_suffix(".meta.jsonl"), rows)
+    v = run / "ckpt" / f"v0-{BEGAN[name]}"
     v.mkdir(parents=True)
     a = _args(start, data, **{"vit_lr": 2e-6, "aligner_lr": 1e-5, "lr_scheduler_type": "warmup_stable_decay", "lr_scheduler_kwargs": json.dumps(KW), "max_steps": 80, "seed": 46,
                               "data_seed": 46, "global_world_size": 4, "freeze_vit": False, "freeze_aligner": False,
                               "trainable_parameters_regex": M.TRAINABLE_SCOPES["mlp_gate_up_vision"]["pattern"].pattern, **args})
     (v / "args.json").write_text(json.dumps(a))
-    (run / "env.first").write_text(f"# plan\nRUN={name}\nDATA={data}\nDATA_SHA={name}-sha\n")
+    (run / "env.first").write_text(f"# plan\nRUN={name}\nDATA={data}\nDATA_SHA={data.parent.name}-sha\n")
     snaps = []
     for n in (40, 50, 60, 70, 80):
         d = run / "snap" / f"checkpoint-{n}"
@@ -95,10 +100,11 @@ def _again(case: dict, name: str, rows: dict, start: Path | None = None, change=
     return {**case, "export": run / "export", "data": [*case["data"], data], "run": run, "start": start}
 
 
-def _mix(case: dict, a: Path, b: Path, lam: float, change=None) -> dict:
-    out = case["tmp"] / "models" / "blend"
-    _weights(a, out, [*_scope(LAYERS), *EYES] if change is None else change, 0.25)
-    (out / F.MIX).write_text(f"blend = {b} + {lam} * ({a} - {b})\n{{'same': 3}}\n")
+def _mix(case: dict, a: Path, b: Path, lam: float, change=None, name: str = "blend", by: float = 0.25) -> dict:
+    """As mixg.py NAME A B LAM makes it: b + lam * (a - b)."""
+    out = case["tmp"] / "models" / name
+    _weights(a, out, [*_scope(LAYERS), *EYES] if change is None else change, by)
+    (out / F.MIX).write_text(f"{name} = {b} + {lam} * ({a} - {b})\n{{'same': 3}}\n")
     return {**case, "export": out}
 
 
@@ -108,19 +114,20 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
     for i, (data, r) in enumerate(zip(case["data"], rows)):
         new = {d: n for d, n in r.items() if d not in rows[0]} if i else {}
         total = sum(r.values())
-        ts.append({"number": i + 1, "data": str(data), "sha256": f"{data.parent.name}-sha", "rows": total, "entries": len(r), "metadata": 2 - (i > 0), "rows_per_entry": r,
+        ts.append({"number": i + 1, "data": str(data), "sha256": f"{data.parent.name}-sha", "rows": total, "entries": len(r), "metadata": 2 - (i > 0), "rows_per_entry": r, "unused_seen": 0,
                    "new_per_entry": new, "new_entry_count": len(new), "origin": {"again": total - sum(new.values()) - 2 * (i == 1), "new_entries": sum(new.values()), "rare": 2 * (i == 1), "unused": 0},
-                   "corrected": {"fields": 3 * (i == 1), "rows": 2 * (i == 1), "neighbour_slice": int(i == 1)},
+                   "corrected": {"fields": 3 * (i == 1), "rows": 2 * (i == 1), "neighbour_slice": int(i == 1), "body_part": int(i == 1), "stain": 2 * (i == 1)},
                    "shared": {"rows": 2 * (i < 2), "most": {"entry": "ds_by", "rows": 1} if i < 2 else None}})
         before |= set(r)
     return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "shared_checked": {"entries": 3, "rare_rows": 1234, "outside": 21},
-            "gap": {"cells": 546, "below": 100, "never": 259, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
+            "gap": {"cells": 648, "covered": 546, "below": 100, "never": 284, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
             "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
             "new_entries": [{"id": d, "licence": "CC BY-NC-SA 4.0", "split": "official training split; holdout by patient", "rows": [r.get(d, 0) for r in rows],
                              "left_out": "1 training id left out"} for d in ("ds_custom", "ds_ncsa")]}
 
 
-LOOK = {"status": "PASSED", "track": 2, "dev_models": {"scored": 12, "two_versions": 1}}
+RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "others": 0, "missed": 0}
+LOOK = {"status": "PASSED", "track": 2, "dev_models": {"scored": 12, "two_versions": 1}, "runs": RUNS}
 
 
 def _build(case: dict, facts: dict | None, out: Path | None = None, look: dict | None = None, meta=None, records=None, **kw) -> tuple[Path, dict]:
@@ -160,7 +167,12 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert ("Checked tensor by tensor against the base checkpoint: all 11 tensors that were trained differ from it, and the 8 tensors that were not trained are byte-identical "
             "to it.") in card
     assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
-    assert "we scored 23 model versions of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26). These" in card and "added 4,619 held-out questions from 52 dataset entries" in card
+    assert "before we knew the results of any of them, and these limits did not change. The rule for choosing" in card and "and the number of runs behind each number (see the deciding comparison) were changed" in card
+    assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
+            "again or with a smaller vocabulary). These") in card and "added 4,619 held-out questions from 52 dataset entries" in card
+    assert ("The package of this model and the package of our earlier Track 2 model were each run three times on six of our own validation sets and nine times on the set of counting questions, "
+            "with a new start of the engine for every run (60,954 replies of this model in all).") in card and "in advance, and none was left out.\n- The public dev set: this model met our" in card
+    assert "met our limits in that comparison and was then scored once, in a single run, on the public MMBU dev set. It replaced our earlier Track 2 model" in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
@@ -168,12 +180,16 @@ def test_a_second_training_with_the_vision_encoder(f9):
     for n in ("README.md", "TRAINING_DATA.md"):
         assert "The first training used 4 examples of 2 entries and the second training 11 examples of 4 entries. Together they are 1,234 different examples" in t[n]
         assert "5 examples that the first training had used as well; 4 examples of 2 dataset entries that the first training did not have (named below); 2 new questions" in t[n]
-        assert "546 combinations" in t[n] and "259 of them had none" in t[n] and "of the 27,606 questions" in t[n] and "the second training data has 461" in t[n]
+        assert "648 combinations" in t[n] and "284 of them had none; the second training data has new questions about 546 of the 648. Example: of the 27,606 questions" in t[n]
+        assert "the second training data has 461" in t[n] and "had asked about rarely or never in the same type of question" in t[n]
         assert ("we checked 3 of the 4 dataset entries, the ones that all but 21 of the 1,234 new questions about rarely asked structures come from. In these entries, 2 examples of the "
                 "first training and 2 examples of the second training come from patients, videos or images") in t[n]
-        assert "3 answers in 2 image-metadata examples of the second training are more specific" in t[n] and "in 1 of these examples it follows from a label on a" in t[n]
+        assert "3 answers in 2 image-metadata examples of the second training (1 on the body part, 2 on the stain or contrast agent) differ from our earlier data. The body" in t[n]
+        assert "in 1 of these examples it follows from a label on a" in t[n]
         assert "`ds_ncsa` (CC BY-NC-SA 4.0; official training split; holdout by patient; 2 training examples in the second training; 1 training id left out)" in t[n]
     assert "the 2 image-metadata examples of the first training and the 1 of the second take their answers" in card
+    assert ("After we had found it on 2026-12-24, we added 4,619 held-out questions from 52 dataset entries to them. Since that day we scored 23 different models of both tracks on our own "
+            'validation sets (counted on 2026-12-26). How this model was chosen: README.md, section "How this model was chosen".') in t["TRAINING_DATA.md"]
     assert re.search(r"^\| .*\(`ds_ncsa`\) \|.*\| 0 \| 2 \(2\) \|$", t["TRAINING_DATA.md"], re.M) and re.search(r"\(`ds_by`\) \|.*\| 3 \| 5 \|$", t["TRAINING_DATA.md"], re.M)
     line = next(x for x in t["MMBU_EVAL.md"].splitlines() if x.startswith("- Weights:"))
     assert "fine-tuned from the base in two trainings (`README.md`, changes 1 to 3)" in line and "8 tensors, 128 parameters) and, in the second training, the vision" in line
@@ -202,6 +218,33 @@ def test_a_third_training_and_the_text_only_rewrite(f9):
     _build(case, facts, look=LOOK, text_only=True)
     assert _texts(out) == before
     assert [p["changed"] for p in rep["further"]["checks"]["parents"]] == [11]
+    assert "the later training data has new questions about 546 of the 648" in card
+
+
+@pytest.mark.parametrize("runs,said", [
+    ({"again": 1}, "none was left out; 1 run that broke off was made again as a whole."), ({"again": 2, "others": 1}, "; 2 runs that broke off were made again as a whole. 1 other new model was compared in the same way."),
+    ({"others": 1, "missed": 1}, "left out. 1 other new model was compared in the same way; it missed a limit."), ({"others": 3, "missed": 3}, "3 other new models were compared in the same way; all of them missed a limit."),
+    ({"others": 3, "missed": 1}, "3 other new models were compared in the same way; 1 of them missed a limit."), ({"others": 2}, "2 other new models were compared in the same way."),
+    ({"each": 2, "counting": 12, "sets": 11}, "each run twice on 11 of our own validation sets and 12 times on the set of counting questions")])
+def test_what_the_card_says_about_the_runs_that_decided(runs, said):
+    assert said in F.deciding(F.runs_info({"runs": {**RUNS, **runs}}), 2)
+
+
+@pytest.mark.parametrize("runs", [None, {**RUNS, "replies": 0}, {**RUNS, "others": 1, "missed": 2}, {**RUNS, "again": None}, {k: v for k, v in RUNS.items() if k != "missed"}, {**RUNS, "each": 3.0}])
+def test_a_look_record_without_the_runs_stops_the_build(f9, runs):
+    with pytest.raises(SystemExit, match="does not say in how many runs"):
+        _build(f9, _facts(f9, [FIRST, SECOND]), look={**LOOK, "runs": runs})
+
+
+def test_images_that_another_entry_had_used_and_lists_without_an_entry(f9):
+    facts = _facts(f9, [FIRST, SECOND])
+    facts["trainings"][1].update(origin={"again": 5, "new_entries": 4, "rare": 0, "unused": 2}, unused_seen=1)
+    t = _texts(_build(f9, facts, look=LOOK)[0])
+    for n in ("README.md", "TRAINING_DATA.md"):
+        assert "; 2 new questions on training images that the same dataset entry had not used before (for at least 1 of them, another entry had used the same source image)." in t[n]
+    row = {"dataset_id": "a", "split": f"official training split; no holdout; {M.EXCLUSION}", "excluded": True}
+    assert F.empty_lists({"datasets": [row, {**row, "dataset_id": "b", "split": "no official split"}]}) == ""
+    assert F.empty_lists({"datasets": [row, {**row, "dataset_id": "c", "excluded": False}]}) == " For `c` the list is empty, so nothing was removed."
 
 
 @pytest.mark.parametrize("which,lam,said", [
@@ -219,23 +262,57 @@ def test_a_blend_of_two_models(f9, which, lam, said):
     assert len(rep["further"]["checks"]["parents"]) == 2
 
 
-@pytest.mark.parametrize("lam,said", [(0.5, "the plain average of the model of step 3 and the model of step 5 (weight 1/2 each)"),
-                                      (0.4, "a weighted average of the model of step 5 (weight 0.4) and the model of step 3 (weight 0.6)")])
+@pytest.mark.parametrize("lam,said", [
+    (0.5, "the plain average of the model of step 3 and the model of step 5 (weight 1/2 each); these two models were trained separately, neither from the other"),
+    (0.4, "a weighted average of the model of step 3 (weight 0.4) and the model of step 5 (weight 0.6)")])
 def test_an_average_of_two_models_from_the_same_start(f9, lam, said):
+    """mixg.py is called with the older model first, so that MIX.txt names the younger one first; the texts keep the order in time."""
     other = _again(f9, "v3", THIRD, start=f9["start"])
-    case = _mix(other, other["export"], f9["export"], lam)
+    case = _mix(other, f9["export"], other["export"], lam)
     card = _texts(_build(case, _facts(case, [FIRST, SECOND, THIRD]), look=LOOK)[0])["README.md"]
+    assert "  2. Second training: the model of step 1 was trained further on 11 examples" in card
     assert "  4. Third training: the model of step 1 was trained further on 2 examples" in card and f"  6. The released weights are {said}." in card
+
+
+def test_the_trainings_are_told_in_the_order_in_which_they_began(f9):
+    """The model that began later was continued; its second training began before the other one was continued."""
+    other = _again(f9, "v3", THIRD, start=f9["start"])
+    longer = _again(other, "v4", THIRD, start=f9["export"])
+    case = _mix(longer, longer["export"], other["export"], 0.5)
+    nodes = F.trace(case["export"], BASE, case["base"], F.Records())
+    assert [n["began"] for n in F.trainings(nodes)] == [BEGAN[k] for k in ("first", "v2", "v3", "v4")] and nodes[-1]["export"] == str(case["export"])
+    (longer["run"] / "ckpt" / f"v0-{BEGAN['v4']}").rename(longer["run"] / "ckpt" / "v0-0")
+    with pytest.raises(SystemExit, match="do not say when it began"):
+        F.trace(case["export"], BASE, case["base"], F.Records())
+
+
+def test_the_average_of_three_that_two_mixes_make(f9):
+    """As f9f9c and f9cd are made: mixg.py f9f9c F9 F9C 0.5, then mixg.py f9cd F9D F9F9C 0.3333333333333333; F9D has the data file of F9C."""
+    c = _again(f9, "v4", THIRD, start=f9["start"])
+    two = _mix(c, f9["export"], c["export"], 0.5, name="f9f9c")
+    d = _again(two, "v5", THIRD, start=f9["start"], data=c["data"][-1])
+    three = _mix(d, d["export"], two["export"], 1 / 3, name="f9cd", by=0.125)
+    facts = _facts(three, [FIRST, SECOND, THIRD, THIRD])
+    t = _texts(_build(three, facts, look=LOOK, meta=[p.with_suffix(".meta.jsonl") for p in three["data"][:3]])[0])
+    card = t["README.md"]
+    assert ("  6. The weights of this step are the plain average of the model of step 3 and the model of step 5 (weight 1/2 each); these two models were trained separately, neither "
+            "from the other.") in card and "  7. Fourth training: the model of step 1 was trained further on 2 examples" in card
+    assert ("  9. The released weights are the plain average of the models of steps 3, 5 and 8 (weight 1/3 each), calculated in two steps: first the average of step 6, then one third of the way "
+            "from it to the model of step 8; these three models were trained separately, none from another one.") in card
+    assert all("- Fourth training data, by origin: the same 2 examples as in the third training." in t[n] for n in ("README.md", "TRAINING_DATA.md"))
+    nodes = F.trace(three["export"], BASE, three["base"], F.Records())
+    assert F._even(nodes, nodes[-1]) == [str(x["export"]) for x in (f9, c, d)]
+    assert F._even([{**n, "lam": 0.3} if n is nodes[-1] else n for n in nodes], {**nodes[-1], "lam": 0.3}) == []
 
 
 def test_four_trainings_of_which_two_from_the_same_start(f9):
     longer = _again(f9, "v3", THIRD, start=f9["export"])
     other = _again(longer, "v4", THIRD, start=f9["start"])
-    case = _mix(other, other["export"], longer["export"], 0.5)
+    case = _mix(other, longer["export"], other["export"], 0.5)
     t = _texts(_build(case, _facts(case, [FIRST, SECOND, THIRD, THIRD]), look=LOOK)[0])
     card = t["README.md"]
     assert "  4. Third training: the model of step 3 was trained further on 2 examples" in card and "  6. Fourth training: the model of step 1 was trained further on 2 examples" in card
-    assert "  8. The released weights are the plain average of the model of step 5 and the model of step 7 (weight 1/2 each)." in card
+    assert "  8. The released weights are the plain average of the model of step 5 and the model of step 7 (weight 1/2 each); these two models were trained separately, neither from the other." in card
     assert "The third and fourth trainings have none of them." in card and "in the data of the second, third and fourth trainings." in card
     assert "in four trainings (`README.md`, changes 1 to 8)" in t["MMBU_EVAL.md"] and "in the second, third and fourth trainings, the vision" in t["MMBU_EVAL.md"]
 
@@ -245,11 +322,11 @@ def _edit(p: Path, **kw) -> None:
 
 
 @pytest.mark.parametrize("harm,needle", [
-    (lambda c, f: _edit(c["run"] / "ckpt/v0-0/args.json", model="/somewhere/else"), "the run began with"),
-    (lambda c, f: _edit(c["run"] / "ckpt/v0-0/args.json", teacher_model="/t"), "distillation teacher"),
-    (lambda c, f: _edit(c["run"] / "ckpt/v0-0/args.json", trainable_parameters_regex="^model"), "exactly one known set"),
-    (lambda c, f: _edit(c["run"] / "ckpt/v0-0/args.json", freeze_vit=True), "switches for the vision encoder"),
-    (lambda c, f: _edit(c["run"] / "ckpt/v0-0/args.json", learning_rate=2e-5, vit_lr=None), "not on its curve"),
+    (lambda c, f: _edit(c["run"] / "ckpt/v0-20261224-213207/args.json", model="/somewhere/else"), "the run began with"),
+    (lambda c, f: _edit(c["run"] / "ckpt/v0-20261224-213207/args.json", teacher_model="/t"), "distillation teacher"),
+    (lambda c, f: _edit(c["run"] / "ckpt/v0-20261224-213207/args.json", trainable_parameters_regex="^model"), "exactly one known set"),
+    (lambda c, f: _edit(c["run"] / "ckpt/v0-20261224-213207/args.json", freeze_vit=True), "switches for the vision encoder"),
+    (lambda c, f: _edit(c["run"] / "ckpt/v0-20261224-213207/args.json", learning_rate=2e-5, vit_lr=None), "not on its curve"),
     (lambda c, f: _edit(c["run"] / "snap/checkpoint-60/trainer_state.json", global_step=59), "holds step 59"),
     (lambda c, f: _edit(c["run"] / "snap/checkpoint-80/trainer_state.json", max_steps=90), "steps were planned"),
     (lambda c, f: _edit(c["export"] / F.REPORT, snapshots=[str(c["run"] / f"snap/checkpoint-{n}") for n in (40, 60, 80)]), "not every save"),
