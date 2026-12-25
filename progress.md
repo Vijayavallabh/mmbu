@@ -4216,3 +4216,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   Record: eval_l24/gate/T3/l24_t3_x5x5c/own_20261225T140616.json (27 runs of the candidate, 27 of X3, none broken off).
   - X3's means over its runs: M1 42.68, neighbours 83.10 (its single run had 83.5), so single-run comparisons against the old numbers are a little too strict for neighbour labels.
   - Next official candidates, each with its own try: x5c (E 54.8 in one run; package being built), then the average of three siblings x5cd (x5d ends about 14:45); x6 and x5 behind them.
+- 2026-12-25 14:36 CET ORDER OF THE NEXT OFFICIAL CANDIDATES (written before any official result after x5x5c): Track 3: x5c (E 54.80 in one run), then x5c90 (90% of the step from X3 to x5c: E 54.56, neighbours -3.88, M1 -2.02 in one
+  run), then x5cd (the average of three, being trained); x6 and x5 only if none of them passes. Track 2: f10 (running since 14:16), then f10f10c when it exists and is better.
+  - Track 2 packaging repaired (l24-pkg2 05cbb80), real package release/l24_t2_9b_f10 built with all checks OK, average check OK; the second independent check of its texts is running.
