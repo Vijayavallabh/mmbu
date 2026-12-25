@@ -237,8 +237,9 @@ def widest(nodes: list[dict]) -> str:
 
 
 def context(export: Path, base: str, base_dir: Path, trainable: str, meta: list[Path], given: dict) -> dict:
-    """What the texts say, before anything is written. given: {"facts": facts.py's document, "records": folder of copies or None, "look":
-    look.py's document or None}. meta: the .meta.jsonl files given for the data list, which must be those of the trainings, in order."""
+    """What the texts say, before anything is written. given: {"facts": facts.py's document, "records": folder of copies or None, "choice":
+    choice.py's document or None, "look": look.py's or None, "dev_examples": the record of the run for the three examples of MMBU_EVAL.md or
+    None}. meta: the .meta.jsonl files given for the data list, which must be those of the trainings, in order."""
     rec = Records(given.get("records"))
     nodes, facts = trace(export, base, base_dir, rec), given["facts"]
     if len(nodes) < 2:
@@ -258,7 +259,19 @@ def context(export: Path, base: str, base_dir: Path, trainable: str, meta: list[
     trial = any(n.get("trial") for n in nodes)
     if trial is not bool(facts.get("trial")) or given.get("choice") and trial is not bool(given["choice"].get("trial")):
         refuse("facts", "the records and the facts do not agree on whether this is a trial")
-    return {"nodes": nodes, "facts": facts, "look": given.get("look"), "choice": given.get("choice"), "trial": trial, "records": rec.sha, "base_dir": str(Path(base_dir).resolve())}
+    return {"nodes": nodes, "facts": facts, "look": given.get("look"), "choice": given.get("choice"), "dev_step": dev_step(given.get("dev_examples")), "trial": trial, "records": rec.sha,
+            "base_dir": str(Path(base_dir).resolve())}
+
+
+def reader_fixes(ctx: dict, doc: dict) -> dict:
+    """The context with the split phrases that model_card.reader_fixes corrects in the table of TRAINING_DATA.md: the lists of the new entries (new_entries) name the split as well."""
+    entries = []
+    for e in ctx["facts"]["new_entries"]:
+        fix = (doc["entries"].get(e["id"]) or {}).get("split")
+        if fix and e["split"] not in (fix["old"], fix["new"]):
+            raise SystemExit(f"--reader-fixes: {e['id']}: the split of this new entry in the facts is not the text that the file corrects: {e['split'][:120]!r}")
+        entries.append({**e, "split": fix["new"]} if fix else e)
+    return {**ctx, "facts": {**ctx["facts"], "new_entries": entries}}
 
 
 # ------------------------------------------------------------------------------------------------------ tensor by tensor
@@ -455,14 +468,54 @@ def card_head(*, base: str, track: int, team_name: str, params_line: str, mtp: b
 # ------------------------------------------------------------------------------------------- README.md: how it was chosen
 def look_info(look: dict, track: int) -> tuple[dict, dict]:
     """look.py's record of the one look at the public dev set in this round: no dev number, only that this model passed, how many models of the track were scored on the dev set in the whole project, and the runs of
-    the look: `each` of this model and of our earlier one, how many broke off and were made `again`, and the day on which several runs were `decided_on`, before the look."""
+    the look: `each` of this model and of our earlier one, how many broke off and were made `again`, the day on which several runs were `decided_on`, before the look, and how often the run for the examples of
+    MMBU_EVAL.md that follows the look was begun (`examples_begun`; every beginning but the last one broke off)."""
     dev, runs = look.get("dev_models"), look.get("look_runs")
     if look.get("status") != "PASSED" or look.get("track") != track or not isinstance(dev, dict) or \
             not all(type(dev.get(k)) is int for k in ("scored", "two_versions")) or not 0 <= dev["two_versions"] < dev["scored"]:
         raise SystemExit(f"--further-look: not the record of a passed look for Track {track}")
-    if not isinstance(runs, dict) or any(type(runs.get(k)) is not int for k in ("each", "again")) or runs["each"] not in range(2, 10) or runs["again"] < 0 or not isinstance(runs.get("decided_on"), str):
+    if not isinstance(runs, dict) or any(type(runs.get(k)) is not int for k in ("each", "again", "examples_begun")) or runs["each"] not in range(2, 10) or min(runs["again"], runs["examples_begun"]) < 0 \
+            or not isinstance(runs.get("decided_on"), str):
         raise SystemExit(f"--further-look: does not say in how many runs both models were scored at the look: {runs!r}")
     return dev, runs
+
+
+def dev_step(doc: dict | None) -> dict | None:
+    """What the package was asked on the dev set for the three examples of MMBU_EVAL.md, from the record of that run (eval/harness_replica/sanity/dev_examples.py, "selection"): {"items", "types", "each", "shown"}.
+    Every request was sent once in a batch and once alone. A record that the card's sentence does not fit is refused. The same as package/fewer_rows.py reads for Track 3 (branch l24-pkg3)."""
+    if doc is None:
+        return None
+    no = lambda why: SystemExit(f"--dev-examples: {why}")  # noqa: E731
+    s = doc["selection"]
+    if missing := sorted({"probed", "stable", "probe_per_type", "batched_equals_one_at_a_time", "rule"} - set(s)):
+        raise no(f"the record does not say what the package was asked on the dev set: {missing}")
+    n, kinds, each = s["probed"]["items"], s["probed"].get("by_task_type") or {}, s["probe_per_type"]
+    if sum(kinds.values()) != n or set(kinds.values()) != {each} or len(kinds) not in NUMBERS or len(doc["examples"]) != 3 or s["stable"]["items"] < 3 \
+            or any(x.split("/")[1] != str(n) for x in s["batched_equals_one_at_a_time"].values()) or set(s["batched_equals_one_at_a_time"]) != {"pass1", "pass2"} \
+            or f"the first {each} pool items of each task type" not in s["rule"] or "then every request again one at a time" not in s["rule"] or "each byte-identical batched and one at a time" not in s["rule"]:
+        raise no("the card says that the package was asked the same number of items of every task type, every request twice, and that a rule picked three; the record says something else")
+    return {"items": n, "types": len(kinds), "each": each, "shown": len(doc["examples"])}
+
+
+def example_step(x: dict | None, begun: int) -> str:
+    """The one run of this package on the dev set besides the scored ones. begun: how often it was begun."""
+    from package import model_card as M
+    if x is None:
+        return M.fill("what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)") + "."
+    if begun < 1:
+        raise SystemExit("--further-look: there are dev examples of this package, but the record of the look does not count the run that made them")
+    times = lambda n: TIMES.get(n, f"{n} times")  # noqa: E731
+    broke = "" if begun == 1 else f" This run was begun {times(begun)}, because it broke off {times(begun - 1)}."
+    return (f"The only other run of this package on the dev set came after that, for the {NUMBERS[x['shown']]} example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered {x['items']:,} items (the "
+            f"first {x['each']:,} of each of {NUMBERS[x['types']]} task types in a fixed order), each request twice, and a rule fixed in code picked {NUMBERS[x['shown']]} whose replies were the same both times.{broke} No reply of "
+            "this run was scored, and none was used to choose a model or a setting.")
+
+
+# two uses that no other item of the card names (docs/compliance.md, section 2 (a), and the published prompt format): the scoring and the run for the examples stand in the item on the public dev set, the comparison by
+# hashes under 'Exclusions'. Word for word as in the Track 3 card (package/fewer_rows.py on branch l24-pkg3)
+OTHER_USES = ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training "
+              "examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt format that is "
+              "published on the dev set's card.")
 
 
 # the gate's names of our limits -> what they are about, after "the limit on" (the same words as in the Track 3 card)
@@ -511,9 +564,10 @@ def choice_info(ctx: dict) -> dict | None:
     this model in all of them and how many were `cut_off`, runs that broke off and were made `again` as a whole (this model's and the earlier model's), and how many new models were `withdrawn` before they
     had a result. "models": every new model that went through these runs, in the order in which they began: is it `this` one, its `export`, how it was `made`, `why` it went in ("highest" in one run of each new
     model that there was then, or "tie": it ties there with every model before it in the list and is a smaller change, which was found before the runs of the model at place `found_before` began), the limits it
-    `missed`, E, eight and distance. "measured_after": the runs of how many of them were over when the measure of a change was written down. "others": new models that did not go in although they tie with the
-    best one in the single runs and are a smaller change than all that went in; each was no better than the model it is made `of`. "case": as in cases(); "decided_on": the day of the decision, if one was
-    needed."""
+    `missed`, E, eight and distance. "measured_after": the runs of how many of them were over when the measure of a change was written down. "proxy": never_trained(). "left_out": the new models that did not go in: how many "models" they
+    are, how many "met" the limits in their single run, and those that go "before" this model there by our rule, because they tie with it and changed less: how each was `made`, its `distance`, whether it `ties`
+    with the best model of the single runs, and `because` of what it was set aside: "worse" (not better than the model it is made `of`) or "higher" (another new model had a higher weighted mean then). "case": as
+    in cases(); "decided_on": the day of the decision, if one was needed."""
     c = ctx.get("choice")
     if not c or c.get("open"):
         return None
@@ -528,6 +582,10 @@ def choice_info(ctx: dict) -> dict | None:
     may = cases(ms)
     if c.get("case") not in may or (None in may and c["case"] is not None) is not bool(c.get("decided_on")):
         raise SystemExit(f"--further-choice: it says case {c.get('case')!r} ({c.get('decided_on')}), but by the records it is {' or '.join(sorted(map(str, may))) or 'no case'}: the card has no words for this")
+    out, (this,) = c.get("left_out"), [m for m in ms if m["this"]]
+    if not isinstance(out, dict) or any(type(out.get(k)) is not int for k in ("models", "met")) or not isinstance(out.get("before"), list) or not len(out["before"]) <= out["met"] <= out["models"] or \
+            any(b.get("because") not in ("worse", "higher") or type(b.get("ties")) is not bool or not _number(b.get("distance")) or not b["distance"] < this["distance"] for b in out["before"]):
+        raise SystemExit(f"--further-choice: does not say which new models did not go through these runs, or one that goes before this model is no smaller change: {out!r}")
     return c
 
 
@@ -560,10 +618,24 @@ def made_words(ctx: dict, c: dict, m: dict) -> str:
     raise SystemExit(f"--further-choice: the card has no words for how {m['export']} was made: {x}")
 
 
-def _points(x: float) -> str:
-    """A difference in points; with a third digit where two would show no difference, or the limit of the rule."""
-    s = f"{abs(x):.2f}"
-    return f"{abs(x):.3f}" if s in ("0.00", f"{APART:.2f}") else s
+def left_out_words(ctx: dict, c: dict, m: dict, met: list[str]) -> str:
+    """The same for a model that did not go through these runs: a blend (made_words), or the plain average of two trained models. A trained model that this card names nowhere else is described when it comes up first
+    (`met` keeps it) and is "that other model" after that. Its "starts": {each of the two: the model that its last training began with}."""
+    x, names = m["made"], []
+    if x["kind"] != "average":
+        return made_words(ctx, c, {**m, "this": False})
+    for part in x["of"]:
+        place = next((called(ctx, c, y) for y in c["models"] if y["export"] == part), _step_name(ctx, part))
+        if place is None and part not in met:
+            if met or x["starts"].get(part) != ctx["nodes"][0]["export"]:
+                raise SystemExit(f"--further-choice: the card has no words for a model that a left-out average holds: {part}")
+            met.append(part)
+            place = "another model that we had trained once more from our earlier model"
+        names.append((place or "that other model", place is None or "another" in place))
+    names = [n for n, _ in sorted(names, key=lambda k: k[1])]                                         # the known one first
+    if len(names) != 2:
+        raise SystemExit(f"--further-choice: the card has no words for how {m['export']} was made: {x}")
+    return f"the plain average of {names[0]} and {names[1]}"
 
 
 def deciding(r: dict, track: int) -> str:
@@ -610,7 +682,8 @@ def measured(c: dict) -> str:
 
 
 def result(ctx: dict, c: dict, track: int) -> str:
-    """Which of them goes on by our rule, with the differences behind it (no accuracy, no dev score), and whether this model did so by a decision of ours: an exception, or because the rule names none."""
+    """Which of them goes on by our rule and why, and whether this model did so by a decision of ours: an exception, or because the rule names none. No accuracy, no difference between accuracies and no dev score
+    (docs/compliance.md, section 10): only the limits of the rule, which model is ahead, and the distances of the weights."""
     from package import model_card as M
     ms = c["models"]
     name = lambda m: called(ctx, c, m)  # noqa: E731
@@ -618,17 +691,27 @@ def result(ctx: dict, c: dict, track: int) -> str:
     best, tied, goes = outcome(ms)
     if len(ms) == 1:
         return ""
-    ahead = lambda a, b: f"{_points(a['E'] - b['E'])} points ahead" + ("" if a["E"] - b["E"] >= APART else f", and {_points(a['eight'] - b['eight'])} points ahead in the mean over the eight datasets as well")  # noqa: E731
+
+    def far(a: dict, b: dict, word: str) -> str:
+        """How a is ahead of b, which it does not tie with."""
+        if a["E"] - b["E"] >= APART:
+            return f"{APART:g} points or more {word}"
+        return f"{word} in both means" if a["eight"] > b["eight"] else refuse_words(a, b)
+
+    def refuse_words(a, b):
+        raise SystemExit(f"--further-choice: the card has no words for how {a['export']} and {b['export']} compare")
     say = [f"in the means over these runs {name(best)} has the highest weighted mean{'' if len(fit) == len(ms) else ' of those that met the limits'}."] if len(fit) > 1 else [f"only {name(best)} met the limits."]
     for how in ("crossed", "close"):
         some = [m for m in tied if tie(m, best) == how]
         if some:
+            if how == "crossed" and any(m["eight"] <= best["eight"] for m in some):
+                refuse_words(best, some[0])
             many = len(some) > 1
-            say.append(f"{M._cap(M._and([name(m) for m in some]))} tie{'' if many else 's'} with it: {'they are' if many else 'it is'} {M._and([_points(best['E'] - m['E']) for m in some])} points behind" + (
-                f", but {M._and([_points(m['eight'] - best['eight']) for m in some])} points ahead in the mean over the eight datasets." if how == "crossed" else ", less than 0.3%."))
+            say.append(f"{M._cap(M._and([name(m) for m in some]))} tie{'' if many else 's'} with it: {'they are' if many else 'it is'} less than " + (
+                f"{APART:g} points behind, but ahead in the mean over the eight datasets." if how == "crossed" else "0.3% behind."))
     for m in fit:
         if m is not best and m not in tied:
-            say.append(f"{M._cap(name(m))} does not tie with it: it is {ahead(best, m).replace('ahead', 'behind')}.")
+            say.append(f"{M._cap(name(m))} does not tie with it: it is {far(best, m, 'behind')}.")
     if tied:
         least = min([best, *tied], key=lambda m: m["distance"])
         rest = [m for m in ms if m in [best, *tied] and m is not least]
@@ -643,9 +726,11 @@ def result(ctx: dict, c: dict, track: int) -> str:
         if any(tie(m, least) for m in over) or not over:
             raise SystemExit(f"--further-choice: no model goes before all others, and {least['export']} does not lose to one that is ahead of it: the card has no words for this")
         for i, m in enumerate(over):
-            say.append(f"{'But ' if not i else 'And '}{name(m)} does not tie with {name(least)}: it is {ahead(m, least)}.")
+            say.append(f"{'But ' if not i else 'And '}{name(m)} does not tie with {name(least)}: it is {far(m, least, 'ahead')}.")
         say.append(f"So none of the {NUMBERS[len(fit)]} wins against {'both others' if len(fit) == 3 else 'all others'}, and our rule, which is about two models, does not say which one goes on then.")
-        say.append(f"We chose this model{', the one with the highest weighted mean,' if best['this'] else ''} on {day}, {before}" if day else wait)
+        why = "the one with the highest weighted mean" if best["this"] else f"the one of the {NUMBERS[n]} that changed least from our earlier model" if least["this"] else \
+            "which ties with the one with the highest weighted mean and changed less from our earlier model"
+        say.append(f"We chose this model, {why}, on {day}, {before}" if day else wait)
     elif goes["this"]:
         say.append("So by our rule this model goes on.")
     else:
@@ -654,10 +739,50 @@ def result(ctx: dict, c: dict, track: int) -> str:
     return "- The result: " + " ".join(say)
 
 
-def set_aside(ctx: dict, c: dict) -> list[str]:
-    """The new models that were not in the comparison, although by their single run and our rule they could have been."""
-    return [f"- Not in this comparison: one more new model was set aside early, because it was not better than {_step_name(ctx, x['made']['of'])}: {made_words(ctx, c, {**x, 'this': False})}. In its single run it met "
-            f"the limits and tied with the best model there, and it changed less than all models above (distance {x['distance']:.2f}). So we do not know whether it would have gone on by our rule." for x in c["others"]]
+def left_out(ctx: dict, c: dict) -> list[str]:
+    """How many new models were not in the comparison, and which of them go before this model by our rule in the single runs."""
+    from package import model_card as M
+    out = c["left_out"]
+    n, met, before, seen = out["models"], out["met"], out["before"], []
+    if not n:
+        return []
+    count = lambda k: NUMBERS.get(k, str(k))  # noqa: E731
+    say = ["one other new model. " + ("It met the limits in its single run." if met else "It missed a limit in its single run.")] if n == 1 else [
+        f"the other {count(n)} new models. " + ("All of them met the limits in their single run." if met == n else "None of them met the limits in its single run." if not met else
+                                               f"{M._cap(count(met))} of them met the limits in their single run, the other{'s' if n - met > 1 else ''} did not.")]
+    told = [left_out_words(ctx, c, b, seen) for b in before]
+    of = lambda b: _step_name(ctx, b["made"]["of"])  # noqa: E731
+    if len(before) == 1:
+        b = before[0]
+        why = f"We had set it aside early, because it was not better than {of(b)}." if b["because"] == "worse" else "We had set it aside, because another new model had a higher weighted mean."
+        least = b["distance"] < min(m["distance"] for m in c["models"])
+        say.append(f"By our rule {'it' if n == 1 else 'one of them'} could have gone before this model: {told[0]}. {why} In its single run it tied with {'the best model there' if b['ties'] else 'this model'}, and it changed "
+                   f"less than {'all models above' if least else 'this model'} (distance {b['distance']:.2f}). So we do not know whether it would have gone on by our rule.")
+    elif before:
+        worse, higher = ([b for b in before if b["because"] == k] for k in ("worse", "higher"))
+        what = lambda bs: f"the {({'blend': 'blend', 'average': 'average'}).get(bs[0]['made']['kind'], 'model')}" if len(bs) == 1 else f"the {count(len(bs))} averages"  # noqa: E731
+        if len(worse) > 1 or any(b["made"]["kind"] != "average" for b in higher) and len(higher) > 1:
+            raise SystemExit(f"--further-choice: the card has no words for why these new models were set aside: {before}")
+        why = "We had set them aside, because another new model had a higher weighted mean." if not worse else \
+            f"We had set {what(worse)} aside early, because it was not better than {of(worse[0])}, and {what(higher)}, because another new model had a higher weighted mean."
+        listed = [f"{x} ({'distance ' * (not i)}{b['distance']:.2f})" for i, (x, b) in enumerate(zip(told, before))]
+        say.append(f"By our rule {count(len(before))} of them go before this model there, because they tie with it and changed less: {', '.join(listed[:-1])}, and {listed[-1]}. {why} So we do not know whether one of them "
+                   "would have gone on by our rule.")
+    elif met:
+        say.append("By our rule it does not go before this model there." if n == 1 else "By our rule none of them goes before this model there.")
+    return ["- Not in this comparison: " + " ".join(say)]
+
+
+def never_trained(c: dict | None) -> str:
+    """In the item on the rule: our sets hold ten datasets that we had never trained on, and two of them do not count (rules of the round, L-2 and L-3, point 2: "without the two chance-level datasets"). c["proxy"]: how many
+    "datasets" there are and are "counted", and whether this model would have `met` the limit on them over all of them. Empty as long as there is no record of the comparison."""
+    if not c:
+        return ""
+    x = c.get("proxy") or {}
+    if (x.get("datasets"), x.get("counted")) != (10, 8) or type(x.get("met")) is not bool:
+        raise SystemExit(f"--further-choice: the card has words for eight of ten datasets that we had never trained on, the record says {x}")
+    return (" (we have ten; the questions of two of them are left out here, in the weighted mean and in the limit on these datasets, because our models answer them no better than by guessing; over all ten, this model would have "
+            f"{'met that limit as well' if x['met'] else 'missed that limit'})")
 
 
 def _not_in_training(ctx: dict) -> str:
@@ -672,7 +797,7 @@ def _not_in_training(ctx: dict) -> str:
 
 def choice(track: int, ctx: dict) -> list[str]:
     from package import model_card as M
-    own, look = ctx["facts"]["own"], ctx["look"]
+    own, look, c = ctx["facts"]["own"], ctx["look"], choice_info(ctx)
     lines = ["## " + M.HOW_CHOSEN, "",
              f"- Our own validation sets: since {own['since']}, when we found the gap in our training questions that is described under Training data, we "
              f"scored {own['models_scored']:,} different models of both tracks on our own validation sets, those that we only compared with included (counted on "
@@ -685,13 +810,12 @@ def choice(track: int, ctx: dict) -> list[str]:
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
              "change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the public dev set. But if two models tie, the one goes on that "
              f"changed less from our earlier Track {track} model ({_step_name(ctx, ctx['nodes'][0]['export'])}). Two models tie if their weighted means differ by less than 0.3%, or if they differ by less than 1.5 "
-             "percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on. We measure a change as the distance between the weights of the two "
-             "models (the square root of the summed squared differences). This rule, the list of further models that we allowed ourselves to try, and the number of runs behind each number (see the deciding "
-             "comparison) were changed during this work, after results of some of the models were known."]
-    c = choice_info(ctx)
+             f"percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on{never_trained(c)}. We measure a change as the distance between the weights of a "
+             "model and those of our earlier model (the square root of the summed squared differences). This rule, the list of further models that we allowed ourselves to try, and the number of runs behind each number "
+             "(see the deciding comparison) were changed during this work, after results of some of the models were known."]
     if c:
         lines[-1] += measured(c)
-        lines += [deciding(c["runs"], track), *course(ctx, c), *([result(ctx, c, track)] if len(c["models"]) > 1 else []), *set_aside(ctx, c)]
+        lines += [deciding(c["runs"], track), *course(ctx, c), *([result(ctx, c, track)] if len(c["models"]) > 1 else []), *left_out(ctx, c)]
     else:
         lines.append("- The deciding comparison: " + M.fill("in how many runs of our own validation sets the new models were compared, which of them went through these runs, and which one goes on by our rule "
                                                             "(--further-choice, after the deciding runs of this model)"))
@@ -708,14 +832,14 @@ def choice(track: int, ctx: dict) -> list[str]:
         broke = "" if not runs["again"] else f" {M._cap(NUMBERS.get(runs['again'], str(runs['again'])))} {'run that broke off was' if runs['again'] == 1 else 'runs that broke off were'} made again as a whole."
         lines.append(f"- The public dev set: this model was then scored in {n} runs on the public MMBU dev set, next to {n} new runs of our earlier Track {track} model. We had decided on {n} runs instead of one on "
                      f"{_day(runs['decided_on'])}, before this look.{broke}{alone} It replaced our earlier Track {track} model because none of the aggregate dev scores that we compare was lower in the mean over "
-                     f"these runs. Over the whole project we scored {d['scored']:,} Track {track} "
+                     f"these runs. {example_step(ctx.get('dev_step'), runs['examples_begun'])} Over the whole project we scored {d['scored']:,} Track {track} "
                      f"models on this set (checkpoints and averages, this model included){two}, and some of them before any test on our own validation sets. We "
                      "used the aggregate scores to choose between them, to decide that only the MLP projections were trained in the first training, and to help "
                      f"decide which datasets to add{counts}. No dev-set item was used for training.")
     else:
         lines.append("- The public dev set: " + M.fill("that this model passed its one look at the public dev set, and how many models of this track were scored "
                                                       "on it in the whole project (--further-look, after the decision)"))
-    return lines + [""]
+    return lines + [OTHER_USES, ""]
 
 
 # --------------------------------------------------------------------------------------------- the training data, both texts
@@ -866,6 +990,7 @@ def shared_section(ctx: dict) -> list[str]:
     of = lambda xs, tick="`": _said([f"{tick}{name}{tick} ({n:,})" for name, n in xs])  # noqa: E731
     part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
     empty = "".join(f"; the {n:,} of `{e}` are of one scan that has only a nearly empty slice in common with a scan that we keep" for e, n in c["empty"])
+    alike = [e for e, _ in c["alike"]]                                                         # entries of which the first search counted images that only look much like one that we keep
     ids, pictures = _late(ctx, ("both", "by_id"), "known_since"), _late(ctx, ("copies",), "copies_since")
     when = _counted_when("these examples", "", []) if not ids + pictures else \
         _counted_when("the examples of the first two rows", COUNT_DAYS, ids) + " " + _counted_when("those of the third row", COPIES_DAY, pictures, "a part")
@@ -875,7 +1000,8 @@ def shared_section(ctx: dict) -> list[str]:
             row(f"The other {rest:,} entries, by id", "by_id", c["by_id"]),
             row(f"The same {rest:,} entries, by picture (examples that are not in the row above)", "copies", copies["examples"]), "",
             f"- First row: the examples are from {of(c['both_from'])}. If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, video or "
-            f"scan are counted{empty}. {part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
+            f"scan are counted{empty}.{f' Some examples of {_said([f'`{e}`' for e in alike])} are counted only because one of their images looks much like one that we keep; they may show another patient.' if alike else ''} "
+            f"{part} new questions about rarely asked structures come from these {c['searched']:,} entries.",
             f"- Second row: the examples are from {c['by_id_entries']:,} entries of {of(c['by_id_from'], '')}.",
             f"- Third row: a search by id cannot find the same image under another name, so we compared every training image of these entries with every image that we keep for validation, and counted an "
             f"example if the two images, laid over each other, differ by less than {copies['levels']} of 255 grey levels on average (black borders and the green position picture of some endoscopes left out). "
@@ -885,8 +1011,8 @@ def shared_section(ctx: dict) -> list[str]:
             "HyperKvasir has no official validation part, only cross-validation folds: we train on one of its two folds and keep the other one for validation. Some copies may still be missing.",
             f"- Our images of `kvasir_v2` are the training half of a challenge of 2017 ({half['name']}), and most of them are also in HyperKvasir. Our training data also hold images of the test half of that "
             f"challenge: the {half['images']:,} images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about {half['images'] // 2:,} of them are from the test half, and all {half['images']:,} "
-            f"are in HyperKvasir as well, half of them in the fold that we train on. We trained on {half['used']:,} images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the rest of the "
-            "test half, so we cannot count its images in HyperKvasir; there are probably many, also in the fold that we train on.",
+            f"are in HyperKvasir as well, half of them in the fold that we train on. We trained on {half['used']:,} images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the test half itself, "
+            "so we cannot count its other images in HyperKvasir; there are probably many, also in the fold that we train on.",
             f"- ARCADE is not in the table: {arcade['stenosis_in_syntax']:,} of the {arcade['images']:,} images in the official training split of `arcade_stenosis` are also in the official validation "
             f"split of `arcade_syntax`, and {arcade['syntax_in_stenosis']:,} the other way round. We did not leave them out. We no longer hold the validation images, so we did not count our examples "
             "that show them.",

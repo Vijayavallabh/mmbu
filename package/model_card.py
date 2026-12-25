@@ -569,6 +569,25 @@ def sharealike_terms(url: str) -> tuple[str, str] | None:
     return SHAREALIKE_TERMS.get((url or "").strip().rstrip("/").lower())
 
 
+# WORD (word_organs): its README licenses the data under GPL-3.0 and, in the same place, limits them to academic research; the ledger applies the stricter reading (research-only, tier B), so
+# by its licence label it is not among the GPL data. The card names it next to them only with the user's recorded decision (word_decision; package.submission --word-licence).
+WORD = "word_organs"
+WORD_TEXT = f"one dataset whose page names GPL-3.0 and also limits the data to research (`{WORD}`)"
+
+
+def word_decision(doc) -> dict:
+    """The user's decision to name WORD in the item on ShareAlike and copyleft licences: {"approved": true, "at": time with its zone, "words": the user's words}; anything else stops."""
+    from datetime import datetime
+    try:
+        at = datetime.fromisoformat(doc["at"])
+        ok = doc["approved"] is True and isinstance(doc["words"], str) and len(doc["words"].strip()) >= 2 and at.tzinfo is not None and at <= datetime.now().astimezone()
+    except (KeyError, TypeError, ValueError):
+        ok = False
+    if not ok:
+        raise SystemExit("--word-licence needs approved: true, at (with its zone, not in the future) and the user's words")
+    return doc
+
+
 def disclosure(rows_per_dataset: Counter, inventory: Path = DEFAULT_INVENTORY, ledger: Path = DEFAULT_LEDGER,
                registry: dict | Path | None = None, shards: dict | Path | None = None) -> dict:
     """The data disclosure of one model: per dataset its name, licence (family: licence_family; licence: the label the
@@ -681,6 +700,30 @@ def reader_row(row: dict) -> dict:
                 raise SystemExit(f"{d}: its {key} holds neither {old!r} nor the text for readers once: {row[key]!r}")
             row[key] = row[key].replace(old, new)
     return row
+
+
+def reader_fixes(disc: dict, doc: dict) -> dict:
+    """The disclosure with the corrections that a file brings for readers (package.submission --reader-fixes): attributions with working notes of ours, a name or a split phrase that says something
+    else than what we used. {"entries": {dataset id: {"name" | "split" | "attribution": {"old": the whole text of today, "new": the whole text for readers}}}, "sections": [complete sections for
+    the end of TRAINING_DATA.md]}. As with READER_NAMES the ledger, the inventory and the registry keep their texts, and a record that holds neither text stops the build. So does an entry
+    that is not in the training data."""
+    rows, left = [dict(r) for r in disc["datasets"]], {d: set(x) for d, x in doc["entries"].items()}
+    for row in rows:
+        for key in sorted(left.pop(row["dataset_id"], ())):
+            fix = doc["entries"][row["dataset_id"]][key]
+            if key not in ("name", "split", "attribution"):
+                raise SystemExit(f"--reader-fixes: {row['dataset_id']}: {key} is not a text of the list that may be corrected")
+            if set(fix) != {"old", "new"} or not fix["new"].strip() or _cell(row[key]) not in (fix["old"], fix["new"]) or _cell(fix["new"]) != fix["new"]:
+                raise SystemExit(f"--reader-fixes: {row['dataset_id']}: its {key} is not the text that the file corrects: {_cell(row[key])[:120]!r}")
+            assert_public(fix["new"], f"{row['dataset_id']} {key}")
+            row[key] = fix["new"]
+    if left:
+        raise SystemExit(f"--reader-fixes: not in the training data: {sorted(left)}")
+    for s in doc.get("sections") or []:
+        assert_public(s, "a section of --reader-fixes")
+        if not re.match(r"## \S", s):
+            raise SystemExit(f"--reader-fixes: a section without a heading: {s[:80]!r}")
+    return {**disc, "datasets": rows, "sections": [s.strip("\n") for s in doc.get("sections") or []]}
 
 
 def label_makers_sentence(disc: dict) -> str:
@@ -864,6 +907,8 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None, further
     if attributed:
         lines += ["", "## Attribution", ""]
         lines += [f"- `{r['dataset_id']}`: {_cell(r['attribution'])}" for r in attributed]
+    for s in disc.get("sections") or []:                                 # reader_fixes
+        lines += ["", s]
     return "\n".join(lines) + "\n"
 
 
@@ -1401,6 +1446,9 @@ def _sharealike_line(disc: dict) -> str | None:
     for d in disc.get("copyleft") or []:
         by_family.setdefault(fam[d], []).append(d)
     groups += [f"datasets licensed {f} ({ids(ds)})" for f, ds in by_family.items()]
+    gpl = bool(by_family)
+    if disc.get("word_licence") and WORD in fam:
+        groups, gpl = groups + [WORD_TEXT], True
     by_terms: dict[tuple[str, str], list[str]] = {}
     url = {r["dataset_id"]: r["licence_url"] for r in disc["datasets"]}
     for d in disc.get("sharealike_terms") or []:
@@ -1410,7 +1458,7 @@ def _sharealike_line(disc: dict) -> str | None:
     sentences = []
     if groups:
         named = groups[0] if len(groups) == 1 else ", ".join(groups[:-1]) + " and " + groups[-1]
-        if not by_family:
+        if not gpl:
             tail = ("If model weights were considered adapted material of those datasets, their ShareAlike terms would "
                     "call for a CC BY-SA licence")
         elif not sa:
@@ -1428,7 +1476,7 @@ def _sharealike_line(disc: dict) -> str | None:
                          f"{licence} on the condition that any derivative works are shared under the same licence, so "
                          "if model weights were considered a derivative work of those datasets, the condition would "
                          f"call for {licence} rather than this model's CC BY-NC-SA 4.0.")
-    label = "ShareAlike" if not by_family else "Copyleft" if not (sa or by_terms) else "ShareAlike and copyleft"
+    label = "ShareAlike" if not gpl else "Copyleft" if not (sa or by_terms) else "ShareAlike and copyleft"
     return f"- {label}: " + " ".join(sentences)
 
 

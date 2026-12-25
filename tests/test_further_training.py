@@ -2,6 +2,7 @@
 records laid out as run97.sh, avg97.py and mixg.py write them; CPU only.
 - how the weights were made is read from the records: a first training, further trainings with the average of their snapshots, blends;
 - README.md, TRAINING_DATA.md and MMBU_EVAL.md name each step, the data of each training and what the tensor-by-tensor checks found;
+- the comparison of the new models is told without an accuracy, and the use of the dev set with what the records of the look and of the run for the three examples say;
 - records that do not support a sentence stop the build; a trial says so in every text; other models' texts are untouched (their own tests)."""
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from package import submission as S
 from package.validate_submission import validate
 from tests.test_model_card import REGISTRY, _tables
 from tests.test_submission import _base_for, _export, _mlp_tensors, _read_st, _scope, _write_st
+from tests.test_submission_final import _doc
 
 BASE = "Qwen/Qwen3.5-9B"
 LAYERS = (0, 1, 2, 3)
@@ -121,7 +123,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
         before |= set(r)
     return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "neighbours": 1,
             "stain_says_more": [{"entry": "bbbc038_fluorescence", "value": "Hoechst 33342", "examples": 2}, {"entry": "cadica_stenosis_grade", "value": "iodinated contrast", "examples": 283}],
-            "shared": {"searched": 3, "val_entries": 69, "rare_rows": 1234, "outside": 21, "both": 3, "both_from": [["ds_by", 2], ["ds_cc0", 1]], "empty": [["ds_cc0", 1]], "by_id": 1005, "by_id_entries": 2,
+            "shared": {"searched": 3, "val_entries": 69, "rare_rows": 1234, "outside": 21, "both": 3, "both_from": [["ds_by", 2], ["ds_cc0", 1]], "empty": [["ds_cc0", 1]], "alike": [["ds_by", 2], ["ds_cc0", 1]], "by_id": 1005, "by_id_entries": 2,
                        "by_id_from": [["LIVECell", 1000], ["OCELOT", 5]], "copies": {"endoscopy": ["ds_custom", "ds_ncsa"], "levels": "3", "examples": 7, "from": [["ds_ncsa", 7]], "challenge": {
                            "name": "Medico, a task of MediaEval 2017", "of": 3958, "sample": 700, "found": 666, "in_training": 327, "images": 1000, "used": 525}},
                        "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}},
@@ -133,7 +135,11 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
 
 
 RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "withdrawn": 0}
-LOOK = {"status": "PASSED", "track": 2, "case": "C", "dev_models": {"scored": 12, "two_versions": 1}, "look_runs": {"each": 3, "again": 0, "decided_on": "2026-12-25"}}
+RUNS_OF_LOOK = {"each": 3, "again": 0, "decided_on": "2026-12-25", "examples_begun": 1}
+LOOK = {"status": "PASSED", "track": 2, "case": "C", "dev_models": {"scored": 12, "two_versions": 1}, "look_runs": RUNS_OF_LOOK}
+ASKED = {"rule": "3. Probe: the first 16 pool items of each task type in that order; Pass 1 of all probes as one batch, then Pass 2 as one batch, then every request again one at a time. 4. Stable: the Pass-1 and the Pass-2 "
+                 "reply each byte-identical batched and one at a time.", "summary": "a rule summary.", "probe_per_type": 16, "probed": {"items": 64, "by_task_type": {k: 16 for k in "abcd"}},
+         "stable": {"items": 35, "by_task_type": {"a": 35}}, "batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "36/64"}}
 
 
 def _went(export="/x", *, this=False, E=50.0, eight=6.0, distance=20.0, why="highest", missed=(), made=None, **kw) -> dict:
@@ -142,15 +148,22 @@ def _went(export="/x", *, this=False, E=50.0, eight=6.0, distance=20.0, why="hig
 
 
 def _choice(*models, case="C", **kw) -> dict:
-    return {"case": case, "decided_on": None, "runs": RUNS, "models": list(models) or [_went(this=True)], "measured_after": 1, "others": [], **kw}
+    return {"case": case, "decided_on": None, "runs": RUNS, "models": list(models) or [_went(this=True)], "measured_after": 1, "left_out": {"models": 0, "met": 0, "before": []}, "proxy": {"datasets": 10, "counted": 8, "met": True}, **kw}
 
 
-def _build(case: dict, facts: dict | None, out: Path | None = None, look: dict | None = None, meta=None, records=None, choice="with the look", **kw) -> tuple[Path, dict]:
+def _examples(folder: Path, **selection) -> dict:
+    """The record of the run for the three examples (eval/harness_replica/sanity/dev_examples.py) for the weights in this folder; selection: what it says otherwise."""
+    return _doc(S.weights_sha256(folder), dict(S.YAML_DEFAULTS, team_name="T")) | {"selection": ASKED | selection}
+
+
+def _build(case: dict, facts: dict | None, out: Path | None = None, look: dict | None = None, meta=None, records=None, choice="with the look", card: dict | None = None, **kw) -> tuple[Path, dict]:
+    """With a look also the examples, as pack.sh gives them."""
     out = out or case["tmp"] / "pkg"
+    kw = {"dev_examples": _examples(case["export"]) if look else None} | kw
     if not (case["tmp"] / "tables").exists():
         case["tables"] = _tables(case["tmp"] / "tables")
     inv, led = case.setdefault("tables", (case["tmp"] / "tables" / "inv.csv", case["tmp"] / "tables" / "led.csv"))
-    card = {"meta": meta or [p.with_suffix(".meta.jsonl") for p in case["data"]], "inventory": inv, "ledger": led, "registry": REGISTRY}
+    card = {"meta": meta or [p.with_suffix(".meta.jsonl") for p in case["data"]], "inventory": inv, "ledger": led, "registry": REGISTRY} | (card or {})
     rep = S.build(case["export"], out, base=BASE, team_name="T", overrides={"track": 2}, base_dir=case["base"], trainable=kw.pop("trainable", "mlp_gate_up_vision"), card=card,
                   further=None if facts is None else {"facts": facts, "look": look, "records": records, "choice": (_choice() if look else None) if choice == "with the look" else choice}, **kw)
     return out, rep
@@ -187,8 +200,10 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
     assert ("before we knew the results of any of them, and these limits did not change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the "
             "public dev set. But if two models tie, the one goes on that changed less from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
-            "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on. "
-            "We measure a change as the distance between the weights of the two models (the square root of the summed squared differences). This rule, the list") in card and \
+            "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on "
+            "(we have ten; the questions of two of them are left out here, in the weighted mean and in the limit on these datasets, because our models answer them no better than by guessing; over all ten, this model would have met "
+            "that limit as well). "
+            "We measure a change as the distance between the weights of a model and those of our earlier model (the square root of the summed squared differences). This rule, the list") in card and \
         "and the number of runs behind each number (see the deciding comparison) were changed during this work, after results of some of the models were known.\n- The deciding" in card
     assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
             "again or with a smaller vocabulary). These") in card and "added 4,619 held-out questions from 52 dataset entries" in card
@@ -197,7 +212,13 @@ def test_a_second_training_with_the_vision_encoder(f9):
                 "in advance, and none was left out.\n- The new models in this comparison: this model was the only one that went through these runs. In one run of each new model that we had then, it had the highest "
                 "weighted mean.\n- The public dev set: this model was then") in card
     assert ("this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December 2026, before "
-            "this look. It replaced our earlier Track 2 model because none of the aggregate dev scores that we compare was lower in the mean over these runs. Over the whole") in card and "- The result:" not in card
+            "this look. It replaced our earlier Track 2 model because none of the aggregate dev scores that we compare was lower in the mean over these runs. The only other run of this package on the dev set came after that, "
+            "for the three example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered 64 items (the first 16 of each of four task types in a fixed order), each request twice, and a rule fixed in code "
+            "picked three whose replies were the same both times. No reply of this run was scored, and none was used to choose a model or a setting. Over the whole") in card and "- The result:" not in card
+    assert "Not in this comparison" not in card and rep["further"]["dev_step"] == {"items": 64, "types": 4, "each": 16, "shown": 3}
+    assert ("dev-set item was used for training.\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set "
+            "defaults for how our training examples are made, among them the image size, the JPEG quality and the look of the boxes and masks drawn on images. And many of our training prompts repeat, word for word, the prompt "
+            "format that is published on the dev set's card.\n\n## Licence\n") in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
@@ -245,7 +266,8 @@ def test_the_examples_shared_with_validation_parts(f9):
             "| 3 of the 4 dataset entries, by id and by picture | 2 | 2 | 3 |\n| The other 1 entries, by id | 3 | 4 | 1,005 |\n"
             "| The same 1 entries, by picture (examples that are not in the row above) | 4 | 3 | 7 |\n") in part
     assert ("- First row: the examples are from `ds_by` (2) and `ds_cc0` (1). If one image of a patient, video or scan is the same picture as one that we keep for validation, all examples of this patient, "
-            "video or scan are counted; the 1 of `ds_cc0` are of one scan that has only a nearly empty slice in common with a scan that we keep. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries.") in part
+            "video or scan are counted; the 1 of `ds_cc0` are of one scan that has only a nearly empty slice in common with a scan that we keep. Some examples of `ds_by` and `ds_cc0` are counted only because one of their images looks "
+            "much like one that we keep; they may show another patient. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries.") in part
     assert "- Second row: the examples are from 2 entries of LIVECell (1,000) and OCELOT (5)." in part
     assert ("so we compared every training image of these entries with every image that we keep for validation, and counted an example if the two images, laid over each other, differ by less than 3 of 255 "
             "grey levels on average (black borders and the green position picture of some endoscopes left out). Other examples of the same patient or video are not counted here. `ds_custom` and `ds_ncsa` hold many of the same endoscopy images, partly cut in another way; only between these two did we also look for copies with another cut. The "
@@ -253,7 +275,7 @@ def test_the_examples_shared_with_validation_parts(f9):
             "still be missing.\n") in part
     assert ("- Our images of `kvasir_v2` are the training half of a challenge of 2017 (Medico, a task of MediaEval 2017), and most of them are also in HyperKvasir. Our training data also hold images of the test "
             "half of that challenge: the 1,000 images of `kvasir_seg` are, apart from a few, the polyp images of both halves, so about 500 of them are from the test half, and all 1,000 are in HyperKvasir as well, "
-            "half of them in the fold that we train on. We trained on 525 images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the rest of the test half, so we cannot count its images "
+            "half of them in the fold that we train on. We trained on 525 images of `kvasir_seg` and on one of HyperKvasir's two folds. We never downloaded the test half itself, so we cannot count its other images "
             "in HyperKvasir; there are probably many, also in the fold that we train on.\n") in part
     assert ("71 of the 1,000 images in the official training split of `arcade_stenosis` are also in the official validation split of `arcade_syntax`, and 18 the other way round. We did not leave them "
             "out.") in part and "the first two rows" not in part
@@ -261,6 +283,9 @@ def test_the_examples_shared_with_validation_parts(f9):
             "images. The X-rays of ChestX-Det are from NIH ChestX-ray14. The shared images of ARCADE were known as well.") in part
     assert '- Our own validation sets had been built by the same program rule as the training questions (see "Why the new questions"), so they had hidden the gap.' in data
     assert data.index("Why the new questions: for a question") < data.index("- Our own validation sets had been built")
+    facts = _facts(f9, [FIRST, SECOND])
+    facts["shared"]["alike"] = []
+    assert "looks much like one that we keep" not in "".join(F.shared_section({"facts": facts, "nodes": F.trace(f9["export"], BASE, f9["base"], F.Records())}))
 
 
 def test_the_place_that_names_more_shared_images():
@@ -342,14 +367,13 @@ def _section(case: dict, choice: dict | None, look=None) -> str:
     nodes = F.trace(case["export"], BASE, case["base"], F.Records())
     rows = {str(k): v for k, v in zip(case["data"], [FIRST, SECOND, THIRD])}
     facts = _facts({**case, "data": [Path(n["data"]) for n in F.trainings(nodes)]}, [rows.get(n["data"], THIRD) for n in F.trainings(nodes)])
-    return "\n".join(F.choice(2, {"nodes": nodes, "base_dir": str(case["base"].resolve()), "facts": facts, "look": look, "choice": choice}))
+    return "\n".join(F.choice(2, {"nodes": nodes, "base_dir": str(case["base"].resolve()), "facts": facts, "look": look, "choice": choice, "dev_step": F.dev_step({"selection": ASKED, "examples": [1, 2, 3]})}))
 
 
 def test_this_model_goes_on_because_it_ties_and_changed_least(three):
     """Case A: the model of the second training, third in the deciding runs; it wins against both others by the rule (the first one ties with it as well)."""
     f9, cb, models = three
-    aside = [{"export": "/gone", "made": {"kind": "blend", "of": str(f9["export"]), "weight": 0.85}, "distance": 16.53}]
-    said = _section(f9, _choice(*models(f9), case="A", others=aside), {**LOOK, "case": "A", "look_runs": {"each": 3, "again": 1, "decided_on": "2026-12-25"}})
+    said = _section(f9, _choice(*models(f9), case="A", left_out=_left_out(three)), {**LOOK, "case": "A", "look_runs": {**RUNS_OF_LOOK, "again": 1}})
     assert ("after results of some of the models were known. How we measure a change was written down after the deciding runs of the first model below and before those of the others.\n- The deciding comparison:") in said
     assert ("- The new models in this comparison: three went through the same runs, one after the other, and all of them met the limits.\n"
             "  1. A model that we trained once more, starting from this one. In one run of each new model that we had then, it had the highest weighted mean.\n"
@@ -357,26 +381,39 @@ def test_this_model_goes_on_because_it_ties_and_changed_least(three):
             "highest weighted mean.\n"
             "  3. This model. In the single runs it ties with both models before it by our rule and changed less than either. We had overlooked this when we chose the first model; a check of our texts found it "
             "before the runs of the second began.\n"
-            "- The result: in the means over these runs the second model has the highest weighted mean. The first model and this model tie with it: they are 0.27 and 1.01 points behind, but 0.18 and 0.81 points "
-            "ahead in the mean over the eight datasets. Of these three, this model changed least from our earlier model: its distance is 18.76, against 25.05 for the first model and 19.00 for the second model. "
+            "- The result: in the means over these runs the second model has the highest weighted mean. The first model and this model tie with it: they are less than 1.5 points behind, but ahead in the mean over "
+            "the eight datasets. Of these three, this model changed least from our earlier model: its distance is 18.76, against 25.05 for the first model and 19.00 for the second model. "
             "So by our rule this model goes on.\n"
-            "- Not in this comparison: one more new model was set aside early, because it was not better than this model: a blend of 85% of this model and 15% of the base model. In its single run it met the limits "
-            "and tied with the best model there, and it changed less than all models above (distance 16.53). So we do not know whether it would have gone on by our rule.\n"
+            "- Not in this comparison: the other eight new models. All of them met the limits in their single run. By our rule three of them go before this model there, because they tie with it and changed less: a blend of 85% of "
+            "this model and 15% of the base model (distance 16.53), the plain average of this model and another model that we had trained once more from our earlier model (13.24), and the plain average of the first model and that "
+            "other model (16.11). We had set the blend aside early, because it was not better than this model, and the two averages, because another new model had a higher weighted mean. So we do not know whether one of them would "
+            "have gone on by our rule.\n"
             "- The public dev set: this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December "
             "2026, before this look. One run that broke off was made again as a whole. None of the other new Track 2 models was scored on it. It replaced our earlier Track 2 model because") in said
+
+
+def _left_out(three, *names, models=8, met=None, **kw) -> dict:
+    """The new models that did not go through the deciding runs: how many, and those that go before the package's model in the single runs (all three of the real ones if no name is given)."""
+    f9, cb, _ = three
+    f10, f9c = (str(f9["tmp"] / f"run97/{v}/export") for v in ("v3", "v4"))
+    average = lambda n, x, d: {"name": n, "export": f"/gone/{n}", "made": {"kind": "average", "of": [x, "/another"], "starts": {x: "/x", "/another": str(f9["start"])}}, "distance": d, "ties": True, "because": "higher"}  # noqa: E731
+    known = {"f9s85": {"name": "f9s85", "export": "/gone/f9s85", "made": {"kind": "blend", "of": str(f9["export"]), "weight": 0.85}, "distance": 16.53, "ties": True, "because": "worse"},
+             "f9f9c": average("f9f9c", str(f9["export"]), 13.24), "f10f9c": average("f10f9c", f10, 16.11)}
+    return {"models": models, "met": models if met is None else met, "before": [{**known[n], **kw} for n in names or known]}
 
 
 CIRCLE = (49.6, 6.19)                                                              # the third model against (50.41, 6.25) and (50.68, 6.07): it ties with the second only, and the first is ahead of it
 
 
-@pytest.mark.parametrize("which,case,first,least,chose", [(0, "A", "the first model", "this model", "We chose this model on"), (1, "B", "the model of step 5", "the model of step 3", "We chose this model, the one with the highest weighted mean, on")])
+@pytest.mark.parametrize("which,case,first,least,chose", [(0, "A", "the first model", "this model", "We chose this model, the one of the three that changed least from our earlier model, on"),
+                                                          (1, "B", "the model of step 5", "the model of step 3", "We chose this model, the one with the highest weighted mean, on")])
 def test_three_models_that_form_a_circle(three, which, case, first, least, chose):
     """The rule is about two models: the third goes before the second (a tie, and it changed less), the second before the first (the same), and the first before the third (ahead in both means)."""
     this = three[which]
     ms = three[2](this, CIRCLE)
     assert F.outcome(ms)[2] is None and F.cases(ms) == {None, case}
     said = _section(this, _choice(*ms, case=case, decided_on="2026-12-26"), {**LOOK, "case": case})
-    assert (f"But {first} does not tie with {least}: it is 0.81 points ahead, and 0.06 points ahead in the mean over the eight datasets as well. So none of the three wins against both others, and our rule, which is "
+    assert (f"But {first} does not tie with {least}: it is ahead in both means. So none of the three wins against both others, and our rule, which is "
             f"about two models, does not say which one goes on then. {chose} 26 December 2026, before any of the new Track 2 models was scored on the public dev set.\n- The public dev set:") in said
     assert "exception" not in said and "goes on.\n" not in said
     waits = _section(this, _choice(*ms, case=None))
@@ -393,8 +430,8 @@ def test_an_exception_to_the_rule_is_told(three):
     assert ("  1. The model of step 5. In one run of each new model that we had then, it had the highest weighted mean.\n"
             "  2. This model. In one run of each new model that we had by then, it had the highest weighted mean.\n"
             "  3. The model of step 3. In the single runs it ties with both models before it by our rule and changed less than either. We had overlooked this") in said
-    assert ("- The result: in the means over these runs this model has the highest weighted mean. The model of step 5 and the model of step 3 tie with it: they are 0.27 and 1.01 points behind, but 0.18 and 0.81 "
-            "points ahead in the mean over the eight datasets. Of these three, the model of step 3 changed least from our earlier model: its distance is 18.76, against 25.05 for the model of step 5 and 19.00 for "
+    assert ("- The result: in the means over these runs this model has the highest weighted mean. The model of step 5 and the model of step 3 tie with it: they are less than 1.5 points behind, but ahead in the mean over "
+            "the eight datasets. Of these three, the model of step 3 changed least from our earlier model: its distance is 18.76, against 25.05 for the model of step 5 and 19.00 for "
             "this model. So by our rule the model of step 3 would go on. We made an exception and went on with this model, the one with the highest weighted mean. We decided this on 26 December 2026, before any of "
             "the new Track 2 models was scored on the public dev set.\n- The public dev set:") in said
     waits = _section(cb, _choice(*models(cb), case=None))
@@ -402,9 +439,9 @@ def test_an_exception_to_the_rule_is_told(three):
 
 
 @pytest.mark.parametrize("third,more,said", [
-    ((49.15, 6.88), {}, "The model of step 3 does not tie with it: it is 1.53 points behind. Of these two, this model changed less from our earlier model: its distance is 19.00, against 25.05 for the model of step 5. So"),
-    ((49.67, 5.96), {}, "The model of step 3 does not tie with it: it is 1.01 points behind, and 0.11 points behind in the mean over the eight datasets as well. Of these two, this model changed less"),
-    ((49.67, 6.88), {"missed": ["COUNTING"]}, "this model has the highest weighted mean of those that met the limits. The model of step 5 ties with it: it is 0.27 points behind, but 0.18 points ahead in the mean")])
+    ((49.15, 6.88), {}, "The model of step 3 does not tie with it: it is 1.5 points or more behind. Of these two, this model changed less from our earlier model: its distance is 19.00, against 25.05 for the model of step 5. So"),
+    ((49.67, 5.96), {}, "The model of step 3 does not tie with it: it is behind in both means. Of these two, this model changed less"),
+    ((49.67, 6.88), {"missed": ["COUNTING"]}, "this model has the highest weighted mean of those that met the limits. The model of step 5 ties with it: it is less than 1.5 points behind, but ahead in the mean over")])
 def test_this_model_goes_on_with_the_highest_mean(three, third, more, said):
     """Case C: the average has the highest mean, and the model of the second training does not tie with it, or missed a limit."""
     f9, cb, models = three
@@ -426,8 +463,56 @@ def test_a_fourth_model_and_a_tie_within_a_part_of_a_percent(three):
             "it.") in text and "  3. The model of step 3. In the single runs it ties with both models before it" in text
     assert "Of these four, this model changed least from our earlier model: its distance is 16.50, against 25.05 for the first model, 19.00 for the second model and 18.76 for the model of step 3. So by our" in text
     near = _choice(_went("/a", E=50.0, eight=6.0, distance=25.0, made={"kind": "training", "start": str(f9["export"])}), _went(this=True, E=50.1, eight=6.5, distance=19.0))
-    assert "The first model ties with it: it is 0.10 points behind, less than 0.3%. Of these two, this model changed less from our earlier model" in _section(f9, near)
-    assert F._points(1.4999) == "1.500" and F._points(0.0012) == "0.001" and F._points(-1.013) == "1.01"
+    assert "The first model ties with it: it is less than 0.3% behind. Of these two, this model changed less from our earlier model" in _section(f9, near)
+
+
+def test_the_two_datasets_that_do_not_count(f9):
+    assert "over all ten, this model would have missed that limit). We measure" in _section(f9, _choice(proxy={"datasets": 10, "counted": 8, "met": False}))
+    assert "that we had never trained on. We measure" in _section(f9, None)                                                # no record yet
+    for x in (None, {"datasets": 9, "counted": 8, "met": True}, {"datasets": 10, "counted": 8, "met": None}):
+        with pytest.raises(SystemExit, match="eight of ten datasets"):
+            _section(f9, _choice(proxy=x))
+
+
+def test_the_card_prints_no_accuracy(three):
+    """docs/compliance.md, section 10: no difference that we measured on our own sets, only the limits of the rule (0.3%, 1.5 points) and the distances of the weights."""
+    f9, cb, models = three
+    for this, case, kw in ((f9, "A", {}), (cb, "B", {"decided_on": "2026-12-26"})):
+        said = _section(this, _choice(*models(this, CIRCLE), case=case, decided_on="2026-12-26", left_out=_left_out(three, *(() if this is f9 else ("f9s85",)))), {**LOOK, "case": case})
+        assert set(re.findall(r"\d+\.\d+(?:%| percentage points| points)?", said)) == {"0.3%", "1.5 percentage points", "1.5 points", "18.76", "19.00", "25.05", "16.53"} | ({"13.24", "16.11"} if this is f9 else set())
+
+
+def test_the_new_models_that_were_not_in_the_comparison(three):
+    """Told with their number, and by name only if they go before this package's model by the rule in the single runs."""
+    f9, cb, models = three
+    said = _section(cb, _choice(*models(cb, CIRCLE), case="B", decided_on="2026-12-25", left_out=_left_out(three, "f9s85")))
+    assert ("\n- Not in this comparison: the other eight new models. All of them met the limits in their single run. By our rule one of them could have gone before this model: a blend of 85% of the model of step 3 and 15% of the "
+            "base model. We had set it aside early, because it was not better than the model of step 3. In its single run it tied with the best model there, and it changed less than all models above (distance 16.53). So we do not "
+            "know whether it would have gone on by our rule.\n- The public dev set: <<FILL IN AT PACKAGING: ") in said
+    ctx = {"nodes": F.trace(cb["export"], BASE, cb["base"], F.Records()), "base_dir": str(cb["base"].resolve())}
+    left = lambda *names, **kw: "".join(F.left_out(ctx, _choice(*models(cb, CIRCLE), left_out=_left_out(three, *names, **kw))))  # noqa: E731
+    none = lambda n, met: "".join(F.left_out({}, _choice(left_out={"models": n, "met": met, "before": []})))  # noqa: E731
+    assert none(0, 0) == "" and none(3, 3) == "- Not in this comparison: the other three new models. All of them met the limits in their single run. By our rule none of them goes before this model there."
+    assert "seven new models. Five of them met the limits in their single run, the others did not. By our" in none(7, 5) and none(1, 0) == "- Not in this comparison: one other new model. It missed a limit in its single run."
+    assert left("f9f9c", "f10f9c", models=7) == (
+        "- Not in this comparison: the other seven new models. All of them met the limits in their single run. By our rule two of them go before this model there, because they tie with it and changed less: the plain average of the "
+        "model of step 3 and another model that we had trained once more from our earlier model (distance 13.24), and the plain average of the model of step 5 and that other model (16.11). We had set them aside, because another new "
+        "model had a higher weighted mean. So we do not know whether one of them would have gone on by our rule.")
+    alone = left("f9s85", models=1, distance=18.9, ties=False)
+    assert "one other new model. It met the limits in its single run. By our rule it could have gone before this model: a blend" in alone and "it tied with this model, and it changed less than this model (distance 18.90)" in alone
+
+
+@pytest.mark.parametrize("harm,needle", [
+    (lambda x: x.update(before=x["before"][:1], models=0, met=0), "does not say which new models did not go"), (lambda x: x.pop("met"), "does not say which new models did not go"),
+    (lambda x: x["before"][0].update(distance=18.8), "does not say which new models did not go"), (lambda x: x["before"][0].update(because="old"), "does not say which new models did not go"),
+    (lambda x: x["before"][1]["made"].update(starts={"/another": "/y"}), "no words for a model that a left-out average holds"), (lambda x: x["before"][1]["made"].update(of=["/another"]), "no words for how"),
+    (lambda x: x["before"][2]["made"].update(of=["/a third one", "/b"]), "no words for a model that a left-out average holds"), (lambda x: x["before"][1].update(because="worse"), "no words for why these new models")])
+def test_left_out_models_that_the_card_has_no_words_for(three, harm, needle):
+    f9, _, models = three
+    out = json.loads(json.dumps(_left_out(three)))
+    harm(out)
+    with pytest.raises(SystemExit, match=needle):
+        _section(f9, _choice(*models(f9), case="A", left_out=out))
 
 
 @pytest.mark.parametrize("harm,needle", [
@@ -447,10 +532,83 @@ def test_a_record_of_the_choice_that_does_not_fit_stops_the_build(three, harm, n
         _section(f9, c)
 
 
-@pytest.mark.parametrize("runs", [None, {}, {"each": 1, "again": 0, "decided_on": "2026-12-25"}, {"each": 3, "again": -1, "decided_on": "2026-12-25"}, {"each": 3, "again": 0, "decided_on": None}])
+@pytest.mark.parametrize("runs", [None, {}, {**RUNS_OF_LOOK, "each": 1}, {**RUNS_OF_LOOK, "again": -1}, {**RUNS_OF_LOOK, "decided_on": None}, {**RUNS_OF_LOOK, "examples_begun": None}, {**RUNS_OF_LOOK, "examples_begun": -1},
+                                  {k: v for k, v in RUNS_OF_LOOK.items() if k != "examples_begun"}])
 def test_a_look_record_without_its_runs_stops_the_build(f9, runs):
     with pytest.raises(SystemExit, match="does not say in how many runs both models"):
         _section(f9, _choice(), {**LOOK, "look_runs": runs})
+
+
+def test_what_the_run_for_the_examples_asked_comes_from_its_record(f9):
+    """The numbers are read from dev_examples.json; without it the place stays open; a run that broke off and was made again is told."""
+    facts, fewer = _facts(f9, [FIRST, SECOND]), dict(probe_per_type=8, probed={"items": 24, "by_task_type": {k: 8 for k in "abc"}}, batched_equals_one_at_a_time={"pass1": "20/24", "pass2": "9/24"}, rule=ASKED["rule"].replace("16", "8"))
+    out, rep = _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 2}}, dev_examples=_examples(f9["export"], **fewer))
+    card = _texts(out)["README.md"]
+    assert ("it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. This run was begun twice, because it "
+            "broke off once. No reply of this run was scored") in card and rep["further"]["dev_step"] == {"items": 24, "types": 3, "each": 8, "shown": 3}
+    _build(f9, facts, look=LOOK, dev_examples=None, text_only=True)
+    card = _texts(out)["README.md"]
+    assert "lower in the mean over these runs. <<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)>>. Over the whole" in card
+    assert card.count("FILL IN AT PACKAGING") == 1 and not validate(out, final=True)["ok"]
+    with pytest.raises(SystemExit, match="does not count the run that made them"):
+        _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 0}}, text_only=True)
+
+
+@pytest.mark.parametrize("change", [{"probed": {"items": 65, "by_task_type": {k: 16 for k in "abcd"}}}, {"probed": {"items": 64, "by_task_type": {"a": 20, "b": 12, "c": 16, "d": 16}}}, {"probe_per_type": 15}, {"stable": {"items": 2}},
+                                    {"probed": {"items": 64}}, {"batched_equals_one_at_a_time": {"pass1": "60/64"}}, {"batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "2/3"}},
+                                    {"rule": ASKED["rule"].replace("then every request again one at a time", "")}, {"rule": ASKED["rule"].replace("16", "20")}])
+def test_another_run_for_the_examples_than_the_card_describes_is_refused(f9, change):
+    with pytest.raises(SystemExit, match="--dev-examples: the card says that the package was asked the same number"):
+        _build(f9, _facts(f9, [FIRST, SECOND]), look=LOOK, dev_examples=_examples(f9["export"], **change))
+    with pytest.raises(SystemExit, match="--dev-examples: the record does not say what the package was asked"):
+        F.dev_step({"selection": {"rule": "rule"}, "examples": [1, 2, 3]})
+
+
+def test_word_only_with_the_words_of_the_user(f9, monkeypatch):
+    """WORD's page names GPL-3.0 and limits the data to research: the card names it next to the GPL data only with the user's recorded decision (package.submission --word-licence)."""
+    monkeypatch.setattr(M, "WORD", "ds_by")                                               # an entry of the toy data stands for it
+    facts, yes = _facts(f9, [FIRST, SECOND]), {"approved": True, "at": "2026-12-25T21:00:00+01:00", "words": "yes, name it"}
+    without = _texts(_build(f9, facts, look=LOOK)[0])
+    named = _texts(_build(f9, facts, look=LOOK, out=f9["tmp"] / "word", card={"word_licence": yes})[0])
+    new = [x for x in named["README.md"].split("\n") if x not in without["README.md"].split("\n")]
+    assert len(new) == 1 and "one dataset whose page names GPL-3.0 and also limits the data to research (`word_organs`) were used for training. " in new[0] and "copyleft" in new[0].split(":")[0].lower() and "GPL licence" in new[0]
+    assert "word_organs" not in "".join(without.values()) + named["TRAINING_DATA.md"] and named["TRAINING_DATA.md"] == without["TRAINING_DATA.md"]
+    for wrong in ({}, yes | {"approved": "yes"}, yes | {"at": "2026-12-25T21:00:00"}, yes | {"at": "2099-01-01T00:00:00+01:00"}, yes | {"words": " "}):
+        with pytest.raises(SystemExit, match="--word-licence needs approved: true"):
+            M.word_decision(wrong)
+
+
+def test_corrections_for_readers_replace_whole_texts_only(f9):
+    """package.submission --reader-fixes: names, split phrases and attributions of the data list, a section for its end, and the split of a new entry wherever it is named; the records keep their texts."""
+    facts = _facts(f9, [FIRST, SECOND])
+    before = _texts(_build(f9, facts, look=LOOK)[0])
+    data = before["TRAINING_DATA.md"]
+    row = next(x for x in data.split("\n") if x.startswith("| ") and " (`ds_by`) | " in x).split(" | ")
+    credit = next(x for x in data.split("\n") if x.startswith("- `ds_by`: ")).removeprefix("- `ds_by`: ")
+    name, split = row[0].removeprefix("| ").removesuffix(" (`ds_by`)"), row[3]
+    later = next(x for x in data.split("\n") if x.startswith("| ") and " (`ds_ncsa`) | " in x).split(" | ")[3]                 # a new entry: its split stands in the table, in README.md and in a list
+    facts["new_entries"][1]["split"] = later
+    before = _texts(_build(f9, facts, look=LOOK, text_only=True)[0])
+    data = before["TRAINING_DATA.md"]
+    doc = {"entries": {"ds_by": {"name": {"old": name, "new": "A clearer name"}, "split": {"old": split, "new": "official training split; holdout by slide"}, "attribution": {"old": credit, "new": "A credit"}},
+                       "ds_ncsa": {"split": {"old": later, "new": "a clearer split"}}}, "sections": ["## Pages of the images\n\n000001 000002\n"]}
+    fixed = _texts(_build(f9, facts, look=LOOK, out=f9["tmp"] / "fixed", card={"reader_fixes": doc})[0])
+    want = data.replace(f"| {name} (`ds_by`)", "| A clearer name (`ds_by`)").replace(" | ".join(row[1:4]), " | ".join([*row[1:3], "official training split; holdout by slide"]), 1).replace(f"- `ds_by`: {credit}", "- `ds_by`: A credit")
+    rows = want.split("\n")
+    rows = [x.replace(later, "a clearer split") if "`ds_ncsa`" in x else x for x in rows]
+    assert fixed["TRAINING_DATA.md"] == "\n".join(rows) + "\n## Pages of the images\n\n000001 000002\n" and "`ds_ncsa` (CC BY-NC-SA 4.0; a clearer split; 2 training" in fixed["TRAINING_DATA.md"]
+    changed = [(a, b) for a, b in zip(before["README.md"].split("\n"), fixed["README.md"].split("\n"), strict=True) if a != b]
+    assert len(changed) == 1 and changed[0][0].startswith("- New since the first training: ") and changed[0][1] == changed[0][0].replace(f"`ds_ncsa` (CC BY-NC-SA 4.0; {later};", "`ds_ncsa` (CC BY-NC-SA 4.0; a clearer split;")
+    e = doc["entries"]["ds_by"]
+    for wrong, why in (({"ds_by": e | {"name": {"old": "another", "new": "x"}}}, "its name is not the text"), ({"ds_by": {"licence": {"old": "a", "new": "b"}}}, "licence is not a text of the list that may be corrected"),
+                       ({"ds_none": e}, "not in the training data"), ({"ds_by": {"attribution": {"old": credit, "new": " "}}}, "its attribution is not the text")):
+        with pytest.raises(SystemExit, match=why):
+            _build(f9, facts, look=LOOK, text_only=True, card={"reader_fixes": {"entries": wrong, "sections": []}})
+    with pytest.raises(SystemExit, match="a section without a heading"):
+        _build(f9, facts, look=LOOK, text_only=True, card={"reader_fixes": {"entries": {}, "sections": ["no heading"]}})
+    facts["new_entries"][1]["split"] = "another split"
+    with pytest.raises(SystemExit, match="the split of this new entry in the facts"):
+        _build(f9, facts, look=LOOK, text_only=True, card={"reader_fixes": doc})
 
 
 def test_a_look_needs_the_decision_behind_it(three):

@@ -2045,6 +2045,13 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
         if (moe and moe.get("low")) or further:
             disc = M.reader_texts(disc)
+        if card.get("reader_fixes") is not None:
+            disc = M.reader_fixes(disc, card["reader_fixes"])
+            if further:
+                from package import further_training as F
+                further = F.reader_fixes(further, card["reader_fixes"])
+        if card.get("word_licence") is not None:
+            disc["word_licence"] = M.word_decision(card["word_licence"])
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model",
                                                                   M.moe_data_note(moe) if moe else None, further))
     elif (out / M.DATA_LIST_NAME).exists():
@@ -2130,8 +2137,9 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     (continued_training decides that from the soup's report)}; an MoE folder also needs trainable moe_nonrouted or
     moe_heal and base_dir, and its texts state each stage
     after moe_trained_scope. further: for a dense model that was trained further from an earlier one of ours (package.further_training):
-    {"facts": the packaging's facts on its training data, "records": folder with copies of the runs' records or None, "look": the record
-    of its dev look or None}; an export with such records (average_report.json, MIX.txt) is refused without it."""
+    {"facts": the packaging's facts on its training data, "records": folder with copies of the runs' records or None, "choice": the record of
+    the comparison on our own validation sets or None, "look": the record of its dev look or None}; its card also says what the run for the
+    dev_examples asked. An export with such records (average_report.json, MIX.txt) is refused without it."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -2153,7 +2161,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         raise SystemExit(f"{export} holds {F.REPORT} or {F.MIX}: its texts must say how it was trained further (--further-facts)")
     if further is not None and (is_moe or cast_fp32 or trainable == "all"):
         raise SystemExit("--further-facts is for a dense model with --trainable (not all) and without --cast-fp32")
-    further_ctx = F.context(export, base, base_dir, trainable, (card or {}).get("meta"), further) if further is not None else None
+    further_ctx = F.context(export, base, base_dir, trainable, (card or {}).get("meta"), {**further, "dev_examples": dev_examples}) if further is not None else None
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
     check_runs([("--dry-run-json", runtime)] + [(f"--extra-dry-run-json #{i}", r) for i, r in
                                                 enumerate(extra_runs or [], 1)], ycfg)   # before anything is written
@@ -2244,7 +2252,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     report["cast_fp32_tensors"] = len(cast_names)
     report["trained"] = trained
     if further_ctx:
-        report["further"] = {k: further_ctx[k] for k in ("nodes", "checks", "records", "trial")} | {"look": bool(further_ctx["look"]), "choice": (further_ctx["choice"] or {}).get("case")}
+        report["further"] = {k: further_ctx[k] for k in ("nodes", "checks", "records", "trial")} | {"look": bool(further_ctx["look"]), "choice": (further_ctx["choice"] or {}).get("case"), "dev_step": further_ctx["dev_step"]}
     if is_moe:
         report["moe"] = {"recipe": trainable, "soup_n": moe_in.get("soup_n"),
                          "checks": {k: {x: y for x, y in v.items() if x != "problems"} if isinstance(v, dict) else v
@@ -2297,6 +2305,12 @@ def main(argv=None) -> int:
                     help="the shard build the training JSONL was assembled from (e.g. <work>/v9/shards): the data list "
                          "states per dataset whether that build applied its evaluation-overlap exclusion list, as the "
                          "training-data inventory does; needed when a trained dataset has one")
+    ap.add_argument("--reader-fixes", type=Path, default=None,
+                    help="corrections of names, split phrases and attributions for the readers of TRAINING_DATA.md, and sections for its end "
+                         "(model_card.reader_fixes); the ledger, the inventory and the registry keep their texts")
+    ap.add_argument("--word-licence", type=Path, default=None,
+                    help="the user's recorded decision to name WORD (word_organs) in the card's item on ShareAlike and copyleft licences: "
+                         "{\"approved\": true, \"at\": time, \"words\": the user's words}")
     ap.add_argument("--trainable", choices=TRAINABLE_CHOICES, default="all",
                     help="the weights the training recipe trained (train/sft.sh TRAINABLE). mlp_gate_up: README.md and "
                          "MMBU_EVAL.md state that only the language model's MLP gate and up projections were "
@@ -2372,7 +2386,9 @@ def main(argv=None) -> int:
             ap.error(f"--dev-examples {a.dev_examples}: {e}")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
-            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards}
+            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry, "shards": a.shards,
+            "word_licence": json.loads(a.word_licence.read_text()) if a.word_licence else None,
+            "reader_fixes": json.loads(a.reader_fixes.read_text()) if a.reader_fixes else None}
     moe = {k: (json.loads(p.read_text()) if p is not None else None)
            for k, p in (("keep", a.moe_keep), ("select", a.moe_select_report), ("kernel", a.moe_kernel_json),
                         ("template_check", a.moe_template_check))}
