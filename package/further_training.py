@@ -453,14 +453,16 @@ def card_head(*, base: str, track: int, team_name: str, params_line: str, mtp: b
 
 
 # ------------------------------------------------------------------------------------------- README.md: how it was chosen
-def look_info(look: dict, track: int) -> dict:
-    """look.py's record of the one look at the public dev set in this round: no dev number, only that this model passed, and how many models of the
-    track were scored on the dev set in the whole project."""
-    dev = look.get("dev_models")
+def look_info(look: dict, track: int) -> tuple[dict, dict]:
+    """look.py's record of the one look at the public dev set in this round: no dev number, only that this model passed, how many models of the track were scored on the dev set in the whole project, and the runs of
+    the look: `each` of this model and of our earlier one, how many broke off and were made `again`, and the day on which several runs were `decided_on`, before the look."""
+    dev, runs = look.get("dev_models"), look.get("look_runs")
     if look.get("status") != "PASSED" or look.get("track") != track or not isinstance(dev, dict) or \
             not all(type(dev.get(k)) is int for k in ("scored", "two_versions")) or not 0 <= dev["two_versions"] < dev["scored"]:
         raise SystemExit(f"--further-look: not the record of a passed look for Track {track}")
-    return dev
+    if not isinstance(runs, dict) or any(type(runs.get(k)) is not int for k in ("each", "again")) or runs["each"] not in range(2, 10) or runs["again"] < 0 or not isinstance(runs.get("decided_on"), str):
+        raise SystemExit(f"--further-look: does not say in how many runs both models were scored at the look: {runs!r}")
+    return dev, runs
 
 
 # the gate's names of our limits -> what they are about, after "the limit on" (the same words as in the Track 3 card)
@@ -478,19 +480,30 @@ def tie(a: dict, b: dict) -> str | None:
     return "crossed" if abs(a["E"] - b["E"]) < APART and (a["eight"] - b["eight"]) * (a["E"] - b["E"]) <= 0 else None
 
 
-def outcome(models: list[dict]) -> tuple[dict, list[dict], dict]:
-    """(the model with the highest weighted mean, those that tie with it, the one that goes on by our rule), among the models that missed no limit. If others tie with the best one, the smallest change from our
-    earlier model goes on ("distance")."""
+def goes_before(a: dict, b: dict) -> bool:
+    """Which of two models goes on by our rule: in a tie the one that changed less from our earlier model ("distance"), otherwise the one with the higher weighted mean."""
+    return a["distance"] < b["distance"] if tie(a, b) else a["E"] > b["E"]
+
+
+def outcome(models: list[dict]) -> tuple[dict, list[dict], dict | None]:
+    """(the model with the highest weighted mean, those that tie with it, the one that goes before every other one by our rule), among the models that missed no limit. The last is None if there is none:
+    the rule is about two models, and three can form a circle."""
     fit = [m for m in models if not m["missed"]]
     best = max(fit, key=lambda m: m["E"])
-    tied = [m for m in fit if m is not best and tie(m, best)]
-    return best, tied, min([best, *tied], key=lambda m: m["distance"])
+    return best, [m for m in fit if m is not best and tie(m, best)], next((m for m in fit if all(goes_before(m, x) for x in fit if x is not m)), None)
 
 
-def case_of(models: list[dict]) -> str | None:
-    """What the rule says about this package's model: "C" it has the highest weighted mean and goes on; "A" it ties with the one that has it, is the smallest change and goes on; None: another one goes on."""
-    best, _, goes = outcome(models)
-    return ("C" if goes is best else "A") if goes["this"] else None
+def cases(models: list[dict]) -> set:
+    """The cases that the records allow for this package's model. "A": it ties with the model that has the highest weighted mean and changed less. "C": it has the highest weighted mean and goes before every other
+    one. "B": it has the highest weighted mean, but another one ties with it and changed less. By the rule alone only {"A"} or {"C"}; {None, "B"} or {None, "A"} if the rule chose another model or none (a circle):
+    then a decision is needed (None: not made yet). Empty: the card has no words for going on with this model."""
+    best, tied, goes = outcome(models)
+    this = next(m for m in models if m["this"])
+    if goes is this:
+        return {"C" if this is best else "A"}
+    if this is best:
+        return {None, "B"}
+    return {None, "A"} if goes is None and this in tied and goes_before(this, best) else set()
 
 
 def choice_info(ctx: dict) -> dict | None:
@@ -499,8 +512,8 @@ def choice_info(ctx: dict) -> dict | None:
     had a result. "models": every new model that went through these runs, in the order in which they began: is it `this` one, its `export`, how it was `made`, `why` it went in ("highest" in one run of each new
     model that there was then, or "tie": it ties there with every model before it in the list and is a smaller change, which was found before the runs of the model at place `found_before` began), the limits it
     `missed`, E, eight and distance. "measured_after": the runs of how many of them were over when the measure of a change was written down. "others": new models that did not go in although they tie with the
-    best one in the single runs and are a smaller change than all that went in; each was no better than the model it is made `of`. "case": A or C as in case_of, B for an exception that was approved
-    ("decided_on") before the look, or None: the rule chose another model."""
+    best one in the single runs and are a smaller change than all that went in; each was no better than the model it is made `of`. "case": as in cases(); "decided_on": the day of the decision, if one was
+    needed."""
     c = ctx.get("choice")
     if not c or c.get("open"):
         return None
@@ -512,10 +525,9 @@ def choice_info(ctx: dict) -> dict | None:
             ms[0].get("why") != "highest" or any(m.get("why") != "highest" and (m.get("why"), type(m.get("found_before"))) != ("tie", int) for m in ms) or \
             not all(_number(m.get(k)) for m in ms for k in ("E", "eight", "distance")):
         raise SystemExit(f"--further-choice: does not say how the new models went through these runs, or this model missed a limit: {ms!r}")
-    best, _, _ = outcome(ms)
-    said = case_of(ms)
-    if c.get("case") not in ({said} if said else {None, "B"}) or (c.get("case") == "B") is not bool(c.get("decided_on")) or said is None and not best["this"]:
-        raise SystemExit(f"--further-choice: it says case {c.get('case')!r} ({c.get('decided_on')}), but by the rule it is {said!r}: the card has no words for this")
+    may = cases(ms)
+    if c.get("case") not in may or (None in may and c["case"] is not None) is not bool(c.get("decided_on")):
+        raise SystemExit(f"--further-choice: it says case {c.get('case')!r} ({c.get('decided_on')}), but by the records it is {' or '.join(sorted(map(str, may))) or 'no case'}: the card has no words for this")
     return c
 
 
@@ -587,8 +599,18 @@ def course(ctx: dict, c: dict) -> list[str]:
     return lines
 
 
+def measured(c: dict) -> str:
+    """When it was written down how a change is measured, if that mattered: the runs of some of the models were over then, those of the others had not begun."""
+    n, k = len(c["models"]), c["measured_after"]
+    if not outcome(c["models"])[1]:
+        return ""
+    if not 0 < k < n:
+        raise SystemExit(f"--further-choice: the measure of a change was written down after the runs of {k} of {n} models: the card has no words for this")
+    return f" How we measure a change was written down after the deciding runs of the {'first model' if k == 1 else f'first {NUMBERS[k]} models'} below and before those of the other{'' if n - k == 1 else 's'}."
+
+
 def result(ctx: dict, c: dict, track: int) -> str:
-    """Which of them goes on by our rule, with the differences behind it (no accuracy, no dev score), and whether this model did so by an exception."""
+    """Which of them goes on by our rule, with the differences behind it (no accuracy, no dev score), and whether this model did so by a decision of ours: an exception, or because the rule names none."""
     from package import model_card as M
     ms = c["models"]
     name = lambda m: called(ctx, c, m)  # noqa: E731
@@ -596,36 +618,46 @@ def result(ctx: dict, c: dict, track: int) -> str:
     best, tied, goes = outcome(ms)
     if len(ms) == 1:
         return ""
+    ahead = lambda a, b: f"{_points(a['E'] - b['E'])} points ahead" + ("" if a["E"] - b["E"] >= APART else f", and {_points(a['eight'] - b['eight'])} points ahead in the mean over the eight datasets as well")  # noqa: E731
     say = [f"in the means over these runs {name(best)} has the highest weighted mean{'' if len(fit) == len(ms) else ' of those that met the limits'}."] if len(fit) > 1 else [f"only {name(best)} met the limits."]
-    behind = lambda m: _points(best["E"] - m["E"])  # noqa: E731
     for how in ("crossed", "close"):
         some = [m for m in tied if tie(m, best) == how]
         if some:
             many = len(some) > 1
-            say.append(f"{M._cap(M._and([name(m) for m in some]))} tie{'' if many else 's'} with it: {'they are' if many else 'it is'} {M._and([behind(m) for m in some])} points behind" + (
+            say.append(f"{M._cap(M._and([name(m) for m in some]))} tie{'' if many else 's'} with it: {'they are' if many else 'it is'} {M._and([_points(best['E'] - m['E']) for m in some])} points behind" + (
                 f", but {M._and([_points(m['eight'] - best['eight']) for m in some])} points ahead in the mean over the eight datasets." if how == "crossed" else ", less than 0.3%."))
     for m in fit:
         if m is not best and m not in tied:
-            say.append(f"{M._cap(name(m))} does not tie with it: it is {behind(m)} points behind" + (
-                "." if best["E"] - m["E"] >= APART else f", and {_points(best['eight'] - m['eight'])} points behind in the mean over the eight datasets as well."))
+            say.append(f"{M._cap(name(m))} does not tie with it: it is {ahead(best, m).replace('ahead', 'behind')}.")
     if tied:
-        rest = [m for m in ms if m in [best, *tied] and m is not goes]
-        n, k = len(rest) + 1, c["measured_after"]
-        if not 0 < k < len(ms):
-            raise SystemExit(f"--further-choice: the measure of a change was written down after the runs of {k} of {len(ms)} models: the card has no words for this")
-        say.append(f"Of {'these two' if n == 2 else f'these {NUMBERS[n]}'}, {name(goes)} changed {'less' if n == 2 else 'least'} from our earlier model: its distance is {goes['distance']:.2f}, against "
-                   f"{M._and([f'{m['distance']:.2f} for {name(m)}' for m in rest])}. We wrote down this measure after the deciding runs of the "
-                   f"{'first model' if k == 1 else f'first {NUMBERS[k]} models'} and before those of the other{'' if len(ms) - k == 1 else 's'}.")
-    if c["case"] in ("A", "C"):
+        least = min([best, *tied], key=lambda m: m["distance"])
+        rest = [m for m in ms if m in [best, *tied] and m is not least]
+        n = len(rest) + 1
+        say.append(f"Of {'these two' if n == 2 else f'these {NUMBERS[n]}'}, {name(least)} changed {'less' if n == 2 else 'least'} from our earlier model: its distance is {least['distance']:.2f}, against "
+                   f"{M._and([f'{m['distance']:.2f} for {name(m)}' for m in rest])}.")
+    day = _day(c["decided_on"]) if c.get("decided_on") else None
+    wait = M.fill("the decision for this model before the look (the decision file); without it another model goes on, and this package is not used")
+    before = f"before any of the new Track {track} models was scored on the public dev set."
+    if goes is None:
+        over = [m for m in fit if m is not least and goes_before(m, least)]
+        if any(tie(m, least) for m in over) or not over:
+            raise SystemExit(f"--further-choice: no model goes before all others, and {least['export']} does not lose to one that is ahead of it: the card has no words for this")
+        for i, m in enumerate(over):
+            say.append(f"{'But ' if not i else 'And '}{name(m)} does not tie with {name(least)}: it is {ahead(m, least)}.")
+        say.append(f"So none of the {NUMBERS[len(fit)]} wins against {'both others' if len(fit) == 3 else 'all others'}, and our rule, which is about two models, does not say which one goes on then.")
+        say.append(f"We chose this model{', the one with the highest weighted mean,' if best['this'] else ''} on {day}, {before}" if day else wait)
+    elif goes["this"]:
         say.append("So by our rule this model goes on.")
     else:
         say.append(f"So by our rule {name(goes)} would go on.")
-        say.append(f"We made an exception and went on with this model, the one with the highest weighted mean. We decided this on {_day(c['decided_on'])}, before any of the new Track {track} models was scored on the "
-                   "public dev set." if c["case"] == "B" else M.fill(f"that an exception was approved for this model before the look (the decision file, case B); without it {name(goes)} goes on and this package is not used"))
-    for x in c["others"]:
-        say.append(f"One more new model was set aside early, because it was not better than {_step_name(ctx, x['made']['of'])}, and did not go through these runs: {made_words(ctx, c, {**x, 'this': False})}. In its "
-                   f"single run it met the limits and tied with the best model there, and it changed even less (distance {x['distance']:.2f}). So we do not know whether it would have gone on by our rule.")
+        say.append(f"We made an exception and went on with this model, the one with the highest weighted mean. We decided this on {day}, {before}" if day else wait)
     return "- The result: " + " ".join(say)
+
+
+def set_aside(ctx: dict, c: dict) -> list[str]:
+    """The new models that were not in the comparison, although by their single run and our rule they could have been."""
+    return [f"- Not in this comparison: one more new model was set aside early, because it was not better than {_step_name(ctx, x['made']['of'])}: {made_words(ctx, c, {**x, 'this': False})}. In its single run it met "
+            f"the limits and tied with the best model there, and it changed even less (distance {x['distance']:.2f}). So we do not know whether it would have gone on by our rule." for x in c["others"]]
 
 
 def _not_in_training(ctx: dict) -> str:
@@ -651,19 +683,20 @@ def choice(track: int, ctx: dict) -> list[str]:
              _not_in_training(ctx),
              "- The choice: the new models, that is the models trained on the new questions described under Training data and the averages and blends made with them, "
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
-             "change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the public dev set. If other models tie with it, the one among all of these goes on "
-             f"that changed least from our earlier Track {track} model ({_step_name(ctx, ctx['nodes'][0]['export'])}). Two models tie if their weighted means differ by less than 0.3%, or if they differ by less than 1.5 "
+             "change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the public dev set. But if two models tie, the one goes on that "
+             f"changed less from our earlier Track {track} model ({_step_name(ctx, ctx['nodes'][0]['export'])}). Two models tie if their weighted means differ by less than 0.3%, or if they differ by less than 1.5 "
              "percentage points and the model that is ahead is not also ahead in the plain mean over the eight datasets that we had never trained on. We measure a change as the distance between the weights of the two "
              "models (the square root of the summed squared differences). This rule, the list of further models that we allowed ourselves to try, and the number of runs behind each number (see the deciding "
              "comparison) were changed during this work, after results of some of the models were known."]
     c = choice_info(ctx)
     if c:
-        lines += [deciding(c["runs"], track), *course(ctx, c), *([result(ctx, c, track)] if len(c["models"]) > 1 else [])]
+        lines[-1] += measured(c)
+        lines += [deciding(c["runs"], track), *course(ctx, c), *([result(ctx, c, track)] if len(c["models"]) > 1 else []), *set_aside(ctx, c)]
     else:
         lines.append("- The deciding comparison: " + M.fill("in how many runs of our own validation sets the new models were compared, which of them went through these runs, and which one goes on by our rule "
                                                             "(--further-choice, after the deciding runs of this model)"))
     if look:
-        d = look_info(look, track)
+        d, runs = look_info(look, track)
         if not c or c["case"] is None or look.get("case") != c["case"]:
             raise SystemExit(f"--further-look: this model passed its look, but the record of the choice does not say why it went there (look: {look.get('case')!r}, choice: {c and c['case']!r})")
         two = f", {d['two_versions']:,} of them on two versions of it" if d["two_versions"] else ""
@@ -671,8 +704,11 @@ def choice(track: int, ctx: dict) -> list[str]:
         counts = f"; for the {new} dataset entries that are new since the first training we also looked at how many dev items there are per modality and medical " \
                  "domain" if new else ""
         alone = f" None of the other new Track {track} models was scored on it." if len(c["models"]) > 1 else ""
-        lines.append(f"- The public dev set: this model was then scored once, in a single run, on the public MMBU dev set.{alone} It replaced our earlier Track {track} "
-                     f"model because none of the aggregate dev scores that we compare was lower. Over the whole project we scored {d['scored']:,} Track {track} "
+        n = NUMBERS[runs["each"]]
+        broke = "" if not runs["again"] else f" {M._cap(NUMBERS.get(runs['again'], str(runs['again'])))} {'run that broke off was' if runs['again'] == 1 else 'runs that broke off were'} made again as a whole."
+        lines.append(f"- The public dev set: this model was then scored in {n} runs on the public MMBU dev set, next to {n} new runs of our earlier Track {track} model. We had decided on {n} runs instead of one on "
+                     f"{_day(runs['decided_on'])}, before this look.{broke}{alone} It replaced our earlier Track {track} model because none of the aggregate dev scores that we compare was lower in the mean over "
+                     f"these runs. Over the whole project we scored {d['scored']:,} Track {track} "
                      f"models on this set (checkpoints and averages, this model included){two}, and some of them before any test on our own validation sets. We "
                      "used the aggregate scores to choose between them, to decide that only the MLP projections were trained in the first training, and to help "
                      f"decide which datasets to add{counts}. No dev-set item was used for training.")

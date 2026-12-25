@@ -133,7 +133,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
 
 
 RUNS = {"sets": 6, "each": 3, "counting": 9, "replies": 60954, "cut_off": 0, "again": 0, "withdrawn": 0}
-LOOK = {"status": "PASSED", "track": 2, "case": "C", "dev_models": {"scored": 12, "two_versions": 1}}
+LOOK = {"status": "PASSED", "track": 2, "case": "C", "dev_models": {"scored": 12, "two_versions": 1}, "look_runs": {"each": 3, "again": 0, "decided_on": "2026-12-25"}}
 
 
 def _went(export="/x", *, this=False, E=50.0, eight=6.0, distance=20.0, why="highest", missed=(), made=None, **kw) -> dict:
@@ -186,17 +186,18 @@ def test_a_second_training_with_the_vision_encoder(f9):
             "to it.") in card
     assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
     assert ("before we knew the results of any of them, and these limits did not change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the "
-            "public dev set. If other models tie with it, the one among all of these goes on that changed least from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
+            "public dev set. But if two models tie, the one goes on that changed less from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
             "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over the eight datasets that we had never trained on. "
             "We measure a change as the distance between the weights of the two models (the square root of the summed squared differences). This rule, the list") in card and \
-        "and the number of runs behind each number (see the deciding comparison) were changed" in card
+        "and the number of runs behind each number (see the deciding comparison) were changed during this work, after results of some of the models were known.\n- The deciding" in card
     assert ("we scored 23 different models of both tracks on our own validation sets, those that we only compared with included (counted on 2026-12-26; a model counts once, also if it was run "
             "again or with a smaller vocabulary). These") in card and "added 4,619 held-out questions from 52 dataset entries" in card
     assert ("The package of this model and the package of our earlier Track 2 model were each run three times on six of our own validation sets and nine times on the set of counting questions, "
             "with a new start of the engine for every run (60,954 replies of this model in all).") in card and (
                 "in advance, and none was left out.\n- The new models in this comparison: this model was the only one that went through these runs. In one run of each new model that we had then, it had the highest "
                 "weighted mean.\n- The public dev set: this model was then") in card
-    assert "this model was then scored once, in a single run, on the public MMBU dev set. It replaced our earlier Track 2 model" in card and "- The result:" not in card
+    assert ("this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December 2026, before "
+            "this look. It replaced our earlier Track 2 model because none of the aggregate dev scores that we compare was lower in the mean over these runs. Over the whole") in card and "- The result:" not in card
     assert "No patient, video or image of these questions is in the data of the second training." in card
     assert ("Over the whole project we scored 12 Track 2 models on this set (checkpoints and averages, this model included), 1 of them on two versions of it, and some of "
             "them before any test on our own validation sets.") in card
@@ -344,14 +345,12 @@ def _section(case: dict, choice: dict | None, look=None) -> str:
     return "\n".join(F.choice(2, {"nodes": nodes, "base_dir": str(case["base"].resolve()), "facts": facts, "look": look, "choice": choice}))
 
 
-BLEND = "a blend of 85% of {} and 15% of the base model. In its single run it met the limits and tied with the best model there, and it changed even less (distance 16.53). So we do not know whether it would have gone on by our rule."
-
-
 def test_this_model_goes_on_because_it_ties_and_changed_least(three):
-    """Case A: the model of the second training, third in the deciding runs."""
+    """Case A: the model of the second training, third in the deciding runs; it wins against both others by the rule (the first one ties with it as well)."""
     f9, cb, models = three
     aside = [{"export": "/gone", "made": {"kind": "blend", "of": str(f9["export"]), "weight": 0.85}, "distance": 16.53}]
-    said = _section(f9, _choice(*models(f9), case="A", others=aside), {**LOOK, "case": "A"})
+    said = _section(f9, _choice(*models(f9), case="A", others=aside), {**LOOK, "case": "A", "look_runs": {"each": 3, "again": 1, "decided_on": "2026-12-25"}})
+    assert ("after results of some of the models were known. How we measure a change was written down after the deciding runs of the first model below and before those of the others.\n- The deciding comparison:") in said
     assert ("- The new models in this comparison: three went through the same runs, one after the other, and all of them met the limits.\n"
             "  1. A model that we trained once more, starting from this one. In one run of each new model that we had then, it had the highest weighted mean.\n"
             "  2. The plain average of the first model and two others; each of the three had been trained twice more, starting from our earlier model. In one run of each new model that we had by then, it had the "
@@ -360,13 +359,35 @@ def test_this_model_goes_on_because_it_ties_and_changed_least(three):
             "before the runs of the second began.\n"
             "- The result: in the means over these runs the second model has the highest weighted mean. The first model and this model tie with it: they are 0.27 and 1.01 points behind, but 0.18 and 0.81 points "
             "ahead in the mean over the eight datasets. Of these three, this model changed least from our earlier model: its distance is 18.76, against 25.05 for the first model and 19.00 for the second model. "
-            "We wrote down this measure after the deciding runs of the first model and before those of the others. So by our rule this model goes on. One more new model was set aside early, because it was not better "
-            "than this model, and did not go through these runs: " + BLEND.format("this model") + "\n- The public dev set: this model was then scored once, in a single run, on the public MMBU dev set. None of the "
-            "other new Track 2 models was scored on it. It replaced our earlier Track 2 model because") in said
+            "So by our rule this model goes on.\n"
+            "- Not in this comparison: one more new model was set aside early, because it was not better than this model: a blend of 85% of this model and 15% of the base model. In its single run it met the limits "
+            "and tied with the best model there, and it changed even less (distance 16.53). So we do not know whether it would have gone on by our rule.\n"
+            "- The public dev set: this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December "
+            "2026, before this look. One run that broke off was made again as a whole. None of the other new Track 2 models was scored on it. It replaced our earlier Track 2 model because") in said
+
+
+CIRCLE = (49.6, 6.19)                                                              # the third model against (50.41, 6.25) and (50.68, 6.07): it ties with the second only, and the first is ahead of it
+
+
+@pytest.mark.parametrize("which,case,first,least,chose", [(0, "A", "the first model", "this model", "We chose this model on"), (1, "B", "the model of step 5", "the model of step 3", "We chose this model, the one with the highest weighted mean, on")])
+def test_three_models_that_form_a_circle(three, which, case, first, least, chose):
+    """The rule is about two models: the third goes before the second (a tie, and it changed less), the second before the first (the same), and the first before the third (ahead in both means)."""
+    this = three[which]
+    ms = three[2](this, CIRCLE)
+    assert F.outcome(ms)[2] is None and F.cases(ms) == {None, case}
+    said = _section(this, _choice(*ms, case=case, decided_on="2026-12-26"), {**LOOK, "case": case})
+    assert (f"But {first} does not tie with {least}: it is 0.81 points ahead, and 0.06 points ahead in the mean over the eight datasets as well. So none of the three wins against both others, and our rule, which is "
+            f"about two models, does not say which one goes on then. {chose} 26 December 2026, before any of the new Track 2 models was scored on the public dev set.\n- The public dev set:") in said
+    assert "exception" not in said and "goes on.\n" not in said
+    waits = _section(this, _choice(*ms, case=None))
+    assert waits.count("FILL IN AT PACKAGING") == 2 and "goes on then. <<FILL IN AT PACKAGING: the decision for this model before the look (the decision file); without it another model goes on, and this" in waits
+    for bad in ({"case": case}, {"case": None, "decided_on": "2026-12-26"}, {"case": "C"}, {"case": "AB".replace(case, ""), "decided_on": "2026-12-26"}):
+        with pytest.raises(SystemExit, match="by the records it is"):
+            _section(this, _choice(*ms, **bad))
 
 
 def test_an_exception_to_the_rule_is_told(three):
-    """Case B: the average has the highest mean, the model of the second training ties with it and changed less, and the average went on all the same."""
+    """Case B: the average has the highest mean, the model of the second training wins against both others by the rule, and the average went on all the same."""
     f9, cb, models = three
     said = _section(cb, _choice(*models(cb), case="B", decided_on="2026-12-26"), {**LOOK, "case": "B"})
     assert ("  1. The model of step 5. In one run of each new model that we had then, it had the highest weighted mean.\n"
@@ -374,14 +395,14 @@ def test_an_exception_to_the_rule_is_told(three):
             "  3. The model of step 3. In the single runs it ties with both models before it by our rule and changed less than either. We had overlooked this") in said
     assert ("- The result: in the means over these runs this model has the highest weighted mean. The model of step 5 and the model of step 3 tie with it: they are 0.27 and 1.01 points behind, but 0.18 and 0.81 "
             "points ahead in the mean over the eight datasets. Of these three, the model of step 3 changed least from our earlier model: its distance is 18.76, against 25.05 for the model of step 5 and 19.00 for "
-            "this model. We wrote down this measure after the deciding runs of the first model and before those of the others. So by our rule the model of step 3 would go on. We made an exception and went on with "
-            "this model, the one with the highest weighted mean. We decided this on 26 December 2026, before any of the new Track 2 models was scored on the public dev set.\n- The public dev set:") in said
+            "this model. So by our rule the model of step 3 would go on. We made an exception and went on with this model, the one with the highest weighted mean. We decided this on 26 December 2026, before any of "
+            "the new Track 2 models was scored on the public dev set.\n- The public dev set:") in said
     waits = _section(cb, _choice(*models(cb), case=None))
-    assert waits.count("FILL IN AT PACKAGING") == 2 and "would go on. <<FILL IN AT PACKAGING: that an exception was approved for this model before the look (the decision file, case B); without it the model" in waits
+    assert waits.count("FILL IN AT PACKAGING") == 2 and "would go on. <<FILL IN AT PACKAGING: the decision for this model before the look (the decision file); without it another model" in waits
 
 
 @pytest.mark.parametrize("third,more,said", [
-    ((49.15, 6.88), {}, "The model of step 3 does not tie with it: it is 1.53 points behind. Of these two, this model changed less from our earlier model: its distance is 19.00, against 25.05 for the model of step 5. We"),
+    ((49.15, 6.88), {}, "The model of step 3 does not tie with it: it is 1.53 points behind. Of these two, this model changed less from our earlier model: its distance is 19.00, against 25.05 for the model of step 5. So"),
     ((49.67, 5.96), {}, "The model of step 3 does not tie with it: it is 1.01 points behind, and 0.11 points behind in the mean over the eight datasets as well. Of these two, this model changed less"),
     ((49.67, 6.88), {"missed": ["COUNTING"]}, "this model has the highest weighted mean of those that met the limits. The model of step 5 ties with it: it is 0.27 points behind, but 0.18 points ahead in the mean")])
 def test_this_model_goes_on_with_the_highest_mean(three, third, more, said):
@@ -395,16 +416,15 @@ def test_this_model_goes_on_with_the_highest_mean(three, third, more, said):
 def test_a_fourth_model_and_a_tie_within_a_part_of_a_percent(three):
     f9, cb, models = three
     ms = [*models(f9), _went("/blend", E=49.6, eight=6.9, distance=16.5, why="tie", found_before=4, made={"kind": "blend", "of": str(f9["export"]), "weight": 0.85})]
-    text = _section(f9, _choice(*ms[:3], case="A"))
-    assert "None of the other" not in text                                                        # the look is not taken yet
-    with pytest.raises(SystemExit, match="by the rule it is None"):
+    assert "None of the other" not in _section(f9, _choice(*ms[:3], case="A"))                     # the look is not taken yet
+    with pytest.raises(SystemExit, match="by the records it is no case"):
         _section(f9, _choice(*ms, case="A"))
     last = [{**m, "this": m is ms[3]} for m in ms]
     mix = _mix(f9, f9["export"], f9["base"], 0.85)
     text = _section(mix, _choice(*last, case="A"))
     assert ("  4. This model. In the single runs it ties with all models before it by our rule and changed less than any of them. We had overlooked this when we chose the first model; a later check of our texts found "
             "it.") in text and "  3. The model of step 3. In the single runs it ties with both models before it" in text
-    assert "Of these four, this model changed least from our earlier model: its distance is 16.50, against 25.05 for the first model, 19.00 for the second model and 18.76 for the model of step 3." in text
+    assert "Of these four, this model changed least from our earlier model: its distance is 16.50, against 25.05 for the first model, 19.00 for the second model and 18.76 for the model of step 3. So by our" in text
     near = _choice(_went("/a", E=50.0, eight=6.0, distance=25.0, made={"kind": "training", "start": str(f9["export"])}), _went(this=True, E=50.1, eight=6.5, distance=19.0))
     assert "The first model ties with it: it is 0.10 points behind, less than 0.3%. Of these two, this model changed less from our earlier model" in _section(f9, near)
     assert F._points(1.4999) == "1.500" and F._points(0.0012) == "0.001" and F._points(-1.013) == "1.01"
@@ -416,8 +436,8 @@ def test_a_fourth_model_and_a_tie_within_a_part_of_a_percent(three):
     (lambda c: c["models"][2].update(this=False), "does not say how the new models went"), (lambda c: c["models"][2].update(missed=["COUNTING"]), "this model missed a limit"),
     (lambda c: c["models"][0].update(missed=["COUNTS"]), "does not say how the new models went"), (lambda c: c["models"][0].update(why="tie", found_before=1), "does not say how the new models went"),
     (lambda c: c["models"][2].pop("found_before"), "does not say how the new models went"), (lambda c: c["models"][1].update(distance=None), "does not say how the new models went"),
-    (lambda c: c.update(case="C"), "by the rule it is 'A'"), (lambda c: c.update(case="B", decided_on="2026-12-26"), "by the rule it is 'A'"), (lambda c: c.update(decided_on="2026-12-26"), "by the rule it is 'A'"),
-    (lambda c: c["models"][2].update(eight=5.0), "by the rule it is None"), (lambda c: c["models"][2].update(distance=30.0), "by the rule it is None"),
+    (lambda c: c.update(case="C"), "by the records it is A"), (lambda c: c.update(case="B", decided_on="2026-12-26"), "by the records it is A"), (lambda c: c.update(decided_on="2026-12-26"), "by the records it is A"),
+    (lambda c: c["models"][2].update(eight=5.0), "by the records it is no case"), (lambda c: c["models"][2].update(distance=30.0), "by the records it is no case"),
     (lambda c: c["models"][1].update(made={"kind": "average", "of": ["/a", "/b"], "trainings": [2, 2]}), "no words for how"), (lambda c: c.update(measured_after=0), "no words for this")])
 def test_a_record_of_the_choice_that_does_not_fit_stops_the_build(three, harm, needle):
     f9, _, models = three
@@ -425,6 +445,12 @@ def test_a_record_of_the_choice_that_does_not_fit_stops_the_build(three, harm, n
     harm(c)
     with pytest.raises(SystemExit, match=needle):
         _section(f9, c)
+
+
+@pytest.mark.parametrize("runs", [None, {}, {"each": 1, "again": 0, "decided_on": "2026-12-25"}, {"each": 3, "again": -1, "decided_on": "2026-12-25"}, {"each": 3, "again": 0, "decided_on": None}])
+def test_a_look_record_without_its_runs_stops_the_build(f9, runs):
+    with pytest.raises(SystemExit, match="does not say in how many runs both models"):
+        _section(f9, _choice(), {**LOOK, "look_runs": runs})
 
 
 def test_a_look_needs_the_decision_behind_it(three):
