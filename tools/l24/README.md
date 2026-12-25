@@ -240,7 +240,10 @@ where it leaves a choice: `READING` in `look3.py`. The gate, its job and `PINS.t
 
 **Never start `score_l24.sh decide --track 2`.** It would take the one look by the old rule, with a single run.
 
-Run in this checkout, `/home/prachh/v/mmbu/.claude/worktrees/l24-look3` (written `LOOK3` below: `GATE` from above with `look3.py` in place of `l24_gate.py ...`):
+Everything runs in the checkout `/home/prachh/v/mmbu/.claude/worktrees/l24-look3`. `LOOK3` below stands for:
+
+    env -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= TMPDIR=/home/prachh/work/tmp \
+      uv run --project /home/prachh/v/mmbu-moe --no-sync python tools/l24/look3.py
 
 1. The chosen candidate is pinned: `T2_CANDIDATE=...` in `PINS.txt`, committed on `l24-gate`. Then bring that commit here, so that both files are the same:
 
@@ -262,7 +265,7 @@ Run in this checkout, `/home/prachh/v/mmbu/.claude/worktrees/l24-look3` (written
          > /home/prachh/work/mmbu/logs/look3_T2.outer.log 2>&1 < /dev/null &
 
    It asks for the gate's own `prelook` (every bar of L-3), makes the six runs and decides. `GPUS`: one to four of 0, 1, 2 and 7. Time: about 25 minutes with three
-   GPUs, 65 minutes with one (one run of a 9B model takes 9 to 10 minutes; a run that breaks off adds up to 10).
+   GPUs, 45 with two, 65 with one (one run of a 9B model takes 9 to 10 minutes; a run that breaks off adds up to 10). A fourth GPU is only a spare for a busy one.
 
 - **Log:** `logs/look3_T2.log`. It says which runs were made and at the end only `Track 2 DECIDED for <run>: PASSED` or `NOT_PASSED`. The numbers are in
   `eval_l24/gate/T2/<run>/final.txt` (one page) and `final.json`, not before all six runs are finished. Nobody opens `logs/eval_dev_*_look3_*` or
@@ -274,7 +277,7 @@ Run in this checkout, `/home/prachh/v/mmbu/.claude/worktrees/l24-look3` (written
 - **A run that breaks off** (exit code, 45 minutes without an end, a crash) is recorded in `eval_l24/gate/T2/<run>/look3/broken/` and made again as a whole under a new name
   (`..._try2`). A run whose score file is there and complete counts and is never made again. What a dead engine leaves on the GPU (its worker process) is ended by the
   job: only processes whose output is the log of that run. Two broken runs in a row on one GPU stop the work on it; look at the log of the run (it holds no
-  score), then start the same line again.
+  score), then start the same line again. If a GPU is broken, leave it out of `GPUS`: a half-finished pair then goes to another one.
 - **To go on after a crash or a reboot:** the same line again. Finished runs stay. **To stop it:** `kill <pid>` (in the log's start line); the runs that are going are finished
   first, then nothing new begins.
 - `LOOK3 status` says how far it is, without a number.
@@ -299,7 +302,7 @@ The look then adds one model, the new one; `reference_t2_rc5` is rc5, which was 
 
 Tests: `test_look3.py` (6 minutes), `test_look3_job.py` (4 minutes). `rehearse_look3.py` makes the whole job with the real packages, engine, judge and scorer on 32 of our own
 questions, in a stand-in tree on two of GPUs 3 to 6; it never touches the dev set. Done on 2026-12-25, 21:17 to 21:34, on GPUs 3 and 4 with f10cb's package, with one engine
-killed in the middle of a run and the job stopped and started again: every check OK.
+killed in the middle of a run and the job stopped and started again: every check OK. Since then only `check`, the end of a look that comes too late, and texts have changed.
 
 ## When it refuses
 
