@@ -483,7 +483,8 @@ def deciding(r: dict, track: int) -> str:
     return ("- The deciding comparison: the same model does not answer every question the same way twice (`MMBU_EVAL.md`, known issues), so the mean of several runs decided and not a "
             f"single run. The package of this model and the package of our earlier Track {track} model were each run {times(r['each'])} on {NUMBERS.get(r['sets'], r['sets'])} of our own "
             f"validation sets and {times(r['counting'])} on the set of counting questions, with a new start of the engine for every run ({r['replies']:,} replies of this model in all). The "
-            "limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. We decided this on 25 December "
+            "limits apply to the means over these runs; the limits for replies that cannot be read or are cut off had to be met in every single run as well. Which of the new models went into "
+            "this comparison was decided before, by one run of each. We decided on several runs on 25 December "
             "2026, after the single runs of several of the new models were known and before the first of these runs. The number of runs was fixed in advance, and none was left out"
             f"{again}.{others}")
 
@@ -546,7 +547,8 @@ def _kinds(ts: list[dict], i: int) -> list[str]:
              "more examples of the dataset entries that are new since the first training"),
             (k["rare"], f"{'' if second else 'more '}new questions about structures that the first training had asked about rarely or never in the same type of question"),
             (k["unused"], "new questions on training images that the same dataset entry had not used before" +
-             (f" (for at least {t['unused_seen']:,} of them, another entry had used the same source image)" if t["unused_seen"] else ""))]
+             (f" (for at least {t['unused_seen']:,} of them, another entry had used the same source image)" if t["unused_seen"] else "")),
+            (k["used"], "more new questions on training images that the same dataset entry had used before")]
     return [f"{n:,} {words}" for n, words in said if n]
 
 
@@ -559,7 +561,7 @@ def examples_sentence(ctx: dict) -> str:
 
 
 def round_lines(ctx: dict) -> list[str]:
-    """What the further trainings' data are made of and why, the corrected answers, and the patients shared with related datasets."""
+    """What the further trainings' data are made of and why, the corrected answers, and the patients shared with validation parts."""
     from package import model_card as M
     f, lines = ctx["facts"], []
     ts, gap = f["trainings"], f["gap"]
@@ -589,20 +591,25 @@ def round_lines(ctx: dict) -> list[str]:
                      "Each new value follows from the documents of the dataset or from a label on the image" +
                      (f"; in {near:,} of these examples it follows from a label on a neighbouring slice of the same scan, at most {f['neighbour_slices']} slices away"
                       if near else "") + ". The first training used the earlier answers.")
-    r = [(i, t["shared"]) for i, t in enumerate(ts) if t["shared"]["rows"]]
-    if r:
-        none = [ORDINALS[i].lower() for i, t in enumerate(ts) if not t["shared"]["rows"]]
-        said = _said([f"{s['rows']:,} examples of the {ORDINALS[i].lower()} training" for i, s in r])
-        top = r[-1][1]["most"]
-        c = f["shared_checked"]
-        part = f"all but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"all {c['rare_rows']:,}"
-        lines.append(f"- Images shared with validation parts of related datasets: we checked {c['entries']:,} of the {f['entries']:,} dataset entries, the ones that {part} new "
-                     f"questions about rarely asked structures come from. In these entries, {said} come from patients, videos or images that are training material in their own dataset (its "
-                     "official training split, or a dataset without an official split) and also belong to the official validation part, or to our own holdout, of the "
-                     "same or a related dataset (most of them from "
-                     f"`{top['entry']}`: {_said([format(s['most']['rows'], ',') for _, s in r])}). None is from an official test set." +
-                     (f" The {M._and(none)} training{' has' if len(none) == 1 else 's have'} none of them." if none else ""))
-    return lines
+    return lines + [shared_line(ctx)]
+
+
+def shared_line(ctx: dict) -> str:
+    """The bullet on the examples on a patient, video, slide, image or other unit that also appears in a validation part or in our own holdout."""
+    from package import model_card as M
+    f, ts = ctx["facts"], ctx["facts"]["trainings"]
+    c, late = f["shared"], [i for i, (t, n) in enumerate(zip(ts, trainings(ctx["nodes"]))) if n["began"] > t["shared"]["known_since"]]
+    each = lambda k: _said([f"{t['shared'][k]:,} examples of the {ORDINALS[i].lower()} training" for i, t in enumerate(ts) if t["shared"][k]]) or "none"  # noqa: E731
+    part = f"All but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"All {c['rare_rows']:,}"
+    names = M._and([ORDINALS[i].lower() for i in late]) if late else ""
+    return ("- Patients shared with validation parts: some training examples show a patient, video, slide, image or other unit that also appears in an official validation part, or in our own "
+            "holdout, of the same or a related dataset. In their own dataset all of them are training material (its official training split, or a dataset without an official split). "
+            f"In {c['searched']:,} of the {f['entries']:,} dataset entries we searched by id and by picture, and found {each('both')}: {c['both']:,} different examples, {c['most']['examples']:,} of them "
+            f"from `{c['most']['entry']}`. {part} new questions about rarely asked structures come from these {c['searched']:,} entries. In the other {f['entries'] - c['searched']:,} entries we searched "
+            f"by id only, and found {each('by_id')}: {c['by_id']:,} different examples from {c['by_id_entries']:,} entries of {M._and(c['by_id_datasets'])}. Official test sets, and validation parts "
+            "that we never downloaded, were not part of this search. " +
+            ("We found these examples only after the trainings that used them had started." if not late else
+             f"We found these examples only on 24 and 25 December 2026; the {names} training{'' if len(late) == 1 else 's'} started after that and used them too."))
 
 
 def _said(items: list[str]) -> str:

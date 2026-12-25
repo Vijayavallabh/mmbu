@@ -115,11 +115,12 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
         new = {d: n for d, n in r.items() if d not in rows[0]} if i else {}
         total = sum(r.values())
         ts.append({"number": i + 1, "data": str(data), "sha256": f"{data.parent.name}-sha", "rows": total, "entries": len(r), "metadata": 2 - (i > 0), "rows_per_entry": r, "unused_seen": 0,
-                   "new_per_entry": new, "new_entry_count": len(new), "origin": {"again": total - sum(new.values()) - 2 * (i == 1), "new_entries": sum(new.values()), "rare": 2 * (i == 1), "unused": 0},
+                   "new_per_entry": new, "new_entry_count": len(new), "origin": {"again": total - sum(new.values()) - 2 * (i == 1), "new_entries": sum(new.values()), "rare": 2 * (i == 1), "unused": 0, "used": 0},
                    "corrected": {"fields": 3 * (i == 1), "rows": 2 * (i == 1), "neighbour_slice": int(i == 1), "body_part": int(i == 1), "stain": 2 * (i == 1)},
-                   "shared": {"rows": 2 * (i < 2), "most": {"entry": "ds_by", "rows": 1} if i < 2 else None}})
+                   "shared": {"both": 2 * (i < 2), "by_id": 3 + i, "known_since": "20261224-213900" if i < 2 else "20261225-120200"}})
         before |= set(r)
-    return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "shared_checked": {"entries": 3, "rare_rows": 1234, "outside": 21},
+    return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15,
+            "shared": {"searched": 3, "rare_rows": 1234, "outside": 21, "both": 3, "by_id": 1005, "by_id_entries": 2, "by_id_datasets": ["LIVECell", "OCELOT"], "most": {"entry": "ds_by", "examples": 2}},
             "gap": {"cells": 648, "covered": 546, "below": 100, "never": 284, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
             "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
             "new_entries": [{"id": d, "licence": "CC BY-NC-SA 4.0", "split": "official training split; holdout by patient", "rows": [r.get(d, 0) for r in rows],
@@ -182,8 +183,10 @@ def test_a_second_training_with_the_vision_encoder(f9):
         assert "5 examples that the first training had used as well; 4 examples of 2 dataset entries that the first training did not have (named below); 2 new questions" in t[n]
         assert "648 combinations" in t[n] and "284 of them had none; the second training data has new questions about 546 of the 648. Example: of the 27,606 questions" in t[n]
         assert "the second training data has 461" in t[n] and "had asked about rarely or never in the same type of question" in t[n]
-        assert ("we checked 3 of the 4 dataset entries, the ones that all but 21 of the 1,234 new questions about rarely asked structures come from. In these entries, 2 examples of the "
-                "first training and 2 examples of the second training come from patients, videos or images") in t[n]
+        assert ("In 3 of the 4 dataset entries we searched by id and by picture, and found 2 examples of the first training and 2 examples of the second training: 3 different examples, 2 of them from "
+                "`ds_by`. All but 21 of the 1,234 new questions about rarely asked structures come from these 3 entries. In the other 1 entries we searched by id only, and found 3 examples of the "
+                "first training and 4 examples of the second training: 1,005 different examples from 2 entries of LIVECell and OCELOT. Official test sets, and") in t[n]
+        assert "We found these examples only after the trainings that used them had started." in t[n]
         assert "3 answers in 2 image-metadata examples of the second training (1 on the body part, 2 on the stain or contrast agent) differ from our earlier data. The body" in t[n]
         assert "in 1 of these examples it follows from a label on a" in t[n]
         assert "`ds_ncsa` (CC BY-NC-SA 4.0; official training split; holdout by patient; 2 training examples in the second training; 1 training id left out)" in t[n]
@@ -212,7 +215,7 @@ def test_a_third_training_and_the_text_only_rewrite(f9):
     card = _texts(out)["README.md"]
     assert "  4. Third training: the model of step 3 was trained further on 2 examples" in card
     assert "The same projections, the vision encoder and the projector were trained. 80 steps" in card and "without the model of step 3; no snapshot" in card
-    assert "in the data of the second and third trainings." in card and "The third training has none of them." in card
+    assert "in the data of the second and third trainings." in card and "found 2 examples of the first training and 2 examples of the second training: 3 different" in card
     assert "in three trainings (`README.md`, changes 1 to 5)" in _texts(out)["MMBU_EVAL.md"] and "in the second and third trainings, the vision" in _texts(out)["MMBU_EVAL.md"]
     before = _texts(out)
     _build(case, facts, look=LOOK, text_only=True)
@@ -238,10 +241,11 @@ def test_a_look_record_without_the_runs_stops_the_build(f9, runs):
 
 def test_images_that_another_entry_had_used_and_lists_without_an_entry(f9):
     facts = _facts(f9, [FIRST, SECOND])
-    facts["trainings"][1].update(origin={"again": 5, "new_entries": 4, "rare": 0, "unused": 2}, unused_seen=1)
+    facts["trainings"][1].update(origin={"again": 4, "new_entries": 4, "rare": 0, "unused": 2, "used": 1}, unused_seen=1)
     t = _texts(_build(f9, facts, look=LOOK)[0])
     for n in ("README.md", "TRAINING_DATA.md"):
-        assert "; 2 new questions on training images that the same dataset entry had not used before (for at least 1 of them, another entry had used the same source image)." in t[n]
+        assert ("; 2 new questions on training images that the same dataset entry had not used before (for at least 1 of them, another entry had used the same source image); 1 more new questions "
+                "on training images that the same dataset entry had used before.") in t[n]
     row = {"dataset_id": "a", "split": f"official training split; no holdout; {M.EXCLUSION}", "excluded": True}
     assert F.empty_lists({"datasets": [row, {**row, "dataset_id": "b", "split": "no official split"}]}) == ""
     assert F.empty_lists({"datasets": [row, {**row, "dataset_id": "c", "excluded": False}]}) == " For `c` the list is empty, so nothing was removed."
@@ -305,6 +309,24 @@ def test_the_average_of_three_that_two_mixes_make(f9):
     assert F._even([{**n, "lam": 0.3} if n is nodes[-1] else n for n in nodes], {**nodes[-1], "lam": 0.3}) == []
 
 
+def test_the_way_of_f10_the_other_way_round(f9):
+    """As f10f10c: f9 and f10, then f9c and, on the data of f9, f10c, which began when we knew the examples shared with validation parts."""
+    f10 = _again(f9, "v3", THIRD, start=f9["export"])
+    f9c = _again(f10, "v4", THIRD, start=f9["start"], data=f10["data"][-1])
+    f10c = _again(f9c, "v5", SECOND, start=f9c["export"], data=f9["data"][-1])
+    case = _mix(f10c, f10["export"], f10c["export"], 0.5)
+    facts = _facts(case, [FIRST, SECOND, THIRD, THIRD, SECOND])
+    facts["trainings"][4]["shared"]["known_since"] = "20261224-213900"
+    t = _texts(_build(case, facts, look=LOOK, meta=[p.with_suffix(".meta.jsonl") for p in case["data"][:3]])[0])
+    card = t["README.md"]
+    assert "  8. Fifth training: the model of step 7 was trained further on 11 examples" in card
+    assert "  10. The released weights are the plain average of the model of step 5 and the model of step 9 (weight 1/2 each); these two models were trained separately, neither from the other." in card
+    for n in ("README.md", "TRAINING_DATA.md"):
+        assert "- Fourth training data, by origin: the same 2 examples as in the third training." in t[n] and "- Fifth training data, by origin: the same 11 examples as in the second training." in t[n]
+        assert "We found these examples only on 24 and 25 December 2026; the fifth training started after that and used them too." in t[n]
+    assert "in five trainings (`README.md`, changes 1 to 10)" in t["MMBU_EVAL.md"]
+
+
 def test_four_trainings_of_which_two_from_the_same_start(f9):
     longer = _again(f9, "v3", THIRD, start=f9["export"])
     other = _again(longer, "v4", THIRD, start=f9["start"])
@@ -313,7 +335,8 @@ def test_four_trainings_of_which_two_from_the_same_start(f9):
     card = t["README.md"]
     assert "  4. Third training: the model of step 3 was trained further on 2 examples" in card and "  6. Fourth training: the model of step 1 was trained further on 2 examples" in card
     assert "  8. The released weights are the plain average of the model of step 5 and the model of step 7 (weight 1/2 each); these two models were trained separately, neither from the other." in card
-    assert "The third and fourth trainings have none of them." in card and "in the data of the second, third and fourth trainings." in card
+    assert "found 3 examples of the first training, 4 examples of the second training, 5 examples of the third training and 6 examples of the fourth training: 1,005" in card
+    assert "in the data of the second, third and fourth trainings." in card and "only after the trainings that used them had started." in card
     assert "in four trainings (`README.md`, changes 1 to 8)" in t["MMBU_EVAL.md"] and "in the second, third and fourth trainings, the vision" in t["MMBU_EVAL.md"]
 
 
