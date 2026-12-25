@@ -4236,3 +4236,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - Written before its start: f10b_9b_p16 = f9 + one epoch of v98c with seed 51 (a second f10), on GPUs 3-6, end about 18:55; then the plain average of the three siblings f10, f10c and f10b (f10cb), and the official runs of the better
     of the averages. f10 stays the authorized fallback; the one look of Track 2 waits for this.
   - Track 3: x5c90's dry runs are done (16:10, 16:15), it is ready for the look. x5cd's official runs began 16:17 on GPUs 0,1,2,7.
+- 2026-12-25 16:40 CET OFFICIAL RESULT, TRACK 3, FOURTH CANDIDATE: l24_t3_x5cd (the plain average of x5, x5c and x5d) MEETS EVERY BAR ON OUR OWN SETS: MSV-ID +0.04, Pass 2 -0.33, ext5 +2.79, ext6 +0.15, ext7 +1.16, proxy +6.47,
+  M1 -2.75, boxes -0.58, missing labels 32.5 -> 88.4, neighbours -3.92; E 55.25 against 47.83 (x5c90: 54.64). Both dry runs done (16:47, 16:52). Record: eval_l24/gate/T3/l24_t3_x5cd/own_20261225T164021.json.
+  - It has the highest E of the candidates that pass, so it takes Track 3's one look (score_l24.sh decide --track 3 on GPU 0, started about 16:56). No further Track 3 training is planned.
