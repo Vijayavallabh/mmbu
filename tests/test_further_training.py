@@ -113,7 +113,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
                    "corrected": {"fields": 3 * (i == 1), "rows": 2 * (i == 1), "neighbour_slice": int(i == 1)},
                    "shared": {"rows": 2 * (i < 2), "most": {"entry": "ds_by", "rows": 1} if i < 2 else None}})
         before |= set(r)
-    return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "shared_checked_entries": 6,
+    return {"export": str(case["export"].resolve()), "trial": trial, "entries": len(before), "distinct": 1234, "trainings": ts, "neighbour_slices": 15, "shared_checked": {"entries": 3, "rare_rows": 1234, "outside": 21},
             "gap": {"cells": 546, "below": 100, "never": 259, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
             "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
             "new_entries": [{"id": d, "licence": "CC BY-NC-SA 4.0", "split": "official training split; holdout by patient", "rows": [r.get(d, 0) for r in rows],
@@ -169,6 +169,8 @@ def test_a_second_training_with_the_vision_encoder(f9):
         assert "The first training used 4 examples of 2 entries and the second training 11 examples of 4 entries. Together they are 1,234 different examples" in t[n]
         assert "5 examples that the first training had used as well; 4 examples of 2 dataset entries that the first training did not have (named below); 2 new questions" in t[n]
         assert "546 combinations" in t[n] and "259 of them had none" in t[n] and "of the 27,606 questions" in t[n] and "the second training data has 461" in t[n]
+        assert ("we checked 3 of the 4 dataset entries, the ones that all but 21 of the 1,234 new questions about rarely asked structures come from. In these entries, 2 examples of the "
+                "first training and 2 examples of the second training come from patients, videos or images") in t[n]
         assert "3 answers in 2 image-metadata examples of the second training are more specific" in t[n] and "in 1 of these examples it follows from a label on a" in t[n]
         assert "`ds_ncsa` (CC BY-NC-SA 4.0; official training split; holdout by patient; 2 training examples in the second training; 1 training id left out)" in t[n]
     assert "the 2 image-metadata examples of the first training and the 1 of the second take their answers" in card
@@ -217,11 +219,25 @@ def test_a_blend_of_two_models(f9, which, lam, said):
     assert len(rep["further"]["checks"]["parents"]) == 2
 
 
-def test_an_average_of_two_models_from_the_same_start(f9):
+@pytest.mark.parametrize("lam,said", [(0.5, "the plain average of the model of step 3 and the model of step 5 (weight 1/2 each)"),
+                                      (0.4, "a weighted average of the model of step 5 (weight 0.4) and the model of step 3 (weight 0.6)")])
+def test_an_average_of_two_models_from_the_same_start(f9, lam, said):
     other = _again(f9, "v3", THIRD, start=f9["start"])
-    case = _mix({**other, "data": [f9["data"][0], *f9["data"][1:], other["data"][-1]]}, other["export"], f9["export"], 0.5)
-    out, _ = _build(case, _facts(case, [FIRST, SECOND, THIRD]), look=LOOK)
-    assert "  6. The released weights are a weighted average of the model of step 5 (weight 0.5) and the model of step 3 (weight 0.5)." in _texts(out)["README.md"]
+    case = _mix(other, other["export"], f9["export"], lam)
+    card = _texts(_build(case, _facts(case, [FIRST, SECOND, THIRD]), look=LOOK)[0])["README.md"]
+    assert "  4. Third training: the model of step 1 was trained further on 2 examples" in card and f"  6. The released weights are {said}." in card
+
+
+def test_four_trainings_of_which_two_from_the_same_start(f9):
+    longer = _again(f9, "v3", THIRD, start=f9["export"])
+    other = _again(longer, "v4", THIRD, start=f9["start"])
+    case = _mix(other, other["export"], longer["export"], 0.5)
+    t = _texts(_build(case, _facts(case, [FIRST, SECOND, THIRD, THIRD]), look=LOOK)[0])
+    card = t["README.md"]
+    assert "  4. Third training: the model of step 3 was trained further on 2 examples" in card and "  6. Fourth training: the model of step 1 was trained further on 2 examples" in card
+    assert "  8. The released weights are the plain average of the model of step 5 and the model of step 7 (weight 1/2 each)." in card
+    assert "The third and fourth trainings have none of them." in card and "in the data of the second, third and fourth trainings." in card
+    assert "in four trainings (`README.md`, changes 1 to 8)" in t["MMBU_EVAL.md"] and "in the second, third and fourth trainings, the vision" in t["MMBU_EVAL.md"]
 
 
 def _edit(p: Path, **kw) -> None:

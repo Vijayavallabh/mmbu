@@ -345,6 +345,9 @@ def changes(ctx: dict, trained: dict) -> list[str]:
             grown = at[n["b"]] == 0 or _from(nodes, n["a"], n["b"])
             if grown and lam < 1:
                 items.append(f"{head} {100 * lam:g}% of the way from {b} to {a}: each weight is that of {b} plus {lam:g} times the change between the two")
+            elif lam == 0.5:
+                x, y = sorted((n["a"], n["b"]), key=at.get)
+                items.append(f"{head} the plain average of {model(x)} and {model(y)} (weight 1/2 each)")
             elif lam < 1:
                 items.append(f"{head} a weighted average of {a} (weight {lam:g}) and {b} (weight {round(1 - lam, 6):g})")
             else:
@@ -500,12 +503,14 @@ def round_lines(ctx: dict) -> list[str]:
         none = [ORDINALS[i].lower() for i, t in enumerate(ts) if not t["shared"]["rows"]]
         said = _said([f"{s['rows']:,} examples of the {ORDINALS[i].lower()} training" for i, s in r])
         top = r[-1][1]["most"]
-        lines.append(f"- Images shared with validation parts of related datasets: we checked the {f['shared_checked_entries']:,} dataset entries that the new questions about "
-                     f"rarely asked structures were made for. {M._cap(said)} come from patients, videos or images that are training material in their own dataset (its "
+        c = f["shared_checked"]
+        part = f"all but {c['outside']:,} of the {c['rare_rows']:,}" if c["outside"] else f"all {c['rare_rows']:,}"
+        lines.append(f"- Images shared with validation parts of related datasets: we checked {c['entries']:,} of the {f['entries']:,} dataset entries, the ones that {part} new "
+                     f"questions about rarely asked structures come from. In these entries, {said} come from patients, videos or images that are training material in their own dataset (its "
                      "official training split, or a dataset without an official split) and also belong to the official validation part, or to our own holdout, of the "
                      "same or a related dataset (most of them from "
                      f"`{top['entry']}`: {_said([format(s['most']['rows'], ',') for _, s in r])}). None is from an official test set." +
-                     (f" The {M._and(none)} training has none of them." if none else ""))
+                     (f" The {M._and(none)} training{' has' if len(none) == 1 else 's have'} none of them." if none else ""))
     return lines
 
 
