@@ -40,7 +40,7 @@ V97 = [("ds_by0", "ds_by", "v96a"), ("ds_by1", "ds_by", "v96a"), ("ds_cc00", "ds
        ("e0", "ds_cc0", "ext")]
 V98 = [("ds_by2", "ds_by", "rest"), ("ds_ncsa0", "ds_ncsa", "rest"), ("ds_by0", "ds_by", "small"), ("d0", "ds_cc0", "cov2")]
 V98C = V98 + [("c1", "ds_ncsa", "cov"), ("f0", "ds_ncsa", "fill")]                          # and two of the new examples of v9.7b a second time
-ROUND = {"repair": {"cells": 676, "never": 421, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15},
+ROUND = {"repair": {"cells": 642, "never": 414, "rows_below": 20, "images_min": 100, "aorta_images": 11749, "near_slices": 15, "new_below": 100},
          "own_sets": {"scorings": 24, "added_items": 4619, "added_datasets": 52, "added_groups": 874, "snapshots_scored": [], "leak_checked": {}},
          "vocabulary": {"plain": 1000, "plain_removed": 473, "test": {"rows": 67067, "questions": 0.08, "answers": 0.3, "items": 0.35}, "more_strings": 21560},
          "shared": {"new": 1, "old": 2, "entries": ["ds_by", "ds_ncsa"]}}
@@ -98,7 +98,7 @@ def _data(case: dict, name: str, rows: list, corrected: int = 0, made_from: list
     (d / "full.jsonl").write_text(f"{name}\n" * len(rows))
     (d / "full.meta.jsonl").write_text("".join(json.dumps({"sample_id": i, "dataset_id": e, "task": "metadata" if i == "ds_by0" else "detection", "part": p}) + "\n"
                                                for i, e, p in rows))
-    stats = (left or {}) | ({} if made_from else {"metadata field corrected, rule A": corrected})
+    stats = (left or {}) | ({} if made_from else {"metadata field corrected, rule A": 1, "metadata field corrected, rule S": corrected - 1} if corrected else {})
     (d / "MANIFEST.json").write_text(json.dumps({"rows": len(rows), "stats": stats, "full.jsonl": F.sha256(d / "full.jsonl"), "full.meta.jsonl": F.sha256(d / "full.meta.jsonl")}
                                                 | ({"from": {str(f): F.sha256(f) for f in made_from}} if made_from else {})))
     if not made_from:
@@ -281,12 +281,14 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     assert (d["different"], d["entries"]) == (11, 3) and [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v97b", 7, 4), ("v98a", 4, 1)]
     assert "- Fine-tuned on 11 different examples rendered from" in card
     assert " Not every training used all of them: 4 in changes 1, 3 and 4, 6 in change 7, 7 in change 9 and 4 in change 11." in card
-    assert ("Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for such labels (from the datasets' own labels) and 1 new ones from records of the same dataset "
-            "entries that we had not used before. In 4 fields of the image-metadata answers") in card
-    assert "(in 1 examples a label on a neighbouring slice, at most 15 slices away)" in card
+    assert ("Change 9 used 7 examples: 3 of the 6 examples of change 7, 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels) and 1 new ones from records of the same dataset "
+            "entries that we had not used before (for some of them, another entry had used the same image). 4 fields of the image-metadata answers were corrected: 1 now name a more specific body "
+            "part, as the dataset's documents or the labels on the slice support (in 1 examples a label on a neighbouring slice, at most 15 slices away) and 3 name the stain or contrast agent "
+            "without remarks (for example on dose, route or timing) or in one spelling.") in card
     assert ("Change 11 used 4 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, and 1 more new ones for labels that had been "
-            "asked too rarely. In 1 fields") in card
-    assert "676 combinations of dataset entry, question type and label" in card and "for 421 of them none" in card and "which 11,749 images show" in card
+            "asked too rarely. 1 fields of the image-metadata answers were corrected: 1 now name a more specific body part") in card
+    assert ("for 642 combinations of dataset entry, question type and label, change 7's data held fewer than 20 examples although at least 100 training images could be used for them, and for 414 "
+            "of them none (for example the aorta in one CT entry, which 11,749 images show)") in card
     assert ("- Patients shared with validation parts: we compared the patients, videos and images of our examples with the validation parts of the same and of related datasets, but only in 2 "
             "of the 3 dataset entries. All but 1 of the 4 new examples for labels asked too rarely come from these 2 entries; the other 1 entries were not compared. In the 2 entries, 2 examples in "
             "the data of changes 1, 3, 4 and 7, 2 in the data of change 9 (1 of the same ones and 1 new ones), and 2 in the data of change 11 (all of them among the same ones), show patients, "
@@ -296,6 +298,8 @@ def test_the_data_of_every_training_is_counted_from_its_own_file(x3):
     assert ("The examples on patients shared with validation parts, by dataset entry:\n\n- 2 in the data of changes 1, 3, 4 and 7: `ds_by` 2.\n- 2 in the data of change 9: `ds_by` 2.\n"
             "- 1 of these 2 are new ones: `ds_by` 1.\n- 2 in the data of change 11: `ds_by` 2.\n\nThe 2 dataset entries that were compared: `ds_by`, `ds_ncsa`.\n") in data
     assert "## Repaired training data" in data and "## Examples per dataset entry and training" in data
+    assert ("- Our own validation sets: after we had found the error, we added a set of 4,619 questions about such labels to them. In the last round of our work we made 24 scorings of models on these "
+            "sets, for both tracks together; how this model was chosen on them: README.md, 'How this model was chosen'.\n") in data
     table = data.split("## Examples per dataset entry and training", 1)[1]
     assert ("| Dataset entry | Changes 1, 3 and 4 | Change 7 | Change 9 | of these new, for labels asked too rarely | of these new, from unused records | Change 11 | "
             "of these new, for labels asked too rarely | Different examples |") in table
@@ -316,8 +320,8 @@ def test_new_examples_that_a_later_training_used_again_are_not_new_twice(x3):
     assert (x["name"], x["rows"], x["new"], x["again"], x["reuse"], x["corrected"], x["uncertain"]) == ("v98c", 6, 1, 5, {"new again": 2, "old again": 1, "old first": 2}, 2, 6)
     assert later["data"]["different"] == 11 and x["left_out"]["left out: cov"] == 1 and list(x["made_from"]) == [str(v98a), str(v97)]
     assert ("Change 11 used 6 examples: 2 of change 7's that change 9 had not used, 1 of change 7's on rare labels that change 9 had used too, 2 of the new ones of change 9, "
-            "and 1 more new ones for labels that had been asked too rarely. In 2 fields of the image-metadata answers") in card
-    assert "at most 15 slices away); 6 image-metadata examples whose value we could not confirm were left out." in card
+            "and 1 more new ones for labels that had been asked too rarely. 2 fields of the image-metadata answers were corrected: 1 now name") in card
+    assert "at most 15 slices away) and 1 name the stain or contrast agent without remarks (for example on dose, route or timing) or in one spelling; 6 image-metadata examples whose value we could not confirm were left out." in card
     assert "| `ds_ncsa` | 0 | 2 | 2 | 2 | 0 | 3 | 0 | 4 |" in data and "Change 11 used 5 examples of earlier trainings and 1 new ones" in data
 
 
@@ -338,7 +342,7 @@ def test_a_training_on_the_second_data_alone(x3):
     d = later["data"]
     assert [(f["name"], f["rows"], f["new"]) for f in d["files"]] == [("v94", 4, 4), ("v96a", 6, 2), ("v98c", 6, 3)] and d["different"] == 9 and len(_changes(card)) == 11
     assert "- Repaired training data (change 9): " in card
-    assert "Change 9 used 6 examples: 3 of the 6 examples of change 7 and 3 new ones for such labels (from the datasets' own labels). In 2 fields" in card
+    assert "Change 9 used 6 examples: 3 of the 6 examples of change 7 and 3 new ones for these and other labels with fewer than 100 examples of a question type (from the datasets' own labels). 2 fields of the image-metadata answers were corrected: " in card
     assert ("All but 1 of the 3 new examples for labels asked too rarely come from these 2 entries; the other 1 entries were not compared. In the 2 entries, 2 examples in the data of changes 1, 3, 4 "
             "and 7 show patients, videos or images that are training material in their own dataset") in card
     assert ("2 of these 2 different examples are from `ds_by`; none is from an official test set. We found this after change 7 and before change 9. Change 9 used none of them.") in card
@@ -430,6 +434,18 @@ def test_a_file_that_was_not_checked_against_the_added_questions_is_refused(x3):
     x3["checked"].clear()
     with pytest.raises(SystemExit, match="no check of this file, or of the files it was made from"):
         _read_later(x3, x5, trim)
+
+
+def test_a_correction_without_words_is_refused(x3):
+    """Only the rules whose fields the texts can describe (body part, stain); a file without corrections says nothing about them."""
+    plain = _data(x3, "v97b", V97)
+    x5 = _train(x3, "x5", x3["x3"] / "export", plain)
+    _, _, (card, _, _), _ = _package(x3, x5, [plain])
+    assert "image-metadata answers were corrected" not in card
+    m = plain.parent / "MANIFEST.json"
+    _edit(m, stats={"metadata field corrected, rule G": 3})
+    with pytest.raises(SystemExit, match="the texts have no words for 'metadata field corrected, rule G'"):
+        _read_later(x3, x5, _trim(x3, x5, [plain], "other"))
 
 
 def test_a_snapshot_that_was_scored_on_its_own_is_refused(x3):

@@ -830,8 +830,10 @@ def render_dataset_list(disc: dict, title: str, note: str | None = None, section
                  "small one): 'holdout by <unit>' states the rule, not that units were held out. "
                  f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out.")
     if disc.get("n_excluded"):
+        empty = [f"`{r['dataset_id']}`" for r in disc["datasets"] if r["split"].endswith(EXCLUSION) and not r["excluded"]]
         lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}. The lists do not cover every overlap" +
-                     (" (see the first paragraph)." if cross_use_sentence(disc) else "."))
+                     (" (see the first paragraph)." if cross_use_sentence(disc) else ".") +
+                     (f" For {_and(empty)} the list is empty: the comparison found nothing to remove." if empty else ""))
     if disc.get("not_applied"):
         lines.append(f"- '{NOT_APPLIED}': {NOT_APPLIED_HELP}.")
     lines.append(f"- For every dataset, {DEDUP_TEXT}.")

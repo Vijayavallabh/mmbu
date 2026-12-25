@@ -423,6 +423,7 @@ def meta_of(data: str) -> Path:
 
 
 UNCERTAIN = ("left out: broad body part without evidence", "left out: metadata value not certain")      # mix98.py's names for these metadata rows
+CORRECTED = {"A": "body_part", "B": "body_part", "C": "body_part", "D": "body_part", "F": "body_part", "S": "stain"}       # rule of the list of corrections -> the field it corrects
 
 
 def data_name(path: str) -> str:
@@ -494,8 +495,12 @@ def data_facts(files: dict[str, str], union: Path, shared: dict | None = None, c
                     if "from" not in back or any("corrected" in k for k in back["stats"]):
                         break
                     back = load(Path(next(iter(back["from"]))).parent / "MANIFEST.json")
+                fixed = Counter()                                     # corrected fields of the image-metadata answers, by what they name
+                for k, v in back["stats"].items():
+                    if k.startswith("metadata field corrected"):
+                        fixed[CORRECTED.get(k.removeprefix("metadata field corrected, rule ")) or refuse(path, f"the texts have no words for {k!r}")] += v
                 doc.update(sha256=man["full.jsonl"], parts=dict(sorted(parts.items())), new_parts=dict(sorted(new.items())), again=len(ids) - sum(new.values()),
-                           corrected=sum(v for k, v in back["stats"].items() if k.startswith("metadata field corrected")),
+                           corrected=sum(fixed.values()), corrected_by=dict(sorted(fixed.items())),
                            left_out=dict(sorted(left.items())), uncertain=sum(left[k] for k in UNCERTAIN), reuse=dict(sorted((+reuse).items())),
                            made_from=dict(man.get("from") or {}))
                 if any("did not fit" in k for k in back["stats"]):
@@ -928,24 +933,30 @@ def repair_lines(moe: dict) -> list[str]:
     r = moe["later"]["round"]["repair"]
     out = [f"- {REPAIR} ({M._and([x['used_in'] for x in new])}): our data builder had balanced an image with several marked objects (boxes or masks) by the rarest label on it "
            f"only. Labels that are on almost every image of a dataset were therefore almost never asked: for {r['cells']:,} combinations of dataset entry, question type and "
-           f"label, change 7's data held fewer than {r['rows_below']} examples although at least {r['images_min']} training images show the label, and for {r['never']:,} of "
+           f"label, change 7's data held fewer than {r['rows_below']} examples although at least {r['images_min']} training images could be used for them, and for {r['never']:,} of "
            f"them none (for example the aorta in one CT entry, which {r['aorta_images']:,} images show). Our own validation sets were drawn by the same rule and did not "
            "show the error."]
     for i, x in enumerate(new):
         k, n = _kinds(x, "parts"), _kinds(x, "new_parts")
         s = [f"{_cap(x['used_in'])} used {x['rows']:,} examples:"]
         if not i:
-            s.append(f"{k['again']:,} of the {old[-1]['rows']:,} examples of change 7{',' if k['extra'] else ' and'} {k['repair']:,} new ones for such labels (from the datasets' own labels)" +
-                     (f" and {k['extra']:,} new ones from records of the same dataset entries that we had not used before." if k["extra"] else "."))
+            s.append(f"{k['again']:,} of the {old[-1]['rows']:,} examples of change 7{',' if k['extra'] else ' and'} {k['repair']:,} new ones for these and other labels with fewer than {r['new_below']} examples of "
+                     "a question type (from the datasets' own labels)" +
+                     (f" and {k['extra']:,} new ones from records of the same dataset entries that we had not used before (for some of them, another entry had used the same image)."
+                      if k["extra"] else "."))
         else:
             u, before = x["reuse"], M._and([y["used_in"] for y in new[:i]])
             which = [f"{m:,} {w}" for m, w in ((u.get("old first"), f"of change 7's that {before} had not used"), (u.get("old again"), f"of change 7's on rare labels that {before} had used too"),
                                                (u.get("new again"), f"of the new ones of {before}"),
                                                (n["repair"], "more new ones for labels that had been asked too rarely")) if m]
             s.append(", ".join(which[:-1] + ["and " + which[-1]] if which[1:] else which) + ".")
-        s.append(f"In {x['corrected']:,} fields of the image-metadata answers a general value was replaced by the more specific one that the dataset's documents or the labels on "
-                 "the slice support" + (f" (in {x['near_slice']:,} examples a label on a neighbouring slice, at most {r['near_slices']} slices away)" if x["near_slice"] else "") +
-                 (f"; {x['uncertain']:,} image-metadata examples whose value we could not confirm were left out." if x["uncertain"] else "."))
+        body, stain = (x["corrected_by"].get(f, 0) for f in ("body_part", "stain"))
+        what = ([f"{body:,} now name a more specific body part, as the dataset's documents or the labels on the slice support" +
+                 (f" (in {x['near_slice']:,} examples a label on a neighbouring slice, at most {r['near_slices']} slices away)" if x["near_slice"] else "")] if body else []) + (
+                [f"{stain:,} name the stain or contrast agent without remarks (for example on dose, route or timing) or in one spelling"] if stain else [])
+        if what:
+            s.append(f"{x['corrected']:,} fields of the image-metadata answers were corrected: {' and '.join(what)}" +
+                     (f"; {x['uncertain']:,} image-metadata examples whose value we could not confirm were left out." if x["uncertain"] else "."))
         out[0] += " " + " ".join(s)
     out[0] += (" No dataset was added after change 7, and no text of a proprietary model was used. Which labels were asked about, and how often, was decided from our own training "
                "data and our own validation sets, without looking at the public dev set; only the upper limits for new examples on some image types (light and fluorescence microscopy, "
@@ -1019,7 +1030,11 @@ def data_sections(moe: dict) -> list[str]:
             per.append((f"{n_old + n_new:,} in the data of {x['used_in']}", Counter(x["shared"]["old"]) + Counter(x["shared"]["new"])))
         if n_old and n_new:
             per.append((f"{n_new:,} of these {n_old + n_new:,} are new ones", Counter(x["shared"]["new"])))
-    lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + ["", "The examples on patients shared with validation parts, by dataset entry:", ""]
+    o = moe["later"]["round"]["own_sets"]
+    lines = ["", f"## {REPAIR}", ""] + repair_lines(moe) + [
+        f"- Our own validation sets: after we had found the error, we added a set of {o['added_items']:,} questions about such labels to them. In the last round of our work we made "
+        f"{o['scorings']:,} scorings of models on these sets, for both tracks together; how this model was chosen on them: {M.CARD_NAME}, '{M.HOW_CHOSEN}'.",
+        "", "The examples on patients shared with validation parts, by dataset entry:", ""]
     lines += [f"- {what}: " + ", ".join(f"`{e}` {k:,}" for e, k in sorted(c.items(), key=lambda z: (-z[1], z[0]))) + "." for what, c in per]
     lines += ["", f"The {len(s['compared']):,} dataset entries that were compared: " + ", ".join(f"`{e}`" for e in s["compared"]) + "."]
     names = {x["name"]: x["used_in"] for x in d["files"]}

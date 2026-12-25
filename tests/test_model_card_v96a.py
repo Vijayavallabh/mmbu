@@ -44,8 +44,11 @@ def test_v96a_is_v94_plus_the_nine_new_entries(data):
 
 
 def test_v96a_disclosure_counts(data):
-    """n_excluded is 28, not 29: UAAL's exclusion list is empty, so nothing was removed there (AMENDMENTS.md A9)."""
-    _, _, _, d = data
+    """n_excluded is 28, not 29: UAAL's exclusion list is empty, so nothing was removed there (AMENDMENTS.md A9), and the legend of the data list says so."""
+    _, _, a, d = data
+    empty = " For `uaal_clinical_landmarks` the list is empty: the comparison found nothing to remove."
+    text = M.render_dataset_list(d, "this model")
+    assert empty in text and sum(f"{M.EXCLUSION} |" in x for x in text.splitlines()) == 29 and "the list is empty" not in M.render_dataset_list(a, "this model")
     assert d["n_rows"] == 962509 and d["n_datasets"] == 464 and d["n_sources"] == 262
     assert d["mmbu_overlap"] == {"n": 459, "tiers_all": ["B", "C"], "named": ["Bone-Marrow-Cytomorphology", "BBBC048"]}
     assert dict(d["by_tier"]) == {"A": 254, "B": 189, "C": 21}
