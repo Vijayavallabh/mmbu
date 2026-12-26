@@ -27,17 +27,17 @@ split:
   group_key: patient_id
   notes: "No official split. Checked: the TCIA page and the paper define none, and the authors' split_train_test.py draws a random image-level 20% test part per class with an unpublished random seed (np.random.randint(1, 100)) and publishes no list. Own holdout by patient: file names are '{patient number}_{breast side}_{image type}_{image view}', example 'P1_L_CM_MLO' (paper, Methods). A patient usually has 8 images (low-energy and subtracted, CC and MLO, both breasts), which must stay together."
 tasks:
-  - {type: ungrounded_classification, label_source: "annotation XLSX, annotated by expert radiologists with the ACR BI-RADS 2013 lexicon; 248 images have more than one finding. No public page names a findings column: the paper and TCIA list one field per descriptor (mass shape, architectural distortion, asymmetry, calcification type, enhancement patterns) and a 'Tags' field"}
+  - {type: ungrounded_classification, label_source: "annotation XLSX, annotated by expert radiologists with the ACR BI-RADS 2013 lexicon; 248 images have more than one finding. The table has no column with these nine classes (training_hold)"}
 labels:
-  - {native: "mass", target: "mass", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '310 mass images'); paper string, the XLSX value was not seen"}
-  - {native: "architectural distortion", target: "architectural distortion", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '48 architectural distortion images'); paper string, the XLSX value was not seen"}
-  - {native: "asymmetry", target: "asymmetry", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '222 asymmetry images'); paper string, the XLSX value was not seen"}
-  - {native: "calcifications", target: "calcifications", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '238 calcifications images'); paper string, the XLSX value was not seen"}
-  - {native: "mass enhancement", target: "mass enhancement", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '334 mass enhancement images'); paper string, the XLSX value was not seen"}
-  - {native: "non-mass enhancement", target: "non-mass enhancement", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '184 non-mass enhancement images'); paper string, the XLSX value was not seen"}
-  - {native: "postoperative", target: "postoperative", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '159 postoperative images'); paper string, the XLSX value was not seen"}
-  - {native: "post neoadjuvant chemotherapy", target: "post neoadjuvant chemotherapy", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '8 post neoadjuvant chemotherapy images'); paper string, the XLSX value was not seen"}
-  - {native: "normal", target: "normal", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '751 normal images'); paper string, the XLSX value was not seen"}
+  - {native: "mass", target: "mass", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '310 mass images'); paper string, not a value of any column in the XLSX"}
+  - {native: "architectural distortion", target: "architectural distortion", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '48 architectural distortion images'); paper string, not a value of any column in the XLSX"}
+  - {native: "asymmetry", target: "asymmetry", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '222 asymmetry images'); paper string, not a value of any column in the XLSX"}
+  - {native: "calcifications", target: "calcifications", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '238 calcifications images'); paper string, not a value of any column in the XLSX"}
+  - {native: "mass enhancement", target: "mass enhancement", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '334 mass enhancement images'); paper string, not a value of any column in the XLSX"}
+  - {native: "non-mass enhancement", target: "non-mass enhancement", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '184 non-mass enhancement images'); paper string, not a value of any column in the XLSX"}
+  - {native: "postoperative", target: "postoperative", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '159 postoperative images'); paper string, not a value of any column in the XLSX"}
+  - {native: "post neoadjuvant chemotherapy", target: "post neoadjuvant chemotherapy", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '8 post neoadjuvant chemotherapy images'); paper string, not a value of any column in the XLSX"}
+  - {native: "normal", target: "normal", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (abstract: '751 normal images'); paper string, not a value of any column in the XLSX"}
 question:
   options_name: "imaging finding"
   context: "A digital mammogram of one human breast after intravenous iodinated contrast injection, either the low-energy image or the subtracted contrast-enhanced image, in craniocaudal or mediolateral oblique view"
@@ -50,13 +50,20 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://www.cancerimagingarchive.net/collection/cdd-cesm/ (Location Breast, Species Human, Data Types MG) + https://doi.org/10.1038/s41597-022-01238-0 (Methods: 326 female patients aged 18 to 90, National Cancer Institute, Cairo University; GE Senographe DS and Hologic Selenia Dimensions; iodinated contrast) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-26"
+  reason: "The annotation table has no column with the nine classes. Column 'Findings' is free text with 345 different values (e.g. 'No mass or non mass enhancement' 429, 'Normal' 371, 'IMLN' 41) and 'Tags' has 361. The classes exist only as membership in the workbook's other sheets, whose rows are mass_description 310, distortion 50 (paper 48), asymmetry 231 (paper 222), calcifications 240 (paper 238), mass enhancement_description 334, nonmass enhancement_description 184 (183 images), postoperative 159, postneoajuvant chemotherapy 8; 857 images are in none of them (paper: 751 normal)."
+  open_question: "A person decides whether sheet membership may be used as the label. 830 images are in exactly one of these sheets; the sheet counts differ from the paper for three classes, and of the 857 images outside all sheets 740 are Normal, 99 Benign and 18 Malignant in the pathology column."
 adapter: custom
 adapter_args:
-  group_from: 're:P(?P<g>\d+)_[LR]_'
-  annotation_table: "Radiology-manual-annotations.xlsx"
-  image_col: "Image_name"
-  label_col: null                    # exact column name not stated on a public page
+  image_root: "_fetch/aspera/CDD-CESM"
+  image_folders: ["Low energy images of CDD-CESM", "Subtracted images of CDD-CESM"]
+  extra_files: ["desktop.ini"]
+  annotation_table: "_downloads/Radiology-manual-annotations.xlsx"
+  sheet: "all"
+  expected_rows: 2006
+  label_col: null                    # there is no nine-class column, see training_hold
   multi_label: true
-  layout_expected: "Not inspected: only public pages were read. Two sets of JPG files, low-energy images (type DM) and subtracted images (type CM), named P<patient>_<L|R>_<DM|CM>_<CC|MLO>.jpg; strip spaces before '.jpg' (the authors' clean_images_names.py does). One XLSX with one row per image, joined by 'Image_name' without extension (column name as read by the authors' generator.py and merge_images.py). The TCIA page mentions several tabs. Whether the table has a findings column at all is not documented; if it has one, read its name, separator and spelling after the approved download. If it has none, stop: deriving the finding from the descriptor fields or tags needs a person's decision; compare the counts with the paper's abstract, and stop if a value has no native here. XLSX needs a custom reader: the generic csv adapter reads csv and tsv only."
+  layout_verified: "2026-12-26, on the downloaded release: 1,003 low-energy (DM) and 1,003 subtracted (CM in the name, CESM in column Type) JPG files, no split folder or list; sheet 'all' has one row per image (2,006 rows, 326 patients) and matches the files one to one by Image_name. Repeated views of patients 99 and 281 end in _2 or 2 (P99_L_DM_MLO_2, P281_L_DM_MLO2). The other sheets list subsets of the same images."
 size_gb: 1.49
 notes: "2,006 JPG images (1,003 low-energy, 1,003 subtracted) of 326 patients, average 2355 x 1315 pixels; about 30% were cropped by hand (paper, Methods). First public: DOI registered 2021-12-28, TCIA version 1 dated 2021/12/31. No existing registry entry or ledger row holds these images (searched by name, DOI and authors). The three CDD-CESM entries share one download and the same patients: use one holdout namespace. Not registered: BI-RADS assessment and the other descriptors, the DOCX reports and the hand-drawn segmentations (Radiology_hand_drawn_segmentations_v2.csv, 991.32kb). Multi-label: 248 images have more than one finding, so ask single-answer questions only on images with one finding, or never offer a second true finding as a wrong option. 'post neoadjuvant chemotherapy' has 8 images. Mass enhancement and non-mass enhancement are visible on subtracted images; whether the table repeats a breast's findings on both image types is not stated."

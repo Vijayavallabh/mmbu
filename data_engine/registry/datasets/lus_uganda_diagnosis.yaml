@@ -28,7 +28,7 @@ split:
     test: "folder test: 141 images (covid 31, other 55, healthy 55) - never use"
   use: [train]
   group_key: near_duplicate_cluster
-  notes: "Official split by patient: 'partitioned into three primary subsets: train, validation, and test, by splitting at the patient level using folder identifiers' (paper, section 3; counts in Table 1). Only the folder train is used; validation and test are excluded by folder name, at extraction (proposed fetch_config lus_uganda.extract.exclude: ['*/validation/*', '*/test/*']) and again by the adapter. The processed files carry no documented patient id ('anatomically descriptive names indicating scan location, orientation, and timestamp' or 'a unique identifier, frame index, and time of capture'), so our holdout inside train uses near-duplicate clusters; one patient gave up to 24 frames, so patients can still cross our own holdout. Look for a usable identifier in the file names after the download, else keep the clusters (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0)."
+  notes: "Official split by patient: 'partitioned into three primary subsets: train, validation, and test, by splitting at the patient level using folder identifiers' (paper, section 3; counts in Table 1). Only the folder train is used; validation and test are excluded by folder name, at extraction (fetch_config lus_uganda.extract.exclude) and again by the adapter. The processed files carry no documented patient id ('anatomically descriptive names indicating scan location, orientation, and timestamp' or 'a unique identifier, frame index, and time of capture'), so our holdout inside train uses near-duplicate clusters; one patient gave up to 24 frames, so patients can still cross our own holdout. Look for a usable identifier in the file names after the download, else keep the clusters (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0)."
 tasks:
   - {type: ungrounded_classification, label_source: "class folder; the patient's 'Conclusion (clinical diagnosis based on lung ultrasound)' by senior radiologists"}
 labels:
@@ -48,13 +48,12 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.dib.2025.112034 ('Each patient's thorax was anatomically divided into 12 regions'; 'scanned in both longitudinal and transverse orientations using Clarius C3 and C5 ultrasound probes'; Kampala, Uganda) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: imagefolder
+adapter: custom
 adapter_args:
-  root: "."
-  label_level: -1
-  split_from: dir
-  split_map: {train: train, validation: val, test: test}
-  group_from: image                  # placeholder until near-duplicate clusters are computed (split.notes)
-  layout_expected: "NOT VERIFIED (Mendeley lists only the zip). Paper Fig. 1: <top>/{train,validation,test}/{covid,other,healthy}/<image>.jpg|png. The name of the top folder is not known, so root is '.'."
+  module: data_engine.adapters.custom.lus_uganda    # train folder only; near-duplicate clusters as groups
+  near_dup_max_dist: 0.25            # PROVISIONAL long-hash distance (best of 8 orientations): set it on the real files, then near_dup_calibrated
+  near_dup_calibrated: false         # the adapter raises until this is true
+  expected_counts: {covid: 241, other: 241, healthy: 241}      # paper Table 1, folder train
+  layout_expected: "NOT VERIFIED: the file is not here (data.mendeley.com refuses this server with a browser check since 2026-12-26; Mendeley lists only the zip). Paper Fig. 1: <top>/{train,validation,test}/{covid,other,healthy}/<image>.jpg|png. The name of the top folder is not known."
 size_gb: 0.138
 notes: "First public 2025-05-23 (version 1; the image zip has the same hash in versions 1 and 2). 1,062 images from 149 patients (27 probably COVID-19, 67 other, 55 healthy); 723 are usable. The label is the diagnosis of the patient, not of the frame, and 'covid' means a radiologist's impression from ultrasound: no PCR is mentioned. The images were cropped and burned-in text was inpainted by the authors. LUS-BALD (Mendeley h923m366sf), not registered, comes from an overlapping author group: check for shared patients if it is ever added."

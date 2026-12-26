@@ -1,4 +1,4 @@
-# Registered from public metadata only (GitHub API: repository, licence, commit list, file tree; repository landing page).
+# Registered from public metadata (GitHub API); layout, tables and counts checked on the release at intake, 2026-12-26.
 id: mp_idb_stage
 name: "MP-IDB: Malaria Parasite Image Database (parasite life stage, single-parasite crops)"
 version: "GitHub commit b556bddaf3a2bf6c6326eb8c615c467da72212ce (2022-04-14); repository created 2019-04-29, licence file added 2021-05-07"
@@ -26,7 +26,7 @@ split:
   official: none
   use: [train, val]
   group_key: smear_id
-  notes: "Checked: the README and the full file tree; no split file or folder. Not read, because they are part of the release: DatasetDescription.pdf and the two label tables Falciparum/mp-idb-falciparum.csv and Falciparum/mp-idb-falciparum-abspath.csv. Read them after approval, before any training, for a split, the stain and the meaning of the numbers. The book chapter is closed access and was not read. Group = the 10-digit number that starts each file name (17 numbers: Falciparum 10, Malariae 3, Ovale 2, Vivax 2). Its meaning is not documented; it is taken as one smear or acquisition series. At holdout_frac 0.12 the hash holds out 1408290968 and 1408161544, both Falciparum (10 crops: 7 ring, 3 schizont), so trophozoite and gametocyte never appear in the holdout."
+  notes: "Checked 2026-12-26 on the release, before any image was extracted: README.md, DatasetDescription.pdf and the two label tables Falciparum/mp-idb-falciparum.csv and mp-idb-falciparum-abspath.csv (columns filename, parasite_type, xmin, xmax, ymin, ymax) define no split and name neither the stain nor the meaning of the numbers; the file tree has no split folder. The book chapter is closed access and was not read. Group = the 10-digit number that starts each file name (17 numbers: Falciparum 10, Malariae 3, Ovale 2, Vivax 2). Its meaning is not documented; it is taken as one smear or acquisition series. At holdout_frac 0.12 the hash holds out 1408290968 and 1408161544, both Falciparum (10 crops: 7 ring, 3 schizont), so trophozoite and gametocyte never appear in the holdout."
 tasks:
   - {type: ungrounded_classification, label_source: "stage folder of each crop in <Species>/crops/<R|T|S|G>. The README credits the ground truth to expert pathologists; it does not say who assigned the stage of each single crop"}
 labels:
@@ -36,7 +36,7 @@ labels:
   - {native: "G", target: "gametocyte", renderings: ["gametocyte"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('G: indicates the presence of 1 or more Gametocyte stage parasites'); folders Falciparum/crops/G (7) and Vivax/crops/G (8)"}
 question:
   options_name: "parasite life stage"
-  context: "A small brightfield light microscopy crop around one cell in a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
+  context: "A small brightfield light microscopy crop of one cell from a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
 metadata:
   medical_domain: [infectious disease, hematology]
   modality: light microscopy
@@ -51,7 +51,7 @@ adapter_args:
   root: "MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis-b556bddaf3a2bf6c6326eb8c615c467da72212ce"
   label_level: -1
   image_glob: "*/crops/*.png"
-  layout_verified: "From the public file tree, 2026-12-26: <Species>/crops/<R|T|S|G>/<number>-<nnnn>-<stages>_<k>.png for Falciparum (1,297) and Vivax (64); no crops for Malariae and Ovale."
+  layout_verified: "2026-12-26 on the release: <Species>/crops/<R|T|S|G>/<number>-<nnnn>-<stages>_<k>.png for Falciparum (1,297) and Vivax (64); no crops for Malariae and Ovale. All RGB, no byte copies; the stage counts of every Falciparum image equal its rows in mp-idb-falciparum.csv (ring 1,230, tro 42, schi 18, game 7). The shorter side is under 28 px for 50 crops (all ring; smallest 10 x 10), 28-55 px for 576 and 56 px or more for 735."
   group_from: 're:/(?P<g>\d{10})-\d{4}-[^/]+$'
   holdout_frac: 0.12
 size_gb: 0.754

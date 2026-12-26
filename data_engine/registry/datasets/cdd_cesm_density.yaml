@@ -27,12 +27,12 @@ split:
   group_key: patient_id
   notes: "No official split. Checked: the TCIA page and the paper define none, and the authors' split_train_test.py draws a random image-level 20% test part per class with an unpublished random seed (np.random.randint(1, 100)) and publishes no list. Own holdout by patient: file names are '{patient number}_{breast side}_{image type}_{image view}', example 'P1_L_CM_MLO' (paper, Methods). A patient usually has 8 images (low-energy and subtracted, CC and MLO, both breasts), which must stay together."
 tasks:
-  - {type: ungrounded_classification, label_source: "ACR breast composition column of the annotation XLSX, blinded evaluation by two radiologists (paper Table 1); low-energy images only"}
+  - {type: ungrounded_classification, label_source: "column 'Breast density (ACR)' of the annotation XLSX, sheet 'all', blinded evaluation by two radiologists (paper Table 1); low-energy images only"}
 labels:
-  - {native: "a", target: "almost entirely fatty breasts", renderings: ["ACR category a", "breast density a"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'a: Almost entirely fatty breasts'); paper string, the XLSX value was not seen"}
-  - {native: "b", target: "scattered fibroglandular tissue", renderings: ["ACR category b", "breast density b"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'b: Scattered fibroglandular tissue'); paper string, the XLSX value was not seen"}
-  - {native: "c", target: "heterogeneously dense breasts", renderings: ["ACR category c", "breast density c"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'c: Heterogeneously dense breasts'); paper string, the XLSX value was not seen"}
-  - {native: "d", target: "extremely dense breasts", renderings: ["ACR category d", "breast density d"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'd: Extremely dense breasts'); paper string, the XLSX value was not seen"}
+  - {native: "A", target: "almost entirely fatty breasts", renderings: ["ACR category a", "breast density a"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'a: Almost entirely fatty breasts'); XLSX value read 2026-12-26: upper-case letter"}
+  - {native: "B", target: "scattered fibroglandular tissue", renderings: ["ACR category b", "breast density b"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'b: Scattered fibroglandular tissue'); XLSX value read 2026-12-26: upper-case letter"}
+  - {native: "C", target: "heterogeneously dense breasts", renderings: ["ACR category c", "breast density c"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'c: Heterogeneously dense breasts'); XLSX value read 2026-12-26: upper-case letter"}
+  - {native: "D", target: "extremely dense breasts", renderings: ["ACR category d", "breast density d"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1, 'Breast Composition ACR category': 'd: Extremely dense breasts'); XLSX value read 2026-12-26: upper-case letter"}
 question:
   options_name: "breast density category"
   context: "A low-energy digital mammogram of one human breast, taken after intravenous iodinated contrast injection, in craniocaudal or mediolateral oblique view"
@@ -47,11 +47,15 @@ metadata:
   provenance: "https://www.cancerimagingarchive.net/collection/cdd-cesm/ (Location Breast, Species Human, Data Types MG) + https://doi.org/10.1038/s41597-022-01238-0 (Methods: 326 female patients aged 18 to 90, National Cancer Institute, Cairo University; GE Senographe DS and Hologic Selenia Dimensions; iodinated contrast) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  group_from: 're:P(?P<g>\d+)_[LR]_'
-  annotation_table: "Radiology-manual-annotations.xlsx"
-  image_col: "Image_name"
-  image_type: "DM only (low-energy)"
-  label_col: null                    # exact column name not stated on a public page
-  layout_expected: "Not inspected: only public pages were read. Two sets of JPG files, low-energy images (type DM) and subtracted images (type CM), named P<patient>_<L|R>_<DM|CM>_<CC|MLO>.jpg; strip spaces before '.jpg' (the authors' clean_images_names.py does). One XLSX with one row per image, joined by 'Image_name' without extension (column name as read by the authors' generator.py and merge_images.py). The TCIA page mentions several tabs. The density column name and the spelling of its values must be read after the approved download; the paper lists 'Density category (if low energy image)', so keep only DM images with a value. XLSX needs a custom reader: the generic csv adapter reads csv and tsv only."
+  image_root: "_fetch/aspera/CDD-CESM"
+  image_folders: ["Low energy images of CDD-CESM", "Subtracted images of CDD-CESM"]
+  extra_files: ["desktop.ini"]
+  annotation_table: "_downloads/Radiology-manual-annotations.xlsx"
+  sheet: "all"
+  expected_rows: 2006
+  image_type: DM                     # low-energy images only
+  label_col: "Breast density (ACR)"
+  missing_values: ["_"]              # no density given
+  layout_verified: "2026-12-26, on the downloaded release: 1,003 low-energy (DM) and 1,003 subtracted (CM in the name, CESM in column Type) JPG files, no split folder or list; sheet 'all' has one row per image (2,006 rows, 326 patients) and matches the files one to one by Image_name. Repeated views of patients 99 and 281 end in _2 or 2 (P99_L_DM_MLO_2, P281_L_DM_MLO2). The other sheets list subsets of the same images. Density values: low-energy A 8 (2 patients), B 329, C 515, D 70, '_' 81; subtracted '_' 1,001 and C 2 (not used)."
 size_gb: 1.49
-notes: "2,006 JPG images (1,003 low-energy, 1,003 subtracted) of 326 patients, average 2355 x 1315 pixels; about 30% were cropped by hand (paper, Methods). First public: DOI registered 2021-12-28, TCIA version 1 dated 2021/12/31. No existing registry entry or ledger row holds these images (searched by name, DOI and authors). The three CDD-CESM entries share one download and the same patients: use one holdout namespace. Not registered: BI-RADS assessment and the other descriptors, the DOCX reports and the hand-drawn segmentations (Radiology_hand_drawn_segmentations_v2.csv, 991.32kb). Class counts are not stated in the paper; at most 1,003 low-energy images carry a density."
+notes: "2,006 JPG images (1,003 low-energy, 1,003 subtracted) of 326 patients, average 2355 x 1315 pixels; about 30% were cropped by hand (paper, Methods). First public: DOI registered 2021-12-28, TCIA version 1 dated 2021/12/31. No existing registry entry or ledger row holds these images (searched by name, DOI and authors). The three CDD-CESM entries share one download and the same patients: use one holdout namespace. Not registered: BI-RADS assessment and the other descriptors, the DOCX reports and the hand-drawn segmentations (Radiology_hand_drawn_segmentations_v2.csv, 991.32kb). Class counts are not stated in the paper; in the table 922 of the 1,003 low-energy images carry a density, and category A has only 8 images of 2 patients."
