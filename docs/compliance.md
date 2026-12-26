@@ -13,6 +13,8 @@ Any breach of challenge Rules 6 or 13 disqualifies the **whole team in every tra
 
 The only exception: these benchmark images may be downloaded by `data_engine/decontam/build_reference_hashes.py` to compute perceptual hashes. Raw files are deleted after hashing; only hashes are kept, in `/home/prachh/work/mmbu/reference_hashes/`.
 
+Added 2026-12-26 (user approval): class names may be taken as text from the public descriptions of source datasets, also of datasets whose images we may not use, never from a benchmark named in this section or from a text that describes one.
+
 ## 2. Dev-set quarantine
 - **Location:** `/home/prachh/work/mmbu/dev_quarantine/` (mode 700). Only `eval/harness_replica/sanity/` and the reference-hash builder may read it. `data_engine/guard.py` refuses this path everywhere else.
 - **Allowed uses only:**
@@ -29,6 +31,7 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
       counts may also inform which task types of already-approved datasets we include; the amount comes from our
       existing quota, not from dev shares; the change is checked on our held-out sets and disclosed in Text C.
     - Added 2026-12-21 (user approval): for the new-data wave of docs/overhaul_addendum_newdata_2026-12-21.md, aggregate dev scores and dev item counts and shares per modality and per medical domain, and an estimate derived from them of the share of each modality's dev items that our training sources do not cover, informed in which image types (optical imaging, endoscopy, light and fluorescence microscopy) new public datasets were sought; aggregate dev score changes that followed earlier additions informed the per-entry and per-cell size caps. No per-item dev data, no task-by-modality joint inference and no extrapolation to counts of hidden-set sources was used. Within those image types, the datasets were chosen from their licences, splits and label spaces and our own training mix, and the amounts come from our own per-entry, per-submodality and per-cell caps, not from dev shares. The change is checked on our held-out sets and disclosed in Text C.
+    - Added 2026-12-26 (user approval): for the round of docs/addendum_round_until_dec31_2026-12-26.md, aggregate dev scores per modality and per medical domain informed in which fields new public datasets were sought (ophthalmology, surgery and endoscopy, pathology and cytology, radiology, dentistry, ultrasound); no per-item dev data was used.
 - **Forbidden:**
   - any tuning on dev (prompts, decoding, processor or training settings) and any training on dev;
   - copying any dev label, option, question text or metadata value into the registry, the generators or prompts.
@@ -203,6 +206,7 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 - Third-party datasets that contain GPT-generated text (PubMedVision, PMC-VQA, some FineVision subsets) are allowed but disclosed, with the generator named, in the ledger's `generator` column.
 - Claude or GPT may serve as an offline judge or anchor model, never to generate training data.
 - Only Tier-A images may be sent to external APIs.
+- Added 2026-12-26 (user approval): lists of class names and the captions that go with them are written by the local model Qwen3.5-35B-A3B (Apache-2.0).
 
 ## 7. No metric or evaluator gaming
 - **Detection:** boxes ≤ the true instance count, capped at K=10, sorted by area. Never output extra boxes to exploit max-IoU scoring.
@@ -214,6 +218,7 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 - The chat template stays byte-identical to the base's, except the `enable_thinking` default. No injected system prompt.
 - `generation_config.json` contains only eos/pad/bos.
 - For Track 2, send the organizers every packaging deviation from the declared base, and ask them to run Acc_base symmetrically.
+- Added 2026-12-26 (user approval): a model that lists candidate classes in its think block ships with the base model's unchanged chat template (thinking on).
 
 ## 9. Organizer code and credentials
 - Never run organizer scripts; reimplement them. The public `MMBU-vlm-eval` eval scripts contain a hardcoded HF token: never copy or use it.
@@ -222,5 +227,6 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 ## 10. Release hygiene and Rule 14
 - Test in private repos. Make repos public only when required, with ≥48 h of buffer.
 - Designate repo + commit SHA, then push nothing more.
+- Added 2026-12-26 (user approval): in the round of docs/addendum_round_until_dec31_2026-12-26.md one better model per track may follow the designated commit as a new commit until 2026-12-30, 22:00 CET; the form then names the new commit.
 - Model cards contain only base, parameter counts, license and data disclosure until results are released.
 - Never share dev-set analysis or non-public information with other teams.

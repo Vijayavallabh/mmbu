@@ -4362,3 +4362,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     'candidates in the think block, then the answer'. Pilots: P0 (9B, form only, running since 06:12), P1 (9B, with the lists), M1 (Track 3, with the lists). PASS CRITERIA, WRITTEN 06:20 BEFORE ANY RESULT: later sets at least +6,
     never-trained sets at least +3, known sources not worse than -1.0, each track by its own pilot.
   - Proposed rules: docs/addendum_round_until_dec31_2026-12-26.md (not approved). 41 open datasets are being registered from public metadata (wf_691ed7e7-725); nothing is downloaded before the user's stamp.
+- 2026-12-26 15:57 CET THE USER APPROVES THE RULES OF THIS ROUND: "yes, approve the rules for both tracks" (docs/addendum_round_until_dec31_2026-12-26.md, ROUND31). The five approved sentences are in docs/compliance.md (sections 1, 2 (e), 6, 8, 10).
+  - The three pilots had finished at 08:15 (P1), 08:21 (P0) and 09:41 (M1) and were not evaluated yet; the evaluation started at 15:58. The GPUs were idle in between because no watcher was set on the end of the trainings (my mistake).
+  - The 30 new licence rows (branch round31-data, batch docs/ledger_decisions/round31_2026-12-26.json) are still pending; only the user can stamp them.

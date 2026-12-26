@@ -1,6 +1,6 @@
-# Improvement round until December 31, both tracks: PROPOSED 2026-12-26, not approved yet
+# Improvement round until December 31, both tracks: approved 2026-12-26 15:57 CET
 
-**Status: proposal. Nothing in it applies before the user's yes.** It follows the user's message of 2026-12-26, 05:35:00 CET: "continuously improve our solutions for both tracks on all tasks until 31". The uploaded models (Track 3
+**Status: APPROVED by the user on 2026-12-26 at 15:57 CET (see Approval).** It follows the user's message of 2026-12-26, 05:35:00 CET: "continuously improve our solutions for both tracks on all tasks until 31". The uploaded models (Track 3
 `3cc986b9`, Track 2 `59907b20`) stay the submission until a better model has passed everything below. W = /home/prachh/work/mmbu.
 
 ## 1. Why: on new sources our models lack the words, more than the eyes
@@ -82,4 +82,8 @@ The denylist, the quarantine of the dev set, official training splits only, huma
 that did not build the package.
 
 ## Approval
-- ROUND31: {"approved": false}
+- ROUND31: {"approved": true, "at": "2026-12-26T15:57:49+01:00", "words": "yes, approve the rules for both tracks"}
+
+The user answered the question: "Do you approve these rules for both tracks: class names as training text, up to two dev-set looks per track with three runs each, both repositories public and both forms sent by you on Tuesday, December 29,
+and my uploading a better model to your two Hugging Face repositories by Wednesday 22:00 once it has passed every check?" The text approved is the one of commit 138eda7. (The time is the first clock reading after the message.)
+At that moment the three pilots had finished (08:13, 08:20 and 09:40 CET), but none of them had been evaluated; no result was known to anybody. The licence rows of 2.3 are a separate decision and were still pending.
