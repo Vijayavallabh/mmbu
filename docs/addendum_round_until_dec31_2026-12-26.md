@@ -169,3 +169,22 @@ So the idea helps only where the collection holds the source's list. Sources of 
 
 The user answered the question: "Do you approve keeping these lists in the real training of both tracks, with the stricter half-and-half test, so that I can start Track 3 now?" (The time is the first clock reading after the message.) No real candidate
 existed at that moment.
+
+---
+
+# Change 4, PROPOSED 2026-12-26 at 20:13 CET: unfinished answers (not approved yet)
+
+Written while the first real model (Track 3) was at 15% of its training; no real candidate and no test of one existed. Reason: a side agent's note, forwarded by the user.
+
+**Facts.** Our own rules allow at most 5 unfinished ("cut off") answers in every test run (section 3, bar 3) and at most 5 malformed replies in every dev run (section 4). The second trial's model of Track 3 had 10 in each of its three runs, 0.09% of
+10,844 answers: 8 or 9 on the never-trained sources, 1 or 2 on later ones, none on the 6,702 questions about known sources. The first Track 2 trial had none. The real training has extra rows against this; whether they work is not known.
+The limit of 5 comes from earlier rounds, whose models wrote no lists; there it was a sign of a broken model. It is not a rule of the organizers: an unfinished answer simply counts as wrong.
+
+**Terms**, for both tracks and all candidates of this round
+1. The limit is **25 instead of 5** per run (about 0.2% of the answers), in our own tests and in the dev looks.
+2. Every unfinished or unreadable answer still counts as **wrong** in every score, in ours and in the dev score, so the cost is already in the numbers that decide.
+3. The other limits stay: at least 99.7% of the answers readable, at most 4 seconds per question, and all bars on accuracy.
+4. The model card states the number of unfinished replies, as before.
+5. This is easier than the present rule, on purpose, and it was written knowing the trial's 10. With 5, a model that is several points better could fail over 0.1% of the questions.
+
+- ROUND31-CHANGE4: {"approved": false}
