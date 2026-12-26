@@ -1,6 +1,6 @@
 # Both final forms, for your approval (2026-12-26)
 
-**Status: waiting for your approval. Nothing was submitted, uploaded or made public with this file.** The approved draft, `docs/final_form_draft.md`, stays in force until you approve this text. This file replaces the version of December 23, which you never approved. Written on December 26, 05:30 CET.
+**Status: approved by you on December 26 at 05:35 CET, for the two commits named below,** together with the recommendations of Part 2, section 3. Nothing was submitted or made public with this file. If a better model replaces one of the two, its commit, its question 8 and its texts change, and this file needs a new yes. It replaces `docs/final_form_draft.md` and the version of December 23. Written on December 26, 05:40 CET.
 
 - Track 3 submits X3, the mixture-of-experts model with 4 experts per token, now with a smaller vocabulary.
 - Track 2 submits the new 9B model, the average of three. It passed its look at the dev set on December 25 at 23:29.

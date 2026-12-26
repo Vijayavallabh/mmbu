@@ -4347,3 +4347,10 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-26 05:29:29 CET THE USER DECIDED THAT NO MESSAGE TO THE ORGANIZERS IS NEEDED ("all of those questions are self explanatory from existing replies, rules, FAQs"). Checked: P and the base change are covered in writing; the use of an aggregate
   dev score as the scale for the model's size is not named word for word, it is disclosed (office_hours_log.md, new row). The form document has no message any more; four decisions are left in its Part 2 (approve the texts; older commits; code repo
   link; the incident of Dec 24). Check scripts: 41 and 37 OK, 0 wrong.
+- 2026-12-26 05:35:00 CET THE USER: "ultrathink I got approval from Ryan. Go ahead with your recommendations for above and continuously improve our solutions for both tracks on all tasks until 31". Read as three things:
+  - Organizer approval, relayed: it answers the message in which one point was still open (an aggregate dev score as the scale for how small the model may be; 4 experts per token, the smaller vocabulary and 2.64 billion as P were covered in writing).
+    Ryan's own words were not shown; asked for, to be filed in office_hours_log.md.
+  - The form texts of docs/final_form_for_approval_2026-12-26.md are approved for the two present commits, together with the three recommendations: older card versions stay in the repos, the code link stays empty (access if we are finalists), the
+    incident of Dec 24 stays out of Text C. A new model needs new texts and a new yes.
+  - A new improvement round for both tracks until Dec 31. The present commits (3cc986b9, 59907b20) stay the submission until a better model has passed every check. The guide allows it: the form can be edited until the deadline (Fri Jan 1 08:59 CET),
+    the latest response per track counts.
