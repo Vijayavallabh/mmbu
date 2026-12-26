@@ -107,7 +107,8 @@ that describes two denylisted benchmarks. Where a source's list was in the colle
 
 **Terms**
 1. **One more trial per track, the last one on this idea.** Same start models, same training rows from our own sources, same test questions, same three marks. A track that misses any mark drops 2.1 and 2.2 for good.
-2. **What changes, all of it fixed before the training:** the faults above are repaired; descriptions collected since the morning join (arXiv, the rest of Kaggle; same keywords); 12 instead of 6 captions per list; the candidate list of a known source holds
+2. **What changes, all of it fixed before the training:** the faults above are repaired; descriptions collected since the morning join (arXiv, the rest of Kaggle; same keywords); 12 instead of 6 captions per list and with them
+   36 instead of 24 rows per complete list (12 instead of 8 for an incomplete one); the candidate list of a known source holds
    only classes that are asked in that kind of question. Nothing is added or removed by hand, and nothing because of the results of the first trials (after their scoring it was looked up which test sources the collection holds).
 3. **Three runs of every test,** for the trial model and for the model it starts from; the means decide. All runs are made before any number is looked at.
 4. A track that passes trains its real candidate at once, under sections 3 to 6. The models of the trials are never submitted, never a start and never part of an average.
