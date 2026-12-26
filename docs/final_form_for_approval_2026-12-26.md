@@ -1,6 +1,6 @@
 # Both final forms, for your approval (2026-12-26)
 
-**Status: waiting for your approval. Nothing was submitted, uploaded or made public with this file.** The approved draft, `docs/final_form_draft.md`, stays in force until you approve this text. This file replaces the version of December 23, which you never approved. Written on December 26, 04:48 CET.
+**Status: waiting for your approval. Nothing was submitted, uploaded or made public with this file.** The approved draft, `docs/final_form_draft.md`, stays in force until you approve this text. This file replaces the version of December 23, which you never approved. Written on December 26, 05:30 CET.
 
 - Track 3 submits X3, the mixture-of-experts model with 4 experts per token, now with a smaller vocabulary.
 - Track 2 submits the new 9B model, the average of three. It passed its look at the dev set on December 25 at 23:29.
@@ -128,26 +128,22 @@ H got one look: three runs, next to three new runs of the earlier model. In the 
 
 | By (CET) | What you do |
 |---|---|
-| Sat Dec 26 | **Send the message in section 2** to the organizers. An answer can take days. |
 | Sun Dec 27 | **Read Part 1 and answer the decisions in section 3.** The first one is whether you approve the texts. Paste Text C into the form once without sending it: then we know whether the box takes it. |
 | Mon Dec 28, 12:00 | **Confirm both commit numbers:** question 5 must name the newest commit of each repo. Nothing is uploaded after that. |
 | Tue Dec 29 | **Make both repos public,** without access requests (in the settings of each repo). Then open both pages in a private browser window: they must load without a login. Our own limit is Wed Dec 30, 08:59, 48 hours before the deadline. |
-| Wed Dec 30 | **Submit both forms** from your Google account, with your own attestation. Read `docs/compliance_incidents.md` first. Its newest entries are of December 23 and 24 (at the top) and of December 25 (at the end). |
+| Wed Dec 30 | **Submit both forms** from your Google account, with your own attestation. Read `docs/compliance_incidents.md` first. Its newest entries are of December 23 and 24 (at the top) and of December 25 and 26 (at the end). |
 | Thu Dec 31 | **Replace the Hugging Face token,** because the old one was printed into local logs. Any day after the last upload will do. |
 | Fri Jan 1, 08:59 | The deadline (December 31, 23:59 in California). Until then you can still change your answers; the latest response per track counts. |
 
-## 2. The message to the organizers, ready to copy
+## 2. No question to the organizers is needed
 
-Why it is needed: on 4 experts per token I have only your summary of December 23, not their own words. And they do not know the smaller vocabulary and the new number yet. Leave out point 3 if you have changed the Step-1 form since December 10.
+You decided this on December 26 at 05:29: the open points follow from their replies, rules and FAQ. I checked it in our records:
 
-```text
-Hi, three short questions about our Track 3 entry (team Mithrl) before we submit.
-1. Our model is Qwen/Qwen3.6-35B-A3B with 72 of its 256 experts per layer. Since your answer of December 20, when it had 3.4 billion active parameters, we have changed two things. Each token now goes to 4 experts instead of 8. And we keep fewer vocabulary rows, 67,067 of 248,320: any text can still be read and written, but some words in smaller pieces. So 2.64 billion of the 11.2 billion parameters are active now. Is 2.64 billion the number you use for P?
-2. We chose the number 4 on our own validation sets, and the vocabulary rows from our own texts and public word lists. But to decide how much accuracy we could give up for the smaller size, we used the aggregate dev-set score of our own model both times. The form will say so. Is this still within "checkpoint or data selection only"?
-3. Our Step-1 form still names Qwen/Qwen3.5-0.8B as the Track 3 base. Is it enough that the final form names the new base?
-```
+- **2.64 billion as the number for P:** answered. Their written reply of December 20: "In efficiency term P is the active parameter count. Total parameters at inference time are how many are active!" Their FAQ says that removed vocabulary rows reduce P. The Submission Guide asks for "MoE details (experts, experts per token)", and question 8 names both.
+- **Another base model than in the Step-1 form:** answered. The guide: "You may change the base declared at registration".
+- **A dev score as the scale for how small the model may be:** not named word for word. The guide allows the dev set for "checkpoint or data selection only", and the FAQ for choosing checkpoints and datasets. We chose the 4 experts per token on our own validation sets and the vocabulary rows from our own texts and public word lists; a dev score only told us how much accuracy the smaller size is worth. That is choosing between versions of our own model, and Text C says it openly. A small risk remains that they read the rule more narrowly.
 
-Send me their answer word for word, so that I can file it. If they do not accept 4 experts per token or point 2: Part 3, case 2. If only the smaller vocabulary is the problem: case 1. If they only want another number for P, X3 stays and only question 8 changes; tell me and I calculate it.
+If they raise one of these points themselves, send me their words: Part 3 says what we do then. If they only want another number for P, X3 stays and only question 8 changes.
 
 ## 3. Open decisions, with my recommendation
 
@@ -158,10 +154,9 @@ Send me their answer word for word, so that I can file it. If they do not accept
    - An aggregate dev score helped to set the limits behind "4 experts per token".
    - Found last, on December 26: aggregate dev scores also helped to set how much the datasets that we never trained on count when we rank our models, and how many vocabulary rows X3 keeps; at 00:38 you decided to disclose both.
    - With all nine datasets that we never trained on, X3 would have missed the earlier limit.
-2. **What if the organizers have not answered by December 30?** I would still submit X3 with 4 experts per token and the smaller vocabulary. Their written answer of December 20 says that P is the active parameter count, their FAQ says that removed vocabulary rows reduce P, and Text C says openly that dev scores helped to decide both. But the guide allows the dev set for "checkpoint or data selection only", so a risk remains. It would be yours, so you must decide.
-3. **Do the older commits stay in the repos?** They become public too. Four of them (three in the Track 3 repo, one in the Track 2 repo) still say that official validation and test splits were never trained on. We corrected this on December 22. I recommend leaving them: the form names one commit per track, and the cards of these two commits say it right. Deleting history changes the commit numbers, so it would have to happen before Mon Dec 28, 12:00.
-4. **Do you link the code repo (question 6)?** I recommend leaving it empty and giving access if we are finalists.
-5. **Does the incident of December 24 stay out of Text C?** Agents saw a few aggregate dev scores and quarantined counts of the hidden set in our own documents. Several of their reports also used task shares from our plan, whose source is not documented, to estimate gains. By the record nothing was chosen by any of this. I recommend leaving it out, but read the entry before you attest.
+2. **Do the older commits stay in the repos?** They become public too. Four of them (three in the Track 3 repo, one in the Track 2 repo) still say that official validation and test splits were never trained on. We corrected this on December 22. I recommend leaving them: the form names one commit per track, and the cards of these two commits say it right. Deleting history changes the commit numbers, so it would have to happen before Mon Dec 28, 12:00.
+3. **Do you link the code repo (question 6)?** I recommend leaving it empty and giving access if we are finalists.
+4. **Does the incident of December 24 stay out of Text C?** Agents saw a few aggregate dev scores and quarantined counts of the hidden set in our own documents. Several of their reports also used task shares from our plan, whose source is not documented, to estimate gains. By the record nothing was chosen by any of this. I recommend leaving it out, but read the entry before you attest.
 
 ## 4. What changed against the version of December 23
 
@@ -215,7 +210,7 @@ If Text C still does not fit, replace all of item (8) with the text below. Then 
 - Text C: the paragraph that begins with "After E had failed" becomes "The submitted Track 3 model is D, with 127,961 of its 248,320 vocabulary rows. It had been scored on the dev set with all of them."
 - **Its card must be corrected in the same upload.** It says nothing about the images of the 2017 challenge, the shared examples, WORD's licence, the 64 dev items for the examples, the statistics of the dev set, its prompt format and the two limits that we loosened for X3, and it says 47 scored Track 3 models where Text C says 48.
 
-**Case 2. The organizers do not accept 4 experts per token, or point 2 of the message.** Then the model before X3 takes its place: X2, with 8 experts per token (model C in Text C). It is not ready. Its weights were deleted from the repo on December 25; one copy is on our server (release/xp2_t3_q36moe72_x2_ascii). It needs your yes, room in the private storage (about 98 of 100 GB will be used), a corrected card, an upload, and new texts A and C. Question 8 would be 3,393,496,432 active and 11,446,560,112 stored. Part 3 of the version of December 23 is a start. Tell me at once if this happens. If the no comes after Mon Dec 28, 12:00, we would have to break our own limit for uploads, with your yes. Wed Dec 30, 08:59 is then the last moment that keeps the 48 hours.
+**Case 2. The organizers do not accept 4 experts per token, or that a dev score helped to decide how small the model may be.** Then the model before X3 takes its place: X2, with 8 experts per token (model C in Text C). It is not ready. Its weights were deleted from the repo on December 25; one copy is on our server (release/xp2_t3_q36moe72_x2_ascii). It needs your yes, room in the private storage (about 98 of 100 GB will be used), a corrected card, an upload, and new texts A and C. Question 8 would be 3,393,496,432 active and 11,446,560,112 stored. Part 3 of the version of December 23 is a start. Tell me at once if this happens. If the no comes after Mon Dec 28, 12:00, we would have to break our own limit for uploads, with your yes. Wed Dec 30, 08:59 is then the last moment that keeps the 48 hours.
 
 <!--
 FOR WHOEVER CHANGES THIS FILE: it is written by /home/prachh/work/tmp/form1_make.py from form1_texts.py (the commit numbers are options: --commit3, --commit2) and checked by form1_check.py and form5_check.py. Changes by hand are lost at the next run.

@@ -7,9 +7,9 @@
 - **Track 2:** jvv7/mithrl-mmbu-track2, commit 59907b20b5cef7f8a89bad70d45c40e50aa26edb = f10cb, the plain average of three further trainings of the 9B (9,409,813,744 parameters). Package release/l24_t2_9b_f10cb, freeze
   release/FREEZE_FINAL_20261226_t2_f10cb.json.
 - **How it came to this:** progress.md, entries from 2026-12-24 20:23 on (round lift24). No dev look is left for either track; no further training is planned.
-- **Form:** docs/final_form_for_approval_2026-12-26.md holds both forms with both commits, texts A, B and C, the message to the organizers and the user's list of steps. Built by /home/prachh/work/tmp/form1_make.py from form1_texts.py, checked by
+- **Form:** docs/final_form_for_approval_2026-12-26.md holds both forms with both commits, texts A, B and C and the user's list of steps. Built by /home/prachh/work/tmp/form1_make.py from form1_texts.py, checked by
   form1_check.py and form5_check.py (copies in /home/prachh/work/mmbu/scratch/lift24/form). WAITING FOR THE USER'S APPROVAL.
-- **Dates (CET):** message to the organizers Sat Dec 26; everything final Mon Dec 28 12:00 (no upload after that); repos public Tue Dec 29 (the user; limit Wed Dec 30 08:59); forms Wed Dec 30 (the user; limit Fri Jan 1 08:59). After that the user
+- **Dates (CET):** no message to the organizers (user, Dec 26 05:29); everything final Mon Dec 28 12:00 (no upload after that); repos public Tue Dec 29 (the user; limit Wed Dec 30 08:59); forms Wed Dec 30 (the user; limit Fri Jan 1 08:59). After that the user
   replaces the Hugging Face token (it was printed into local transcripts).
 - **Next step for a new session:** answer the user's points on the form; Mon Dec 28: ./init.sh, compare both heads with the freezes once more; Tue Dec 29 after the repos are public: download both without a login and compare. Work branches (local
   only): l24-gate, l24-look3, l24-pkg2, l24-pkg3.
