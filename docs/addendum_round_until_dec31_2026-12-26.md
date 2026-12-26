@@ -191,3 +191,22 @@ The limit of 5 comes from earlier rounds, whose models wrote no lists; there it 
 
 The user answered the question: "Do you approve raising the limit for unfinished answers from 5 to 25 per run, for both tracks, in our own tests and in the dev looks?" (The time is the first clock reading after the message.) At that moment the first
 real model was still training; no test of a real candidate existed.
+
+---
+
+# Change 5, PROPOSED 2026-12-26 at 22:57 CET: the limit for counting questions (not approved yet)
+
+**When.** A side agent's note, forwarded by the user, came at about 22:56, after the test runs of Track 3's first real model had started (22:37). The runs were finished at 22:55; the job was stopped at 22:57:03, before the judge and the scoring.
+No result of this model exists, and nobody has seen a number about it, on counting or anything else.
+
+**Facts**
+- Section 3 allows a loss of at most 3 points on the counting set M1 (347 questions of our own, nine runs). Both trials passed without a counting test. In this evening's rehearsal the models of the first trials were 4.55 points below the uploaded ones: one question of 22, possibly chance.
+- Counting questions are 207 of the 3,107 questions of the public dev set (6.7%); the organizers' brief says that the hidden test has "few". A loss of 8 points on them costs at most about 0.5 points of accuracy there.
+- A model that just meets every other limit (never-trained sources at least +3, known ones at least -1.0) and loses 8 points on counting would still be better overall by about 0.6 points of accuracy, if half of the test sources are new to it.
+- The dev look checks counting again: Track 3 must reach the uploaded model's S with counting and without it, Track 2 its base with and without counting (section 4, unchanged).
+
+**Terms**, for both tracks and all candidates of this round
+1. Counting set M1: at least **-8.0 instead of -3.0** points (mean of nine runs). All other limits stay.
+2. This is easier than the present rule, on purpose; it is not tied to any seen result. If a model loses more than 3 points on counting, the report to the user says so with the number.
+
+- ROUND31-CHANGE5: {"approved": false}
