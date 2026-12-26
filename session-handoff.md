@@ -1,5 +1,22 @@
 # Session Handoff
 
+## CURRENT STATE (2026-12-26 04:50 CET): BOTH FINAL MODELS ARE UPLOADED PRIVATELY
+
+- **Track 3:** jvv7/mithrl-mmbu-track3, commit 3cc986b9291ee7ca657cf4b36211f5e248a8c246 = X3 with the smaller vocabulary (2,640,758,128 active, 11,197,138,288 stored parameters). Weights: package release/x3v67_t3_q36moe72_k4_v96a_v67, freeze
+  release/FREEZE_FINAL_20261226_x3v67.json, first uploaded as 63bda4b8; the texts of the head: release/text_pass_20261226.
+- **Track 2:** jvv7/mithrl-mmbu-track2, commit 59907b20b5cef7f8a89bad70d45c40e50aa26edb = f10cb, the plain average of three further trainings of the 9B (9,409,813,744 parameters). Package release/l24_t2_9b_f10cb, freeze
+  release/FREEZE_FINAL_20261226_t2_f10cb.json.
+- **How it came to this:** progress.md, entries from 2026-12-24 20:23 on (round lift24). No dev look is left for either track; no further training is planned.
+- **Form:** docs/final_form_for_approval_2026-12-26.md holds both forms with both commits, texts A, B and C, the message to the organizers and the user's list of steps. Built by /home/prachh/work/tmp/form1_make.py from form1_texts.py, checked by
+  form1_check.py and form5_check.py (copies in /home/prachh/work/mmbu/scratch/lift24/form). WAITING FOR THE USER'S APPROVAL.
+- **Dates (CET):** message to the organizers Sat Dec 26; everything final Mon Dec 28 12:00 (no upload after that); repos public Tue Dec 29 (the user; limit Wed Dec 30 08:59); forms Wed Dec 30 (the user; limit Fri Jan 1 08:59). After that the user
+  replaces the Hugging Face token (it was printed into local transcripts).
+- **Next step for a new session:** answer the user's points on the form; Mon Dec 28: ./init.sh, compare both heads with the freezes once more; Tue Dec 29 after the repos are public: download both without a login and compare. Work branches (local
+  only): l24-gate, l24-look3, l24-pkg2, l24-pkg3.
+- **GPUs 3 to 6** are lent until 2027-01-01 09:00 (scratch/lift24/loan, a watcher restarts the user's server); nothing needs them any more.
+
+Everything below is older.
+
 ## Current Objective
 
 - Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31 23:59 PST: the final
