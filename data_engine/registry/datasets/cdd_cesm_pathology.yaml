@@ -27,7 +27,7 @@ split:
   group_key: patient_id
   notes: "No official split. Checked: the TCIA page and the paper define none, and the authors' split_train_test.py draws a random image-level 20% test part per class with an unpublished random seed (np.random.randint(1, 100)) and publishes no list. Own holdout by patient: file names are '{patient number}_{breast side}_{image type}_{image view}', example 'P1_L_CM_MLO' (paper, Methods). A patient usually has 8 images (low-energy and subtracted, CC and MLO, both breasts), which must stay together."
 tasks:
-  - {type: ungrounded_classification, label_source: "column 'Pathology Classification/ Follow up' of the annotation XLSX (name as in the authors' configs.py); pathology for suspicious or malignant-looking lesions, follow-up for benign-looking lesions"}
+  - {type: ungrounded_classification, label_source: "column 'Pathology Classification/ Follow up' of the annotation XLSX, sheet 'all'; pathology for suspicious or malignant-looking lesions, follow-up for benign-looking lesions"}
 labels:
   - {native: "Normal", target: "normal", renderings: ["Normal"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1: 'Pathology results / follow-up. Three classes: normal, benign, and malignant'; Table 2: 'No. normal images 757'); spelled 'Normal' in Table 1 and in configs.py of the authors' repository"}
   - {native: "Benign", target: "benign", renderings: ["Benign"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01238-0 (Table 1: 'Pathology results / follow-up. Three classes: normal, benign, and malignant'; Table 2: 'No. benign images 587'); spelled 'Benign' in Table 1 and in configs.py of the authors' repository"}
@@ -46,10 +46,13 @@ metadata:
   provenance: "https://www.cancerimagingarchive.net/collection/cdd-cesm/ (Location Breast, Species Human, Data Types MG) + https://doi.org/10.1038/s41597-022-01238-0 (Methods: 326 female patients aged 18 to 90, National Cancer Institute, Cairo University; GE Senographe DS and Hologic Selenia Dimensions; iodinated contrast) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  group_from: 're:P(?P<g>\d+)_[LR]_'
-  annotation_table: "Radiology-manual-annotations.xlsx"
-  image_col: "Image_name"
+  image_root: "_fetch/aspera/CDD-CESM"
+  image_folders: ["Low energy images of CDD-CESM", "Subtracted images of CDD-CESM"]
+  extra_files: ["desktop.ini"]
+  annotation_table: "_downloads/Radiology-manual-annotations.xlsx"
+  sheet: "all"
+  expected_rows: 2006
   label_col: "Pathology Classification/ Follow up"
-  layout_expected: "Not inspected: only public pages were read. Two sets of JPG files, low-energy images (type DM) and subtracted images (type CM), named P<patient>_<L|R>_<DM|CM>_<CC|MLO>.jpg; strip spaces before '.jpg' (the authors' clean_images_names.py does). One XLSX with one row per image, joined by 'Image_name' without extension (column name as read by the authors' generator.py and merge_images.py). The TCIA page mentions several tabs. Class counts must equal the paper's Table 2: Normal 757, Benign 587, Malignant 662. XLSX needs a custom reader: the generic csv adapter reads csv and tsv only."
+  layout_verified: "2026-12-26, on the downloaded release: 1,003 low-energy (DM) and 1,003 subtracted (CM in the name, CESM in column Type) JPG files, no split folder or list; sheet 'all' has one row per image (2,006 rows, 326 patients) and matches the files one to one by Image_name. Repeated views of patients 99 and 281 end in _2 or 2 (P99_L_DM_MLO_2, P281_L_DM_MLO2). The other sheets list subsets of the same images. Class counts equal the paper's Table 2: Normal 757, Benign 587, Malignant 662."
 size_gb: 1.49
 notes: "2,006 JPG images (1,003 low-energy, 1,003 subtracted) of 326 patients, average 2355 x 1315 pixels; about 30% were cropped by hand (paper, Methods). First public: DOI registered 2021-12-28, TCIA version 1 dated 2021/12/31. No existing registry entry or ledger row holds these images (searched by name, DOI and authors). The three CDD-CESM entries share one download and the same patients: use one holdout namespace. Not registered: BI-RADS assessment and the other descriptors, the DOCX reports and the hand-drawn segmentations (Radiology_hand_drawn_segmentations_v2.csv, 991.32kb). Label per image; the paper counts 6 post-neoadjuvant images without residual disease as normal."

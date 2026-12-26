@@ -26,10 +26,12 @@ split:
     test: "Dental OPG (Object Detection)/Augmented Dataset/test (23 radiographs): never used"
   use: [train]
   group_key: patient_id
-  notes: "The official split covers all 232 radiograph numbers (186 + 23 + 23). We use the unaugmented originals whose number is in the official training folder and exclude every validation and test number (adapter_args.exclude_numbers). File names tie them together: original '10.jpg', augmented '10_jpg.rf.<hash>.jpg'. No number is in two parts. One radiograph per participant (232 radiographs, 'Total Participants: 232'), so group = file number. Own holdout is taken from the training radiographs. The classification folder has no split and repeats validation and test radiographs: not used."
+  notes: "The official split covers all 232 radiograph numbers (186 + 23 + 23). We use the unaugmented originals whose number is in the official training folder and exclude every validation and test number (adapter_args.exclude_numbers). File names tie them together: original '10.jpg', augmented '10_jpg.rf.<hash>.jpg'. No number is in two parts. One radiograph per participant (232 radiographs, 'Total Participants: 232'), so group = file number, joined over photographs of the same radiograph (hash: 65 and 128, 86 and 102, 70 and 87; adapter_args.extra_links: 44 and 185, 68 and 85, 139 and 229, 71 and 90, 82 with 65 and 128, 80 and 97, 27 and 31, 189 and 191). So the release repeats some radiographs under different numbers in spite of the participant count. Copies with different class sets are left out whole: 65, 128, 82, 139, 229, 71, 90, 80, 97. Own holdout is taken from the training radiographs. The classification folder has no split and repeats validation and test radiographs: not used."
 tasks:
-  - {type: detection, label_source: "one box per line in Original Dataset/<number>.txt, drawn in CVAT by a dentist with 16 years of experience and checked by one with 32 years (paper, section 4.4)"}
-  - {type: grounded_box, label_source: "one box with its class from the same files"}
+  # no detection task (2026-12-26): only a few healthy teeth per radiograph are boxed (median 3), so a list of all boxes of
+  # that class would be wrong, and it occurs on almost every radiograph; the paper does not say that the other classes are
+  # boxed completely (same decision as bmcells49_cell_type)
+  - {type: grounded_box, label_source: "one box with its class from Original Dataset/<number>.txt, drawn in CVAT by a dentist with 16 years of experience and checked by one with 32 years (paper, section 4.4)"}
 labels:
   - {native: "Healthy Teeth", target: "healthy teeth", renderings: ["healthy tooth"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (223 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
   - {native: "Caries", target: "caries", renderings: ["dental caries"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (119 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
@@ -50,16 +52,24 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.dib.2024.110970 (232 panoramic dental radiographs from three clinics in Dhaka, photographed with a Samsung A52) + Mendeley record description ('Using android phone camera', 'aged 10 years or older') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/dental_opg_xray_conditions.py
 adapter_args:
-  root: "Dental OPG (Object Detection)/Original Dataset"
-  box_format: "YOLO text, one line per box, class number 0 to 5 (paper, section 4.4)"
-  class_names: null                  # not published; see class_id_check
-  group_from: 're:/(?P<g>\d+)\.jpg$'
+  root: "Dental OPG XRAY Dataset/Dental OPG (Object Detection)/Original Dataset"
+  class_folders: "fetch_lists/dental_opg_xray_conditions_folders.json"   # training numbers per classification folder, from the public file list
+  drop_numbers: [24, 114]              # box file and folder list contradict each other (class_id_check)
+  near_dup_tiers: [[0.35, null]]       # 3 pairs of photographs of one radiograph (0.094, 0.297, 0.309)
+  near_dup_thumb: 64
+  # shifted, turned or cropped photographs of one radiograph that the hash misses, found 2026-12-26 by registering the images
+  # (correlation after registration 0.97 to 0.98; 80/97 0.92; 27/31 0.73 and 189/191 0.58 joined to be safe; other pairs <= 0.50)
+  extra_links: [[44, 185], [68, 85], [139, 229], [71, 90], [65, 82], [82, 128], [80, 97], [27, 31], [189, 191]]
+  ambiguous_box_iou: 0.7               # two boxes of different classes on one place: both left out (8 pairs)
   exclude_numbers:
     val: [15, 41, 42, 43, 52, 56, 73, 91, 105, 122, 130, 141, 167, 184, 188, 193, 194, 223, 231, 234, 254, 258, 260]
     test: [20, 53, 55, 76, 77, 79, 84, 104, 106, 127, 143, 146, 150, 157, 160, 166, 202, 208, 209, 217, 227, 228, 241]
-  class_id_check: "On the 184 training radiographs with both files, the set of images that hold class number k must equal the set of training numbers listed in one classification folder of the public record. Expected training images per folder: Healthy Teeth 176, Caries 95, Impacted teeth 72, BDC-BDR 40, Infection 18, Fractured Teeth 10. All six counts differ, so the match is unique if the files are consistent."
-  layout_expected: "From the public file and folder lists (2026-12-26): root holds 231 <number>.jpg and 231 <number>.txt: 230 pairs, 177.txt without an image and 178.jpg without a box file (both numbers are in the training part; drop both). Use the 184 pairs whose number is in Augmented Dataset/train/images and not in exclude_numbers. The record text says the labels are JSON, but the list has only .txt files; their content was not read. The generic yolo adapter would fit once class_names is known, but it cannot skip numbers."
+  class_id_check: "Result 2026-12-26 on the 184 training radiographs with both files. Class numbers 0, 1, 2, 3 and 4 hold exactly the images that the folders Caries (95), Infection (18), Impacted teeth (72), Fractured Teeth (10) and BDC-BDR (40) list: five exact matches. Class number 5 and the folder Healthy Teeth hold 176 images each and differ in one: radiograph 24 has two boxes of class 5 and stands in no classification folder; radiograph 114 is listed in Healthy Teeth, but its box file has only classes 4 and 1. The adapter leaves out these two radiographs; on the other 182 all six matches are exact, and it raises on any other difference."
+  layout_verified: "2026-12-26, Mendeley whole-record zip of version 4 (sha256 f11eaa3379ffe221adb74f141a5dcd0f8748f00a3d52cbbe462699cc75da7726): 185 <number>.jpg and 185 <number>.txt with a training number; 178.jpg has no box file and 177.txt no image: 184 pairs. Box files are YOLO text (class, centre x, centre y, width, height, all within 0 to 1): 972 boxes. The validation and test numbers, the augmented copies and the classification folders were not extracted (fetch_config)."
 size_gb: 0.21
-notes: "184 usable training radiographs, median 1176 x 603 pixels, CLAHE-enhanced according to the paper; 1,204 boxes over all 232 radiographs. Small and uneven: 10 training images hold fractured teeth. No image-level task: most radiographs show several conditions (the classification folders repeat the same file under up to five classes). First public: version 1 on 2024-08-13. No existing registry entry or ledger row holds these images (searched by name, DOI and authors); the DENTEX entries are other radiographs, from Turkiye."
+notes: "173 usable training radiographs in 167 groups (161 train, 12 holdout; of 184 pairs, 24 and 114 are left out for contradicting labels and nine copies with different class sets, see split.notes), median 1176 x 603 pixels, CLAHE-enhanced according to the paper; 1,204 boxes over all 232 radiographs. Small and uneven: 8 images hold fractured teeth (9 boxes), none of them in the holdout, which has no infection either. No image-level task: most radiographs show several conditions (the classification folders repeat the same file under up to five classes). First public: version 1 on 2024-08-13. No existing registry entry or ledger row holds these images (searched by name, DOI and authors); the DENTEX entries are other radiographs, from Turkiye."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-26"
+  reason: "The entry must stay unused if the class number check fails, and as written it fails for one of the six classes: class number 5 and the folder Healthy Teeth differ in two of the 184 radiographs (24 and 114, adapter_args.class_id_check). Without these two radiographs all six matches are exact. The user decides whether that is accepted; adapter and cache are ready."

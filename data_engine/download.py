@@ -472,6 +472,60 @@ def _fetch_tiff_levels(target: str, ref: dict, out: Path, done_marker: Path, cfg
     log["files"].append(rec)
 
 
+def _fetch_file_list(ds_id, ref, target, dest, raw_root, ledger, entries, dry_run, log, fetch=None, workers=4) -> None:
+    """A record without an archive (e.g. Mendeley Data): fetches exactly the files of data_engine/fetch_lists/<file_list>,
+    the list written from the public record before the stamp: {"files": [{"path", "bytes", "sha256", "url"}, ...]}.
+    Every URL must lie below the stamped ref and passes the ledger gate itself; a path must be a plain relative path that
+    no fetch_config extract.exclude pattern matches; bytes and sha256 must match (one retry, then flagged and removed).
+    Files already there with the right size and sum are kept, so a second run goes on where the first one stopped."""
+    name = str(ref["file_list"])
+    if Path(name).name != name or not target.startswith("https://") or not target.endswith("/"):
+        raise ComplianceError(f"{target}: file_list needs a plain file name and an https ref that ends with '/'")
+    text = (Path(__file__).resolve().parent / "fetch_lists" / name).read_text()
+    files, exclude = json.loads(text)["files"], _extract_cfg(dest.name).get("exclude") or ()
+    seen = set()
+    for f in files:                                      # the whole list is checked before the first request
+        rel, parts = str(f["path"]), Path(str(f["path"])).parts
+        if not rel or Path(rel).is_absolute() or ".." in parts or "\\" in rel or rel in seen or parts[0] == "_downloads":
+            raise ComplianceError(f"{target}: file_list {name}: unsafe or repeated path {rel!r}")
+        if not str(f["url"]).startswith(target) or ".." in str(f["url"]):
+            raise ComplianceError(f"{target}: file_list {name}: {f['url']} is not below the approved ref")
+        if _excluded(rel, exclude):
+            raise ComplianceError(f"{target}: file_list {name}: {rel} matches extract.exclude")
+        assert_download_allowed(ds_id, f["url"], ledger, entries)
+        seen.add(rel)
+    total = sum(int(f["bytes"]) for f in files)
+    if dry_run:
+        log["files"].append({"ref": target, "file_list": name, "files": len(files), "bytes": total, "dry_run": True})
+        return
+    check_budget(total / 1e9, raw_root)
+    fetch = fetch or fetch_http
+
+    def one(f) -> str | None:
+        out = dest / f["path"]
+        for _ in range(2):
+            if out.exists() and out.stat().st_size == int(f["bytes"]) and _hash(out, "sha256") == f["sha256"]:
+                return None
+            out.unlink(missing_ok=True)
+            try:
+                fetch(f["url"], out)
+            except subprocess.CalledProcessError as e:
+                err = f"curl exit {e.returncode}"
+                continue
+            err = "bytes or sha256 differ from the list"
+        if out.exists() and out.stat().st_size == int(f["bytes"]) and _hash(out, "sha256") == f["sha256"]:
+            return None
+        out.unlink(missing_ok=True)
+        return f"{f['path']}: {err}"
+
+    with ThreadPoolExecutor(workers) as ex:
+        bad = [m for m in ex.map(one, files) if m]
+    log["files"].append({"ref": target, "file_list": name, "list_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                         "files": len(files) - len(bad), "bytes": total, "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    if bad:
+        log["flags"].append(f"{target}: {len(bad)} of {len(files)} listed files failed, e.g. {bad[:3]}")
+
+
 def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log) -> None:
     if True:
         method, target = str(ref.get("method", "http")).lower(), str(ref.get("ref", ""))
@@ -589,6 +643,9 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                                         f"{dest / '_downloads'} and run `data_engine.download --local {ds_id}`)")
             return
         assert_download_allowed(ds_id, target, ledger, entries)   # includes guard.assert_hf_url_allowed (this entry)
+        if ref.get("file_list"):                         # a record of single files: exactly the list of the stamped entry
+            _fetch_file_list(ds_id, ref, target, dest, raw_root, ledger, entries, dry_run, log)
+            return
         out = dest / "_downloads" / _filename(ref)
         if dry_run:
             log["files"].append({"ref": target, "out": str(out), "dry_run": True})

@@ -25,14 +25,14 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split: neither the TCIA page, the data descriptor nor the authors' repository (https://github.com/best-ippt-pan-pl/BrEaST) defines one. One image per patient ('256 breast ultrasound scans collected from 256 patients'), so the case number in the file name (case001 to case256) is the patient. All BrEaST entries share the download group and therefore the holdout."
+  notes: "No official split: neither the TCIA page, the data descriptor nor the authors' repository (https://github.com/best-ippt-pan-pl/BrEaST) defines one. One image per patient ('256 breast ultrasound scans collected from 256 patients'), so the case number in the file name (case001 to case256) is the patient; the adapter groups by it. Checked 2026-12-26: no near-duplicate pair between cases (closest long-hash distance 0.31). All BrEaST entries share the download group and therefore the holdout."
 tasks:
   - {type: ungrounded_classification, label_source: "column 'Classification' of the clinical table, confirmed by biopsy or follow-up care"}
   - {type: grounded_mask, label_source: "<case>_tumor.png freehand mask of the examined mass by a radiologist; class from 'Classification'; masks of other objects (_other<n>.png) are not used"}
 labels:
   - {native: "benign", target: "benign", renderings: ["benign lesion"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 5: column 'Classification' value 'benign'; 154 cases)"}
   - {native: "malignant", target: "malignant", renderings: ["malignant lesion"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 5: column 'Classification' value 'malignant'; 98 cases)"}
-  - {native: "normal", target: "normal", renderings: ["normal breast tissue"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z ('154 benign tumors, 98 malignancies and 4 normal breasts'; paper's string, the cell value in the table is not shown)"}
+  - {native: "normal", target: "normal", renderings: ["normal breast tissue"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z ('154 benign tumors, 98 malignancies and 4 normal breasts'; the cell value in the clinical table is 'normal', 4 rows)"}
 question:
   options_name: "diagnosis"
   context: "A B-mode ultrasound image of the breast of an adult female patient"
@@ -47,13 +47,13 @@ metadata:
   provenance: "https://doi.org/10.1038/s41597-024-02984-z ('the final dataset includes only B-mode breast images with tumors not exceeding image size, without measurement markers, pictograms, artifacts, and text annotations'; 'acquired from 256 adult female patients between 18 and 87 years old'; medical centers in Poland, 2019-2022) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  module: data_engine.adapters.custom.breast_lesions_usg      # to be written; one module for all BrEaST entries
+  module: data_engine.adapters.custom.breast_lesions_usg      # one module for the three BrEaST entries
   root: "BrEaST-Lesions_USG-images_and_masks"
-  table: "BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx"
+  table: "_downloads/BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx"
   image_col: "Image_filename"
   mask_col: "Mask_tumor_filename"
   label_col: "Classification"
-  group_from: "col:Image_filename"
-  layout_expected: "NOT VERIFIED. Table: 256 rows, one per case; columns named in the paper (Dataset structure): Image_filename (case151.png), Mask_tumor_filename (case151_tumor.png), Mask_other_filename ('&'-joined, case151_other1.png&case151_other2.png), Shape, Margin, Echogenicity, BIRADS, Verification, Diagnosis, Classification. The table must be read from the xlsx (sheet name in the authors' import script: 'BrEaST-Lesions-USG clinical dat'); the generic csv adapter cannot. Images and masks lie side by side in one folder. A third-party copy's public file list (names only) shows case001.png ... with 256 images, 252 _tumor.png and 14 _other<n>.png = 522 files, as TCIA states. Masks are single-channel, foreground > 0 (authors' script). Images can carry an alpha channel (extended field of view): drop it, the background stays black. The cell value of the four normal cases is not shown in the paper: check it and map it to 'normal'."
+  expected_rows: 256
+  layout: "Verified 2026-12-26: table of 256 rows (first sheet, every cell text, one row per case, no case twice), 522 PNG in one folder: 256 images, 252 _tumor masks, 14 _other<n> masks (not used). Images are RGBA, 363 to 1024 px wide and 289 to 618 px high; 31 have transparent pixels outside the scan field and are flattened on black by the adapter. Masks: background 0, foreground 255 (one mask also holds the value 75), the size of the image, one connected component each, smallest area 1,515 px. Column Classification: benign 154, malignant 98, normal 4 (the four normal cases 045, 061, 209 and 213 have no mask)."
 size_gb: 0.067
 notes: "First public 2024-01-08 (TCIA version 1; the data descriptor followed on 2024-01-31). 256 images: 154 benign, 98 malignant, 4 normal (paper). Five radiologists at centres in Poland; every tumour confirmed by biopsy (197) or follow-up (55). New images: no registry entry uses this collection (busi, bus_bra, bus_uclm are other hospitals). Small set: with a holdout of 8% about 20 cases are held out. Not registered: Diagnosis and Interpretation (multi-label, many classes with one case), Margin (multi-label), Shape (three classes), 'other' masks (class not named per mask). Third-party copies on Kaggle and Hugging Face are never used."

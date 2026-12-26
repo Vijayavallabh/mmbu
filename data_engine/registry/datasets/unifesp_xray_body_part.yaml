@@ -25,8 +25,8 @@ split:
     train: "folder train/ (1,738 DICOM files, 912 studies) with train.csv"
     test: "folder test/ (743 DICOM files, 411 studies) and sample_submission.csv - never extracted, opened or used"
   use: [train]
-  group_key: case
-  notes: "Official split = the top-level folders of the Kaggle file list. No study, series or image UID and no folder number occurs in both parts. Own holdout from the training part, grouped by study (StudyInstanceUID, the fifth part of the path). No patient id is given in the file list, and the description says one patient can have several exams on one day, so different studies may share a patient within training and also across the official split: join studies by near-duplicate clusters after the download."
+  group_key: patient
+  notes: "Official split = the top-level folders of the Kaggle file list. No study, series or image UID and no folder number occurs in both parts. Own holdout from the training part, grouped by patient: the DICOM headers carry a pseudonymous PatientID (768 ids for the 912 studies, read 2026-12-26); studies are joined over that id and over near-duplicate images. The description says one patient can have several exams, so a patient may also be on both sides of the official split; the test files were not read, so this is not checked."
 tasks:
   - {type: ungrounded_classification, label_source: "train.csv, multi-label codes 0 to 21 assigned by radiology residents (Kaggle description). Use only images with exactly one label, as chestx_det does; images with several labels or with 'Others' give no question"}
 labels:
@@ -86,14 +86,15 @@ metadata:
     "Thoracic Spine": {body_part: thoracic spine}
     "Wrist": {body_part: wrist}
   provenance: "Kaggle dataset description ('2481 X-rays of 20 body parts + others'; 'Images are in DICOM format'; the use case is image retrieval from a hospital PACS); body part per class = the class itself + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/unifesp_xray_body_part.py
 adapter_args:
-  status: "not written; needs a module data_engine/adapters/custom/unifesp_xray_body_part.py (DICOM pixels, code-to-name mapping, single-label filter)"
+  base: "_fetch/kaggle"
   table: "train.csv"
   images_root: "train/train/train"
+  expected_images: 1738
   label_values: {"0": "Abdomen", "1": "Ankle", "2": "Cervical Spine", "3": "Chest", "4": "Clavicles", "5": "Elbow", "6": "Feet", "7": "Finger", "8": "Forearm", "9": "Hand", "10": "Hip", "11": "Knee", "12": "Lower Leg", "13": "Lumbar Spine", "14": "Others", "15": "Pelvis", "16": "Shoulder", "17": "Sinus", "18": "Skull", "19": "Thigh", "20": "Thoracic Spine", "21": "Wrist"}
-  layout_expected: "train.csv (119,187 bytes) and train/train/train/<number>/<StudyInstanceUID>/<SeriesInstanceUID>/<SOPInstanceUID>-c.dcm (1,738 files, one per series, 912 numbers = 912 studies). One label field per image holding one or more codes 0 to 21, mapped by label_values. The column names, the separator between codes and the key that joins a row to a file (expected: the SOPInstanceUID) are not public without opening the CSV: read them after approval. Test material has the same layout under test/test/test/ and is excluded by folder before any read."
-  group_from: 're:^train/train/train/[^/]+/(?P<g>[0-9.]+)/'
-  dicom: "apply the photometric interpretation (MONOCHROME1 must be inverted) and the window before writing 8-bit images"
+  near_dup_tiers: [[0.25, null], [0.35, 20.0]]   # [max long-hash distance, max 64 x 64 grey thumbnail difference (null: hash only)]
+  near_dup_thumb: 64
+  layout_verified: "2026-12-26: train.csv has the columns SOPInstanceUID and Target (codes separated by spaces), 1,738 rows, one per file train/train/train/<number>/<StudyInstanceUID>/<SeriesInstanceUID>/<SOPInstanceUID>-c.dcm. 1,606 images have one code (120 of them 14 = Others), 122 two and 10 three. All images are 256 x 256 pixels, square pixel spacing, CR. MONOCHROME1 images are inverted and windowed to 8 bit by the adapter. test/ and sample_submission.csv were never requested: the version archive is read member by member (fetch_config, fetch_lists/unifesp_xray_body_part_members.json)"
 size_gb: 0.323
-notes: "2,481 files, 1,738 usable (226 MB). Almost every file is about 132 KB, so the images are probably small, equally sized exports. The most common size, 132,122 bytes, would fit 256 x 256 pixels at 16 bits (131,072 bytes) plus a short header; this is our inference, the pixel size is not stated. Check it on download and decide whether it is good enough. Class counts are not published, and the share of single-label images is unknown until train.csv is read. Class names come from the Kaggle description, train.csv holds numeric codes (same source)."
+notes: "2,481 files in the record, 1,738 in the training part. The images are small exports (256 x 256 pixels, 16 or 8 bit). Usable: 1,479 images of 21 body parts in 712 groups (1,373 train, 106 holdout): Chest 720, Knee 102, Abdomen 80, Cervical Spine 77, Feet 70, Pelvis 67, Wrist 63, Shoulder 40, Ankle 39, Lumbar Spine 38, Hand 31, Elbow 23, Sinus 23, Hip 19, Lower Leg 19, Finger 15, Thoracic Spine 15, Forearm 12, Skull 10, Clavicles 9, Thigh 7. Left out: 132 images with several codes, 120 'Others', 7 copies with identical pixels. The holdout has no Clavicles, Elbow, Hand, Lower Leg, Thigh or Thoracic Spine. Checked by numbers only (tier B): after the inversion the image centre is brighter than the border in 60 to 100% of every class."
