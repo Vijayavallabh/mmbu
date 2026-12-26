@@ -120,3 +120,22 @@ that describes two denylisted benchmarks. Where a source's list was in the colle
 
 The user answered the question: "Do you approve one second and last trial per track with the repaired class lists, the same three pass marks and three runs per test, where a track that passes goes straight to its real training?" (The time is the first
 clock reading after the message.) The trials started right after: M2 (Track 3) on GPUs 3 to 6, P2 (Track 2) on GPUs 0, 1, 2 and 7, 1,984 steps each, data built at 16:39 and not changed since.
+
+---
+
+# Change 2, PROPOSED 2026-12-26 at 17:34 CET: what a near miss means (not approved yet)
+
+Written while both second trials were still training; no result of them existed. Reason: a side agent's note, forwarded by the user. It is right: three test runs of one trained model remove only the noise of the answers. Two other sources of luck
+stay: the training itself (five trainings of the same 9B recipe with other seeds: standard deviation 0.3 points on known sources, 1.6 on never-trained ones) and the small number of test datasets (27 and 9 later ones, 10 never-trained ones; the
+first Track 2 trial's +5.7 had a 95% range of -0.8 to +12.8). A trial costs 1.5 to 3 hours of GPU time; dropping a good idea for good costs far more.
+
+**Terms**
+1. The three marks stay (+6, +3, -1.0). A trial that meets all of them goes on as approved in Change 1.
+2. **Near miss** = not all marks met, but later sets at least +3, never-trained sets at least +3 and known sources at least -1.5 (means over the three runs, as in Change 1). The track may then still train its real candidate at once.
+   That candidate has to gain more: **at least +5.0 instead of +3.0 points on the never-trained sets** (bar 2 of section 3) before it may go to the look at the dev set. All other bars and the look stay as they are.
+3. Below these limits the track drops 2.1 and 2.2 for good, as approved.
+4. This makes it easier for the idea to stay alive, on purpose: the trial is only a filter, the candidate's own bars and the dev look decide. What a wrong "go on" can cost: 3 to 6 hours of GPU time and one of the track's two looks.
+5. Not chosen: a second training of the same trial. It takes 1.5 to 3 hours longer and does not touch the larger uncertainty, the number of datasets. The real candidate is itself a new training, and it is tested on 13 instead of 10 never-trained sets.
+6. Until the user has answered, nobody opens the result of a trial. Only the program reads it: it starts the real training if all three marks are met.
+
+- ROUND31-CHANGE2: {"approved": false}
