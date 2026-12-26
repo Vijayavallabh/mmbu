@@ -4318,3 +4318,7 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   - The technical test of 2026-11-26 (smoke_08b): our command record names its model, kd96_t3_08b_v6, one of the 48 counted Track 3 models; no read in the quarantine is needed.
 - 2026-12-26 00:38:08 CET THE USER APPROVED BOTH UPLOADS ONCE MORE ("disclose both points and upload both models once their checks pass"): Track 3 = X3 with the smaller vocabulary (jvv7/mithrl-mmbu-track3), Track 2 = the average of three f10cb
   (jvv7/mithrl-mmbu-track2), each privately after its independent check; the two indirect uses of dev scores (entry of 00:32) are disclosed in the cards where they apply and in the form.
+- 2026-12-26 01:39 CET TRACK 3 UPLOADED (private): jvv7/mithrl-mmbu-track3, commit 63bda4b8464af4f61851476ac0d052a57d5f3ef3 = X3 with the smaller vocabulary (2,640,758,128 active, 11,197,138,288 stored parameters), on top of 8860c475.
+  Freeze: release/FREEZE_FINAL_20261226_x3v67.json (sha256 dc57a7b9..., 01:24; the freezes of Dec 25 21:43 and Dec 26 01:06 are in release/superseded). Before it: corrected card (three rounds), all package checks ALL-DONE 01:23, independent check
+  of the final freeze PASS (01:37), plan and precheck. The user's approvals: 2026-12-25 20:19:52 and 2026-12-26 00:38:08.
+- 2026-12-26 01:40 CET correction to 00:32: the 46.3 in the vocabulary calculation is not itself a dev score, but 0.44 points divided by 0.95%, both rounded; it goes back to X3's aggregate dev score.
