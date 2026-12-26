@@ -4325,3 +4325,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-26 02:13 CET TRACK 2 FROZEN: release/FREEZE_FINAL_20261226_t2_f10cb.json (sha256 e4821668...), package release/l24_t2_9b_f10cb (average of three; texts written with l24-pkg2 ce90616: the uses of the dev set in full, WORD, shared
   credits, which three scores decided at the look, that the lead was far smaller than the spread between rc5's runs). All package checks ALL-DONE 02:12, card read by the main session. The independent check of the frozen package is running; then the
   private upload on top of 7c56f18f (approved 00:38:08).
+- 2026-12-26 02:20 CET TRACK 3 REPRODUCED FROM A FRESH DOWNLOAD of 63bda4b8 (scratch/lift24/repro/t3_63bda4b8/result.txt): 21 of 21 files equal the freeze, validator 0 errors; vLLM 0.32.0 on MSV-ID: Pass 1 73.55 against the stored 73.76, Pass 2
+  98.17 against 98.08 (the difference comes with vLLM 0.32.0: the package's own dry runs there give 73.55 too), every reply parsed, none cut off, 0.52 s per question one at a time, peak 78.3 GiB. The tool is ready for Track 2 (repro2.sh t2 COMMIT).
