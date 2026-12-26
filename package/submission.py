@@ -2045,6 +2045,8 @@ def write_card_files(out: Path, *, base: str, track: int, team_name: str, params
         disc["rows_per_task"] = dict(M.task_rows([Path(p) for p in card["meta"]]))   # the card states the metadata rows
         if (moe and moe.get("low")) or further:
             disc = M.reader_texts(disc)
+        if further:
+            disc["former_tests"] = further["former_tests"]
         if card.get("reader_fixes") is not None:
             disc = M.reader_fixes(disc, card["reader_fixes"])
             if further:

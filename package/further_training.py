@@ -260,7 +260,7 @@ def context(export: Path, base: str, base_dir: Path, trainable: str, meta: list[
     if trial is not bool(facts.get("trial")) or given.get("choice") and trial is not bool(given["choice"].get("trial")):
         refuse("facts", "the records and the facts do not agree on whether this is a trial")
     return {"nodes": nodes, "facts": facts, "look": given.get("look"), "choice": given.get("choice"), "dev_step": dev_step(given.get("dev_examples")), "trial": trial, "records": rec.sha,
-            "base_dir": str(Path(base_dir).resolve())}
+            "former_tests": former_tests(facts), "base_dir": str(Path(base_dir).resolve())}
 
 
 def reader_fixes(ctx: dict, doc: dict) -> dict:
@@ -969,6 +969,18 @@ def more_cases_card() -> str:
     from package import model_card as M
     return (f"Images of the test half of an endoscopy challenge of 2017 are in our training data as well, through two other public datasets (`kvasir_seg` and `hyperkvasir`; details in {M.DATA_LIST_NAME}). "
             f'More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".')
+
+
+def former_tests(facts: dict) -> str:
+    """The clause on the KiTS23 cases that had been test cases of two earlier challenges, for the list of such images in README.md's "Splits" and in the first paragraph of TRAINING_DATA.md
+    (model_card.cross_use_sentence). facts.py counts those that we trained on: {"KiTS19" | "KNIGHT": {"cases", "examples"}}, or {} if no training used one: then ''."""
+    n = facts.get("former_tests")
+    if n == {}:
+        return ""
+    if not isinstance(n, dict) or set(n) != {"KiTS19", "KNIGHT"} or not all(isinstance(x, dict) and type(x.get("cases")) is int and x["cases"] > 1 for x in n.values()):
+        refuse("facts", f"the card has no words for this count of the former test cases in the KiTS23 training set: {n!r}")
+    return (f"former test cases of two earlier kidney CT challenges in the KiTS23 training set ({n['KiTS19']['cases']:,} cases of KiTS19 and {n['KNIGHT']['cases']:,} of KNIGHT; KiTS23 released them as "
+            "training cases)")
 
 
 def _scope_of_search(ctx: dict) -> str:

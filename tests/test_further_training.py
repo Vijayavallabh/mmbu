@@ -127,7 +127,7 @@ def _facts(case: dict, rows: list[dict], trial: bool = False) -> dict:
                        "by_id_from": [["LIVECell", 1000], ["OCELOT", 5]], "copies": {"endoscopy": ["ds_custom", "ds_ncsa"], "levels": "3", "examples": 7, "from": [["ds_ncsa", 7]], "challenge": {
                            "name": "Medico, a task of MediaEval 2017", "of": 3958, "sample": 700, "found": 666, "in_training": 327, "images": 1000, "used": 525}},
                        "arcade": {"images": 1000, "stenosis_in_syntax": 71, "syntax_in_stenosis": 18}},
-            "by_label": {"body_part": 25, "other": 10},
+            "by_label": {"body_part": 25, "other": 10}, "former_tests": {},
             "gap": {"cells": 648, "covered": 546, "below": 100, "never": 284, "images": 60, "example": {"label": "aorta", "questions_first": 27606, "about_second": 461}},
             "own": {"since": "2026-12-24", "counted_at": "2026-12-26T09:00:00+01:00", "models_scored": 23, "snapshots_scored": 0, "gap_items": 4619, "gap_entries": 52, "gap_checked": list(range(2, len(ts) + 1))},
             "new_entries": [{"id": d, "licence": "CC BY-NC-SA 4.0", "split": "official training split; holdout by patient", "rows": [r.get(d, 0) for r in rows],
@@ -291,6 +291,38 @@ def test_the_examples_shared_with_validation_parts(f9):
     facts = _facts(f9, [FIRST, SECOND])
     facts["shared"]["alike"] = []
     assert "looks much like one that we keep" not in "".join(F.shared_section({"facts": facts, "nodes": F.trace(f9["export"], BASE, f9["base"], F.Records())}))
+
+
+FORMER = {"KiTS19": {"cases": 82, "examples": 1215}, "KNIGHT": {"cases": 86, "examples": 1137}}
+KIDNEYS = "former test cases of two earlier kidney CT challenges in the KiTS23 training set (82 cases of KiTS19 and 86 of KNIGHT; KiTS23 released them as training cases)"
+
+
+def test_former_test_cases_that_kits23_released_as_training_cases(f9):
+    """Both texts name them among the images that others use for evaluation, before the videos of Cholec80, with the numbers that facts.py counted; a card without a further training does not."""
+    t = _texts(_build(f9, _facts(f9, [FIRST, SECOND]) | {"former_tests": FORMER}, look=LOOK)[0])
+    cross = "Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: "
+    line = next(x for x in t["README.md"].splitlines() if x.startswith("- Splits: "))
+    assert f"{cross}{KIDNEYS}. Images of the test half of an endoscopy challenge" in line
+    assert f'{cross}{KIDNEYS}. More cases are listed under "Patients shared with validation parts".\n' in t["TRAINING_DATA.md"]
+    ids = ["isic2018_task1_2", "isic2019", "isic2016_task1_3", "cholec80_phase", "kits23_segmentation"]
+    disc = {"datasets": [{"dataset_id": d} for d in ids]}
+    said, cholec = M.cross_use_sentence(disc), ", and Cholec80 training videos that are validation videos of other datasets"
+    assert said.count(cholec) == 1 and "KiTS" not in said
+    assert M.cross_use_sentence({**disc, "former_tests": KIDNEYS}) == said.replace(cholec, f", {KIDNEYS}{cholec}")
+    assert M.cross_use_sentence({**disc, "former_tests": ""}) == said
+
+
+@pytest.mark.parametrize("count", [None, {"KiTS19": FORMER["KiTS19"]}, {**FORMER, "KNIGHT": {"cases": 0, "examples": 0}}, {**FORMER, "KNIGHT": {"cases": 1, "examples": 9}}, {**FORMER, "KNIGHT": {"cases": "86"}},
+                                   {**FORMER, "PI-CAI": FORMER["KNIGHT"]}, {"KiTS19": 82, "KNIGHT": 86}, [], 82])
+def test_another_count_of_former_test_cases_stops_the_build_before_anything_is_written(f9, count):
+    facts = _facts(f9, [FIRST, SECOND])
+    if count is None:
+        del facts["former_tests"]
+    else:
+        facts["former_tests"] = count
+    with pytest.raises(SystemExit, match="former test cases"):
+        _build(f9, facts)
+    assert not (f9["tmp"] / "pkg").exists()
 
 
 def test_the_place_that_names_more_shared_images():
