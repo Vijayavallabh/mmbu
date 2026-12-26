@@ -197,7 +197,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert "  4. The multi-token-prediction head of the base checkpoint is not included." in card
     assert ("Checked tensor by tensor against the base checkpoint: all 11 tensors that were trained differ from it, and the 8 tensors that were not trained are byte-identical "
             "to it.") in card
-    assert "the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
+    assert "- The choice: the new Track 2 models (called the new models below), that is the models trained on the new questions described under Training data and the averages and blends made with them, were compared with each other on our own validation sets only. We had" in card
     assert ("before we knew the results of any of them, and these limits did not change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the "
             "public dev set. But if two models tie, the one goes on that changed less from our earlier Track 2 model (the model of step 1). Two models tie if their weighted means "
             "differ by less than 0.3%, or if they differ by less than 1.5 percentage points and the model that is ahead is not also ahead in the plain mean over eight datasets in these sets that we had never trained on "
@@ -212,7 +212,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
                 "in advance, and none was left out.\n- The new models in this comparison: this model was the only one that went through these runs. In one run of each new model that we had then, it had the highest "
                 "weighted mean.\n- The public dev set: this model was then") in card
     assert ("this model was then scored in three runs on the public MMBU dev set, next to three new runs of our earlier Track 2 model. We had decided on three runs instead of one on 25 December 2026, before "
-            "this look. It replaced our earlier Track 2 model because none of the aggregate dev scores that we compare was lower in the mean over these runs. The only other run of this package on the dev set came after that, "
+            "this look. It replaced our earlier Track 2 model because none of the three aggregate dev scores that decide by our rule was lower in the mean over these runs: accuracy, the combined score of accuracy and image metadata, and this combined score without counting questions. The only other run of this package on the dev set came after that, "
             "for the three example items of `MMBU_EVAL.md`, which the Submission Guide asks for: it answered 64 items (the first 16 of each of four task types in a fixed order), each request twice, and a rule fixed in code "
             "picked three whose replies were the same both times. Our earlier Track 2 model had answered the same 64 items for its own examples. No reply of this run was scored, and none was used to choose a model or a "
             "setting. Over the whole") in card and "- The result:" not in card
@@ -220,7 +220,7 @@ def test_a_second_training_with_the_vision_encoder(f9):
     assert ("dev-set item was used for training.\n- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set "
             "defaults for how our training examples and some of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. "
             "How the aggregate scores had changed after two earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. We also used aggregate "
-            "scores to find weak areas, which we then investigated on our own validation sets, and to estimate which further changes were worth trying. The weighted mean with "
+            "scores to find weak areas (again at the start of the last round of our work, from which this model comes), which we then investigated on our own validation sets, and to estimate which further changes were worth trying. The weighted mean with "
             "which we ranked the new models on our own validation sets gives half of its weight to datasets that we never trained on, because we had estimated, with the help of an aggregate dev score, that about half of the benchmark "
             "comes from datasets that are new to our models; none of the new models had been scored on the dev set then. We also checked the format of our replies on the dev set. And many of our training prompts repeat, word for "
             "word, the prompt format that is published on the dev set's card.\n\n## Licence\n") in card
@@ -551,9 +551,13 @@ def test_what_the_run_for_the_examples_asked_comes_from_its_record(f9):
     card = _texts(out)["README.md"]
     assert ("it answered 24 items (the first 8 of each of three task types in a fixed order), each request twice, and a rule fixed in code picked three whose replies were the same both times. This run was begun twice, because it "
             "broke off once. No reply of this run was scored") in card and rep["further"]["dev_step"] == {"items": 24, "types": 3, "each": 8, "shown": 3}
+    assert "Its lead was far smaller" not in card                              # said only if the look's record says so
+    _build(f9, facts, look={**LOOK, "small_lead": True}, text_only=True)
+    assert ("this combined score without counting questions. Its lead was far smaller than the spread between the three runs of our earlier model: the dev set shows no real difference between the two. "
+            "The only other run of this package on the dev set") in _texts(out)["README.md"]
     _build(f9, facts, look=LOOK, dev_examples=None, text_only=True)
     card = _texts(out)["README.md"]
-    assert "lower in the mean over these runs. <<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)>>. Over the whole" in card
+    assert "and this combined score without counting questions. <<FILL IN AT PACKAGING: what the run for the three example items of MMBU_EVAL.md asked this package on the dev set (--dev-examples)>>. Over the whole" in card
     assert card.count("FILL IN AT PACKAGING") == 1 and not validate(out, final=True)["ok"]
     with pytest.raises(SystemExit, match="does not count the run that made them"):
         _build(f9, facts, look={**LOOK, "look_runs": {**RUNS_OF_LOOK, "examples_begun": 0}}, text_only=True)

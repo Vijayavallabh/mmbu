@@ -518,7 +518,7 @@ def example_step(x: dict | None, runs: dict, track: int) -> str:
 def other_uses() -> str:
     return ("- Other uses of the public dev set, besides the search for copies (see 'Exclusions' under Training data): aggregate statistics of it, without the text of any item, set defaults for how our training examples and some "
             "of our own validation questions are made, among them the image size, the JPEG quality, the look of the boxes and masks drawn on images and the number of answer options. How the aggregate scores had changed after two "
-            "earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. We also used aggregate scores to find weak areas, which we then investigated on our own "
+            "earlier additions of datasets informed how large each of the dataset entries that are new since the first training could be. We also used aggregate scores to find weak areas (again at the start of the last round of our work, from which this model comes), which we then investigated on our own "
             "validation sets, and to estimate which further changes were worth trying. The weighted mean with which we ranked the new models on our own validation sets gives half of "
             "its weight to datasets that we never trained on, because we had estimated, with the help of an aggregate dev score, that about half of the benchmark comes from datasets that are new to our models; none of the new "
             "models had been scored on the dev set then. We also checked the format of our replies on the dev set. And many of our training prompts repeat, word for word, the prompt format that is published on the dev set's card.")
@@ -812,7 +812,7 @@ def choice(track: int, ctx: dict) -> list[str]:
              f"questions from {own['gap_entries']:,} dataset entries: about structures that the training questions had rarely or never asked about, and about "
              "structures that are easily confused with them. " +
              _not_in_training(ctx),
-             "- The choice: the new models, that is the models trained on the new questions described under Training data and the averages and blends made with them, "
+             f"- The choice: the new Track {track} models (called the new models below), that is the models trained on the new questions described under Training data and the averages and blends made with them, "
              "were compared with each other on our own validation sets only. We had written down limits before we knew the results of any of them, and these limits did not "
              "change. Among the models that meet the limits, the one with the highest weighted mean accuracy on these sets goes on to the public dev set. But if two models tie, the one goes on that "
              f"changed less from our earlier Track {track} model ({_step_name(ctx, ctx['nodes'][0]['export'])}). Two models tie if their weighted means differ by less than 0.3%, or if they differ by less than 1.5 "
@@ -836,9 +836,10 @@ def choice(track: int, ctx: dict) -> list[str]:
         alone = f" None of the other new Track {track} models was scored on it." if len(c["models"]) > 1 else ""
         n = NUMBERS[runs["each"]]
         broke = "" if not runs["again"] else f" {M._cap(NUMBERS.get(runs['again'], str(runs['again'])))} {'run that broke off was' if runs['again'] == 1 else 'runs that broke off were'} made again as a whole."
+        small = f" Its lead was far smaller than the spread between the {n} runs of our earlier model: the dev set shows no real difference between the two." if look.get("small_lead") is True else ""
         lines.append(f"- The public dev set: this model was then scored in {n} runs on the public MMBU dev set, next to {n} new runs of our earlier Track {track} model. We had decided on {n} runs instead of one on "
-                     f"{_day(runs['decided_on'])}, before this look.{broke}{alone} It replaced our earlier Track {track} model because none of the aggregate dev scores that we compare was lower in the mean over "
-                     f"these runs. {example_step(ctx.get('dev_step'), runs, track)} Over the whole project we scored {d['scored']:,} Track {track} "
+                     f"{_day(runs['decided_on'])}, before this look.{broke}{alone} It replaced our earlier Track {track} model because none of the three aggregate dev scores that decide by our rule was lower in the mean over "
+                     f"these runs: accuracy, the combined score of accuracy and image metadata, and this combined score without counting questions.{small} {example_step(ctx.get('dev_step'), runs, track)} Over the whole project we scored {d['scored']:,} Track {track} "
                      f"models on this set (checkpoints and averages, this model included){two}, and some of them before any test on our own validation sets. We "
                      "used the aggregate scores to choose between them, to decide that only the MLP projections were trained in the first training, and to help "
                      f"decide which datasets to add{counts}. No dev-set item was used for training.")
