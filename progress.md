@@ -4322,3 +4322,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   Freeze: release/FREEZE_FINAL_20261226_x3v67.json (sha256 dc57a7b9..., 01:24; the freezes of Dec 25 21:43 and Dec 26 01:06 are in release/superseded). Before it: corrected card (three rounds), all package checks ALL-DONE 01:23, independent check
   of the final freeze PASS (01:37), plan and precheck. The user's approvals: 2026-12-25 20:19:52 and 2026-12-26 00:38:08.
 - 2026-12-26 01:40 CET correction to 00:32: the 46.3 in the vocabulary calculation is not itself a dev score, but 0.44 points divided by 0.95%, both rounded; it goes back to X3's aggregate dev score.
+- 2026-12-26 02:13 CET TRACK 2 FROZEN: release/FREEZE_FINAL_20261226_t2_f10cb.json (sha256 e4821668...), package release/l24_t2_9b_f10cb (average of three; texts written with l24-pkg2 ce90616: the uses of the dev set in full, WORD, shared
+  credits, which three scores decided at the look, that the lead was far smaller than the spread between rc5's runs). All package checks ALL-DONE 02:12, card read by the main session. The independent check of the frozen package is running; then the
+  private upload on top of 7c56f18f (approved 00:38:08).
