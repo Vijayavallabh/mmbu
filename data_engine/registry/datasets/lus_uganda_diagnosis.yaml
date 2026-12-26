@@ -1,0 +1,60 @@
+id: lus_uganda_diagnosis
+name: "A Dataset of Lung Ultrasound Images for Automated AI-based Lung Disease Classification (Mulago and Kiruddu hospitals, Uganda)"
+version: "2 (Mendeley Data doi:10.17632/hb3p34ytvx.2, published 2025-07-10)"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://data.mendeley.com/datasets/hb3p34ytvx/2
+  paper: https://doi.org/10.1016/j.dib.2025.112034
+  download_group: lus_uganda
+  download:                          # only the processed, split release. NEVER unprocessed_dataset.zip: it holds the raw frames of the official validation and test patients, not separated
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/hb3p34ytvx/files/1a7ffd3e-aea9-4627-9c78-a1b76f85a161/file_downloaded", size_gb: 0.138, bytes: 137960394, filename: "LUS Images for Automated AI-based Lung Disease Classification.zip", sha256: "0d3e44ff46769d140464ea328ab0795391fa1fab8b55cc5f7c483ccfbe26c453"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/hb3p34ytvx/2 (record JSON https://data.mendeley.com/public-api/datasets/hb3p34ytvx) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made, but you may not do so in a way that suggests the rights holder has endorsed you or your use of the dataset. Note that further permission may be required for any content within the dataset that is identified as belonging to a third party.' The uploaders are the authors of the data paper, whose radiologists acquired the images (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Katumba A, Murindanyi S, Okila N, Nakatumba-Nabende J, Mwikirize C, Serugunda J, Bugeza S, Oriekot A, Bossa J, Nabawanuka E. A dataset of lung ultrasound images for automated AI-based lung disease classification. Data in Brief (2025). doi:10.1016/j.dib.2025.112034. Data: Mendeley Data doi:10.17632/hb3p34ytvx.2"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "folder train: 723 images (covid 241, other 241, healthy 241)"
+    val: "folder validation: 198 images (66 per class) - not used"
+    test: "folder test: 141 images (covid 31, other 55, healthy 55) - never use"
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "Official split by patient: 'partitioned into three primary subsets: train, validation, and test, by splitting at the patient level using folder identifiers' (paper, section 3; counts in Table 1). Only the folder train is used; validation and test are excluded by folder name, at extraction (proposed fetch_config lus_uganda.extract.exclude: ['*/validation/*', '*/test/*']) and again by the adapter. The processed files carry no documented patient id ('anatomically descriptive names indicating scan location, orientation, and timestamp' or 'a unique identifier, frame index, and time of capture'), so our holdout inside train uses near-duplicate clusters; one patient gave up to 24 frames, so patients can still cross our own holdout. Look for a usable identifier in the file names after the download, else keep the clusters (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0)."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder; the patient's 'Conclusion (clinical diagnosis based on lung ultrasound)' by senior radiologists"}
+labels:
+  - {native: "covid", target: "COVID-19", renderings: ["probable COVID-19", "probably COVID-19"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112034 (section 3: 'Probably COVID-19 (COVID-19)'; sub-folder 'covid', Fig. 1 and Table 1)"}
+  - {native: "other", target: "other lung disease", renderings: ["diseased lung, probably not COVID-19"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112034 (section 3: 'Diseased Lung but Probably Not COVID-19 (Other Lung Disease)'; sub-folder 'other', Fig. 1 and Table 1)"}
+  - {native: "healthy", target: "healthy lung", renderings: ["healthy"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112034 (section 3: 'Healthy Lung'; sub-folder 'healthy', Fig. 1 and Table 1)"}
+question:
+  options_name: "lung condition"
+  context: "An ultrasound image of the human lung from a scan of the thorax"
+metadata:
+  medical_domain: [pulmonology, infectious disease, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: "The paper does not use the word B-mode; inferred from the greyscale 2D frames it describes (depth 16.0 cm, gain 53, no Doppler mentioned)."
+  specimen: homo sapiens
+  body_part: lung
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2025.112034 ('Each patient's thorax was anatomically divided into 12 regions'; 'scanned in both longitudinal and transverse orientations using Clarius C3 and C5 ultrasound probes'; Kampala, Uganda) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "."
+  label_level: -1
+  split_from: dir
+  split_map: {train: train, validation: val, test: test}
+  group_from: image                  # placeholder until near-duplicate clusters are computed (split.notes)
+  layout_expected: "NOT VERIFIED (Mendeley lists only the zip). Paper Fig. 1: <top>/{train,validation,test}/{covid,other,healthy}/<image>.jpg|png. The name of the top folder is not known, so root is '.'."
+size_gb: 0.138
+notes: "First public 2025-05-23 (version 1; the image zip has the same hash in versions 1 and 2). 1,062 images from 149 patients (27 probably COVID-19, 67 other, 55 healthy); 723 are usable. The label is the diagnosis of the patient, not of the frame, and 'covid' means a radiologist's impression from ultrasound: no PCR is mentioned. The images were cropped and burned-in text was inpainted by the authors. LUS-BALD (Mendeley h923m366sf), not registered, comes from an overlapping author group: check for shared patients if it is ever added."

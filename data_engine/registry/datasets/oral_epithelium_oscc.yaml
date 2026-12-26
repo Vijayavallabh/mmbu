@@ -1,0 +1,51 @@
+id: oral_epithelium_oscc
+name: "Histopathological imaging database for oral cancer analysis (Rahman et al. 2020)"
+version: "2 (Mendeley Data doi:10.17632/ftmp4cvtmb.2, published 2023-01-09; same files as version 1 of 2019-11-07)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/ftmp4cvtmb/2
+  paper: https://doi.org/10.1016/j.dib.2020.105114
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/ftmp4cvtmb/files/", size_gb: 3.074, file_list: "oral_epithelium_oscc_files.json", note: "the record has no archive, only 1,224 single files; the list beside this YAML holds path, bytes, sha256 and URL (public-files/.../<file id>/file_downloaded) of the 1,196 files used"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/ftmp4cvtmb/2 (record JSON https://data.mendeley.com/public-api/datasets/ftmp4cvtmb) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-12-26). The record credits T. Y. Rahman, who 'Has collected the slides from different laboratories, captured the images from the slides and labelled it'; the paper is by the same authors and open access under CC BY"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Rahman TY, Mahanta LB, Das AK, Sarma JD. Histopathological imaging database for oral cancer analysis. Data in Brief 29:105114 (2020). doi:10.1016/j.dib.2020.105114. Data: Mendeley Data doi:10.17632/ftmp4cvtmb.2"
+  generator: null
+  needs_human: "(1) Approve or reject the licence. (2) Label quality: 14 images are stored byte for byte under BOTH labels (sha256 of the public file list; e.g. Normal_100x_72.jpg = OSCC_100x_347.jpg). The entry excludes these 28 files; decide whether the remaining labels are trusted. The conflicts come in consecutive runs (Normal_400x_176 to 183 = OSCC_400x_111 to 118; Normal_400x_57 to 59 = OSCC_400x_330 to 332; Normal_100x_72 to 74 = OSCC_100x_345 to 347), so whole series were filed twice and neighbouring numbers may be further images of the same slides: look at them first."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "Checked the record page, both versions' file lists and the paper: no train, validation or test partition. 230 patients, but the file names (<Normal|OSCC>_<100x|400x>_<n>.jpg) carry no patient or slide id and no table maps them, so grouping is by near-duplicate cluster over both magnifications, and same-patient images can still sit on both sides of our holdout. A cluster under two labels is dropped."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder, equal to the file-name prefix; paper: 'We have also collected the corresponding pathological reports of the patients, which are used for labelling of the images'"}
+labels:
+  - {native: "Normal", target: "normal oral epithelium", renderings: ["normal", "normal epithelium of the oral cavity"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2020.105114 (abstract: 'normal epithelium of the oral cavity'; Table 1 'Normal' 89 at 100x, 201 at 400x); file-name prefix 'Normal', folders '100x Normal Oral Cavity Histopathological Images' and '400x Normal Oral Cavity Histopathological Images'; 276 files used"}
+  - {native: "OSCC", target: "oral squamous cell carcinoma", renderings: ["OSCC"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2020.105114 (abstract: 'Oral Squamous Cell Carcinoma (OSCC)'; Table 1 'OSCC' 439 at 100x, 495 at 400x); file-name prefix 'OSCC', folders '100x OSCC Histopathological Images' and '400x OSCC Histopathological Images'; 920 files used"}
+question:
+  options_name: "tissue diagnosis"
+  context: "A brightfield microscopy image of a hematoxylin and eosin stained, paraffin-embedded human punch biopsy section of the buccal mucosa"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human tissue
+  body_part: buccal mucosa
+  stain: "hematoxylin and eosin"
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2020.105114 (section 2: 'H&E stained punch biopsy slides were collected from two well known diagnostic centres'; 'The tissue sections belong to the buccal mucosa'; 'embedding in paraffin wax'; 'a thickness of 3 μm'; 'examined under a Leica DM 750 microscope (model ICC50 HD)'; 100x and 400x, 2048 x 1536 pixels; Guwahati, India, October 2016 to November 2017). 'brightfield' is our reading of an H&E slide photographed on this microscope, the word is not in the paper + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  root: "."
+  label_values: {"100x Normal Oral Cavity Histopathological Images": "Normal", "400x Normal Oral Cavity Histopathological Images": "Normal", "100x OSCC Histopathological Images": "OSCC", "400x OSCC Histopathological Images": "OSCC"}
+  exclude_files: ["Normal_100x_72.jpg", "Normal_100x_73.jpg", "Normal_100x_74.jpg", "Normal_400x_176.jpg", "Normal_400x_177.jpg", "Normal_400x_178.jpg", "Normal_400x_179.jpg", "Normal_400x_180.jpg", "Normal_400x_181.jpg", "Normal_400x_182.jpg", "Normal_400x_183.jpg", "Normal_400x_57.jpg", "Normal_400x_58.jpg", "Normal_400x_59.jpg", "OSCC_100x_345.jpg", "OSCC_100x_346.jpg", "OSCC_100x_347.jpg", "OSCC_400x_111.jpg", "OSCC_400x_112.jpg", "OSCC_400x_113.jpg", "OSCC_400x_114.jpg", "OSCC_400x_115.jpg", "OSCC_400x_116.jpg", "OSCC_400x_117.jpg", "OSCC_400x_118.jpg", "OSCC_400x_330.jpg", "OSCC_400x_331.jpg", "OSCC_400x_332.jpg"]
+  layout_expected: "from the public file list, not from a download: 'First Set/100x Normal Oral Cavity Histopathological Images/Normal_100x_<n>.jpg' (89), 'First Set/100x OSCC Histopathological Images/OSCC_100x_<n>.jpg' (439), 'Second Set/400x Normal Oral Cavity Histopathological Images/Normal_400x_<n>.jpg' (201), 'Second Set/400x OSCC Histopathological Images/OSCC_400x_<n>.jpg' (495). Label = leaf folder through label_values (as imagefolder with label_level -1). Custom only because exclude_files must be skipped and records must be grouped by near-duplicate cluster before the holdout."
+size_gb: 3.074
+notes: "1,224 JPG images of 230 patients; 1,196 used (276 normal, 920 carcinoma) after the exclusion. Two more pairs are byte-identical under one label (Normal_100x_5.jpg = Normal_100x_7.jpg, OSCC_400x_363.jpg = OSCC_400x_472.jpg) and fall into one cluster. The class mix is uneven, 3.3 carcinoma images per normal one. Copies of this set circulate on Kaggle; only the authors' record is used. 'epithelium' describes the normal class: the images also show connective tissue."

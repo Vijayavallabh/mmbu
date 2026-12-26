@@ -1,0 +1,58 @@
+id: hvdropdb_rop
+name: "HVDROPDB_RetCam_Neo_Classification (preterm infant fundus images: ROP or normal)"
+version: "3 (Mendeley Data doi:10.17632/xw5xc7xrmp.3, published 2024-06-17; the classification archive was added in this version)"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://data.mendeley.com/datasets/xw5xc7xrmp/3
+  paper: https://doi.org/10.1016/j.dib.2023.109839
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/xw5xc7xrmp/files/872632e0-35d8-4262-b25a-051a92ac340d/file_downloaded", size_gb: 0.207, filename: "HVDROPDB_RetCam_Neo_Classification.rar", sha256: "6c89ecbd4585a64de4318de42b26044b95e6553c57aa6f099ad6bf67d1536a95"}
+  download_group: hvdropdb
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/xw5xc7xrmp/3 (record JSON https://data.mendeley.com/public-api/datasets/xw5xc7xrmp) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'. The depositors made the images: 'Images were provided by PBMA's H. V. Desai Eye Hospital in Pune captured between the years 2009 and 2022' (paper https://doi.org/10.1016/j.dib.2023.109839, itself CC BY 4.0) (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Agrawal R, Walambe R, Kotecha K, Gaikwad A, Deshpande M, Kulkarni S. HVDROPDB datasets for research in retinopathy of prematurity. Data in Brief 52, 109839 (2024). doi:10.1016/j.dib.2023.109839. Data: Agrawal R, Kulkarni S, Mendeley Data doi:10.17632/xw5xc7xrmp.3"
+  generator: null
+  needs_human: "The paper (sec. 4.2) says of its segmentation experiments 'All datasets were split into training, validation, and testing sets in the ratio 70:10:20 with random state 42' and publishes no list; the classification archive came later and the record states no split. 98 of the 185 classification images have the byte size of an image in the segmentation archive, so part of the paper's unpublished validation and test images recurs here. Confirm the reading 'no official split; the paper's split is unpublished' (precedent: BM-BronchoLC, docs/overhaul_addendum_newdata_2026-12-21.md section 6, row 8), or keep only the 87 images without such a copy (Neo_Normal 5, RetCam_Normal 17, Neo_ROP 35, RetCam_ROP 30)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No official split for this archive: the record states none, and the paper (published before the archive was added) describes only the segmentation sets. Files are numbered 1..n per folder, so no patient or eye can be read from the names. Own holdout by near-duplicate cluster over the classification AND segmentation images together (holdout_namespace hvdropdb): in the public file listing many images of the two archives have the same byte size (e.g. 30 of 50 Neo_Normal files equal a Neo_OpticDisc_images file)."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split its segmentation sets 70:10:20 'with random state 42' and published no list; many of those photographs are also in this archive."
+tasks:
+  - {type: ungrounded_classification, label_source: "class part of the folder name; reference standard diagnosis by the hospital's team of ROP experts, corrected or confirmed by a senior expert (paper sec. 4.2)"}
+labels:
+  - {native: "Normal", target: "normal", renderings: ["no retinopathy of prematurity", "normal retina"], synonyms: [], provenance: "https://data.mendeley.com/datasets/xw5xc7xrmp/3 ('The Classification sub-datasets contain ROP and Normal images'); paper sec. 4.2: 'The Mature retina and Zone I/II/III immature images belong to the No-ROP class'"}
+  - {native: "ROP", target: "retinopathy of prematurity", renderings: ["ROP"], synonyms: [], provenance: "https://data.mendeley.com/datasets/xw5xc7xrmp/3 ('Retinopathy of Prematurity (ROP)'; 'The Classification sub-datasets contain ROP and Normal images')"}
+question:
+  options_name: "retinal diagnosis"
+  context: "A wide-field color fundus photograph of the retina of an infant, taken in vivo through a dilated pupil with a RetCam or Neo camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2023.109839 ('The technicians captured the fundus images using two wide-angle field imaging systems: RetCam and Neo'; 120-degree field of view; pupils dilated with tropicamide and phenylephrine; infants of 26-36 weeks gestation) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  mode: classification
+  label_from: 're:(?:Neo|RetCam)_(?P<label>Normal|ROP)/'
+  holdout_namespace: hvdropdb
+  layout_expected: "NOT verified on the authors' archive. Folder and file names come from the public Kaggle file listing of a third-party re-upload (tonimaislamlamia/hvdropdb-datasets; names and sizes only, never a download source): HVDROPDB_RetCam_Neo_Classification/<Camera>_<Class>/<n>.png with Neo_Normal 50, Neo_ROP 35, RetCam_Normal 50, RetCam_ROP 50 files. Native label = the part after the camera name (no class is merged; the camera is not a class)."
+  conflict_rule: "hash all files of both archives; drop every copy of an image that sits in a Normal and an ROP folder, and every Normal image that is a copy of a *_Ridge_images file (the ridge set holds only ROP stages 1-3)"
+size_gb: 0.207
+notes: "185 images (85 Neo, 100 RetCam), 164 distinct byte sizes in the listing, so about 20 may be copies inside the archive. Two label conflicts are visible from sizes alone: RetCam_Normal/14.png = RetCam_ROP/19.png, and RetCam_Normal/2.png = RetCam_Ridge_images/50.png. The 'Normal' class includes immature retinas if the archive follows the paper's No-ROP definition (the record does not say). Small set, two classes. The archive is a .rar (data_engine/download.py reads RAR through libarchive). Not in the registry or licence ledger under this name, DOI or hospital."

@@ -1,0 +1,52 @@
+id: celiac_duodenum
+name: "Celiac Dataset: Duodenal Endoscopic Image Dataset for Celiac Disease Detection (Tlemcen)"
+version: "2 (Mendeley Data doi:10.17632/t278gdxwzc.2, published 2025-11-12; version 1 of 2025-04-25 has the same image archive)"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://data.mendeley.com/datasets/t278gdxwzc/2
+  paper: https://doi.org/10.1007/s13755-026-00457-8
+  download_group: celiac_duodenum
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/t278gdxwzc/files/51c425a6-c524-47bd-8f11-1403d7fa04cd/file_downloaded", size_gb: 0.0205, filename: "Celiac_dataset.7z", sha256: "d8367c484e7f49e30800ee440b1d67e06ee00e7cf9ef69c5e96556de8bbb98ef"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/t278gdxwzc/2 (record JSON https://data.mendeley.com/public-api/datasets/t278gdxwzc) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'; description: '192 real-world duodenal endoscopic images collected during routine clinical examinations' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hamza-Cherif S, Gaouar F, Elaouber ZA, Settouti N. Celiac Dataset: Duodenal Endoscopic Image Dataset for Celiac Disease Detection. Mendeley Data, version 2 (2025), doi:10.17632/t278gdxwzc.2"
+  generator: null
+  needs_human: "PENDING a person's decision. (1) 'Doubtful' is a native class of uncertain cases; the authors' own paper left it out of training. Decide whether it is asked or skipped; it is never merged. (2) How the diagnosis was confirmed (biopsy, serology) is not stated on the record or in the abstract, only 'expert annotations'. (3) No statement on patient consent or ethics on the record. (4) The record says 192 images, the paper's abstract 188."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No official split. Checked: the Mendeley record (description, both versions, file names) defines none; the abstract of the authors' paper (doi:10.1007/s13755-026-00457-8) used 'repeated stratified 5 × 3-fold cross-validation'. Its full text could not be read. No patient identifier is documented and the archive's file names are not public, so images of one patient may be grouped only through near-duplicate clusters. If the names carry a patient or examination id, use that instead. Own holdout at the default 0.08 by cluster (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0); patients may still cross it. Version 1 of the record also held 'celiac_dataset_paper.pdf' (636,147 bytes); it was not read: check it for a split and for how the diagnosis was made before any training."
+tasks:
+  - {type: ungrounded_classification, label_source: "class of the image as sorted by the authors 'with expert annotations' (Mendeley description)"}
+labels:
+  - {native: "Normal", target: "normal", renderings: ["normal duodenal mucosa"], synonyms: [], provenance: "Mendeley record t278gdxwzc description: 'The images are categorized into three classes: Normal, Celiac, and Doubtful'; the record's string, the folder names are not public. 89 normal images per the abstract of doi:10.1007/s13755-026-00457-8"}
+  - {native: "Celiac", target: "celiac disease", renderings: ["celiac", "coeliac disease"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above) and title 'for Celiac Disease Detection'; 75 coeliac images per the paper's abstract"}
+  - {native: "Doubtful", target: "doubtful", renderings: ["doubtful case"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above); 24 'doubtful cases' per the paper's abstract"}
+question:
+  options_name: "duodenal finding"
+  context: "An endoscopic image of the human duodenum taken during a routine clinical examination"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: gastroscopy
+  submodality_note: "The duodenum is examined by upper gastrointestinal endoscopy (esophagogastroduodenoscopy, a taxonomy synonym of gastroscopy), as for 'Duodenal bulb' in gastrovision. The record itself says only 'duodenal endoscopic images'"
+  specimen: homo sapiens
+  body_part: duodenum
+  stain: null
+  per_class_overrides: {}
+  provenance: "Mendeley record t278gdxwzc description ('duodenal endoscopic images collected during routine clinical examinations ... acquired using different endoscope models with varying resolutions (SD to HD)') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  layout_expected: "One 7z archive, Celiac_dataset.7z (20,527,230 bytes). Its member names are not public. Expected, not verified: one folder per class (Normal, Celiac, Doubtful) with the images inside; if so, switch to adapter imagefolder with label_level -1 and correct the native strings to the folder names. The record also holds Dataset_template_celaique.pdf, not needed and not opened."
+size_gb: 0.0205
+notes: "192 images in three classes (record). The paper of 2026-04-21 counts 188: 89 normal, 75 coeliac, 24 doubtful. The difference is not explained in public metadata; count the files after download. No other registry or ledger entry holds celiac disease images; the duodenum appears in gastrovision ('Duodenal bulb') from other hospitals."

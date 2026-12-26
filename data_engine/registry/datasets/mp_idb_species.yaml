@@ -1,0 +1,58 @@
+# Registered from public metadata only (GitHub API: repository, licence, commit list, file tree; repository landing page).
+id: mp_idb_species
+name: "MP-IDB: Malaria Parasite Image Database (Plasmodium species)"
+version: "GitHub commit b556bddaf3a2bf6c6326eb8c615c467da72212ce (2022-04-14); repository created 2019-04-29, licence file added 2021-05-07"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis
+  paper: https://doi.org/10.1007/978-3-030-13835-6_7
+  download_group: mp_idb
+  download:
+    - {method: http, ref: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis/archive/b556bddaf3a2bf6c6326eb8c615c467da72212ce.zip", size_gb: 0.754, filename: "mp_idb_b556bdda.zip", note: "whole repository at the pinned commit; 753,473,475 bytes of files in the tree"}
+license:
+  terms: "MIT"
+  url: https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis/blob/b556bddaf3a2bf6c6326eb8c615c467da72212ce/LICENSE
+  evidence: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis - LICENSE and the README section 'LICENSE': 'MIT License, Copyright (c) 2021 andrealoddo. Permission is hereby granted, free of charge ... to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies'; GitHub licence API spdx_id 'MIT' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Loddo A, Di Ruberto C, Kocher M, Prod'Hom G. MP-IDB: The Malaria Parasite Image Database for Image Processing and Analysis. In: Processing and Analysis of Biomedical Information, LNCS, pp. 57-65. Springer (2019). doi:10.1007/978-3-030-13835-6_7. MIT License, Copyright (c) 2021 andrealoddo"
+  generator: null
+  needs_human: "Advisory: holdout_frac is 0.12 instead of 0.08, because at 0.08 the group hash holds out none of the 17 smear numbers (split.notes)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: smear_id
+  notes: "Checked: the README and the full file tree; no split file or folder. Not read, because they are part of the release: DatasetDescription.pdf and the two label tables Falciparum/mp-idb-falciparum.csv and Falciparum/mp-idb-falciparum-abspath.csv. Read them after approval, before any training, for a split, the stain and the meaning of the numbers. The book chapter is closed access and was not read. Group = the 10-digit number that starts each file name (17 numbers: Falciparum 10, Malariae 3, Ovale 2, Vivax 2). Its meaning is not documented; it is taken as one smear or acquisition series. At holdout_frac 0.12 the hash holds out 1408290968 and 1408161544, both Falciparum (6 images), so three of the four species never appear in the holdout. Ovale and Vivax have two numbers each, so species and smear appearance are partly confounded."
+tasks:
+  - {type: ungrounded_classification, label_source: "species folder of each full image; ground truth provided by expert pathologists (README)"}
+labels:
+  - {native: "Falciparum", target: "Plasmodium falciparum", renderings: ["Plasmodium falciparum", "P. falciparum"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('MP-IDB comprises four species of Malaria parasites: Falciparum, Malariae, Ovale, Vivax'); folder Falciparum/img (104 images)"}
+  - {native: "Malariae", target: "Plasmodium malariae", renderings: ["Plasmodium malariae", "P. malariae"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('MP-IDB comprises four species of Malaria parasites: Falciparum, Malariae, Ovale, Vivax'); folder Malariae/img (37 images)"}
+  - {native: "Ovale", target: "Plasmodium ovale", renderings: ["Plasmodium ovale", "P. ovale"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('MP-IDB comprises four species of Malaria parasites: Falciparum, Malariae, Ovale, Vivax'); folder Ovale/img (29 images)"}
+  - {native: "Vivax", target: "Plasmodium vivax", renderings: ["Plasmodium vivax", "P. vivax"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('MP-IDB comprises four species of Malaria parasites: Falciparum, Malariae, Ovale, Vivax'); folder Vivax/img (40 images)"}
+question:
+  options_name: "Plasmodium species"
+  context: "A brightfield light microscopy image of a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human smear
+  body_part: blood
+  stain: giemsa
+  per_class_overrides: {}
+  provenance: "The README does not name the stain or the microscope. Secondary sources: PMC13808098 ('The MP-IDB images were also obtained from Giemsa-stained thin blood films, acquired using a Leica DM2000 microscope at 100x magnification', citing the MP-IDB chapter) and PMC13854028 ('Giemsa-stained thin blood smear images ... acquired using a 100x oil immersion microscope'). Domain and body part as bbbc041_malaria + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis-b556bddaf3a2bf6c6326eb8c615c467da72212ce"
+  label_level: 0
+  image_glob: "*/img/*.jpg"
+  layout_verified: "From the public file tree, 2026-12-26: <Species>/img/<number>-<nnnn>-<stages>.jpg, 210 images; masks with the same names in <Species>/gt."
+  group_from: 're:/(?P<g>\d{10})-\d{4}-[^/]+$'
+  holdout_frac: 0.12
+size_gb: 0.754
+notes: "210 images. Commit 93b0365cc4 (2020-04-30) removed images of series 1401063467 from Falciparum ('They belong only to Malariae class'); the pinned commit has them only under Malariae. Not registered: the binary parasite masks in gt/ (one class). Stage labels: mp_idb_stage."

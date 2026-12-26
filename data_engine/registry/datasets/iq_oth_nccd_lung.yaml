@@ -1,0 +1,59 @@
+id: iq_oth_nccd_lung
+name: "The IQ-OTH/NCCD lung cancer dataset (Iraq-Oncology Teaching Hospital / National Center for Cancer Diseases)"
+version: "4 (Mendeley Data doi:10.17632/bhmdr45bh2.4, published 2023-05-02; first public on Kaggle 2020-05-24)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/bhmdr45bh2/4
+  paper: https://doi.org/10.11591/ijeecs.v21.i3.pp1731-1738
+  download_group: iq_oth_nccd_lung
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/bhmdr45bh2/files/baa324b0-8484-4186-ab49-b3de8cd5492b/file_downloaded", size_gb: 0.157, filename: "The IQ-OTHNCCD lung cancer dataset.zip", sha256: "a714cc909de730f7c0540d746d437100e7bfa8a9b3770078322def309d7be182"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/bhmdr45bh2/4 (record JSON https://data.mendeley.com/public-api/datasets/bhmdr45bh2) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International'; contributors hamdalla alyasriy and Muayed AL-Huseiny (Wasit). The same author's Kaggle record hamdallak/the-iqothnccd-lung-cancer-dataset says 'CC0: Public Domain'; the stricter CC BY 4.0 is recorded here. Image makers: both papers introduce the set as the authors' own ('This research introduces a new large marked dataset of CT scan images collected at two specialist hospitals in Iraq'); the record says the study 'was approved by the institutional review board of participating medical centers' and 'All images were de-identified' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kareem HF, Al-Husieny MS, Mohsen FY, Khalil EA, Hassan ZS. Evaluation of SVM performance in the detection of lung cancer in marked CT scan dataset. Indonesian Journal of Electrical Engineering and Computer Science 21(3):1731-1738 (2021). doi:10.11591/ijeecs.v21.i3.pp1731-1738; Al-Yasriy HF et al. Diagnosis of Lung Cancer Based on CT Scans Using CNN. IOP Conf Ser: Mater Sci Eng 928:022035 (2020). Data: alyasriy H, AL-Huseiny M, Mendeley Data doi:10.17632/bhmdr45bh2.4"
+  generator: null
+  needs_human: "(1) Licence decision by a person (ledger): CC BY 4.0 on Mendeley, CC0 on the author's Kaggle record. (2) The papers call the slides 'marked' by oncologists and radiologists: check on a contact sheet that no drawn mark is burned into the images. (3) The author published a patient-level version on Kaggle on 2026-12-04 (hamdallak/the-iq-othnccd-patient-level-lung-cancer-dataset, CC0, 1,102 images of 89 patients). It is later than the 2026-06-04 limit and is NOT used here, neither its images nor its patient ids; a person may decide whether its patient ids may serve for grouping only. (4) Without patient ids a held-out slice can come from a training patient."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No official split. Both papers used a random 70% / 30% split ('the dataset split into 2 groups, 70% for the training phase, 30% for the testing phase', 'done randomly') and publish no list; the Kaggle file list has three class folders and no split folder; all four versions of the Mendeley record hold the same zip (same sha256). The files are numbered per class ('Bengin case (1).jpg') with no patient id, although the 1,190 slices come from 110 cases. Own holdout over near-duplicate clusters. If the Mendeley archive holds any folder besides the three class folders, stop and review it before anything in it is opened."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. Both papers used one random 70% / 30% split and published no list."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder; slides 'marked by oncologists and radiologists in these two centers' (record and paper). The class is the diagnosis of the case"}
+labels:
+  - {native: "Bengin cases", target: "benign", renderings: ["benign tumor", "benign case"], synonyms: [], provenance: "https://www.kaggle.com/api/v1/datasets/list/hamdallak/the-iqothnccd-lung-cancer-dataset (folder 'Bengin cases', the authors' spelling, 120 files); https://doi.org/10.11591/ijeecs.v21.i3.pp1731-1738 (section 2: 'normal, benign, and malignant'; '15 cases diagnosed with benign'; Fig. 1 'benign tumor patients')"}
+  - {native: "Malignant cases", target: "malignant", renderings: ["lung cancer", "malignant case"], synonyms: [], provenance: "https://www.kaggle.com/api/v1/datasets/list/hamdallak/the-iqothnccd-lung-cancer-dataset (folder 'Malignant cases', 561 files); https://doi.org/10.11591/ijeecs.v21.i3.pp1731-1738 (section 2: '40 cases are diagnosed as malignant'; Fig. 1 'diagnosed lung cancer')"}
+  - {native: "Normal cases", target: "normal", renderings: ["normal case"], synonyms: [], provenance: "https://www.kaggle.com/api/v1/datasets/list/hamdallak/the-iqothnccd-lung-cancer-dataset (folder 'Normal cases', 416 files); https://doi.org/10.11591/ijeecs.v21.i3.pp1731-1738 (section 2: '55 cases classified as normal cases')"}
+question:
+  options_name: "diagnostic category"
+  context: "A slice from a computed tomography scan of the human chest, acquired with breath hold at full inspiration, showing the lungs"
+metadata:
+  medical_domain: [oncology, pulmonology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "The acquisition mode (sequential or helical) and the use of contrast are not stated. 'conventional ct' as for the registry's other CT sets."
+  specimen: homo sapiens
+  body_part: lung
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.11591/ijeecs.v21.i3.pp1731-1738 (section 2: 'The scanner used is SOMATOM from Siemens. CT protocol includes: 120 kV, slice thickness of 1 mm, with window width ranging from 350 to 1200 HU and window center from 50 to 600 were used for reading, with breath hold at full inspiration'; 'an image of the human chest') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  layout_expected: "'The IQ-OTHNCCD lung cancer dataset/{Bengin cases,Malignant cases,Normal cases}/<Class> case (<n>).jpg' plus one text file 'IQ-OTH_NCCD lung cancer dataset.txt'. Label = leaf folder, verbatim. Group = near-duplicate cluster (union-find over long-hash pairs, never across classes), which imagefolder cannot express. Any other folder stops the adapter."
+  root: "The IQ-OTHNCCD lung cancer dataset"
+  folder_labels: {"Bengin cases": "Bengin cases", "Malignant cases": "Malignant cases", "Normal cases": "Normal cases"}
+  expected_counts: {"Bengin cases": 120, "Malignant cases": 561, "Normal cases": 416}
+  layout_evidence: "complete public file list of the author's Kaggle record hamdallak/the-iqothnccd-lung-cancer-dataset (read 2026-12-26): 1,097 images and one text file. The listed files add up to 157,636,230 bytes and the Mendeley zip has 156,695,163 bytes, so the same content is likely; its own member list is not public and must be confirmed after the download."
+size_gb: 0.157
+notes: "The record and both papers state 1,190 slices of 110 cases (40 malignant, 15 benign, 55 normal), but the public file list holds 1,097 images (120 + 561 + 416); the difference is not explained. Benign rests on only 15 cases. 115 files share a byte size with another file, so exact copies are possible: hash first and drop copies found in two classes. New images for the registry (grep: name, authors, DOI, slug); lidc_idri and the other lung CT entries are different cohorts. Many re-uploads exist on Kaggle under other licences; use only the author's record."

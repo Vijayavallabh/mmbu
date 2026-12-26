@@ -1,0 +1,56 @@
+id: kurdistan_kidney_stone_ct
+name: "Axial CT Imaging Dataset for AI-Powered Kidney Stone Detection (Sulaimani and Rania, Kurdistan Region, Iraq)"
+version: "2 (Mendeley Data doi:10.17632/fwhytt5mzd.2, published 2025-02-18; version 1 published 2025-01-06)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/fwhytt5mzd/2
+  paper: https://doi.org/10.1016/j.dib.2025.111446
+  download_group: kurdistan_kidney_stone_ct
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/fwhytt5mzd/files/62ccbc84-fcf9-46c3-b1c5-2d5f61273962/file_downloaded", size_gb: 2.319, filename: "Kindey Stone Dataset.rar", sha256: "d0aab89f1f0088fca7cf66e961e96ba94d82e1b7846bff25b779773e7f64a46e"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/fwhytt5mzd/2 (record JSON https://data.mendeley.com/public-api/datasets/fwhytt5mzd) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International'. Image makers: the record's contributors (Abdalla, Mahmood, Hama; University of Halabja) and the data descriptor's authors; record: 'Collected from medical centers in Sulaimani and Rania, Kurdistan Region, Iraq'; paper (PMC11951039) section 4.1: 'the actual approval and permission were obtained from the institutions involved in the research'. No other public dataset is named as a source (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Abdalla PA, Shakor MY, Ameen AK, Mahmood BS, Hama NR. Kidney stone detection via axial CT imaging: A dataset for AI and deep learning applications. Data in Brief 59:111446 (2025). doi:10.1016/j.dib.2025.111446. Data: Mendeley Data doi:10.17632/fwhytt5mzd.2"
+  generator: null
+  needs_human: "(1) Licence decision by a person (ledger). (2) The originals are 1920 x 1080 JPGs, the size of a display screen: before training, check a contact sheet for burned-in patient or hospital text and for layout cues that separate the two classes (kidney_us_stone was rejected for such cues). (3) The label seems to belong to the patient, not to the slice: in the version 2 file names seen (94 of 201 patients) every patient has only Stone or only Non-Stone images. Check on the contact sheet that Stone slices show a stone."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient
+  notes: "No official split. Checked: the Mendeley record, the full text of the data descriptor (no training, validation or test partition of the data is defined) and the folder names. Own holdout by patient: paper section 4.4 names every original image PatientID_HospitalName_Gender_StoneStatus_ImageNumber ('P189_RA_F_S_I10') and section 4.3 says this 'enables the application of a patient-wise data split'; it publishes no such split. Table 1 gives 201 patients (Mercy Medical City 29, Faruq Medical City 65, Rania Hospital 107). If the archive's names do not carry the patient number, stop: do not fall back to image groups without a decision. If it holds training, validation or test folders, stop and use the training folder only. The 35,457 augmented images are copies of the originals and are never used."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of the original image; paper: 'Data labelling was conducted by experienced radiologists'"}
+labels:
+  - {native: "Stone", target: "kidney stone", renderings: ["stone", "renal calculus", "nephrolithiasis"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.111446 (Table 1, column 'Stone': 1577 images; 'two categories: stone and non-stone'); folder 'Original Dataset/Stone' in the public file list of the Kaggle copy; code 'S' in the version 2 file names (adapter_args.layout_evidence)"}
+  - {native: "Non-Stone", target: "no kidney stone", renderings: ["non-stone", "no renal calculus"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.111446 (Table 1, column 'Non-stone': 1787 images; 'the other from patients without kidney stones'); folder 'Original Dataset/Non-Stone' in the public file list of the Kaggle copy; code 'NS' in the version 2 file names"}
+question:
+  options_name: "finding"
+  context: "An axial slice from a computed tomography scan of the human abdomen, showing the kidney region"
+metadata:
+  medical_domain: [urology, nephrology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "The acquisition mode (sequential or helical) and the use of contrast are not stated. 'conventional ct' as for the registry's other CT sets."
+  specimen: homo sapiens
+  body_part: kidney
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2025.111446 ('The images were taken using kidney CT scanners'; 'For this study, axial views were selected for analysis'; 'individuals aged 20 to 65'; scans collected June to September 2024) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  layout_expected: "RAR archive holding '.../Kindy Stone Dataset/Original Dataset/{Stone,Non-Stone}/<PatientID>_<Hospital>_<Gender>_<S or NS>_<ImageNumber>.jpg' and '.../Kindy Stone Dataset/Augmented Dataset/{Stone,Non-Stone}/<same name>_<Technique>.jpg'. The file names are those of version 2 (paper section 4.4); the folder levels are those of a copy that seems to hold version 1. Read ONLY 'Original Dataset'; never extract 'Augmented Dataset'. Label = leaf folder, verbatim; stop if it disagrees with the S or NS code of the name. Group = patient number of the name. The plain imagefolder adapter can do this once the root is confirmed."
+  root: "Kindy Stone Dataset/Original Dataset"
+  folder_labels: {Stone: Stone, Non-Stone: Non-Stone}
+  group_from: 're:/(?P<g>P\d+)_(?:FA|ME|RA)_[MF]_N?S_I\d+\.jpe?g$'
+  expected_counts: {Stone: 1577, Non-Stone: 1787}
+  extract_exclude: ["*Augmented Dataset*"]
+  layout_evidence: "names only, from https://www.kaggle.com/api/v1/datasets/list/orvile/axial-ct-imaging-dataset-kidney-stone-detection (a third-party copy first uploaded on 2025-02-02, before version 2 of 2025-02-18, so apparently with version 1 names; read 2026-12-26, never a download source): Original Dataset Stone 1,577 (0.jpg to 1576.jpg) and Non-Stone 1,787 (0.jpg to 1782.jpg, 1,783 files, plus four files with letter names such as kkkk.jpg) = paper Table 1; Augmented Dataset Stone 16,617 and Non-Stone 18,840 (total 35,457 = paper; the paper's own class counts are 16,217 and 19,240). Version 2 names: https://www.kaggle.com/api/v1/datasets/list/shuvokumarbasakbd/kidney-stone-axial-ct-imaging-colorized-dataset (image variants made by a third party from version 2; names only, never a download source) uses Stone and Non-Stone folders and names such as P001_FA_M_NS_I01; its 65 Faruq and 29 Mercy patients and 1,386 images equal paper Table 1 for these two hospitals (Rania is missing there). The folder levels inside the authors' RAR are not public: confirm them after the download."
+size_gb: 2.319
+notes: "3,364 original CT images (JPG, 1920 x 1080 per the paper) of 201 patients (120 male, 81 female) from three hospitals. Not the images of ct_kidney_islam2022 (Dhaka, Bangladesh) or kidney_us_stone (ultrasound): different country, hospitals and years. The abstract speaks of a stone group and a stone-free group of patients, while Table 1 counts both classes in every hospital and does not say whether stone patients also gave Non-Stone slices. Byte sizes repeat between a few files (listing), so exact copies are possible: hash first, and join patients that share a copy."

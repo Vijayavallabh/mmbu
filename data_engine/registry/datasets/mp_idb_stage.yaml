@@ -1,0 +1,58 @@
+# Registered from public metadata only (GitHub API: repository, licence, commit list, file tree; repository landing page).
+id: mp_idb_stage
+name: "MP-IDB: Malaria Parasite Image Database (parasite life stage, single-parasite crops)"
+version: "GitHub commit b556bddaf3a2bf6c6326eb8c615c467da72212ce (2022-04-14); repository created 2019-04-29, licence file added 2021-05-07"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis
+  paper: https://doi.org/10.1007/978-3-030-13835-6_7
+  download_group: mp_idb
+  download:
+    - {method: http, ref: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis/archive/b556bddaf3a2bf6c6326eb8c615c467da72212ce.zip", size_gb: 0.754, filename: "mp_idb_b556bdda.zip", note: "whole repository at the pinned commit; 753,473,475 bytes of files in the tree"}
+license:
+  terms: "MIT"
+  url: https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis/blob/b556bddaf3a2bf6c6326eb8c615c467da72212ce/LICENSE
+  evidence: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis - LICENSE and the README section 'LICENSE': 'MIT License, Copyright (c) 2021 andrealoddo. Permission is hereby granted, free of charge ... to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies'; GitHub licence API spdx_id 'MIT' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Loddo A, Di Ruberto C, Kocher M, Prod'Hom G. MP-IDB: The Malaria Parasite Image Database for Image Processing and Analysis. In: Processing and Analysis of Biomedical Information, LNCS, pp. 57-65. Springer (2019). doi:10.1007/978-3-030-13835-6_7. MIT License, Copyright (c) 2021 andrealoddo"
+  generator: null
+  needs_human: "Advisory: holdout_frac is 0.12 instead of 0.08, because at 0.08 the group hash holds out none of the 17 smear numbers (split.notes)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: smear_id
+  notes: "Checked: the README and the full file tree; no split file or folder. Not read, because they are part of the release: DatasetDescription.pdf and the two label tables Falciparum/mp-idb-falciparum.csv and Falciparum/mp-idb-falciparum-abspath.csv. Read them after approval, before any training, for a split, the stain and the meaning of the numbers. The book chapter is closed access and was not read. Group = the 10-digit number that starts each file name (17 numbers: Falciparum 10, Malariae 3, Ovale 2, Vivax 2). Its meaning is not documented; it is taken as one smear or acquisition series. At holdout_frac 0.12 the hash holds out 1408290968 and 1408161544, both Falciparum (10 crops: 7 ring, 3 schizont), so trophozoite and gametocyte never appear in the holdout."
+tasks:
+  - {type: ungrounded_classification, label_source: "stage folder of each crop in <Species>/crops/<R|T|S|G>. The README credits the ground truth to expert pathologists; it does not say who assigned the stage of each single crop"}
+labels:
+  - {native: "R", target: "ring", renderings: ["ring", "ring stage"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('R: indicates the presence of 1 or more Ring stage parasites'); folders Falciparum/crops/R (1230) and Vivax/crops/R (40)"}
+  - {native: "T", target: "trophozoite", renderings: ["trophozoite"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('T: indicates the presence of 1 or more Trophozoite stage parasites'); folders Falciparum/crops/T (42) and Vivax/crops/T (5)"}
+  - {native: "S", target: "schizont", renderings: ["schizont"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('S: indicates the presence of 1 or more Schizont stage parasites'); folders Falciparum/crops/S (18) and Vivax/crops/S (11)"}
+  - {native: "G", target: "gametocyte", renderings: ["gametocyte"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('G: indicates the presence of 1 or more Gametocyte stage parasites'); folders Falciparum/crops/G (7) and Vivax/crops/G (8)"}
+question:
+  options_name: "parasite life stage"
+  context: "A small brightfield light microscopy crop around one cell in a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human smear
+  body_part: blood
+  stain: giemsa
+  per_class_overrides: {}
+  provenance: "The README does not name the stain or the microscope. Secondary sources: PMC13808098 ('The MP-IDB images were also obtained from Giemsa-stained thin blood films, acquired using a Leica DM2000 microscope at 100x magnification', citing the MP-IDB chapter) and PMC13854028 ('Giemsa-stained thin blood smear images ... acquired using a 100x oil immersion microscope'). Domain and body part as bbbc041_malaria + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis-b556bddaf3a2bf6c6326eb8c615c467da72212ce"
+  label_level: -1
+  image_glob: "*/crops/*.png"
+  layout_verified: "From the public file tree, 2026-12-26: <Species>/crops/<R|T|S|G>/<number>-<nnnn>-<stages>_<k>.png for Falciparum (1,297) and Vivax (64); no crops for Malariae and Ovale."
+  group_from: 're:/(?P<g>\d{10})-\d{4}-[^/]+$'
+  holdout_frac: 0.12
+size_gb: 0.754
+notes: "1,361 crops: ring 1,270, trophozoite 47, schizont 29, gametocyte 15; strongly imbalanced and small (about 6 KB per file on average). For every crop the folder letter is one of the stages in its source image's name, and every source image exists (checked on the file tree). Falciparum crops came in by pull request in 2020-08 (labels updated 2020-09-11), Vivax crops on 2022-04-14. Targets match bbbc041_malaria. The crops are cut from the images of mp_idb_species: same download_group, so both hold out the same smears."

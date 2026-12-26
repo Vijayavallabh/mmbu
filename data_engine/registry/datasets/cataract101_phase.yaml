@@ -1,0 +1,60 @@
+id: cataract101_phase
+name: "Cataract-101: video dataset of 101 cataract surgeries (Klinikum Klagenfurt) - operation phase"
+version: "cataract-101.zip as served by ITEC (8,962,391,139 bytes, Last-Modified 2020-06-29); dataset paper ACM MMSys, June 2018"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html
+  paper: https://doi.org/10.1145/3204949.3208137
+  download_group: cataract101
+  download:
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/ovid/cat-101/downloads/cataract-101.zip", size_gb: 8.962, filename: "cataract-101.zip", note: "8,962,391,139 bytes (HTTP HEAD 2026-12-26); no checksum published"}
+license:
+  terms: "CC BY-NC 4.0 (plus research-only disclaimer)"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html - 'Cataract-101 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) and is created as well as maintained by the Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in Klagenfurt, Austria'; 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose.' (accessed 2026-12-26)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Schoeffmann K, Taschwer M, Sarny S, Münzer B, Primus MJ, Putzgruber D. Cataract-101: video dataset of 101 cataract surgeries. Proceedings of the 9th ACM Multimedia Systems Conference (MMSys '18), 421-425 (2018). doi:10.1145/3204949.3208137"
+  generator: null
+  needs_human: "PENDING a person's decision. (1) The page adds a research-only disclaimer to CC BY-NC 4.0; insegcat_1 was registered in tier B with the same two statements. (2) Same videos as part of insegcat_1: 19 of its 53 videos are Cataract-101 cases (291 frames, instrument labels). This entry adds new labels (the phase). See split.notes for the shared holdout. (3) 8.96 GB of video with frame extraction needed."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "No official split. Checked: the ITEC page and the paper's abstract define none; the full paper could not be read (ACM refuses this server). Later papers draw their own (PMC9710114: 'We randomly selected the 73 and 28 videos from 101 videos as the training set and test set'). One video = one surgery; frames of one video never cross our holdout. insegcat_1 names its Cataract-101 frames 'case<id>_<frame>.png': the custom adapter must put a case on the same side here as insegcat_1's own holdout does (core hashes by download_group, so the default would not). Cataract-1K (cataract1k_*) comes from the same clinic but its phase videos date from 2021, Cataract-101 from 2017 (PMC12095642); still hash-check across them."
+tasks:
+  - {type: ungrounded_classification, label_source: "operation phase of the sampled frame: 'All videos have been annotated with quasi-standardized operation phases by a senior ophthalmic surgeon' (abstract, doi:10.1145/3204949.3208137)"}
+labels:
+  - {native: "Incision", target: "incision", renderings: [], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, list of 'the 10 different phases of Cataract surgery': 'Incision' (the page's string; the strings in the archive are not verified)"}
+  - {native: "Viscous Agent Injection", target: "viscous agent injection", renderings: ["viscoelastic injection"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Viscous Agent Injection'"}
+  - {native: "Rhexis", target: "capsulorhexis", renderings: ["rhexis"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Rhexis' (short for capsulorhexis, the name used in cataract1k_phase)"}
+  - {native: "Hydrodissection", target: "hydrodissection", renderings: [], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Hydrodissection'"}
+  - {native: "Phacoemulsification", target: "phacoemulsification", renderings: ["phaco"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Phacoemulsification'"}
+  - {native: "Irrigation/Aspiration", target: "irrigation/aspiration", renderings: ["irrigation-aspiration", "irrigation and aspiration", "I/A"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Irrigation/Aspiration'"}
+  - {native: "Capsule Polishing", target: "capsule polishing", renderings: [], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Capsule Polishing'"}
+  - {native: "Lens Implant", target: "lens implant", renderings: ["lens implantation"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Lens Implant'"}
+  - {native: "Viscous Agent Removal", target: "viscous agent removal", renderings: ["viscoelastic removal"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Viscous Agent Removal'"}
+  - {native: "Tonifying and Antibiotics", target: "tonifying and antibiotics", renderings: ["tonifying/antibiotics"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html, phase list: 'Tonifying and Antibiotics'"}
+question:
+  options_name: "surgical phase"
+  context: "A color video frame of the anterior segment of a human eye recorded through an ophthalmic operating microscope during eye surgery"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Operating-microscope video; the paper taxonomy has no surgical-microscope entry. Mapped as in insegcat_1 and cataract1k_phase"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html ('The entire surgery is performed under microscopy, but co-mounted cameras allow to record and archive the procedure') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  layout_expected: "One zip; its member names are not public on the ITEC page. From users' code (https://github.com/matinmoqadas/Cataract-101 README and data/about.md, a third party): videos.csv, phases.csv (numeric phase id to phase name) and annotations.csv (video id, frame number, phase id) plus the video files; 720 x 540 at 25 fps, mean length 8 min (PMC9710114). To settle after download: folder names, CSV separator and columns, whether annotations.csv marks phase starts only or every frame, how idle time between phases is marked (never sampled as a class), and the exact phase strings (then correct native)."
+  sampling: "As cataract1k_phase: whole seconds with a 0.5 s margin to every phase boundary, at least 1 s apart, a stride per phase that balances the classes; group = video id; module data_engine/adapters/custom/cataract1k.py is the closest model"
+  holdout_shared_with: insegcat_1
+size_gb: 8.962
+notes: "101 videos by four surgeons over 9 months, 10 phase classes; the number of frames per phase is not on the page. The videos are already in use through insegcat_1 (291 frames of 19 cases, instrument masks); the phase labels are new. Label space close to cataract1k_phase (12 phases) and sics155_phase, but the class lists differ and are not merged. LensID, CatRelDet and Cataract-21 on the same ITEC site are other releases and are not used here."

@@ -1,0 +1,59 @@
+id: fraiwan_vertebrae_xray
+name: "A dataset of scoliosis, spondylolisthesis, and normal vertebrae X-ray images (Jordan University of Science and Technology)"
+version: "1 (Mendeley Data doi:10.17632/xkt857dsxk.1, published 2022-01-17; the only version)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/xkt857dsxk/1
+  paper: https://doi.org/10.1371/journal.pone.0267851
+  download_group: fraiwan_vertebrae_xray
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/xkt857dsxk/files/22606bca-6b93-4e2b-a4be-9d16d6747ea1/file_downloaded", size_gb: 0.069, bytes: 68928944, filename: "ImagesOriginalSize.zip", sha256: "8f1dabc8ceab731fd89cd492807468d075836affd3ecdf8c4158a1973f0f15c1", note: "original-size images only; the record's 224.zip, 227.zip, 256.zip, 299.zip and 331.zip are resized copies of the same images and are not needed"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/xkt857dsxk (landing page https://data.mendeley.com/datasets/xkt857dsxk/1) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'; https://api.datacite.org/dois/10.17632/xkt857dsxk - rightsIdentifier 'cc-by-4.0'. Origin of the images, https://doi.org/10.1371/journal.pone.0267851 (PMC9060368): 'X-ray images of the vertebral column were collected locally at King Abdullah University Hospital', approved by the hospital's Institutional Review Board (Ref. 19/144/2021), 'Written informed consent was obtained from all subjects involved in the study (or their parents in case of minors)' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Fraiwan M, Audat Z, Fraiwan L, Manasreh T. Using deep transfer learning to detect scoliosis and spondylolisthesis from x-ray images. PLoS ONE 17(5):e0267851 (2022). doi:10.1371/journal.pone.0267851. Data: Fraiwan M, Audat Z, Manasreh T. Mendeley Data doi:10.17632/xkt857dsxk.1 (CC BY 4.0)"
+  generator: null
+  needs_human: "Not licence blocks. (1) At least one file name of the release carries what looks like a hospital or accession identifier next to sex and age, and names carry sex, age and curve type: never put file names into training text, logs or reports, and look for burned-in text on the contact sheet. (2) The projection is not stated per class. The paper only says such images 'are normally taken laterally or from anterior/posterior view', so the projection may differ by class and act as a shortcut: check on the contact sheet before training."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient
+  notes: "No official split. Checked: the Mendeley record and description (none), the paper ('The holdout method with a split of 70% training and 30% testing was used', 'the experiments were repeated 40 times'; no list published) and the folder names (class folders only). Own holdout. The paper and record count 338 subjects and the listing has 338 images with the same class counts (71 / 79 / 188), so one image is taken as one patient. The release gives no patient id: file numbers restart in several naming series, so a number is not a patient id, and near-duplicates should be checked after the download."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper evaluates 40 repeated random 70/30 splits and published no list."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of the image; paper: 'The diagnosis was determined by two orthopedic specialists at the KAUH'"}
+labels:
+  - {native: "NormalFinal", target: "normal", renderings: ["Normal", "normal spine", "normal vertebrae"], synonyms: [], provenance: "folder ImagesOriginalSize/NormalFinal (71 files; adapter_args.layout_evidence; the resized sets use 'Normal'); Mendeley description: 'The number of subjects with normal X-ray images was 71'"}
+  - {native: "ScolFinal", target: "scoliosis", renderings: ["Scoliosis", "Scol"], synonyms: [], provenance: "folder ImagesOriginalSize/ScolFinal (188 files; the resized sets use 'Scol'); Mendeley description: 'The number of subjects diagnosed with scoliosis was 188'"}
+  - {native: "SpondFinal", target: "spondylolisthesis", renderings: ["Spondylolisthesis", "Spond"], synonyms: [], provenance: "folder ImagesOriginalSize/SpondFinal (79 files; the resized sets use 'Spond'); Mendeley description: 'The number of subjects diagnosed with spondylolisthesis was 79'"}
+question:
+  options_name: "spinal condition"
+  context: "A plain radiograph of the human vertebral column"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Plain spine radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray); left null, as for fracatlas and digital_knee_xray_kl"
+  specimen: homo sapiens
+  body_part: spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1371/journal.pone.0267851 ('X-ray images of the vertebral column'; ages 9 months to 79 years; diagnosis by orthopedic specialists) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "."
+  label_level: -1
+  group_from: image
+  layout_expected: "[ImagesOriginalSize/]{NormalFinal,ScolFinal,SpondFinal}/<name>.jpg; label = leaf folder; 71 + 188 + 79 = 338 JPG"
+  layout_evidence: "Not read from the publisher's archive: the Mendeley API lists only the zip. Folder names and counts come from the public file list of a Kaggle copy of record xkt857dsxk version 1 (https://www.kaggle.com/api/v1/datasets/list/yasserhessein/the-vertebrae-xray-images, folders xkt857dsxk-1/ImagesOriginalSize/*), used for names only, never for download. Confirm on the Mendeley zip."
+size_gb: 0.069
+notes: "338 radiographs, 15 KB to 794 KB each in the listing. The paper's comparison table says 331 subjects, while its methods, the Mendeley record and the file list say 338. Many ScolFinal file names also carry a curve-type code (e.g. 'Rt TAIS', 'Lt TL AIS'); it is undocumented and incomplete, so it is not registered as a label. The Kaggle copy is tagged CC BY-SA 4.0 by its uploader; only the authors' Mendeley licence applies."

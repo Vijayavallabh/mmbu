@@ -1,0 +1,65 @@
+id: dental_opg_xray_conditions
+name: "Dental OPG XRAY Dataset (Bangladesh, six dental conditions)"
+version: "4 (Mendeley Data doi:10.17632/c4hhrkxytw.4, published 2024-08-27)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/c4hhrkxytw/4
+  paper: https://doi.org/10.1016/j.dib.2024.110970
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-api/zip/c4hhrkxytw/download/4", size_gb: 0.21, filename: "c4hhrkxytw-4.zip", note: "Mendeley's whole-record zip, same URL form as existing entries, not requested here; the record has 2,187 single files (209,584,618 bytes). It contains the official validation and test files: extract only the members named in adapter_args.layout_expected. Fetching just those 368 files by their file_downloaded URLs (record JSON) avoids this"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/c4hhrkxytw/4 (record JSON https://data.mendeley.com/public-api/datasets/c4hhrkxytw) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Rahman RB, Tanim SA, Alfaz N, Shrestha TE, Miah MSU, Mridha MF. A comprehensive dental dataset of six classes for deep learning based object detection study. Data in Brief 57:110970 (2024). doi:10.1016/j.dib.2024.110970. Data: Dental OPG XRAY Dataset, Mendeley Data doi:10.17632/c4hhrkxytw.4"
+  generator: null
+  needs_human: "Two decisions. (1) Quality: the images are handheld phone photographs of the radiographs (Samsung A52), not the original digital files. (2) The class numbers 0 to 5 in the box files have no published name list; the names can be recovered from the public folder lists (adapter_args.class_id_check), and the entry must stay unused if that check fails. The article itself is CC BY-NC; the data record is CC BY 4.0."
+  permission: null
+split:
+  official:
+    train: "Dental OPG (Object Detection)/Augmented Dataset/train (558 augmented images = 3 versions of 186 radiographs)"
+    val: "Dental OPG (Object Detection)/Augmented Dataset/valid (23 radiographs)"
+    test: "Dental OPG (Object Detection)/Augmented Dataset/test (23 radiographs): never used"
+  use: [train]
+  group_key: patient_id
+  notes: "The official split covers all 232 radiograph numbers (186 + 23 + 23). We use the unaugmented originals whose number is in the official training folder and exclude every validation and test number (adapter_args.exclude_numbers). File names tie them together: original '10.jpg', augmented '10_jpg.rf.<hash>.jpg'. No number is in two parts. One radiograph per participant (232 radiographs, 'Total Participants: 232'), so group = file number. Own holdout is taken from the training radiographs. The classification folder has no split and repeats validation and test radiographs: not used."
+tasks:
+  - {type: detection, label_source: "one box per line in Original Dataset/<number>.txt, drawn in CVAT by a dentist with 16 years of experience and checked by one with 32 years (paper, section 4.4)"}
+  - {type: grounded_box, label_source: "one box with its class from the same files"}
+labels:
+  - {native: "Healthy Teeth", target: "healthy teeth", renderings: ["healthy tooth"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (223 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
+  - {native: "Caries", target: "caries", renderings: ["dental caries"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (119 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
+  - {native: "Impacted teeth", target: "impacted teeth", renderings: ["impacted tooth"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (87 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
+  - {native: "BDC-BDR", target: "broken-down crown or root", renderings: ["BDC/BDR", "broken-down crown/root"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (52 images); https://doi.org/10.1016/j.dib.2024.110970 ('broken-down crown/root (BDC/BDR)')"}
+  - {native: "Infection", target: "infection", renderings: ["dental infection"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (23 images); https://doi.org/10.1016/j.dib.2024.110970 (section 3.1.4 'Dental infections, such as abscesses')"}
+  - {native: "Fractured Teeth", target: "fractured teeth", renderings: ["fractured tooth"], synonyms: [], provenance: "folder name in the public file list of doi:10.17632/c4hhrkxytw.4 (13 images); https://doi.org/10.1016/j.dib.2024.110970 (Table 1)"}
+question:
+  options_name: "dental condition"
+  context: "A smartphone photograph of a panoramic dental radiograph of a human patient aged 10 years or older"
+metadata:
+  medical_domain: [radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Panoramic dental radiography has no submodality in the MMBU paper taxonomy (same decision as dentex_diagnosis)."
+  specimen: homo sapiens
+  body_part: teeth
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2024.110970 (232 panoramic dental radiographs from three clinics in Dhaka, photographed with a Samsung A52) + Mendeley record description ('Using android phone camera', 'aged 10 years or older') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  root: "Dental OPG (Object Detection)/Original Dataset"
+  box_format: "YOLO text, one line per box, class number 0 to 5 (paper, section 4.4)"
+  class_names: null                  # not published; see class_id_check
+  group_from: 're:/(?P<g>\d+)\.jpg$'
+  exclude_numbers:
+    val: [15, 41, 42, 43, 52, 56, 73, 91, 105, 122, 130, 141, 167, 184, 188, 193, 194, 223, 231, 234, 254, 258, 260]
+    test: [20, 53, 55, 76, 77, 79, 84, 104, 106, 127, 143, 146, 150, 157, 160, 166, 202, 208, 209, 217, 227, 228, 241]
+  class_id_check: "On the 184 training radiographs with both files, the set of images that hold class number k must equal the set of training numbers listed in one classification folder of the public record. Expected training images per folder: Healthy Teeth 176, Caries 95, Impacted teeth 72, BDC-BDR 40, Infection 18, Fractured Teeth 10. All six counts differ, so the match is unique if the files are consistent."
+  layout_expected: "From the public file and folder lists (2026-12-26): root holds 231 <number>.jpg and 231 <number>.txt: 230 pairs, 177.txt without an image and 178.jpg without a box file (both numbers are in the training part; drop both). Use the 184 pairs whose number is in Augmented Dataset/train/images and not in exclude_numbers. The record text says the labels are JSON, but the list has only .txt files; their content was not read. The generic yolo adapter would fit once class_names is known, but it cannot skip numbers."
+size_gb: 0.21
+notes: "184 usable training radiographs, median 1176 x 603 pixels, CLAHE-enhanced according to the paper; 1,204 boxes over all 232 radiographs. Small and uneven: 10 training images hold fractured teeth. No image-level task: most radiographs show several conditions (the classification folders repeat the same file under up to five classes). First public: version 1 on 2024-08-13. No existing registry entry or ledger row holds these images (searched by name, DOI and authors); the DENTEX entries are other radiographs, from Turkiye."

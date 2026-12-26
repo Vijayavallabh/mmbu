@@ -1,0 +1,60 @@
+# Registered from public metadata only (Mendeley public API: record, folders, 2,121 file names); no file was opened.
+id: apcdata_bethesda
+name: "APCData cervical cytology cells (Bethesda category)"
+version: "1 (Mendeley Data doi:10.17632/ytd568rh3p.1, published 2024-06-20)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/ytd568rh3p/1
+  paper: null                        # no article is linked from the record; none found in Europe PMC or Crossref
+  download_group: apcdata
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-api/zip/ytd568rh3p/download/1", size_gb: 0.232, filename: "apcdata_v1.zip", note: "Mendeley 'Download All' zip, the URL form of lbc_pap_smear_hussain2019 and bus_uclm; not requested yet. The record lists 2,121 single files (232,256,754 bytes), each with a sha256 and a download_url, as the alternative and for checking."}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/ytd568rh3p/1 (record JSON https://data.mendeley.com/public-api/datasets/ytd568rh3p) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Cuna Cabrera P, Pachiarotti VE, Guerra R. APCData cervical cytology cells. Mendeley Data, V1 (2024). doi:10.17632/ytd568rh3p.1"
+  generator: null
+  needs_human: "Advisory: the file names carry laboratory study codes (e.g. 'C314 19'); the record has no ethics or anonymisation statement."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "Checked: the record text and all 2,121 file names; no split is defined (one images and one labels folder per format). Group = the study number in the file name, digits only (letter C/K/T, spaces and leading zeros vary between files of one study). The regex below matches 421 of the 425 names and gives 81 numbers, while the record says 73 studies, so a few studies may appear under two numbers (e.g. 329728, probably 29728): join groups that share a near-duplicate cluster. Seven numbers occur under two label prefixes, which the number-only group keeps together. The 4 names without a study number are excluded."
+tasks:
+  - {type: grounded_box, label_source: "YOLO boxes in APCData_YOLO/labels, one line per labeled squamous cell (LabelImg; record 'method')"}
+  - {type: detection, label_source: "the same boxes"}
+labels:
+  - {native: "NILM", target: "negative for intraepithelial lesion or malignancy", renderings: ["NILM", "negative for intraepithelial lesion or malignancy"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'NILM (Negative for Intraepithelial Lesion or Malignancy)'; 'method': cells per class); contents of classes.txt not read"}
+  - {native: "ASC-US", target: "atypical squamous cells of undetermined significance", renderings: ["ASC-US", "atypical squamous cells of undetermined significance"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'ASC-US (Atypical Squamous Cells of Undetermined Significance)'; 'method': cells per class); contents of classes.txt not read"}
+  - {native: "ASC-H", target: "atypical squamous cells, cannot exclude high-grade squamous intraepithelial lesion", renderings: ["ASC-H", "atypical squamous cells, cannot exclude HSIL"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'ASC-H (Atypical Squamous Cells, cannot exclude HSIL)'; 'method': cells per class); contents of classes.txt not read"}
+  - {native: "LSIL", target: "low-grade squamous intraepithelial lesion", renderings: ["LSIL", "low-grade squamous intraepithelial lesion"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'LSIL (Low-grade Squamous Intraepithelial Lesion)'; 'method': cells per class); contents of classes.txt not read"}
+  - {native: "HSIL", target: "high-grade squamous intraepithelial lesion", renderings: ["HSIL", "high-grade squamous intraepithelial lesion"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'HSIL (High-grade Squamous Intraepithelial Lesion)'; 'method': cells per class); contents of classes.txt not read"}
+  - {native: "SCC", target: "squamous cell carcinoma", renderings: ["SCC", "squamous cell carcinoma"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('description': 'SCC (Squamous Cell Carcinoma)'; 'method': cells per class); contents of classes.txt not read"}
+question:
+  options_name: "cytological category"
+  context: "A brightfield light microscopy photograph taken with a 40x objective of a Papanicolaou-stained liquid-based cytology preparation of human cells from the uterine cervix, made by cytocentrifugation"
+metadata:
+  medical_domain: [cytology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human smear
+  body_part: cervix
+  stain: papanicolaou
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/public-api/datasets/ytd568rh3p ('425 images of 2048 x 1532 pixels corresponding to 73 diagnosed Pap smear studies ... using the liquid-based cytology technique by cytocentrifugation'; 'Olympus CX40RF100 microscope, with a 40x objective lens'). The record names the Pap smear but not the stain or 'brightfield' as such; both are read from 'Pap smear' and the microscope. Other fields as cric_cervix_cells + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  images_root: "APCData_YOLO/images"
+  labels_root: "APCData_YOLO/labels"
+  names_file: "APCData_YOLO/classes.txt"
+  group_from: 're:(?:^|/)\d{4}-(?:ASC-?US|ASC-?H|[LH]-?SIL|Carcinoma(?:-Escamoso)?)-(?:[CKT]-?)?0*(?P<g>\d{2,6})(?=-|_)'
+  exclude_stems: ["0028-Image_258_jpg", "0029-Image_259_jpg", "0138-Image_260_jpg", "0465-Carcinoma-asse-_jpg"]   # no study number (stem before '.rf.')
+  layout_expected: "Folders and names from the public file list: APCData_YOLO/images/<nnnn>-<label>-<study>-<yy>--<k>-_jpg.rf.<hash>.jpg (425), APCData_YOLO/labels/<same stem>.txt (425; 'class x_center y_center width height', normalized), APCData_YOLO/classes.txt (36 bytes; the class ORDER is not public and must be read from it, never assumed). APCData_points/images (the 425 original JPEGs), labels/csv (425) and labels/json (420) hold bethesda_system, nucleus_x, nucleus_y: use the csv only to check the class order. A generic yolo adapter fits once the names list is known. The zip's top folder is not public."
+size_gb: 0.232
+notes: "425 fields, 3,619 labeled cells: NILM 2,114, ASC-US 333, LSIL 444, ASC-H 182, HSIL 421, SCC 125 (record). Laboratory in Rivera, Uruguay; studies of 2018-2021. SCC rests on very few studies: 29 of the 30 images named 'Carcinoma' carry study number 345. The label is per cell; the prefix in a file name is the study's label and is never used as a cell label. Same label space as cric_cervix_cells and riva_pap_smear_cells, different images."

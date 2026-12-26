@@ -1,0 +1,59 @@
+id: wbcatt_nucleus_shape
+name: "WBCAtt: white blood cell images with morphological attributes (Tsutsui et al. 2023): nucleus shape"
+version: "pbc_attr_v1 (GitHub apple2373/wbcatt, commit 3121eea2 of 2023-06-14); images: PBC dataset, Mendeley Data doi:10.17632/snkd93bnjr.1"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://github.com/apple2373/wbcatt
+  paper: https://arxiv.org/abs/2306.13531
+  download_group: pbc_acevedo2020
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/snkd93bnjr/files/2fc38728-2ae7-4a62-a857-032af82334c3/file_downloaded", size_gb: 0.28, filename: "PBC_dataset_normal_DIB.zip", bytes: 281366219, sha256: "6c50b82d1ab499b0b5a6beda0d0f75e6013df4a7233f116da354351ac10ca4f8", note: "same archive as registry entry pbc_acevedo2020"}
+    - {method: http, ref: "https://raw.githubusercontent.com/apple2373/wbcatt/3121eea24a0977184bbedcb61b90f7a528f7b4e9/submission/pbc_attr_v1_train.csv", size_gb: 0.0009, filename: "pbc_attr_v1_train.csv", bytes: 913486, git_oid: "c9e54e40bf24860b69bb88cffe6546f89d8b6589", note: "official training list only; pbc_attr_v1_val.csv and pbc_attr_v1_test.csv are never fetched"}
+license:
+  terms: "MIT (attribute labels) and CC BY 4.0 (images)"
+  url: https://github.com/apple2373/wbcatt/blob/main/LICENSE
+  evidence: "Labels: https://github.com/apple2373/wbcatt - LICENSE 'MIT License', metadata.yml 'license: MIT License' and 'derived from the microscopic peripheral blood cell dataset, originally published by A. Acevedo, A. Merino and S. Alférez et al. in 2020'; arXiv 2306.13531v2 section 7.3 'Our dataset is under the MIT license.' (accessed 2026-12-26). Images: https://data.mendeley.com/public-api/datasets/snkd93bnjr - 'data_licence: short_name CC BY 4.0', as recorded in registry entry pbc_acevedo2020 (accessed 2026-10-03); CC BY 4.0 allows adding labels with attribution"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Tsutsui S, Pang W, Wen B. WBCAtt: A White Blood Cell Dataset Annotated with Detailed Morphological Attributes. NeurIPS 2023, arXiv:2306.13531 (MIT). Images: Acevedo A, Merino A, Alférez S, Molina Á, Boldú L, Rodellar J. Data in Brief 30:105474 (2020), Mendeley Data doi:10.17632/snkd93bnjr.1 (CC BY 4.0)"
+  generator: null
+  needs_human: "(1) Approve or reject the licence pair. (2) SAME IMAGES as registry entry pbc_acevedo2020, with NEW labels (morphological attributes instead of cell type). That entry has no official split and trains on images from all of PBC, so it already trains (as cell types) on images that WBCAtt puts in its validation and test lists; decide whether this matters. (3) The labels come from biomedical students who saw the cell type, checked by the authors; not from pathologists."
+  permission: null
+split:
+  official: {train: "submission/pbc_attr_v1_train.csv", val: "submission/pbc_attr_v1_val.csv (1,030 images), never fetched", test: "submission/pbc_attr_v1_test.csv (3,099 images), never fetched"}
+  use: [train]
+  group_key: image
+  notes: "Only images named in the official training list are read. The paper gives 6,179 training images, but 6,179 + 1,030 + 3,099 is 10,308 and the paper counts 10,298 images; the authors' later WBCAtt+ paper (arXiv 2605.19692) gives 6,169, which fits, so 6,169 is expected (to be counted after download). PBC removed every link to the patient, so no patient or smear grouping is possible. download_group pbc_acevedo2020 plus the image path as group gives each image the same holdout side as in pbc_acevedo2020."
+tasks:
+  - {type: ungrounded_classification, label_source: "column 'nucleus_shape' of pbc_attr_v1_train.csv; annotated by biomedical students, each image reviewed by research scientists, unclear cases discussed with pathologists (section 3.1 and appendix 7.5); 96.1% agreement on 1,000 re-annotated images over all 11 attributes"}
+labels:
+  - {native: "segmented-multilobed", target: "segmented multilobed nucleus", renderings: ["multilobed"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 1,143 images. The string is the wording of the paper in lower case, not read from the CSV"}
+  - {native: "segmented-bilobed", target: "segmented bilobed nucleus", renderings: ["bilobed"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 2,806 images. The string is the wording of the paper in lower case, not read from the CSV"}
+  - {native: "unsegmented-band", target: "unsegmented band-shaped nucleus", renderings: ["band-shaped"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 2,356 images. The string is the wording of the paper in lower case, not read from the CSV"}
+  - {native: "unsegmented-round", target: "unsegmented round nucleus", renderings: ["round"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 967 images. The string is the wording of the paper in lower case, not read from the CSV"}
+  - {native: "unsegmented-indented", target: "unsegmented indented nucleus", renderings: ["indented", "kidney-shaped"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 1,205 images. The string is the wording of the paper in lower case, not read from the CSV"}
+  - {native: "irregular", target: "irregular nucleus", renderings: ["irregular"], synonyms: [], provenance: "arXiv 2306.13531v2, section 3.2: 'we have six nucleus shapes (Fig. 2-(i)-(n)): segmented-multilobed, segmented-bilobed, unsegmented-band, unsegmented-round, unsegmented-indented, and irregular'; Table 4 (Nucleus-Shape): 791 images. The string is the wording of the paper in lower case, not read from the CSV"}
+question:
+  options_name: "nucleus shape"
+  context: "A brightfield light microscopy image of a single white blood cell in a human peripheral blood smear stained with May-Grünwald-Giemsa"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: human smear
+  body_part: blood
+  stain: "may-grünwald-giemsa"
+  per_class_overrides: {}
+  provenance: "as registry entry pbc_acevedo2020: Data in Brief 30:105474 (2020), Specifications table and section 2 (peripheral blood smears, May Grünwald-Giemsa, CellaVision DM96, Hospital Clinic of Barcelona); arXiv 2306.13531v2 ('May Grünwald-Giemsa staining method') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: csv
+adapter_args:
+  table: "_downloads/pbc_attr_v1_train.csv"
+  image_col: path
+  image_root: "."
+  label_col: nucleus_shape
+  group_from: image
+  layout_expected: "from the authors' submission/README.md, not from a download: columns img_name, label (cell type), path ('Image path organized by the PBC dataset') and 11 attribute columns, among them 'nucleus_shape'. Check after the download: that 'path' starts with PBC_dataset_normal_DIB/ (else set image_root), and the exact spelling and case of the values (add label_values if they differ from native)."
+size_gb: 0.281
+notes: "10,298 images of the five typical white blood cell types in PBC (1,218 basophils, 3,117 eosinophils, 1,420 monocytes, 3,329 neutrophils, 1,214 lymphocytes), 11 attributes each; first public 2023-06 (repository 2023-06-10, CSV files 2023-06-14, arXiv 2023-06-23). The per-label counts are the paper's Table 4, which sums to 9,268 and not 10,298 images (9,268 is 6,169 + 3,099, so it seems to leave out the validation list); training-list counts are not published. Three of the 11 attributes are registered (nucleus shape, granule type, granule color). Granule type and color almost follow the cell type (neutrophil small and pink, eosinophil round and red, basophil coarse and purple), so they add less than nucleus shape. risk confirmed_source is taken from pbc_acevedo2020 because the images are the same."
