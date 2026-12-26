@@ -1,5 +1,7 @@
-"""fraiwan_ddh_xray adapter on a synthetic release: near-duplicate groups, a cluster under two labels is dropped, count guard."""
+"""fraiwan_ddh_xray adapter on a synthetic release: near-duplicate groups, a cluster under two labels is dropped, messenger-named
+files are left out, count guards."""
 import copy
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -21,12 +23,14 @@ def _img(seed):
 def release(tmp_path):
     root = tmp_path / "raw" / ENTRY["adapter_args"]["root"]
     for rel, seed, q in [("DDH/a.jpg", 1, 95), ("DDH/b.jpg", 1, 70), ("DDH/c.jpeg", 2, 95), ("DDH/x.jpg", 5, 95),
-                         ("Normal/d.jpg", 3, 95), ("Normal/x.jpg", 5, 80)]:
+                         ("Normal/d.jpg", 3, 95), ("Normal/x.jpg", 5, 80),
+                         ("DDH/WhatsApp Image 1.jpg", 7, 95), ("DDH/WhatsApp Image 2 (1).jpg", 8, 95)]:
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         _img(seed).save(p, format="JPEG", quality=q)
     e = copy.deepcopy(ENTRY)
-    e["adapter_args"]["expected_counts"] = {"DDH": 4, "Normal": 2}
+    e["adapter_args"]["expected_counts"] = {"DDH": 6, "Normal": 2}
+    e["adapter_args"]["exclude_prefix"] = {"WhatsApp Image": 2}
     e["adapter_args"]["extra_links"] = []
     return e, tmp_path / "raw"
 
@@ -40,6 +44,17 @@ def test_groups_and_conflicts(release):
     assert recs["Normal/d.jpg"]["labels"] == ["Normal"]
 
 
+def test_messenger_named_files_are_left_out(release):
+    entry, raw = release
+    assert ENTRY["adapter_args"]["exclude_prefix"] == {"WhatsApp Image": 41}
+    stats = Counter()
+    assert not any("WhatsApp" in r["relpath"] for r in iter_dataset(entry, raw, None, stats, source="raw"))
+    assert stats["skip:excluded_prefix"] == 2
+    entry["adapter_args"]["exclude_prefix"] = {"WhatsApp Image": 3}
+    with pytest.raises(AdapterError, match="expected 3"):
+        list(iter_dataset(entry, raw, source="raw"))
+
+
 def test_extra_links(release):
     entry, raw = release
     entry["adapter_args"]["extra_links"] = [["DDH/a.jpg", "DDH/c.jpeg"]]
@@ -51,6 +66,6 @@ def test_extra_links(release):
 
 def test_count_guard(release):
     entry, raw = release
-    entry["adapter_args"]["expected_counts"]["DDH"] = 5
+    entry["adapter_args"]["expected_counts"]["DDH"] = 7
     with pytest.raises(AdapterError):
         list(iter_dataset(entry, raw, source="raw"))

@@ -4403,6 +4403,8 @@ cataract101:
 # >>> r31 pbc_acevedo2020
 pbc_acevedo2020:
   extract:
+    # NOT NEEDED since 2026-12-26 17:15: the WBCAtt entries read the compact cache of pbc_acevedo2020 (adapters/custom/wbcatt.py);
+    # this block stays for a later re-fetch of the archive.
     # Re-fetch of 2026-12-26 for the WBCAtt entries (wbcatt_nucleus_shape, wbcatt_granule_type, wbcatt_granule_color): the
     # raw files of pbc_acevedo2020 were released on 2026-10-11 and its compact cache stays as it is. Only the images named
     # in WBCAtt's official training list (pbc_attr_v1_train.csv) are written; the images of its validation and test lists

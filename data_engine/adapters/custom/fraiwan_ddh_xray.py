@@ -3,7 +3,8 @@
 Layout (verified 2026-12-26 on the Mendeley 'Download All' zip of jf3pv98m9g v2): <raw>/A dataset of DDH x-ray
 images/331/{DDH,Normal}/<name>.jpg or .jpeg, 120 + 234 RGB images of 331 x 331 px; label = leaf folder. The four smaller
 sizes of the same images are never extracted (fetch_config). A folder or a count other than adapter_args.expected_counts
-raises before an image is opened.
+raises before an image is opened. Files whose name starts with a key of adapter_args.exclude_prefix ({prefix: number of
+files}) are left out and counted, also before an image is opened; another number raises.
 
 The paper says one image per subject, but the release holds re-saved copies and repeated takes, and gives no patient id.
 Images are therefore joined by union-find over near_dup_tiers.tiered_pairs (adapter_args.near_dup_tiers) and the pairs of
@@ -36,6 +37,13 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     counts = dict(Counter(label_of.values()))
     if counts != {k: int(v) for k, v in a["expected_counts"].items()}:
         raise AdapterError(f"{ctx.entry['id']}: class folders {counts}, expected {a['expected_counts']}")
+    for prefix, n in (a.get("exclude_prefix") or {}).items():
+        out = [rel for rel in path_of if path_of[rel].name.startswith(prefix)]
+        if len(out) != int(n):
+            raise AdapterError(f"{ctx.entry['id']}: {len(out)} files named '{prefix}...', expected {n}")
+        ctx.stats["skip:excluded_prefix"] += len(out)
+        for rel in out:
+            del path_of[rel], label_of[rel]
     pairs = tiered_pairs(path_of, a["near_dup_tiers"], int(a.get("near_dup_thumb", 64)),
                          ctx.raw / "_derived" / "near_dup_pairs.json")
     extra = [(f"{a['root']}/{x}", f"{a['root']}/{y}") for x, y in a.get("extra_links") or []]

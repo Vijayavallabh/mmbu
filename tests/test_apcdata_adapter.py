@@ -5,6 +5,7 @@ import pytest
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.build_shards import eligible
 from data_engine.registry.ledger import load_entries
 
 NAMES = "NILM\nASCUS\nASCH\nLSIL\nHSIL\nSCC\n"
@@ -37,10 +38,19 @@ def test_records_groups_and_boxes(tmp_path):
     recs, stats = run(build(tmp_path), tmp_path)
     assert len(recs) == 5 and stats["skip:no_study_number"] == 1 and not stats["invalid_records"]
     assert [r["group"] for r in recs] == ["314", "314", "29728", "29728", "345"]
-    assert recs[0]["box_labels"] == ["NILM", "ASCUS"] and recs[0]["count"] == 2
+    assert recs[0]["box_labels"] == ["NILM", "ASCUS"]
     assert recs[0]["boxes"][0] == pytest.approx([80, 40, 40, 20])
     assert recs[0]["boxes"][1] == pytest.approx([0, 45, 30, 10])           # clipped at the image border
     assert [r["box_labels"][0] for r in recs[1:]] == ["ASCH", "LSIL", "HSIL", "SCC"]
+
+
+def test_boxes_only_for_grounded_questions(tmp_path):
+    entry = build(tmp_path)
+    recs, _ = run(entry, tmp_path)
+    assert [t["type"] for t in entry["tasks"]] == ["grounded_box"]
+    assert all(r["detection_ok"] is False and r["count"] is None and r["labels"] == [] for r in recs)
+    assert all(eligible(r, "grounded_box") for r in recs)
+    assert not any(eligible(r, k) for r in recs for k in ("detection", "counting", "ungrounded_classification"))
 
 
 def test_class_order_must_match(tmp_path):

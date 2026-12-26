@@ -36,7 +36,7 @@ labels:
   - {native: "G", target: "gametocyte", renderings: ["gametocyte"], synonyms: [], provenance: "https://github.com/andrealoddo/MP-IDB-The-Malaria-Parasite-Image-Database-for-Image-Processing-and-Analysis README ('G: indicates the presence of 1 or more Gametocyte stage parasites'); folders Falciparum/crops/G (7) and Vivax/crops/G (8)"}
 question:
   options_name: "parasite life stage"
-  context: "A small brightfield light microscopy crop of one cell, cut out on a black background, from a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
+  context: "A small brightfield light microscopy crop of one cell from a Giemsa-stained human thin blood smear, taken with a 100x oil immersion objective"
 metadata:
   medical_domain: [infectious disease, hematology]
   modality: light microscopy

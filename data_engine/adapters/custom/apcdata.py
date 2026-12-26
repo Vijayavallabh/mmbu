@@ -6,7 +6,9 @@ Layout (verified 2026-12-26 on the extracted zip), below adapter_args.root:
   APCData_YOLO/labels/<same stem>.txt   'class x_center y_center width height', normalized; 3,619 boxes, no empty file
 APCData_points holds the same 425 fields with one nucleus point per cell and is not read here.
 
-One record per field with one box per labeled cell. The class comes from classes.txt, which must equal
+One record per field with one box per labeled cell, for box-grounded classification only: detection_ok False
+(adapter_args.detection_ok) and count None because not every normal cell is boxed, labels empty (a field is not a
+classification unit), as in cric_cervix and riva_pap_smear. The class comes from classes.txt, which must equal
 adapter_args.names (any difference raises); the label in a file name is the study's label and is never used.
 No official split. Group = the study number (adapter_args.group_from; adapter_args.same_study joins numbers that are
 one study under two spellings). Fields without a study number (adapter_args.exclude_stems) are skipped and counted; any
@@ -48,5 +50,5 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if not boxes:
             ctx.stats["skip:no_annotations"] += 1
             continue
-        yield ctx.record(images / name, rel, "train", labels=sorted(set(box_labels)), boxes=boxes,
-                         box_labels=box_labels, count=len(boxes), size=[w, h], group_override=same.get(study, study))
+        yield ctx.record(images / name, rel, "train", boxes=boxes, box_labels=box_labels, count=None, size=[w, h],
+                         detection_ok=bool(a.get("detection_ok", False)), group_override=same.get(study, study))

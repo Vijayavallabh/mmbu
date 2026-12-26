@@ -25,7 +25,7 @@ split:
   official: none
   use: [train]
   group_key: near_duplicate_cluster
-  notes: "No official split. Checked: the Mendeley record, description and folder list (size and class folders only) and the paper ('Two methods for splitting the data into training/testing were evaluated: 70/30 and 90/10', random, no list published). Own holdout. One image is one patient: 'Only one image per subject was included in the dataset in one of the two classes' (paper). The five size folders hold the same images, so only folder 331 is read; otherwise copies of one patient would span the holdout. Verified 2026-12-26: no patient id in the release, and the images do hold re-saved copies and repeated takes in spite of the paper's sentence: 16 pairs of copies, all within one class (12 found by hash, distance 0.037 to 0.332; 4 shifted or turned ones by image registration, adapter_args.extra_links), joined: 338 groups for 354 images."
+  notes: "No official split. Checked: the Mendeley record, description and folder list (size and class folders only) and the paper ('Two methods for splitting the data into training/testing were evaluated: 70/30 and 90/10', random, no list published). Own holdout. One image is one patient: 'Only one image per subject was included in the dataset in one of the two classes' (paper). The five size folders hold the same images, so only folder 331 is read; otherwise copies of one patient would span the holdout. Verified 2026-12-26: no patient id in the release, and the images do hold re-saved copies and repeated takes in spite of the paper's sentence: 16 pairs of copies, all within one class (12 found by hash, distance 0.037 to 0.332; 4 shifted or turned ones by image registration, adapter_args.extra_links), joined: 338 groups for 354 images. The 41 images with a messenger-app file name are left out (see notes); 10 of the 16 pairs lie among the remaining 313 images (303 groups), the other 6 join two messenger-named images each."
   disclosure:                        # read by package.model_card.split_phrase
     kind: unpublished
     since: "2026-12-26"
@@ -51,15 +51,14 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/fraiwan_ddh_xray.py (class folders + near-duplicate groups)
 adapter_args:
   root: "A dataset of DDH x-ray images/331"
-  expected_counts: {"DDH": 120, "Normal": 234}
+  expected_counts: {"DDH": 120, "Normal": 234}   # the release, before exclude_prefix
+  exclude_prefix: {"WhatsApp Image": 41}         # file names left out and their number, all in DDH (see notes); the adapter raises on another number
   near_dup_tiers: [[0.25, null], [0.335, 10.0]]   # [max long-hash distance, max 64 x 64 grey thumbnail difference (null: hash only)]
   near_dup_thumb: 64
   # shifted or turned copies that the hash misses, found 2026-12-26 by registering the images (correlation 0.975 to 0.985)
   extra_links:
     - ["DDH/166.jpg", "DDH/237.jpg"]
     - ["Normal/255.jpg", "Normal/256.jpg"]
-    - ["DDH/WhatsApp Image 2022-02-21 at 18.44.16.jpg", "DDH/WhatsApp Image 2022-02-21 at 18.44.47.jpg"]
-    - ["DDH/WhatsApp Image 2022-02-21 at 18.44.22.jpg", "DDH/WhatsApp Image 2022-02-21 at 18.44.26 (2).jpg"]
   layout_verified: "2026-12-26, Mendeley 'Download All' zip of version 2: top folder 'A dataset of DDH x-ray images', then 331/{DDH,Normal}/<name>.jpg (one .jpeg): 120 + 234 = 354 RGB images, all 331 x 331 pixels; no byte copies. The folders 224, 227, 256 and 299 are not extracted (fetch_config)"
 size_gb: 0.0142
-notes: "354 infant pelvic radiographs, one file per subject according to the paper (but see split.notes: 16 pairs of copies). The 41 DDH images with a messenger-app name are somewhat sharper than all others (median file size 13.3 kB against 10.7 kB for the other DDH and 11.1 kB for the Normal images; mean difference of neighbouring pixels 4.3 against 2.4 and 2.5 grey levels), so image quality hints at the class in about a third of the DDH images. No file name occurs in both classes. The paper compares classifiers on random splits only."
+notes: "354 infant pelvic radiographs, one file per subject according to the paper (but see split.notes: 16 pairs of copies). Used: 313 images (79 DDH, 234 Normal). The 41 DDH images with a messenger-app name ('WhatsApp Image ...') are left out before any image is read (coordinator's decision of 2026-12-26, before any result on this set): all are of one class and they are sharper than all others (median file size 13.3 kB against 10.7 kB for the other DDH and 11.1 kB for the Normal images; mean difference of neighbouring pixels 4.3 against 2.4 and 2.5 grey levels), so image quality would hint at the class in about a third of the DDH images. No file name occurs in both classes. The paper compares classifiers on random splits only."
