@@ -145,7 +145,7 @@ The user answered the question: "Do you approve this near-miss rule for both tra
 
 ---
 
-# Change 3, PROPOSED 2026-12-26 at 19:32 CET: test sources whose class names are taught (not approved yet)
+# Change 3, proposed 2026-12-26 at 19:32 CET, APPROVED 2026-12-26 at 19:38 CET: test sources whose class names are taught
 
 **What the independent check of the final training file found:** the collection of public class lists also holds the lists of sources that our own never-trained test sets come from. Their images were never trained, but their class names are taught as text.
 It is so in both trials. "Never trained" is therefore not "never seen in any form".
@@ -165,4 +165,7 @@ So the idea helps only where the collection holds the source's list. Sources of 
 4. The alternative was to take these lists out. Then the test would only measure sources where the idea cannot help, and the real training would lose a few public sources that the benchmark may contain like any other.
 5. Until the user has answered, no real training starts.
 
-- ROUND31-CHANGE3: {"approved": false}
+- ROUND31-CHANGE3: {"approved": true, "at": "2026-12-26T19:37:54+01:00", "words": "yes, keep the lists with the stricter test and start Track 3"}
+
+The user answered the question: "Do you approve keeping these lists in the real training of both tracks, with the stricter half-and-half test, so that I can start Track 3 now?" (The time is the first clock reading after the message.) No real candidate
+existed at that moment.

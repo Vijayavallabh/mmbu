@@ -4378,3 +4378,6 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     their findings; 3,796 stay, 221 get the right image type and new captions. (User, 18:06, by a forwarded note: no real training on unreviewed lists.)
   - Known weakness: 10 endless candidate lists per run (the gate allows 5 cut-off answers). The real runs get rows in which only the end of such a list is learned.
   - New collections: independent check of the 16,182 rows (sft/r31a) and of the test sets msv/unseen_r31 and msv/new_r31: PASS; branch round31-data merged (5e6d10a).
+- 2026-12-26 19:38 CET THE USER APPROVES CHANGE 3 AND THE START OF TRACK 3'S REAL TRAINING: "yes, keep the lists with the stricter test and start Track 3" (docs/addendum_round_until_dec31_2026-12-26.md).
+  - Found by the independent check of the final training file: the collection teaches the class names of sources behind 9 of our 13 never-trained sets. Track 3's trial split: +14.0 on the 6 sets with their own list, +0.3 on the 4 without. Bar 2 is now the average of both groups' means, half and half, at least +3 (near miss +5).
+  - Review of the new lists: 135 of 489 dropped; 4,160 lists in the final data (g1n, h1n: 839,730 rows each).
