@@ -514,3 +514,15 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Which models:** every model trained on these entries: rc5, rc6, X, X2, X3, the 27B, N2 and all models of the round lift24. No dev-set image is concerned.
 - **User decision, 2026-12-25 20:19:52 CET:** "yes to both, use the smaller-vocabulary X3 and disclose the images", to the question whether to keep the models and to disclose the images in both model cards and the form.
 
+## 2026-12-26 (found by the independent check of the Track 2 card): former test cases of KiTS19 and KNIGHT in the KiTS23 training set (allowed; not disclosed until now)
+- **What:** the official training set of KiTS23 holds cases that were test cases of two earlier kidney CT challenges: case_00210 to case_00299 (KiTS19) and case_00400 to case_00499 (KNIGHT). KiTS21 and KiTS23 released them later as training cases.
+  In our training data of both tracks are 82 and 86 of them (Track 3: 1,054 and 937 examples; Track 2: 1,215 and 1,137). No KiTS23 test case is in the data.
+- **Rule:** it is the official training split of KiTS23, so compliance.md section 4 allows it; that section already names four of the KiTS19 cases. The registry note asked to flag it "if the earlier test status matters". It was never put to the user, and the
+  cards did not say it, although they name the same kind of case for ISIC 2017.
+- **Texts:** Track 2's card says it since its final texts of 2026-12-26 03:18 (before the upload), Text A and Text B of the form as well. Track 3's card was uploaded at 01:39 without it; a texts-only commit is prepared for the user's yes.
+- **Told to the user** on 2026-12-26 at 02:50 (message in the session).
+
+## 2026-12-25 and 26: small slips of agents, without effect
+- One search of logs/dev_access.log printed about 30 lines with file names of dev images (hash names, no content); two later prints showed a few such names as well. One read-only call searched the folder names of logs/dev_scores for six new run names
+  (nothing found, nothing opened). Several agents started the system python3 once, only for its version. Nothing was learned about dev items, and nothing was chosen by it.
+
