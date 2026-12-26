@@ -1029,6 +1029,11 @@ def more_cases(moe: dict) -> str:
             f'{M.DATA_LIST_NAME}). More cases are listed in {M.DATA_LIST_NAME}, section "{SHARED}".')
 
 
+def former_tests(moe: dict, disc: dict) -> str:
+    """package.fewer_rows names the former test cases in the KiTS23 training set (added on 2026-12-26). The cards of this kind stay as they were: no model of this kind was uploaded, and one that is needs the count first."""
+    return ""
+
+
 def answers_note(moe: dict) -> str:
     """After the card's words on where the answers of the image-metadata examples come from: some corrected ones come from the image's own labels."""
     return " or, for some corrected answers, from a label on the image" if any((x.get("corrected_by") or {}).get("body_part") for x in _files(moe)[1]) else ""

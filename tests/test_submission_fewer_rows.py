@@ -2,6 +2,7 @@
 test_submission_later.py; CPU only, no dev data.
 - the texts are X3's own, except the vocabulary, the counts, the candidates after it, the use of the dev set, this package and the shared patients;
 - what the package was asked on the dev set for its three examples is read from the record of that step, and so is whether the package of before had answered the same items;
+- the former test cases that KiTS23 released as training cases are named with the counts of the record, and no other kind of card names them;
 - nothing may have been trained, no row may be new, no dev look may be claimed; a record that does not support a sentence stops the build."""
 from __future__ import annotations
 
@@ -34,6 +35,8 @@ ASKED = {"rule": "3. Probe: the first 16 pool items of each task type in that or
          "stable": {"items": 35, "by_task_type": {"a": 35}}, "batched_equals_one_at_a_time": {"pass1": "60/64", "pass2": "36/64"}}
 COURSE["asked_before"] = Q.asked({"selection": ASKED, "dev_snapshot": {"commit": COMMIT}})
 SHARED = {"new": set(), "old": {"ds_by0", "ds_by2"}, "by_id": {"ds_cc00"}, "by_picture": set()}
+FORMER = {"KiTS19": {"cases": 82, "examples": 1054}, "KNIGHT": {"cases": 86, "examples": 937}}
+KIDNEYS = "former test cases of two earlier kidney CT challenges in the KiTS23 training set (82 cases of KiTS19 and 86 of KNIGHT; KiTS23 released them as training cases)"
 
 
 def _before(case: dict) -> tuple[Path, Path]:
@@ -63,7 +66,7 @@ def _record(case: dict, trim: Path | None = None, course: dict = COURSE, **kw) -
     trim = trim or _small(case)
     before = _before(case) if not (case["root"] / "old_pkg").exists() else (case["root"] / "old_pkg", case["root"] / "old_trim")
     look = {"weights": json.loads(case["earlier"].read_text())["x3_weights"], "rows": 16, "active": R.geometry(before[0])["active"]}          # X3's look: its export, with the size of its package
-    facts = {"candidates": {"scored_on_dev": look} | course, "vocabulary": ROUND["vocabulary"] | {"uneven": UNEVEN}, "shared": ROUND["shared"], "by_label": ROUND["by_label"]}
+    facts = {"candidates": {"scored_on_dev": look} | course, "vocabulary": ROUND["vocabulary"] | {"uneven": UNEVEN}, "shared": ROUND["shared"], "by_label": ROUND["by_label"], "former_tests": {}}                   # {}: the toy data has no case of KiTS23
     doc = Q.read(case["x3"] / "export", trim, *before, case["earlier"], case["root"] / "union.meta.jsonl", **{"round_facts": facts, "shared": SHARED, **kw})
     (case["root"] / "fewer_rows.json").write_text(json.dumps(doc))
     return case["root"] / "fewer_rows.json"
@@ -281,6 +284,56 @@ def test_corrections_for_readers_replace_whole_texts_only(x3):  # noqa: F811
     shutil.rmtree(x3["root"] / "wrong", ignore_errors=True)
     with pytest.raises(ValueError, match="private reference"):
         _package(x3, record, out="wrong", gate=_tested(record), card={"reader_fixes": {"entries": {"ds_by": {"attribution": {"old": credit, "new": "see /home/x/y"}}}}})
+
+
+def _with_former(record: Path, count) -> Path:
+    """The record with another count of the former test cases (None: a record from before they were counted)."""
+    doc = json.loads(record.read_text())
+    doc["round"].pop("former_tests", None)
+    record.write_text(json.dumps(doc | {"round": doc["round"] | ({} if count is None else {"former_tests": count})}))
+    return record
+
+
+def test_former_test_cases_that_kits23_released_as_training_cases(x3, monkeypatch):  # noqa: F811
+    """Both texts name them among the images that other datasets use for evaluation, before the videos of Cholec80, with the counts of the record; nothing else changes."""
+    record = _record(x3)
+    _, _, without = _package(x3, record, gate=_tested(record))
+    assert not any("KiTS" in x for x in without)
+    monkeypatch.setattr(Q, "KITS23", ("ds_by",))                                          # an entry of the toy data stands for it
+    _, _, named = _package(x3, _with_former(record, FORMER), out="former", gate=_tested(record))
+    cross = f"Some official training sets also contain images that other datasets use for evaluation, and we trained on some of those: {KIDNEYS}. "
+    new = [[x for x in a.split("\n") if x not in b.split("\n")] for a, b in zip(named, without)]
+    assert [len(x) for x in new] == [1, 1, 0] and all(x.count(KIDNEYS) == 1 for x in (named[0], named[1])) and new[0][0].startswith("- Splits: ") and new[1][0].startswith("3 datasets, 6 training examples. ")
+    assert f"{cross}Images of the test half of an endoscopy challenge of 2017" in new[0][0] and new[1][0].endswith(f'{cross}More cases are listed under "Patients shared with validation parts".')
+
+
+def test_the_place_of_the_former_test_cases_in_the_approved_sentence():
+    ids = ["isic2018_task1_2", "isic2019", "isic2016_task1_3", "cholec80_phase", "kits23_segmentation"]
+    disc = {"datasets": [{"dataset_id": d} for d in ids]}
+    said, cholec = M.cross_use_sentence(disc), ", and Cholec80 training videos that are validation videos of other datasets"
+    assert said.count(cholec) == 1 and "KiTS" not in said                                 # a card that does not count them keeps the sentence of December 22
+    moe = {"later": {"kind": Q.KIND, "round": {"former_tests": FORMER}}}
+    assert Q.former_tests(moe, disc) == KIDNEYS
+    assert M.cross_use_sentence(disc | {"former_tests": KIDNEYS}) == said.replace(cholec, f", {KIDNEYS}{cholec}") and M.cross_use_sentence(disc | {"former_tests": ""}) == said
+    assert R.former_tests({"later": {"kind": "mmbu_later_rounds", "round": {"former_tests": FORMER}}}, disc) == ""
+
+
+@pytest.mark.parametrize("count", [None, {}, [], 82, {"KiTS19": 82, "KNIGHT": 86}, {"KiTS19": FORMER["KiTS19"]}, FORMER | {"PI-CAI": FORMER["KNIGHT"]}, FORMER | {"KNIGHT": {"cases": 0, "examples": 0}},
+                                   FORMER | {"KNIGHT": {"cases": 1, "examples": 9}}, FORMER | {"KNIGHT": {"cases": "86", "examples": 937}}, FORMER | {"KNIGHT": {"cases": True, "examples": 937}},
+                                   FORMER | {"KNIGHT": {"cases": 86, "examples": 85}}, FORMER | {"KNIGHT": {"cases": 86}}])
+def test_a_record_without_the_right_count_of_former_test_cases_stops_the_build(x3, monkeypatch, count):  # noqa: F811
+    """With KiTS23 in the training data the card must name them: a record from before the count, an empty one or another form is refused, and so is a count without KiTS23 in the data."""
+    record = _with_former(_record(x3), count)
+    monkeypatch.setattr(Q, "KITS23", ("ds_by",))
+    with pytest.raises(SystemExit, match="former test cases"):
+        _package(x3, record, gate=_tested(record))
+    monkeypatch.setattr(Q, "KITS23", ("kits23_segmentation",))
+    shutil.rmtree(x3["root"] / "pkg", ignore_errors=True)
+    if count == {}:
+        _package(x3, record, gate=_tested(record))
+    else:
+        with pytest.raises(SystemExit, match="former test cases"):
+            _package(x3, _with_former(record, count or FORMER), gate=_tested(record))
 
 
 def test_the_shared_examples_in_one_column(x3):  # noqa: F811

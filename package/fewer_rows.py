@@ -5,7 +5,8 @@ fewer_rows.json is made once (python -m package.fewer_rows read ...) and then ch
 before, the counts of both, and the examples of X3's trainings that show a patient, video, image or other unit of a validation part. package.submission --moe-later takes it like the
 record of a model that was developed further (package/later_rounds.py); package.model_card.later_words tells the two apart by "kind". The functions at the end word it: X3's own words
 for changes 1 to 8 and for the data, new ones for the vocabulary, the choice of this package, the use of the dev set and the shared patients. No dev score is printed (docs/compliance.md, section 10).
-What this package was asked on the dev set is read from the record of the example step (dev_step), never typed in; the record of the package of before says whether it had answered the same items (asked)."""
+What this package was asked on the dev set is read from the record of the example step (dev_step), never typed in; the record of the package of before says whether it had answered the same items (asked).
+Since 2026-12-26 both texts name the former test cases of two earlier challenges that KiTS23 released as training cases (former_tests), with the counts of the record."""
 from __future__ import annotations
 
 import argparse
@@ -129,6 +130,22 @@ def sizes_sentence(moe: dict) -> str:
 
 def answers_note(moe: dict) -> str:
     return ""                                                    # the corrected answers of the last round are not in X3's data
+
+
+KITS23 = ("kits23_histology", "kits23_segmentation")            # the two dataset entries made from the training set of KiTS23, with the same cases
+
+
+def former_tests(moe: dict, disc: dict) -> str:
+    """The clause on the KiTS23 cases that had been test cases of two earlier challenges, for the list of such images in README.md's "Splits" and in the first paragraph of TRAINING_DATA.md
+    (package.model_card.cross_use_sentence). rows_facts.py counts those that we trained on: {"KiTS19" | "KNIGHT": {"cases", "examples"}}, or {} if no training used KiTS23: then ''."""
+    n, held = moe["later"]["round"].get("former_tests"), sorted({r["dataset_id"] for r in disc["datasets"]} & set(KITS23))
+    if n == {} and not held:
+        return ""
+    if not held or not isinstance(n, dict) or set(n) != {"KiTS19", "KNIGHT"} or not all(isinstance(x, dict) and all(type(x.get(k)) is int for k in ("cases", "examples")) and 1 < x["cases"] <= x["examples"]
+                                                                                        for x in n.values()):
+        refuse("the former test cases", f"the card has no words for this count of the former test cases in the KiTS23 training set, with {held or 'no entry of KiTS23'} in the training data: {n!r}")
+    return (f"former test cases of two earlier kidney CT challenges in the KiTS23 training set ({n['KiTS19']['cases']:,} cases of KiTS19 and {n['KNIGHT']['cases']:,} of KNIGHT; KiTS23 released them as "
+            "training cases)")
 
 
 def data_note(moe: dict) -> str:

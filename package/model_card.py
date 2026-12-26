@@ -792,7 +792,9 @@ ISIC2017_HOSTS = ("isic2018_task1_2", "isic2019")
 
 
 def cross_use_sentence(disc: dict) -> str:
-    """The sentence on trained images that other datasets use for evaluation; '' without such a dataset."""
+    """The sentence on trained images that other datasets use for evaluation; '' without such a dataset. disc["former_tests"]: the
+    clause on former test cases that a dataset released as training cases, only for a card whose packaging counts them
+    (package.fewer_rows.former_tests)."""
     ids = {r["dataset_id"] for r in disc["datasets"]}
     hosts = [d for d in ISIC2017_HOSTS if d in ids]
     if hosts and len(hosts) != len(ISIC2017_HOSTS):
@@ -805,6 +807,8 @@ def cross_use_sentence(disc: dict) -> str:
                      "some were trained on)")
     if any(d.startswith("isic2016_") for d in ids):
         parts.append("possibly up to three ISIC 2017 validation images in the ISIC 2016 training set")
+    if disc.get("former_tests"):
+        parts.append(disc["former_tests"])
     if any(d.startswith(("cholec80_", "cholecseg8k")) for d in ids):
         parts.append("Cholec80 training videos that are validation videos of other datasets derived from Cholec80")
     if not parts:
