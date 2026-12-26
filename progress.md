@@ -4371,3 +4371,5 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     for a submission.
   - Second trials: M2 (Track 3, GPUs 3-6) and P2 (Track 2, GPUs 0,1,2,7) run; three runs per test for the trial and its start model, means decide. A track that passes trains its real candidate at once (data g1 / h1 are ready).
   - New datasets: 30 entries stamped at 16:20; 12 built and checked (branch round31-data f8b3601), 12 Mendeley records wait for a hand download (docs/manual_downloads_round31_2026-12-26.md); rows and test sets are being built (sft/r31a, msv/unseen_r31, msv/new_r31).
+- 2026-12-26 17:44 CET THE USER APPROVES THE NEAR-MISS RULE: "yes, approve the near-miss rule for both tracks" (change 2 of docs/addendum_round_until_dec31_2026-12-26.md; proposed 17:34, both trials still training, no result existed).
+  Later sets at least +3, never-trained at least +3, known at least -1.5: the track may train its real candidate, which then needs +5 instead of +3 on the never-trained sets.

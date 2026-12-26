@@ -123,7 +123,7 @@ clock reading after the message.) The trials started right after: M2 (Track 3) o
 
 ---
 
-# Change 2, PROPOSED 2026-12-26 at 17:34 CET: what a near miss means (not approved yet)
+# Change 2, proposed 2026-12-26 at 17:34 CET, APPROVED 2026-12-26 at 17:44 CET: what a near miss means
 
 Written while both second trials were still training; no result of them existed. Reason: a side agent's note, forwarded by the user. It is right: three test runs of one trained model remove only the noise of the answers. Two other sources of luck
 stay: the training itself (five trainings of the same 9B recipe with other seeds: standard deviation 0.3 points on known sources, 1.6 on never-trained ones) and the small number of test datasets (27 and 9 later ones, 10 never-trained ones; the
@@ -138,4 +138,7 @@ first Track 2 trial's +5.7 had a 95% range of -0.8 to +12.8). A trial costs 1.5 
 5. Not chosen: a second training of the same trial. It takes 1.5 to 3 hours longer and does not touch the larger uncertainty, the number of datasets. The real candidate is itself a new training, and it is tested on 13 instead of 10 never-trained sets.
 6. Until the user has answered, nobody opens the result of a trial. Only the program reads it: it starts the real training if all three marks are met.
 
-- ROUND31-CHANGE2: {"approved": false}
+- ROUND31-CHANGE2: {"approved": true, "at": "2026-12-26T17:44:05+01:00", "words": "yes, approve the near-miss rule for both tracks"}
+
+The user answered the question: "Do you approve this near-miss rule for both tracks: a trial with at least +3 on later sources, +3 on never-trained sources and -1.5 on known sources may still train its real model, which must then gain at least
++5 instead of +3 on the never-trained sources?" (The time is the first clock reading after the message.) At that moment both trials were still training; no test run of them existed.
