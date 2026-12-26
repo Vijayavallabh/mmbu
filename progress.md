@@ -4396,3 +4396,4 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-26 23:30 CET TRACK 3'S FIRST LOOK: NOT PASSED (S 0.34871 against 0.48685, three runs each). H1 is out; x3v67 stays.
   - Cause found with our own questions: known sources asked with a new context sentence: H1 74.1 -> 39.4, Track 2's trial model 71.8 -> 58.9, uploaded models about -1. Our tests had used only sentences from the training data. G1 (same recipe) stopped at 23:42 at 31%, chain_night stopped.
   - Aggregate dev scores per question type and image type were read after the look to find the cause: recorded in docs/compliance_incidents.md. Change 6 (repair, new test, disclosure) proposed at 23:43; no training before the user's yes.
+- 2026-12-26 23:44 CET THE USER APPROVES CHANGE 6: "yes, approve the repair for both tracks" (repair justified and tested with own questions only, wording test before any look, disclosure in the card).

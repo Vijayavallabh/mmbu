@@ -216,7 +216,7 @@ answers of Track 3's first real model were stored, but not scored; no result exi
 
 ---
 
-# Change 6, PROPOSED 2026-12-26 at 23:43 CET: a fault in the training recipe and in our own tests, and its repair (not approved yet)
+# Change 6, proposed 2026-12-26 at 23:43 CET, APPROVED 2026-12-26 at 23:44 CET: a fault in the training recipe and in our own tests, and its repair
 
 **What happened.** Track 3's first real model (H1) passed every test on our own sets and failed its look at the dev set by a wide margin (S 0.349 against 0.487; decided 23:29:57). It is out. The uploaded models stay.
 
@@ -244,4 +244,7 @@ sources and could not show it. This is the assistant's mistake, in the recipe an
 5. The looks stay as they are: Track 3 has one left, Track 2 two. If the repair does not work in time, the uploaded models are the submission.
 6. **Disclosure** in the card of a submitted model of this round: that an earlier model failed a look, that its scores per question type were read afterwards, and that the cause was found and the repair chosen with our own reworded questions.
 
-- ROUND31-CHANGE6: {"approved": false}
+- ROUND31-CHANGE6: {"approved": true, "at": "2026-12-26T23:44:25+01:00", "words": "yes, approve the repair for both tracks"}
+
+The user answered the question: "Do you approve this repair for both tracks, justified and tested only with our own questions, with the new wording test before any dev look and the disclosure in the model card?" (The time is the first clock
+reading after the message.)
