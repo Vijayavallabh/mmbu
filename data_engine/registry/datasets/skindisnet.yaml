@@ -1,0 +1,64 @@
+id: skindisnet
+name: "SkinDisNet: A Multi-Class Clinical Images and Metadata for Skin Disease"
+version: "2 (Mendeley Data doi:10.17632/yj3md44hxg.2, published 2025-06-26; version 1 published 2025-03-18)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://data.mendeley.com/datasets/yj3md44hxg/2
+  paper: https://doi.org/10.1016/j.dib.2025.112239
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/yj3md44hxg/files/2e67c136-67c5-41c0-ae7b-298d601c447d/file_downloaded", size_gb: 1.382, filename: "SkinDisNet_2.zip", sha256: "7367d2d63d3df9dfafd8f09529c078cfb758ad314760865982f632fe356f7428"}
+  download_group: skindisnet
+license:
+  terms: "CC BY-NC 4.0"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://data.mendeley.com/datasets/yj3md44hxg/2 (record JSON https://data.mendeley.com/public-api/datasets/yj3md44hxg) - data_licence short_name 'CC BY-NC 4.0', full_name 'Attribution Noncommercial 4.0 International': 'This license enables reusers to distribute, remix, adapt, and build upon the material in any medium or format for noncommercial purposes only, and only so long as attribution is given to the creator.' Paper https://doi.org/10.1016/j.dib.2025.112239: 'Under the license of CC BY-NC 4.0, the dataset is publicly available on Mendeley Data. Anyone can access and download the dataset ... for academic and research purposes only'; 'Images were collected manually by the researchers from the dermatology outdoor department of hospitals' (accessed 2026-12-26)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Sultana M, Sajib RH, Badhan IA, Ahmed M, Bushra MY. SkinDisNet: A comprehensive dataset of clinical images and metadata for skin disease detection and classification. Data in Brief 63, 112239 (2025). doi:10.1016/j.dib.2025.112239. Data: Mendeley Data doi:10.17632/yj3md44hxg.2"
+  generator: null
+  needs_human: "(1) The paper adds 'for academic and research purposes only' next to CC BY-NC 4.0: confirm this is acceptable. (2) The paper says the data 'is further split into three subsets: training, validation and testing' for its baseline, without ratios, seed or a list: confirm the reading 'no official split; the paper's split is unpublished'."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split published. Paper sec. 5.1 describes a train/validation/test division for its baseline models but gives no ratio, seed or membership list, and sec. 5 lists only two top folders (Preprocessed, Augmented), each with six class folders. Own holdout by patient: 'In total, there are 416 patients and 1,710 skin disease images ... Each image/sample has a reference to the patient and the skin disease in the metadata' (record). The authors' augmented images are never used (they are copies of the originals)."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper divides the images into training, validation and testing for its baselines and gives no ratio, seed or list."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder and metadata diagnosis; 'Each image is labelled based on expert dermatologists' diagnoses' (paper sec. 3)"}
+labels:
+  - {native: "Atopic Dermatitis", target: "atopic dermatitis", renderings: ["AD"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Atopic Dermatitis (AD) | 70')"}
+  - {native: "Contact Dermatitis", target: "contact dermatitis", renderings: ["CD"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Contact Dermatitis (CD) | 477')"}
+  - {native: "Eczema", target: "eczema", renderings: ["EC"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Eczema (EC) | 466')"}
+  - {native: "Scabies", target: "scabies", renderings: ["SC"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Scabies (SC) | 343')"}
+  - {native: "Seborrheic Dermatitis", target: "seborrheic dermatitis", renderings: ["SD", "seborrhoeic dermatitis"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Seborrheic Dermatitis (SD) | 79')"}
+  - {native: "Tinea Corporis", target: "tinea corporis", renderings: ["TC", "ringworm"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2025.112239 (Table 2: 'Tinea Corporis (TC) | 275'; Table 1: 'often referred to as ringworm')"}
+question:
+  options_name: "skin disease"
+  context: "A clinical photograph of human skin taken in vivo with a smartphone camera in natural light during a dermatology consultation, cropped to a square"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: clinical photography
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2025.112239 ('Images were captured using smartphone cameras in natural light during patient consultations with dermatologists'; sec. 4.2: cropped to a square, background removed, resized to 512 x 512) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696; 'clinical photography' sits under 'optical imaging')"
+adapter: custom
+adapter_args:
+  mode: csv_join
+  table: "SkinDisNet_Metadata.csv"
+  images_root: "Preprocessed"
+  image_path: "Preprocessed/<Folder_name>/<Image_id>.jpg"
+  label_col: "Diagnosis"
+  group_from: "col:Patient_id"
+  exclude: ["Augmented"]
+  layout_expected: "NOT verified on the archive. The record and paper give: folders Preprocessed (1,710 images) and Augmented (11,970), six class folders each, file names such as 'AD (1).jpg', and one CSV with 7 attributes that references patient and disease. The exact strings above come from the public code of a third-party user of SkinDisNet_2 (https://github.com/Mahamudul03/dermq-mm, src/dermq_mm/config.py and data_audit.py): SkinDisNet_Metadata.csv with columns Patient_id, Image_id, Folder_name, Diagnosis, Age, Sex, Leision_location (sic); class folders 'Atopic Dermatitis (AD)', 'Contact Dermatitis (CD)', 'Eczema (EC)', 'Scabies (SC)', 'Seborrheic Dermatitis (SD)', 'Tinea Corporis (TC)', confirmed for the first three in the public Kaggle listing of a re-upload (arjungupta444/skindisnet). Check: every Diagnosis equals the folder's class. A parent folder may exist."
+size_gb: 1.382
+notes: "1,710 JPG images of 416 patients, 512 x 512 px, from Rangpur Medical College and Shahid Syed Nazrul Islam Medical College (Bangladesh), April 2023 to June 2024. Only SkinDisNet_2.zip is listed; the record also still carries the version 1 archive SkinDisNet.zip (1.40 GB, the same collection under other names), which must not be added. Atopic and contact dermatitis are forms of eczema in common usage, so the three classes overlap in meaning; the classes stay as the dermatologists assigned them, and questions pairing them are ambiguous. Atopic and seborrheic dermatitis are small (70 and 79 images; 15 and 18 patients according to the third-party audit in dermq-mm, which also reports 1,710 distinct files, no missing file and one diagnosis per patient). The metadata also gives lesion location (not registered). Not in the registry or licence ledger under this name, DOI or hospital."

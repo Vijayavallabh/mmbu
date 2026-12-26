@@ -1,0 +1,59 @@
+id: hvdropdb_structures
+name: "HVDROPDB_RetCam_Neo_Segmentation (preterm infant fundus images: optic disc, blood vessels, demarcation line/ridge)"
+version: "3 (Mendeley Data doi:10.17632/xw5xc7xrmp.3, published 2024-06-17; this archive is unchanged since version 2, published 2023-11-15)"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://data.mendeley.com/datasets/xw5xc7xrmp/3
+  paper: https://doi.org/10.1016/j.dib.2023.109839
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/xw5xc7xrmp/files/dfa3ec48-c763-439f-905a-bb0904ea840a/file_downloaded", size_gb: 0.342, filename: "HVDROPDB_RetCam_Neo_Segmentation.zip", sha256: "0a3aa96bbe489fc2f9103bac80fdb3eddc4fc91533e87555446970e9d021c1d2"}
+  download_group: hvdropdb
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/xw5xc7xrmp/3 (record JSON https://data.mendeley.com/public-api/datasets/xw5xc7xrmp) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'. The depositors made the images: 'Images were provided by PBMA's H. V. Desai Eye Hospital in Pune captured between the years 2009 and 2022' (paper https://doi.org/10.1016/j.dib.2023.109839, itself CC BY 4.0) (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Agrawal R, Walambe R, Kotecha K, Gaikwad A, Deshpande M, Kulkarni S. HVDROPDB datasets for research in retinopathy of prematurity. Data in Brief 52, 109839 (2024). doi:10.1016/j.dib.2023.109839. Data: Agrawal R, Kulkarni S, Mendeley Data doi:10.17632/xw5xc7xrmp.3"
+  generator: null
+  needs_human: "The paper (sec. 4.2) says 'All datasets were split into training, validation, and testing sets in the ratio 70:10:20 with random state 42' but names neither the tool nor the file order and publishes no list, so the authors' test images cannot be identified. The approved precedent for such a case is BM-BronchoLC (docs/overhaul_addendum_newdata_2026-12-21.md section 6, row 8: 'The paper's split was never published; disclosed as such'), but here the paper also names a seed: a person must confirm that the precedent holds, or drop the entry."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No published membership list: the record, the paper and the sub-dataset names (images and masks folders only) define none; the paper's own experiments drew a random 70:10:20 split ('random state 42') that cannot be rebuilt with certainty. Files are numbered 1..50 per folder, so no patient or eye can be read from the names. Own holdout by near-duplicate cluster over the segmentation AND classification images together (holdout_namespace hvdropdb): the same photographs recur across the sub-datasets (300 image files, 261 distinct byte sizes in the public listing)."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split these sets 70:10:20 'with random state 42' and published no list, so its validation and test images are among the images we train on and cannot be named."
+tasks:
+  - {type: grounded_mask, label_source: "one manual mask per image and sub-dataset, drawn in Adobe Photoshop by the author and an observer and approved by the ROP professionals (paper sec. 4.2)"}
+labels:
+  - {native: "OpticDisc", target: "optic disc", renderings: ["optic disk", "OD"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2023.109839 (Table 1: 'HVDROPDB-OD | RetCam_OpticDisc_images | Optic disc segmentation | 50')"}
+  - {native: "Vessels", target: "blood vessels", renderings: ["retinal blood vessels", "retinal vessels"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2023.109839 (sec. 3: 'HVDROPDB-BV held RetCam_Vessels_images, RetCam_Vessels_masks, Neo_Vessels_images, and Neo_Vessels_masks datasets each with 50 images'; Table 1: 'Blood vessels segmentation')"}
+  - {native: "Ridge", target: "demarcation line or ridge", renderings: ["demarcation line/ridge", "ridge"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2023.109839 (sec. 3: 'RetCam_Ridge_images, RetCam_Ridge_masks, Neo_Ridge_images, and Neo_Ridge_masks'; Table 1: 'Demarcation line/ridge segmentation')"}
+question:
+  options_name: "retinal structure"
+  context: "A wide-field color fundus photograph of the retina of an infant, taken in vivo through a dilated pupil with a RetCam or Neo camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2023.109839 ('The technicians captured the fundus images using two wide-angle field imaging systems: RetCam and Neo'; 120-degree field of view; pupils dilated with tropicamide and phenylephrine; infants of 26-36 weeks gestation) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  mode: segmentation
+  holdout_namespace: hvdropdb
+  layout_expected: "NOT verified on the authors' archive. Folder and file names come from the public Kaggle file listing of a third-party re-upload (tonimaislamlamia/hvdropdb-datasets; names and sizes only, never a download source): HVDROPDB_RetCam_Neo_Segmentation/<Set>/<Camera>_<Structure>_images/<n>.png with the mask of the same number in <Camera>_<Structure>_masks/<n>.png, 50 pairs per folder, 12 folders. Sets HVDROPDB-OD (OpticDisc), HVDROPDB-BV (Vessels), HVDROPDB-RIDGE (Ridge); cameras Neo and RetCam, spelled 'Retcam' in the two RetCam optic disc folders. Label = structure part of the folder name. The archive may repeat its top folder."
+  mask_format: "not stated. Expected a binary Photoshop drawing, foreground value and colour unknown; the size of the Neo vessel masks (about 0.6-0.8 MB PNG) suggests grey or colour values, so check values, polarity and image/mask size before setting a threshold."
+  partial_labels: "each image has the mask of ONE structure; the others may be visible but are not annotated in that folder. Never use an unannotated structure as a negative, and use 'which structure is marked' questions only."
+size_gb: 0.342
+notes: "300 image and mask pairs (100 per structure, half RetCam 640 x 480, half Neo 2040 x 2040 according to the paper). Optic disc images are posterior views; ridge images show ROP stages 1-3. Table 1 of the paper repeats the optic disc folder names in the vessel and ridge rows (an error there; the text and the file listing give the names used here). A demarcation line (stage 1) and a ridge (stage 2) are one class in the source and stay one class. No detection boxes: vessels and ridges are not box-shaped. Same photographs as hvdropdb_rop in part. Not in the registry or licence ledger under this name, DOI or hospital."

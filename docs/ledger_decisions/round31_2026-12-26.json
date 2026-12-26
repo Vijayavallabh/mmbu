@@ -1,0 +1,40 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-26",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "apcdata_bethesda",
+   "breast_lesions_usg_birads",
+   "breast_lesions_usg_diagnosis",
+   "breast_lesions_usg_echogenicity",
+   "cataract101_phase",
+   "cdd_cesm_density",
+   "cdd_cesm_finding",
+   "cdd_cesm_pathology",
+   "celiac_duodenum",
+   "dental_opg_xray_conditions",
+   "eye_disease_image_faridpur",
+   "fraiwan_ddh_xray",
+   "fraiwan_vertebrae_xray",
+   "hvdropdb_rop",
+   "hvdropdb_structures",
+   "iq_oth_nccd_lung",
+   "kurdistan_kidney_stone_ct",
+   "laryngeal_vocalfolds",
+   "lus_uganda_diagnosis",
+   "mp_idb_species",
+   "mp_idb_stage",
+   "oral_epithelium_oscc",
+   "skindisnet",
+   "tem_virus_type",
+   "thalassemia_rbc_type",
+   "uidatagb",
+   "unifesp_xray_body_part",
+   "wbcatt_granule_color",
+   "wbcatt_granule_type",
+   "wbcatt_nucleus_shape"
+  ],
+  "note": "round until Dec 31 (docs/addendum_round_until_dec31_2026-12-26.md); licences and the points 1-6 of docs/ledger_decisions/round31_2026-12-26_notes.md accepted; seven entries are test only"
+ }
+}

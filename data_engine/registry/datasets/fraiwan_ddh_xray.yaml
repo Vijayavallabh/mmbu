@@ -1,0 +1,60 @@
+id: fraiwan_ddh_xray
+name: "A dataset of DDH x-ray images (Jordan University of Science and Technology)"
+version: "2 (Mendeley Data doi:10.17632/jf3pv98m9g.2, published 2022-11-17; version 1 of 2022-05-12 was embargoed until 2023-05-12)"
+mmbu_source_risk: possible_source
+role: msv_ood                        # test only: a new set for sources no model has seen (round until Dec 31, chosen 2026-12-26 by its small training value, before any result); build_shards refuses it
+source:
+  url: https://data.mendeley.com/datasets/jf3pv98m9g/2
+  paper: https://doi.org/10.1186/s12911-022-01957-9
+  download_group: fraiwan_ddh_xray
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-api/zip/jf3pv98m9g/download/2", size_gb: 0.0142, note: "Mendeley 'Download All' zip of version 2, the URL form already used for bus_uclm and lbc_pap_smear_hussain2019; not requested yet. The record has no archive of its own: 1,770 single files, 14,205,036 bytes in total. Only the 354 files of folder 331 are used. Per-file URLs and sha256: https://data.mendeley.com/public-api/datasets/jf3pv98m9g"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/jf3pv98m9g (landing page https://data.mendeley.com/datasets/jf3pv98m9g/2) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'; https://api.datacite.org/dois/10.17632/jf3pv98m9g.2 - rightsIdentifier 'cc-by-4.0'. Origin of the images, https://doi.org/10.1186/s12911-022-01957-9 (PMC9375244): 'collected locally by the authors at King Abdullah University Hospital ... and at Alsafa specialized hospital', approved by the Institutional Review Board of King Abdullah University Hospital (Ref. 19/144/2021), 'the parents of the infants provided informed consent for publication of the data' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Fraiwan M, Al-Kofahi N, Ibnian A, Hanatleh O. Detection of developmental dysplasia of the hip in X-ray images using deep transfer learning. BMC Med Inform Decis Mak 22:216 (2022). doi:10.1186/s12911-022-01957-9. Data: Mendeley Data doi:10.17632/jf3pv98m9g.2 (CC BY 4.0)"
+  generator: null
+  needs_human: "Not licence blocks. (1) Image quality: only resized copies are public (folders 224, 227, 256, 299, 331; about 11 KB per image in the largest), although the originals were 'larger than 2000 x 2000 pixels'. Decide whether 331-pixel images are good enough. (2) 41 of the 120 DDH file names are messenger-app names ('WhatsApp Image ...') and no Normal file has such a name, so compression or source may differ by class and act as a shortcut: check on the contact sheet."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient
+  notes: "No official split. Checked: the Mendeley record, description and folder list (size and class folders only) and the paper ('Two methods for splitting the data into training/testing were evaluated: 70/30 and 90/10', random, no list published). Own holdout. One image is one patient: 'Only one image per subject was included in the dataset in one of the two classes' (paper). The five size folders hold the same images, so only folder 331 is read; otherwise copies of one patient would span the holdout."
+  disclosure:                        # read by package.model_card.split_phrase
+    kind: unpublished
+    since: "2026-12-26"
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper evaluates random 70/30 and 90/10 splits and published no list."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of the image; paper: 'The diagnosis (normal or DDH) was determined by three specialists upon X-ray inspection'"}
+labels:
+  - {native: "DDH", target: "developmental dysplasia of the hip", renderings: ["DDH"], synonyms: [], provenance: "folder 331/DDH (120 files), https://data.mendeley.com/public-api/datasets/jf3pv98m9g/folders/2; abbreviation expanded in the record ('Developmental Dysplasia of the Hip (DDH)')"}
+  - {native: "Normal", target: "normal", renderings: ["Normal", "normal hip"], synonyms: [], provenance: "folder 331/Normal (234 files), https://data.mendeley.com/public-api/datasets/jf3pv98m9g/folders/2; record description '354 subjects (120 DDH, 234 normal)'"}
+question:
+  options_name: "hip condition"
+  context: "An anteroposterior pelvic radiograph of a human infant showing the hips"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Plain hip radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray); left null, as for fracatlas and digital_knee_xray_kl"
+  specimen: homo sapiens
+  body_part: hip
+  stain: null
+  per_class_overrides: {}
+  provenance: "Mendeley record ('hip X-ray images (in anteroposterior view)'; 'screening procedure for infants') and https://doi.org/10.1186/s12911-022-01957-9 ('The pelvic X-ray images, in an anteroposterior (AP) view'; mean age 4.5 months, maximum 7 months) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "."
+  image_glob: "*331/*"
+  label_level: -1
+  group_from: image
+  layout_expected: "[<record title>/]331/{DDH,Normal}/<name>.jpg or .jpeg: 120 + 234 = 354 images; label = leaf folder. Whether the zip adds a top folder is not known before the download (bus_uclm has one, lbc_pap_smear_hussain2019 has none); the glob accepts both."
+  layout_evidence: "https://data.mendeley.com/public-api/datasets/jf3pv98m9g/folders/2 (folders 224, 227, 256, 299, 331, each with DDH and Normal) joined by folder_id to the file list of https://data.mendeley.com/public-api/datasets/jf3pv98m9g (120 and 234 files in every size; no two files of one folder share a sha256)"
+size_gb: 0.0142
+notes: "354 infant pelvic radiographs, one per subject. No file name occurs in both classes. The paper compares classifiers on random splits only."

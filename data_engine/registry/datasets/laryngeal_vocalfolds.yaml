@@ -1,0 +1,67 @@
+id: laryngeal_vocalfolds
+name: "Laryngeal endoscopic images for semantic segmentation (vocalfolds; Laves et al. 2019)"
+version: "GitHub imesluh/vocalfolds at commit 82485aea8db1fe87d5a2f6bab8997a1f4ce9d9c4 (2019-01-05, head of master on 2026-12-26; repository created 2018-01-10, last images added 2018-12-13)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/imesluh/vocalfolds
+  paper: https://arxiv.org/abs/1807.06081
+  download_group: laryngeal_vocalfolds
+  download:
+    - {method: http, ref: "https://github.com/imesluh/vocalfolds/archive/82485aea8db1fe87d5a2f6bab8997a1f4ce9d9c4.zip", size_gb: 0.214, filename: "vocalfolds-82485aea8db1fe87d5a2f6bab8997a1f4ce9d9c4.zip", note: "GitHub-generated archive, no published checksum. The git blob ids and byte sizes of the 200 training images and 200 training masks are in laryngeal_vocalfolds_train_files.json (next to this file); extract only those. size_gb = sum of the image and mask blobs in the git tree (213,635,499 bytes)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://github.com/imesluh/vocalfolds/blob/master/LICENSE - full legal text headed 'Attribution 4.0 International'; https://api.github.com/repos/imesluh/vocalfolds - license spdx_id 'CC-BY-4.0'; README: 'we created this dataset and made it available to the public'; README 'Formal Consent': 'The endoscopic video images were acquired by Prof. Giorgio Peretti (Director of Otorhinolaryngology at Ospedale Policlinico San Martino, University of Genova). Patients gave their written consent for the procedure and the use of the data. ... The videos were anonymized made available inside the μRALP consortium for further usage.' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Laves MH, Bicker J, Kahrs LA, Ortmaier T. A Dataset of Laryngeal Endoscopic Images with Comparative Study on Convolution Neural Network Based Semantic Segmentation. International Journal of Computer Assisted Radiology and Surgery (2019), arXiv:1807.06081. Data: https://github.com/imesluh/vocalfolds"
+  generator: null
+  needs_human: "PENDING a person's decision. (1) Only two patients, 200 usable images; the project ranked it 'lower priority: only two patients' on 2026-12-21 (docs/overhaul_addendum_newdata_2026-12-21.md). (2) 'other tissue' and 'pathology' are native but broad class names; decide whether they may be asked or only serve as options. (3) The images were recorded at the clinic in Genoa and annotated and licensed by the Hannover authors; the README states consent and release through the μRALP consortium. (4) Our holdout is one whole sequence, because there are only two patients; the score on it will be optimistic."
+  permission: null
+split:
+  official:
+    train: "Chronologically first 50% of SEQ1-3 and SEQ7-8, 200 images (arXiv 1807.06081 section 2.3). The only part used"
+    val: "The subsequent 25%, 100 images: excluded by list"
+    test: "The last 25%, 100 images: excluded by list"
+  use: [train]
+  group_key: sequence                # two patients only, so one whole sequence is held out
+  notes: "The paper defines the split by rule, the repository ships no list: 'the chronologically first 50 % of SEQ1-3 and SEQ7-8 were used as training set (200 images), the subsequent 25 % as validation set (100 images) and the last 25 % as test set (100 images)'. The rule was applied to the public file list with file number as time order: seq1 16 of 32 (last 0027), seq2 17 of 34 (last 0130), seq3 13 of 26 (last 0205), seq7 61 of 122 (last 0397), seq8 93 of 186 (last 0843) = 200, the paper's count. That file numbers follow time is our reading. SEQ4-6 (136 images) are in no part of the split and are left out too, because the paper dropped them 'due to high similarity to SEQ3 and SEQ7 respectively', whose later parts are validation and test. Train and test share both patients by design. Our own holdout: one whole sequence (2026-12-26; two patients only, so patients cannot be held out; compliance.md allows no new entry without a holdout)."
+tasks:
+  - {type: grounded_mask, label_source: "annot/ label maps: 'Segmentations have been manually created on a pen display' (arXiv 1807.06081 section 2.1)"}
+  - {type: grounded_box, label_source: "derived, not native: box around each connected component of a class mask"}
+labels:
+  - {native: "vocal folds", target: "vocal folds", renderings: ["vocal cords"], synonyms: [], provenance: "README: 'void, vocal folds, other tissue, glottal space, pathology, surgical tool and intubation with indices {0, 1, 2, 3, 4, 5, 6}, respectively, which is represented by the gray values of the label maps'; index 1"}
+  - {native: "other tissue", target: "other tissue", renderings: [], synonyms: [], provenance: "README class list (as above); index 2"}
+  - {native: "glottal space", target: "glottal space", renderings: ["glottis"], synonyms: [], provenance: "README class list (as above); index 3"}
+  - {native: "pathology", target: "pathology", renderings: [], synonyms: [], provenance: "README class list (as above); index 4. Only in patient 1 (paper section 2.6: 'pathology does not occur in patient 2')"}
+  - {native: "surgical tool", target: "surgical tool", renderings: ["surgical instrument"], synonyms: [], provenance: "README class list (as above); index 5"}
+  - {native: "intubation", target: "intubation", renderings: [], synonyms: [], provenance: "README class list (as above); index 6"}
+question:
+  options_name: "structure in the laryngoscopic view"
+  context: "An in vivo color image of the human larynx taken with a stereo endoscope during laryngeal surgery"
+metadata:
+  medical_domain: [otolaryngology, surgery]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "The paper taxonomy has no laryngoscopy entry; white-light endoscopy is the closest, as for fehling_glottis and bagls_glottis. The source says 'color images' and does not name the light source"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 1807.06081 section 2.1 ('in vivo color images of the larynx during two different resection surgeries with a resolution of 512 × 512 pixels. The images have been captured with a stereo endoscope (VSii, Visionsense, Petach-Tikva, Israel)') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: image_mask
+adapter_args:
+  images_root: "vocalfolds-82485aea8db1fe87d5a2f6bab8997a1f4ce9d9c4/img"
+  masks_root: "vocalfolds-82485aea8db1fe87d5a2f6bab8997a1f4ce9d9c4/annot"
+  mask_name: "{name}"
+  mask_values: {1: "vocal folds", 2: "other tissue", 3: "glottal space", 4: "pathology", 5: "surgical tool", 6: "intubation"}
+  split_from: lists
+  split_lists: {train: "laryngeal_vocalfolds_train.txt"}
+  group_from: 're:/(?P<g>patient\d/seq\d)/'
+  holdout_frac: 0.09
+  min_area: 64
+  layout_evidence: "GitHub git/trees API at the pinned commit: img/patient<1|2>/seq<n>/<name>.png and annot/patient<1|2>/seq<n>/<name>.png, 536 images and 536 masks with identical names (seq1 32, seq2 34, seq3 26, seq4 66 | seq5 26, seq6 44, seq7 122, seq8 186). laryngeal_vocalfolds_train.txt (next to this file, 200 names, each unique in the whole tree) must be copied into the raw root; any image not in it gets split 'unknown' and is never read. Mask pixel values not opened"
+size_gb: 0.214
+notes: "536 hand-segmented 512 x 512 images, 2 patients, 8 sequences, one frame per second; 200 are usable (46 of patient 1, 154 of patient 2). Index 0 'void' is unlabelled area and is not registered as a class. Not in the registry or the ledger. bagls_*, fehling_glottis, cenbi_* and uaal_* come from other centres; moccia_nbi has narrow-band patches, not these images. An open issue in the repository reports masks with a few stray index-0 pixels."

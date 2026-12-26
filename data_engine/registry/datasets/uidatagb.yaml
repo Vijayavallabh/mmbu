@@ -1,0 +1,68 @@
+id: uidatagb
+name: "UIdataGB: Multi-Class ultrasound images dataset for gallbladder disease detection (Gallbladder Diseases Dataset)"
+version: "2 (Mendeley Data doi:10.17632/r6h24d2d3y.2, published 2024-07-09)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/r6h24d2d3y/2
+  paper: https://doi.org/10.1016/j.dib.2024.110426
+  download_group: uidatagb
+  download:                          # official Mendeley Data record; one zip per class
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/22d4a46e-5023-4c64-9ce8-99db828c992e/file_downloaded", size_gb: 0.194, bytes: 193949658, filename: "1Gallstones.zip", sha256: "3a4ef879d12b451be56782c481552f4c1a56ea04bf74d2b26008fe832cd700ac"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/4beb8b51-de04-4f77-a686-cf87690edd30/file_downloaded", size_gb: 0.173, bytes: 172845499, filename: "2Abdomen and retroperitoneum.zip", sha256: "36218eccd779e536c5494e4196f71829c4d3a852991193f836d8a33c6d708e47"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/99e8cbf1-1236-4197-8bea-f52a6e060f55/file_downloaded", size_gb: 0.169, bytes: 169243548, filename: "3cholecystitis.zip", sha256: "005e751089d63131f8d04a6113537c24de332fde60df5e66ed50a25ca320ea8f"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/eb44fdc3-a393-4f58-b222-e7a3041bf2a2/file_downloaded", size_gb: 0.169, bytes: 169372735, filename: "4Membranous and gangrenous cholecystitis.zip", sha256: "89f2868303931e7c7ab3b09f71f8638ec4371d509adc4302ea3dfb3aa3efdfb4"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/323228ca-ef4a-4ef2-9390-365ec4950903/file_downloaded", size_gb: 0.154, bytes: 154421124, filename: "5Perforation.zip", sha256: "5cbac20e56809e55251b1ef2f3c059210b201471e3943421bdefad004c568dd6"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/90e226d2-c502-4fa8-b528-16cdffe06123/file_downloaded", size_gb: 0.153, bytes: 152737969, filename: "6Polyps and cholesterol crystals.zip", sha256: "480eac4e183ac8a47a0845c62f100026cc1fb0227af1c38f564632831c2dca0c"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/0427d7f4-0e91-465b-9a70-3c67bd7a7d69/file_downloaded", size_gb: 0.415, bytes: 414945456, filename: "7Adenomyomatosis.zip", sha256: "49c22c04e25b624511ef553c5f362c49e1311423514e361342d62b584b616021"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/c8ebad0a-cc6b-4b13-983a-5153fe612331/file_downloaded", size_gb: 0.236, bytes: 236151981, filename: "8Carcinoma.zip", sha256: "bdfd7f866bdd466f45c1a3474c2979e2c9b4759ffc4964b467e8cda355ad63c4"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/r6h24d2d3y/files/e5b568d9-8109-4fd8-84c0-fcd95c2c3731/file_downloaded", size_gb: 0.379, bytes: 379056490, filename: "9Various causes of gallbladder wall thickening.zip", sha256: "17b25679dca1195f4292a719f3f96a392365bafc1d86e967c297ada61f78ca12"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/r6h24d2d3y/2 (record JSON https://data.mendeley.com/public-api/datasets/r6h24d2d3y) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made, but you may not do so in a way that suggests the rights holder has endorsed you or your use of the dataset. Note that further permission may be required for any content within the dataset that is identified as belonging to a third party.'; same licence in DataCite for doi:10.17632/r6h24d2d3y.2 ('cc-by-4.0', openAccess). The uploaders are the authors of the data paper, which says the images were collected in Baghdad hospitals (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Turki A, Obaid AM, Bellaaj H, Ksantini M, AlTaee A. UIdataGB: Multi-Class ultrasound images dataset for gallbladder disease detection. Data in Brief 54:110426 (2024). doi:10.1016/j.dib.2024.110426. Data: Mendeley Data doi:10.17632/r6h24d2d3y.2"
+  generator: null
+  needs_human: "Two points for the reviewer. (1) The ARTICLE is CC BY-NC 4.0, the DATA record is CC BY 4.0; this entry relies on the data record. (2) Label quality is contested: see notes (stored augmented copies, inconsistent paper, low accuracy in a third party's grouped test)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No official split: the record holds nine class zips and no list, and the data paper defines none. The authors' earlier study (https://doi.org/10.3390/diagnostics13101744) only says '80% of the dataset was used for training, while 20% was used for testing' and publishes no list. Own holdout. No patient id is published. File names are '<letter><number> (<n>).jpg' (e.g. 'a1 (10).jpg'); the prefix (e.g. a1) never crosses classes and is the coarsest link available, but its meaning (patient, session or batch) is not documented. Group = prefix, joined with rotation/flip-aware near-duplicate clusters after the download, because the paper says rotations and flips were stored as augmentation."
+tasks:
+  - {type: ungrounded_classification, label_source: "class zip/folder; 'classified according to disease types by medical professionals at Jenin Hospital's Specialized Gastroenterology Center', then checked by senior specialists (data paper, 3.4)"}
+labels:
+  - {native: "1Gallstones", target: "gallstones", renderings: ["cholelithiasis"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '1Gallstones.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Gallstones | 1326 images | 221 patients')"}
+  - {native: "2Abdomen and retroperitoneum", target: "intra-abdominal and retroperitoneal problems", renderings: ["abdomen and retroperitoneum", "intraabdominal and retroperitoneum problems"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '2Abdomen and retroperitoneum.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Intraabdominal and Retroperitoneum problems | 1170 images | 195 patients')"}
+  - {native: "3cholecystitis", target: "cholecystitis", renderings: [], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '3cholecystitis.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Cholecystitis | 1146 images | 191 patients')"}
+  - {native: "4Membranous and gangrenous cholecystitis", target: "membranous and gangrenous cholecystitis", renderings: [], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '4Membranous and gangrenous cholecystitis.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Membranous and gangrenous cholecystitis | 1224 images | 204 patients')"}
+  - {native: "5Perforation", target: "gallbladder perforation", renderings: ["perforation", "perforation of the gallbladder"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '5Perforation.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Perforation | 1062 images | 177 patients')"}
+  - {native: "6Polyps and cholesterol crystals", target: "gallbladder polyps and cholesterol crystals", renderings: ["polyps and cholesterol crystals"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '6Polyps and cholesterol crystals.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Polyps and cholesterol crystals | 1020 images | 170 patients')"}
+  - {native: "7Adenomyomatosis", target: "gallbladder adenomyomatosis", renderings: ["adenomyomatosis", "adenomyomatosis of the gallbladder"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '7Adenomyomatosis.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Adenomyomatosis | 1164 images | 194 patients')"}
+  - {native: "8Carcinoma", target: "gallbladder carcinoma", renderings: ["carcinoma", "gallbladder cancer"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '8Carcinoma.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Carcinoma | 1590 images | 265 patients')"}
+  - {native: "9Various causes of gallbladder wall thickening", target: "gallbladder wall thickening of various causes", renderings: ["various causes of gallbladder wall thickening", "gallbladder wall thickening"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/r6h24d2d3y (zip name '9Various causes of gallbladder wall thickening.zip'); https://doi.org/10.1016/j.dib.2024.110426 (Table 1: 'Various causes of GB wall thickening | 990 images | 165 patients')"}
+question:
+  options_name: "gallbladder condition"
+  context: "An ultrasound image of the human gallbladder"
+metadata:
+  medical_domain: [gastroenterology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: "The paper does not use the word B-mode; inferred from 'ultrasound images of the GB organ' without any mention of Doppler. Check for colour Doppler frames after the download."
+  specimen: homo sapiens
+  body_part: gallbladder
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2024.110426 ('10,692 GB Ultrasound Images (UI) acquired at high resolution from 1,782 individuals'; 'Siemens Acuson X700, Philips Affiniti 70, Philips CX50, and Canon Viamo c100 ultrasound machines'; hospitals in Baghdad, Iraq) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "."
+  label_level: -1
+  group_from: 're:/(?P<g>[A-Za-z]+\d+) ?\(\d+\)\.[Jj][Pp][Ee]?[Gg]$'
+  layout_expected: "NOT VERIFIED. One folder per class zip, the folder named like the zip ('1Gallstones/a1 (1).jpg'). Taken from the public file list (names only) of a third-party Kaggle copy, mohammednomanbiswas/gallbladder-disease-dataset, never to be used as a source: '1Gallstones/1Gallstones/a1 (1).jpg'. The list stops after 8,800 files, so class 9 and part of classes 1 and 8 were not seen; classes 2 to 7 match paper Table 1 exactly (1170, 1146, 1224, 1062, 1020, 1164). If a zip has no inner folder, extract each zip into a folder of its own name."
+size_gb: 2.043
+notes: "First public 2024-07-09 (version 2, open; version 1 of 2024-01-24 was under embargo until 2025-01-23; both list the same nine files and hashes). 10,692 JPG, 1,782 patients; in every class the image count is exactly 6 x the patient count. The paper says 'Random rotations, flips, and translations, as well as changes in brightness, contrast, and saturation' were applied, so there are probably about 1,782 distinct images: cap or sample one image per cluster. A third-party audit (https://github.com/Xrenes/uidatagb-xai-reliability, 2026, not peer reviewed) found 1,570 rotation/flip-aware clusters (median 6), 4 of them with two class labels, 220 file-name prefixes, and an accuracy that fell from 93% to 72.6% (cluster split) and 29.6% (prefix split): labels may partly follow the acquisition batch. Classes overlap in meaning (cholecystitis, gangrenous cholecystitis, perforation, wall thickening); kept as published, none merged. Class 2 is about findings outside the gallbladder; its zip name ('Abdomen and retroperitoneum') names a region, the target follows the paper's wording. Paper inconsistencies: the average age differs between text and Table 2, and the 2023 study gives '782 patients' in one place and 1,782 in another."

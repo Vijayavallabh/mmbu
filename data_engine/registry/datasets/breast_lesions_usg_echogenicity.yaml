@@ -1,0 +1,62 @@
+id: breast_lesions_usg_echogenicity
+name: "Breast-Lesions-USG (BrEaST): curated benchmark dataset for ultrasound based breast lesion analysis (mass echogenicity)"
+version: "1 (TCIA doi:10.7937/9WKK-Q141, 2024-01-08)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/breast-lesions-usg/
+  paper: https://doi.org/10.1038/s41597-024-02984-z
+  download_group: breast_lesions_usg
+  download:                          # both links are on the TCIA collection page, which gives sizes but no checksums
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/BrEaST-Lesions_USG-images_and_masks-Dec-15-2023.zip", size_gb: 0.067, filename: "BrEaST-Lesions_USG-images_and_masks-Dec-15-2023.zip"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx", size_gb: 0.0001, filename: "BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/breast-lesions-usg/ - Data Access table: 'Images and segmentations | US, Segmentation | PNG and ZIP | 256 | 256 | 522 | CC BY 4.0' and 'Clinical data | XLSX | 256 | CC BY 4.0'; https://doi.org/10.1038/s41597-024-02984-z (abstract): 'the BrEaST dataset is made publicly available with the CC-BY 4.0 license' (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pawłowska A, Ćwierz-Pieńkowska A, Domalik A, Jaguś D, Kasprzak P, Matkowski R, Fura Ł, Nowicki A, Żołek N. Curated benchmark dataset for ultrasound based breast lesion analysis. Sci Data 11:148 (2024). doi:10.1038/s41597-024-02984-z. Data: The Cancer Imaging Archive doi:10.7937/9WKK-Q141"
+  generator: null
+  needs_human: "Advisory: the TCIA page also asks users to abide by the 'TCIA Data Usage Policy and Restrictions' and says the set 'can be used as an external testing set'; it names no test split. The paper lists 'Training and testing models' as intended uses."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: neither the TCIA page, the data descriptor nor the authors' repository (https://github.com/best-ippt-pan-pl/BrEaST) defines one. One image per patient ('256 breast ultrasound scans collected from 256 patients'), so the case number in the file name (case001 to case256) is the patient. All BrEaST entries share the download group and therefore the holdout."
+tasks:
+  - {type: ungrounded_classification, label_source: "column 'Echogenicity' of the clinical table: single-choice BI-RADS descriptor of the mass, given by a radiologist"}
+  - {type: grounded_mask, label_source: "<case>_tumor.png freehand mask of the examined mass by a radiologist; class from 'Echogenicity'; masks of other objects (_other<n>.png) are not used"}
+labels:
+  - {native: "hypoechoic", target: "hypoechoic", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'hypoechoic' (n = 148); 'Multiple selection: no')"}
+  - {native: "heterogeneous", target: "heterogeneous", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'heterogeneous' (n = 57); 'Multiple selection: no')"}
+  - {native: "anechoic", target: "anechoic", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'anechoic' (n = 15); 'Multiple selection: no')"}
+  - {native: "isoechoic", target: "isoechoic", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'isoechoic' (n = 12); 'Multiple selection: no')"}
+  - {native: "complex cystic/solid", target: "complex cystic and solid", renderings: ["complex cystic/solid"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'complex cystic/solid' (n = 11); 'Multiple selection: no')"}
+  - {native: "hyperechoic", target: "hyperechoic", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-02984-z (Table 3: 'Echogenicity | BI-RADS descriptor' value 'hyperechoic' (n = 9); 'Multiple selection: no')"}
+question:
+  options_name: "echogenicity of the breast mass"
+  context: "A B-mode ultrasound image of the breast of an adult female patient"
+metadata:
+  medical_domain: [oncology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-02984-z ('the final dataset includes only B-mode breast images with tumors not exceeding image size, without measurement markers, pictograms, artifacts, and text annotations'; 'acquired from 256 adult female patients between 18 and 87 years old'; medical centers in Poland, 2019-2022) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  module: data_engine.adapters.custom.breast_lesions_usg      # to be written; one module for all BrEaST entries
+  root: "BrEaST-Lesions_USG-images_and_masks"
+  table: "BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx"
+  image_col: "Image_filename"
+  mask_col: "Mask_tumor_filename"
+  label_col: "Echogenicity"
+  group_from: "col:Image_filename"
+  layout_expected: "NOT VERIFIED. Table: 256 rows, one per case; columns named in the paper (Dataset structure): Image_filename (case151.png), Mask_tumor_filename (case151_tumor.png), Mask_other_filename ('&'-joined, case151_other1.png&case151_other2.png), Shape, Margin, Echogenicity, BIRADS, Verification, Diagnosis, Classification. The table must be read from the xlsx (sheet name in the authors' import script: 'BrEaST-Lesions-USG clinical dat'); the generic csv adapter cannot. Images and masks lie side by side in one folder. A third-party copy's public file list (names only) shows case001.png ... with 256 images, 252 _tumor.png and 14 _other<n>.png = 522 files, as TCIA states. Masks are single-channel, foreground > 0 (authors' script). Images can carry an alpha channel (extended field of view): drop it, the background stays black. The value 'not applicable' (4 normal cases) is dropped."
+size_gb: 0.067
+notes: "First public 2024-01-08 (TCIA version 1; the data descriptor followed on 2024-01-31). 256 images: 154 benign, 98 malignant, 4 normal (paper). Five radiologists at centres in Poland; every tumour confirmed by biopsy (197) or follow-up (55). New images: no registry entry uses this collection (busi, bus_bra, bus_uclm are other hospitals). Small set: with a holdout of 8% about 20 cases are held out. Not registered: Diagnosis and Interpretation (multi-label, many classes with one case), Margin (multi-label), Shape (three classes), 'other' masks (class not named per mask). Third-party copies on Kaggle and Hugging Face are never used."

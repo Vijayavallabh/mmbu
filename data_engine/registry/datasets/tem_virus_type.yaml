@@ -1,0 +1,73 @@
+id: tem_virus_type
+name: "TEM virus dataset (Matuszewski and Sintorn 2021): virus type of negative-stain electron microscopy patches"
+version: "3 (Mendeley Data doi:10.17632/x4dwwfwtw3.3, published 2021-05-11; version 1 of 2021-04-23, version 2 of 2021-05-04)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/x4dwwfwtw3/3
+  paper: https://doi.org/10.1016/j.cmpb.2021.106318
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/x4dwwfwtw3/files/", size_gb: 0.370, file_list: "tem_virus_type_files.json", note: "the record has no archive, only single files; the list beside this YAML holds path, bytes, sha256 and URL (public-files/.../<file id>/file_downloaded) of the 5,626 training patches, and nothing else is fetched"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/x4dwwfwtw3/3 (record JSON https://data.mendeley.com/public-api/datasets/x4dwwfwtw3) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-12-26). Contributors Damian Matuszewski and Ida-Maria Sintorn (Uppsala University) are the authors of the paper, whose abstract says 'we present, describe and make freely available an annotated transmission electron microscopy (TEM) image dataset'. The article itself is CC BY-NC-ND 4.0; that licence is stated for the article, the data record states CC BY 4.0"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Matuszewski DJ, Sintorn IM. TEM virus images: Benchmark dataset and deep learning classification. Comput Methods Programs Biomed (2021). doi:10.1016/j.cmpb.2021.106318. Data: Mendeley Data doi:10.17632/x4dwwfwtw3.3"
+  generator: null
+  needs_human: "(1) Approve or reject the licence (record CC BY 4.0; the article is CC BY-NC-ND 4.0). (2) Marburg: version 1 of the record held the same 858 Marburg patches in its train, validation AND test folders (sha256 from the public file lists); versions 2 and 3 split them. All 511 Marburg training patches of version 3 were therefore validation and test files of version 1. The entry leaves Marburg out, the strict reading of docs/compliance.md section 4 (NA-10, only ids that are training ids in every version); decide whether to keep it out. No other class is affected."
+  permission: null
+split:
+  official: {train: "folder context_virus_1nm_256x256/train (6,137 patches of 745 micrographs in 22 classes; 5,626 patches of 688 micrographs in 21 classes used here)", val: "folder context_virus_1nm_256x256/validation (2,410 patches), never fetched", test: "folder context_virus_1nm_256x256/test (2,057 patches), never fetched"}
+  use: [train]
+  group_key: micrograph
+  notes: "Official split by folder; the record says the sets 'were established at the image level and special care was taken to remove images from the dataset that captured the same virus particles'. The paper (section 2.1) gives the rule: images of a class ordered by number of particles, then assigned 'in a repeating sequence to the training, test, training, validation, and training sets'. No sha256 is shared between the version 3 train folder and its validation or test folder, and apart from Marburg no training patch was a validation or test file in version 1 or 2, and the 745 training micrographs in context_virus_RAW are training micrographs in version 1 too (sha256). The public API lists at most 1,000 files per folder for old versions, so 262 Ebola and Rift Valley patches could not be seen in the version 1 and 2 training lists; their micrographs were. validation/, test/, context_virus_RAW/ and augmented_train/ (flipped and rotated copies of the training patches) are not in the file list. Patches of one micrograph overlap, so our holdout groups by class folder + micrograph number (first number of the file name). Micrographs of one sample may still sit on both sides: no sample id is given for the patches."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of the patch; particles were marked by hand ('manually selected center points'); how the virus class of a micrograph was established is not stated on the record or in the paper's section 2.1"}
+labels:
+  - {native: "Adenovirus", target: "adenovirus", renderings: [], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Adenovirus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (160 training patches from 40 micrographs)"}
+  - {native: "Astrovirus", target: "astrovirus", renderings: [], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Astrovirus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (266 training patches from 46 micrographs)"}
+  - {native: "CCHF", target: "Crimean-Congo hemorrhagic fever virus", renderings: ["CCHF", "CCHFV"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/CCHF of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (249 training patches from 44 micrographs); abbreviation expanded by standard virology usage, the record prints only the short form"}
+  - {native: "Cowpox", target: "cowpox virus", renderings: ["cowpox"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Cowpox of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (189 training patches from 30 micrographs)"}
+  - {native: "Dengue", target: "dengue virus", renderings: ["dengue"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/Dengue of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (72 training patches from 19 micrographs)"}
+  - {native: "Ebola", target: "Ebola virus", renderings: ["Ebola"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Ebola of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (1118 training patches from 65 micrographs)"}
+  - {native: "Guanarito", target: "Guanarito virus", renderings: ["Guanarito"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/Guanarito of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (31 training patches from 13 micrographs)"}
+  - {native: "Influenza", target: "influenza virus", renderings: ["influenza"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Influenza of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (497 training patches from 56 micrographs)"}
+  - {native: "LCM", target: "lymphocytic choriomeningitis virus", renderings: ["LCM", "LCMV"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/LCM of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (31 training patches from 22 micrographs); abbreviation expanded by standard virology usage, the record prints only the short form"}
+  - {native: "Lassa", target: "Lassa virus", renderings: ["Lassa"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Lassa of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (279 training patches from 62 micrographs)"}
+  - {native: "Machupo", target: "Machupo virus", renderings: ["Machupo"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/Machupo of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (69 training patches from 20 micrographs)"}
+  - {native: "Nipah virus", target: "Nipah virus", renderings: ["Nipah"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Nipah virus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (142 training patches from 25 micrographs)"}
+  - {native: "Norovirus", target: "norovirus", renderings: [], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Norovirus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (231 training patches from 32 micrographs)"}
+  - {native: "Orf", target: "orf virus", renderings: ["orf"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Orf of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (92 training patches from 38 micrographs)"}
+  - {native: "Papilloma", target: "papillomavirus", renderings: ["papilloma virus"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Papilloma of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (693 training patches from 19 micrographs)"}
+  - {native: "Pseudocowpox", target: "pseudocowpox virus", renderings: ["pseudocowpox"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/Pseudocowpox of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (48 training patches from 20 micrographs)"}
+  - {native: "Rift Valley", target: "Rift Valley fever virus", renderings: ["Rift Valley virus"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Rift Valley of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (1144 training patches from 77 micrographs)"}
+  - {native: "Rotavirus", target: "rotavirus", renderings: [], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/Rotavirus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (169 training patches from 22 micrographs)"}
+  - {native: "Sapovirus", target: "sapovirus", renderings: [], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/Sapovirus of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (19 training patches from 8 micrographs)"}
+  - {native: "TBE", target: "tick-borne encephalitis virus", renderings: ["TBE", "TBEV"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/TBE of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (39 training patches from 25 micrographs); abbreviation expanded by standard virology usage, the record prints only the short form"}
+  - {native: "WestNile", target: "West Nile virus", renderings: ["West Nile"], synonyms: [], provenance: "folder context_virus_1nm_256x256/train/_EXCLUDED/WestNile of https://data.mendeley.com/public-api/datasets/x4dwwfwtw3 version 3 (88 training patches from 5 micrographs)"}
+question:
+  options_name: "virus type"
+  context: "A transmission electron microscopy image of virus particles, negatively stained with phosphotungstic acid on a carbon-coated grid"
+metadata:
+  medical_domain: [infectious disease]
+  modality: electron microscopy
+  submodality: null
+  submodality_note: "transmission electron microscopy with negative stain; the paper taxonomy lists only scanning em and cryo-electron tomography"
+  specimen: virus
+  body_part: none
+  stain: "phosphotungstic acid (negative stain)"
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/datasets/x4dwwfwtw3/3 (description: 'captured with two different electron microscopes: an LEO (Zeiss, Oberkochen, Germany) with a Morada (Olympus) camera and a Tecnai 10 (FEI, Hillsboro, OR, USA)'; 'treated with 10% phosphate-buffered saline, placed on carbon-coated TEM grids, and stained with 2% phosphotungstic acid'; patches 'of 256 x 256 pixels (256 x 256 nm)'); host or sample origin not stated + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args:
+  root: "context_virus_1nm_256x256/train"
+  label_level: -1
+  ignore_labels: ["crop_outlines", "Marburg"]
+  split_from: dir
+  group_from: 're:/train/(?:_EXCLUDED/)?(?P<g>[^/]+/\d+)_\d+\.tif$'
+  layout_expected: "from the public file list, not from a download: context_virus_1nm_256x256/train/<class>/<micrograph>_<patch>.tif for 14 classes and train/_EXCLUDED/<class>/<micrograph>_<patch>.tif for the 8 small classes that the paper's 14-class benchmark left out; <class>/crop_outlines/<micrograph>_original.tif are overview pictures and are ignored"
+size_gb: 0.370
+notes: "Whole record: 1,245 micrographs of 22 virus classes, 25,891 files, 8.0 GB. Strong class imbalance (Rift Valley 1,144 patches, Sapovirus 19). '_EXCLUDED' is the authors' folder for classes outside their 14-class benchmark, not a quality flag: the paper says 'we excluded the 8 least populous classes' from its classification. Checked in the open copy of the paper (https://uu.diva-portal.org/smash/get/diva2:1607290/FULLTEXT01.pdf): Table 1 lists the same 22 classes and the same training, validation and test micrograph counts (745 / 248 / 252) as the folders, and prints CCHF, LCM and TBE only in short form. Ebola/57_7.tif and 57_8.tif are byte-identical (same micrograph group). Guanarito, Lassa, LCM and Machupo are all arenaviruses and look alike. The micrographs with point annotations (context_virus_RAW, 745 in train, 2.0 GB) are not used. Needs a fetch step that reads the file list. Bit depth not verified (about 66 kB per file suggests 8 bit)."

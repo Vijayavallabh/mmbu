@@ -1,0 +1,99 @@
+id: unifesp_xray_body_part
+name: "The UNIFESP X-Ray Body Part Classification Dataset"
+version: "1 (Kaggle dataset version 1 'Initial release', 2022-04-03; the only version)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/felipekitamura/unifesp-xray-bodypart-classification
+  paper: null
+  download_group: unifesp_xray_body_part
+  download:
+    - {method: kaggle, ref: "felipekitamura/unifesp-xray-bodypart-classification/1", size_gb: 0.323, bytes: 323482153, note: "the dataset owner's own record; Kaggle API with the team token. Extract only train.csv and train/**; never extract or open test/** or sample_submission.csv (fetch_config extract.exclude for this group must be set before the download)"}
+license:
+  terms: "CC BY-NC-SA 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://www.kaggle.com/api/v1/datasets/view/felipekitamura/unifesp-xray-bodypart-classification - licenseName 'CC BY-NC-SA 4.0', ownerName 'FelipeKitamura, MD, PhD', isPrivate false; description: 'This is a dataset of 2481 X-rays of 20 body parts + others, annotated in a multilabel fashion by radiology residents', 'We thank the PI Nitamar Abdala, MD, PhD, for supporting this work' (accessed 2026-12-26)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Kitamura F, Haiek SL, Tagliaferri J, Diniz L, Jadjiski R, Abdala N. The UNIFESP X-Ray Body Part Classification Dataset. Kaggle (2022). https://www.kaggle.com/datasets/felipekitamura/unifesp-xray-bodypart-classification (CC BY-NC-SA 4.0)"
+  generator: null
+  needs_human: "(1) Chain of title: the only licence statement is the Kaggle licence field set by the owner of the record. The title, the annotators and the principal investigator point to UNIFESP, but the page states neither the hospital the images come from nor an ethics approval or de-identification statement, and no data paper was found (Europe PMC). Accept the owner's grant or ask him. (2) The images were also used in the Kaggle competition 'UNIFESP X-ray Body Part Classifier Competition'; its rules were not readable without a login. This entry relies only on the separate dataset record. (3) ShareAlike and NonCommercial, as for the other CC BY-NC-SA entries."
+  permission: null
+split:
+  official:
+    train: "folder train/ (1,738 DICOM files, 912 studies) with train.csv"
+    test: "folder test/ (743 DICOM files, 411 studies) and sample_submission.csv - never extracted, opened or used"
+  use: [train]
+  group_key: case
+  notes: "Official split = the top-level folders of the Kaggle file list. No study, series or image UID and no folder number occurs in both parts. Own holdout from the training part, grouped by study (StudyInstanceUID, the fifth part of the path). No patient id is given in the file list, and the description says one patient can have several exams on one day, so different studies may share a patient within training and also across the official split: join studies by near-duplicate clusters after the download."
+tasks:
+  - {type: ungrounded_classification, label_source: "train.csv, multi-label codes 0 to 21 assigned by radiology residents (Kaggle description). Use only images with exactly one label, as chestx_det does; images with several labels or with 'Others' give no question"}
+labels:
+  - {native: "Abdomen", target: "abdomen", renderings: ["Abdomen"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Abdomen = 0'"}
+  - {native: "Ankle", target: "ankle", renderings: ["Ankle"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Ankle = 1'"}
+  - {native: "Cervical Spine", target: "cervical spine", renderings: ["Cervical Spine"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Cervical Spine = 2'"}
+  - {native: "Chest", target: "chest", renderings: ["Chest"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Chest = 3'"}
+  - {native: "Clavicles", target: "clavicles", renderings: ["Clavicles", "clavicle"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Clavicles = 4'"}
+  - {native: "Elbow", target: "elbow", renderings: ["Elbow"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Elbow = 5'"}
+  - {native: "Feet", target: "feet", renderings: ["Feet", "foot"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Feet = 6'"}
+  - {native: "Finger", target: "finger", renderings: ["Finger"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Finger = 7'"}
+  - {native: "Forearm", target: "forearm", renderings: ["Forearm"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Forearm = 8'"}
+  - {native: "Hand", target: "hand", renderings: ["Hand"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Hand = 9'"}
+  - {native: "Hip", target: "hip", renderings: ["Hip"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Hip = 10'"}
+  - {native: "Knee", target: "knee", renderings: ["Knee"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Knee = 11'"}
+  - {native: "Lower Leg", target: "lower leg", renderings: ["Lower Leg"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Lower Leg = 12'"}
+  - {native: "Lumbar Spine", target: "lumbar spine", renderings: ["Lumbar Spine"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Lumbar Spine = 13'"}
+  - {native: "Others", target: "others", renderings: ["Others"], synonyms: [], use: false, provenance: "Kaggle dataset description, label list: 'Others = 14'; residual class ('20 body parts + others'), not a body part, kept out of questions"}
+  - {native: "Pelvis", target: "pelvis", renderings: ["Pelvis"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Pelvis = 15'"}
+  - {native: "Shoulder", target: "shoulder", renderings: ["Shoulder"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Shoulder = 16'"}
+  - {native: "Sinus", target: "sinus", renderings: ["Sinus", "paranasal sinuses"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Sinus = 17'; 'paranasal sinuses' is the generic anatomical expansion, not the source's wording"}
+  - {native: "Skull", target: "skull", renderings: ["Skull"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Skull = 18'"}
+  - {native: "Thigh", target: "thigh", renderings: ["Thigh"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Thigh = 19'"}
+  - {native: "Thoracic Spine", target: "thoracic spine", renderings: ["Thoracic Spine"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Thoracic Spine = 20'"}
+  - {native: "Wrist", target: "wrist", renderings: ["Wrist"], synonyms: [], provenance: "Kaggle dataset description, label list: 'Wrist = 21'"}
+question:
+  options_name: "body part"
+  context: "A plain radiograph of a region of the human body"
+metadata:
+  medical_domain: [radiology, orthopedics]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Plain radiography outside the chest has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray); left null, as for fracatlas. The class Chest is set to chest x-ray"
+  specimen: homo sapiens
+  body_part: null                    # varies by class: per_class_overrides sets it
+  stain: null
+  per_class_overrides:
+    "Abdomen": {body_part: abdomen}
+    "Ankle": {body_part: ankle}
+    "Cervical Spine": {body_part: cervical spine}
+    "Chest": {body_part: chest, submodality: "chest x-ray"}
+    "Clavicles": {body_part: clavicle}
+    "Elbow": {body_part: elbow}
+    "Feet": {body_part: foot}
+    "Finger": {body_part: finger}
+    "Forearm": {body_part: forearm}
+    "Hand": {body_part: hand}
+    "Hip": {body_part: hip}
+    "Knee": {body_part: knee}
+    "Lower Leg": {body_part: lower leg}
+    "Lumbar Spine": {body_part: lumbar spine}
+    "Pelvis": {body_part: pelvis}
+    "Shoulder": {body_part: shoulder}
+    "Sinus": {body_part: paranasal sinuses}
+    "Skull": {body_part: skull}
+    "Thigh": {body_part: thigh}
+    "Thoracic Spine": {body_part: thoracic spine}
+    "Wrist": {body_part: wrist}
+  provenance: "Kaggle dataset description ('2481 X-rays of 20 body parts + others'; 'Images are in DICOM format'; the use case is image retrieval from a hospital PACS); body part per class = the class itself + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  status: "not written; needs a module data_engine/adapters/custom/unifesp_xray_body_part.py (DICOM pixels, code-to-name mapping, single-label filter)"
+  table: "train.csv"
+  images_root: "train/train/train"
+  label_values: {"0": "Abdomen", "1": "Ankle", "2": "Cervical Spine", "3": "Chest", "4": "Clavicles", "5": "Elbow", "6": "Feet", "7": "Finger", "8": "Forearm", "9": "Hand", "10": "Hip", "11": "Knee", "12": "Lower Leg", "13": "Lumbar Spine", "14": "Others", "15": "Pelvis", "16": "Shoulder", "17": "Sinus", "18": "Skull", "19": "Thigh", "20": "Thoracic Spine", "21": "Wrist"}
+  layout_expected: "train.csv (119,187 bytes) and train/train/train/<number>/<StudyInstanceUID>/<SeriesInstanceUID>/<SOPInstanceUID>-c.dcm (1,738 files, one per series, 912 numbers = 912 studies). One label field per image holding one or more codes 0 to 21, mapped by label_values. The column names, the separator between codes and the key that joins a row to a file (expected: the SOPInstanceUID) are not public without opening the CSV: read them after approval. Test material has the same layout under test/test/test/ and is excluded by folder before any read."
+  group_from: 're:^train/train/train/[^/]+/(?P<g>[0-9.]+)/'
+  dicom: "apply the photometric interpretation (MONOCHROME1 must be inverted) and the window before writing 8-bit images"
+size_gb: 0.323
+notes: "2,481 files, 1,738 usable (226 MB). Almost every file is about 132 KB, so the images are probably small, equally sized exports. The most common size, 132,122 bytes, would fit 256 x 256 pixels at 16 bits (131,072 bytes) plus a short header; this is our inference, the pixel size is not stated. Check it on download and decide whether it is good enough. Class counts are not published, and the share of single-label images is unknown until train.csv is read. Class names come from the Kaggle description, train.csv holds numeric codes (same source)."

@@ -1,0 +1,66 @@
+id: eye_disease_image_faridpur
+name: "Eye Disease Image Dataset (Faridpur, Bangladesh; Mendeley s9bfhswzjb)"
+version: "1 (Mendeley Data doi:10.17632/s9bfhswzjb.1, published 2024-04-02)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/s9bfhswzjb/1
+  paper: https://doi.org/10.1016/j.dib.2024.110979
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/s9bfhswzjb/files/13267974-54bf-42b0-87cb-f691b48ba384/file_downloaded", size_gb: 1.656, filename: "Original Dataset.zip", sha256: "4cc006a9a769cb5172d552b69395d65fa1f1794af27baf32574a027051ea188d"}
+  download_group: eye_disease_image_faridpur
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/s9bfhswzjb/1 (record JSON https://data.mendeley.com/public-api/datasets/s9bfhswzjb) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'. The depositors collected the images: 'A total of 5335 images of healthy and affected eye images were collected from Anwara Hamida Eye Hospital in Faridpur and BNS Zahrul Haque Eye Hospital in Faridpur district with the help of the hospital authorities' (record); 'this dataset is completely new' (paper). The paper itself is CC BY-NC 4.0; that licence is stated for the article, the data record states CC BY 4.0 (accessed 2026-12-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Sharmin S, Rashid MR, Khatun T, Hasan MZ, Uddin MS, Marzia. A dataset of color fundus images for the detection and classification of eye diseases. Data in Brief 57, 110979 (2024). doi:10.1016/j.dib.2024.110979. Data: Mendeley Data doi:10.17632/s9bfhswzjb.1"
+  generator: null
+  needs_human: "(1) Label conflicts: decide whether the entry is usable; it is on training_hold until then. File sizes in public listings of two re-uploads show about 100 of the 472 listed Healthy images with the same byte size as a Glaucoma image (chance level 2-5) and 16 of the 127 Disc Edema images with the same size as a Diabetic Retinopathy image (chance level 0-1); see notes. (2) The data record says CC BY 4.0 and the article CC BY-NC 4.0; confirm that the record's licence is taken for the images."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: near_duplicate_cluster
+  notes: "No official split: the record, the full text of the paper (PMC11528549) and the archive names ('Original Dataset.zip', 'Augmented Dataset.zip') define none. No patient identifiers are documented and the file names seen are running numbers per class, so patients cannot be separated by name; own holdout by near-duplicate cluster over all classes together. The authors' augmented copies are not used."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-26"
+  reason: "Label conflicts: in the public listing 106 of the 472 Healthy files seen (of 1,024) have the byte size of a Glaucoma file (about 3 expected by chance), so about a fifth of Healthy is probably filed under both labels. Set by the independent check of the entry."
+  open_question: "After the download: count the copies filed under two classes, drop them, and let a person look at the remaining Healthy and Glaucoma images. Lift the hold or drop the set."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder; 'The classifications of this dataset are done with the help of a domain expert from a healthcare institute' (record), 'under the observation of experts' (paper sec. 4.2)"}
+labels:
+  - {native: "Central Serous Chorioretinopathy", target: "central serous chorioretinopathy", renderings: ["CSCR", "central serous retinopathy"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Central Serous Chorioretinopathy | 101'; Table 2: '(CSCR)')"}
+  - {native: "Diabetic Retinopathy", target: "diabetic retinopathy", renderings: ["DR"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Diabetic Retinopathy | 1509')"}
+  - {native: "Disc Edema", target: "optic disc edema", renderings: ["disc edema", "optic disc oedema"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Disc Edema | 127'; the abstract and Table 2 call the class 'Optic Disc Edema')"}
+  - {native: "Glaucoma", target: "glaucoma", renderings: [], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Glaucoma | 1349')"}
+  - {native: "Healthy", target: "healthy", renderings: ["healthy eye", "normal"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Healthy | 1024'; Table 2: 'In normal fundus photographs ...')"}
+  - {native: "Macular Scar", target: "macular scar", renderings: [], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Macular Scar | 444')"}
+  - {native: "Myopia", target: "myopia", renderings: [], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Myopia | 500')"}
+  - {native: "Pterygium", target: "pterygium", renderings: [], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Pterygium | 17'; abstract: 'anterior segment images has one class: Pterygium')"}
+  - {native: "Retinal Detachment", target: "retinal detachment", renderings: ["RD"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Retinal Detachment | 125'; Table 2: 'retinal detachment (RD)')"}
+  - {native: "Retinitis Pigmentosa", target: "retinitis pigmentosa", renderings: [], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2024.110979 (Table 3: 'Retinitis Pigmentosa | 139')"}
+question:
+  options_name: "eye condition"
+  context: "A color photograph of a human eye taken at an eye hospital with a digital fundus camera, showing either the retina or the anterior segment"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides:
+    "Pterygium": {modality: optical imaging, submodality: "clinical photography", body_part: "eye", medical_domain: [ophthalmology]}
+  provenance: "https://doi.org/10.1016/j.dib.2024.110979 ('hospital authorities used Topcon TL-211 and Topcon TRC-50DX model fundus cameras'; Table 1: '5318 color fundus images and 17 anterior segment images'; the paper does not name a photographic technique for the anterior segment images, 'clinical photography' is our reading) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  mode: imagefolder_with_conflict_drop
+  root: "Original Dataset"
+  label_level: -1
+  layout_expected: "NOT verified on the authors' archive. Expected: Original Dataset/<Class>/<prefix><n>.jpg, label = leaf folder, ten folders with the counts of paper Table 3 (sum 5,335). Folder and file names come from the public Kaggle file listings of two third-party re-uploads of the same archives (shufanshahi/eye-disease-image-dataset and abhinav099802/eye-disease-image-dataset; names and sizes only, never a download source): 'Central Serous Chorioretinopathy' (CSCR<n>.jpg) 101, 'Diabetic Retinopathy' (DR<n>.jpg) 1509, 'Disc Edema' 127, 'Glaucoma' 1349, 'Healthy' (472 listed before the listing ended); the other five folder names were seen under 'Augmented Dataset'. The top folder may differ."
+  conflict_rule: "before grouping, hash every file; drop ALL copies of an image that is byte-identical (or a near-exact perceptual copy) under two different class folders, and report the count per class pair; keep one copy inside a class"
+size_gb: 1.656
+notes: "5,335 original JPG images, 2004 x 1690 px after the authors' resizing. LABEL CONFLICTS (from file sizes only, no image opened): in the listing of 3,558 original images, 106 of 472 Healthy files have the byte size of a Glaucoma file (2-5 expected by chance, from sizes shifted by a few bytes), often in matching number order (Healthy1021/1022 = Glaucoma1042/1044), and 16 of 127 Disc Edema files that of a Diabetic Retinopathy file. Smaller overlaps: Central Serous Chorioretinopathy with Glaucoma 5 and with Diabetic Retinopathy 4 (0-1 expected), Diabetic Retinopathy with Glaucoma 13 (4 expected). So roughly a fifth of Healthy probably also sits in Glaucoma, and even after the drop the remaining Healthy and Glaucoma labels deserve a visual check by a person. A disc edema / diabetic retinopathy pair can be a true double diagnosis, but a single-label question then has two correct options. Pterygium (17 images) is the only external-eye class and is recognizable from the image type alone. 'Augmented Dataset.zip' (16,242 images, 2.28 GB) is deliberately not listed. Not in the registry or licence ledger under this name, DOI or hospital."
