@@ -194,7 +194,7 @@ real model was still training; no test of a real candidate existed.
 
 ---
 
-# Change 5, PROPOSED 2026-12-26 at 22:57 CET: the limit for counting questions (not approved yet)
+# Change 5, proposed 2026-12-26 at 22:57 CET, APPROVED 2026-12-26 at 22:58 CET: the limit for counting questions
 
 **When.** A side agent's note, forwarded by the user, came at about 22:56, after the test runs of Track 3's first real model had started (22:37). The runs were finished at 22:55; the job was stopped at 22:57:03, before the judge and the scoring.
 No result of this model exists, and nobody has seen a number about it, on counting or anything else.
@@ -209,4 +209,7 @@ No result of this model exists, and nobody has seen a number about it, on counti
 1. Counting set M1: at least **-8.0 instead of -3.0** points (mean of nine runs). All other limits stay.
 2. This is easier than the present rule, on purpose; it is not tied to any seen result. If a model loses more than 3 points on counting, the report to the user says so with the number.
 
-- ROUND31-CHANGE5: {"approved": false}
+- ROUND31-CHANGE5: {"approved": true, "at": "2026-12-26T22:58:29+01:00", "words": "yes, raise the counting limit to 8 points for both tracks"}
+
+The user answered the question: "Do you approve allowing a loss of up to 8 points instead of 3 on our counting test, for both tracks and all models of this round?" (The time is the first clock reading after the message.) At that moment the
+answers of Track 3's first real model were stored, but not scored; no result existed.
