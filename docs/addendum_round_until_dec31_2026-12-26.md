@@ -213,3 +213,35 @@ No result of this model exists, and nobody has seen a number about it, on counti
 
 The user answered the question: "Do you approve allowing a loss of up to 8 points instead of 3 on our counting test, for both tracks and all models of this round?" (The time is the first clock reading after the message.) At that moment the
 answers of Track 3's first real model were stored, but not scored; no result existed.
+
+---
+
+# Change 6, PROPOSED 2026-12-26 at 23:43 CET: a fault in the training recipe and in our own tests, and its repair (not approved yet)
+
+**What happened.** Track 3's first real model (H1) passed every test on our own sets and failed its look at the dev set by a wide margin (S 0.349 against 0.487; decided 23:29:57). It is out. The uploaded models stay.
+
+**Cause, shown with our own questions only.** Every question begins with a sentence that describes the picture. In all 5,212 label questions of our known-source test that sentence stands word for word in the training data. We gave 3,619 of these questions a new sentence, written by the local open model
+Qwen3.5-35B-A3B, and changed nothing else (scratch/round31/foreign; exact matches):
+
+| Same questions, own sentence -> new sentence | Labels | Boxes | Counting |
+|---|---|---|---|
+| uploaded Track 3 model | 74.0 -> 72.8 | 68.6 -> 67.4 | 42.9 -> 41.7 |
+| uploaded Track 2 model | 74.6 -> 73.7 | 69.7 -> 68.7 | 41.4 -> 41.7 |
+| **H1, new Track 3 model** | **74.1 -> 39.4** | 69.6 -> 63.8 | 40.2 -> 29.4 |
+| **Track 2's trial model** | **71.8 -> 58.9** | 61.5 -> 61.3 | 37.1 -> 29.4 |
+
+In the training, unfamiliar sentences came only from the rows that teach class names, and half of those carried a picture that had nothing to do with them. The models learned to write a list by the words of a question and to look less at the picture. Our tests used only familiar sentences for known
+sources and could not show it. This is the assistant's mistake, in the recipe and in the tests. Track 2's first real training (G1) had the same recipe and was stopped at 23:42, at 31%.
+
+**What was read of the dev set:** the decision and the overall numbers of the look, and afterwards the aggregate scores per question type and image type of both models (docs/compliance_incidents.md). The repair below does not rest on them.
+
+**Terms**
+1. **Repair of the data:** the picture rows of our own sources, of every kind of question, get many differently worded sentences, written by the same local model from our registry's description; the rows that teach class names no longer carry an unrelated picture, or only as far as our own tests show that it does no harm.
+2. **Justified and tested with our own questions only.** Dev scores per question type or image type are not read again in this round. From a look only its decision and overall numbers are read, and they decide about a model, never about the training.
+3. **New bar before any look** (section 3), against the uploaded model, three runs: known sources with new sentences, labels at least -1.0, boxes at least -2.0, counting at least -8.0. The sentences of the test are written with other instructions than those of the training. The never-trained sets are asked with
+   new sentences as well; bar 2 has to be met with both wordings.
+4. A small trial model first; the real training only if it meets term 3 on known sources and gains at least +3.0 on the never-trained sets.
+5. The looks stay as they are: Track 3 has one left, Track 2 two. If the repair does not work in time, the uploaded models are the submission.
+6. **Disclosure** in the card of a submitted model of this round: that an earlier model failed a look, that its scores per question type were read afterwards, and that the cause was found and the repair chosen with our own reworded questions.
+
+- ROUND31-CHANGE6: {"approved": false}

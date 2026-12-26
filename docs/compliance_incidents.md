@@ -545,3 +545,13 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Rule:** dev examples are never printed (docs/compliance.md section 2; our practice: MMBU_EVAL.md only without its section "Dev-set examples").
 - **Effect:** none found. The agent writes packaging code and card texts; it chooses no training data, no prompt and no setting. Nothing from the items entered the texts, the data or a decision. The items are public in our own cards.
 - **Consequence:** the packaging tool of this round cuts that section wherever it shows the file; briefs name the command to use. Told to the user on 2026-12-26 (message in the session, evening).
+
+## 2026-12-26, 23:31 CET (pointed out by a side agent, forwarded by the user): dev scores per question type read to find the cause of a failed look
+- **What:** Track 3's first look at the dev set was decided at 23:29:57 (not passed). About two minutes later the assistant printed the aggregate dev scores of both models per question type (5 numbers each) and per image type (12 numbers each), to find out why the new model
+  failed. No question, answer, image or single result of the dev set was read.
+- **Rule:** docs/compliance.md section 2 (e) allows aggregate dev scores for choosing among checkpoints and for deciding which datasets to add, and forbids tuning of training settings on dev. Finding the cause of a failure in order to change the training is not among the allowed uses.
+- **What it influenced:** the first suspicion (our own tests use the same context sentences as the training data: 100%, measured at 23:31:02 on our own data) came before these numbers. They made the suspicion stronger, and they are a reason why the new test on our own questions also covers boxes
+  and counting. No training, data or setting was changed because of them.
+- **Consequence:** the cause was then shown with our own questions only (change 6 of docs/addendum_round_until_dec31_2026-12-26.md). Any repair is justified and tested with our own questions; dev scores per question type or image type are not read again in this round; the reading is disclosed in
+  the model card if a model of this round is submitted. Nothing is trained before the user's decision.
+- **Told to the user** on 2026-12-26 at about 23:45.
