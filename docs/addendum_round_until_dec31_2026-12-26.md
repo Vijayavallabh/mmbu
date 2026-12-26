@@ -87,3 +87,32 @@ that did not build the package.
 The user answered the question: "Do you approve these rules for both tracks: class names as training text, up to two dev-set looks per track with three runs each, both repositories public and both forms sent by you on Tuesday, December 29,
 and my uploading a better model to your two Hugging Face repositories by Wednesday 22:00 once it has passed every check?" The text approved is the one of commit 138eda7. (The time is the first clock reading after the message.)
 At that moment the three pilots had finished (08:13, 08:20 and 09:40 CET), but none of them had been evaluated; no result was known to anybody. The licence rows of 2.3 are a separate decision and were still pending.
+
+---
+
+# Change 1, PROPOSED 2026-12-26 at 16:21 CET: one second trial per track (not approved yet)
+
+**Result of the first trials** (judged at 16:17; one run; mean over datasets; marks of section 3):
+
+| | Later sets (at least +6) | Never-trained sets (at least +3) | Known sources (at least -1.0) |
+|---|---|---|---|
+| Track 2 (P1 against the 9B it starts from) | 16.4 -> 22.1 = **+5.7, missed** | 7.7 -> 17.3 = +9.6 | 72.0 -> 71.4 = -0.6 |
+| Track 3 (M1 against X2) | 18.3 -> 22.8 = **+4.5, missed** | 6.6 -> 14.2 = +7.6 | 73.9 -> 73.5 = -0.4 |
+
+Both miss one of three marks. By section 3 neither track goes on with 2.1 and 2.2 as they were tried.
+
+**Why a second trial is reasonable.** An independent review of the pipeline, made without knowing these results, found faults that weaken exactly what the trial tests: 23% of the lists are no answer to any question about an image; 67 of 75 mammography lists were
+labelled MRI and 103 of 111 dental X-ray lists pathology; lists of pathology and clinical photographs never came with a picture; one list in eight had a wording that asks for something else; 1,323 rows taught a doubled answer; four lists came from a page
+that describes two denylisted benchmarks. Where a source's list was in the collection, the Track 2 trial rose from 20.6% to 30.8%; where it was not, it did not rise.
+
+**Terms**
+1. **One more trial per track, the last one on this idea.** Same start models, same training rows from our own sources, same test questions, same three marks. A track that misses any mark drops 2.1 and 2.2 for good.
+2. **What changes, all of it fixed before the training:** the faults above are repaired; descriptions collected since the morning join (arXiv, the rest of Kaggle; same keywords); 12 instead of 6 captions per list; the candidate list of a known source holds
+   only classes that are asked in that kind of question. Nothing is added or removed by hand, and nothing because of the results of the first trials (after their scoring it was looked up which test sources the collection holds).
+3. **Three runs of every test,** for the trial model and for the model it starts from; the means decide. All runs are made before any number is looked at.
+4. A track that passes trains its real candidate at once, under sections 3 to 6. The models of the trials are never submitted, never a start and never part of an average.
+5. **Rule texts:** compliance.md section 5 gets the sentence "Added 2026-12-26 (user approval): the public page of a dataset, including the README shown on it, may be read without a stamp for the class lists of the round until December 31; no other file."
+   The disclosure of section 6 above is completed: "The same model wrote the short image descriptions and the wordings of the questions for these lists. Part of these rows carry an unrelated picture of the same image type from our own training data; only the
+   list of classes is learned from them, no answer." The number of datasets is counted after merging versions and copies.
+
+- ROUND31-CHANGE1: {"approved": false}
