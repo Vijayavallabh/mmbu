@@ -90,7 +90,7 @@ At that moment the three pilots had finished (08:13, 08:20 and 09:40 CET), but n
 
 ---
 
-# Change 1, PROPOSED 2026-12-26 at 16:21 CET: one second trial per track (not approved yet)
+# Change 1, proposed 2026-12-26 at 16:21 CET, APPROVED 2026-12-26 at 17:26 CET: one second trial per track
 
 **Result of the first trials** (judged at 16:17; one run; mean over datasets; marks of section 3):
 
@@ -116,4 +116,7 @@ that describes two denylisted benchmarks. Where a source's list was in the colle
    The disclosure of section 6 above is completed: "The same model wrote the short image descriptions and the wordings of the questions for these lists. Part of these rows carry an unrelated picture of the same image type from our own training data; only the
    list of classes is learned from them, no answer." The number of datasets is counted after merging versions and copies.
 
-- ROUND31-CHANGE1: {"approved": false}
+- ROUND31-CHANGE1: {"approved": true, "at": "2026-12-26T17:26:02+01:00", "words": "yes, start the second trials for both tracks"}
+
+The user answered the question: "Do you approve one second and last trial per track with the repaired class lists, the same three pass marks and three runs per test, where a track that passes goes straight to its real training?" (The time is the first
+clock reading after the message.) The trials started right after: M2 (Track 3) on GPUs 3 to 6, P2 (Track 2) on GPUs 0, 1, 2 and 7, 1,984 steps each, data built at 16:39 and not changed since.

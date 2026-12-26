@@ -4365,3 +4365,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - 2026-12-26 15:57 CET THE USER APPROVES THE RULES OF THIS ROUND: "yes, approve the rules for both tracks" (docs/addendum_round_until_dec31_2026-12-26.md, ROUND31). The five approved sentences are in docs/compliance.md (sections 1, 2 (e), 6, 8, 10).
   - The three pilots had finished at 08:15 (P1), 08:21 (P0) and 09:41 (M1) and were not evaluated yet; the evaluation started at 15:58. The GPUs were idle in between because no watcher was set on the end of the trainings (my mistake).
   - The 30 new licence rows (branch round31-data, batch docs/ledger_decisions/round31_2026-12-26.json) are still pending; only the user can stamp them.
+- 2026-12-26 17:26 CET THE USER APPROVES THE SECOND AND LAST TRIALS: "yes, start the second trials for both tracks" (change 1 of docs/addendum_round_until_dec31_2026-12-26.md).
+  - First trials (judged 16:17, one run): Track 2 later sets +5.7 (mark +6, MISSED), never-trained +9.6, known -0.6; Track 3 +4.5 (MISSED), +7.6, -0.4. Where a source's list was in the collection: 20.6 -> 30.8; where not: 9.3 -> 8.4.
+  - An independent review (made without the results) found faults in the lists; four lists came from a page describing denylisted benchmarks (docs/compliance_incidents.md). Repaired lists: 4,946 from about 3,830 datasets. The trial models are never used
+    for a submission.
+  - Second trials: M2 (Track 3, GPUs 3-6) and P2 (Track 2, GPUs 0,1,2,7) run; three runs per test for the trial and its start model, means decide. A track that passes trains its real candidate at once (data g1 / h1 are ready).
+  - New datasets: 30 entries stamped at 16:20; 12 built and checked (branch round31-data f8b3601), 12 Mendeley records wait for a hand download (docs/manual_downloads_round31_2026-12-26.md); rows and test sets are being built (sft/r31a, msv/unseen_r31, msv/new_r31).

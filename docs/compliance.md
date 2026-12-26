@@ -155,6 +155,7 @@ Added 2026-12-26 (user approval): class names may be taken as text from the publ
 ## 5. Licenses
 - **The ledger is a hard gate.** `docs/license_ledger.csv` records primary-source terms, attribution text, pinned revision and generator for every dataset. No adapter may download a dataset without an approved ledger row.
   Added 2026-12-21 (user approval): before a stamp, registrars read only public metadata (record pages, DataCite, the repositories' public APIs and the papers); archive members and a release's README, datasheet and metadata files are read only after the stamp, through the guarded downloader on the entry's allowlisted host (NA-11 of docs/overhaul_addendum_newdata_2026-12-21.md).
+  Added 2026-12-26 (user approval): the public page of a dataset, including the README shown on it, may be read without a stamp for the class lists of the round until December 31; no other file.
 - **Tiers:**
   - A: CC0 / CC-BY / MIT / Apache, and other attribution-only licences such as ODC-By 1.0 (user decision 2026-12-02,
     hygd_gon: PhysioNet open access, not credentialed). Use.
