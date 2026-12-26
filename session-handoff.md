@@ -1,6 +1,17 @@
 # Session Handoff
 
-## CURRENT STATE (2026-12-26 04:50 CET): BOTH FINAL MODELS ARE UPLOADED PRIVATELY
+## CURRENT STATE (2026-12-26 17:55 CET): A NEW ROUND UNTIL DEC 31 RUNS; THE UPLOADED MODELS STAY THE SUBMISSION UNTIL SOMETHING BETTER HAS PASSED EVERYTHING
+
+- **Rules, approved by the user:** docs/addendum_round_until_dec31_2026-12-26.md with change 1 (second and last trial per track, 17:26) and change 2 (near miss, 17:44). Dates in its section 5: Tue Dec 29, 20:00 repos public and both forms sent with
+  the present commits (the user) and last training ends; Wed Dec 30, 08:00 last dev look, 16:00 frozen and checked, 22:00 uploaded and reproduced; Thu Dec 31, 12:00 forms changed (the user); organizers' deadline Fri Jan 1, 08:59:59.
+- **Idea:** our models lack the class names of new sources. Class lists of about 3,830 public datasets are taught as text; the model writes 'Candidates: a; b; c.' into its think block and then answers.
+- **Work folder:** /home/prachh/work/mmbu/scratch/round31, NOTES.md first (what runs, which result files may not be opened before both tracks are decided, all commands). Runs: run/*/log; tests: ev/; tools of the round: gate/, pkg/, look/.
+- **New datasets:** 30 ledger entries stamped by the user at 16:20; branch round31-data (worktree scratch/round31/wt); rows sft/r31a, test sets msv/unseen_r31 and msv/new_r31. Twelve Mendeley records wait for a hand download
+  (docs/manual_downloads_round31_2026-12-26.md): that host refuses file downloads from this server; never work around it.
+- **Form:** docs/final_form_for_approval_2026-12-26.md is approved for the two commits below. The code link stays empty. If a better model is uploaded, the forms are changed by the user on Dec 31.
+- **Never without the user:** making repos public, sending forms, ledger stamps, more than two dev looks per track.
+
+## STATE BEFORE THIS ROUND (2026-12-26 04:50 CET): BOTH FINAL MODELS ARE UPLOADED PRIVATELY
 
 - **Track 3:** jvv7/mithrl-mmbu-track3, commit 3cc986b9291ee7ca657cf4b36211f5e248a8c246 = X3 with the smaller vocabulary (2,640,758,128 active, 11,197,138,288 stored parameters). Weights: package release/x3v67_t3_q36moe72_k4_v96a_v67, freeze
   release/FREEZE_FINAL_20261226_x3v67.json, first uploaded as 63bda4b8; the texts of the head: release/text_pass_20261226.
@@ -8,7 +19,7 @@
   release/FREEZE_FINAL_20261226_t2_f10cb.json.
 - **How it came to this:** progress.md, entries from 2026-12-24 20:23 on (round lift24). No dev look is left for either track; no further training is planned.
 - **Form:** docs/final_form_for_approval_2026-12-26.md holds both forms with both commits, texts A, B and C and the user's list of steps. Built by /home/prachh/work/tmp/form1_make.py from form1_texts.py, checked by
-  form1_check.py and form5_check.py (copies in /home/prachh/work/mmbu/scratch/lift24/form). WAITING FOR THE USER'S APPROVAL.
+  form1_check.py and form5_check.py (copies in /home/prachh/work/mmbu/scratch/lift24/form). Approved by the user on 2026-12-26 at 05:35.
 - **Dates (CET):** no message to the organizers (user, Dec 26 05:29); everything final Mon Dec 28 12:00 (no upload after that); repos public Tue Dec 29 (the user; limit Wed Dec 30 08:59); forms Wed Dec 30 (the user; limit Fri Jan 1 08:59). After that the user
   replaces the Hugging Face token (it was printed into local transcripts).
 - **Next step for a new session:** answer the user's points on the form; Mon Dec 28: ./init.sh, compare both heads with the freezes once more; Tue Dec 29 after the repos are public: download both without a login and compare. Work branches (local

@@ -529,7 +529,26 @@
         "package dry runs with vLLM 0.32.0, texts checked independently, freeze by 2026-12-27 08:00"
       ],
       "status": "in-progress",
-      "evidence": "2026-12-25 03:10 CET: cause found (labels that occur on most images were almost never asked), data v9.7b and v9.8c built and checked, gap test msv/covcheck_v1 registered (0 dropped, 0 leaks). x5_moe_p16 passes every bar of L-3 against X3 (missing labels 32.6 to 86.4, MSV-ID -0.28, proxy +4.34, M1 -2.59). 67,067-row vocabulary built for x5 (P 2,640,758,128, 2.18M texts proved, accuracy unchanged). f9 (Track 2) and x6 (Track 3, second round) in training. Details: progress.md 2026-12-25 02:40. 2026-12-26 04:50 CET: Track 3's new candidate (average of three trainings) met every bar on our own sets and failed its one dev look (S 0.4759 against 0.4799); X3 with the 67,067-row vocabulary was approved by the user, passed its own tests and is uploaded (3cc986b9, texts corrected once). Track 2's average of three (f10cb) met every bar (E 50.68 against 43.70), passed its look (three runs against three of rc5, practically equal) and is uploaded (59907b20). Independent checks of both frozen packages PASS; Track 3 reproduced from a fresh download. Records: progress.md, eval_l24/gate, release/FREEZE_FINAL_20261226_*.json. Open: the user's approval of the form texts (docs/final_form_for_approval_2026-12-26.md)."
+      "evidence": "2026-12-25 03:10 CET: cause found (labels that occur on most images were almost never asked), data v9.7b and v9.8c built and checked, gap test msv/covcheck_v1 registered (0 dropped, 0 leaks). x5_moe_p16 passes every bar of L-3 against X3 (missing labels 32.6 to 86.4, MSV-ID -0.28, proxy +4.34, M1 -2.59). 67,067-row vocabulary built for x5 (P 2,640,758,128, 2.18M texts proved, accuracy unchanged). f9 (Track 2) and x6 (Track 3, second round) in training. Details: progress.md 2026-12-25 02:40. 2026-12-26 04:50 CET: Track 3's new candidate (average of three trainings) met every bar on our own sets and failed its one dev look (S 0.4759 against 0.4799); X3 with the 67,067-row vocabulary was approved by the user, passed its own tests and is uploaded (3cc986b9, texts corrected once). Track 2's average of three (f10cb) met every bar (E 50.68 against 43.70), passed its look (three runs against three of rc5, practically equal) and is uploaded (59907b20). Independent checks of both frozen packages PASS; Track 3 reproduced from a fresh download. Records: progress.md, eval_l24/gate, release/FREEZE_FINAL_20261226_*.json. The user approved the form texts at 05:35 on 2026-12-26. Open: one full ./init.sh before it is marked done."
+    },
+    {
+      "id": "feat-033",
+      "name": "Round until December 31, both tracks: class names of public datasets as text, candidates first, new datasets",
+      "description": "User, 2026-12-26 05:35: 'continuously improve our solutions for both tracks on all tasks until 31'. Rules: docs/addendum_round_until_dec31_2026-12-26.md (approved 15:57; change 1 at 17:26; change 2 at 17:44).",
+      "owner": "agent+human",
+      "due": "2026-12-31",
+      "dependencies": [
+        "feat-032"
+      ],
+      "checks": [
+        "one trial per track passes the marks of section 3 (or is a near miss by change 2) before a real candidate is trained",
+        "new datasets: stamped ledger row, independent check of cache and rows, decontamination against every reference set",
+        "bars of section 3 on our own sets, three runs, on the package itself",
+        "dev look by section 4: three runs against three of the uploaded model, at most two per track",
+        "package frozen, checked by an agent that did not build it, uploaded, downloaded without a login and reproduced by 2026-12-30 22:00"
+      ],
+      "status": "in-progress",
+      "evidence": "First trials 2026-12-26 16:17: both missed one of three marks (later sets +5.7 and +4.5 against +6). Second trials started 17:25:44. Notes: /home/prachh/work/mmbu/scratch/round31/NOTES.md."
     }
   ]
 }
