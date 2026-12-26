@@ -142,3 +142,27 @@ first Track 2 trial's +5.7 had a 95% range of -0.8 to +12.8). A trial costs 1.5 
 
 The user answered the question: "Do you approve this near-miss rule for both tracks: a trial with at least +3 on later sources, +3 on never-trained sources and -1.5 on known sources may still train its real model, which must then gain at least
 +5 instead of +3 on the never-trained sources?" (The time is the first clock reading after the message.) At that moment both trials were still training; no test run of them existed.
+
+---
+
+# Change 3, PROPOSED 2026-12-26 at 19:32 CET: test sources whose class names are taught (not approved yet)
+
+**What the independent check of the final training file found:** the collection of public class lists also holds the lists of sources that our own never-trained test sets come from. Their images were never trained, but their class names are taught as text.
+It is so in both trials. "Never trained" is therefore not "never seen in any form".
+
+| Second trial of Track 3, never-trained sets (exact matches, three runs) | Sets | Gain |
+|---|---|---|
+| the source's own list is in the collection | 6 | **+14.0** |
+| it is not | 4 | **+0.3** |
+
+So the idea helps only where the collection holds the source's list. Sources of the benchmark are public datasets of the same kind; how many of them the collection covers is unknown. Of the 27 datasets that we added after v9.2, it held about half.
+
+**Terms**
+1. **The lists stay in the real training,** as in both trials: all public sources are treated alike, nothing is removed by hand.
+2. **Bar 2 of section 3 becomes stricter.** The 13 never-trained sets are split into two groups, fixed now: own list taught (firat_lumbar_mri_anatomy, _stenosis_grade, _stenosis_region, leon_ncct_stroke, shiraz_petct_lung, rxrx1_cell_type, fraiwan_ddh_xray, mp_idb_species, mp_idb_stage) and own list not
+   taught (garden_femoral_neck_ct, exodisc_anatomy, exodisc_instruments, wound_collagen_shg_timepoint). The gain is the mean over the datasets of each group; the average of the two group means, half and half, must be at least +3.0 (near miss: +5.0). By this rule the trial above has about +7.
+3. Reports to the user and the texts of the cards say how many of the test sources had their class names in the training text. The words "never seen" are not used for them.
+4. The alternative was to take these lists out. Then the test would only measure sources where the idea cannot help, and the real training would lose a few public sources that the benchmark may contain like any other.
+5. Until the user has answered, no real training starts.
+
+- ROUND31-CHANGE3: {"approved": false}
