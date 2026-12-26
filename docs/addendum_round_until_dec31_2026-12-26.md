@@ -1,0 +1,82 @@
+# Improvement round until December 31, both tracks: PROPOSED 2026-12-26, not approved yet
+
+**Status: proposal. Nothing in it applies before the user's yes.** It follows the user's message of 2026-12-26, 05:35:00 CET: "continuously improve our solutions for both tracks on all tasks until 31". The uploaded models (Track 3
+`3cc986b9`, Track 2 `59907b20`) stay the submission until a better model has passed everything below. W = /home/prachh/work/mmbu.
+
+## 1. Why: on new sources our models lack the words, more than the eyes
+Measured on 2026-12-26 between 05:49 and 06:16 on our own sets, which no model of the comparison had trained on (W/scratch/round31/NOTES.md). The benchmark's questions never list the possible answers. The same questions with the source's
+class names added:
+
+| Model | Sets | Without the class names | With them | Blind guess with them |
+|---|---|---|---|---|
+| older 9B (v9.2 data) | 27 datasets added later | 16.6% | 40.9% | 26.8% |
+| our Track 2 model | 10 never-trained sets | 6.6% | 35.1% | 24.9% |
+| earlier Track 3 model (X2) | 9 datasets added later | 13.6% | 31.5% | 19.8% |
+| earlier Track 3 model (X2) | 10 never-trained sets | 2.3% | 25.2% | 24.9% |
+
+Means over datasets; rows 1 and 2 judged, rows 3 and 4 exact matches. For Track 3 the second result is no better than guessing (pointed out by a side agent). A list with 24 wrong names mixed in helps much less (40.9 -> 30.8 in row 1), so the
+exact list of a source counts. At the test the list is never given: the model must know it.
+
+## 2. What is new
+**2.1 Class names of public datasets as text.** Public descriptions of biomedical image datasets (Hugging Face and Kaggle pages, DataCite records, open-access papers in PubMed Central) were collected with about 150 general medical keywords.
+The local open model Qwen3.5-35B-A3B (Apache-2.0) reads each description and returns the kinds of labels and their class names; a program keeps a name only if it stands in the source text. No image, no annotation file and no
+question of these datasets is fetched. Every address is checked against the denylist first, and descriptions that mention MMBU, GMAI-MMBench, OmniMedVQA, MicroVQA or uBench are dropped. The model learns from it only "a picture described like
+this, asked about this attribute, has these possible classes"; nothing in these rows says which class a picture shows.
+
+**2.2 First the candidates, then the answer.** The model writes the possible classes into its think block ("Candidates: a; b; c.") and then answers, in one pass. The organizers allow thinking and remove the block before they read the answer.
+The chat template becomes the unchanged original of the base model (thinking on by default). For datasets we train on, the list comes from our registry.
+
+**2.3 New datasets.** Open datasets from hosts this server can reach, each with a registry entry, two independent readings of licence, date and splits, and a pending ledger row. Only rows stamped by the user are downloaded. About a quarter of
+them are never trained: they become new test sets for "sources the model has never seen", because the present ten are few and two of them are at chance for every model.
+
+## 3. Candidates and tests on our own sets
+- **Pilots first, one per track** (criteria written on 2026-12-26 at 06:20, before any result). A track goes on with 2.1 and 2.2 only if its own pilot passes: later sets at least +6 points, the ten never-trained sets at least +3, known
+  sources not worse than -1.0, each against the model the pilot starts from. If Track 3's pilot fails, Track 3 is not trained on this idea, whatever Track 2 shows.
+- **Candidates:** Track 3 from X3, Track 2 from f10cb (both uploaded), trained on rows of approved datasets in the new form, the class lists of 2.1 and, once stamped and built, the datasets of 2.3; the plain average of snapshots, or of up to
+  three siblings, may be the candidate. Not allowed: other base models, custom code, anything chosen by dev.
+- **Bars** against the uploaded model of the same track, three runs of every set for both (nine of the counting set), means decide, nobody looks before all runs are finished:
+  1. Known sources (MSV-ID): Pass 1 and Pass 2 each at least the reference - 1.0; boxes at least - 2.0; counting set M1 at least - 3.0.
+  2. **Purpose:** the never-trained sets (mean over datasets, the ten old ones and the new test-only ones of 2.3) at least + 3.0.
+  3. At least 99.7% of the answers readable, at most 5 cut off, no text aimed at the grader, at most 4 seconds per question in the dry run on one H100 (the limit is 10 on average).
+  4. Track 3: at most 4B active and 12B total, recounted on the package. The vocabulary list is chosen again from our texts, now with the class names.
+- If several candidates pass, the one with the highest E (definition of the last round, with the never-trained sets of bar 2 as its new-source part) goes to the look.
+
+## 4. Looks at the dev set
+- At most **two looks per track** in this round. One look = one candidate that passed section 3, three runs, against the uploaded model of the track, three runs (made once and used again for the second look). The means decide:
+  Track 2: T, base, and base without counting each at least the uploaded model's. Track 3: S, and S without counting, each at least the uploaded model's. In every run at most 5 malformed replies.
+- The number of runs is fixed; nobody looks at a number before all runs are done; no run is left out or added. A candidate that fails is out, also under another name. The second look is only for a candidate with other training data.
+
+## 5. Dates (CET) and uploads
+| Step | Latest |
+|---|---|
+| Both forms sent with the present commits, as a safety net (they can be edited until the deadline) | Mon Dec 28, 12:00 (user) |
+| Last training ends | Tue Dec 29, 20:00 |
+| Last dev look | Wed Dec 30, 08:00 |
+| Package frozen and checked by an agent that did not build it | Wed Dec 30, 16:00 |
+| Upload, fresh download, reproduction | Wed Dec 30, 22:00 |
+| Repositories public (user), forms with the final commits (user) | Thu Dec 31, 12:00 |
+| Deadline of the organizers | Fri Jan 1, 08:59:59 |
+
+- This shortens our own buffer of 48 hours between "public" and the deadline (compliance.md, section 10) to about 21 hours. The organizers' guide asks only that the repository is public and pinned at the deadline.
+- **Space on Hugging Face:** 98.1 of 100 GB are used. Before a new model is uploaded, the weights of the models it replaces twice over are deleted from the same repository: the first X3 (Track 3, large vocabulary) and rc5 (Track 2). Both are
+  kept on our server with their checksums; the uploaded models `3cc986b9` and `59907b20` stay.
+
+## 6. What the forms and the model cards will say
+"The model was also trained on text that names the possible classes of N public biomedical image datasets, taken from their public descriptions (list in TRAINING_DATA.md) by an open Apache-2.0 model and checked against the source text. No image
+or annotation of these datasets was used unless they are listed as training data. Some of them may be sources of MMBU. The model lists candidate classes in its think block before it answers." The number of dev runs is named as before.
+
+## 7. Changes in docs/compliance.md that this needs (exact text, added only after the yes)
+- Section 1: "Added 2026-12-26 (user approval): class names may be taken as text from the public descriptions of source datasets, also of datasets whose images we may not use, never from a benchmark named in this section or from a text that
+  describes one."
+- Section 2 (e): "Added 2026-12-26 (user approval): for the round of docs/addendum_round_until_dec31_2026-12-26.md, aggregate dev scores per modality and per medical domain informed in which fields new public datasets were sought (ophthalmology,
+  surgery and endoscopy, pathology and cytology, radiology, dentistry, ultrasound); no per-item dev data was used."
+- Section 6: "Added 2026-12-26 (user approval): lists of class names and the captions that go with them are written by the local model Qwen3.5-35B-A3B (Apache-2.0)."
+- Section 8: "Added 2026-12-26 (user approval): a model that lists candidate classes in its think block ships with the base model's unchanged chat template (thinking on)."
+- Section 10: "Added 2026-12-26 (user approval): the 48-hour buffer is shortened to 21 hours for this submission; the present commits are submitted earlier as a safety net."
+
+## 8. What stays as it is
+The denylist, the quarantine of the dev set, official training splits only, human stamps in the licence ledger, no evaluation text for training, no grader-directed text, one model and one pass per question, and every upload checked by an agent
+that did not build the package.
+
+## Approval
+- ROUND31: {"approved": false}

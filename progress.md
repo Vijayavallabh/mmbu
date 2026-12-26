@@ -4354,3 +4354,11 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
     incident of Dec 24 stays out of Text C. A new model needs new texts and a new yes.
   - A new improvement round for both tracks until Dec 31. The present commits (3cc986b9, 59907b20) stay the submission until a better model has passed every check. The guide allows it: the form can be edited until the deadline (Fri Jan 1 08:59 CET),
     the latest response per track counts.
+- 2026-12-26 06:24 CET NEW ROUND (scratch/round31, own sets only, no dev look): ON NEW SOURCES THE MODELS LACK THE CLASS NAMES, NOT ONLY THE EYES.
+  - Same questions with the source's class names added (mean over datasets): the older 9B v92_mlp on 27 datasets added later 16.6 -> 40.9 (blind guess 26.8); f10cb on the ten never-trained sets 6.6 -> 35.1 (guess 24.9); Track 3's X2 on nine
+    later sets 13.6 -> 31.5 (guess 19.8) but on the ten never-trained sets only at guess level (25.2 against 24.9; pointed out by a side agent of the user). A list with 24 wrong names mixed in: 30.8 instead of 40.9.
+  - History of the dev scores by data version (stored totals): 0.8B 0.3666 / 0.3664 / 0.3708 / 0.3649 with 406 / 427 / 443 / 455 entries; the 9B gained +2.2 from training only its MLP layers. More datasets alone move little.
+  - Idea: class lists of public datasets as text (descriptions from Hugging Face, Kaggle, DataCite, PubMed Central, later arXiv; read by the local Qwen3.5-35B-A3B; every name must stand in the source text; no images), and the form
+    'candidates in the think block, then the answer'. Pilots: P0 (9B, form only, running since 06:12), P1 (9B, with the lists), M1 (Track 3, with the lists). PASS CRITERIA, WRITTEN 06:20 BEFORE ANY RESULT: later sets at least +6,
+    never-trained sets at least +3, known sources not worse than -1.0, each track by its own pilot.
+  - Proposed rules: docs/addendum_round_until_dec31_2026-12-26.md (not approved). 41 open datasets are being registered from public metadata (wf_691ed7e7-725); nothing is downloaded before the user's stamp.
