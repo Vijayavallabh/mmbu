@@ -18,7 +18,8 @@ Means over datasets; rows 1 and 2 judged, rows 3 and 4 exact matches. For Track 
 exact list of a source counts. At the test the list is never given: the model must know it.
 
 ## 2. What is new
-**2.1 Class names of public datasets as text.** Public descriptions of biomedical image datasets (Hugging Face and Kaggle pages, DataCite records, open-access papers in PubMed Central) were collected with about 150 general medical keywords.
+**2.1 Class names of public datasets as text.** Public descriptions of biomedical image datasets (Hugging Face and Kaggle pages, DataCite records, open-access papers in PubMed Central,
+dataset papers on arXiv) are collected with 187 general medical keywords. The class lists of our own registry entries that are described but not trained (blocked, rejected or removed by our decontamination) are added in the same way.
 The local open model Qwen3.5-35B-A3B (Apache-2.0) reads each description and returns the kinds of labels and their class names; a program keeps a name only if it stands in the source text. No image, no annotation file and no
 question of these datasets is fetched. Every address is checked against the denylist first, and descriptions that mention MMBU, GMAI-MMBench, OmniMedVQA, MicroVQA or uBench are dropped. The model learns from it only "a picture described like
 this, asked about this attribute, has these possible classes"; nothing in these rows says which class a picture shows.
@@ -49,17 +50,18 @@ them are never trained: they become new test sets for "sources the model has nev
 ## 5. Dates (CET) and uploads
 | Step | Latest |
 |---|---|
-| Both forms sent with the present commits, as a safety net (they can be edited until the deadline) | Mon Dec 28, 12:00 (user) |
+| Both repositories public, both forms sent with the present commits: the safety net (user) | Tue Dec 29, 20:00 |
 | Last training ends | Tue Dec 29, 20:00 |
 | Last dev look | Wed Dec 30, 08:00 |
 | Package frozen and checked by an agent that did not build it | Wed Dec 30, 16:00 |
-| Upload, fresh download, reproduction | Wed Dec 30, 22:00 |
-| Repositories public (user), forms with the final commits (user) | Thu Dec 31, 12:00 |
+| Better model uploaded as a new commit, downloaded again without a login, reproduced | Wed Dec 30, 22:00 |
+| Forms changed to the new commits (user) | Thu Dec 31, 12:00 |
 | Deadline of the organizers | Fri Jan 1, 08:59:59 |
 
-- This shortens our own buffer of 48 hours between "public" and the deadline (compliance.md, section 10) to about 21 hours. The organizers' guide asks only that the repository is public and pinned at the deadline.
-- **Space on Hugging Face:** 98.1 of 100 GB are used. Before a new model is uploaded, the weights of the models it replaces twice over are deleted from the same repository: the first X3 (Track 3, large vocabulary) and rc5 (Track 2). Both are
-  kept on our server with their checksums; the uploaded models `3cc986b9` and `59907b20` stay.
+- The organizers let a team edit its form until the deadline; the latest response per track counts. If anything goes wrong with a new model, the forms of Tuesday stay valid as they are.
+- Our own rule "designate a commit, then push nothing more" (compliance.md, section 10) is changed for this round: one better model per track may follow as a new commit until Wed Dec 30, 22:00. The 48 hours of buffer for "public" are kept.
+- Nothing is deleted on Hugging Face: the 100 GB limit is for private files, and new models are uploaded after the repositories are public. A model that is ready earlier waits on our server.
+- A model that has passed sections 3 and 4 and every check is uploaded without another question; the user gets its commit number, the changed answers and the texts for the forms.
 
 ## 6. What the forms and the model cards will say
 "The model was also trained on text that names the possible classes of N public biomedical image datasets, taken from their public descriptions (list in TRAINING_DATA.md) by an open Apache-2.0 model and checked against the source text. No image
@@ -72,7 +74,8 @@ or annotation of these datasets was used unless they are listed as training data
   surgery and endoscopy, pathology and cytology, radiology, dentistry, ultrasound); no per-item dev data was used."
 - Section 6: "Added 2026-12-26 (user approval): lists of class names and the captions that go with them are written by the local model Qwen3.5-35B-A3B (Apache-2.0)."
 - Section 8: "Added 2026-12-26 (user approval): a model that lists candidate classes in its think block ships with the base model's unchanged chat template (thinking on)."
-- Section 10: "Added 2026-12-26 (user approval): the 48-hour buffer is shortened to 21 hours for this submission; the present commits are submitted earlier as a safety net."
+- Section 10: "Added 2026-12-26 (user approval): in the round of docs/addendum_round_until_dec31_2026-12-26.md one better model per track may follow the designated commit as a new commit until 2026-12-30, 22:00 CET; the form then names
+  the new commit."
 
 ## 8. What stays as it is
 The denylist, the quarantine of the dev set, official training splits only, human stamps in the licence ledger, no evaluation text for training, no grader-directed text, one model and one pass per question, and every upload checked by an agent
