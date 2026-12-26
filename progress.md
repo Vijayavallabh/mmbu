@@ -4331,3 +4331,9 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   challenges (case_00210 to 00299 of KiTS19, case_00400 to 00499 of KNIGHT), which KiTS21/KiTS23 released later as official training cases. In our training data of both tracks: 82 and 86 cases (Track 3: 1,054 and 937 examples; counted by the checker
   and by me). Allowed (the official training split of KiTS23), known in our registry ("flag for the reviewer") and in part in compliance.md section 4, but never put to the user and not named in the texts.
   - Track 2 gets the sentence before its upload (first freeze set aside: release/superseded/FREEZE_20261226_t2_f10cb_first.json; new texts, freeze and check follow). Track 3 is uploaded without it: a texts-only commit is prepared for the user's yes.
+- 2026-12-26 04:43 CET TRACK 3, TEXT CORRECTION UPLOADED (private): commit 3cc986b9291ee7ca657cf4b36211f5e248a8c246 on 63bda4b8; only README.md (15e8c403...) and TRAINING_DATA.md (69c9567f...): the former KiTS19 and KNIGHT test cases in KiTS23's
+  training set, and a volume number in one credit. Weights and all other files unchanged. The user, 04:42:19: "yes, upload the Track 3 text correction too". Record: release/text_pass_20261226/TEXT_PASS_x3v67_t3_q36moe72_k4_v96a_v67.json
+  (6e64429a...); checked before (04:32) and compared after the upload (0 problems). THIS IS NOW THE COMMIT FOR THE FORM.
+- 2026-12-26 04:43 CET OLDER VERSIONS IN THE REPOS (read on the Hub, after a note that the user forwarded): the old sentence "Official validation and test splits were never trained on, except ..." without ISIC 2017 stands in the cards of three older
+  Track 3 commits (1918da9f, 73a5eeda, 746d94a2; no weights in them any more) and one Track 2 commit (1c2a0213, with weights). Corrected since 2026-12-22 19:02. They become readable when the repos go public. Nothing was deleted; the user decides by
+  Mon Dec 28 12:00.
