@@ -538,3 +538,10 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Consequence:** the two trial models are not used for anything that is submitted, not as a start and not in an average. The filter now reads title, name, tags and the whole text, with more spellings, and the build stops if a used list comes from
   such a document. Nothing was uploaded.
 - **Told to the user** on 2026-12-26 (message in the session, afternoon).
+
+## 2026-12-26 (reported by the agent itself, about 18:15 CET): the three dev-set example items of both uploaded cards printed into an agent's transcript
+- **What:** the agent that builds the packaging tool of this round showed MMBU_EVAL.md of both uploaded packages in full. The file ends with the three example items of the public dev set that the organizers ask every team to show (request text and our
+  model's reply). They now stand in that agent's local transcript. The brief had named the rule.
+- **Rule:** dev examples are never printed (docs/compliance.md section 2; our practice: MMBU_EVAL.md only without its section "Dev-set examples").
+- **Effect:** none found. The agent writes packaging code and card texts; it chooses no training data, no prompt and no setting. Nothing from the items entered the texts, the data or a decision. The items are public in our own cards.
+- **Consequence:** the packaging tool of this round cuts that section wherever it shows the file; briefs name the command to use. Told to the user on 2026-12-26 (message in the session, evening).
