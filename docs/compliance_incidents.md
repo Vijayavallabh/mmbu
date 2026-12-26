@@ -526,3 +526,15 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - One search of logs/dev_access.log printed about 30 lines with file names of dev images (hash names, no content); two later prints showed a few such names as well. One read-only call searched the folder names of logs/dev_scores for six new run names
   (nothing found, nothing opened). Several agents started the system python3 once, only for its version. Nothing was learned about dev items, and nothing was chosen by it.
 
+
+## 2026-12-26 (found by an independent reviewer, 16:14 CET): four class lists from a page that describes two denylisted benchmarks, in the data of two trial models
+- **What:** among the 5,750 class lists collected as text for the trials of this round were four from the Hugging Face page Alibaba-DAMO-Academy/ClinFusion-Eval-Data. Its README describes an evaluation corpus that bundles OmniMedVQA and
+  GMAI-MMBench. The lists are "clinical task", "3d capability", "sample quality" (good; mild; bad) and "hardness" (easy; mild; hard): no class name of an image, no question and no answer. They gave 64 of the 354,992 rows (0.018%) of each of
+  the trials P1 (Track 2) and M1 (Track 3).
+- **Rule:** docs/compliance.md section 1 (class names never from a benchmark named there "or from a text that describes one") and section 2.1 of docs/addendum_round_until_dec31_2026-12-26.md (descriptions that mention these benchmarks are
+  dropped). The approved text came at 15:57; the trials had been trained before, from 06:44 on.
+- **Cause (the assistant's mistake):** the filter read only the title and the first 3,000 characters of a page, or the abstract of a paper, not the whole text. A search of all stored texts finds 23 such documents (3 Hugging Face, 2 PubMed Central, 18
+  arXiv); only this one had reached the lists.
+- **Consequence:** the two trial models are not used for anything that is submitted, not as a start and not in an average. The filter now reads title, name, tags and the whole text, with more spellings, and the build stops if a used list comes from
+  such a document. Nothing was uploaded.
+- **Told to the user** on 2026-12-26 (message in the session, afternoon).
