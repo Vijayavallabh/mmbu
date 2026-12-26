@@ -172,7 +172,7 @@ existed at that moment.
 
 ---
 
-# Change 4, PROPOSED 2026-12-26 at 20:13 CET: unfinished answers (not approved yet)
+# Change 4, proposed 2026-12-26 at 20:13 CET, APPROVED 2026-12-26 at 20:14 CET: unfinished answers
 
 Written while the first real model (Track 3) was at 15% of its training; no real candidate and no test of one existed. Reason: a side agent's note, forwarded by the user.
 
@@ -187,4 +187,7 @@ The limit of 5 comes from earlier rounds, whose models wrote no lists; there it 
 4. The model card states the number of unfinished replies, as before.
 5. This is easier than the present rule, on purpose, and it was written knowing the trial's 10. With 5, a model that is several points better could fail over 0.1% of the questions.
 
-- ROUND31-CHANGE4: {"approved": false}
+- ROUND31-CHANGE4: {"approved": true, "at": "2026-12-26T20:14:47+01:00", "words": "yes, raise the limit to 25 for both tracks"}
+
+The user answered the question: "Do you approve raising the limit for unfinished answers from 5 to 25 per run, for both tracks, in our own tests and in the dev looks?" (The time is the first clock reading after the message.) At that moment the first
+real model was still training; no test of a real candidate existed.
