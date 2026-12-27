@@ -1,0 +1,53 @@
+id: open_pmc_figures
+name: "Open-PMC (Vector Institute): figures of open-access articles in PubMed Central, split into single pictures, with their captions"
+version: "Hugging Face vector-institute/open-pmc at revision a7add5e1b0d8659281931898b1377d27c0d1a2dd (2025-03-25); per-article licence and retraction status from the official PubMed Central records on AWS (pmc-oa-opendata), read at build time"
+mmbu_source_risk: none
+source:
+  url: https://huggingface.co/datasets/vector-institute/open-pmc
+  paper: https://arxiv.org/abs/2503.14377
+  download_group: open_pmc_figures
+  download:
+    - {method: hf, ref: "vector-institute/open-pmc", revision: "a7add5e1b0d8659281931898b1377d27c0d1a2dd", size_gb: 33.4, files: "train-0000.tar to train-0349.tar (350 shards of the train part, one jpg and one json record per picture); not the valid and test parts"}
+    - {method: http, ref: "https://pmc-oa-opendata.s3.amazonaws.com/", size_gb: 0.3, note: "only the small metadata record PMCxxxx.v/PMCxxxx.v.json of each article (fields license_code, is_pmc_openaccess, is_retracted, citation, doi); no article text, no picture"}
+license:
+  terms: "Collection: MIT (header of the dataset card) and CC BY 4.0 (its licence section). Pictures and captions: the licence of each article; only articles whose official PubMed Central record says CC0 or CC BY are used"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://huggingface.co/datasets/vector-institute/open-pmc (card at the pinned revision) - header 'license: mit'; section License: 'This dataset is licensed under **CC-BY-4.0**, meaning it can be used for research purposes with appropriate attribution.'; section Uses: 'This dataset is designed for **research purposes only**'. Per article: https://pmc-oa-opendata.s3.amazonaws.com/PMC9474956.1/PMC9474956.1.json - '\"is_pmc_openaccess\": true ... \"is_retracted\": false, \"license_code\": \"CC BY\"' (read 2026-12-27). An article without such a record, with another licence code or with a retraction is left out."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Baghbanzadeh N, Fallahpour A, Parhizkar Y, et al. Advancing Medical Representation Learning Through High-Quality Data (Open-PMC). arXiv:2503.14377 (2025). The list of the articles used (PMC number, DOI, licence) is published with the model."
+  generator: "Questions and short answers: Qwen3.5-35B-A3B (Apache-2.0), run locally on the picture and the original caption. The collection's own field with summaries written by a commercial language model (intext_refs_summary) is not used."
+  needs_human: "PENDING a person's decision. (1) The card names two licences (MIT and CC BY 4.0) and calls the collection 'for research purposes only'; our use is research, and the pictures are used under each article's own CC0 or CC BY licence. (2) Single figures inside a CC BY article can be third-party material with other terms ('reproduced with permission'); captions that say so are left out by a word filter. (3) Questions and answers are written by our local open model, so some are wrong; an independent agent reviews a sample before any training."
+  permission: null
+split:
+  official: "train, valid and test parts of the collection (made by its authors for their own retrieval tests)"
+  use: [train]
+  group_key: article
+  notes: "Only the train part. Grouped by article (PMC number). No question of a test set of ours comes from it."
+tasks:
+  - {type: ungrounded_classification, label_source: "a question about the picture and a short answer that stands in the picture's original caption, both written by Qwen3.5-35B-A3B"}
+labels:
+  - {native: "R", target: "radiology", renderings: ["radiology"], synonyms: [], provenance: "field 'modality' of the record, one letter; arXiv 2503.14377: image modality annotations. Not asked: the questions come from the captions"}
+  - {native: "M", target: "microscopy", renderings: ["microscopy"], synonyms: [], provenance: "as above"}
+  - {native: "V", target: "visible light photography", renderings: ["visible light photography"], synonyms: [], provenance: "as above; the letter is confirmed after download"}
+  - {native: "N", target: "not classified", renderings: ["not classified"], synonyms: [], provenance: "as above; seen in the public preview for mixed and unclassified pictures"}
+question:
+  options_name: "finding"
+  context: "A picture from a figure of an open-access biomedical article"
+metadata:
+  medical_domain: [pathology, radiology, biology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Mixed collection (radiology, microscopy, photographs, endoscopy and others). One value is required by the schema; it is not used, because no question about the imaging metadata is built from this entry"
+  specimen: null
+  body_part: null
+  stain: null
+  per_class_overrides: {}
+  provenance: "Dataset card and arXiv 2503.14377 (figures of PubMed Central articles)"
+adapter: custom
+adapter_args:
+  layout_expected: "webdataset shards; members train-SSSS-NNNNNN.jpg and .jsonl (one JSON object: PMC_ID, image, sub_caption, full_caption, intext_refs_summary, intext_refs, modality), read from the public preview on 2026-12-27"
+size_gb: 33.7
+notes: "Proposed 2026-12-27 (change 7 of docs/addendum_round_until_dec31_2026-12-26.md): our training made both models lose general knowledge on sources they were not trained on; all training rows so far come from labelled datasets. At most 120,000 pictures, at most four per article. Pictures pass the same filter against the protected benchmarks and our own test pictures as every training picture; records that mention a benchmark of configs/denylist.yaml or a source of our never-trained tests are left out."

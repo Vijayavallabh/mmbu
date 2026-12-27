@@ -253,3 +253,36 @@ reading after the message.)
 The user's words: "yes, add the boxes and counting sentence to the model cards".
 
 - ROUND31-CHANGE6-CARD: {"approved": true, "at": "2026-12-27T05:05:47+01:00", "words": "yes, add the boxes and counting sentence to the model cards"}
+
+---
+
+# Change 7, proposed 2026-12-27 at 06:59 CET: general knowledge from figures of open-access articles, both tracks; a new recipe for Track 2
+
+**Where the round stands, own questions only.**
+- Track 3: the trial of the repair (04:09) and the first real model H4A (06:42, three runs) meet every mark of change 6 and the assistant's own stricter marks. Three follow-up models that also learn from the hand-downloaded datasets are training.
+- Track 2: both trials of the repair missed (T2B; T2C at 06:23: known sources -1.1/-1.1/-0.2, never-trained sources +2.9/+3.4/+2.2 instead of +3.0). The class lists end for Track 2.
+- **What our training costs.** 17 entries from sources that no model of ours was trained on (the 13 of change 3 and the four fresh ones: duodenal endoscopy, infants' retina twice, lung ultrasound), each with the same weight, judged:
+
+| | never-trained sources | known sources (1,500 questions) |
+|---|---|---|
+| original Qwen3.5-9B | 25.4 | 22.4 |
+| our uploaded Track 2 model, trained from it | **18.8** | 76.5 |
+| original Qwen3.6-35B-A3B | 26.3 | 23.8 |
+| our uploaded Track 3 model, trained from it | **15.0** | 75.8 |
+
+Our trainings teach the known sources and take away general knowledge: the models answer an unknown picture with a class name of a known source. All rows of our training files come from labelled datasets; the part with general medical knowledge that the first plan had foreseen was never built.
+Mixing 30% of the original model back into Track 2's gives +3.3 on never-trained sources and -1.7 on known ones (one run): too little alone.
+
+**Terms**
+1. **New material:** Open-PMC (Vector Institute, Hugging Face, card: MIT and CC BY 4.0): figures of articles in PubMed Central, already split into single pictures, with their captions. Only articles that PubMed Central's own record lists as CC0 or CC BY and not retracted; at most 120,000 pictures,
+   at most four per article. Every picture passes the same filter against the protected benchmarks and our own test pictures as all training pictures. Records that mention a benchmark of the denylist or a source of our never-trained tests are left out. It needs the user's stamp in the licence ledger (row open_pmc_figures).
+2. **Text:** the local open model Qwen3.5-35B-A3B (Apache-2.0) reads the picture and its original caption and writes one question and a short answer that stands in the caption. It then answers the question from the picture alone; both answers are compared, and rows that cannot be told from the picture are left out.
+   An agent that did not build the rows reviews at least 400 of them before any training; if more than 5% are wrong, they are repaired first.
+3. **Use:** at most 15% of the rows that teach an answer. Track 3: added to the recipe that passed. Track 2: the earlier direct form without class lists, with many wordings, the new datasets and these rows.
+4. **One trial per track** (three runs against three of the uploaded model) **and these marks, for the trial, the real model and before any look:** known sources in all three wordings: labels at least -1.0, boxes at least -2.0, counting at least -8.0; never-trained sources (mean over the 17 entries) at least **+3.0** in every
+   wording, at least +1.5 whichever single entry is left out, more entries gained (3 points or more) than lost; the harder wording test as fixed on Dec 27, 03:57. Track 3 has to meet the half-and-half bar of change 3 as well. Known-source tests and safety bars of section 3 stay.
+5. A track whose trial passes trains its real model (up to three siblings, averaged). A mix of such a model with its own untouched original (70 to 100% of our training) may be the candidate if it meets all marks; the share is chosen with our own tests only.
+6. **Looks:** unchanged. Track 2 has two, Track 3 one. Track 3's last look comes only after a new Track 2 model has passed its own; if there is none by Tue Dec 29, 20:00, the user decides about Track 3's look.
+7. **Disclosure:** the card and the list of training data name the collection, the number of pictures, the articles used, and that Qwen3.5-35B-A3B wrote the questions and short answers from the captions.
+8. **docs/compliance.md, section 6** gets the sentence (added only after the yes): "Added 2026-12-27 (user approval): questions and short answers about figures of open-access articles (CC0 or CC BY) are written by the local model Qwen3.5-35B-A3B from the picture and its original caption."
+9. If it does not work in time, the uploaded models stay the submission.
