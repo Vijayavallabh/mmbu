@@ -332,3 +332,20 @@ without them -2.0 / -2.8 / -2.2, with them (10% of the rows) -0.1 / -0.6 / +0.5;
 
 The user answered the question: "Do you approve the two rule changes from earlier: that the better of Track 3's two passing candidates takes its last dev look, and that Track 2's next model may also learn from general questions about our own training pictures?" (The time is the first
 clock reading after the message.) At that moment no training of change 7 had started for either track, and the average of the three follow-up models did not exist.
+
+---
+
+# Change 9, proposed 2026-12-27 at 20:43 CET: a near miss in the trials of change 7, both tracks
+
+Reason: a side agent's note, forwarded by the user. It is right. Each track has one trial with the figure questions, a single short training. Five trainings of the same 9B recipe with other seeds differed on never-trained sources with a standard deviation of 1.6 points (change 2), so a recipe that really gains 3 points misses
+the mark of +3.0 about every second time. Track 2 also starts 2 to 3 points behind, because further training on labelled data alone costs that much there. The real candidate is the average of up to three longer trainings and still has to pass every mark. Written before any trial of change 7 has started; no result exists.
+
+**Terms**
+1. The marks of change 7 stay. A trial that meets all of them goes on as approved.
+2. **Near miss** = not all marks met, but in the trial: known sources in every wording: labels at least -1.5, boxes at least -2.5, counting at least -8.0; the 17 never-trained entries: at least **+1.5** as the mean of the three wordings and at least +1.0 in each, and not more entries lost than gained. The track may then still train its
+   real model.
+3. **The real model gets no easier mark:** it must meet every mark of change 7 unchanged (+3.0 in every wording and so on) before it may be packaged or look at the dev set.
+4. Below these limits the figure questions end for the track, as approved.
+5. What a wrong "go on" can cost: about 5 hours of the four fast GPUs per track. It costs no look at the dev set, because a model that misses a mark does not get one.
+6. This is easier than the present rule, on purpose. Unlike the near-miss rule of Dec 26 (change 2) it does not ask the real model for a higher gain than usual, because the marks of change 7 are already stricter (three wordings, 17 entries, the best entry left out).
+7. Until the user has answered, nobody opens a trial's result.
