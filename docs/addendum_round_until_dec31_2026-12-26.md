@@ -313,3 +313,10 @@ A pass of Track 2 would say little about the part of Track 3 that failed on Dec 
 
 The user answered the question: "Do you approve letting Track 3 use its last dev look without waiting for Track 2, from Monday, December 28, 20:00?" (The time is the first clock reading after the message.) At that moment three Track 3 models of change 6 (h4a, h5a, h5b) had
 passed every own mark; no candidate had been packaged, and no model of change 7 existed.
+
+**Correction of change 8, term 3, proposed 2026-12-27 at 19:06 CET** after a side agent's note that the user forwarded. It is right: with term 3 as approved, a change 7 model that only just passes would take Track 3's only look ahead of a stronger one. Section 3 of the approved rules
+already says that among several candidates that pass, the one with the higher overall score E goes; term 3 had replaced this by a fixed order without a good reason. Written before any training of change 7 has started and before the average of the three follow-up models exists.
+- **Both candidates have to pass every mark. The better one goes:** the higher E = [0.8 x (K + N) / 2 + 0.2 x F] x (4.66e9 / P)^0.1, all from our own questions, three runs each. K = labels on known sources, N = the 13 older never-trained entries (half and half as in change 3), both as means over the three wordings of
+  the wording test; F = image facts (Pass 2) on known sources from the gate; P = active parameters. The four fresh sources are not in it.
+- **If the two are less than 0.5 points apart,** the average of the three follow-up models goes: its recipe has passed in three separate trainings.
+- If only one passes, that one goes. If none passes, Track 3's look is not used. Both E values are written down before the look and told to the user.
