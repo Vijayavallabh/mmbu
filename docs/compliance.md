@@ -208,6 +208,7 @@ Added 2026-12-26 (user approval): class names may be taken as text from the publ
 - Claude or GPT may serve as an offline judge or anchor model, never to generate training data.
 - Only Tier-A images may be sent to external APIs.
 - Added 2026-12-26 (user approval): lists of class names and the captions that go with them are written by the local model Qwen3.5-35B-A3B (Apache-2.0).
+- Added 2026-12-27 (user approval): questions and short answers about figures of open-access articles (CC0 or CC BY) are written by the local model Qwen3.5-35B-A3B from the picture and its original caption.
 
 ## 7. No metric or evaluator gaming
 - **Detection:** boxes ≤ the true instance count, capped at K=10, sorted by area. Never output extra boxes to exploit max-IoU scoring.

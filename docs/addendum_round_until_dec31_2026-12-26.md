@@ -256,7 +256,7 @@ The user's words: "yes, add the boxes and counting sentence to the model cards".
 
 ---
 
-# Change 7, proposed 2026-12-27 at 06:59 CET: general knowledge from figures of open-access articles, both tracks; a new recipe for Track 2
+# Change 7, proposed 2026-12-27 at 06:59 CET, APPROVED 2026-12-27 at 17:59 CET: general knowledge from figures of open-access articles, both tracks; a new recipe for Track 2
 
 **Where the round stands, own questions only.**
 - Track 3: the trial of the repair (04:09) and the first real model H4A (06:42, three runs) meet every mark of change 6 and the assistant's own stricter marks. Three follow-up models that also learn from the hand-downloaded datasets are training.
@@ -286,3 +286,12 @@ Mixing 30% of the original model back into Track 2's gives +3.3 on never-trained
 7. **Disclosure:** the card and the list of training data name the collection, the number of pictures, the articles used, and that Qwen3.5-35B-A3B wrote the questions and short answers from the captions.
 8. **docs/compliance.md, section 6** gets the sentence (added only after the yes): "Added 2026-12-27 (user approval): questions and short answers about figures of open-access articles (CC0 or CC BY) are written by the local model Qwen3.5-35B-A3B from the picture and its original caption."
 9. If it does not work in time, the uploaded models stay the submission.
+
+- ROUND31-CHANGE7: {"approved": true, "at": "2026-12-27T17:59:37+01:00", "words": "yes, approve change 7 for both tracks"}
+
+The user answered the question: "Do you approve change 7 for both tracks: downloading the Open-PMC figures, letting our local Qwen model write questions from their captions, one trial per track with the marks I described, and adding one sentence about this to our
+compliance rules?" (The time is the first clock reading after the message.) The licence row open_pmc_figures was still pending at that moment; nothing is downloaded before the user's stamp.
+
+**Stricter than term 5, after a side agent's note that the user forwarded with the approval (2026-12-27, 17:59).** The note is right: a mix picked on the four fresh entries would have a head start on the test that uses them.
+1. The share of a mix is chosen with the 13 older never-trained entries and the known sources only. New mixes are not even run on the four fresh entries. These four are used for no choice between mixes, recipes or models; they only say pass or fail, once for a trial and once for a candidate.
+2. The number of mixes tried is reported. Up to now 20 (Track 2: 17, Track 3: 3), one run each, all on our own questions; the assistant saw their results on the four fresh entries too. None was chosen, and none is a candidate.
