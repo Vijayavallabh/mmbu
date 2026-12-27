@@ -295,3 +295,16 @@ compliance rules?" (The time is the first clock reading after the message.) The 
 **Stricter than term 5, after a side agent's note that the user forwarded with the approval (2026-12-27, 17:59).** The note is right: a mix picked on the four fresh entries would have a head start on the test that uses them.
 1. The share of a mix is chosen with the 13 older never-trained entries and the known sources only. New mixes are not even run on the four fresh entries. These four are used for no choice between mixes, recipes or models; they only say pass or fail, once for a trial and once for a candidate.
 2. The number of mixes tried is reported. Up to now 20 (Track 2: 17, Track 3: 3), one run each, all on our own questions; the assistant saw their results on the four fresh entries too. None was chosen, and none is a candidate.
+
+---
+
+# Change 8, proposed 2026-12-27 at 18:15 CET: from Monday, Dec 28, 20:00, Track 3 may use its last look without waiting for Track 2
+
+Reason: a side agent's note, forwarded by the user. It is right. The order "Track 2 first" (term 6 of change 7) was meant to show a bad repair on Track 2 before Track 3 uses its only look. Since then Track 2 has dropped the class lists, and most of Track 3's gain rests on them.
+A pass of Track 2 would say little about the part of Track 3 that failed on Dec 26. That part is now covered by our own tests: the failed model H1 loses 28.6 points on known sources with new sentences and would be stopped there; the two new Track 3 models lose at most 0.7.
+
+**Terms**
+1. Until **Mon Dec 28, 20:00**, the order stays: a new Track 2 model looks first. This costs nothing, because Track 3's best candidate (with or without the figure questions) is not final before then.
+2. From then on Track 3 may use its last look without waiting, with the one candidate that has passed every own mark. If Track 2 has had its look by then, its result is told, but it does not decide about Track 3.
+3. Which candidate that is, is fixed before the look with our own tests: the change 7 model, if it passes all marks, otherwise the average of the three follow-up models of change 6. It is written down before the look and not changed afterwards.
+4. Everything else stays: one look for Track 3, three runs against three, the marks, the last date Wed Dec 30, 08:00. The date Tue Dec 29, 20:00 for the user's decision falls away.
