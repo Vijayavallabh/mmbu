@@ -4253,19 +4253,6 @@ milk10k:
     include_from: "fetch_lists/milk10k_members.json"
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/._*", "._*", "*/Thumbs.db", "Thumbs.db", "*MILK10k_Test*",
               "*Benchmark*", "*benchmark*"]
-# >>> r31 iq_oth_nccd_lung
-iq_oth_nccd_lung:
-  extract:
-    # single zip; only the three class folders of the registry entry are wanted. Any split-named folder is never written.
-    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
-# <<< r31 iq_oth_nccd_lung
-# >>> r31 kurdistan_kidney_stone_ct
-kurdistan_kidney_stone_ct:
-  extract:
-    # single rar; only 'Original Dataset' is used: the 35,457 augmented copies and any split-named folder are never written
-    exclude: ["*Augmented*", "*augmented*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX",
-              "*/.DS_Store", ".DS_Store"]
-# <<< r31 kurdistan_kidney_stone_ct
 # >>> r31 apcdata
 apcdata:
   extract:
@@ -4273,44 +4260,11 @@ apcdata:
     # public file list), so everything is written except OS metadata; test- or validation-named members are a second guard.
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "*/[Tt]est/*", "*/[Vv]alid*/*", "*/val/*"]
 # <<< r31 apcdata
-# >>> r31 thalassemia_rbc
-thalassemia_rbc:
-  extract:
-    # RBCdataset (registry thalassemia_rbc_type; Mendeley Data rfdz6wfzn4 v1): nine archives, one per cell type, each
-    # extracted to <archive stem>/ (the class folder). No official split; OS metadata is never written.
-    into_stem: true
-    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db", "*/[Tt]est/*", "*/[Vv]alid*/*"]
-# <<< r31 thalassemia_rbc
-# >>> r31 eye_disease_image_faridpur
-eye_disease_image_faridpur:
-  extract:
-    # 'Original Dataset.zip' only (registry ref); the authors' 'Augmented Dataset.zip' is not a ref. Safety globs: no member
-    # of an augmented, validation or test folder would be written.
-    exclude: ["*ugmented*", "*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
-# <<< r31 eye_disease_image_faridpur
-# >>> r31 hvdropdb
-hvdropdb:
-  extract:
-    # The record names no split. Safety globs: no member of a validation or test folder would be written.
-    exclude: ["*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
-# <<< r31 hvdropdb
-# >>> r31 skindisnet
-skindisnet:
-  extract:
-    # SkinDisNet_2.zip: the authors' augmented copies (folder 'Augmented') are never written; the record names no split.
-    exclude: ["*ugmented*", "*UGMENTED*", "*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
-# <<< r31 skindisnet
 # >>> r31 breast_lesions_usg
 breast_lesions_usg:
   extract:
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]   # one zip (images and masks) and the clinical table; no official split
 # <<< r31 breast_lesions_usg
-# >>> r31 fraiwan_vertebrae_xray
-fraiwan_vertebrae_xray:
-  extract:
-    # ImagesOriginalSize.zip (Mendeley Data xkt857dsxk v1): three class folders, no official split, nothing to exclude
-    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
-# <<< r31 fraiwan_vertebrae_xray
 # >>> r31 fraiwan_ddh_xray
 fraiwan_ddh_xray:
   extract:
@@ -4377,13 +4331,6 @@ dental_opg_xray_conditions:
       - "*Original Dataset/228.*"
       - "*Original Dataset/241.*"
 # <<< r31 dental_opg_xray_conditions
-# >>> r31 celiac_duodenum
-celiac_duodenum:
-  extract:
-    # Celiac_dataset.7z (Mendeley t278gdxwzc v2): no official split on the record; member names were not public before the
-    # download. Guard: a member naming a test or validation part is never written.
-    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
-# <<< r31 celiac_duodenum
 # >>> r31 laryngeal_vocalfolds
 laryngeal_vocalfolds:
   extract:
@@ -4459,23 +4406,94 @@ oral_epithelium_oscc:
     # fetch_lists/oral_epithelium_oscc_files.json holds the 1,196 wanted files.
     exclude: ["*/Normal_100x_72.jpg", "*/Normal_100x_73.jpg", "*/Normal_100x_74.jpg", "*/Normal_400x_176.jpg", "*/Normal_400x_177.jpg", "*/Normal_400x_178.jpg", "*/Normal_400x_179.jpg", "*/Normal_400x_180.jpg", "*/Normal_400x_181.jpg", "*/Normal_400x_182.jpg", "*/Normal_400x_183.jpg", "*/Normal_400x_57.jpg", "*/Normal_400x_58.jpg", "*/Normal_400x_59.jpg", "*/OSCC_100x_345.jpg", "*/OSCC_100x_346.jpg", "*/OSCC_100x_347.jpg", "*/OSCC_400x_111.jpg", "*/OSCC_400x_112.jpg", "*/OSCC_400x_113.jpg", "*/OSCC_400x_114.jpg", "*/OSCC_400x_115.jpg", "*/OSCC_400x_116.jpg", "*/OSCC_400x_117.jpg", "*/OSCC_400x_118.jpg", "*/OSCC_400x_330.jpg", "*/OSCC_400x_331.jpg", "*/OSCC_400x_332.jpg", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # <<< r31 oral_epithelium_oscc
-# >>> r31 uidatagb
-uidatagb:
-  extract:
-    # data.mendeley.com answers this server with a browser check since 2026-12-26: the nine class zips are placed by a person in
-    # raw/uidatagb/_downloads/ under the file names of the registry refs, then `data_engine.download --local uidatagb` checks bytes and
-    # sha256 and lists them; set manual_reviewed to true after that review. No official split. into_stem: one folder per class zip.
-    manual_reviewed: false
-    into_stem: true
-    exclude: ["__MACOSX", "*/__MACOSX/*", "*/.DS_Store", ".DS_Store"]
-# <<< r31 uidatagb
 # >>> r31 lus_uganda
 lus_uganda:
   extract:
     # data.mendeley.com answers this server with a browser check since 2026-12-26: a person places ONLY 'LUS Images for Automated
     # AI-based Lung Disease Classification.zip' in raw/lus_uganda/_downloads/ (never unprocessed_dataset.zip), then
-    # `data_engine.download --local lus_uganda_diagnosis` checks bytes and sha256 and lists it; set manual_reviewed to true after that
-    # review. Only the official training folder is written (expected 723 files); validation (198) and test (141) never.
-    manual_reviewed: false
+    # `data_engine.download --local lus_uganda_diagnosis` checks bytes and sha256 and lists it; members reviewed 2026-12-27:
+    # Only the official training folder is written (expected 723 files); validation (198) and test (141) never.
+    manual_reviewed: true
     exclude: ["*[Tt]est*", "*TEST*", "*[Vv]alid*", "*VALID*", "[Vv]al/*", "*/[Vv]al/*", "*unprocessed*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # <<< r31 lus_uganda
+# >>> r31 eye_disease_image_faridpur
+eye_disease_image_faridpur:
+  extract:
+    # 'Original Dataset.zip' only (registry ref); the authors' 'Augmented Dataset.zip' is not a ref. Safety globs: no member
+    # of an augmented, validation or test folder would be written. Member list read 2026-12-27: 5,335 jpg in ten class folders.
+    exclude: ["*ugmented*", "*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+    manual_reviewed: true
+# <<< r31 eye_disease_image_faridpur
+# >>> r31 hvdropdb
+hvdropdb:
+  extract:
+    # The record names no split. Safety globs: no member of a validation or test folder would be written. Member lists read
+    # 2026-12-27: 185 png in four camera/class folders (rar), 600 png in twelve image and mask folders (zip).
+    exclude: ["*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+    manual_reviewed: true
+# <<< r31 hvdropdb
+# >>> r31 uidatagb
+uidatagb:
+  extract:
+    # data.mendeley.com answers this server with a browser check since 2026-12-26: the nine class zips are placed by a person in
+    # raw/uidatagb/_downloads/ under the file names of the registry refs, then `data_engine.download --local uidatagb` checks bytes and
+    # sha256 and lists them; members reviewed 2026-12-27. No official split. into_stem: one folder per class zip.
+    # Zips 7 and 9 each hold a stray nested copy of 8Carcinoma.zip; no glob can exclude it without hiding the registered file of that name, so it is written and the adapter reads only .jpg files.
+    manual_reviewed: true
+    into_stem: true
+    exclude: ["__MACOSX", "*/__MACOSX/*", "*/.DS_Store", ".DS_Store"]
+# <<< r31 uidatagb
+# >>> r31 celiac_duodenum
+celiac_duodenum:
+  extract:
+    # Celiac_dataset.7z (Mendeley t278gdxwzc v2): no official split on the record. Member list reviewed 2026-12-27: 188 file
+    # members, Celiac_dataset/dataset/{normal 89, celiac 75, Doubtful 24}/<name>.jpg|JPG, no split folder, no table, no README.
+    # data_engine.download checks the sha256 but does not unpack 7z: the archive was listed and extracted on 2026-12-27 with its
+    # list_members / write_members_txt / extract_rar (libarchive) under these rules.
+    # Guard: a member naming a test or validation part is never written.
+    manual_reviewed: true
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+# <<< r31 celiac_duodenum
+# >>> r31 thalassemia_rbc
+thalassemia_rbc:
+  extract:
+    # RBCdataset (registry thalassemia_rbc_type; Mendeley Data rfdz6wfzn4 v1): nine archives placed by a person in
+    # raw/thalassemia_rbc/_downloads/ (--local), one per cell type, each extracted to <archive stem>/ (the class folder). No
+    # official split; member lists reviewed 2026-12-27 (7,108 PNG kept). OS metadata and the one feature table (8 SPERO bulat 562/dataciri_dyah_spero.xls) are never written.
+    manual_reviewed: true
+    into_stem: true
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db", "*/[Tt]est/*", "*/[Vv]alid*/*", "*.xls"]
+# <<< r31 thalassemia_rbc
+# >>> r31 iq_oth_nccd_lung
+iq_oth_nccd_lung:
+  extract:
+    # single zip; only the three class folders of the registry entry are wanted. Any split-named folder is never written.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+    # reviewed 2026-12-27: 1,098 members = 120 + 561 + 416 JPEGs in the three class folders and one text file, nothing else
+    manual_reviewed: true
+# <<< r31 iq_oth_nccd_lung
+# >>> r31 kurdistan_kidney_stone_ct
+kurdistan_kidney_stone_ct:
+  extract:
+    # single rar; only 'Original' is used: the 35,457 augmented copies and any split-named folder are never written
+    exclude: ["*Augmented*", "*augmented*", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX",
+              "*/.DS_Store", ".DS_Store"]
+    # reviewed 2026-12-27: 38,821 members in Augmented/{Stone,Non-Stone} (16,217 + 19,240, never written) and
+    # Original/{Stone,Non-Stone} (1,577 + 1,787 = 3,364 JPEGs, written); no split folder
+    manual_reviewed: true
+# <<< r31 kurdistan_kidney_stone_ct
+# >>> r31 fraiwan_vertebrae_xray
+fraiwan_vertebrae_xray:
+  extract:
+    # ImagesOriginalSize.zip (Mendeley Data xkt857dsxk v1): three class folders, no official split, nothing to exclude
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
+    # reviewed 2026-12-27: 338 members, all images in the three class folders (71 NormalFinal, 188 ScolFinal, 79 SpondFinal)
+    manual_reviewed: true
+# <<< r31 fraiwan_vertebrae_xray
+# >>> r31 skindisnet
+skindisnet:
+  extract:
+    # SkinDisNet_2.zip: the authors' augmented copies (folder 'Augmented') are never written; the record names no split.
+    exclude: ["*ugmented*", "*UGMENTED*", "*/test/*", "*/Test/*", "*/val/*", "*/Val/*", "*/validation/*", "*/Validation/*", "*/valid/*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+    manual_reviewed: true   # 2026-12-27: member list read: 1,711 of 13,681 kept = 1,710 Preprocessed/<class>/*.jpg + SkinDisNet_Metadata.csv; all 11,970 skipped files are Augmented/
+# <<< r31 skindisnet

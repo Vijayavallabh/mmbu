@@ -1,5 +1,7 @@
-"""IQ-OTH/NCCD lung CT adapter on a synthetic release: labels, near-duplicate groups, conflicting copies, layout guards."""
+"""iq_oth_nccd_lung adapter (also used by fraiwan_vertebrae_xray) on synthetic releases: near-duplicate groups, byte copies,
+a cluster under two labels, layout guards."""
 import copy
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -7,52 +9,68 @@ import yaml
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
-from data_engine.download import _excluded, _extract_cfg
 from data_engine.registry.ledger import DATASETS
 
-ENTRY = yaml.safe_load((DATASETS / "iq_oth_nccd_lung.yaml").read_text())
-B, M, N = "Bengin cases", "Malignant cases", "Normal cases"
+IDS = ["iq_oth_nccd_lung", "fraiwan_vertebrae_xray"]
 
 
-def _img(path, seed, noise=0):
-    rng = np.random.default_rng(seed)
-    a = np.asarray(Image.fromarray(rng.integers(0, 256, (8, 8), np.uint8)).resize((128, 128), Image.BICUBIC), np.int16)
-    a = np.clip(40 + a // 2 + np.random.default_rng(99).integers(-noise, noise + 1, a.shape), 0, 255).astype(np.uint8)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(a).save(path, quality=95)
+def _save(p, seed, q=95):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    a = np.random.default_rng(seed).integers(0, 255, (12, 12), dtype=np.uint8)
+    Image.fromarray(a).resize((96, 96), Image.BICUBIC).save(p, format="JPEG", quality=q)
 
 
-def _release(tmp_path):
-    e = copy.deepcopy(ENTRY)
-    e["adapter_args"].update(expected_counts={B: 2, M: 3, N: 2}, near_dup_tiers=[[0.30, None]])
-    root = tmp_path / e["adapter_args"]["root"]
-    for f, n, seed, noise in ((B, 1, 1, 0), (B, 2, 2, 0), (M, 1, 3, 0), (M, 2, 3, 3), (M, 3, 4, 0), (N, 1, 5, 0), (N, 2, 2, 0)):
-        _img(root / f / f"{f[:-1]} ({n}).jpg", seed, noise)
-    return e, root
+@pytest.fixture(params=IDS)
+def release(request, tmp_path):
+    e = copy.deepcopy(yaml.safe_load((DATASETS / f"{request.param}.yaml").read_text()))
+    raw = tmp_path / "raw"
+    root = raw / e["adapter_args"]["root"]
+    a, b, c = sorted(e["adapter_args"]["expected_counts"])
+    for name, seed, q in [(f"{a}/1.jpg", 1, 95), (f"{a}/2.jpg", 1, 70), (f"{a}/3.jpg", 2, 95), (f"{a}/x.jpg", 5, 95),
+                          (f"{b}/1.jpg", 3, 95), (f"{b}/copy.jpg", 3, 95), (f"{b}/y.jpg", 5, 80), (f"{c}/1.jpg", 4, 95)]:
+        _save(root / name, seed, q)
+    (raw / "_downloads").mkdir()
+    e["adapter_args"]["expected_counts"] = {a: 4, b: 3, c: 1}
+    e["adapter_args"].pop("sequence_link", None)      # tested below
+    return e, raw, root, (a, b, c)
 
 
-def test_records_groups_and_conflicts(tmp_path):
-    e, _ = _release(tmp_path)
-    recs = {r["relpath"].split("/")[-1]: r for r in iter_dataset(e, tmp_path, source="raw")}
-    assert sorted(recs) == ["Bengin case (1).jpg", "Malignant case (1).jpg", "Malignant case (2).jpg", "Malignant case (3).jpg",
-                            "Normal case (1).jpg"]                      # the image filed as Bengin and Normal is dropped
-    assert recs["Bengin case (1).jpg"]["labels"] == [B]
-    assert recs["Malignant case (1).jpg"]["group"] == recs["Malignant case (2).jpg"]["group"]
+def test_groups_copies_and_conflicts(release):
+    e, raw, _, (a, b, c) = release
+    st = Counter()
+    recs = {"/".join(r["relpath"].split("/")[-2:]): r for r in iter_dataset(e, raw, None, st, source="raw")}
+    assert set(recs) == {f"{a}/1.jpg", f"{a}/2.jpg", f"{a}/3.jpg", f"{b}/1.jpg", f"{c}/1.jpg"}
+    assert recs[f"{a}/1.jpg"]["group"] == recs[f"{a}/2.jpg"]["group"]
     assert len({r["group"] for r in recs.values()}) == 4
+    assert all(r["labels"] == [k.split("/")[0]] for k, r in recs.items())
+    assert st["skip:duplicate_image"] == 1 and st["skip:conflicting_label_cluster"] == 2 and not st["invalid_records"]
 
 
-def test_guards(tmp_path):
-    e, root = _release(tmp_path)
-    (root / "Test cases").mkdir()
-    with pytest.raises(AdapterError):
-        list(iter_dataset(e, tmp_path, source="raw"))
-    (root / "Test cases").rmdir()
-    e["adapter_args"]["near_dup_tiers"] = None
-    with pytest.raises(AdapterError):
-        list(iter_dataset(e, tmp_path, source="raw"))
+def test_layout_guards(release):
+    e, raw, root, (a, _, _) = release
+    _save(root / a / "extra.jpg", 9)
+    with pytest.raises(AdapterError, match="5 images"):
+        list(iter_dataset(e, raw, source="raw"))
+    (root / a / "extra.jpg").unlink()
+    (root / "test").mkdir()
+    with pytest.raises(AdapterError, match="folders"):
+        list(iter_dataset(e, raw, source="raw"))
 
 
-def test_fetch_rules():
-    excl = _extract_cfg("iq_oth_nccd_lung")["exclude"]
-    root = ENTRY["adapter_args"]["root"]
-    assert _excluded(f"{root}/Test cases/a.jpg", excl) and not _excluded(f"{root}/{B}/Bengin case (1).jpg", excl)
+def test_sequence_link_joins_neighbouring_numbers_only(tmp_path):
+    e = copy.deepcopy(yaml.safe_load((DATASETS / "iq_oth_nccd_lung.yaml").read_text()))
+    root = tmp_path / "raw" / e["adapter_args"]["root"]
+    a, b, c = sorted(e["adapter_args"]["expected_counts"])
+
+    def save(rel, seed, mix):                          # one case: a common picture blended with a slice of its own
+        f = [np.random.default_rng(s).integers(0, 255, (12, 12)).astype(float) for s in (seed, mix)]
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray((0.5 * f[0] + 0.5 * f[1]).astype(np.uint8)).resize((96, 96), Image.BICUBIC).save(root / rel, quality=95)
+
+    for rel, mix in [(f"{a}/A case (1).jpg", 11), (f"{a}/A case (2).jpg", 12), (f"{a}/A case (40).jpg", 13),
+                     (f"{b}/B case (1).jpg", 14), (f"{c}/C case (9).jpg", 15)]:
+        save(rel, 1, mix)
+    e["adapter_args"].update(expected_counts={a: 3, b: 1, c: 1}, near_dup_tiers=[[0.02, None]], sequence_link=[3, 0.49])
+    recs = {r["relpath"].split("/")[-1]: r["group"] for r in iter_dataset(e, tmp_path / "raw", source="raw")}
+    assert len(recs) == 5 and recs["A case (1).jpg"] == recs["A case (2).jpg"]
+    assert len(set(recs.values())) == 4                # neither the far number nor another class joins, nothing is dropped

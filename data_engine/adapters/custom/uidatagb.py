@@ -1,18 +1,22 @@
 """UIdataGB gallbladder ultrasound adapter (registry uidatagb, download_group uidatagb), and the rotation/flip-aware
 near-duplicate links that lus_uganda.py also uses.
 
-WRITTEN BEFORE THE FILES WERE HERE (2026-12-26: data.mendeley.com refuses this server with a browser check). Until the
-files are placed, near-duplicate links are calibrated on them and adapter_args.near_dup_calibrated is set to true, the
-adapter raises.
+Checked on the release 2026-12-27. The adapter raises unless adapter_args.near_dup_calibrated is true (the near-duplicate
+cutoff was set on the real files: registry split.notes).
 
-Expected layout: one folder per class zip below <raw> (fetch_config uidatagb.extract.into_stem), named like the zip = the
-native label, with '<letters><number> (<n>).jpg' files at any depth. An unknown folder, a file outside the name pattern or
-class counts other than expected_counts raise.
+Layout: one folder per class zip below <raw> (fetch_config uidatagb.extract.into_stem), named like the zip = the native
+label, with '<letters><number> (<n>).jpg' files at any depth; other file types (a stray nested zip in classes 7 and 9) are
+never read. An unknown folder, a picture outside the name pattern or class counts other than expected_counts raise.
 
-The release stores augmented copies (rotations, flips, translations, brightness; data paper) of about 1,782 pictures as
-10,692 files. Clusters = union-find over dihedral_links. A cluster with two labels is dropped whole; of every other
+The release stores augmented copies (rotations, flips, translations, brightness; data paper) as separate files: 10,692 files,
+1,558 clusters. Clusters = union-find over dihedral_links and copy_links (adapter_args: copies beyond the cutoff, confirmed by
+feature matching). A cluster with two labels is dropped whole; of every other
 cluster at most max_per_cluster files are kept (first in natural name order). Groups for the holdout are wider: clusters
 joined with the file-name prefix (e.g. 'a1'), the coarsest link the release gives.
+
+Submodality per picture (metadata_overrides), because about 6% of the clusters hold colour flow: red_blue() counts clearly
+red and clearly blue pixels in the middle of the picture at 400 x 300. Fewer than flow_none_below in total: b-mode; at
+least flow_min of each: color doppler; anything between (coloured marks, one colour only): no value.
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ from pathlib import Path
 from typing import Iterator
 
 import numpy as np
+from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context, image_size, walk_images
 from data_engine.adapters.custom.identical_files import natural_key
@@ -71,6 +76,21 @@ def dihedral_links(paths: dict[str, Path], max_dist: float, cache: Path, workers
     return pairs
 
 
+def red_blue(path: str) -> tuple[int, int]:
+    """(red, blue): strongly coloured pixels in the middle 70% of the picture resized to 400 x 300."""
+    with Image.open(path) as im:
+        a = np.asarray(im.convert("RGB").resize((400, 300)), dtype=np.int16)[45:255, 60:340]
+    r, g, b, mx, mn = a[..., 0], a[..., 1], a[..., 2], a.max(axis=2), a.min(axis=2)
+    strong = (mx - mn > 60) & (mx > 80)
+    return int((strong & (r > b + 40) & (r > g + 15)).sum()), int((strong & (b > r + 40)).sum())
+
+
+def submodality(red: int, blue: int, none_below: int, flow_min: int) -> str | None:
+    if red + blue < none_below:
+        return "b-mode"
+    return "color doppler" if min(red, blue) >= flow_min else None
+
+
 def label_conflicts(cluster: dict[str, str], label: dict[str, str]) -> set[str]:
     """Clusters whose members carry more than one label."""
     seen = defaultdict(set)
@@ -110,20 +130,33 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             paths[rel], label[rel], prefix[rel] = d / sub, d.name, m["g"].lower()
     check_counts(ctx, label, "uidatagb")
     links = dihedral_links(paths, a["near_dup_max_dist"], ctx.raw / "_derived" / "dihedral_links.json")
+    extra = [list(p) for p in a.get("copy_links") or []]
+    unknown = {r for p in extra for r in p} - set(paths)
+    if unknown:
+        raise AdapterError(f"uidatagb: copy_links names not in the release: {sorted(unknown)}")
+    links = links + extra
     cluster = union_groups(paths, links)
     first: dict[str, str] = {}
     group = union_groups(paths, links + [[first.setdefault(prefix[r], r), r] for r in sorted(paths)])
     conflict = label_conflicts(cluster, label)
     ctx.stats.update(near_dup_links=len(links), near_dup_clusters=len(set(cluster.values())),
                      clusters_label_conflict=len(conflict), groups=len(set(group.values())))
-    kept: Counter = Counter()
+    count: Counter = Counter()
+    keep = []
     for rel in sorted(paths, key=natural_key):
         c = cluster[rel]
         if c in conflict:
             ctx.stats["skip:cluster_label_conflict"] += 1
-        elif kept[c] >= int(a["max_per_cluster"]):
+        elif count[c] >= int(a["max_per_cluster"]):
             ctx.stats["skip:cluster_cap"] += 1
         else:
-            kept[c] += 1
-            yield ctx.record(paths[rel], rel, "train", labels=[label[rel]], size=list(image_size(paths[rel])),
-                             group_override=group[rel])
+            count[c] += 1
+            keep.append(rel)
+    with ProcessPoolExecutor(6) as ex:
+        flow = list(ex.map(red_blue, [str(paths[r]) for r in keep], chunksize=16))
+    for rel, (red, blue) in zip(keep, flow):
+        sub = submodality(red, blue, int(a["flow_none_below"]), int(a["flow_min"]))
+        ctx.stats[f"submodality:{sub}"] += 1
+        extra = {"metadata_overrides": {"submodality": sub}} if sub else {}
+        yield ctx.record(paths[rel], rel, "train", labels=[label[rel]], size=list(image_size(paths[rel])),
+                         group_override=group[rel], **extra)

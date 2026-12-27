@@ -25,13 +25,13 @@ split:
   official: none
   use: [train, val]
   group_key: near_duplicate_cluster
-  notes: "No official split. Checked: the Mendeley record (description, both versions, file names) defines none; the abstract of the authors' paper (doi:10.1007/s13755-026-00457-8) used 'repeated stratified 5 × 3-fold cross-validation'. Its full text could not be read. No patient identifier is documented and the archive's file names are not public, so images of one patient may be grouped only through near-duplicate clusters. If the names carry a patient or examination id, use that instead. Own holdout at the default 0.08 by cluster (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0); patients may still cross it. Version 1 of the record also held 'celiac_dataset_paper.pdf' (636,147 bytes); it was not read: check it for a split and for how the diagnosis was made before any training."
+  notes: "No official split: the Mendeley record (description, both versions, file names) defines none, and the archive (member list read 2026-12-27) has no split folder and no list; the abstract of the authors' paper (doi:10.1007/s13755-026-00457-8) used 'repeated stratified 5 × 3-fold cross-validation'. No patient identifier is given; the file-name prefixes (n, bn, b, c, hk, d) are not explained. Groups: near-copies (17 files in 8 clusters, five of them byte copies of another file) and exams (the EXIF of 26 files names camera and time; four pairs lie 3 to 5 s apart). Images of one patient beyond that cannot be joined. Test only, so every record is used and the holdout side has no effect."
 tasks:
   - {type: ungrounded_classification, label_source: "class of the image as sorted by the authors 'with expert annotations' (Mendeley description)"}
 labels:
-  - {native: "Normal", target: "normal", renderings: ["normal duodenal mucosa"], synonyms: [], provenance: "Mendeley record t278gdxwzc description: 'The images are categorized into three classes: Normal, Celiac, and Doubtful'; the record's string, the folder names are not public. 89 normal images per the abstract of doi:10.1007/s13755-026-00457-8"}
-  - {native: "Celiac", target: "celiac disease", renderings: ["celiac", "coeliac disease"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above) and title 'for Celiac Disease Detection'; 75 coeliac images per the paper's abstract"}
-  - {native: "Doubtful", target: "doubtful", renderings: ["doubtful case"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above); 24 'doubtful cases' per the paper's abstract"}
+  - {native: "normal", target: "normal", renderings: ["normal duodenal mucosa"], synonyms: [], provenance: "Mendeley record t278gdxwzc description: 'The images are categorized into three classes: Normal, Celiac, and Doubtful'; folder dataset/normal of Celiac_dataset.7z, 89 files (= the abstract of doi:10.1007/s13755-026-00457-8)"}
+  - {native: "celiac", target: "celiac disease", renderings: ["celiac", "coeliac disease"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above) and title 'for Celiac Disease Detection'; folder dataset/celiac, 75 files (= the paper's abstract)"}
+  - {native: "Doubtful", target: "doubtful", renderings: ["doubtful case"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/t278gdxwzc description (as above); folder dataset/Doubtful, 24 files (= 'doubtful cases' of the paper's abstract)"}
 question:
   options_name: "duodenal finding"
   context: "An endoscopic image of the human duodenum taken during a routine clinical examination"
@@ -47,6 +47,10 @@ metadata:
   provenance: "Mendeley record t278gdxwzc description ('duodenal endoscopic images collected during routine clinical examinations ... acquired using different endoscope models with varying resolutions (SD to HD)') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  layout_expected: "One 7z archive, Celiac_dataset.7z (20,527,230 bytes). Its member names are not public. Expected, not verified: one folder per class (Normal, Celiac, Doubtful) with the images inside; if so, switch to adapter imagefolder with label_level -1 and correct the native strings to the folder names. The record also holds Dataset_template_celaique.pdf, not needed and not opened."
+  root: "Celiac_dataset/dataset"
+  expected_counts: {normal: 89, celiac: 75, Doubtful: 24}
+  near_dup_tiers: [[0.20, 5.0]]      # long-hash distance, thumbnail difference; linked pairs reach 0.131 / 3.8, the next pair is 0.246 / 16.3
+  exam_gap_s: 60
+  layout_verified: "2026-12-27, all 188 members: Celiac_dataset/dataset/<class>/<name>.jpg or .JPG, folders normal, celiac, Doubtful; RGB JPEG, 84 of them 720x576, 22 of 1280x1024, the rest between 720x480 and 1296 wide or 1048 high. No table and no README in the archive. The record's Dataset_template_celaique.pdf is not a registered file and was not opened."
 size_gb: 0.0205
-notes: "192 images in three classes (record). The paper of 2026-04-21 counts 188: 89 normal, 75 coeliac, 24 doubtful. The difference is not explained in public metadata; count the files after download. No other registry or ledger entry holds celiac disease images; the duodenum appears in gastrovision ('Duodenal bulb') from other hospitals."
+notes: "The archive holds 188 images (89 normal, 75 celiac, 24 Doubtful) as the paper of 2026-04-21 counts; the record's description says 192. Five files are byte copies within normal (n61, n64, n66, n67, n68) and are skipped: 183 records (84 normal, 75 celiac, 24 Doubtful). No image occurs under two labels. No other registry or ledger entry holds celiac disease images; the duodenum appears in gastrovision ('Duodenal bulb') from other hospitals."

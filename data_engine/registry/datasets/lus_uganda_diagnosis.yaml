@@ -27,8 +27,8 @@ split:
     val: "folder validation: 198 images (66 per class) - not used"
     test: "folder test: 141 images (covid 31, other 55, healthy 55) - never use"
   use: [train]
-  group_key: near_duplicate_cluster
-  notes: "Official split by patient: 'partitioned into three primary subsets: train, validation, and test, by splitting at the patient level using folder identifiers' (paper, section 3; counts in Table 1). Only the folder train is used; validation and test are excluded by folder name, at extraction (fetch_config lus_uganda.extract.exclude) and again by the adapter. The processed files carry no documented patient id ('anatomically descriptive names indicating scan location, orientation, and timestamp' or 'a unique identifier, frame index, and time of capture'), so our holdout inside train uses near-duplicate clusters; one patient gave up to 24 frames, so patients can still cross our own holdout. Look for a usable identifier in the file names after the download, else keep the clusters (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0)."
+  group_key: near_duplicate_cluster   # as stamped; the adapter joins the clusters with scan sessions (notes)
+  notes: "Official split by patient: 'partitioned into three primary subsets: train, validation, and test, by splitting at the patient level using folder identifiers' (paper, section 3; counts in Table 1). Only the folder train is used; validation and test are excluded by folder name, at extraction (fetch_config lus_uganda.extract.exclude) and again by the adapter. The processed files carry no documented patient id ('anatomically descriptive names indicating scan location, orientation, and timestamp' or 'a unique identifier, frame index, and time of capture'), so groups are scan sessions read from the file names, joined with near-duplicate clusters (docs/compliance.md, addition of 2026-12-21: no new entry gets holdout_frac 0). The names were read on 2026-12-27: 693 of 723 hold a time of day, 30 are an epoch time in milliseconds (2022-03-05 and 2022-03-09); none names a patient. Files of one class and naming style at most 120 s apart form a session: 111 groups, the largest 25 files (the paper gives up to 24 frames per patient). Clusters at long-hash distance <= 0.25: copies lie at up to 0.242, the first pair of different pictures with two labels at 0.293. The split is NOT clean by patient: by CRC-32 and size in the zip's central directory (no validation or test member was opened) 23 train files are byte-identical to validation files (one of them healthy in train and covid in validation) and 1 to a test file; the 3 groups that hold them (47 files) are dropped. Identical pictures occur under both covid and other; the 2 groups that hold them (15 files) are dropped. 661 images in 106 groups remain. Re-encoded copies of validation or test images cannot be seen this way."
 tasks:
   - {type: ungrounded_classification, label_source: "class folder; the patient's 'Conclusion (clinical diagnosis based on lung ultrasound)' by senior radiologists"}
 labels:
@@ -50,10 +50,36 @@ metadata:
   provenance: "https://doi.org/10.1016/j.dib.2025.112034 ('Each patient's thorax was anatomically divided into 12 regions'; 'scanned in both longitudinal and transverse orientations using Clarius C3 and C5 ultrasound probes'; Kampala, Uganda) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  module: data_engine.adapters.custom.lus_uganda    # train folder only; near-duplicate clusters as groups
-  near_dup_max_dist: 0.25            # PROVISIONAL long-hash distance (best of 8 orientations): set it on the real files, then near_dup_calibrated
-  near_dup_calibrated: false         # the adapter raises until this is true
+  module: data_engine.adapters.custom.lus_uganda    # train folder only; scan sessions and near-duplicate clusters as groups
+  near_dup_max_dist: 0.25            # long-hash distance, best of 8 orientations; set on the release 2026-12-27 (split.notes)
+  near_dup_calibrated: true
+  session_gap_s: 120                 # files of one class whose name times lie at most this far apart form one scan session (split.notes)
+  training_exclude:                  # byte copies of official validation (23) and test (1) images: equal CRC-32 and size in the zip central directory, no such member opened; the whole session is dropped
+    - "dataset/train/covid/LEFT_ANT_LOWER_LONG-15_46_15.png"   # = validation/covid/LEFT_ANT_LOWER_LONG-15_35_35.png
+    - "dataset/train/covid/LEFT_ANT_LOWER_TRANS-15_46_30.png"   # = validation/covid/LEFT_ANT_LOWER_TRANS-15_36_13.png
+    - "dataset/train/covid/LEFT_ANT_UPPER_LONG-15_45_53.png"   # = validation/covid/LEFT_ANT_UPPER_LONG-15_34_51.png
+    - "dataset/train/covid/LEFT_ANT_UPPER_TRANS-15_46_2.png"   # = validation/covid/LEFT_ANT_UPPER_TRANS-15_35_6.png
+    - "dataset/train/covid/LEFT_LAT_UPPER_TRANS-15_47_15.png"   # = validation/covid/LEFT_LAT_UPPER_TRANS-15_36_43.png
+    - "dataset/train/covid/LEFT_LOWER_LAT_LONG-15_47_30.png"   # = validation/covid/LEFT_LOWER_LAT_LONG-15_36_56.png
+    - "dataset/train/covid/LEFT_LOWER_LAT_TRANS-15_47_43.png"   # = validation/covid/LEFT_LOWER_LAT_TRANS-15_37_7.png
+    - "dataset/train/covid/LEFT_UPPER_LAT_LONG-15_46_48.png"   # = validation/covid/LEFT_UPPER_LAT_LONG-15_36_30.png
+    - "dataset/train/covid/LEFT_UPPER_POST_LONG-15_44_51.png"   # = validation/covid/LEFT_UPPER_POST_LONG-15_33_49.png
+    - "dataset/train/covid/LEFT_UPPER_POST_TRANSpng-15_45_7.png"   # = validation/covid/LEFT_UPPER_POST_TRANSpng-15_34_3.png
+    - "dataset/train/covid/RT_ANT_UPPER_LONG-15_42_12.png"   # = validation/covid/RT_ANT_UPPER_LONG-15_28_49.png
+    - "dataset/train/covid/RT_LOWER_ANT_LONG-15_42_55.png"   # = validation/covid/RT_LOWER_ANT_LONG-15_29_33.png
+    - "dataset/train/covid/RT_LOWER_ANT_TRANS-15_43_19.png"   # = validation/covid/RT_LOWER_ANT_TRANS-15_29_55.png
+    - "dataset/train/covid/RT_LOWER_LAT_LONG-15_44_15.png"   # = validation/covid/RT_LOWER_LAT_LONG-15_31_13.png
+    - "dataset/train/covid/RT_LOWER_LAT_TRANS-15_44_27.png"   # = validation/covid/RT_LOWER_LAT_TRANS-15_33_25.png
+    - "dataset/train/covid/RT_LOWER_POST_LONG-15_40_51.png"   # = validation/covid/RT_LOWER_POST_LONG-15_27_54.png
+    - "dataset/train/covid/RT_LOWER_POST_TRANS-15_41_3.png"   # = validation/covid/RT_LOWER_POST_TRANS-15_28_15.png
+    - "dataset/train/covid/RT_UPPER_ANT_TRANS-15_42_42.png"   # = validation/covid/RT_UPPER_ANT_TRANS-15_29_13.png
+    - "dataset/train/covid/RT_UPPER_LAT_LONG-15_43_38.png"   # = validation/covid/RT_UPPER_LAT_LONG-15_30_11.png
+    - "dataset/train/covid/RT_UPPER_LAT_TRANS-15_44_4.png"   # = validation/covid/RT_UPPER_LAT_TRANS-15_30_52.png
+    - "dataset/train/covid/RT_UPPER_POST_LONG-15_39_57.png"   # = validation/covid/RT_UPPER_POST_LONG-15_26_55.png
+    - "dataset/train/covid/RT_UPPER_POST_TRANS-15_41_20.png"   # = validation/covid/RT_UPPER_POST_TRANS-15_27_42.png
+    - "dataset/train/healthy/1646795874173.png"   # = validation/covid/1655892772231.png
+    - "dataset/train/other/RT_LAT_LOWER_LONG-12_41_40.jpeg"   # = test/other/RT_LAT_LOWER_LONG-12_57_44.jpeg
   expected_counts: {covid: 241, other: 241, healthy: 241}      # paper Table 1, folder train
-  layout_expected: "NOT VERIFIED: the file is not here (data.mendeley.com refuses this server with a browser check since 2026-12-26; Mendeley lists only the zip). Paper Fig. 1: <top>/{train,validation,test}/{covid,other,healthy}/<image>.jpg|png. The name of the top folder is not known."
+  layout_verified: "2026-12-27, on the registered file: dataset/{train,validation,test}/{covid,other,healthy}/<image>.png|jpeg|jpg; the member list gives 723 / 198 / 141 files, as paper Table 1; only the 723 of dataset/train were extracted."
 size_gb: 0.138
-notes: "First public 2025-05-23 (version 1; the image zip has the same hash in versions 1 and 2). 1,062 images from 149 patients (27 probably COVID-19, 67 other, 55 healthy); 723 are usable. The label is the diagnosis of the patient, not of the frame, and 'covid' means a radiologist's impression from ultrasound: no PCR is mentioned. The images were cropped and burned-in text was inpainted by the authors. LUS-BALD (Mendeley h923m366sf), not registered, comes from an overlapping author group: check for shared patients if it is ever added."
+notes: "First public 2025-05-23 (version 1; the image zip has the same hash in versions 1 and 2). 1,062 images from 149 patients (27 probably COVID-19, 67 other, 55 healthy); 661 of the 723 training images are used (split.notes). The label is the diagnosis of the patient, not of the frame, and 'covid' means a radiologist's impression from ultrasound: no PCR is mentioned. The images were cropped and burned-in text was inpainted by the authors. LUS-BALD (Mendeley h923m366sf), not registered, comes from an overlapping author group: check for shared patients if it is ever added."

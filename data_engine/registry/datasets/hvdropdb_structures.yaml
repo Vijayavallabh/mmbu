@@ -25,11 +25,11 @@ split:
   official: none
   use: [train, val]
   group_key: near_duplicate_cluster
-  notes: "No published membership list: the record, the paper and the sub-dataset names (images and masks folders only) define none; the paper's own experiments drew a random 70:10:20 split ('random state 42') that cannot be rebuilt with certainty. Files are numbered 1..50 per folder, so no patient or eye can be read from the names. Own holdout by near-duplicate cluster over the segmentation AND classification images together (holdout_namespace hvdropdb): the same photographs recur across the sub-datasets (300 image files, 261 distinct byte sizes in the public listing)."
+  notes: "No published membership list: the record, the paper and the archive (images and masks folders only, verified 2026-12-27) define none; the paper's own experiments drew a random 70:10:20 split ('random state 42') that cannot be rebuilt with certainty. Groups join, over the 485 photographs of both archives, byte copies (329 distinct files), 16 re-encoded copies and 4 pairs of different photographs of one eye (adapter_args.extra_links). Files are numbered 1..n per folder, so patients cannot be told apart and more photographs of one infant may exist in different groups. Test only: every usable record is a test candidate, the holdout side has no effect."
   disclosure:                        # read by package.model_card.split_phrase
     kind: unpublished
     since: "2026-12-26"
-    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split these sets 70:10:20 'with random state 42' and published no list, so its validation and test images are among the images we train on and cannot be named."
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split these sets 70:10:20 'with random state 42' and published no list, so its validation and test images cannot be named. Test only: nothing of it is trained."
 tasks:
   - {type: grounded_mask, label_source: "one manual mask per image and sub-dataset, drawn in Adobe Photoshop by the author and an observer and approved by the ROP professionals (paper sec. 4.2)"}
 labels:
@@ -51,9 +51,18 @@ metadata:
 adapter: custom
 adapter_args:
   mode: segmentation
-  holdout_namespace: hvdropdb
-  layout_expected: "NOT verified on the authors' archive. Folder and file names come from the public Kaggle file listing of a third-party re-upload (tonimaislamlamia/hvdropdb-datasets; names and sizes only, never a download source): HVDROPDB_RetCam_Neo_Segmentation/<Set>/<Camera>_<Structure>_images/<n>.png with the mask of the same number in <Camera>_<Structure>_masks/<n>.png, 50 pairs per folder, 12 folders. Sets HVDROPDB-OD (OpticDisc), HVDROPDB-BV (Vessels), HVDROPDB-RIDGE (Ridge); cameras Neo and RetCam, spelled 'Retcam' in the two RetCam optic disc folders. Label = structure part of the folder name. The archive may repeat its top folder."
-  mask_format: "not stated. Expected a binary Photoshop drawing, foreground value and colour unknown; the size of the Neo vessel masks (about 0.6-0.8 MB PNG) suggests grey or colour values, so check values, polarity and image/mask size before setting a threshold."
+  binarize: 128
+  seg_root: "HVDROPDB_RetCam_Neo_Segmentation"
+  expected_counts: {Neo_Normal: 50, Neo_ROP: 35, RetCam_Normal: 50, RetCam_ROP: 50, Neo_OpticDisc_images: 50, Retcam_OpticDisc_images: 50, Neo_Vessels_images: 50, RetCam_Vessels_images: 50, Neo_Ridge_images: 50, RetCam_Ridge_images: 50}
+  near_dup_tiers: [[0.05, null]]       # re-encoded copies: 16 pairs at long-hash distance 0.006 to 0.016; the next pair of any kind is at 0.149
+  # different photographs of one eye, found 2026-12-27 by shift-tolerant correlation of the vessel pattern (0.52 to 0.70; mirrored images, which never match, reach 0.47)
+  extra_links:
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/42.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/24.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/16.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/19.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/1.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/2.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/2.png", "RetCam_ROP/3.png"]
+  layout_verified: "2026-12-27 on the archive: HVDROPDB_RetCam_Neo_Segmentation/<Set>/<Camera>_<Structure>_images/<n>.png with the mask of the same number in <Camera>_<Structure>_masks/<n>.png, 50 pairs in each of 6 folder pairs; sets HVDROPDB-OD (OpticDisc), HVDROPDB-BV (Vessels), HVDROPDB-RIDGE (Ridge); 'Retcam' in the two RetCam optic disc folders. Label = structure part of the folder name."
+  mask_format: "RGB with equal channels, white structure on black, always the size of its image, none empty. RetCam masks hold only values below 32 or above 223, Neo masks have soft edges; foreground = value >= 128. Median foreground share: optic disc 0.4 % (Neo) and 0.7 % (RetCam), vessels 5.1 % and 8.4 %, ridge 1.1 % and 2.0 %."
   partial_labels: "each image has the mask of ONE structure; the others may be visible but are not annotated in that folder. Never use an unannotated structure as a negative, and use 'which structure is marked' questions only."
 size_gb: 0.342
-notes: "300 image and mask pairs (100 per structure, half RetCam 640 x 480, half Neo 2040 x 2040 according to the paper). Optic disc images are posterior views; ridge images show ROP stages 1-3. Table 1 of the paper repeats the optic disc folder names in the vessel and ridge rows (an error there; the text and the file listing give the names used here). A demarcation line (stage 1) and a ridge (stage 2) are one class in the source and stay one class. No detection boxes: vessels and ridges are not box-shaped. Same photographs as hvdropdb_rop in part. Not in the registry or licence ledger under this name, DOI or hospital."
+notes: "300 image and mask pairs (100 per structure, half RetCam 640 x 480, half Neo 2040 x 2040, verified). Optic disc images are posterior views; ridge images show ROP stages 1-3. Table 1 of the paper repeats the optic disc folder names in the vessel and ridge rows (an error there; the text and the archive give the names used here). A demarcation line (stage 1) and a ridge (stage 2) are one class in the source and stay one class. No detection boxes: vessels and ridges are not box-shaped. Same photographs as hvdropdb_rop in part. Not in the registry or licence ledger under this name, DOI or hospital."

@@ -24,7 +24,7 @@ split:
   official: none
   use: [train]
   group_key: patient
-  notes: "No official split. Checked: the Mendeley record and description (none), the paper ('The holdout method with a split of 70% training and 30% testing was used', 'the experiments were repeated 40 times'; no list published) and the folder names (class folders only). Own holdout. The paper and record count 338 subjects and the listing has 338 images with the same class counts (71 / 79 / 188), so one image is taken as one patient. The release gives no patient id: file numbers restart in several naming series, so a number is not a patient id, and near-duplicates should be checked after the download."
+  notes: "No official split. Checked: the Mendeley record and description (none), the paper ('The holdout method with a split of 70% training and 30% testing was used', 'the experiments were repeated 40 times'; no list published) and the archive (verified 2026-12-27: three class folders only). Own holdout. The paper and record count 338 subjects and the archive has 338 images with the same class counts (71 / 79 / 188), so one image is taken as one patient. The release gives no patient id. No byte copies; three pairs of near copies (2 ScolFinal, 1 NormalFinal; long-hash distance 0.309 to 0.370) are joined: 335 groups."
   disclosure:                        # read by package.model_card.split_phrase
     kind: unpublished
     since: "2026-12-26"
@@ -32,7 +32,7 @@ split:
 tasks:
   - {type: ungrounded_classification, label_source: "class folder of the image; paper: 'The diagnosis was determined by two orthopedic specialists at the KAUH'"}
 labels:
-  - {native: "NormalFinal", target: "normal", renderings: ["Normal", "normal spine", "normal vertebrae"], synonyms: [], provenance: "folder ImagesOriginalSize/NormalFinal (71 files; adapter_args.layout_evidence; the resized sets use 'Normal'); Mendeley description: 'The number of subjects with normal X-ray images was 71'"}
+  - {native: "NormalFinal", target: "normal", renderings: ["Normal", "normal spine", "normal vertebrae"], synonyms: [], provenance: "folder ImagesOriginalSize/NormalFinal (71 files; the resized sets use 'Normal'); Mendeley description: 'The number of subjects with normal X-ray images was 71'"}
   - {native: "ScolFinal", target: "scoliosis", renderings: ["Scoliosis", "Scol"], synonyms: [], provenance: "folder ImagesOriginalSize/ScolFinal (188 files; the resized sets use 'Scol'); Mendeley description: 'The number of subjects diagnosed with scoliosis was 188'"}
   - {native: "SpondFinal", target: "spondylolisthesis", renderings: ["Spondylolisthesis", "Spond"], synonyms: [], provenance: "folder ImagesOriginalSize/SpondFinal (79 files; the resized sets use 'Spond'); Mendeley description: 'The number of subjects diagnosed with spondylolisthesis was 79'"}
 question:
@@ -48,13 +48,15 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1371/journal.pone.0267851 ('X-ray images of the vertebral column'; ages 9 months to 79 years; diagnosis by orthopedic specialists) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: imagefolder
+training_hold:                       # build_shards refuses an entry with a training_hold; review, adapter and cache are done
+  since: "2026-12-27"
+  reason: "Picture shape gives the class away (check asked in license.needs_human item 2). NormalFinal images are narrow crops of the spinal column (median 186 px wide, height / width 4.0); ScolFinal and SpondFinal images are wide (439 and 481 px, 2.5 and 2.1). 68 of 71 NormalFinal images are narrower than 270 px, against 39 of 188 ScolFinal and 4 of 79 SpondFinal. Width and height alone, without any picture content, find 92% of the NormalFinal, 72% of the SpondFinal and 47% of the ScolFinal images (nearest neighbours, 5 folds, equal class weights; chance 33%). Coloured pixels (more than 0.1% of the picture) occur in 32 ScolFinal and 8 SpondFinal images and in no NormalFinal image. Left-right symmetry is lower in SpondFinal (median mirror correlation 0.53 against 0.76 in NormalFinal), as expected if part of them are side views; the release does not state the projection."
+  open_question: "A person decides whether this set may be trained in spite of these cues (kidney_us_stone was rejected for layout cues)."
+adapter: custom
 adapter_args:
+  module: data_engine.adapters.custom.iq_oth_nccd_lung    # class folders + near-duplicate groups
   root: "."
-  label_level: -1
-  group_from: image
-  layout_expected: "[ImagesOriginalSize/]{NormalFinal,ScolFinal,SpondFinal}/<name>.jpg; label = leaf folder; 71 + 188 + 79 = 338 JPG"
-  layout_evidence: "Not read from the publisher's archive: the Mendeley API lists only the zip. Folder names and counts come from the public file list of a Kaggle copy of record xkt857dsxk version 1 (https://www.kaggle.com/api/v1/datasets/list/yasserhessein/the-vertebrae-xray-images, folders xkt857dsxk-1/ImagesOriginalSize/*), used for names only, never for download. Confirm on the Mendeley zip."
-  status: "NOT DOWNLOADED (2026-12-26): data.mendeley.com answers the file URL with HTTP 403 and a Cloudflare browser check (cf-mitigated: challenge) from this server. A person can place ImagesOriginalSize.zip in raw/fraiwan_vertebrae_xray/_downloads/ (then data_engine.download --local checks its sha256). Layout, near-duplicate groups and the projection per class are still unchecked."
+  expected_counts: {"NormalFinal": 71, "ScolFinal": 188, "SpondFinal": 79}
+  near_dup_tiers: [[0.33, 12.0], [0.38, 8.0]]    # [max long-hash distance, max 64 x 64 grey thumbnail difference]
 size_gb: 0.069
-notes: "338 radiographs, 15 KB to 794 KB each in the listing. The paper's comparison table says 331 subjects, while its methods, the Mendeley record and the file list say 338. Many ScolFinal file names also carry a curve-type code (e.g. 'Rt TAIS', 'Lt TL AIS'); it is undocumented and incomplete, so it is not registered as a label. The Kaggle copy is tagged CC BY-SA 4.0 by its uploader; only the authors' Mendeley licence applies."
+notes: "338 radiographs (336 JPEG, 2 PNG; every image has another size), verified 2026-12-27. The paper's comparison table says 331 subjects, while its methods, the Mendeley record and the archive say 338. Many ScolFinal file names also carry a curve-type code (e.g. 'Rt TAIS', 'Lt TL AIS'); it is undocumented and incomplete, so it is not registered as a label. The Kaggle copy is tagged CC BY-SA 4.0 by its uploader; only the authors' Mendeley licence applies."

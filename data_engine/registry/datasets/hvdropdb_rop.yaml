@@ -25,11 +25,11 @@ split:
   official: none
   use: [train, val]
   group_key: near_duplicate_cluster
-  notes: "No official split for this archive: the record states none, and the paper (published before the archive was added) describes only the segmentation sets. Files are numbered 1..n per folder, so no patient or eye can be read from the names. Own holdout by near-duplicate cluster over the classification AND segmentation images together (holdout_namespace hvdropdb): in the public file listing many images of the two archives have the same byte size (e.g. 30 of 50 Neo_Normal files equal a Neo_OpticDisc_images file)."
+  notes: "No official split for this archive: the record states none, the archive holds four class folders only (verified 2026-12-27), and the paper (published before the archive was added) describes only the segmentation sets. Groups join, over the 485 photographs of both archives, byte copies (329 distinct files), 16 re-encoded copies and 4 pairs of different photographs of one eye (adapter_args.extra_links). Files are numbered 1..n per folder, so patients cannot be told apart and more photographs of one infant may exist in different groups. Test only: every usable record is a test candidate, the holdout side has no effect."
   disclosure:                        # read by package.model_card.split_phrase
     kind: unpublished
     since: "2026-12-26"
-    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split its segmentation sets 70:10:20 'with random state 42' and published no list; many of those photographs are also in this archive."
+    ruling: "docs/compliance.md section 4: splits that a paper used but never published are disclosed as such. The paper split its segmentation sets 70:10:20 'with random state 42' and published no list; many of those photographs are also in this archive. Test only: nothing of it is trained."
 tasks:
   - {type: ungrounded_classification, label_source: "class part of the folder name; reference standard diagnosis by the hospital's team of ROP experts, corrected or confirmed by a senior expert (paper sec. 4.2)"}
 labels:
@@ -50,9 +50,15 @@ metadata:
 adapter: custom
 adapter_args:
   mode: classification
-  label_from: 're:(?:Neo|RetCam)_(?P<label>Normal|ROP)/'
-  holdout_namespace: hvdropdb
-  layout_expected: "NOT verified on the authors' archive. Folder and file names come from the public Kaggle file listing of a third-party re-upload (tonimaislamlamia/hvdropdb-datasets; names and sizes only, never a download source): HVDROPDB_RetCam_Neo_Classification/<Camera>_<Class>/<n>.png with Neo_Normal 50, Neo_ROP 35, RetCam_Normal 50, RetCam_ROP 50 files. Native label = the part after the camera name (no class is merged; the camera is not a class)."
-  conflict_rule: "hash all files of both archives; drop every copy of an image that sits in a Normal and an ROP folder, and every Normal image that is a copy of a *_Ridge_images file (the ridge set holds only ROP stages 1-3)"
+  seg_root: "HVDROPDB_RetCam_Neo_Segmentation"
+  expected_counts: {Neo_Normal: 50, Neo_ROP: 35, RetCam_Normal: 50, RetCam_ROP: 50, Neo_OpticDisc_images: 50, Retcam_OpticDisc_images: 50, Neo_Vessels_images: 50, RetCam_Vessels_images: 50, Neo_Ridge_images: 50, RetCam_Ridge_images: 50}
+  near_dup_tiers: [[0.05, null]]       # re-encoded copies: 16 pairs at long-hash distance 0.006 to 0.016; the next pair of any kind is at 0.149
+  # different photographs of one eye, found 2026-12-27 by shift-tolerant correlation of the vessel pattern (0.52 to 0.70; mirrored images, which never match, reach 0.47)
+  extra_links:
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/42.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/24.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/16.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/RetCam_Vessels_images/19.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/1.png", "HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/2.png"]
+    - ["HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/2.png", "RetCam_ROP/3.png"]
+  layout_verified: "2026-12-27 on the archive: <Camera>_<Class>/<n>.png without a top folder: Neo_Normal 50, Neo_ROP 35 (2040 x 2040), RetCam_Normal 50, RetCam_ROP 50 (640 x 480), all RGB. Native label = the part after the camera name; the camera is not a class."
 size_gb: 0.207
-notes: "185 images (85 Neo, 100 RetCam), 164 distinct byte sizes in the listing, so about 20 may be copies inside the archive. Two label conflicts are visible from sizes alone: RetCam_Normal/14.png = RetCam_ROP/19.png, and RetCam_Normal/2.png = RetCam_Ridge_images/50.png. The 'Normal' class includes immature retinas if the archive follows the paper's No-ROP definition (the record does not say). Small set, two classes. The archive is a .rar (data_engine/download.py reads RAR through libarchive). Not in the registry or licence ledger under this name, DOI or hospital."
+notes: "Checked 2026-12-27: 185 files (85 Neo, 100 RetCam). Used: 163 images, Normal 99 (Neo 50, RetCam 49) and ROP 64 (Neo 15, RetCam 49). Dropped: 20 byte copies inside Neo_ROP (its 35 files are only 15 photographs) and the one photograph filed under both labels (RetCam_Normal/14.png = RetCam_ROP/19.png). No Normal image is a copy of a photograph of the ridge folders (ROP stages 1-3); the equal byte size of RetCam_Normal/2.png and RetCam_Ridge_images/50.png seen in the public listing is chance. The camera is no reliable hint at the class (both cameras in both classes), but Neo images are 77 % Normal and RetCam images 50 %. The 'Normal' class includes immature retinas if the archive follows the paper's No-ROP definition (the record does not say). Small set, two classes. Not in the registry or licence ledger under this name, DOI or hospital."

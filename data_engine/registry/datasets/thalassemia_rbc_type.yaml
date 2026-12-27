@@ -31,8 +31,8 @@ license:
 split:
   official: none
   use: [train, val]
-  group_key: near_duplicate_cluster
-  notes: "Checked: the record, its nine file names and the full text of the data paper (PMC8857444); no split is defined. The cells come from only five smears (four thalassemia patients, one healthy person) and neither the paper nor the public names link a cell to its smear, so our holdout shares smears with training and its score will be optimistic. If the file names inside the archives carry the smear or field, use that as the group instead."
+  group_key: smear_id
+  notes: "Checked: the record, its nine file names, the full text of the data paper (PMC8857444) and all member names (2026-12-27); no split is defined. The member names carry a smear code, a strip and a field (<smear>[_-]<strip>[_-]<field> objek#<n>.png); neither the paper nor the record explains the codes. Group = smear code: T1, T2, T3, T4, T5, T6, T217, T278, AHR, D1, G1 and ADB (ADB, ADB2 and ADB3 joined: same letters), 12 groups. Strips are not used as groups: neighbouring fields and strips of one smear overlap and show the same cells (e.g. T278-K2 and T278-K3), while no pair of cells from two smear codes reaches the similarity of such repeats (shift-tolerant correlation 0.985). The paper names five smears (four thalassemia patients, one healthy person), so several codes can belong to one patient (T1 to T6 perhaps) and the holdout score can still be optimistic. holdout_frac 0.09 over the group hash holds out T1 and T217 (all nine classes); 0.08 would hold out T1 alone, without normal, spherocyte and acanthocyte."
 tasks:
   - {type: ungrounded_classification, label_source: "one archive per cell type; sorted and grouped by a clinical pathologist following the ICSH nomenclature (data paper)"}
 labels:
@@ -47,7 +47,7 @@ labels:
   - {native: "acantocyte", target: "acanthocyte", renderings: ["acanthocyte"], synonyms: [], provenance: "archive '9 acantocyte 354.zip' of https://data.mendeley.com/datasets/rfdz6wfzn4/1 (index and count dropped); https://doi.org/10.1016/j.dib.2022.107886 Table 1: 'Acanthocyte cell | 354'"}
 question:
   options_name: "red blood cell type"
-  context: "A grayscale (green channel) brightfield light microscopy crop of a single red blood cell from a Wright-stained or Wright-Giemsa-stained human peripheral blood smear, photographed with a 100x oil immersion objective"
+  context: "A grayscale (green channel) brightfield light microscopy crop of a single red blood cell, cut out on a black background, from a Wright-stained or Wright-Giemsa-stained human peripheral blood smear, photographed with a 100x oil immersion objective"
 metadata:
   medical_domain: [hematology]
   modality: light microscopy
@@ -60,8 +60,9 @@ metadata:
 adapter: imagefolder
 adapter_args:
   root: "."
-  label_level: 0                     # needs fetch_config thalassemia_rbc extract.into_stem: true, so <archive stem>/... holds each class
-  group_from: image                  # replaced by the near-duplicate cluster map at intake
+  label_level: 0                     # fetch_config thalassemia_rbc extract.into_stem: <archive stem>/<same folder name>/<cell>.png
+  group_from: 're:/(?P<g>ADB|[A-Z]+\d*)\d*[-_][^/]*\.png$'
+  holdout_frac: 0.09
   label_values:
     "1 Elliptocyte 1211": "Elliptocyte"
     "2 pencil 24": "pencil"
@@ -72,6 +73,6 @@ adapter_args:
     "7 hypochromic 222": "hypochromic"
     "8 SPERO bulat 562": "SPERO bulat"
     "9 acantocyte 354": "acantocyte"
-  layout_expected: "Nine archives, one per class, named '<index> <class> <count>.zip'; the member names inside are not public. With into_stem each archive is extracted to <archive stem>/, so the first folder is the class whatever the inner layout is."
+  layout_verified: "2026-12-27: nine archives, each extracted to <archive stem>/<archive stem>/, 7,108 8-bit grayscale PNG in all; every folder holds the count of its name (1211, 24, 2076, 1426, 382, 851, 222, 562, 354 = paper Table 1). The only other member, the feature table 'dataciri_dyah_spero.xls' of the spherocyte archive, is not extracted."
 size_gb: 0.0101
-notes: "7,108 grayscale PNG crops (paper Table 1; the counts in the archive names add up to the same total). Very small images: cells were cut from fields reduced to 800 x 600 pixels (smallest cell area 526 pixels). 'pencil' has 24 images. By the authors' definition 'elliptocyte' includes ovalocytes and 'acanthocyte' includes burr cells. 'SPERO bulat' and 'TARGETSEL' are matched to 'Spherocyte' and 'Target cell' by their counts (562, 851). The companion ThalassemiaPBS (doi:10.17632/gd9ysj73jd.1, CC BY 4.0, 80 smear images of four patients) has no cell labels and is not registered; the RBC crops come from the same patients."
+notes: "7,108 grayscale PNG crops (paper Table 1; the counts in the archive names add up to the same total). Very small images: 21 to 112 pixels wide (median 52) and 21 to 99 high (median 50), cut from fields reduced to 800 x 600 pixels (smallest cell area 526 pixels). Three files are byte copies of a neighbour in the same class ('... - Copy.png', spherocyte, smear T5) and are kept; no image occurs under two labels. 'pencil' has 24 images. By the authors' definition 'elliptocyte' includes ovalocytes and 'acanthocyte' includes burr cells. 'SPERO bulat' and 'TARGETSEL' are matched to 'Spherocyte' and 'Target cell' by their counts (562, 851). The companion ThalassemiaPBS (doi:10.17632/gd9ysj73jd.1, CC BY 4.0, 80 smear images of four patients) has no cell labels and is not registered; the RBC crops come from the same patients."
