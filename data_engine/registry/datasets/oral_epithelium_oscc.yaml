@@ -41,6 +41,10 @@ metadata:
   stain: "hematoxylin and eosin"
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.dib.2020.105114 (section 2: 'H&E stained punch biopsy slides were collected from two well known diagnostic centres'; 'The tissue sections belong to the buccal mucosa'; 'embedding in paraffin wax'; 'a thickness of 3 μm'; 'examined under a Leica DM 750 microscope (model ICC50 HD)'; 100x and 400x, 2048 x 1536 pixels; Guwahati, India, October 2016 to November 2017). 'brightfield' is our reading of an H&E slide photographed on this microscope, the word is not in the paper + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+training_hold:                       # build_shards refuses an entry with a training_hold; review, adapter and cache are done
+  since: "2026-12-27"
+  reason: "The user decided on 2026-12-27 ('yes, drop the oral tissue photos and keep the gallbladder ultrasound'): the labels are not trusted enough. 225 of the 276 normal photographs can be compared with others of the same tissue; 31 of them (13 of 56 groups) also stand under carcinoma. Those are dropped, but the normal photographs that cannot be compared may hold the same error."
+  open_question: "none: decided by the user"
 adapter: custom
 adapter_args:
   root: "."

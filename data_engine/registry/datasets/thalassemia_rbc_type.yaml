@@ -57,6 +57,10 @@ metadata:
   stain: "wright or wright-giemsa"
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.dib.2022.107886 ('Pure Wright stain or Wright-Giemsa stain (Romanowsky stain) is used'; 'Olympus CX21 microscope'; '1000x total magnification of the oil immersion objective lens (100x)'; 'We extracted the green color component'; '.png for grayscale'). The paper does not use the word 'brightfield' + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+training_hold:                       # build_shards refuses an entry with a training_hold; review, adapter and cache are done
+  since: "2026-12-27"
+  reason: "All 12 smears hold pictures that hit the perceptual hashes of excluded benchmarks (decontamination of the data round r31b), and the rule drops whole groups: no training row and no test item is left."
+  open_question: "Dropping only the pictures that hit, instead of whole smears, would need the user's explicit yes; not asked for."
 adapter: imagefolder
 adapter_args:
   root: "."
