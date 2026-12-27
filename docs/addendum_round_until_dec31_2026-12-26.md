@@ -314,15 +314,21 @@ A pass of Track 2 would say little about the part of Track 3 that failed on Dec 
 The user answered the question: "Do you approve letting Track 3 use its last dev look without waiting for Track 2, from Monday, December 28, 20:00?" (The time is the first clock reading after the message.) At that moment three Track 3 models of change 6 (h4a, h5a, h5b) had
 passed every own mark; no candidate had been packaged, and no model of change 7 existed.
 
-**Correction of change 8, term 3, proposed 2026-12-27 at 19:06 CET** after a side agent's note that the user forwarded. It is right: with term 3 as approved, a change 7 model that only just passes would take Track 3's only look ahead of a stronger one. Section 3 of the approved rules
+**Correction of change 8, term 3, proposed 2026-12-27 at 19:06 CET, APPROVED 2026-12-27 at 20:42 CET** after a side agent's note that the user forwarded. It is right: with term 3 as approved, a change 7 model that only just passes would take Track 3's only look ahead of a stronger one. Section 3 of the approved rules
 already says that among several candidates that pass, the one with the higher overall score E goes; term 3 had replaced this by a fixed order without a good reason. Written before any training of change 7 has started and before the average of the three follow-up models exists.
 - **Both candidates have to pass every mark. The better one goes:** the higher E = [0.8 x (K + N) / 2 + 0.2 x F] x (4.66e9 / P)^0.1, all from our own questions, three runs each. K = labels on known sources, N = the 13 older never-trained entries (half and half as in change 3), both as means over the three wordings of
   the wording test; F = image facts (Pass 2) on known sources from the gate; P = active parameters. The four fresh sources are not in it.
 - **If the two are less than 0.5 points apart,** the average of the three follow-up models goes: its recipe has passed in three separate trainings.
 - If only one passes, that one goes. If none passes, Track 3's look is not used. Both E values are written down before the look and told to the user.
 
-**Addition to change 7, Track 2 only, proposed 2026-12-27 at 19:54 CET: general questions about our own training pictures.** A pilot on own questions (T2K0, three runs, never a candidate) shows that they protect general knowledge. Same start, seed and 1,000 steps; mean gain on the 17 never-trained entries in the three wordings:
+**Addition to change 7, Track 2 only, proposed 2026-12-27 at 19:54 CET, APPROVED 2026-12-27 at 20:42 CET: general questions about our own training pictures.** A pilot on own questions (T2K0, three runs, never a candidate) shows that they protect general knowledge. Same start, seed and 1,000 steps; mean gain on the 17 never-trained entries in the three wordings:
 without them -2.0 / -2.8 / -2.2, with them (10% of the rows) -0.1 / -0.6 / +0.5; known labels -0.9 / -0.8 / -0.4 instead of -0.7 / -0.2 / -0.1.
 - The local model Qwen3.5-35B-A3B asks about something else than the known label of a picture we already train on (for example "Which structure is this?" - "optic disc") and answers it; the original Qwen3.5-9B answers the same question from the picture alone; up to a quarter of the rows may rest on the first model alone.
 - At most 10% of the rows that teach an answer, besides the figure rows, in Track 2's trial and real model. Only pictures of datasets that are already approved for training. The rows pass the same second check as the figure questions and are read by an independent agent before any training (limit 5% wrong).
 - All marks of change 7 stay as they are. The card says how many such rows there are and how they were made.
+
+- ROUND31-CHANGE8-BETTER: {"approved": true, "at": "2026-12-27T20:42:24+01:00", "words": "yes, approve both rule changes for Track 2 and Track 3"}
+- ROUND31-CHANGE7-OWN-PICTURES: {"approved": true, "at": "2026-12-27T20:42:24+01:00", "words": "yes, approve both rule changes for Track 2 and Track 3"}
+
+The user answered the question: "Do you approve the two rule changes from earlier: that the better of Track 3's two passing candidates takes its last dev look, and that Track 2's next model may also learn from general questions about our own training pictures?" (The time is the first
+clock reading after the message.) At that moment no training of change 7 had started for either track, and the average of the three follow-up models did not exist.
