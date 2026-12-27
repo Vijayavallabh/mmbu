@@ -320,3 +320,9 @@ already says that among several candidates that pass, the one with the higher ov
   the wording test; F = image facts (Pass 2) on known sources from the gate; P = active parameters. The four fresh sources are not in it.
 - **If the two are less than 0.5 points apart,** the average of the three follow-up models goes: its recipe has passed in three separate trainings.
 - If only one passes, that one goes. If none passes, Track 3's look is not used. Both E values are written down before the look and told to the user.
+
+**Addition to change 7, Track 2 only, proposed 2026-12-27 at 19:54 CET: general questions about our own training pictures.** A pilot on own questions (T2K0, three runs, never a candidate) shows that they protect general knowledge. Same start, seed and 1,000 steps; mean gain on the 17 never-trained entries in the three wordings:
+without them -2.0 / -2.8 / -2.2, with them (10% of the rows) -0.1 / -0.6 / +0.5; known labels -0.9 / -0.8 / -0.4 instead of -0.7 / -0.2 / -0.1.
+- The local model Qwen3.5-35B-A3B asks about something else than the known label of a picture we already train on (for example "Which structure is this?" - "optic disc") and answers it; the original Qwen3.5-9B answers the same question from the picture alone; up to a quarter of the rows may rest on the first model alone.
+- At most 10% of the rows that teach an answer, besides the figure rows, in Track 2's trial and real model. Only pictures of datasets that are already approved for training. The rows pass the same second check as the figure questions and are read by an independent agent before any training (limit 5% wrong).
+- All marks of change 7 stay as they are. The card says how many such rows there are and how they were made.
