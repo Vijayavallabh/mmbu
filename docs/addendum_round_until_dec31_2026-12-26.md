@@ -248,3 +248,8 @@ sources and could not show it. This is the assistant's mistake, in the recipe an
 
 The user answered the question: "Do you approve this repair for both tracks, justified and tested only with our own questions, with the new wording test before any dev look and the disclosure in the model card?" (The time is the first clock
 reading after the message.)
+
+**Addition to term 6 of change 6 (disclosure), APPROVED 2026-12-27 at 05:05 CET.** The cards of the repaired models also say that the dev scores that had been read are one reason why the new wording test covers boxes and counting.
+The user's words: "yes, add the boxes and counting sentence to the model cards".
+
+- ROUND31-CHANGE6-CARD: {"approved": true, "at": "2026-12-27T05:05:47+01:00", "words": "yes, add the boxes and counting sentence to the model cards"}
