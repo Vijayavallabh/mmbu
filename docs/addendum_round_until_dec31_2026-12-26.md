@@ -342,7 +342,7 @@ so no independent reader could sample them. The real model therefore only gets o
 
 ---
 
-# Change 9, proposed 2026-12-27 at 20:43 CET: a near miss in the trials of change 7, both tracks
+# Change 9, proposed 2026-12-27 at 20:43 CET, APPROVED 2026-12-28 at 01:16 CET: a near miss in the trials of change 7, both tracks
 
 Reason: a side agent's note, forwarded by the user. It is right. Each track has one trial with the figure questions, a single short training. Five trainings of the same 9B recipe with other seeds differed on never-trained sources with a standard deviation of 1.6 points (change 2), so a recipe that really gains 3 points misses
 the mark of +3.0 about every second time. Track 2 also starts 2 to 3 points behind, because further training on labelled data alone costs that much there. The real candidate is the average of up to three longer trainings and still has to pass every mark. Written before any trial of change 7 has started; no result exists.
@@ -356,3 +356,8 @@ the mark of +3.0 about every second time. Track 2 also starts 2 to 3 points behi
 5. What a wrong "go on" can cost: about 5 hours of the four fast GPUs per track. It costs no look at the dev set, because a model that misses a mark does not get one.
 6. This is easier than the present rule, on purpose. Unlike the near-miss rule of Dec 26 (change 2) it does not ask the real model for a higher gain than usual, because the marks of change 7 are already stricter (three wordings, 17 entries, the best entry left out).
 7. Until the user has answered, nobody opens a trial's result.
+
+- ROUND31-CHANGE9: {"approved": true, "at": "2026-12-28T01:16:43+01:00", "words": "Yes"}
+
+The user answered the question: "Do you approve the near-miss rule for the trials of both tracks?" (The time is the first clock reading after the message.) At that moment both trials were trained and tested, and nobody had opened their results. Known was one bit per track, computed by a script on 2026-12-27 at 23:30 and told
+to the user before this answer: not all normal marks of change 7 are met, for Track 2 and for Track 3.
