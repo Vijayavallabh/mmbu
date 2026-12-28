@@ -553,3 +553,12 @@ One picture of our counting test M1 (1 of 347) stood in the training data under 
 
 **Result of the check of k7a (change 12, B1), 16:51 CET: STOP.** The 13 older never-trained entries gained +1.5 (needed +3.0); known labels -1.0, -0.7 and -0.3; counting in the 36 wordings -0.6 (in "Which number of ..." +22.9, in most others about -2). Class lists end for Track 2; term B of change 13 begins. The look of the mix r31_t2_m80 started at 16:52.
 
+**Look 1 of Track 2, r31_t2_m80 (80% of the uploaded model, 20% of its untouched original), 2026-12-28, 17:33 CET: PASSED with a clear lead.** Means of three runs against three of f10cb: T +1.23 points, base score +1.05, without counting +0.99; every run of the mix lies above every run of f10cb. By the rough calculation of 12:37 an equally good model shows such a lead in all three scores in about 1.4% of the cases;
+the true gain in the base score lies between about +0.2 and +1.9 points. It is a clear lead by the rule fixed before the look, so the assistant recommends the upload; the user decides.
+
+**Addition to B of change 13, 2026-12-28, 17:35 CET, after this look and before any result of k9a** (its training began at 17:33). The mix is now the best Track 2 model. The candidate of change 13 for Track 2 is therefore not the plain average of k9a, k9b and k9c itself, but that average mixed in the same way: 80% of the average, 20% of the untouched original. This share only, no other is tried.
+- The check after k9a stays as written: k9a itself against f10cb.
+- The marks of B2 hold for the mixed candidate against the mix r31_t2_m80 (known labels, boxes, never-trained entries, harder test, the counting tests), because it has to be better than that model. The user's condition on the four fresh sources stays as it was given: at least 0.0 against f10cb; the difference to the mix is told beside it.
+- Its look is Track 2's second and last one, by the unchanged rule for two looks: better than f10cb in every deciding score, and at least as good as the first candidate that passed.
+- The dev set has thus helped to choose the base of this candidate (a choice among finished models, docs/compliance.md, allowed uses, (e)). Card and form say so.
+
