@@ -453,3 +453,28 @@ Our own counting tests had shown a loss of 0.7 to 3.2 points; the limit had been
 Track 3 has never answered our questions; it did not fit on one GPU. The user approved change 7 with this table. The row for Track 2 (original Qwen3.5-9B) is right. So "our training costs general knowledge" was measured against the own base model for Track 2 only; for Track 3 it rests on three other untouched Qwen models. Change 7 has ended for
 both tracks without a model, so no submitted model depends on it. The model card of Track 3 says it correctly.
 
+---
+
+# Change 12, 2026-12-28, 11:59 CET, decided by the assistant under the user's mandate: repair of the counting loss, both tracks
+
+- ROUND31-MANDATE: {"at": "2026-12-28T11:51:13+01:00", "words": "ultrathink yes and I want you to autonomously improve our models for both Tracks until deadline"}
+
+The user answered the question: "Do you want me to spend two hours searching for the cause of the counting loss, using only our own questions?" The message before that question had said what a counting fix would need: a change of our own limit of two looks, and of our own rule that a dev result never steers a training, both to be disclosed.
+**How the assistant reads the mandate:** it decides from now on about our own rules of this round itself, writes every change down before a result that it concerns, and tells the user. Not covered: the organizers' rules and docs/compliance.md, datasets without a licence stamp, uploads, making anything public, and the forms. A condition that the user set in
+person (the limit of 0 on the four fresh sources; the marks of the Track 2 mix) is changed by the user only.
+
+**What the search has shown, with our own questions only** (scratch/round31/count; 347 pictures of our counting set, never trained on, in 36 wordings, one run each). The failed candidate reads a counting question as a naming question in some wordings: with "Which number of ..." its think block lists names or ranges in 81% of the cases and it is right in 10% (uploaded model 24%);
+with "Choose the correct number ..." 71%, 40% against 50%; with "What is the ... count ..." 15%, 34% against 41%. It then answers with a range such as "1-5", which is wrong for a count. In plain wordings it loses about 2 points. Its training file has 1,347 counting questions (0.15% of the rows), but 308,991 rows of class names.
+
+**A. Track 3**
+1. **Repair:** the same recipe as the failed candidate (same start model, same base rows, 2,400 steps), plus about 6% counting questions: the 10,102 checked counting examples of v9.5 (training pictures of approved datasets), each asked in several wordings that the local Qwen3.5-35B-A3B wrote; half of them with the think block "A number is asked for."
+   Two class lists that are themselves counts leave the text. The new rows are read by an independent agent before the first training.
+2. Three trainings with new seeds; their plain average is the only candidate. After the first training a check: it stops the idea if counting in the 36 wordings is more than 1.0 point below the uploaded model on average, if known labels lose more than 1.5 points in a wording, or if the 13 older never-trained entries gain less than 3 points.
+3. **Marks:** all marks of the failed candidate, and stricter ones for counting: the old limit of 3 points is back (counting set M1 in the gate, and counting in every wording of the wording test and the harder test); new: the 36 wordings, three runs: at most 1.0 point below the uploaded model on average and at most 3.0 in every group of wordings. Both extra tests of 04:00 stay.
+4. **One more look for Track 3, the third.** Our limit of two looks is raised by one for this candidate only. Its rule does not change: three runs against the same three runs of the uploaded model; the Track 3 score with and without counting questions must each be at least the uploaded model's; last start Wed Dec 30, 07:00.
+5. The reason to look for this cause was the look of this morning (the score with and without counting). The repair adds questions about pictures that we already train on, which is a choice of training data; it is justified and tested with our own questions. Card and form say all this, also that it was the third look.
+
+**B. Track 2**
+1. A third training with class lists, because the counting repair also changes this recipe and the GPUs are free: from the uploaded Track 2 model, the same file as Track 3, 2,400 steps. One training first; it goes on to three (plain average = only candidate) only if it loses at most 1.5 points on known labels in every wording and gains at least 3 points on the 13 older entries.
+2. The candidate has to meet every mark of change 7 for Track 2 unchanged, the limit of 0 on the four fresh sources included, and the counting marks of A3. Then it may take one of Track 2's two looks by the unchanged rule.
+
