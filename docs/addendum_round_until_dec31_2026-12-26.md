@@ -389,5 +389,5 @@ no general questions -0.3 / -1.6; 10% about our own pictures -0.7 / -0.4; 21% (1
 
 The user answered the question: "Do you approve the exception for Track 2 and the short test trainings with mostly general questions for both tracks?" (The time is the first clock reading after the message.) At that moment no test training of this change had started; the files were built.
 
-**Stricter for Track 3, 2026-12-28, 01:37 CET, before any result.** Term 4 as written says nothing for Track 3: its test trainings start from the average of the three follow-up models, which already gains 7.9 points on the 13 older entries against the uploaded model. Its real trainings of this change therefore start only if a test
+**Stricter for Track 3, 2026-12-28, 01:35 CET, before any result.** Term 4 as written says nothing for Track 3: its test trainings start from the average of the three follow-up models, which already gains 7.9 points on the 13 older entries against the uploaded model. Its real trainings of this change therefore start only if a test
 training also has a (K + N) / 2 at least 0.5 higher than that average (44.61).
