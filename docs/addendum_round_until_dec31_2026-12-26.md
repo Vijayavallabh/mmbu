@@ -562,3 +562,7 @@ the true gain in the base score lies between about +0.2 and +1.9 points. It is a
 - Its look is Track 2's second and last one, by the unchanged rule for two looks: better than f10cb in every deciding score, and at least as good as the first candidate that passed.
 - The dev set has thus helped to choose the base of this candidate (a choice among finished models, docs/compliance.md, allowed uses, (e)). Card and form say so.
 
+**Correction to change 11 and to the section of 04:00, 2026-12-28, 18:13 CET** (found by the agent that writes the mix's card; told to the user before the upload is decided). The text says twice that the 27 sources of the test on the older 9B "played no part in any choice of a mix". That is wrong for nine of them (arvaniti_tma_gleason, bbbc041_malaria, derm12345_main_class, gastrohun_stations, three of
+kromp_blastocyst, milk10k_diagnosis, uaal_clinical_landmarks): on December 24 three mixes of rc5, which had never been trained on them either, had been asked about them, and they had gained there on average, which the assistant could have known. The nine carry half of the gain in that test (+4.7 on average). On the other 18 alone the test meets its limits as well: +2.4 on average, +1.5 without the best source,
+5 gained, none lost. Also, five earlier mixes of Track 2 models existed in the round before, not three. The user's yes to change 11 (04:36) and the exception (12:44) followed the wrong description. The look of 17:33 does not depend on that test.
+
