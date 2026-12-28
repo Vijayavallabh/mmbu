@@ -445,3 +445,6 @@ The user answered the question: "Do you approve starting Track 3's last dev look
 the only Track 3 candidate that met every own mark (no other one is left, so no E had to be compared). Told to the user before the answer: counting -3.2; the gain on never-trained sources comes from the 9 entries whose class names are taught, the other 4 are slightly worse; about half of it is one answer; one of the three trainings alone missed the
 limit on the fresh sources; an independent estimate of about 65% that the look is passed.
 
+
+**Result of Track 3's last look, 2026-12-28, 08:43 CET: not passed** (scratch/round31/look/book/T3/look2/final.txt; three runs against three). S 0.4781 against 0.4869 of the uploaded model; S without counting 0.4882 against 0.4805. The candidate is better at everything but counting, and worse at counting by more than it gains elsewhere.
+Our own counting tests had shown a loss of 0.7 to 3.2 points; the limit had been raised from 3 to 8 points by change 5. By the rules the candidate is out, Track 3 has no look left, and **the uploaded Track 3 model stays**.
