@@ -493,3 +493,9 @@ mostly from the questions themselves). Passing therefore does not prove that a m
 - With every result the user gets the lead in each deciding score, the spread between the runs, and in plain words how likely such a lead is by luck, before any question about an upload.
 - **Clear lead** = at least 0.5 points of the base score in every deciding score: the assistant recommends the upload. **Smaller lead** = called a tie: the assistant recommends the upload only if our own tests, whose results are fixed before the look, also speak for the new model, and it says that the dev set shows no real difference. The user decides in both cases.
 
+**Exception for the Track 2 mix (the user, 2026-12-28 at 12:44 CET).** The user answered the question: "May Track 2's 80% mix take one of Track 2's two dev looks, although it missed one mark?" The messages before it had named the missed mark, the 24 others that were met, the rule that it breaks (term 5 of change 11), that a look proves no small gain, and
+that a tie is the most likely good outcome.
+- ROUND31-CHANGE11-EXCEPTION: {"approved": true, "at": "2026-12-28T12:44:17+01:00", "words": "ok", "candidate": "r31_t2_m80", "missed": ["harder test, never trained, half and half, one entry left out: +0.46 instead of +0.75"]}
+
+It holds for this candidate, this one missed mark and one look. The rule of the look does not change, no other share is tried, and an upload needs the user's yes. The look runs when three GPUs are free (this afternoon) and after the look tool has been extended for this exception and checked by an agent that did not write the change.
+
