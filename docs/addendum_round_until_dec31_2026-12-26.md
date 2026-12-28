@@ -499,3 +499,26 @@ that a tie is the most likely good outcome.
 
 It holds for this candidate, this one missed mark and one look. The rule of the look does not change, no other share is tried, and an upload needs the user's yes. The look runs when three GPUs are free (this afternoon) and after the look tool has been extended for this exception and checked by an agent that did not write the change.
 
+# Change 13, 2026-12-28, 15:01 CET, decided by the assistant under the user's mandate: count by listing the places first, both tracks
+
+**Why, with our own questions only.** On our counting set M1 (347 pictures, never trained on; one run each, today 14:52) the uploaded Track 3 model is right in 41% of the questions, and drawing the boxes and counting them is right just as often (41.5%), but for other pictures: one of the two ways is right in 56%. With one object the boxes are right in 90%, the direct answer in 75%;
+with two to nine objects the direct answer is mostly one off. The first model of change 12 shows the same (41% and 41%, 54%). So a model that lists the place of every object and then gives the number could count better. M1 served to find this; it is not a blind test for the size of a gain.
+
+**The training rows.** Counting questions made from box questions that we already train on (training pictures of approved datasets, the annotators' boxes): "1: [x, y, width, height]", one line per object, then the number. Only kinds of objects that one counts (cells, nuclei, parasites, lesions, instruments, teeth and so on) and only lists of at most nine boxes, because our box questions keep at most ten.
+The old counting pictures stay without places. The amount follows from the data that we have, not from any dev number. Two independent agents check the rows and the completeness of the box lists before any training.
+
+**A. Track 3** (file data/r14 = the file of change 12 with other counting rows; 7% of the rows that teach an answer; places in the think block)
+1. One training first (k8a: start model, base rows, 2,400 steps as in change 12), after the third training of change 12. The check of change 12, A2, holds; in addition counting in the 36 wordings has to be at least 2.0 points above the first model of change 12 in its check (42.3%). Otherwise the idea ends for Track 3.
+2. If it goes on: two more trainings, plain average = the candidate of change 13. It has to meet every mark of change 12, A3.
+3. **The third look stays one look for one candidate.** The candidate of change 13 takes it if it meets every mark and is better than the candidate of change 12 in the same own tests: counting in the 36 wordings at least 2.0 points higher, and the mean of known labels and never-trained entries at most 1.0 point lower. Otherwise the candidate of change 12 takes it, if that one meets every mark.
+   So the look waits for the check of k8a, and for its siblings if they are trained. Which candidate takes it is written into the log before the look.
+
+**B. Track 2**, only if the first model of change 12 (k7a) fails its check. Then class lists end for Track 2, and one other kind of candidate is tried: no class lists and no thinking step.
+1. From the uploaded Track 2 model, file data/r15: our own questions with direct answers and 15% counting questions, the places in the short rationale before the answer; 1,200 steps. One training first; it goes on to three (plain average = the only candidate) only if known labels are at least -1.0 in every wording, the 13 older never-trained entries at least -0.5 on average,
+   and counting in the 36 wordings at least +2.0, each against the uploaded model.
+2. Marks of the average, three runs against three: known labels at least -1.0 and boxes at least -2.0 in every wording; the 17 never-trained entries at least 0.0 on average in every wording and at least -0.5 without the best entry; harder test: known labels -1.5, boxes -2.5, never trained -0.5, counting 0.0; the 36 wordings at least +3.0 on average and no group of wordings under -1.0; the four
+   fresh sources at least 0.0 (the user's condition). This candidate is meant to count better and to lose nothing else; that is why the mark for never-trained sources is lower than for candidates with class lists.
+3. Then it may take the other one of Track 2's two looks by the unchanged rule. The first one is the mix's.
+
+**Both:** card and form say what was changed and why, as for change 12, and that the places are annotators' boxes. Uploads need the user's yes.
+
