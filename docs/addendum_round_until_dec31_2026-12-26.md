@@ -418,7 +418,7 @@ as much; known labels -0.3. Taken by collection (19) the mean is +2.8. **On the 
 
 ---
 
-# Change 11, proposed 2026-12-28 at 04:24 CET: the uploaded Track 2 model mixed with 20% of its untouched original as a candidate
+# Change 11, proposed 2026-12-28 at 04:24 CET, APPROVED 2026-12-28 at 04:36 CET: the uploaded Track 2 model mixed with 20% of its untouched original as a candidate
 
 Reason: the test above. It was made on another model, with sources that played no part in choosing a mix, with one share and with limits written down before. It shows a broad gain on unknown sources at little cost, without any training.
 
@@ -431,3 +431,7 @@ Reason: the test above. It was made on another model, with sources that played n
 5. If it meets every mark, it may use **one of Track 2's two looks**, with the unchanged rule (T, base, and base without counting each at least those of the uploaded model, three runs against three), until Wed Dec 30, 08:00. If it misses one mark, the idea ends and the uploaded model stays.
 6. The card names the share, the number of mixes tried and the halved marks. Gate, look and card tools are adapted in a copy and checked by an agent that did not write the changes before they are used.
 
+- ROUND31-CHANGE11: {"approved": true, "at": "2026-12-28T04:36:41+01:00", "words": "yes, approve the 80% mix for Track 2"}
+
+The user answered the question: "Do you approve the 80% mix of the uploaded Track 2 model as a candidate, with halved marks on never-trained sources and one of Track 2's two dev looks if it meets them?" (The time is the first clock reading after the message.) At that moment this mix had neither been built nor asked a question. The message
+before it had named the result of the clean test, the ten oldest sets without a gain, the 17 mixes seen before, the easier marks, and a chance of about one in three.
