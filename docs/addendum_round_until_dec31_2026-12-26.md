@@ -388,3 +388,6 @@ no general questions -0.3 / -1.6; 10% about our own pictures -0.7 / -0.4; 21% (1
 - ROUND31-CHANGE10: {"approved": true, "at": "2026-12-28T01:33:21+01:00", "words": "yes, approve the exception and test trainings for both tracks"}
 
 The user answered the question: "Do you approve the exception for Track 2 and the short test trainings with mostly general questions for both tracks?" (The time is the first clock reading after the message.) At that moment no test training of this change had started; the files were built.
+
+**Stricter for Track 3, 2026-12-28, 01:37 CET, before any result.** Term 4 as written says nothing for Track 3: its test trainings start from the average of the three follow-up models, which already gains 7.9 points on the 13 older entries against the uploaded model. Its real trainings of this change therefore start only if a test
+training also has a (K + N) / 2 at least 0.5 higher than that average (44.61).
