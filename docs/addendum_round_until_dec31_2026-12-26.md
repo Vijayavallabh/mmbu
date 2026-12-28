@@ -487,3 +487,9 @@ with "Choose the correct number ..." 71%, 40% against 50%; with "What is the ...
 - The 36 wordings test: its sentences and everything close to them are kept out of the training wordings, except in questions with shown numbers (11 wordings, 208 rows, are close to a test sentence, none equal); the kinds of wording are the same. So it shows whether the repair works, not how the model does with kinds of wording that nobody thought of. The group with shown numbers has the right one often in second place; it is reported by itself.
 
 A second independent agent passed the corrected file with notes (scratch/round31/review/real15: 1 of 160 rows read wrong; no fault that stops a training). The first trainings of change 12 started after that, 2026-12-28, 12:31 CET.
+
+**How the result of a further look is told, 2026-12-28, 12:37 CET, before any further look of either track** (a side agent's note, forwarded by the user; it is right). The rule of a look asks for no minimum lead, so a model that is only as good as the uploaded one passes in about four of ten cases (rough calculation of the assistant: noise of the difference about 0.5 points of the base score,
+mostly from the questions themselves). Passing therefore does not prove that a model is better; it mainly keeps out a model that is clearly worse. The rule stays as it is. From now on:
+- With every result the user gets the lead in each deciding score, the spread between the runs, and in plain words how likely such a lead is by luck, before any question about an upload.
+- **Clear lead** = at least 0.5 points of the base score in every deciding score: the assistant recommends the upload. **Smaller lead** = called a tie: the assistant recommends the upload only if our own tests, whose results are fixed before the look, also speak for the new model, and it says that the dev set shows no real difference. The user decides in both cases.
+
