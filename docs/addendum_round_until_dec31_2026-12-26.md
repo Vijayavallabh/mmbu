@@ -333,6 +333,13 @@ without them -2.0 / -2.8 / -2.2, with them (10% of the rows) -0.1 / -0.6 / +0.5;
 The user answered the question: "Do you approve the two rule changes from earlier: that the better of Track 3's two passing candidates takes its last dev look, and that Track 2's next model may also learn from general questions about our own training pictures?" (The time is the first
 clock reading after the message.) At that moment no training of change 7 had started for either track, and the average of the three follow-up models did not exist.
 
+**Correction to the addition above, 2026-12-28, 01:12 CET (told to the user the same night).** The pilot's numbers given for approval are means over all 17 never-trained entries. They include the four fresh sources, which by the stricter rule of Dec 27, 17:59 serve no choice of a recipe. This was the assistant's mistake; an
+independent check of the test tools found it. T2K0 minus its control, separately (own / foreign / reworded questions): 13 older entries +1.1 / +0.9 / +1.7, four fresh sources +4.4 / +6.5 / +5.9. On the older entries alone the choice would have been the same, with about half of the gain. From now on no pilot is asked about the four
+fresh sources, and every report on Track 2 gives the mean of the never-trained entries with and without them.
+
+**Stricter for the real model of Track 2, 2026-12-28, 01:12 CET.** The independent readers of the own-picture questions (226 read before the trial, 10 wrong, 4.4%) may only open pictures of openly licensed datasets (tier A). In the trial's file 1,184 of 2,787 own-picture questions (42%) come from other datasets,
+so no independent reader could sample them. The real model therefore only gets own-picture questions from tier A datasets.
+
 ---
 
 # Change 9, proposed 2026-12-27 at 20:43 CET: a near miss in the trials of change 7, both tracks
