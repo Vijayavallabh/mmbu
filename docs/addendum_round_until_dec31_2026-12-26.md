@@ -410,3 +410,21 @@ They make nothing easier. The first two are extra conditions for a candidate tha
 - **Track 2, the mix with the untouched original, tested on another model:** 80% of our training of the older 9B (sft_t2_9b_v92_mlp) and 20% of the original Qwen3.5-9B, one share, no other tried. It is asked about 27 sources that this older model never saw and that played no part in any choice of a mix, and about known sources; three runs against its three stored ones.
   Only if the mean gain over the 27 sources is at least +1.0, still above 0 without the best source, with more sources gained than lost, and known labels lose at most 1.0, the user is asked whether such a mix of the uploaded model may become a candidate. Otherwise the idea ends and Track 2 keeps its uploaded model.
 
+**Result of the Track 2 test, 2026-12-28, 04:23 CET** (scratch/round31/ev/result_mix80.txt; three runs against three): PASS. 80% of our training of the older 9B with 20% of its untouched original gains +3.2 points on average over the 27 later sources (95% range +1.5 to +5.2 by drawing sources again; +2.6 without the best source; median +1.0); 9 sources gained at least 3 points, none lost
+as much; known labels -0.3. Taken by collection (19) the mean is +2.8. **On the ten oldest never-trained sets, which were not part of the limits, the same mix gained nothing:** -0.1 on average, 2 gained, 2 lost. All 37 sources together: +2.3 on average, 11 gained, 2 lost.
+
+---
+
+# Change 11, proposed 2026-12-28 at 04:24 CET: the uploaded Track 2 model mixed with 20% of its untouched original as a candidate
+
+Reason: the test above. It was made on another model, with sources that played no part in choosing a mix, with one share and with limits written down before. It shows a broad gain on unknown sources at little cost, without any training.
+
+**Terms**
+1. **One candidate, one share:** original Qwen3.5-9B + 0.80 x (uploaded model - original), the same for all weights. No other share and no second try, whatever the result.
+2. **All marks on known sources stay as they are** (three wordings: labels -1.0, boxes -2.0, counting -8.0; harder test -1.5 / -2.5 / -8.0; the official gate; at most 25 unfinished answers). **The limit of 0 on the four fresh sources stays too.**
+3. **The marks on never-trained sources are halved for this candidate:** 17 entries at least +1.5 on average in every wording (instead of +3.0), at least +0.75 whichever single entry is left out (instead of +1.5), more entries gained than lost in every wording; harder test, half and half, at least +1.5 and +0.75 with one entry left out.
+4. **This is easier than the rule in force** (a real model never gets easier marks), and it is proposed after seeing 17 other mixes of this model, one run each, also on the 17 entries of the marks. By their curve an 80% mix should be at about -0.8 on known labels and +2 on never-trained entries, so it would miss +3.0. The 17 entries are therefore no independent proof for it;
+   the independent proof is the test above and, at the end, the look. Why half: a mix is not trained, so it gains less than a training but on many sources at once. At exactly these marks it would still be worth about +0.3 points of T, at the expected values about +0.7.
+5. If it meets every mark, it may use **one of Track 2's two looks**, with the unchanged rule (T, base, and base without counting each at least those of the uploaded model, three runs against three), until Wed Dec 30, 08:00. If it misses one mark, the idea ends and the uploaded model stays.
+6. The card names the share, the number of mixes tried and the halved marks. Gate, look and card tools are adapted in a copy and checked by an agent that did not write the changes before they are used.
+
