@@ -435,3 +435,6 @@ Reason: the test above. It was made on another model, with sources that played n
 
 The user answered the question: "Do you approve the 80% mix of the uploaded Track 2 model as a candidate, with halved marks on never-trained sources and one of Track 2's two dev looks if it meets them?" (The time is the first clock reading after the message.) At that moment this mix had neither been built nor asked a question. The message
 before it had named the result of the clean test, the ten oldest sets without a gain, the 17 mixes seen before, the easier marks, and a chance of about one in three.
+
+**Result of change 11, 2026-12-28, 07:52 CET: missed, 24 of 25 marks met** (scratch/round31/gate/results/c11_r31_t2_m80.json; two separate counts agree). The official gate was passed at 07:28. Missed: harder test, never-trained sources half and half with one entry left out, +0.46 (needed +0.75; the entry is the hip fracture set). Known labels -0.5 / -0.7 / -0.7;
+17 never-trained entries +1.7 / +2.3 / +2.5; the four fresh sources +1.1. **By term 5 the idea ends and the uploaded Track 2 model stays.**
