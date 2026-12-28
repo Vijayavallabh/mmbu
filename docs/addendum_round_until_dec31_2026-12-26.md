@@ -391,3 +391,7 @@ The user answered the question: "Do you approve the exception for Track 2 and th
 
 **Stricter for Track 3, 2026-12-28, 01:35 CET, before any result.** Term 4 as written says nothing for Track 3: its test trainings start from the average of the three follow-up models, which already gains 7.9 points on the 13 older entries against the uploaded model. Its real trainings of this change therefore start only if a test
 training also has a (K + N) / 2 at least 0.5 higher than that average (44.61).
+
+**The limit on the four fresh sources stays at 0 for both tracks (the user, 2026-12-28 at 03:40 CET: "yes, keep the limit at 0 for both tracks").** A side agent's note had pointed out that luck moves this mean by about 3 points between single trainings (+1.4, +2.3, -0.7 for one Track 3 recipe). For an average of three trainings the
+spread is about 0.7 points, estimated from four Track 3 trainings; a model with a true gain of 1 point there would be stopped wrongly in about 8 of 100 cases. Known at that moment: the first test training of change 10 (Track 2, 60% general questions) had missed its marks; the other three had no result, and no real training of this change
+had started.
