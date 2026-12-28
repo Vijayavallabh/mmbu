@@ -478,3 +478,11 @@ with "Choose the correct number ..." 71%, 40% against 50%; with "What is the ...
 1. A third training with class lists, because the counting repair also changes this recipe and the GPUs are free: from the uploaded Track 2 model, the same file as Track 3, 2,400 steps. One training first; it goes on to three (plain average = only candidate) only if it loses at most 1.5 points on known labels in every wording and gains at least 3 points on the 13 older entries.
 2. The candidate has to meet every mark of change 7 for Track 2 unchanged, the limit of 0 on the four fresh sources included, and the counting marks of A3. Then it may take one of Track 2's two looks by the unchanged rule.
 
+**Correction of A1 and A3, 2026-12-28, 12:23 CET, before any training of change 12.** An independent agent failed the first training file (scratch/round31/review/real14). Corrected in the new file (data/r13):
+- **The base rows are not quite the same:** 926 picture rows of `lysto_lymphocyte_count` leave the file, because they answer questions such as "Which number of positive lymphocytes ..." with a range ("1-5") or with zero, and with them three class lists that are counts or ranges (212 text rows). They are a likely main source of the fault: the uploaded Track 3 model answers with ranges too
+  (97 of 347 questions in the wording "Which number of ...").
+- Two sentences of our held-out question bank had come into the training wordings; they and everything close to them are out, by the bank's own rule.
+- Where numbers are shown to choose from, the place of the right one is drawn evenly; before it was the second smallest in 57% of the cases.
+- 9,685 of the 10,102 checked examples are used; 6% of the rows that teach an answer are counting questions, 4% of all rows.
+- The 36 wordings test: its sentences and everything close to them are kept out of the training wordings, but the kinds of wording are the same. So it shows whether the repair works, not how the model does with kinds of wording that nobody thought of. The group with shown numbers has the right one often in second place; it is reported by itself.
+
