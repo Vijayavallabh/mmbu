@@ -1,6 +1,6 @@
-# Both final forms, for your approval (2026-12-28)
+# Both final forms (2026-12-28, approved)
 
-**Status: not approved yet.** You approved the version of December 26 on that day at 05:35 CET, for the commits 3cc986b9 (Track 3) and 59907b20 (Track 2). Since then Track 3 had two more looks at the dev set, and some sentences were no longer true. This version corrects them. Nothing was uploaded, submitted or made public with it. It replaces `docs/final_form_for_approval_2026-12-26.md`. Written on December 28, 10:40 CET.
+**Status: approved, ready for you to submit.** You approved the changed sentences and their upload on December 28 at 11:39 CET. The corrected cards were uploaded at 11:40 CET, one commit in each repo with README.md and TRAINING_DATA.md; the weights and all other files were compared one by one and are unchanged. Both repos are still private, and neither form has been sent. This document replaces `docs/final_form_for_approval_2026-12-26.md`. Written on December 28, 11:41 CET.
 
 **What changed** (every changed sentence, old and new, word for word: section 4 of Part 2)
 
@@ -17,7 +17,7 @@ Text A, Text B, question 8 and all other answers did not change.
 
 - Track 3 submits X3, the mixture-of-experts model with 4 experts per token, now with a smaller vocabulary.
 - Track 2 submits the new 9B model, the average of three. It passed its look at the dev set on December 25 at 23:29.
-- Still open: the new commit numbers in question 5 (after the upload of the corrected cards), and what only you can fill in.
+- Both corrected cards are uploaded, and question 5 names both new commits. Nothing in the answers is open any more except what only you can fill in.
 
 **Start with Part 2:** it says what you have to do and by when. Part 1 holds both forms. Part 3 is needed only if the organizers say no.
 
@@ -35,7 +35,7 @@ Every later upload changes a commit number, also one that only corrects a text.
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 3: Efficient Inference |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 |
-| 5 | Full 40-character commit SHA * | `<NEW COMMIT TRACK 3>` |
+| 5 | Full 40-character commit SHA * | ca67c0c6575aaa4b4a7bfddd41eda990b6fb0e25 |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty; **you decide**) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 2,640,758,128 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,197,138,288 in total: 72 of 256 routed experts per layer, 4 per token, 1 shared expert, 67,067 of 248,320 vocabulary rows (MMBU_EVAL.md)<br>If the box takes only a number: 2640758128 |
@@ -70,7 +70,7 @@ Distillation: none. Teacher models: none.
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 2: Medically Fine-Tuned Model |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track2 |
-| 5 | Full 40-character commit SHA * | `<NEW COMMIT TRACK 2>` |
+| 5 | Full 40-character commit SHA * | e15477b318a83ff382f48565449fe566b1bbb7c7 |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty; **you decide**) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 9,409,813,744 (dense, active = total; vision encoder included)<br>If the box takes only a number: 9409813744 |
@@ -144,7 +144,7 @@ Round of 26 to 28 December: two more Track 3 candidates, J and K, got a look, ea
 
 | By (CET) | What you do |
 |---|---|
-| Mon Dec 28 | **Read the list at the top and answer section 3.** After your yes I upload the corrected cards, in each repo one commit with two text files (README.md and TRAINING_DATA.md), and put both new commit numbers into question 5. |
+| Mon Dec 28 | Done: you approved the texts at 11:39, the corrected cards were uploaded at 11:40, and question 5 has the new commit numbers. |
 | Tue Dec 29, 20:00 | **Make both repos public,** without access requests (in the settings of each repo). Then open both pages in a private browser window: they must load without a login. Our own limit is Wed Dec 30, 08:59, 48 hours before the deadline. Then **submit both forms** from your Google account, with your own attestation; question 5 must name the newest commit of each repo. Read `docs/compliance_incidents.md` first: its newest entries are at the end. Paste Text C into the form once without sending it: then we know whether the box takes it. |
 | Thu Dec 31 | **Replace the Hugging Face token,** because the old one was printed into local logs. Any day after the last upload will do. |
 | Fri Jan 1, 08:59 | The deadline (December 31, 23:59 in California). Until then you can still change your answers; the latest response per track counts. |
@@ -159,7 +159,9 @@ You decided this on December 26 at 05:29: the open points follow from their repl
 
 If they raise one of these points themselves, send me their words: Part 3 says what we do then. If they only want another number for P, X3 stays and only question 8 changes.
 
-## 3. Open decisions, with my recommendation
+## 3. Open decisions: none left, all were made on December 28
+
+**You said yes on December 28 at 11:39 CET** to the changed sentences, to their upload, and to leaving the older commits as they are. The points below are what you were told before.
 
 1. **Do you approve the changed sentences (section 4), and their upload as one commit with two text files in each repo?** I recommend yes. Six points may raise questions, so read them first:
    - After J had failed, I read the aggregate dev scores of J and of the submitted model per question type and image type, to find out why. The guide allows the dev set for "checkpoint or data selection only", and our own rules do not list this use. It is recorded in `docs/compliance_incidents.md` (December 26, 23:31). Text C (first sentence and item (7)) and both cards now name this use; item (7) and the cards also say that our own rules do not list it. The two submitted models had been chosen before, so it changed nothing in them. A small risk remains that the organizers object to it; our texts tell them openly.
