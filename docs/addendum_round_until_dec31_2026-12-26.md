@@ -369,7 +369,7 @@ to the user before this answer: not all normal marks of change 7 are met, for Tr
 
 ---
 
-# Change 10, proposed 2026-12-28 at 01:25 CET: test trainings made mostly of general questions, both tracks
+# Change 10, proposed 2026-12-28 at 01:25 CET, APPROVED 2026-12-28 at 01:33 CET: test trainings made mostly of general questions, both tracks
 
 Reason: the trial of Track 2 failed, but it shows why. Three trainings with the same start, seed and 1,000 steps differ only in the share of general questions. Change against the uploaded model (known labels / 13 older never-trained entries, plain mean of the three wordings and entries; the four fresh sources are left out):
 no general questions -0.3 / -1.6; 10% about our own pictures -0.7 / -0.4; 21% (15% figures, 6% own pictures) -0.7 / +1.0. The general questions help; the labelled questions beside them, which the model knows already, cost general knowledge. A straight line through these three points gives for a share of 40 to 60% about +3 to +6 on the
@@ -384,3 +384,7 @@ no general questions -0.3 / -1.6; 10% about our own pictures -0.7 / -0.4; 21% (1
    average of the three follow-up models (rule of Dec 27, 20:42).
 6. The files of the real trainings are checked by an independent agent before the start. The card says the share of general questions and how many test trainings and mixes there were.
 7. Dates and looks stay: last training ends Tue Dec 29, 20:00; last look Wed Dec 30, 08:00; Track 2 has two looks, Track 3 one.
+
+- ROUND31-CHANGE10: {"approved": true, "at": "2026-12-28T01:33:21+01:00", "words": "yes, approve the exception and test trainings for both tracks"}
+
+The user answered the question: "Do you approve the exception for Track 2 and the short test trainings with mostly general questions for both tracks?" (The time is the first clock reading after the message.) At that moment no test training of this change had started; the files were built.
