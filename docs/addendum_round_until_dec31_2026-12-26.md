@@ -540,3 +540,6 @@ other question only one sentence that says what is asked ("One class name is ask
 Other corrections by the same check: 1,347 older counting rows leave both files (203 of them had a number that did not fit the asked class), 371 more rows with faults too; r14 now has 39,331 counting questions (6.3% of the rows that teach an answer). The larger counting test M3 lost two pictures that stand in the training data under another dataset's name, and one whose number is uncertain: 903 pictures, 2,709 questions
 (sha256 03878d57...). No model has answered it yet.
 
+**The counting test from never-trained sources (M2), 16:03 CET, before any model answered it:** 182 pictures of two sources that no model of ours was trained on (instruments in spine surgery, parasites in malaria smears), 546 questions (scratch/round31/point/items_m2.jsonl), checked by an independent agent. The numbers are small (nearly all 1 to 3; the most frequent number alone is right in 37%), and the pictures come from few operations and smears.
+It is shown with every counting decision of change 13 and decides nothing by itself.
+
