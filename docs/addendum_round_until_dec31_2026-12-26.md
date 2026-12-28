@@ -527,3 +527,7 @@ boxes as the answer, in three plain wordings (scratch/round31/point/items_m3.jso
 A third counting test from sources that we never trained on (M2) is being built; its result is told with every decision, it decides nothing by itself.
 For B2 (15:09 CET): in the official gate Track 2's candidate of change 13 has to meet the marks of change 12, except that the gain on never-trained sources has to be at least 0.0 there, not 3.0.
 
+**How A2 and B1 of change 12 are counted, 2026-12-28, 15:16 CET, written before the result of k7a** (the independent checker of the tools found that the text did not say it). "Gain on the 13 older never-trained entries" is the plain mean over the 13 entries and the three wordings, as in change 10, term 4. The tool has counted it this way since 12:23, before the first training of change 12, and k6a was judged by it
+(+7.9; by the half-and-half count of change 3 +5.8, +5.3 and +4.8, so the reading did not matter there). The half-and-half number is shown beside it and decides nothing in this check. For Track 2 the reading can matter: two earlier trials with class lists had +3.35 and +3.23 by the plain mean, +2.85 and +2.76 half and half. The check only decides whether two more trainings are worth it;
+the marks for the average of three (change 7: at least 3.0 points on the 17 entries in every wording) stay as they are. Terms A1 and B1 of change 13 are counted the same way.
+
