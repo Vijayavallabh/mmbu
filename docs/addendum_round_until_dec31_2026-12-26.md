@@ -546,3 +546,10 @@ It is shown with every counting decision of change 13 and decides nothing by its
 **Third check of the files of change 13, 16:07 CET, before any training** (review/real20, an agent that built none of it): data/r14 and data/r15 pass; every number, place and answer agrees in all 39,331 counting rows, and the answer reader takes no box for an answer. Corrections of my text: against the second version 341 rows left, not 371; and when M3 lost its three pictures, six other pictures changed places with new ones by the random draw (checked, no fault).
 One picture of our counting test M1 (1 of 347) stood in the training data under another dataset's name, without its number; that one row left data/r14 (932,612 rows, sha256 10721d99...). The uploaded models have seen it; it does not matter for a comparison of 347 pictures. Both files are released for training.
 
+**Three points of change 13 settled, 2026-12-28, 16:53 CET, before any training of change 13 and before the averages of change 12 and 13 exist** (asked by the agent that builds the tools).
+1. If the candidate of change 12 has missed a mark, the candidate of change 13 takes the look if it meets every mark, whether it is better or not.
+2. "The mean of known labels and never-trained entries" in A3 is (K + N) / 2 as in the correction of change 8, term 3: K = known labels, N = the 13 older entries half and half, each the mean of the three wordings.
+3. The limit for unfinished answers (at most 25 in a run, change 4) is a mark of B2 too. Counting in the wording test is told and decides nothing there.
+
+**Result of the check of k7a (change 12, B1), 16:51 CET: STOP.** The 13 older never-trained entries gained +1.5 (needed +3.0); known labels -1.0, -0.7 and -0.3; counting in the 36 wordings -0.6 (in "Which number of ..." +22.9, in most others about -2). Class lists end for Track 2; term B of change 13 begins. The look of the mix r31_t2_m80 started at 16:52.
+
