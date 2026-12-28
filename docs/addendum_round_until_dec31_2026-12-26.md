@@ -522,3 +522,7 @@ The old counting pictures stay without places. The amount follows from the data 
 
 **Both:** card and form say what was changed and why, as for change 12, and that the places are annotators' boxes. Uploads need the user's yes.
 
+**Addition to change 13, 2026-12-28, 15:07 CET, before any training of it: a larger counting test.** Our counting set M1 has 347 pictures; drawing them anew moves the gain of the first model of change 12 (+2.6) between about -0.3 and +5.4. Therefore a second own counting test, M3: 1,108 further held-out pictures of 62 datasets that we train on (never trained on themselves), with the number of the annotators'
+boxes as the answer, in three plain wordings (scratch/round31/point/items_m3.jsonl). Kinds of objects whose box lists the independent agent calls unreliable leave it before a model answers. **"Counting in the 36 wordings at least +2.0 (or +3.0)" in A1, A3, B1 and B2 now means: the mean of the gain in the 36 wordings on M1 and of the gain on M3.** The limit for each group of wordings stays with the 36 wordings.
+A third counting test from sources that we never trained on (M2) is being built; its result is told with every decision, it decides nothing by itself.
+
