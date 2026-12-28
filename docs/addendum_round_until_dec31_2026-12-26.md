@@ -438,3 +438,10 @@ before it had named the result of the clean test, the ten oldest sets without a 
 
 **Result of change 11, 2026-12-28, 07:52 CET: missed, 24 of 25 marks met** (scratch/round31/gate/results/c11_r31_t2_m80.json; two separate counts agree). The official gate was passed at 07:28. Missed: harder test, never-trained sources half and half with one entry left out, +0.46 (needed +0.75; the entry is the hip fracture set). Known labels -0.5 / -0.7 / -0.7;
 17 never-trained entries +1.7 / +2.3 / +2.5; the four fresh sources +1.1. **By term 5 the idea ends and the uploaded Track 2 model stays.**
+
+- ROUND31-T3-LOOK-NOW: {"approved": true, "at": "2026-12-28T08:29:49+01:00", "words": "yes"}
+
+The user answered the question: "Do you approve starting Track 3's last dev look now, instead of waiting until 20:00?" (The time is the first clock reading after the message.) Change 8 had set 20:00 only so that a new Track 2 model could look first; since 07:52 there is none. The candidate is release/r31_t3_h5, the average of the three follow-up models,
+the only Track 3 candidate that met every own mark (no other one is left, so no E had to be compared). Told to the user before the answer: counting -3.2; the gain on never-trained sources comes from the 9 entries whose class names are taught, the other 4 are slightly worse; about half of it is one answer; one of the three trainings alone missed the
+limit on the fresh sources; an independent estimate of about 65% that the look is passed.
+
