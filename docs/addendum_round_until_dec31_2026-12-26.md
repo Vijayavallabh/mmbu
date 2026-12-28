@@ -448,3 +448,8 @@ limit on the fresh sources; an independent estimate of about 65% that the look i
 
 **Result of Track 3's last look, 2026-12-28, 08:43 CET: not passed** (scratch/round31/look/book/T3/look2/final.txt; three runs against three). S 0.4781 against 0.4869 of the uploaded model; S without counting 0.4882 against 0.4805. The candidate is better at everything but counting, and worse at counting by more than it gains elsewhere.
 Our own counting tests had shown a loss of 0.7 to 3.2 points; the limit had been raised from 3 to 8 points by change 5. By the rules the candidate is out, Track 3 has no look left, and **the uploaded Track 3 model stays**.
+
+**Correction of a table in change 7, 2026-12-28, 11:02 CET (found by the agent that corrected the texts, checked in the log of the run).** The row "original Qwen3.6-35B-A3B, 26.3 / 23.8" is wrong: these are the numbers of Qwen/Qwen3.5-35B-A3B-FP8, another model (scratch/round31/foreign/out_nf/base35_direct_r1.log). The untouched base model of
+Track 3 has never answered our questions; it did not fit on one GPU. The user approved change 7 with this table. The row for Track 2 (original Qwen3.5-9B) is right. So "our training costs general knowledge" was measured against the own base model for Track 2 only; for Track 3 it rests on three other untouched Qwen models. Change 7 has ended for
+both tracks without a model, so no submitted model depends on it. The model card of Track 3 says it correctly.
+
