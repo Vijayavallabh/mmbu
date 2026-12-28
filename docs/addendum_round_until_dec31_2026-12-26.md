@@ -369,14 +369,14 @@ to the user before this answer: not all normal marks of change 7 are met, for Tr
 
 ---
 
-# Change 10, proposed 2026-12-28 at 01:32 CET: test trainings made mostly of general questions, both tracks
+# Change 10, proposed 2026-12-28 at 01:25 CET: test trainings made mostly of general questions, both tracks
 
 Reason: the trial of Track 2 failed, but it shows why. Three trainings with the same start, seed and 1,000 steps differ only in the share of general questions. Change against the uploaded model (known labels / 13 older never-trained entries, plain mean of the three wordings and entries; the four fresh sources are left out):
 no general questions -0.3 / -1.6; 10% about our own pictures -0.7 / -0.4; 21% (15% figures, 6% own pictures) -0.7 / +1.0. The general questions help; the labelled questions beside them, which the model knows already, cost general knowledge. A straight line through these three points gives for a share of 40 to 60% about +3 to +6 on the
 13 older entries and -0.8 to -1.0 on known labels. That is an upper estimate: three single trainings (standard deviation about 1.6 points between seeds), and such gains flatten.
 
 **Terms**
-1. **This is an exception for Track 2** from term 4 of change 9, approved an hour ago: by that rule the figure questions would end there. It is proposed after seeing the trial's result.
+1. **This is an exception for Track 2** from term 4 of change 9, approved at 01:16 the same night: by that rule the figure questions would end there. It is proposed after seeing the trial's result.
 2. The material stays: figure questions (the last independent reading: 9 of 459 wrong) and questions about our own training pictures (only from openly licensed datasets, at most 10% of the rows; read by independent agents before use). New is only their share: 40 to 80% of the rows with an answer, instead of at most 15% and 10%.
 3. **Test trainings:** at most three for Track 2 and two for Track 3, at most 1,000 steps each. Track 2 starts from the uploaded model, Track 3 from the average of the three follow-up models. They are never submitted, averaged or started from. They are measured on known sources and the 13 older never-trained entries only.
 4. **Choice of the recipe:** the test training with the highest (K + N) / 2 among those that lose at most 1.5 points on known labels in every wording and gain at least 3 points on the 13 older entries (plain mean of entries and wordings; Track 3 against the uploaded model). If none does, the general questions end for that track for good.
