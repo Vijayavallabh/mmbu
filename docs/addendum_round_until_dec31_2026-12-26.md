@@ -395,3 +395,18 @@ training also has a (K + N) / 2 at least 0.5 higher than that average (44.61).
 **The limit on the four fresh sources stays at 0 for both tracks (the user, 2026-12-28 at 03:40 CET: "yes, keep the limit at 0 for both tracks").** A side agent's note had pointed out that luck moves this mean by about 3 points between single trainings (+1.4, +2.3, -0.7 for one Track 3 recipe). For an average of three trainings the
 spread is about 0.7 points, estimated from four Track 3 trainings; a model with a true gain of 1 point there would be stopped wrongly in about 8 of 100 cases. Known at that moment: the first test training of change 10 (Track 2, 60% general questions) had missed its marks; the other three had no result, and no real training of this change
 had started.
+
+---
+
+# Two more own tests before Track 3's only look, and one test of an idea for Track 2 (set by the assistant, 2026-12-28, 04:00 CET, before any of them was built or run)
+
+They make nothing easier. The first two are extra conditions for a candidate that has already passed every approved mark; they come from three independent agents and a fourth that tried to refute them (scratch/round31/ideas).
+- **Why.** Our tests explain only one half to two thirds of the loss of the first class-list model (H1) at its look. Two things have never been asked: pictures of known sources in the words of the public dataset descriptions that the models learned as text, and image facts on never-trained sources or in new wording.
+  Also found: about half of the candidate's gain on never-trained sources is one answer. In the lumbar spine anatomy set 225 of 231 questions have the answer "central canal". Without this set the packaged candidate gains about +2.2 (half and half) instead of +5.5, and +3.5 instead of +8.2 as the plain mean of the older entries.
+- **Test 1, public descriptions:** labels on known sources, the question sentence replaced by a line of a fitting public description; three runs each of the uploaded model, the candidate (release/r31_t3_h5) and H1. The candidate does not look if it is 2.0 points or more below the uploaded model. The test counts only if H1 loses at least 20 points in it; otherwise it cannot see the fault it is
+  made for, and is only reported.
+- **Test 2, image facts:** the 404 questions on the 13 older never-trained entries, and known sources in new wording; the same three models, three runs each. The candidate does not look if it loses 5.0 points or more on the first or 2.0 or more on the second.
+- If a limit is missed, Track 3's look is not used until the user has decided. The four fresh sources are not asked.
+- **Track 2, the mix with the untouched original, tested on another model:** 80% of our training of the older 9B (sft_t2_9b_v92_mlp) and 20% of the original Qwen3.5-9B, one share, no other tried. It is asked about 27 sources that this older model never saw and that played no part in any choice of a mix, and about known sources; three runs against its three stored ones.
+  Only if the mean gain over the 27 sources is at least +1.0, still above 0 without the best source, with more sources gained than lost, and known labels lose at most 1.0, the user is asked whether such a mix of the uploaded model may become a candidate. Otherwise the idea ends and Track 2 keeps its uploaded model.
+
