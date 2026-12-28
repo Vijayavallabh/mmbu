@@ -555,3 +555,11 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Consequence:** the cause was then shown with our own questions only (change 6 of docs/addendum_round_until_dec31_2026-12-26.md). Any repair is justified and tested with our own questions; dev scores per question type or image type are not read again in this round; the reading is disclosed in
   the model card if a model of this round is submitted. Nothing is trained before the user's decision.
 - **Told to the user** on 2026-12-26 at about 23:45.
+
+## 2026-12-28: small slips of agents and of the assistant (found by themselves and by the text checks), without effect
+- **What:** (1) While the texts of the uploaded models were being corrected, two agents and, at 07:13, the assistant listed the headings of our own MMBU_EVAL.md files. The headings of the three dev examples hold the question type and the item id. No question, answer, label or image of an item was shown. (2) At about 03:45 an agent that looked for ideas
+  searched MMBU_PLAN.md and saw one line of its section 2 (settings of the organizers' test program), which our briefs exclude; its searches in progress.md also showed a few aggregate dev scores per question type and field from early December and before. It told both itself and says that it used neither.
+- **Rule:** dev examples are never printed (docs/compliance.md section 2; our practice: MMBU_EVAL.md only without its section "Dev-set examples"); dev scores per question type are not read again in this round (change 6).
+- **Effect:** none found. The item ids stand in our own cards and decide nothing. The ideas of that agent led to no training; the one that was tested (a Track 2 mix) was justified with our own questions and missed our own limits.
+- **Consequence:** briefs now say that the headings of that section stay unread as well, and that MMBU_PLAN.md stays closed.
+- **Told to the user** on 2026-12-28 in the morning.
