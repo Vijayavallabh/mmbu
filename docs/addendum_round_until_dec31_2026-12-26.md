@@ -596,3 +596,6 @@ Written before the average of k8a, k8b and k8c exists (k8b is training) and befo
 - **Rule.** For the candidates of change 13 (r31_t3_k8, r31_t2_k9m) one missed mark of the own tests does not end the idea if it is the only one and is missed by at most 1.0 point. Not covered: the official gate, every counting mark, and the four fresh sources (the user's condition). Two missed marks, or one missed by more than 1.0 point, end it as before.
 - It does not hold for the candidate of change 12, whose result was known before. Card and form name the missed mark and this rule. The rule of the look and the user's yes to an upload stay as they are.
 
+**Third addition to the corrections of change 11, 2026-12-28, 21:50 CET** (found by the agents that finish the mix's card). (1) Both parts of the older mix had answered the 2,008 questions on December 24 as well as on December 26. (2) The first independent check of the card had found between 16:16 and 16:36 that the test on the older 9B was not independent of the earlier mixes; the look began at 16:54.
+That report stood inside the running job for the card; the assistant learned of it only at 18:12, after the look (17:33), and then told the user (18:14). With an earlier report the user could have heard it before the look. The part of 19:22 (the answers of both parts and the estimate) was found after the look.
+
