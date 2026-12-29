@@ -4477,3 +4477,12 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
 - **Look:** Track 3's fourth look goes to the better of k12 and k13 by our own tests, bar 0.5 points with and without counting, last start Wed Dec 30, 07:00.
 - **After any look** both forms (number of scored models) and the look sentences of the uploaded cards have to change; the user sends the forms again by Thu Dec 31, 12:00.
 - Machine: automatic Ubuntu update 06:55 broke NVML; every GPU program starts with the old libraries (scratch/round31/nvlib07). No restart before the deadline.
+
+## 2026-12-29 17:23 CET: the second Track 3 candidate starts from the uploaded model (corrects the 16:27 entry)
+
+- **Change 17 was amended at 16:39, before any training (commit b8b1891):** the planned start model (average of k12a and k12b) had lost older class lists because of the many new ones. r31_t3_k13 is now one training, k13a: 1,800 steps from the average of k8a to k8c (the uploaded model before its vocabulary was reduced) on data/r18, seed 241, vocabulary and size of the uploaded model.
+- **data/r18** = data/r14 with one of our own training pictures in 104,910 of 308,779 class-name rows, half of them of the same organ. Two agents that had not built it: PASS, PASS (2.6% of these rows clearly harmful, range 1.9 to 4.5, limit 5). Its predecessor data/r17 was used for no training.
+- **Running at 17:23:** k13a since 16:50 (step 409 of 1,800, end about 18:45), k12c (step 1,250 of 2,400, end about 18:05), the tools for two candidates (next19, pkg19) and the drafts of the model cards.
+- **Next:** stop check of k13a (right name in the list at least +4.0 points on the 13 older never-trained entries, known labels at most -1.5). PASS: gate and own tests, and a Track 2 attempt with data/r18. STOP: r31_t3_k12 alone, and attempt B goes on.
+- **Seen on the way:** the new lists push out older ones on both tracks (right name in the list with a picture: Track 3 33.5% -> 37.0% with two of three trainings, Track 2 42.9% -> 40.6% with its first one), so little is expected of attempt B.
+- Details of every step and every order of the user with its time: /home/prachh/work/mmbu/scratch/round31/NOTES.md (only on this server, not in git).
