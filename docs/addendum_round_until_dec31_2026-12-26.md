@@ -609,3 +609,6 @@ That report stood inside the running job for the card; the assistant learned of 
 in at least one of three looks in about 3%; the true gain in the base score lies between about +0.4 and +2.3 points. Track 3 has no look left.
 Upload: the user said at 02:48 "upload the Track 3 model too once it passes every check" and at 02:53 "yes, delete the December 24 weights once it passes every check"; the assistant had answered that it asks again after a narrow miss. It does.
 
+**Track 2's candidate of change 13 (r31_t2_k9m), one reading confirmed before its first test, 2026-12-29, 04:31 CET.** The package exists since 04:17 (80% of the average of k9a, k9b and k9c, 20% of the untouched original; weights calculated again by an independent agent). The 17 never-trained entries of B2 include the four fresh sources; in that mean they count against the mix r31_t2_m80 like the other 13. Only the mark on the four fresh sources alone
+(the user's condition) is held against f10cb. The mix r31_t2_m80 is the uploaded Track 2 model since 02:32; where the tools say "uploaded model" they mean f10cb, the one from the start of the round.
+
