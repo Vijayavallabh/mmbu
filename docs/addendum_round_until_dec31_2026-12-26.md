@@ -612,3 +612,6 @@ Upload: the user said at 02:48 "upload the Track 3 model too once it passes ever
 **Track 2's candidate of change 13 (r31_t2_k9m), one reading confirmed before its first test, 2026-12-29, 04:31 CET.** The package exists since 04:17 (80% of the average of k9a, k9b and k9c, 20% of the untouched original; weights calculated again by an independent agent). The 17 never-trained entries of B2 include the four fresh sources; in that mean they count against the mix r31_t2_m80 like the other 13. Only the mark on the four fresh sources alone
 (the user's condition) is held against f10cb. The mix r31_t2_m80 is the uploaded Track 2 model since 02:32; where the tools say "uploaded model" they mean f10cb, the one from the start of the round.
 
+**Result of the candidate of change 13 on Track 2 (r31_t2_k9m), 2026-12-29, 05:50 CET: out.** It passed the official gate (05:00) but missed 7 of its 25 own marks against the uploaded mix r31_t2_m80: never-trained entries -0.4 and -1.0 in two of three wordings and lower still without the best entry, counting gain +2.3 (needed +3.0; one group of wordings -1.07), the four fresh sources -1.0 against f10cb. Known labels +0.1 to +0.4, boxes -1.2 to -1.5.
+It gets no look. Change 13 ends for Track 2; **r31_t2_m80 stays the Track 2 model** (commit 4e94529f). Track 2 keeps one unused look; Track 3 has none left.
+
