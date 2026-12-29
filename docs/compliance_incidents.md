@@ -583,3 +583,11 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Consequence:** every address, name and title is checked against all patterns before a request, not only afterwards.
 - **Told to the user** on 2026-12-29 before noon.
 
+
+## 2026-12-29, about 17:50 CET (found by the agent that checked a data package): patient data in the comment blocks of 577 public eye pictures; an agent's terminal showed six garbled name values
+- **What:** Before the last training file was to be stored in a private Hugging Face repository (order of the user, 17:32), an agent that had not built the package checked it. 577 JPEG pictures (205 of DDR, 372 of IDRiD) carry notes of the hospital cameras in the comment block of the file: patient or exam numbers, 117 of them (all DDR) also a value in the patient name field. The publishers' own files hold these blocks; our program had copied them along when the pictures were made smaller.
+  While looking for the cause, the agent's terminal showed six of the name values in garbled characters, so they stand in its session record. No file of ours lists a value.
+- **Rule:** none of the challenge. docs/compliance.md, section 6, lets only tier-A pictures go to outside services; DDR is tier B, and a name from its files is no less in need of protection than its pictures.
+- **Effect:** nothing was sent to Hugging Face: the package had no release. The models never saw the blocks, because training decodes only the pixels. No picture of either dataset is in a published or uploaded package of ours, and the user's public repository holds neither dataset (file names looked at on 2026-12-29).
+- **Consequence:** the package was built again without any comment block (tools/make_dataset2.py: same pixels, no other text block, checked for every picture) and is checked a second time before any release. Briefs of such checks now say: count such fields, never print their values.
+- **Told to the user** on 2026-12-29 in the evening.
