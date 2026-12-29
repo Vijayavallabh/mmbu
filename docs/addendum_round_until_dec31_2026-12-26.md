@@ -691,3 +691,11 @@ The registry probe (471 entries, totals only) shows what it would cost: a matchi
 - **Rows:** a new complete list gets 48 rows, a partial one 16; the lists that are taught already keep a third of their rows of data/r14 (22 and 7; 20 for our own). Class-name rows may be up to 450,000 instead of 330,000. They need about 28% of the training steps then, against 23% in data/r14; picture rows and counting rows stay as they are.
 - **Against it speaks:** more lists compete with each other when the model has to remember the right one, and a larger share of class names can cost accuracy on known sources (change 6). No test of ours shows beforehand which effect is larger. The marks on known sources stay as written; they decide.
 
+**Result of attempt A of change 15 on Track 2 (r31_t2_k10m), 2026-12-29, 12:54 CET: it goes on.** Official gate passed (12:08); all 25 own marks met, no narrow miss (scratch/round31/gate/results/c15_r31_t2_k10m.txt). Against the uploaded mix r31_t2_m80, three runs each: known labels -0.5 / +0.1 / 0.0; the 17 never-trained entries +2.1 / +2.2 / +3.2 (+0.7 / +0.8 / +2.3 without the best one); counting gain +2.9 (36 wordings +1.1, M3 +4.7);
+the four fresh sources +0.2 against f10cb and -1.0 against the mix in their own wording; boxes -0.3 to -0.5; counting on the never-trained sources of M2 -2.7. (K + N) / 2 over the 13 older entries 45.72 against 44.57. By term 6 it waits: the look goes to the best attempt.
+
+**Attempt B of change 15, terms written 2026-12-29, 12:54 CET, before any training of it.** attempt B = r31_t2_k11m: 80% of the plain average of k11a, k11b and k11c and 20% of the untouched original, the same for all weights.
+- A second round: the three trainings start from the average of k10a, k10b and k10c (attempt A before it was mixed), 2,400 steps each, seeds 231, 232, 233, data/r16 (change 16: the class lists of the fourth collection), every other setting as in attempt A. No training starts before the independent check of data/r16 has passed.
+- Its marks are those of term 5 against r31_t2_m80; change 14 holds. The choice between A and B is that of term 6.
+- Known before: A gained mostly on entries whose own class list is taught; the new lists raise the share of our registry probe with a matching list from 64.3% to 73.7%.
+
