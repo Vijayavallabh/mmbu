@@ -565,3 +565,11 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Told to the user** on 2026-12-28 in the morning.
 - **Looked at again on 2026-12-28 at 18:13 CET**, because the Track 2 mix has passed its look at the dev set (17:33) and may be uploaded; "missed our own limits" is no longer the whole story (it missed one of 25 and looked by an exception of the user). The idea to mix the original back in, and the curve that gave the share of 80%, come from 17 mixes that we had tested with our own questions before that agent began
   (addendum, change 11, term 4). The agent proposed the test on the older 9B, with our own questions. The old dev scores that it saw were aggregate numbers per question type of other models from early December and before; they say nothing about mixing, and it says that it did not use them. Aggregate scores are allowed by docs/compliance.md, section 2, (e); the stricter rule that was touched is our own.
+
+## 2026-12-29: a small slip of a checking agent (reported by itself), without effect
+- **What:** Between 08:40 and 08:51 CET the agent that checked the final form for the fifth time listed the headings of both MMBU_EVAL.md files (the submitted packages of Track 3 and Track 2). That also printed the three example headings of each file, which hold the question type and the item id. No question, answer, label or image of an item was shown.
+- **Rule:** the headings of the section with the dev examples stay unread (our practice since December 28; docs/compliance.md section 2 for the examples themselves). The brief of that agent said so.
+- **Effect:** none found. The item ids stand in our own cards; nothing was decided or changed because of them, and the agent trains nothing.
+- **Consequence:** later briefs name a command that prints MMBU_EVAL.md only above that section.
+- **Told to the user** on 2026-12-29 in the morning, with the finished forms.
+
