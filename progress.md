@@ -4467,3 +4467,13 @@ MOONSHOT-ANCHORS MOONSHOT_COMMIT=e52269ec6f43e669169cc34a79e51144b025916f WRAPPE
   MACHINE: an automatic Ubuntu update at 06:55 broke nvidia-smi/NVML (new library, old kernel driver) and stopped the fabric manager; our programs use the old library from scratch/round31/nvlib07 (LD_LIBRARY_PATH, PATH). A restart by the user repairs it for good; not needed before the deadline.
   STILL TO DO TODAY: final forms with both new commits (workflow wf_ee14b95d-abe), then the user's steps by 20:00.
 
+## 2026-12-29 16:27 CET: both forms approved; Track 2's attempt A passed our own tests; Track 3 has two candidates for one look
+
+- **Submitted today by the user until 20:00** (repos public, both forms, docs/final_form_2026-12-29.md, commit c494529, texts approved 09:25): Track 3 r31_t3_k8 (88cd32ca), Track 2 r31_t2_m80 (4e94529f). The user says in the chat when both forms are sent; only then run/FORMS_SENT may be written, and no look starts before.
+- **Change 15, Track 2:** attempt A = r31_t2_k10m passed gate (12:08) and all 25 own marks (12:54), (K + N) / 2 45.72 against 44.57. Attempt B = r31_t2_k11m: k11a ends about 16:35; k11b and k11c wait (placeholder run/hold on GPU 7) for the stop check of change 17. One look for the best attempt, by Wed 05:00.
+- **Change 16, Track 3:** fourth collection of class lists (catalogues, second reading, Wikipedia by the user's yes of 08:08), data/r16, coverage of the registry probe 64.3% -> 73.7%. r31_t3_k12 = average of k12a to k12c, expected 18:05; package, gate and own tests by run/evening17.sh.
+- **Change 17, Track 3 (commit 3a60b01):** found without training: any picture, even a grey one, makes the model fall back on the lists of our own picture datasets (one never-trained source 76% -> 0% right lists, another 94% -> 45%; three of 13 entries the other way round). data/r17 = data/r16 with own training pictures in 134,571 class-name rows; second candidate r31_t3_k13 = one training of 1,200 steps from the average of k12a and k12b.
+  Tried and dropped the same afternoon: two or three candidate lists in one think block; averages of six trainings (an average of three is not better than one training).
+- **Look:** Track 3's fourth look goes to the better of k12 and k13 by our own tests, bar 0.5 points with and without counting, last start Wed Dec 30, 07:00.
+- **After any look** both forms (number of scored models) and the look sentences of the uploaded cards have to change; the user sends the forms again by Thu Dec 31, 12:00.
+- Machine: automatic Ubuntu update 06:55 broke NVML; every GPU program starts with the old libraries (scratch/round31/nvlib07). No restart before the deadline.

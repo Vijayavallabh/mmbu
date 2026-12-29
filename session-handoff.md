@@ -1,6 +1,14 @@
 # Session Handoff
 
-## CURRENT STATE (2026-12-26 17:55 CET): A NEW ROUND UNTIL DEC 31 RUNS; THE UPLOADED MODELS STAY THE SUBMISSION UNTIL SOMETHING BETTER HAS PASSED EVERYTHING
+## CURRENT STATE (2026-12-29 16:27 CET): TODAY'S MODELS ARE UPLOADED, THE USER SENDS THE FORMS BY 20:00; BETTER MODELS MAY FOLLOW UNTIL WED DEC 30, 22:00
+
+- **Uploaded (private until the user makes them public today):** Track 3 r31_t3_k8, commit 88cd32ca4c53c59b44268cb47bf8818bad1ecfd1; Track 2 r31_t2_m80, commit 4e94529f231849ad4181f63462cb08525a4a0175. Form texts approved: docs/final_form_2026-12-29.md.
+- **Rules:** docs/addendum_round_until_dec31_2026-12-26.md to its end (changes 1 to 17). Work folder /home/prachh/work/mmbu/scratch/round31, NOTES.md first (last lines: what runs).
+- **Running:** changes 15 (Track 2, attempts A and B) and 16, 17 (Track 3, candidates r31_t3_k12 and r31_t3_k13). Chains: run/chain16.sh, chain17.sh, chain15b.sh, evening17.sh, evening15.sh, day_a.sh B; logs with the same names in .txt.
+- **Never without the user:** uploads, making repos public, forms, ledger stamps. No look before the user has said that both forms are sent (run/FORMS_SENT).
+- **Next:** stop check of k13a (about 19:00), gates and own tests of both candidates, choice, looks (last start Wed 07:00), upload of a better model only with the user's yes (by Wed 22:00), then new forms for the user (by Thu Dec 31, 12:00). Afterwards the user replaces the Hugging Face token and may restart the server.
+
+## OLDER STATE (2026-12-26 17:55 CET): A NEW ROUND UNTIL DEC 31 RUNS; THE UPLOADED MODELS STAY THE SUBMISSION UNTIL SOMETHING BETTER HAS PASSED EVERYTHING
 
 - **Rules, approved by the user:** docs/addendum_round_until_dec31_2026-12-26.md with change 1 (second and last trial per track, 17:26) and change 2 (near miss, 17:44). Dates in its section 5: Tue Dec 29, 20:00 repos public and both forms sent with
   the present commits (the user) and last training ends; Wed Dec 30, 08:00 last dev look, 16:00 frozen and checked, 22:00 uploaded and reproduced; Thu Dec 31, 12:00 forms changed (the user); organizers' deadline Fri Jan 1, 08:59:59.
