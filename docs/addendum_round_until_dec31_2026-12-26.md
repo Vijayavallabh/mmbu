@@ -670,3 +670,10 @@ Written before any new list was read and before any training of this change.
 6. **Track 2:** the file r16 is for a further attempt of change 15; its terms are written there. Its one look and the choice of the best attempt stay as they are.
 7. Against it speaks: in their first form the class-name rows had cost much accuracy on known sources (change 6; repaired since, and tested in every wording); texts of new kinds may give worse lists; a second round on the same pictures may gain little; our own tests have been answered by more than 60 models. Card and form name the fourth collection, Wikipedia with its articles and licence, and the fourth look.
 
+**Points of changes 15 and 16 settled, 2026-12-29, 09:51 CET, before any attempt has answered one of our tests** (k10a is trained since 09:47 and has been asked nothing; named by the agent that builds the tools).
+1. **A mistake of the assistant in term 6 of change 15 is corrected.** It counted the four fresh sources in the choice between the attempts. By the rule of December 27, 17:59, approved by the user, they are used for no choice between mixes, recipes or models. Therefore: In the choice of change 15, term 6, only the 13 older never-trained entries count; the four fresh sources choose nothing.
+   They stay in the marks of term 5 (the 17 entries, and the user's condition on the four alone).
+2. The same holds for (K + N) / 2 in term 4 of change 16: N = the 13 older entries, plain mean of the entries and the three wordings. The two marks on the 17 entries there stay as written.
+3. Change 14 (one narrow miss, with its exceptions) holds for every attempt of change 15. An attempt with a narrow miss and one that has met every mark have both gone on; then the order alone counts. With three or more attempts the comparison of the counting is made once, between the first two in the order.
+4. Four limits differ from change 13, B2 (never-trained entries on average, the same with one left out, the counting gain, the groups of the 36 wordings); they are 13 of the 25 marks, because most of them are tested in several wordings or groups.
+
