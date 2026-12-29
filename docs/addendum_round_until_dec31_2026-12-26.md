@@ -677,3 +677,7 @@ Written before any new list was read and before any training of this change.
 3. Change 14 (one narrow miss, with its exceptions) holds for every attempt of change 15. An attempt with a narrow miss and one that has met every mark have both gone on; then the order alone counts. With three or more attempts the comparison of the counting is made once, between the first two in the order.
 4. Four limits differ from change 13, B2 (never-trained entries on average, the same with one left out, the counting gain, the groups of the 36 wordings); they are 13 of the 25 marks, because most of them are tested in several wordings or groups.
 
+**Two points of change 16, term 2 and 3, settled 2026-12-29, 09:52 CET, before any new text was read by the model.**
+- "Every name has to stand in the source text": in Wikipedia articles a grade or type may be put together from its word and its number ("Grade" and "2" become "Grade 2") if both stand in the article; many tables print the numbers alone. Nothing else is put together. The readers see a mark on such lists.
+- "In the usual number" means 72 rows for a complete and 24 for a partial new list. The lists that are taught already have 65 and 22 rows in data/r14, not 72 and 24, because that file was built with a factor of 1.8; half of what is really there stays. At most 2,600 new lists go to the independent readers, chosen by general signs only (complete, several sources, image types and lengths that the collection covers worst; never because of a test source).
+
