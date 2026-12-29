@@ -17,6 +17,8 @@ Added 2026-12-26 (user approval): class names may be taken as text from the publ
 
 Added 2026-12-29 (user approval): class names may also be taken as text from public Wikipedia articles about medical and biological classification systems (CC BY-SA 4.0, named with address and revision), under the same exclusions.
 
+Added 2026-12-29 (user approval): this also covers general Wikipedia articles, for example on a disease, a tissue or an implant, if only a list of types, grades or stages is taken from them.
+
 ## 2. Dev-set quarantine
 - **Location:** `/home/prachh/work/mmbu/dev_quarantine/` (mode 700). Only `eval/harness_replica/sanity/` and the reference-hash builder may read it. `data_engine/guard.py` refuses this path everywhere else.
 - **Allowed uses only:**
