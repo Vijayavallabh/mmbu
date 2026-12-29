@@ -573,3 +573,13 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Consequence:** later briefs name a command that prints MMBU_EVAL.md only above that section.
 - **Told to the user** on 2026-12-29 in the morning, with the finished forms.
 
+## 2026-12-29 (reported by the agents themselves): one page about a copy of a forbidden benchmark requested by a program, and texts from files instead of public pages; neither was read by a model or used
+- **What (1):** While descriptions of public datasets were being collected for class names (change 16 of the round's addendum), a program requested the page of `axolotl-ai-co/omni_med_vqa_mini` on Hugging Face before about 08:40 CET, a small copy of OmniMedVQA: its README and probably its info metadata, no image and no row.
+  Our pattern of forbidden names did not know the spelling with underscores, and the denylist does not hold this copy by name. A second filter threw the text out before anybody read it; the agent deleted the stored catalogue entry. For four pages of BIOMEDICA's training corpus and two of MedHEB-Bench (not on the denylist) the info metadata was requested as well; nothing was kept.
+- **What (2):** 222 of 45,681 collected texts came from files inside repositories (138 study files of the Image Data Resource, 84 documentation files), not from the public page of a dataset or its README, as docs/compliance.md, section 5, asks ("no other file").
+- **Rule:** docs/compliance.md, section 1 (content and description of the benchmarks are never used) and section 5.
+- **Effect:** none found. (1) The merging agent searched all 48,872 texts and 108,414 raw records with every pattern that we have (two papers that name a denylisted copy of SD-198 and two texts whose page names a benchmark left as well); the assistant looked again at 11:14: no hit in the collection. (2) The 222 texts were taken out at 11:14, before the model read the first new text (harvest/merge4/dropped_files.tsv).
+- **Also told by the agents:** for minutes at a time some programs sent more than four requests per second to one host, asked three addresses that a robots.txt closes (nothing from them was used), and followed redirects to arXiv faster than it asks for; all corrected in the morning. The requests carried a generic name, no login and no token.
+- **Consequence:** every address, name and title is checked against all patterns before a request, not only afterwards.
+- **Told to the user** on 2026-12-29 before noon.
+
