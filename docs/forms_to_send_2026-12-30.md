@@ -1,10 +1,10 @@
 # Final forms: what to send
 
-**Status: new texts, waiting for your approval.** Written on December 30, 11:50 CET. Both models are public, and a fresh download of each commit below passed our test.
+**Status: approved by you on December 30, 11:51.** Written on December 30, 11:51 CET. Both models are public, and a fresh download of each commit below passed our test.
 
 ## Steps, until Thursday, December 31, 12:00
 
-1. Read "Before you sign question 17" and "What is new" at the end of this page, then the four texts. Tell me in the chat whether you approve them.
+1. Read "Before you sign question 17" at the end of this page.
 2. Open the form: https://docs.google.com/forms/d/1o_2ajuVmissCQX3SSjxq9UDlXHnKNdLcebWk12qPgEo/viewform
    Paste the Track 3 text for question 16 without sending, to see whether the box takes it. It is the longest one (14,291 characters). Then empty the box again. If it does not fit, tell me.
 3. Fill in and send the Track 3 form, signed in with the Google account of the point of contact on the Step-1 form. Only that account can send it.

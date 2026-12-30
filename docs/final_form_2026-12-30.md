@@ -1,6 +1,6 @@
 # Both final forms (2026-12-30: both tracks have a new model)
 
-> **December 30, 11:50 CET:** shorter texts for questions 15 and 16 are in `docs/forms_to_send_2026-12-30.md` and wait for the user's approval (user, 11:00: rewrite the form responses). Once they are approved, send only from that file; this one stays as the detailed record.
+> **December 30, 11:51 CET: do not send from this file.** The user has approved shorter texts for questions 15 and 16. Everything to send is in `docs/forms_to_send_2026-12-30.md`. This file stays as the detailed record; its Texts A, B and C are replaced.
 
 **Status: approved by you on December 30, 08:40.** Written on December 30, 09:42 CET, after the last look of each track at the public dev set. Both new models passed. Both are uploaded, and question 5 has their commit numbers. A fresh download of each has passed our test. Nothing has been sent. Both repos are public since December 30, about 04:00 CET. This document replaces `docs/final_form_2026-12-29.md`, which you approved on December 29 at 09:25 and never sent.
 
