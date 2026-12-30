@@ -878,3 +878,7 @@ What follows from it: README.md and the running text of TRAINING_DATA.md of both
 2. Two rounds of agents that had not written them checked accuracy, disclosure, style and the approved form texts: 197 findings in the first round (41 of them serious, several of them the same point in several files), almost all taken over; three times PASS in the second, 14 small points taken over.
 3. Two things are said better than before: WBCAtt's possible overlap stands in both lists of overlaps, and 19 entries with folds (17 with all folds used) are counted as in the forms.
 4. Commits: **Track 3 961e2d5304ff71a8b8525b0fec52bb86f94cc6f4, Track 2 f8474fbe24a2c39ee6437239765b077a34b0151d** (09:31). The commits of 08:11 stay below them in the history. All model files are the same.
+
+- ROUND31-KEEP-PROMISE: {"approved": true, "at": "2026-12-30T09:44:58+01:00", "words": "keep the promise in both model cards"}
+
+This answers the message of 09:41: the sentence "We will publish the complete model card once the challenge results are out." stays in both public cards, so the commits 961e2d53 (Track 3) and f8474fbe (Track 2) are final. The complete cards are prepared on the server (scratch/round31/cards_complete: the public card plus how the model was chosen, how the dev set was used and which own rules were changed; both known faults repaired), checked by agents that did not write them, and published only after the results and with the user's yes.
