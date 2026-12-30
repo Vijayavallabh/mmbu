@@ -829,3 +829,7 @@ This answers the question: "May these lists stay in, and may I upload the new Tr
 2. r31_t3_k12 may be uploaded to the Track 3 repository after its card has passed the independent check and the package its final checks. It needs the repository to be public first (private storage).
 
 **Track 2's second and last look, 2026-12-30, 03:50 to 04:14 CET (written 04:15): r31_t2_k10m PASSED** (record: scratch/round31/look/book/T2/look2/final.json). In the mean of three runs it is better than f10cb in every deciding score (T +2.8, base +2.2, base without counting +2.2 points), and better than the uploaded mix r31_t2_m80 by +1.61 points in T, +1.13 in the base score and +1.23 without the counting questions. By the rule of December 28, 12:37, this is a clear lead (at least 0.5 points in every deciding score). An upload needs the user's word, because one better Track 2 model has been uploaded in this round already (section 5). 14 Track 2 models have been scored on the dev set now. Both tracks have used all their looks.
+
+- ROUND31-UPLOAD-T2-K10M: {"approved": true, "at": "2026-12-30T04:59:40+01:00", "words": "yes, upload the Track 2 model once its card passes"}
+
+This answers the question: "May I upload the new Track 2 model to your public repository `jvv7/mithrl-mmbu-track2` once its model card has passed its check?" The message had said that section 5 lets only one better model per track follow and that a second one needs the user's word. So r31_t2_k10m may be uploaded after its card has passed the independent check and the package its final checks.
