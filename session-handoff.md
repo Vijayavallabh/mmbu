@@ -1,6 +1,16 @@
 # Session Handoff
 
-## CURRENT STATE (2026-12-29 16:27 CET): TODAY'S MODELS ARE UPLOADED, THE USER SENDS THE FORMS BY 20:00; BETTER MODELS MAY FOLLOW UNTIL WED DEC 30, 22:00
+## CURRENT STATE (2026-12-30 08:12 CET): BOTH FINAL MODELS ARE PUBLIC, THE USER SENDS THE NEW FORMS ONCE BY THU DEC 31, 12:00
+
+- **Final models and commits:** Track 3 r31_t3_k12, jvv7/mithrl-mmbu-track3 at a2def4e5efc3c31b3e507df04bdf65426d5d6e87; Track 2 r31_t2_k10m, jvv7/mithrl-mmbu-track2 at e1c64ef93844ee5567c5968d9e4edcf8dd40e555. Both repositories are public and hold one commit. Records: release/FREEZE_FINAL_20261230b_*.json, UPLOAD_20261230b_*.json, SQUASH_20261230b_*.json. Any further change of a file gives a new commit number, which the forms would then have to name.
+- **Public cards are short on purpose** (docs/compliance.md, section 10; challenge rule 14): nothing on dev results, on how the models were chosen, or on our own rules. The complete cards are in release/r31_t2_k10m and release/r31_t3_k12; publish them only after the results of the challenge. Before that: repair the sentence on cut brackets in the Track 3 card and add the names with brackets to the Track 2 card (NOTES.md, 07:46).
+- **Older versions:** kept in release/HISTORY_20261230 (texts, lists of files) and in the older release folders (weights). Hugging Face still opens an old version for anybody who has its exact commit number.
+- **Forms:** built by scratch/round31/forms30/work/make30.py, checked by check30.py; the finished file goes to docs/final_form_2026-12-30.md. The user approves the texts, tests Text C's length in the form, and sends each form once.
+- **Training data:** two private dataset repositories, jvv7/mithrl-mmbu-track3-data and jvv7/mithrl-mmbu-track2-data.
+- **No training, gate or dev look is left.** Work folder /home/prachh/work/mmbu/scratch/round31, NOTES.md first.
+- **For the user after sending:** a new Hugging Face token (the old one was printed into local transcripts), PRO before jvv7/mmbu-user is made private, a restart of the server only after the deadline (Fri Jan 1, 08:59:59 CET).
+
+## OLDER STATE (2026-12-29 16:27 CET): TODAY'S MODELS ARE UPLOADED, THE USER SENDS THE FORMS BY 20:00; BETTER MODELS MAY FOLLOW UNTIL WED DEC 30, 22:00
 
 - **Uploaded (private until the user makes them public today):** Track 3 r31_t3_k8, commit 88cd32ca4c53c59b44268cb47bf8818bad1ecfd1; Track 2 r31_t2_m80, commit 4e94529f231849ad4181f63462cb08525a4a0175. Form texts approved: docs/final_form_2026-12-29.md.
 - **Rules:** docs/addendum_round_until_dec31_2026-12-26.md to its end (changes 1 to 17). Work folder /home/prachh/work/mmbu/scratch/round31, NOTES.md first (last lines: what runs).
