@@ -840,3 +840,9 @@ This answers the question: "May I publish both new models with the shorter cards
 1. The complete model cards stay on the server and are published when the results of the challenge have been released.
 2. The history is cleaned after each upload has been compared file by file; the forms name the commit number after the cleaning.
 3. The paragraph on the hidden set (item (9) of Text C) goes into both forms. Whether to ask the organizers as well is the user's own step.
+
+**What the short public cards change in the rules of this round, written 2026-12-30, 07:46 CET** (follows from the user's yes of 07:17).
+1. Change 6, term 6, and the card points that the user approved between December 25 and 28 (that a card tells of a failed look, of dev scores read afterwards, of changed rules and so on) hold for the complete cards, which stay on the server until the results are released. Until then these points stand in the forms only.
+2. The decision of December 26, 05:35, that the older versions stay in the public history is replaced: they are taken out after each upload.
+3. Since 07:20 the short cards also say nothing on our own rules (lists or names that a rule of ours did not allow, exceptions, what was noticed when), and nothing on names whose abbreviation or description in brackets was not checked. This is no disclosure of training data that the challenge asks for; Texts A and B of the forms tell it, and so will the complete cards. Where the addendum says "the cards say it" (December 29, 22:33), read "the forms and the complete cards say it".
+4. The complete card of r31_t3_k12 still has one wrong sentence on such names, and that of r31_t2_k10m does not mention them; both are repaired before they are published.
