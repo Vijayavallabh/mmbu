@@ -626,3 +626,8 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Cause:** at 07:20 the assistant took the sentences on this out of the short cards as internal, and did not follow the warning of the agent that made them that the remaining sentence then says too much.
 - **Effect:** the cards were public with this sentence from 07:54 on; the forms had the right statement. The models are not affected.
 - **What follows:** both cards say it exactly, after a check by an agent that did not write it, before the history is cleaned and the forms are finished.
+
+## 2026-12-30, 11:25 CET (noticed by the assistant itself): the pair of hidden-set numbers in compliance section 3 printed on its screen by a search, without effect
+- **What:** to check when an AI agent had read umap_points.js, the assistant searched docs/compliance.md for that word. Its mask did not catch short numbers, so the pair in section 3 was printed.
+- **Rule:** our own: numbers of hidden items are not printed.
+- **Effect:** none. All training, tests and choices had ended; the numbers were used for nothing.
