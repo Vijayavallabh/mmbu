@@ -846,3 +846,13 @@ This answers the question: "May I publish both new models with the shorter cards
 2. The decision of December 26, 05:35, that the older versions stay in the public history is replaced: they are taken out after each upload.
 3. Since 07:20 the short cards also say nothing on our own rules (lists or names that a rule of ours did not allow, exceptions, what was noticed when), and nothing on names whose abbreviation or description in brackets was not checked. This is no disclosure of training data that the challenge asks for; Texts A and B of the forms tell it, and so will the complete cards. Where the addendum says "the cards say it" (December 29, 22:33), read "the forms and the complete cards say it".
 4. The complete card of r31_t3_k12 still has one wrong sentence on such names, and that of r31_t2_k10m does not mention them; both are repaired before they are published.
+
+- ROUND31-REMOVE-OLDER: {"approved": true, "at": "2026-12-30T07:51:38+01:00", "words": "go ahead, remove the older versions as planned"}
+
+This answers the message of 07:48, which had told the user that taking the older versions out of the public history replaces the decision of December 26, 05:35, to keep them.
+
+**Uploads of December 30 and a correction of both cards, written 2026-12-30, 07:58 CET.**
+1. Uploaded at 07:54 with the short cards: Track 2 r31_t2_k10m as e10f6bfddb3d384acd94631ea35fd11e13738edf, Track 3 r31_t3_k12 as b21e640e6b70ed90ce20030b63cb58169ba29bca; every file is the frozen one.
+2. The disclosure sentence that a model read the class names and that they were "checked against the source text" was too broad: the program that checked them accepts a name with an abbreviation or a short description in brackets if the part before the brackets stands in the text. The assistant had taken the sentences on this out of the short cards at 07:20 as internal, although the maker of the cards had warned that the short sentence then says too much; the user forwarded a note on it at 07:55. Both cards now say how far such names were checked and how many lists have names that their text does not write in this way (about 300 of 4,893 for Track 2, about 500 outside of Wikipedia for Track 3).
+3. The corrected texts are checked by an agent that did not write them and uploaded before the history is cleaned, so that only the corrected version stays. The model files do not change.
+4. Until the user approves the texts of the forms, these lists have no approval of their own; with that approval they stay in the training data of both models. Taking them out would need new trainings.
