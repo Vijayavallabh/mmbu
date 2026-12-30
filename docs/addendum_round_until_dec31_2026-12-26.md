@@ -833,3 +833,10 @@ This answers the question: "May these lists stay in, and may I upload the new Tr
 - ROUND31-UPLOAD-T2-K10M: {"approved": true, "at": "2026-12-30T04:59:40+01:00", "words": "yes, upload the Track 2 model once its card passes"}
 
 This answers the question: "May I upload the new Track 2 model to your public repository `jvv7/mithrl-mmbu-track2` once its model card has passed its check?" The message had said that section 5 lets only one better model per track follow and that a second one needs the user's word. So r31_t2_k10m may be uploaded after its card has passed the independent check and the package its final checks.
+
+- ROUND31-SHORT-CARDS: {"approved": true, "at": "2026-12-30T07:17:13+01:00", "words": "yes to both, publish with shorter cards and add the paragraph"}
+
+This answers the question: "May I publish both new models with the shorter cards and permanently remove the older versions from the public history of both model repositories, and may I put the paragraph on the hidden test set numbers into both forms?" The messages before (05:57, 06:25 and 07:17) had named the reason (docs/compliance.md, section 10; challenge rule 14), what the shorter cards leave out, that the removal cannot be undone on Hugging Face while whole copies of every version stay on our server, and what the numbers on the hidden set had influenced (challenge rule 13; docs/compliance_incidents.md, December 30).
+1. The complete model cards stay on the server and are published when the results of the challenge have been released.
+2. The history is cleaned after each upload has been compared file by file; the forms name the commit number after the cleaning.
+3. The paragraph on the hidden set (item (9) of Text C) goes into both forms. Whether to ask the organizers as well is the user's own step.
