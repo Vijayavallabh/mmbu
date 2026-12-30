@@ -44,7 +44,7 @@
 - **Next step for a new session:** answer the user's points on the form; Mon Dec 28: ./init.sh, compare both heads with the freezes once more; Tue Dec 29 after the repos are public: download both without a login and compare. Work branches (local
   only): l24-gate, l24-look3, l24-pkg2, l24-pkg3.
 - **GPUs (Dec 30, 11:18):** the user ended the loan of GPUs 3 to 6 and does not want their qwen3-235b server started again. Placeholder and watcher are stopped, and the user's harvest loop in /home/prachh/chipwork, which starts that server, was stopped with its own command (on again: `tools/harvest.sh start`).
-  **No GPU answers since then** until the driver is reloaded (user, sudo): the update of Dec 29 had removed the firmware of the loaded driver. Commands, check program and load test: /home/prachh/work/mmbu/server_check (check.sh, gpu_test.py). A reboot only after Fri Jan 1, 09:00. Nothing for the submission needs a GPU.
+  The user reloaded the NVIDIA driver at 11:37 (580.196.11, 500 W per GPU, automatic updates of the driver on hold). GPUs 0 to 3 and 5 to 7 passed a load test; GPU 4 stays unused until the reboot (a memory repair waits for a reset), GPU 7 should be checked for replacement by Dell. Check program and load test: /home/prachh/work/mmbu/server_check (check.sh, gpu_test.py). A reboot only after Fri Jan 1, 09:00. Nothing for the submission needs a GPU.
 
 Everything below is older.
 
