@@ -598,6 +598,7 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **Cause:** the assistant had put these disclosures into the cards since December 23, when the repositories were private. The user approved such texts several times between December 25 and 28 (for example two points on December 26 at 00:38, the failed look and its dev scores on December 26 at 23:44, a sentence on boxes and counting on December 27 at 05:05); the assistant never said that they go against our own section 10.
 - **Effect:** none known. A public page is no message to another team, but members of other teams can read it.
 - **What follows:** the uploads of both new models are held back (05:53) until the user has decided. Proposal: shorter public cards without anything on dev results or on how the models were chosen, the whole disclosure in the form (Text C), and the older versions taken out of the public history.
+- **Decided by the user** on 2026-12-30 at 07:17 and 07:51: short cards, the older versions out of the public history. Both new models were uploaded with short cards at 07:54; the complete cards stay on the server until the results are released. The whole earlier history is kept in release/HISTORY_20261230 on the server.
 - **Told to the user** on 2026-12-30 in the morning.
 
 ## 2026-12-30 (found while the new forms were written and checked): numbers about the hidden set, quarantined by our own rules, had an influence on our choice of datasets until 2026-12-04 (compliance section 3, challenge rule 13)
@@ -610,3 +611,16 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
 - **What the organizers say:** their FAQ answers "Can I weight my training mix using the private set's modality shares on the website?" with "Yes, but don't rely only on the train/dev distribution" (docs/office_hours_log.md, 2026-12-04; before that on Discord). So the use of image-type shares is allowed as such. Open is whether our numbers are "the shares on the website": when the user looked on December 4, the site showed no such table, and the file held more than shares.
 - **Since December 4** nothing has been ranked by these numbers (progress.md, 2026-12-04, 14:00). Label names or single items from the file were used for nothing, as far as our records show.
 - **What follows:** the user decides what the forms say about it and whether to ask the organizers. The user is told before anything is signed.
+- **Decided by the user** on 2026-12-30 at 07:17: both forms say it (Text C, item (9)). The user was told at 05:57 and, more completely, at 07:17; the assistant's list for question 17 of 04:10 had left it out. A question to the organizers is ready; sending it is the user's own step.
+- **Seen again:** on December 30 in the morning an agent that checked the forms got some of these numbers on its screen, from docs/research/moonshot_2026-12-04_notes/internal_levers.md; one such number also stands in docs/compliance.md and in progress.md. It reported this itself and used none of them.
+
+## 2026-12-30, about 05:46 CET (reported by the agent itself): lines from the dev examples of our own card printed by a search, without effect
+- **What:** an agent that repaired the complete Track 3 card searched the whole MMBU_EVAL.md for one word. The search printed lines from the section with the three dev examples: the general wording of the second request, and the image properties in two of the model's own replies.
+- **Rule:** our own: only the part above that section may be printed.
+- **Effect:** none; nothing of it was used for a text or a model, and no training follows. Noted in pkg16/NOTES.md on the server.
+
+## 2026-12-30, 07:54 CET (pointed out by a side agent, forwarded by the user): both public cards said more about the check of the class names than was done
+- **What:** the short cards said that the class names were "checked against the source text". For names with an abbreviation or a short description in brackets, the program mostly looked only for the part before the brackets. About 300 lists (Track 2) and about 500 lists outside of Wikipedia (Track 3) have such names that their text does not write in this way.
+- **Cause:** at 07:20 the assistant took the sentences on this out of the short cards as internal, and did not follow the warning of the agent that made them that the remaining sentence then says too much.
+- **Effect:** the cards were public with this sentence from 07:54 on; the forms had the right statement. The models are not affected.
+- **What follows:** both cards say it exactly, after a check by an agent that did not write it, before the history is cleaned and the forms are finished.
