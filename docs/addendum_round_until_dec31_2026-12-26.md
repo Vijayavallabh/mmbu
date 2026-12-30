@@ -864,3 +864,7 @@ This answers the message of about 08:04: the class lists outside of Wikipedia in
 - ROUND31-REPLY-DEC3: {"approved": true, "at": "2026-12-30T08:36:01+01:00", "words": "yes, add the sentence to both forms"}
 
 This answers the message of about 08:36: Texts A and B name the organizers' reply of December 3 on images outside a published training split and on releases that come only as folds, word for word, and say that the images of the 4 datasets and the folds stayed in the training data all the same and that 2 of the 17 entries have no holdout of our own.
+
+- ROUND31-FORMS-APPROVED: {"approved": true, "at": "2026-12-30T08:40:46+01:00", "words": "yes, approve Texts A, B and C for both forms"}
+
+This answers the question of about 08:40: "Do you approve Texts A, B and C for both forms, with the new Track 3 model and without a sentence about the AI agents that saw dev examples?" The texts are those of docs/final_form_2026-12-30.md, commit b703fb2 (Text A 11,720, Text B 9,677, Text C 19,764 characters). The new Track 3 model stays; points 4 and 5 of the box get no sentence in the forms.
