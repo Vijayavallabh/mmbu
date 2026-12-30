@@ -821,3 +821,9 @@ This answers the question: "If you don't want to send the forms tonight: may I r
 
 **Track 3's fourth look, 2026-12-30, 03:34 to 03:49 CET (written 03:49): r31_t3_k12 REPLACES r31_t3_k8, once the user says yes to the upload** (record: scratch/round31/look/book/T3/look4/final.json). Lead in the mean of three runs: +0.51 points of the base score and +0.56 without the counting questions; at least +0.50 was needed in both. All three runs of r31_t3_k12 lie above every run of r31_t3_k8.
 What has to be said with it: the bar is reached by 0.01 and 0.06 points; an equally good model reaches it in about one of ten looks; our own tests had shown no gain on average ((K + N) / 2 -0.14, the one narrow miss). So the lead is clear by the rule that was written before, but it is no proof. The look was Track 3's last one. 53 Track 3 models have been scored on the dev set now.
+
+- ROUND31-UPLOAD-T3-K12: {"approved": true, "at": "2026-12-30T03:54:52+01:00", "words": "yes to both, keep the lists and upload the Track 3 model"}
+
+This answers the question: "May these lists stay in, and may I upload the new Track 3 model to `jvv7/mithrl-mmbu-track3` once its model card has passed its check?" The message had given the lead (+0.51 and +0.56 points; the bar just met), how often an equal model gets there (about one of ten looks), that our own tests had shown no gain, and three facts on the 570 Wikipedia lists: 8 name parts of a structure, 21 ask for a place, in 37 the reading model put slightly more into a name than our own rule allowed.
+1. So these lists stay in data/r16 as an exception to the sentence of 18:51 in docs/compliance.md (section 1); that sentence stays as it is for everything else. The model card tells all three facts.
+2. r31_t3_k12 may be uploaded to the Track 3 repository after its card has passed the independent check and the package its final checks. It needs the repository to be public first (private storage).
