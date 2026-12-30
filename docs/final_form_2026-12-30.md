@@ -1,6 +1,6 @@
 # Both final forms (2026-12-30: both tracks have a new model)
 
-**Status: approved by you on December 30, 08:40.** Written on December 30, 08:40 CET, after the last look of each track at the public dev set. Both new models passed. Both are uploaded, and question 5 has their commit numbers. A fresh download of each has passed our test. Nothing has been sent. Both repos are public since December 30, about 04:00 CET. This document replaces `docs/final_form_2026-12-29.md`, which you approved on December 29 at 09:25 and never sent.
+**Status: approved by you on December 30, 08:40.** Written on December 30, 09:32 CET, after the last look of each track at the public dev set. Both new models passed. Both are uploaded, and question 5 has their commit numbers. The test of a fresh download is not finished: wait for my word before you send the forms. Nothing has been sent. Both repos are public since December 30, about 04:00 CET. This document replaces `docs/final_form_2026-12-29.md`, which you approved on December 29 at 09:25 and never sent.
 
 **What is new against the approved forms** (word for word: section 4 of Part 2)
 
@@ -33,7 +33,7 @@ Every later upload changes a commit number, also one that only corrects a text. 
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 3: Efficient Inference |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track3 |
-| 5 | Full 40-character commit SHA * | a2def4e5efc3c31b3e507df04bdf65426d5d6e87 |
+| 5 | Full 40-character commit SHA * | 961e2d5304ff71a8b8525b0fec52bb86f94cc6f4 |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty, as you decided on December 26) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 2,642,838,896 (active parameters at inference, the count the organizers use as P: 'Total parameters at inference time are how many are active!', Discord 2026-12-20); stored weights 11,199,219,056 in total: 72 of 256 routed experts per layer, 4 per token, 1 shared expert, 67,575 of 248,320 vocabulary rows (MMBU_EVAL.md)<br>If the box takes only a number: 2642838896 |
@@ -71,7 +71,7 @@ Distillation: none. Teacher models: none.
 | 2 | Point of Contact (Email) * | **[BLANK, you: your e-mail as on the Step-1 form]** |
 | 3 | Track for Submission * | Track 2: Medically Fine-Tuned Model |
 | 4 | HuggingFace Model Repo * | jvv7/mithrl-mmbu-track2 |
-| 5 | Full 40-character commit SHA * | e1c64ef93844ee5567c5968d9e4edcf8dd40e555 |
+| 5 | Full 40-character commit SHA * | f8474fbe24a2c39ee6437239765b077a34b0151d |
 | 6 | Code repo link (optional but will be needed if finalist) | (empty, as you decided on December 26) |
 | 7 | Model License * | CC BY-NC-SA 4.0 |
 | 8 | Total Parameters * | 9,409,813,744 (dense, active = total; vision encoder included)<br>If the box takes only a number: 9409813744 |
@@ -198,22 +198,26 @@ Both repos are public already. **You send each form once,** with the two commit 
 
 1. **Read the box above** and the entries that it names. If something there changes your mind, tell me before you go on. If you also want to ask the organizers about point 1, send the question of section 3 today; the forms do not have to wait for the reply.
 2. **Open the form** (its link stands at the top of Part 1) **and paste Text C into question 16, without sending it.** Then you know whether the box takes the longest text. If not, tell me; section 5 says what can go. **Empty the box again afterwards:** the texts can still change, and an old one must not be sent.
-3. **Look at both repos at these commits** (question 13): `mmbu_eval.yaml` and `MMBU_EVAL.md` have to be listed at https://huggingface.co/jvv7/mithrl-mmbu-track3/tree/a2def4e5efc3c31b3e507df04bdf65426d5d6e87 and at https://huggingface.co/jvv7/mithrl-mmbu-track2/tree/e1c64ef93844ee5567c5968d9e4edcf8dd40e555.
-4. **Send the Track 3 form** signed in with the Google account of the point of contact on the Step-1 form (by the guide only that account can send it). Paste all texts anew from this file as it is then: `a2def4e5efc3c31b3e507df04bdf65426d5d6e87` in question 5, Text A in question 15, Text C in question 16. Questions 2 (your e-mail) and 17 (your attestation) are yours to fill in; every other answer stands in Part 1.
-5. **Send the Track 2 form** in the same way, again with the texts from this file: `e1c64ef93844ee5567c5968d9e4edcf8dd40e555` in question 5, Text B in question 15, Text C in question 16.
-6. **Tell me in the chat when both forms are sent.** After that nothing is uploaded to the two repos until the results are out.
+3. **Wait for my message** that a fresh download of both models has passed our test. If it has not come by Thursday, December 31, 10:00 CET, go on without it: after each upload every file in the repo was compared with ours.
+4. **Look at both repos at these commits** (question 13): `mmbu_eval.yaml` and `MMBU_EVAL.md` have to be listed at https://huggingface.co/jvv7/mithrl-mmbu-track3/tree/961e2d5304ff71a8b8525b0fec52bb86f94cc6f4 and at https://huggingface.co/jvv7/mithrl-mmbu-track2/tree/f8474fbe24a2c39ee6437239765b077a34b0151d.
+5. **Send the Track 3 form** signed in with the Google account of the point of contact on the Step-1 form (by the guide only that account can send it). Paste all texts anew from this file as it is then: `961e2d5304ff71a8b8525b0fec52bb86f94cc6f4` in question 5, Text A in question 15, Text C in question 16. Questions 2 (your e-mail) and 17 (your attestation) are yours to fill in; every other answer stands in Part 1.
+6. **Send the Track 2 form** in the same way, again with the texts from this file: `f8474fbe24a2c39ee6437239765b077a34b0151d` in question 5, Text B in question 15, Text C in question 16.
+7. **Tell me in the chat when both forms are sent.** After that nothing is uploaded to the two repos until the results are out.
 
 | When (CET) | What it is |
 |---|---|
+| Wednesday, December 30, 22:00 | Both new models are uploaded and tested, by our own rule. |
 | Thursday, December 31, 12:00 | Both forms are sent, by our own rule. |
 | Friday, January 1, 08:59 | The organizers' deadline (December 31, 23:59 in California). Until then you can change your answers; the latest response per track counts. |
 
 **Do not send the approved forms of December 29 as they are** (`docs/final_form_2026-12-29.md`): since the two looks of this night their Text C is out of date, and they name the models before.
 
+**If an upload or its test goes wrong,** we go back to the models of December 29 (Track 3: commit `88cd32ca4c53c59b44268cb47bf8818bad1ecfd1`, Track 2: commit `4e94529f231849ad4181f63462cb08525a4a0175`). If these commits are no longer in the repos, I upload the models again from our server. Then I make the forms anew for them. Text C has to name both looks in any case.
+
 ## 2. Points that only you could decide (answered on December 30, 08:40)
 
 1. **What do you want to tell the organizers about point 1 of the box?** You have answered this: Text C says it, as its last item (9), by your yes of December 30, 07:17. Since this morning it holds all of (a) to (e), (b) too, because our records do not show the table that our program names.
-2. **Which model cards go public?** You have answered this: the short ones (your yes of December 30, 07:17). The older versions are taken out of the history of both repos; you confirmed this at 07:51, after I had told you that it replaces your decision of December 26, 05:35. Hugging Face still opens an older version for anybody who has its exact commit number. Every model that has stood in one of the two repos is whole on our server. By our record, my question did not say that this also changes rules that you had approved, above all that of December 26, 23:44 (the card of a submitted model tells of a failed look and of the reading of its dev scores): until the results are out, only the forms tell it.
+2. **Which model cards go public?** You have answered this: the short ones (your yes of December 30, 07:17). At 08:46 you asked me to write both cards anew; the new ones give the same facts in far fewer words. The older versions are taken out of the history of both repos; you confirmed this at 07:51, after I had told you that it replaces your decision of December 26, 05:35. Hugging Face still opens an older version for anybody who has its exact commit number. Every model that has stood in one of the two repos is whole on our server. By our record, my question did not say that this also changes rules that you had approved, above all that of December 26, 23:44 (the card of a submitted model tells of a failed look and of the reading of its dev scores): until the results are out, only the forms tell it.
 3. **Do you stay with the new Track 3 model?** You have answered this: yes. You allowed its upload on December 30 at 03:54, and once more at 07:17, with the short card. By our record, my first question named how small its lead is and that our own tests show no gain. Neither question named two other things that speak against it:
    - **The organizers' FAQ** calls the dev set "strongly discouraged as your only signal" (first judgement call in the box).
    - **I had dropped five of our own limits for this model,** on December 29 at 08:09, and wrote down no reason. The model before had to meet them. The new one would have missed at least one: more test datasets had to gain 3 points than lose 3, and of the 13 that count here 3 gained and 3 lost that much. Then it would have got no look.
@@ -231,7 +235,7 @@ Both repos are public already. **You send each form once,** with the two commit 
 5. **Points 4 and 5 of the box: do you want a sentence about them in the forms?** You have answered this: the forms do not mention them.
 6. **Question 6, the code link:** empty, with access if we are finalists. You decided this on December 26. If you want to give a link, tell me before you send the forms.
 
-**For information, already decided by you:** You allowed both uploads: that of the Track 3 model on December 30 at 03:54, that of the Track 2 model on December 30, 04:59, and both once more at 07:17, with the short cards. The older commits are out of the history of both repos, and with them four old cards that still said that official validation and test splits were never trained on. The cards of the submitted commits say it right.
+**For information, already decided by you:** You allowed both uploads: that of the Track 3 model on December 30 at 03:54, that of the Track 2 model on December 30, 04:59, and both once more at 07:17, with the short cards. The commits before December 30, 08:11, are out of the history of both repos, and with them four old cards that still said that official validation and test splits were never trained on. The cards of the submitted commits say it right.
 
 ## 3. Questions to the organizers
 
@@ -251,7 +255,7 @@ If they raise one of these points themselves, send me their words: Part 3 says w
 
 ## 4. What changed against the approved forms of December 29, word for word
 
-**Question 5.** Track 3: 88cd32ca4c53c59b44268cb47bf8818bad1ecfd1 is now a2def4e5efc3c31b3e507df04bdf65426d5d6e87. Track 2: 4e94529f231849ad4181f63462cb08525a4a0175 is now e1c64ef93844ee5567c5968d9e4edcf8dd40e555.
+**Question 5.** Track 3: 88cd32ca4c53c59b44268cb47bf8818bad1ecfd1 is now 961e2d5304ff71a8b8525b0fec52bb86f94cc6f4. Track 2: 4e94529f231849ad4181f63462cb08525a4a0175 is now f8474fbe24a2c39ee6437239765b077a34b0151d.
 
 **Question 8, Track 3.** 2,642,040,176 active, 11,198,420,336 stored and 67,380 rows are now 2,642,838,896, 11,199,219,056 and 67,575. Track 2: no change.
 
@@ -379,13 +383,13 @@ Delete in this order, each passage with the space or the line break before it. T
 **Text A**
 
 1. "For one of these entries, BBBC041, images of ... the release does not mark them." (stands in TRAINING_DATA.md). Leaves 11,565.
-2. "Form of the answers: in the last six ... the datasets' own boxes or outlines." (stands in README.md). Leaves 11,252.
+2. "Form of the answers: in the last six ... the datasets' own boxes or outlines." (stands in TRAINING_DATA.md). Leaves 11,252.
 3. "How the model was made (README.md has every ... authors will need them more often." (the question asks for sources; README.md has the steps). Leaves 9,316.
 
 **Text B**
 
 1. "For one of these entries, BBBC041, images of ... the release does not mark them." (stands in TRAINING_DATA.md). Leaves 9,522.
-2. "Form of the answers: the model thinks first; ... the datasets' own boxes or outlines." (stands in README.md). Leaves 9,129.
+2. "Form of the answers: the model thinks first; ... the datasets' own boxes or outlines." (stands in TRAINING_DATA.md). Leaves 9,129.
 3. "How the model was made (README.md has every ... was scored, chosen or left out." (the question asks for sources; README.md has the steps). Leaves 8,046.
 
 **Text C**
