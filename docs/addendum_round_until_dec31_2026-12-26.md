@@ -814,3 +814,7 @@ This answers the question: "May the class names from these general Wikipedia art
 
 **Result of attempt B of change 15 on Track 2 (r31_t2_k11m), 2026-12-29, 23:04 CET (written 23:05): out at the official gate** (scratch/round31/gate/T2/r31_t2_k11m/result.txt). Known labels (MSV-ID, Pass 1) -1.15 against f10cb, at most -1.0 is allowed; every other bar is met (Pass 2 -0.08, boxes -0.98, counting +2.24, never-trained entries +4.65). It answers no further tests. Attempt A lost 0.83 on the same bar.
 **The choice (term 6), written at 23:04 into ev/choice15_T2.json:** attempt A = r31_t2_k10m takes Track 2's second and last look as the only attempt that has gone on by its marks; attempt C was given up before it began. The look comes after Track 3's.
+
+- ROUND31-LOOKS-FIRST: {"approved": true, "at": "2026-12-30T03:32:50+01:00", "words": "yes, run both dev looks before the forms are sent"}
+
+This answers the question: "If you don't want to send the forms tonight: may I run both dev looks before the forms are sent?" So the condition that both looks wait until the user has sent the forms (change 15, term 6; change 16) is lifted for these two looks. The user was told what follows: the forms approved on December 29, 09:25, are out of date after the first look, because they state how many models were scored; nothing is submitted until the user sends the updated forms, by Thu Dec 31, 12:00. Everything else about both looks is unchanged: candidates (r31_t3_k12, then r31_t2_k10m), bars, one look each, last start 07:00.
