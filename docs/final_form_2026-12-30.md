@@ -1,6 +1,6 @@
 # Both final forms (2026-12-30: both tracks have a new model)
 
-**Status: approved by you on December 30, 08:40.** Written on December 30, 09:32 CET, after the last look of each track at the public dev set. Both new models passed. Both are uploaded, and question 5 has their commit numbers. The test of a fresh download is not finished: wait for my word before you send the forms. Nothing has been sent. Both repos are public since December 30, about 04:00 CET. This document replaces `docs/final_form_2026-12-29.md`, which you approved on December 29 at 09:25 and never sent.
+**Status: approved by you on December 30, 08:40.** Written on December 30, 09:42 CET, after the last look of each track at the public dev set. Both new models passed. Both are uploaded, and question 5 has their commit numbers. A fresh download of each has passed our test. Nothing has been sent. Both repos are public since December 30, about 04:00 CET. This document replaces `docs/final_form_2026-12-29.md`, which you approved on December 29 at 09:25 and never sent.
 
 **What is new against the approved forms** (word for word: section 4 of Part 2)
 
@@ -198,21 +198,17 @@ Both repos are public already. **You send each form once,** with the two commit 
 
 1. **Read the box above** and the entries that it names. If something there changes your mind, tell me before you go on. If you also want to ask the organizers about point 1, send the question of section 3 today; the forms do not have to wait for the reply.
 2. **Open the form** (its link stands at the top of Part 1) **and paste Text C into question 16, without sending it.** Then you know whether the box takes the longest text. If not, tell me; section 5 says what can go. **Empty the box again afterwards:** the texts can still change, and an old one must not be sent.
-3. **Wait for my message** that a fresh download of both models has passed our test. If it has not come by Thursday, December 31, 10:00 CET, go on without it: after each upload every file in the repo was compared with ours.
-4. **Look at both repos at these commits** (question 13): `mmbu_eval.yaml` and `MMBU_EVAL.md` have to be listed at https://huggingface.co/jvv7/mithrl-mmbu-track3/tree/961e2d5304ff71a8b8525b0fec52bb86f94cc6f4 and at https://huggingface.co/jvv7/mithrl-mmbu-track2/tree/f8474fbe24a2c39ee6437239765b077a34b0151d.
-5. **Send the Track 3 form** signed in with the Google account of the point of contact on the Step-1 form (by the guide only that account can send it). Paste all texts anew from this file as it is then: `961e2d5304ff71a8b8525b0fec52bb86f94cc6f4` in question 5, Text A in question 15, Text C in question 16. Questions 2 (your e-mail) and 17 (your attestation) are yours to fill in; every other answer stands in Part 1.
-6. **Send the Track 2 form** in the same way, again with the texts from this file: `f8474fbe24a2c39ee6437239765b077a34b0151d` in question 5, Text B in question 15, Text C in question 16.
-7. **Tell me in the chat when both forms are sent.** After that nothing is uploaded to the two repos until the results are out.
+3. **Look at both repos at these commits** (question 13): `mmbu_eval.yaml` and `MMBU_EVAL.md` have to be listed at https://huggingface.co/jvv7/mithrl-mmbu-track3/tree/961e2d5304ff71a8b8525b0fec52bb86f94cc6f4 and at https://huggingface.co/jvv7/mithrl-mmbu-track2/tree/f8474fbe24a2c39ee6437239765b077a34b0151d.
+4. **Send the Track 3 form** signed in with the Google account of the point of contact on the Step-1 form (by the guide only that account can send it). Paste all texts anew from this file as it is then: `961e2d5304ff71a8b8525b0fec52bb86f94cc6f4` in question 5, Text A in question 15, Text C in question 16. Questions 2 (your e-mail) and 17 (your attestation) are yours to fill in; every other answer stands in Part 1.
+5. **Send the Track 2 form** in the same way, again with the texts from this file: `f8474fbe24a2c39ee6437239765b077a34b0151d` in question 5, Text B in question 15, Text C in question 16.
+6. **Tell me in the chat when both forms are sent.** After that nothing is uploaded to the two repos until the results are out.
 
 | When (CET) | What it is |
 |---|---|
-| Wednesday, December 30, 22:00 | Both new models are uploaded and tested, by our own rule. |
 | Thursday, December 31, 12:00 | Both forms are sent, by our own rule. |
 | Friday, January 1, 08:59 | The organizers' deadline (December 31, 23:59 in California). Until then you can change your answers; the latest response per track counts. |
 
 **Do not send the approved forms of December 29 as they are** (`docs/final_form_2026-12-29.md`): since the two looks of this night their Text C is out of date, and they name the models before.
-
-**If an upload or its test goes wrong,** we go back to the models of December 29 (Track 3: commit `88cd32ca4c53c59b44268cb47bf8818bad1ecfd1`, Track 2: commit `4e94529f231849ad4181f63462cb08525a4a0175`). If these commits are no longer in the repos, I upload the models again from our server. Then I make the forms anew for them. Text C has to name both looks in any case.
 
 ## 2. Points that only you could decide (answered on December 30, 08:40)
 
