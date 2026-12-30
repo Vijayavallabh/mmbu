@@ -868,3 +868,7 @@ This answers the message of about 08:36: Texts A and B name the organizers' repl
 - ROUND31-FORMS-APPROVED: {"approved": true, "at": "2026-12-30T08:40:46+01:00", "words": "yes, approve Texts A, B and C for both forms"}
 
 This answers the question of about 08:40: "Do you approve Texts A, B and C for both forms, with the new Track 3 model and without a sentence about the AI agents that saw dev examples?" The texts are those of docs/final_form_2026-12-30.md, commit b703fb2 (Text A 11,720, Text B 9,677, Text C 19,764 characters). The new Track 3 model stays; points 4 and 5 of the box get no sentence in the forms.
+
+- ROUND31-REWRITE-CARDS: {"approved": true, "at": "2026-12-30T08:46:09+01:00", "words": "rewrite the text in both the models hf model cards using https://github.com/petergyang/no-ai-slop extensively and ensure they are extremely precise, concise and accurate"}
+
+What follows from it: README.md and the running text of TRAINING_DATA.md of both public repositories are written anew after this guide, with the facts of the versions that are public since 08:11; tables, lists, permissions, credits, MMBU_EVAL.md and all model files stay as they are. Agents that did not write the texts check them for accuracy, for a complete disclosure and against the approved form texts. Then they are uploaded as a new commit (own last time: today, 22:00), and the forms are built again with the new commit numbers. Texts A, B and C stay as approved.
