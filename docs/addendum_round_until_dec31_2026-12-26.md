@@ -860,3 +860,7 @@ This answers the message of 07:48, which had told the user that taking the older
 - ROUND31-BRACKET-LISTS: {"approved": true, "at": "2026-12-30T08:09:23+01:00", "words": "yes, keep those lists in the training data"}
 
 This answers the message of about 08:04: the class lists outside of Wikipedia in which a name has an abbreviation or a short description in brackets that its text does not write in this way (about 300 of 4,893 lists for Track 2, about 500 for Track 3), which our own rule, read strictly, did not allow, stay in the training data of both models as an exception. The approval came after both models had passed their dev looks; the forms and both public cards tell of these names.
+
+- ROUND31-REPLY-DEC3: {"approved": true, "at": "2026-12-30T08:36:01+01:00", "words": "yes, add the sentence to both forms"}
+
+This answers the message of about 08:36: Texts A and B name the organizers' reply of December 3 on images outside a published training split and on releases that come only as folds, word for word, and say that the images of the 4 datasets and the folds stayed in the training data all the same and that 2 of the 17 entries have no holdout of our own.
